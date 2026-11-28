@@ -50,7 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code n + (k >> 1)} for the vertical and horizontal branches and {@code n + (n >> 1)} for the
  * diagonal.
  *
- * <p>Test class ChunkUtilsProjectionPathTest coded on 261001, commented in full on 261001.
+ * <p>Test class ChunkUtilsProjectionPathTest coded on 261001, commented in full on 261001, extended on
+ * 261126 with the vertical and diagonal stopping rules and the {@code PROJECT_INFO} cases.
  *
  * @author Rowan Crowther
  */
@@ -92,16 +93,31 @@ class ChunkUtilsProjectionPathTest {
     }
 
     /**
+     * A level of unknown terrain: every grid still holds {@code FEAT_NONE}, which is what the
+     * player's remembered cave looks like before anything has been seen.
+     */
+    private static Chunk blankLevel(Player owner) {
+        return new Chunk("test level", 0, 0, 0, 0, 0, false,
+                SIZE, SIZE, 0, 4, 0, 0, owner);
+    }
+
+    /**
+     * A level whose every grid is projectable.
+     */
+    private static Chunk openLevel(Player owner) {
+        Chunk chunk = blankLevel(owner);
+        for (int y = 0; y < SIZE; y++)
+            for (int x = 0; x < SIZE; x++)
+                chunk.getSquare(at(x, y)).setFeature(feature(TerrainFeatureFlags.TF_PROJECT));
+        return chunk;
+    }
+
+    /**
      * A level whose every grid is projectable.
      */
     @BeforeEach
     void newLevel() {
-        level = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                SIZE, SIZE, 0, 4, 3, 0, 0, 0, new Player());
-
-        for (int y = 0; y < SIZE; y++)
-            for (int x = 0; x < SIZE; x++)
-                level.getSquare(at(x, y)).setFeature(feature(TerrainFeatureFlags.TF_PROJECT));
+        level = openLevel(new Player());
     }
 
     /**
@@ -379,6 +395,371 @@ class ChunkUtilsProjectionPathTest {
         void decoyIgnored() throws ReflectiveOperationException {
             placeDecoy(at(2, 0));
             assertTrue(path(0, 0, 5, 0, FAR).endsWith("(5,0)"));
+        }
+    }
+
+    /**
+     * The same stopping rules as {@code Stopping}, run down a column. C repeats the rules in the
+     * vertical branch, so a slip there would not show in the horizontal cases. The column is
+     * {@code x = 20}, away from the level's edge.
+     */
+    @Nested
+    @DisplayName("stopping rules, vertical branch")
+    class VerticalStopping {
+
+        /**
+         * Without {@code PROJECT_THRU} the path ends at the finish grid.
+         */
+        @Test
+        @DisplayName("stops at the finish grid")
+        void stopsAtFinish() {
+            assertEquals("(20,11) (20,12)", path(20, 10, 20, 12, FAR));
+        }
+
+        /**
+         * A straight vertical line has {@code k = 0}, so {@code PROJECT_THRU} runs for exactly
+         * {@code range} grids.
+         */
+        @Test
+        @DisplayName("PROJECT_THRU runs on to the range limit")
+        void thru() {
+            assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15) (20,16)",
+                    path(20, 10, 20, 12, 6, ProjectEnum.PROJECT_THRU));
+        }
+
+        /**
+         * A wall grid is saved, then the path stops.
+         */
+        @Test
+        @DisplayName("a wall ends the path after being saved")
+        void wallEndsPath() {
+            wall(20, 13);
+            assertEquals("(20,11) (20,12) (20,13)", path(20, 10, 20, 15, FAR));
+        }
+
+        /**
+         * The first grid is saved before any test, so a wall right beside the start still appears.
+         */
+        @Test
+        @DisplayName("a wall beside the start is still saved")
+        void wallAtFirstGrid() {
+            wall(20, 11);
+            assertEquals("(20,11)", path(20, 10, 20, 15, FAR));
+        }
+
+        /**
+         * {@code PROJECT_ROCK} skips the wall test, so the path goes through.
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK passes through walls")
+        void rock() {
+            wall(20, 13);
+            assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15)",
+                    path(20, 10, 20, 15, FAR, ProjectEnum.PROJECT_ROCK));
+        }
+
+        /**
+         * With {@code PROJECT_STOP} a monster ends the path, itself included.
+         */
+        @Test
+        @DisplayName("PROJECT_STOP ends at a monster")
+        void stopAtMonster() {
+            level.getSquare(at(20, 13)).setMon(1);
+            assertEquals("(20,11) (20,12) (20,13)",
+                    path(20, 10, 20, 15, FAR, ProjectEnum.PROJECT_STOP));
+        }
+
+        /**
+         * Without {@code PROJECT_STOP} the same monster does not stop the path.
+         */
+        @Test
+        @DisplayName("a monster is ignored without PROJECT_STOP")
+        void monsterIgnored() {
+            level.getSquare(at(20, 13)).setMon(1);
+            assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15)", path(20, 10, 20, 15, FAR));
+        }
+
+        /**
+         * With {@code PROJECT_STOP} the decoy ends the path, itself included.
+         */
+        @Test
+        @DisplayName("PROJECT_STOP ends at the decoy")
+        void stopAtDecoy() throws ReflectiveOperationException {
+            placeDecoy(at(20, 12));
+            assertEquals("(20,11) (20,12)", path(20, 10, 20, 15, FAR, ProjectEnum.PROJECT_STOP));
+        }
+
+        /**
+         * A decoy is only tested under {@code PROJECT_STOP}.
+         */
+        @Test
+        @DisplayName("the decoy is ignored without PROJECT_STOP")
+        void decoyIgnored() throws ReflectiveOperationException {
+            placeDecoy(at(20, 12));
+            assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15)", path(20, 10, 20, 15, FAR));
+        }
+    }
+
+    /**
+     * The same stopping rules again, run along a diagonal, from (10,10) down and to the right.
+     */
+    @Nested
+    @DisplayName("stopping rules, diagonal branch")
+    class DiagonalStopping {
+
+        /**
+         * Without {@code PROJECT_THRU} the path ends at the finish grid.
+         */
+        @Test
+        @DisplayName("stops at the finish grid")
+        void stopsAtFinish() {
+            assertEquals("(11,11) (12,12)", path(10, 10, 12, 12, FAR));
+        }
+
+        /**
+         * The diagonal range test is {@code n + (n >> 1) >= range}. With a range of 6, n = 3 gives
+         * 4 and n = 4 gives 6, so {@code PROJECT_THRU} runs for four grids.
+         */
+        @Test
+        @DisplayName("PROJECT_THRU runs on to the diagonal range limit")
+        void thru() {
+            assertEquals("(11,11) (12,12) (13,13) (14,14)",
+                    path(10, 10, 12, 12, 6, ProjectEnum.PROJECT_THRU));
+        }
+
+        /**
+         * A wall grid is saved, then the path stops.
+         */
+        @Test
+        @DisplayName("a wall ends the path after being saved")
+        void wallEndsPath() {
+            wall(13, 13);
+            assertEquals("(11,11) (12,12) (13,13)", path(10, 10, 15, 15, FAR));
+        }
+
+        /**
+         * The first grid is saved before any test, so a wall right beside the start still appears.
+         */
+        @Test
+        @DisplayName("a wall beside the start is still saved")
+        void wallAtFirstGrid() {
+            wall(11, 11);
+            assertEquals("(11,11)", path(10, 10, 15, 15, FAR));
+        }
+
+        /**
+         * {@code PROJECT_ROCK} skips the wall test, so the path goes through.
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK passes through walls")
+        void rock() {
+            wall(13, 13);
+            assertEquals("(11,11) (12,12) (13,13) (14,14) (15,15)",
+                    path(10, 10, 15, 15, FAR, ProjectEnum.PROJECT_ROCK));
+        }
+
+        /**
+         * With {@code PROJECT_STOP} a monster ends the path, itself included.
+         */
+        @Test
+        @DisplayName("PROJECT_STOP ends at a monster")
+        void stopAtMonster() {
+            level.getSquare(at(13, 13)).setMon(1);
+            assertEquals("(11,11) (12,12) (13,13)",
+                    path(10, 10, 15, 15, FAR, ProjectEnum.PROJECT_STOP));
+        }
+
+        /**
+         * Without {@code PROJECT_STOP} the same monster does not stop the path.
+         */
+        @Test
+        @DisplayName("a monster is ignored without PROJECT_STOP")
+        void monsterIgnored() {
+            level.getSquare(at(13, 13)).setMon(1);
+            assertEquals("(11,11) (12,12) (13,13) (14,14) (15,15)", path(10, 10, 15, 15, FAR));
+        }
+
+        /**
+         * With {@code PROJECT_STOP} the decoy ends the path, itself included.
+         */
+        @Test
+        @DisplayName("PROJECT_STOP ends at the decoy")
+        void stopAtDecoy() throws ReflectiveOperationException {
+            placeDecoy(at(12, 12));
+            assertEquals("(11,11) (12,12)", path(10, 10, 15, 15, FAR, ProjectEnum.PROJECT_STOP));
+        }
+
+        /**
+         * A decoy is only tested under {@code PROJECT_STOP}.
+         */
+        @Test
+        @DisplayName("the decoy is ignored without PROJECT_STOP")
+        void decoyIgnored() throws ReflectiveOperationException {
+            placeDecoy(at(12, 12));
+            assertEquals("(11,11) (12,12) (13,13) (14,14) (15,15)", path(10, 10, 15, 15, FAR));
+        }
+    }
+
+    /**
+     * {@code PROJECT_INFO} swaps the real-terrain wall test for {@code squareIsBelievedWall}, which
+     * reads the player's remembered cave. C's {@code square_isbelievedwall} answers {@code true}
+     * for an edge grid, {@code false} for a grid the player has no memory of, and otherwise the
+     * opposite of whether the remembered terrain is projectable. Each branch of the path gets a
+     * believed-wall case (remembered wall over real open ground) and a real-wall case (remembered
+     * open ground over a real wall).
+     *
+     * <p>The player's remembered cave starts blank, so a grid is unknown until {@code remember} or
+     * {@code rememberWall} is called for it. Paths avoid the level's edge except in the edge case.
+     */
+    @Nested
+    @DisplayName("PROJECT_INFO and the believed wall")
+    class Info {
+
+        /**
+         * The player's remembered cave, which {@code squareIsBelievedWall} reads.
+         */
+        private Chunk known;
+
+        /**
+         * An open level with a player whose remembered cave is blank, and the level registered as
+         * the live one so {@code isKnown} recognizes it.
+         */
+        @BeforeEach
+        void rememberedCave() {
+            Player player = new Player();
+            level = openLevel(player);
+            known = blankLevel(player);
+            level.setCurrentLevel(level);
+            player.setCave(known);
+        }
+
+        /**
+         * The player remembers the grid as open ground.
+         */
+        private void remember(int x, int y) {
+            known.getSquare(at(x, y)).setFeature(feature(TerrainFeatureFlags.TF_PROJECT));
+        }
+
+        /**
+         * The player remembers the grid as a wall.
+         */
+        private void rememberWall(int x, int y) {
+            known.getSquare(at(x, y)).setFeature(feature());
+        }
+
+        /**
+         * Horizontal branch. A remembered wall ends the path, though the real grid is open. Without
+         * {@code PROJECT_INFO} the real terrain decides, and the path runs to the finish.
+         */
+        @Test
+        @DisplayName("horizontal: a remembered wall stops the path")
+        void horizontalBelievedWall() {
+            rememberWall(13, 20);
+            assertEquals("(11,20) (12,20) (13,20)",
+                    path(10, 20, 15, 20, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(11,20) (12,20) (13,20) (14,20) (15,20)", path(10, 20, 15, 20, FAR));
+        }
+
+        /**
+         * Horizontal branch. A real wall remembered as open ground does not stop the path.
+         * Without {@code PROJECT_INFO} the real wall does.
+         */
+        @Test
+        @DisplayName("horizontal: a real wall remembered as open is ignored")
+        void horizontalRealWall() {
+            wall(13, 20);
+            remember(13, 20);
+            assertEquals("(11,20) (12,20) (13,20) (14,20) (15,20)",
+                    path(10, 20, 15, 20, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(11,20) (12,20) (13,20)", path(10, 20, 15, 20, FAR));
+        }
+
+        /**
+         * Vertical branch. A remembered wall ends the path, though the real grid is open.
+         */
+        @Test
+        @DisplayName("vertical: a remembered wall stops the path")
+        void verticalBelievedWall() {
+            rememberWall(20, 13);
+            assertEquals("(20,11) (20,12) (20,13)",
+                    path(20, 10, 20, 15, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15)", path(20, 10, 20, 15, FAR));
+        }
+
+        /**
+         * Vertical branch. A real wall remembered as open ground does not stop the path.
+         */
+        @Test
+        @DisplayName("vertical: a real wall remembered as open is ignored")
+        void verticalRealWall() {
+            wall(20, 13);
+            remember(20, 13);
+            assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15)",
+                    path(20, 10, 20, 15, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(20,11) (20,12) (20,13)", path(20, 10, 20, 15, FAR));
+        }
+
+        /**
+         * Diagonal branch. A remembered wall ends the path, though the real grid is open.
+         */
+        @Test
+        @DisplayName("diagonal: a remembered wall stops the path")
+        void diagonalBelievedWall() {
+            rememberWall(13, 13);
+            assertEquals("(11,11) (12,12) (13,13)",
+                    path(10, 10, 15, 15, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(11,11) (12,12) (13,13) (14,14) (15,15)", path(10, 10, 15, 15, FAR));
+        }
+
+        /**
+         * Diagonal branch. A real wall remembered as open ground does not stop the path.
+         */
+        @Test
+        @DisplayName("diagonal: a real wall remembered as open is ignored")
+        void diagonalRealWall() {
+            wall(13, 13);
+            remember(13, 13);
+            assertEquals("(11,11) (12,12) (13,13) (14,14) (15,15)",
+                    path(10, 10, 15, 15, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(11,11) (12,12) (13,13)", path(10, 10, 15, 15, FAR));
+        }
+
+        /**
+         * C assumes a grid it has no memory of is open, so the player's path is not cut short by a
+         * real wall the player has never seen.
+         */
+        @Test
+        @DisplayName("an unknown grid is not believed to be a wall, even if it is one")
+        void unknownGrid() {
+            wall(13, 20);
+            assertEquals("(11,20) (12,20) (13,20) (14,20) (15,20)",
+                    path(10, 20, 15, 20, FAR, ProjectEnum.PROJECT_INFO));
+        }
+
+        /**
+         * C treats the outermost ring of the level as a wall whatever the player remembers. Here
+         * nothing is remembered, and the path still ends on the edge grid (44,1). Without
+         * {@code PROJECT_INFO} the edge grid is real open ground, so the path goes one grid
+         * further, to (45,1), which is off the level and so not projectable.
+         */
+        @Test
+        @DisplayName("an edge grid is always believed to be a wall")
+        void edgeGrid() {
+            assertEquals("(41,1) (42,1) (43,1) (44,1)",
+                    path(40, 1, 46, 1, FAR, ProjectEnum.PROJECT_INFO));
+            assertEquals("(41,1) (42,1) (43,1) (44,1) (45,1)", path(40, 1, 46, 1, FAR));
+        }
+
+        /**
+         * {@code PROJECT_ROCK} skips the wall test altogether, believed or real, so it wins over
+         * {@code PROJECT_INFO}.
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK overrides PROJECT_INFO")
+        void rockOverridesInfo() {
+            rememberWall(13, 20);
+            assertEquals("(11,20) (12,20) (13,20) (14,20) (15,20)",
+                    path(10, 20, 15, 20, FAR, ProjectEnum.PROJECT_INFO, ProjectEnum.PROJECT_ROCK));
         }
     }
 }

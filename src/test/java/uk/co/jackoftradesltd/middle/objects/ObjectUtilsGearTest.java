@@ -209,8 +209,8 @@ class ObjectUtilsGearTest {
         player = new Player();
         CalcBonusesFixture.plainCharacter(player).calculate();
 
-        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
-        known = new Chunk("known", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
+        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
+        known = new Chunk("known", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
         GameState.setCave(level);
         level.setCurrentLevel(level);
         known.setCurrentLevel(level);

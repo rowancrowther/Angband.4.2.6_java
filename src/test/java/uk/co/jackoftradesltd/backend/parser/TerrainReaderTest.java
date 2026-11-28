@@ -33,7 +33,10 @@ import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,7 +92,7 @@ class TerrainReaderTest {
 
         // Spot-check the first record and a flag-bearing one via the getters Feature exposes.
         Feature none = result.items().get(0);
-        assertEquals(TerrainFlags.FEAT_NONE, none.getCodeFlags());
+        assertEquals(TerrainFlags.FEAT_NONE, none.getCode());
         assertEquals("unknown grid", none.getName());
         assertTrue(result.items().get(1).isFloor(), "second record (open floor) should carry TF_FLOOR");
     }
@@ -108,7 +111,7 @@ class TerrainReaderTest {
         ParseResult<Feature> result = new TerrainReader().parseWithResults(path);
 
         assertEquals(1, result.items().size());
-        assertEquals(TerrainFlags.FEAT_RUBBLE, result.items().get(0).getCodeFlags());
+        assertEquals(TerrainFlags.FEAT_RUBBLE, result.items().get(0).getCode());
     }
 
     // ---- Hard grammar error (fail closed) --------------------------------
@@ -226,7 +229,7 @@ class TerrainReaderTest {
         ParseResult<Feature> result = new TerrainReader().parseWithResults(path);
 
         assertEquals(1, result.items().size(), result.items()::toString);
-        assertEquals(TerrainFlags.FEAT_FLOOR, result.items().get(0).getCodeFlags());
+        assertEquals(TerrainFlags.FEAT_FLOOR, result.items().get(0).getCode());
     }
 
     // ---- Two different defects at once -----------------------------------
@@ -296,7 +299,7 @@ class TerrainReaderTest {
 
         assertEquals(SHIPPED.length, items.size());
         for (int i = 0; i < SHIPPED.length; i++) {
-            assertEquals(TerrainFlags.valueOf("FEAT_" + SHIPPED[i][0]), items.get(i).getCodeFlags(),
+            assertEquals(TerrainFlags.valueOf("FEAT_" + SHIPPED[i][0]), items.get(i).getCode(),
                     "record " + i);
             assertEquals(SHIPPED[i][1], items.get(i).getName(), "record " + i);
         }
@@ -309,7 +312,7 @@ class TerrainReaderTest {
 
         assertEquals(8, items.stream().filter(Feature::isShop).count());
         assertEquals(List.of(TerrainFlags.FEAT_SECRET),
-                items.stream().filter(Feature::isMimicing).map(Feature::getCodeFlags).toList());
+                items.stream().filter(Feature::isMimicing).map(Feature::getCode).toList());
     }
 
     /**
@@ -365,10 +368,11 @@ class TerrainReaderTest {
         ParseResult<Feature> r = load("repeat-assign.txt", VALID_RECORD
                 + "priority:1\npriority:7\ndigging:2\ndigging:4\nmimic:NONE\nmimic:GRANITE\n");
 
-        String text = r.items().get(0).toString();
-        assertTrue(text.contains("priority=7"), text);
-        assertTrue(text.contains("dig=4"), text);
-        assertTrue(text.contains("mimic=FEAT_GRANITE"), text);
+        Feature f = r.items().get(0);
+        assertAll(
+                () -> assertEquals(7, f.getPriority()),
+                () -> assertEquals(4, f.getDig()),
+                () -> assertEquals(TerrainFlags.FEAT_GRANITE, f.getMimicTerrainFlags()));
     }
 
     /** C: {@code parse_feat_desc} calls {@code string_append}, so lines join with no separator added. */
@@ -378,24 +382,24 @@ class TerrainReaderTest {
                 + "desc:An open floor or bare ground.  Can be walked across by anything, and can\n"
                 + "desc: hold traps or items.\n");
 
-        assertTrue(r.items().get(0).toString().contains(
-                "description='An open floor or bare ground.  Can be walked across by anything, and can"
-                        + " hold traps or items.'"), r.items().get(0)::toString);
+        assertEquals("An open floor or bare ground.  Can be walked across by anything, and can"
+                + " hold traps or items.", r.items().get(0).getDescription());
     }
 
     /** C: {@code string_append} on a {@code walk-msg:} line that already has text, so the lines join with no separator. */
     @Test
     void repeatedMessageLinesAreJoinedAsInC() throws IOException {
-        String[][] directives = {
-                {"walk-msg", "walkMsg"}, {"run-msg", "runMsg"}, {"hurt-msg", "hurtMsg"},
-                {"die-msg", "dieMsg"}, {"confused-msg", "confusedMsg"}
-        };
-        for (String[] d : directives) {
-            ParseResult<Feature> r = load(d[0] + ".txt", VALID_RECORD
-                    + d[0] + ":first\n" + d[0] + ":second\n");
+        Map<String, Function<Feature, String>> directives = new LinkedHashMap<>();
+        directives.put("walk-msg", Feature::getWalkMsg);
+        directives.put("run-msg", Feature::getRunMsg);
+        directives.put("hurt-msg", Feature::getHurtMsg);
+        directives.put("die-msg", Feature::getDieMsg);
+        directives.put("confused-msg", Feature::getConfusedMsg);
+        for (Map.Entry<String, Function<Feature, String>> d : directives.entrySet()) {
+            ParseResult<Feature> r = load(d.getKey() + ".txt", VALID_RECORD
+                    + d.getKey() + ":first\n" + d.getKey() + ":second\n");
 
-            String text = r.items().get(0).toString();
-            assertTrue(text.contains(d[1] + "='firstsecond'"), d[0] + ": " + text);
+            assertEquals("firstsecond", d.getValue().apply(r.items().get(0)), d.getKey());
         }
     }
 
@@ -406,9 +410,10 @@ class TerrainReaderTest {
                 + "look-prefix:first\nlook-prefix:second\n"
                 + "look-in-preposition:in\nlook-in-preposition:to\n");
 
-        String text = r.items().get(0).toString();
-        assertTrue(text.contains("lookPrefix='firstsecond '"), text);
-        assertTrue(text.contains("lookInPreposition='into '"), text);
+        Feature f = r.items().get(0);
+        assertAll(
+                () -> assertEquals("firstsecond ", f.getLookPrefix()),
+                () -> assertEquals("into ", f.getLookInPreposition()));
     }
 
     /** C: {@code name} is a {@code str}, which takes the rest of the line, colons included. */
@@ -446,7 +451,7 @@ class TerrainReaderTest {
         ParseResult<Feature> r = load("code-only.txt", "code:FLOOR\n");
 
         assertEquals(1, r.items().size());
-        assertEquals(TerrainFlags.FEAT_FLOOR, r.items().get(0).getCodeFlags());
+        assertEquals(TerrainFlags.FEAT_FLOOR, r.items().get(0).getCode());
         assertEquals("", r.items().get(0).getName());
         assertNulAndDark(r.items().get(0));
     }
@@ -617,7 +622,7 @@ class TerrainReaderTest {
         List<Feature> items = load("flags-mid.txt", VALID_RECORD + flagsLine + "\n" + GRANITE_TAIL).items();
 
         assertEquals(2, items.size(), flagsLine);
-        assertEquals(TerrainFlags.FEAT_GRANITE, items.get(1).getCodeFlags(), flagsLine);
+        assertEquals(TerrainFlags.FEAT_GRANITE, items.get(1).getCode(), flagsLine);
         assertTrue(items.get(1).getFlags().isEmpty(), flagsLine);
         return items.get(0);
     }
@@ -684,7 +689,7 @@ class TerrainReaderTest {
     void aSingleValueFlagDirectiveWithNoFinalNewlineLoadsAsInC() throws IOException {
         // code:, mimic: and resist-flag: share the flag mode; each reads its last line as C does.
         assertEquals(TerrainFlags.FEAT_FLOOR,
-                load("code-last.txt", "code:FLOOR").items().get(0).getCodeFlags());
+                load("code-last.txt", "code:FLOOR").items().get(0).getCode());
         assertEquals(TerrainFlags.FEAT_GRANITE,
                 load("mimic-last.txt", VALID_RECORD + "mimic:GRANITE").items().get(0).getMimicTerrainFlags());
         assertEquals(MonsterRaceFlag.RF_IM_FIRE,
@@ -842,6 +847,6 @@ class TerrainReaderTest {
                         + "code:FLOOR\nname:open floor\ngraphics:.:w\n");
 
         assertEquals(List.of(TerrainFlags.FEAT_MORE, TerrainFlags.FEAT_FLOOR),
-                r.items().stream().map(Feature::getCodeFlags).toList());
+                r.items().stream().map(Feature::getCode).toList());
     }
 }

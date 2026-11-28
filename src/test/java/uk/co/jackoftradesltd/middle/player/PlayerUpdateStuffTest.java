@@ -340,7 +340,7 @@ class PlayerUpdateStuffTest {
          * @param player the player this level belongs to
          */
         private RecordingChunk(Player player) {
-            super("test level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
+            super("test level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
         }
 
         @Override

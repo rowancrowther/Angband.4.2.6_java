@@ -196,9 +196,9 @@ class ChunkSquareForgetTest {
         player = new Player();
 
         level = new Chunk("level", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, player);
+                HEIGHT, WIDTH, 0, 4, 0, 0, player);
         memory = new Chunk("memory", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, player);
+                HEIGHT, WIDTH, 0, 4, 0, 0, player);
 
         level.setCurrentLevel(level);
         memory.setCurrentLevel(level);
@@ -389,7 +389,7 @@ class ChunkSquareForgetTest {
         @DisplayName("called on a level that is not current, nothing is forgotten")
         void otherLevelDoesNothing() {
             Chunk other = new Chunk("elsewhere", 0, 0, 0, 0, 0, false,
-                    HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, player);
+                    HEIGHT, WIDTH, 0, 4, 0, 0, player);
             other.setCurrentLevel(level);
             lay(other, granite);
 

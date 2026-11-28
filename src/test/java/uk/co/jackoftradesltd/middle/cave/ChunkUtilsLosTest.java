@@ -123,7 +123,7 @@ class ChunkUtilsLosTest {
     @BeforeEach
     void newLevel() {
         level = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, new Player());
+                HEIGHT, WIDTH, 0, 4, 0, 0, new Player());
 
         for (int y = 0; y < HEIGHT; y++)
             for (int x = 0; x < WIDTH; x++)

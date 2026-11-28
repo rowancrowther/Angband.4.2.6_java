@@ -773,13 +773,15 @@ public class GameWorld {
      *
      * <p>In every case, whatever the energy, each monster's {@code MFLAG_SHOW} is cleared, the drop
      * status is reset, and the update and redraw passes run — update first, because the inventory
-     * may have changed. The two monster loops skip {@code null} slots and, in the shimmer loop,
-     * monsters with no race, where C walks {@code 1 .. cave_monster_max} and tests the race.
+     * may have changed. The monster loops walk the level's roster, which holds no empty slots, and
+     * the shimmer loop skips monsters with no race, where C walks {@code 1 .. cave_monster_max}
+     * and tests the race.
      *
      * <p><b>Boundaries:</b> {@link PlayerUtils#takeTerrainDamage(Loc)} and
      * {@link MonsterUtils#updateMonster} are stubs.
      *
-     * <p>Method processPlayerCleanup coded before 261006, commented in full on 261006.
+     * <p>Method processPlayerCleanup coded before 261006, commented in full on 261006, wording updated on 261128
+     * for the monster roster.
      */
     private void processPlayerCleanup() {
         // Significant
@@ -812,8 +814,6 @@ public class GameWorld {
 
                 // Shimmer multi-hued monsters
                 for (Monster monster : currentCave.getMonsters()) {
-                    if (monster == null)
-                        continue;
                     if (monster.getMonsterRace() == null)
                         continue;
                     if (!monster.getMonsterRace().hasMonsterRaceFlag(MonsterRaceFlag.RF_ATTR_MULTI))
@@ -824,8 +824,6 @@ public class GameWorld {
 
                 // Clear the NICE flag and show marked monsters
                 for (Monster monster : currentCave.getMonsters()) {
-                    if (monster == null)
-                        continue;
                     monster.monsterFlagOff(MonsterFlag.MFLAG_NICE);
                     if (monster.hasMonsterFlag(MonsterFlag.MFLAG_MARK)) {
                         if (!monster.hasMonsterFlag(MonsterFlag.MFLAG_SHOW)) {
@@ -847,9 +845,7 @@ public class GameWorld {
 
         // Clear the SHOW flag and player drop status
         for (Monster monster : currentCave.getMonsters()) {
-            if (monster != null) {
-                monster.monsterFlagOff(MonsterFlag.MFLAG_SHOW);
-            }
+            monster.monsterFlagOff(MonsterFlag.MFLAG_SHOW);
         }
         player.getPlayerUpkeep().setDropping(false);
 
@@ -863,7 +859,7 @@ public class GameWorld {
      * ({@code game-world.c}), run once every ten game turns from {@link #runGameLoop()}.
      *
      * <p>This is the slow, world-scale clock, and its order is C's and matters. In sequence: the
-     * monster list is compacted if it is near the level limit or too sparse; an ambient sound plays
+     * monster list is culled if it is near the level limit; an ambient sound plays
      * every quarter day; in town, dawn and dusk announce themselves and relight the level, while in
      * the dungeon {@link #dayCount} gains one per {@code 10 * store_turns} turns; an
      * {@code PF_UNLIGHT} player is flagged for a bonus recalculation; a monster may be placed
@@ -896,13 +892,13 @@ public class GameWorld {
      * <p><b>Boundaries:</b> many collaborators are stubs awaiting their chapters, among them
      * {@link PlayerUtils#takeHit(int, String)}, {@link PlayerUtils#overExert}, {@link PlayerUtils#regenHP()},
      * {@link PlayerUtils#regenMana()}, {@link PlayerUtils#updateLight()}, {@link EffectUtil#effectSimple},
-     * {@link Chunk#illuminate(boolean)}, {@link Chunk#pickAndPlaceDistantMonster} and
-     * {@link Chunk#resetNoise()}. The faint effect calls the {@link PlayerTimed#incTimed} overload
-     * that takes no {@link Player}, which is also a stub; {@link PlayerTimed#playerIncTimed} is the
-     * implemented route. The starving damage and the {@code Hungry} test read
+     * {@link Chunk#illuminate(boolean)} and {@link Chunk#pickAndPlaceDistantMonster}. The faint
+     * effect calls the {@link PlayerTimed#incTimed} overload that takes no {@link Player}, which is
+     * also a stub; {@link PlayerTimed#playerIncTimed} is the implemented route. The starving damage and the {@code Hungry} test read
      * the figures {@code PlayerRegistry} loads.
      *
-     * <p>Method processWorld coded before 261006, commented in full on 261006.
+     * <p>Method processWorld coded before 261006, commented in full on 261006, wording updated on 261128
+     * for the monster roster.
      */
     private void processWorld() {
         int index;
@@ -911,11 +907,7 @@ public class GameWorld {
 
         // Compact the monster list if we're aproaching the limit
         if (currentCave.monsterCount() + 32 > GameConstants.getLevelMaxMonsters())
-            currentCave.compactMonsters(64);
-
-        // Compact the monster list if it is too sparce
-        if (currentCave.monsterCount() + 32 < currentCave.getMonMax())
-            currentCave.compactMonsters(0);
+            currentCave.cullMonsters(64);
 
         // Check the time
         int turn = GameState.getTurn();
@@ -1333,10 +1325,10 @@ public class GameWorld {
      * values are the breadth-first distances whatever order ties are taken in. Grids outside the
      * map are skipped by the bounds test, and the player's own grid is never overwritten.
      *
-     * <p><b>Boundary:</b> {@link Chunk#resetNoise()} is a stub, so the previous turn's noise is not
-     * yet cleared before the flood starts.
+     * <p>The previous turn's noise is cleared first by {@link Chunk#resetNoise()}, which zeroes the
+     * interior and leaves the border ring as it was, as C's opening loop does.
      *
-     * <p>Method makeNoise coded before 261006, commented in full on 261006.
+     * <p>Method makeNoise coded before 261006, commented in full on 261126.
      */
     private void makeNoise() {
         Loc next = player.getGrid();

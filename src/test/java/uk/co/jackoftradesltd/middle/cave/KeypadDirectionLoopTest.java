@@ -147,6 +147,47 @@ class KeypadDirectionLoopTest {
         assertNotSame(loop.getGrid(), loop.getGrid());
     }
 
+    /**
+     * C's {@code ddd[]}, the keypad keys in scan order.
+     */
+    private static final int[] DDD = {2, 8, 6, 4, 3, 1, 9, 7, 5};
+    /**
+     * C's {@code ddx[]}, indexed by keypad key (0 to 9).
+     */
+    private static final int[] DDX = {0, -1, 0, 1, -1, 0, 1, -1, 0, 1};
+    /**
+     * C's {@code ddy[]}, indexed by keypad key (0 to 9).
+     */
+    private static final int[] DDY = {0, 1, 1, 1, 0, 0, 0, -1, -1, -1};
+    /**
+     * C's {@code ddx_ddd[]}, a separate literal from {@code ddgrid_ddd[]} in {@code cave.c}.
+     */
+    private static final int[] DDX_DDD = {0, 0, 1, -1, 1, -1, 1, -1, 0};
+    /**
+     * C's {@code ddy_ddd[]}, a separate literal from {@code ddgrid_ddd[]} in {@code cave.c}.
+     */
+    private static final int[] DDY_DDD = {1, -1, 0, 0, 1, 1, -1, -1, 0};
+
+    @Test
+    @DisplayName("one lap agrees with C's separate ddx_ddd[] and ddy_ddd[] arrays")
+    void lapMatchesDdxDddAndDdyDdd() {
+        for (int i = 0; i < 9; i++) {
+            assertEquals(DDX_DDD[i], loop.getXOffset(), "ddx_ddd[" + i + "]");
+            assertEquals(DDY_DDD[i], loop.getYOffset(), "ddy_ddd[" + i + "]");
+            loop.moveNext();
+        }
+    }
+
+    @Test
+    @DisplayName("one lap equals ddx[ddd[i]] and ddy[ddd[i]], the definition C gives for ddx_ddd and ddy_ddd")
+    void lapMatchesDdxDddIndexedThroughDdd() {
+        for (int i = 0; i < 9; i++) {
+            assertEquals(DDX[DDD[i]], loop.getXOffset(), "ddx[ddd[" + i + "]]");
+            assertEquals(DDY[DDD[i]], loop.getYOffset(), "ddy[ddd[" + i + "]]");
+            loop.moveNext();
+        }
+    }
+
     @Test
     @DisplayName("the first eight entries are adjacent grids and only the ninth is the origin")
     void onlyTheNinthIsTheOrigin() {

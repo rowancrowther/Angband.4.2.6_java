@@ -26,9 +26,7 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
 import java.lang.reflect.Field;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Chunk#caveFindDecoy()}, the port of C's {@code cave_find_decoy()} ({@code cave.c}),
@@ -56,7 +54,7 @@ class ChunkFindDecoyTest {
     @BeforeEach
     void newChunk() {
         chunk = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                5, 9, 0, 4, 6, 0, -1, 0, new Player());
+                5, 9, 0, 4, -1, 0, new Player());
     }
 
     /**

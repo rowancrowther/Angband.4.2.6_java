@@ -23,7 +23,6 @@ import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import uk.co.jackoftradesltd.middle.cave.Feature;
-import uk.co.jackoftradesltd.middle.cave.Trap;
 import uk.co.jackoftradesltd.middle.cave.TrapKind;
 import uk.co.jackoftradesltd.middle.cave.enums.TerrainFlags;
 
@@ -149,7 +148,7 @@ public class TerrainRegistry {
             throw e;
         }
 
-        return features.stream().filter(f -> flag.equals(f.getTerrainFlag()))
+        return features.stream().filter(f -> flag.equals(f.getCode()))
                 .findFirst().orElse(null);
     }
 

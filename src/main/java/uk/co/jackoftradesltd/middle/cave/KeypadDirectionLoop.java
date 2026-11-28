@@ -31,11 +31,12 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
  * <p>
  * It is the Java form of the C original's paired arrays {@code ddgrid_ddd[]} (and the older
  * {@code ddx_ddd[]} / {@code ddy_ddd[]}) in {@code cave.c}, which hold the nine offsets in
- * {@code ddd[]} order. The C code walks them with a caller-owned index, typically
- * {@code for (d = 0; d < 9; d++)}. This class replaces the index with a cursor that
- * {@link #moveNext()} advances. The nine steps are S (0,1), N (0,-1), E (1,0), W (-1,0),
- * SE (1,1), SW (-1,1), NE (1,-1), NW (-1,-1) and the centre (0,0); after the centre the
- * cursor wraps to S, which C would need an explicit {@code % 9} for.
+ * {@code ddd[]} order. The C code walks them with a caller-owned index: most loops run
+ * {@code d < 8} (compass headings only), and some run {@code d < 9} to include the centre.
+ * This class replaces the index with a cursor that {@link #moveNext()} advances. The nine
+ * steps are S (0,1), N (0,-1), E (1,0), W (-1,0), SE (1,1), SW (-1,1), NE (1,-1), NW (-1,-1)
+ * and the centre (0,0); after the centre the cursor wraps to S, which C would need an explicit
+ * {@code % 9} for. Offsets are (column, row) with south positive, as in C.
  * <p>
  * The ring of nodes is built once, when the class loads, and is never changed afterwards, so all
  * loops share it safely. Each {@code new KeypadDirectionLoop()} owns only its cursor, which starts
@@ -43,7 +44,7 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
  * equivalent of each C caller holding its own index into the shared const arrays, and matches
  * its sibling {@link ClockwiseDirectionLoop}.
  * <p>
- * coded on 260930 / commented in full on 260930
+ * coded on 260930 / commented in full on 261128
  *
  * @author Rowan Crowther
  */
@@ -82,20 +83,23 @@ public class KeypadDirectionLoop {
      * node. Called once, to initialize the static ring. Each node takes its offsets from
      * {@link DirectionEnum#ddx()} and {@link DirectionEnum#ddy()}; the centre node uses
      * {@link DirectionEnum#DIR_NONE}, whose offsets are (0, 0), matching the last entry
-     * {@code {0, 0}} of the C array.
+     * {@code {0, 0}} of the C array. The offsets are read from {@link DirectionEnum} rather than
+     * written out as literals, so a wrong value there would show up in the ring.
      * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 260930 / commented in full on 261128
+     *
+     * @return the south node, the entry point of the ring
      */
     private static KeypadDirectionLoop.DirectionNode createAndLinkKeypadDirection() {
-        DirectionNode south = new DirectionNode(DirectionEnum.DIR_S, DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
-        DirectionNode north = new DirectionNode(DirectionEnum.DIR_N, DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
-        DirectionNode west = new DirectionNode(DirectionEnum.DIR_W, DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
-        DirectionNode east = new DirectionNode(DirectionEnum.DIR_E, DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
-        DirectionNode northeast = new DirectionNode(DirectionEnum.DIR_NE, DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
-        DirectionNode southeast = new DirectionNode(DirectionEnum.DIR_SE, DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
-        DirectionNode northwest = new DirectionNode(DirectionEnum.DIR_NW, DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
-        DirectionNode southwest = new DirectionNode(DirectionEnum.DIR_SW, DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
-        DirectionNode centre = new DirectionNode(DirectionEnum.DIR_NONE, DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
+        DirectionNode south = new DirectionNode(DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
+        DirectionNode north = new DirectionNode(DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
+        DirectionNode west = new DirectionNode(DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
+        DirectionNode east = new DirectionNode(DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
+        DirectionNode northeast = new DirectionNode(DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
+        DirectionNode southeast = new DirectionNode(DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
+        DirectionNode northwest = new DirectionNode(DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
+        DirectionNode southwest = new DirectionNode(DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
+        DirectionNode centre = new DirectionNode(DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
 
         south.setNext(north);
         north.setNext(east);
@@ -160,50 +164,49 @@ public class KeypadDirectionLoop {
     }
 
     /**
-     * One node in the circular direction ring: a direction with its step offsets and a link to
-     * the next node in keypad order.
+     * One node in the circular direction ring: the column and row step of one entry of C's
+     * {@code ddgrid_ddd[]} and a link to the next node in keypad order. The direction itself is
+     * not stored; callers only ever read the offsets.
      * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 260930 / commented in full on 261128
      *
      * @author Rowan Crowther
      */
     private static class DirectionNode {
         /**
-         * The direction this node represents. Not read anywhere yet; the offsets below are what
-         * callers use.
-         */
-        private final DirectionEnum dir;
-        /**
          * Column step for this direction (C's {@code x} in {@code ddgrid_ddd[]}).
+         * <p>Field xOff coded before 261128, commented in full on 261128.
          */
-        private int xOff;
+        private final int xOff;
         /**
          * Row step for this direction (C's {@code y} in {@code ddgrid_ddd[]}).
+         * <p>Field yOff coded before 261128, commented in full on 261128.
          */
-        private int yOff;
+        private final int yOff;
 
         /**
          * The next node in keypad order; set by {@link #setNext(DirectionNode)} when the ring is
          * linked, and never null afterwards.
+         * <p>Field next coded before 261128, commented in full on 261128.
          */
         private DirectionNode next;
 
         /**
-         * Build a direction node from its direction and step offsets. The link to the next node
+         * Build a direction node from its step offsets. The link to the next node
          * is left null until {@link #setNext(DirectionNode)} is called.
+         * <p>Constructor DirectionNode coded before 261128, commented in full on 261128.
          *
-         * @param direction the direction
          * @param xOffset   the column step
          * @param yOffset   the row step
          */
-        public DirectionNode(@NotNull DirectionEnum direction, int xOffset, int yOffset) {
-            dir = direction;
+        public DirectionNode(int xOffset, int yOffset) {
             xOff = xOffset;
             yOff = yOffset;
         }
 
         /**
          * Link this node to the next one in the ring.
+         * <p>Function setNext coded before 261128, commented in full on 261128.
          *
          * @param next the following node
          */
@@ -212,6 +215,11 @@ public class KeypadDirectionLoop {
         }
 
         /**
+         * The node that follows this one in keypad order. Null until {@link #setNext(DirectionNode)}
+         * has linked it, which {@code createAndLinkKeypadDirection()} does for all nine nodes
+         * before any loop can read the ring.
+         * <p>Function getNext coded before 261128, commented in full on 261128.
+         *
          * @return the next node in the ring
          */
         @CheckReturnValue

@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Tests {@code GenChunk}, the port of the {@code chunk_list_max} counter from C's
- * {@code gen-chunk.c} ({@code gen-chunk.c:38}).
+ * {@code gen-chunk.c}.
  *
  * <p>{@code chunkListMax} is a static field, so each test resets it directly through reflection
  * before running, rather than relying on JVM-wide state left over from another test.
@@ -45,7 +45,7 @@ class GenChunkTest {
     }
 
     /**
-     * C initializes {@code chunk_list_max} to {@code 0} at file scope ({@code gen-chunk.c:38});
+     * C initializes {@code chunk_list_max} to {@code 0} at file scope in {@code gen-chunk.c};
      * Java's default {@code int} field value matches without needing an explicit initializer.
      */
     @Test
@@ -78,5 +78,30 @@ class GenChunkTest {
         GenChunk.setChunkListMax(65535);
 
         assertEquals(65535, GenChunk.getChunkListMax());
+    }
+
+    /**
+     * {@code player-birth.c} sets {@code chunk_list_max = 0} for a new character whatever the list
+     * held before, so a reset after saved levels exist must bring the count back to {@code 0}.
+     */
+    @Test
+    void resetToZeroAfterSavedLevelsClearsTheCount() {
+        GenChunk.setChunkListMax(3);
+
+        GenChunk.setChunkListMax(0);
+
+        assertEquals(0, GenChunk.getChunkListMax());
+    }
+
+    /**
+     * C's {@code uint16_t} would wrap {@code 65536} to {@code 0}; the port widens the field to
+     * {@code int} and keeps the value as given. This pins the documented divergence, which no C
+     * path can reach.
+     */
+    @Test
+    void oneAboveCsUint16RangeIsKeptRatherThanWrapped() {
+        GenChunk.setChunkListMax(65536);
+
+        assertEquals(65536, GenChunk.getChunkListMax());
     }
 }

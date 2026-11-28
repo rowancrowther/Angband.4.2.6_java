@@ -80,7 +80,7 @@ class GameStateTest {
      * @return a new level
      */
     private static Chunk newLevel() {
-        return new Chunk("test", 0, 0, 0, 0, 0, false, 1, 1, 0, 0, 1, 0, -1, 0, null);
+        return new Chunk("test", 0, 0, 0, 0, 0, false, 1, 1, 0, 0, -1, 0, null);
     }
 
     /**

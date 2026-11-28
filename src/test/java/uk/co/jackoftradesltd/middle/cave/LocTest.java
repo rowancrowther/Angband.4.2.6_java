@@ -21,20 +21,15 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
 import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
+import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link Loc}, the port of the C source's grid coordinate type
@@ -378,6 +373,132 @@ class LocTest {
 
             assertTrue(reachedACorner, "no corner of the spread rectangle was ever drawn");
         }
+
+        @Test
+        void aZeroSpreadConsumesNothingFromTheRandomStream() {
+            // C's Rand_div returns 0 for a bound of 1 or less before it touches the generator,
+            // so rand(0, 0) must leave the stream exactly where it found it.
+            Loc centre = Loc.row(50).col(100);
+
+            RandomValueUtils.stateInit(20260810L);
+            Loc expected = centre.rand(3, 3);
+
+            RandomValueUtils.stateInit(20260810L);
+            centre.rand(0, 0);
+            Loc afterZeroSpread = centre.rand(3, 3);
+
+            assertEquals(expected, afterZeroSpread);
+        }
+
+        @Test
+        void aNegativeSpreadOnEitherAxisIsRefusedHereWhereCCrashes() {
+            // C does not check: 1 + 2 * spread wraps to a huge unsigned bound and trips the
+            // assert in Rand_div. Java refuses it up front instead.
+            Loc centre = Loc.row(50).col(100);
+
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(-1, 3));
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(3, -1));
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(-1, -1));
+        }
+
+        @Test
+        void aRefusedSpreadConsumesNoDrawEvenWhenOnlyTheYSpreadIsBad() {
+            // The guard fires before either axis is drawn, so a bad y spread cannot burn the
+            // x draw first.
+            Loc centre = Loc.row(50).col(100);
+
+            RandomValueUtils.stateInit(20260810L);
+            Loc expected = centre.rand(3, 3);
+
+            RandomValueUtils.stateInit(20260810L);
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(3, -1));
+            Loc afterRefusal = centre.rand(3, 3);
+
+            assertEquals(expected, afterRefusal);
+        }
+
+        @Test
+        void aSpreadWhoseBoundPassesTheGeneratorLimitIsRefusedHereWhereCCrashes() {
+            // 1 + 2 * 0x08000000 is 0x10000001, one past the assert(m <= 0x10000000) in
+            // Rand_div; 0x07FFFFFF gives exactly 0x0FFFFFFF and is fine.
+            Loc centre = Loc.row(50).col(100);
+
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(0x08000000, 0));
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(0, 0x08000000));
+        }
+
+        @Test
+        void theLargestSpreadTheGeneratorAcceptsStaysWithinItsRange() {
+            // 1 + 2 * 0x07FFFFFF is 0x0FFFFFFF, under the Rand_div assert limit, so C accepts it.
+            Loc centre = Loc.row(50).col(100);
+            int spread = 0x07FFFFFF;
+
+            Loc drawn = centre.rand(spread, spread);
+
+            assertTrue(Math.abs(drawn.getX() - 100) <= spread);
+            assertTrue(Math.abs(drawn.getY() - 50) <= spread);
+        }
+
+        @Test
+        void aSpreadWhoseBoundOverflowsIntIsRefusedHereWhereCCrashes() {
+            // 1 + 2 * 0x40000000 wraps int to Integer.MIN_VALUE + 1; C casts that to a huge
+            // unsigned bound and trips the assert in Rand_div, and Java sees a negative bound.
+            Loc centre = Loc.row(50).col(100);
+
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(0x40000000, 0));
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(0, Integer.MAX_VALUE));
+        }
+
+        @Test
+        void anOversizedYSpreadIsRefusedOnlyAfterTheXDrawIsConsumed() {
+            // Only a negative spread is caught up front. An oversized one is caught by randDiv
+            // when its own axis is drawn, so the x draw has already happened by then.
+            Loc centre = Loc.row(50).col(100);
+
+            // rand(3, 0) draws exactly one value (the x axis); a zero spread draws nothing.
+            RandomValueUtils.stateInit(20260810L);
+            centre.rand(3, 0);
+            Loc expected = centre.rand(3, 3);
+
+            RandomValueUtils.stateInit(20260810L);
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(3, 0x08000000));
+            Loc afterRefusal = centre.rand(3, 3);
+
+            assertEquals(expected, afterRefusal);
+        }
+    }
+
+    /**
+     * The independent copy returned by {@link Loc#copy}.
+     *
+     * <p>Class Copy coded and commented in full on 261128.
+     */
+    @Nested
+    class Copy {
+
+        @Test
+        void aCopyHasTheSameCoordinatesInTheSameAxes() {
+            assertAt(5, 3, Loc.row(3).col(5).copy());
+        }
+
+        @Test
+        void aCopyIsEqualToButNotTheSameObjectAsTheOriginal() {
+            Loc original = Loc.row(3).col(5);
+            Loc copy = original.copy();
+
+            assertEquals(original, copy);
+            assertNotSame(original, copy);
+        }
+
+        @Test
+        void copyingTheSharedOriginDoesNotHandBackTheSharedInstance() {
+            // Loc.zero is shared across the whole game; the point of copy() is that the caller
+            // ends up holding no reference into a shared graph.
+            Loc copy = Loc.zero.copy();
+
+            assertEquals(Loc.zero, copy);
+            assertNotSame(Loc.zero, copy);
+        }
     }
 
     /**
@@ -595,11 +716,23 @@ class LocTest {
         }
 
         @Test
-        void theApproximationOverEstimatesTheTrueDistance() {
+        void theApproximationCanOverEstimateTheTrueDistance() {
             Loc origin = Loc.row(0).col(0);
 
             // A 6-8-10 triangle: the C gives 8 + (6 >> 1) = 11 for a true distance of 10.
             assertEquals(11, origin.distance(Loc.row(8).col(6)));
+        }
+
+        @Test
+        void theApproximationCanUnderEstimateTheTrueDistanceBecauseHalvingTruncates() {
+            Loc origin = Loc.row(0).col(0);
+
+            // (3, 3): 3 + (3 >> 1) = 4, against a true 4.24.
+            assertEquals(4, origin.distance(Loc.row(3).col(3)));
+            // (5, 5): 5 + (5 >> 1) = 7, against a true 7.07.
+            assertEquals(7, origin.distance(Loc.row(5).col(5)));
+            // (1, 1): 1 + (1 >> 1) = 1, against a true 1.41.
+            assertEquals(1, origin.distance(Loc.row(1).col(1)));
         }
 
         @Test

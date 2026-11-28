@@ -17,15 +17,13 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.combat.enums.ProjectEnum;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
-import uk.co.jackoftradesltd.middle.game.globals.data.GameConstantsData;
-import uk.co.jackoftradesltd.middle.game.globals.registry.DungeonRegistry;
-import uk.co.jackoftradesltd.middle.game.globals.registry.MiscRegistry;
-import uk.co.jackoftradesltd.middle.game.globals.registry.WorldRegistry;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 
 import java.util.ArrayList;
@@ -37,17 +35,32 @@ import java.util.List;
  * ({@code src/cave-view.c}), {@link #isProjectable}, and {@link #projectionPath}, the port of
  * C's {@code project_path} ({@code src/project.c}).
  * <p>
- * These live outside {@link Chunk} because they are pure functions of the level rather than
- * part of its state: they read grids through {@code Chunk}'s public predicates, hold nothing
- * of their own, and are equally applicable to any level passed in. Sight and projection logic
- * that does maintain state — the view update and the grid flags it sets — stays on
- * {@link Chunk} and {@link Square}.
+ * These live outside {@link Chunk} because they hold no state of their own and work on any level
+ * passed in; the level is the argument, not {@code this}. They read grids through {@code Chunk}'s
+ * package-private predicates ({@code squareIsProjectable} and {@code squareIsBelievedWall}) and
+ * through {@link Square}. {@link #isProjectable} also reads the player from {@link GameState}
+ * and the maximum range from {@link GameConstants}, so it is not a function of the level alone.
+ * Sight and projection logic that does maintain state — the view update and the grid flags it
+ * sets — stays on {@link Chunk} and {@link Square}.
  * <p>
- * The class is a namespace only: it has no instance state and is never constructed.
+ * The class is a namespace only: it has no instance state, and its private constructor stops it
+ * being constructed.
+ *
+ * <p>Class ChunkUtils coded before 261126, commented in full on 261126.
  *
  * @author Rowan Crowther
  */
 public class ChunkUtils {
+    private static final Logger logger = LogManager.getLogger(ChunkUtils.class);
+    
+    /**
+     * Stops the class being constructed. It is a namespace for static helpers and has no state, so
+     * an instance would mean nothing.
+     *
+     * <p>Constructor ChunkUtils coded on 261126, commented in full on 261126.
+     */
+    private ChunkUtils() {}
+
     /**
      * Test whether an unobstructed line of sight runs between two grids. The port of C's
      * {@code los} ({@code cave-view.c}), Joseph Hall's integer line-of-sight algorithm. Line of
@@ -56,8 +69,10 @@ public class ChunkUtils {
      *
      * <p>This is only one of the three line-of-sight notions the original carries, and the one it
      * uses least: projection paths are traced by {@code project}, and what the player can actually
-     * see is decided by the view update. Its own use is narrow — breaking a repeated command once
-     * its target passes out of sight, and similar checks.
+     * see is decided by the view update. It is used as a final check inside that update
+     * ({@code Chunk.updateViewOne}), to decide which grids a light or unlight source reaches
+     * ({@code Chunk.addLight}), and to break the player's {@code TMD_COMMAND} control of a monster
+     * once the monster is out of sight ({@code GameWorld}).
      *
      * <p>The trace is fixed-point rather than floating-point. Both the slope and the fractional
      * component of the shorter axis are scaled by {@code factor1}, twice the product of the two
@@ -87,7 +102,7 @@ public class ChunkUtils {
      * exceeds 90. Java's {@code int} lifts that limit well beyond any level size, so the warning
      * is recorded rather than reproduced.
      *
-     * <p>Method los coded on 260828, commented in full on 260828.
+     * <p>Method los coded on 260828, commented in full on 261126.
      *
      * @param cave  the level the grids belong to
      * @param grid1 the grid sight is traced from; the knight's-move cases are judged relative to
@@ -237,8 +252,9 @@ public class ChunkUtils {
     /**
      * Decide whether a bolt cast from one grid will arrive at another, assuming no monster gets in
      * the way. The port of C's {@code projectable} ({@code project.c}), which uses
-     * {@link #projectionPath} to trace the route. The player uses it to judge whether a grid can
-     * easily be targeted, and monsters use it to judge whether they can target the player.
+     * {@link #projectionPath} to trace the route. C uses it to judge whether the player can easily
+     * target a grid and whether a monster can target the player. At present the only Java caller is
+     * {@code Target.targetable}, the player's side of that.
      *
      * <p>The check runs in this order:
      * <ol>
@@ -253,9 +269,18 @@ public class ChunkUtils {
      *
      * <p>C takes its flags as an {@code int} bitmask. Java takes a {@link Flag} set, so several
      * {@code ProjectEnum} values can be combined and are handed on to {@link #projectionPath}
-     * unchanged. Callers with no flags to give pass a set holding {@code PROJECT_NONE}.
+     * unchanged. A caller with no flags to give passes a set holding {@code PROJECT_NONE}, as
+     * {@code Target.targetable} does.
      *
-     * <p>Method isProjectable coded on 261001, commented in full on 261001.
+     * <p>C asserts the last grid on the path is in bounds before testing it for passability. Java
+     * checks the same thing with {@link Chunk#inBounds}, logs at {@code fatal} level and throws an
+     * {@link IllegalArgumentException} whose message gives the grid's row and column, where C
+     * halts. Only a grid beyond the level's edge fails the check; a grid on the outermost ring is
+     * in bounds and is tested as usual. The trace saves a grid before it tests it, so an off-level
+     * last grid can only happen if the level's outermost ring is not wall: on a level whose edge is
+     * solid the trace ends on the edge grid, which is inside the level.
+     *
+     * <p>Method isProjectable coded on 261001, commented in full on 261126.
      *
      * @param cave     the level the grids belong to
      * @param fromGrid the grid the bolt is cast from; it is never part of the traced path
@@ -281,16 +306,21 @@ public class ChunkUtils {
         if (gridSquares.isEmpty()) return false;
 
         int lastSquare = (gridSquares.size() - 1);
-        if (lastSquare < 0) lastSquare = 0;
+        
+        // must end on a non-boundary square.
+        if (!cave.inBounds(gridSquares.get(lastSquare))) {
+            String msg = "Projection path end out of bounds of path which ends at " +
+                    "y: " + gridSquares.get(lastSquare).getY() + 
+                   " x: " + gridSquares.get(lastSquare).getX();
+            logger.fatal(msg);
+            throw new IllegalArgumentException(msg);
+        }
 
         // may not end in a wall
         if (!cave.getSquare(gridSquares.get(lastSquare)).featIsPassable()) return false;
 
-        // May not end in a unrequested grid
-        if (!gridSquares.get(lastSquare).equals(toGrid)) return false;
-
-        // AssumeOK
-        return true;
+        // May not end in an unrequested grid
+        return gridSquares.get(lastSquare).equals(toGrid);
     }
 
     /**
@@ -416,16 +446,16 @@ public class ChunkUtils {
                     // Stop at non-initial wall grids, except where that would
                     // leak info during targetting
                     if (!flag.has(ProjectEnum.PROJECT_INFO)) {
-                        if (resultSize > 0 && !cave.squareIsProjectable(newGrid)) {
+                        if (!cave.squareIsProjectable(newGrid)) {
                             break;
                         }
-                    } else if (resultSize > 0 && cave.squareIsBelievedWall(newGrid))
+                    } else if (cave.squareIsBelievedWall(newGrid))
                         break;
                 }
 
                 // Sometime stop at non-initial monsters/players/decoys
                 if (flag.has(ProjectEnum.PROJECT_STOP)) {
-                    if (resultSize > 0 && cave.getSquare(newGrid).getMonsterIndex() != 0)
+                    if (cave.getSquare(newGrid).getMonsterIndex() != 0)
                         break;
                     if (newGrid.equals(decoy)) break;
                 }
@@ -481,17 +511,17 @@ public class ChunkUtils {
                     // Stop on non-initial wall grids, except where that would 
                     // leak info during targetting
                     if (!flag.has(ProjectEnum.PROJECT_INFO)) {
-                        if (resultSize > 0 && !cave.squareIsProjectable(newGrid)) {
+                        if (!cave.squareIsProjectable(newGrid)) {
                             break;
                         }
-                    } else if (resultSize > 0 && cave.squareIsBelievedWall(newGrid)) {
+                    } else if (cave.squareIsBelievedWall(newGrid)) {
                         break;
                     }
                 }
 
                 // Sometimes stop at non-initial monsters/players/decoys
                 if (flag.has(ProjectEnum.PROJECT_STOP)) {
-                    if (resultSize > 0 && cave.getSquare(newGrid).getMonsterIndex() != 0)
+                    if (cave.getSquare(newGrid).getMonsterIndex() != 0)
                         break;
                     if (newGrid.equals(decoy)) break;
                 }
@@ -531,7 +561,7 @@ public class ChunkUtils {
                 // Check maximum range
                 if (resultSize + (resultSize >> 1) >= maxRange) break;
 
-                // Sometimes stp[ at finish grid
+                // Sometimes stop at finish grid
                 if (!flag.has(ProjectEnum.PROJECT_THRU))
                     if (newGrid.equals(toGrid)) break;
 
@@ -540,17 +570,17 @@ public class ChunkUtils {
                     // Stop at non-initial wall grids, except where that would 
                     // leak info during targetting
                     if (!flag.has(ProjectEnum.PROJECT_INFO)) {
-                        if (resultSize > 0 && !cave.squareIsProjectable(newGrid)) {
+                        if (!cave.squareIsProjectable(newGrid)) {
                             break;
                         }
-                    } else if (resultSize > 0 && cave.squareIsBelievedWall(newGrid)) {
+                    } else if (cave.squareIsBelievedWall(newGrid)) {
                         break;
                     }
                 }
 
                 // Sometimes stop at non-initial monsters/players, decoys
                 if (flag.has(ProjectEnum.PROJECT_STOP)) {
-                    if (resultSize > 0 && cave.getSquare(newGrid).getMonsterIndex() != 0)
+                    if (cave.getSquare(newGrid).getMonsterIndex() != 0)
                         break;
                     if (newGrid.equals(decoy)) break;
                 }

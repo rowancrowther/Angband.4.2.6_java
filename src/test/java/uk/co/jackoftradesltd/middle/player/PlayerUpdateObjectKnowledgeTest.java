@@ -250,7 +250,7 @@ class PlayerUpdateObjectKnowledgeTest {
      * here reads a square, and a real level's dimensions would only slow the fixture down.
      */
     private Chunk levelHolding(ItemObject... items) throws Exception {
-        Chunk chunk = new Chunk("test", 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0, 0, 0, player);
+        Chunk chunk = new Chunk("test", 0, 0, 0, 0, 0, false, 0, 0, 0, 0, 0, 0, player);
         poke(chunk, "objects", new RecordingList(items));
         GameState.setCave(chunk);
         return chunk;

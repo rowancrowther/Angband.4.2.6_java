@@ -182,7 +182,7 @@ class ObjectIgnoreTest {
         ObjectIgnoreTables.ignoreLevel = new HashMap<>(savedIgnoreLevels);
 
         player = new Player();
-        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
+        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
         level.setCurrentLevel(level);
         set(level.getSquare(Loc.zero), "feat", feature());
 

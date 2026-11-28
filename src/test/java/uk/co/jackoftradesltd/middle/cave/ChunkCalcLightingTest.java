@@ -168,8 +168,8 @@ class ChunkCalcLightingTest {
         Flag<MonsterFlag> mflag = new Flag<>(MonsterFlag.class);
         for (MonsterFlag flag : flags)
             mflag.on(flag);
-        chunk.getMonsters()[index] = new Monster(raceWithLight(light), null, grid, 0, 0, null,
-                0, 0, 0, mflag, null, null, null, null, null, null, null, 0, 0);
+        chunk.getMonsterRoster().put(index, new Monster(raceWithLight(light), null, grid, 0, 0, null,
+                0, 0, 0, mflag, null, null, null, null, null, null, null, 0, 0));
     }
 
     /**
@@ -246,7 +246,7 @@ class ChunkCalcLightingTest {
      */
     private Chunk newChunk(int height, int width) {
         Chunk chunk = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                height, width, 0, 4, 4, 0, 0, 0, player);
+                height, width, 0, 4, 0, 0, player);
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++) {
                 Loc grid = Loc.row(y).col(x);

@@ -42,7 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * <p>The log is read directly through {@link MessageLogProbe} (age 0 is the newest entry), and
  * the log is emptied before each test.
  *
- * <p>Not ported, and so not tested: C's {@code count != (uint16_t)-1} wrap guard.
+ * <p>Not ported: C's {@code count != (uint16_t)-1} wrap guard. The difference is an accepted
+ * deviation ({@code docs/Accepted_Deviations.md}, "Message") and has one pin,
+ * {@link #aRunPastSixteenBitsStaysOneEntryHereWhereCStartsASecond}.
  *
  * @author Rowan Crowther
  */
@@ -179,6 +181,20 @@ class MessageAddTest {
         assertEquals(cap, MessageLogProbe.size());
         assertEquals(2, MessageLogProbe.count(0));
         assertEquals("m0", MessageLogProbe.text(cap - 1));
+    }
+
+    /**
+     * Accepted deviation (docs/Accepted_Deviations.md, "Message"): C's {@code message_add} only
+     * bumps the head's count while {@code count != (uint16_t)-1}, so the 65536th identical message
+     * starts a second entry with count 1. The Java count is an {@code int} with no guard, so the
+     * run stays one entry. One pin for the deviation.
+     */
+    @Test
+    void aRunPastSixteenBitsStaysOneEntryHereWhereCStartsASecond() throws Exception {
+        for (int i = 0; i < 65536; i++) Message.messageAdd("again", MessageType.MSG_GENERIC);
+
+        assertEquals(1, MessageLogProbe.size(), "C would hold two entries here");
+        assertEquals(65536, MessageLogProbe.count(0), "C's head would have count 1, its tail 65535");
     }
 
     @Test

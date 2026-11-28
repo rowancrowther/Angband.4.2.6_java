@@ -18,22 +18,14 @@
 package uk.co.jackoftradesltd.middle.cave;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.middle.player.Player;
-import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Chunk}'s geometry, square lookup and the two heat maps — the port of the bounds and
@@ -75,7 +67,7 @@ class ChunkGeometryTest {
     @BeforeEach
     void newChunk() {
         chunk = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, new Player());
+                HEIGHT, WIDTH, 0, 4, 0, 0, new Player());
     }
 
     /**
@@ -219,14 +211,13 @@ class ChunkGeometryTest {
         }
 
         /**
-         * The monster array is sized from {@code level-max:monsters}, as C sizes it from {@code z_info->level_monster_max}, while the constructor's figure is only the high-water mark. The count is of live monsters
-         * (C's {@code cave_monster_count}), so a fresh array of empty slots counts none.
+         * A new chunk holds no monsters. The roster's capacity comes from {@code level-max:monsters}, and
+         * is asserted in the roster's own test. The count is of live monsters (C's {@code cave_monster_count}), so a fresh roster counts none.
          */
         @Test
-        @DisplayName("the monster array is sized as asked")
-        void monsterArraySized() {
-            assertEquals(3, chunk.getMonMax());
-            assertEquals(GameConstants.getLevelMaxMonsters(), chunk.getMonsters().length);
+        @DisplayName("a new chunk holds no monsters")
+        void newChunkHoldsNoMonsters() {
+            assertTrue(chunk.getMonsters().isEmpty());
             assertEquals(0, chunk.monsterCount());
         }
 
@@ -267,11 +258,9 @@ class ChunkGeometryTest {
         /**
          * C's {@code make_noise} ({@code game-world.c}) sets every interior grid, {@code 1 .. height - 2}
          * by {@code 1 .. width - 2}, to zero and leaves the border ring alone. This is the C-derived
-         * specification for {@code resetNoise}, kept disabled while the method is a stub waiting on
-         * Chapter 4; enable it when the method is ported.
+         * specification for {@code resetNoise}, which delegates to {@code Heatmap.zeroInterior}.
          */
         @Test
-        @Disabled("resetNoise is a stub waiting on Chapter 4")
         @DisplayName("resetting the noise zeroes the interior and leaves the border")
         void resetZeroesTheInterior() {
             chunk.getNoise().setValue(2, 3, 5);

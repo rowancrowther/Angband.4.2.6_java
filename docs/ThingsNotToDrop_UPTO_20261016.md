@@ -177,8 +177,8 @@ Wording is the precis's own, so line numbers and "today" refer to the date in ea
 ## 2026-09-29 (precis 260929.md)
 
 - [ ] `Chunk.delistObject` and `Chunk.objectDelete` test whether the player's list holds the same `ItemObject`, where C tests the known object at the same index, so they wait on the KnownObject design.
-- [ ] `MonsterGroup.monsterGroupChangeIndex` is a stub that returns true, so the group step in `monsterIndexMove` does nothing yet and will throw once a real port can return false.
-- [ ] `monsterIndexMove` has an empty Javadoc block, and `Chunk.java` still needs its stage 2 to 5 pass once the two open divergences are closed.
+- [x] `MonsterGroup.monsterGroupChangeIndex` is a stub that returns true, so the group step in `monsterIndexMove` does nothing yet and will throw once a real port can return false. Moot 261128: both methods were deleted in the `Chunk.monsters` rewrite, since ids are never renumbered.
+- [x] `monsterIndexMove` has an empty Javadoc block, and `Chunk.java` still needs its stage 2 to 5 pass once the two open divergences are closed. Closed 261128: `monsterIndexMove` was deleted in the `Chunk.monsters` rewrite, `decreaseTrapTimeout` now sweeps row by row as C does, and its eight `TrapTimeout` tests pin the branches and the order.
 - [ ] `Monster.setHp`/`setMaxHp`/`updateCached` still write the legacy `PlayerEventStatusUpdate` cache; they go when the cache-to-messages migration removes it.
 - [ ] `UIEntryAssembler.parseEachEntry` has latent divergences from C that no shipped `ui_entry.txt` record reaches: on the override path, a `priority:` before any category sets a category's priority instead of the default, `index` on a non-parameterised entry gives 0 where C gives -1, and template flags are never copied.
 - [ ] On the create path, the template's default priority and each template category's priority and `priority_set` are replaced by the record's own values, and a template's flags overwrite the record's own instead of being OR'd with them.

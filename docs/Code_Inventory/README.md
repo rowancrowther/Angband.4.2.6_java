@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-11-25
+**Date:** 2026-11-28
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 631 files, 7114 items.
+- 632 files, 7152 items.
 
 ## Packages
 
@@ -39,7 +39,7 @@
 - [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 7 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
 - [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
-- [X] [`backend/parser/grammars`](backend_parser_grammars.md) — 4 files, 37 items
+- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 4 files, 37 items
 - [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
 - [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
 - [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 5 items
@@ -78,7 +78,7 @@
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 61 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
-- [ ] [`channel/utils`](channel_utils.md) — 6 files, 117 items
+- [ ] [`channel/utils`](channel_utils.md) — 6 files, 119 items
 - [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 78 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
@@ -106,8 +106,8 @@
 - [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 22 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
-- [ ] [`middle`](middle.md) — 3 files, 49 items
-- [ ] [`middle/cave`](middle_cave.md) — 17 files, 489 items
+- [x] [`middle`](middle.md) — 3 files, 51 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 524 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -134,7 +134,7 @@
 - [ ] [`middle/game/globals/registry`](middle_game_globals_registry.md) — 10 files, 299 items
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
-- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 362 items
+- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 361 items
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 58 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 90 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1052 items
@@ -148,6 +148,23 @@
 
 ## Last merge
 
-- 148 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1740 ticked boxes carried over onto matching items.
+- 6 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- middle_cave.md → Chunk.java → Chunk.monMax#1
+- middle_cave.md → Chunk.java → Chunk.monCnt#1
+- middle_cave.md → Chunk.java → Chunk.Chunk(String, int, int, int, int, int, boolean, int, int, int, int, int, int, int, int, Player)#1
+- middle_cave.md → Chunk.java → Chunk.getMonMax()#1
+- middle_cave.md → Chunk.java → Chunk.caveMonsterMax()#1
+- middle_cave.md → Chunk.java → Chunk.squareSetMon(Loc, int)#1
+
+### Ticked but changed since
+
+- middle_cave.md → Chunk.java → Chunk.monsters
+- middle_cave.md → Chunk.java → Chunk.caveMonster(int)
+- middle_cave.md → Chunk.java → Chunk.getMonsters()
+- middle_cave.md → Chunk.java → Chunk.monsterCount()
+- middle_cave.md → GridData.java → GridData.logger

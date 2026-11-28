@@ -370,8 +370,8 @@ class GameWorldTest {
 
         player = new Player();
         CalcBonusesFixture.plainCharacter(player);
-        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
-        player.setCave(new Chunk("known", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player));
+        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
+        player.setCave(new Chunk("known", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player));
         GameState.setPlayer(player);
         GameState.setCave(level);
         level.setCurrentLevel(level);
@@ -449,7 +449,7 @@ class GameWorldTest {
         for (MonsterFlag flag : flags) set.on(flag);
         Monster monster = new Monster(race, null, Loc.row(2).col(3), 0, 0, null, 0, 0, 0, set,
                 null, null, null, null, null, null, null, 0, 0);
-        level.getMonsters()[slot] = monster;
+        level.getMonsterRoster().put(slot, monster);
         return monster;
     }
 
@@ -2174,8 +2174,10 @@ class GameWorldTest {
      * pass, so on a fresh level the top and left edges of the template are skipped; the matrices
      * show that quirk.
      *
-     * <p>{@code Chunk.resetNoise} is still a stub, so each noise test starts from a level whose
-     * noise map is freshly zero and runs one pass.
+     * <p>Most noise tests start from a level whose noise map is freshly zero and run one pass. Two
+     * run a second pass over the first one's result, which is what shows that
+     * {@code Chunk.resetNoise} clears the interior and leaves the border ring; the clear on its
+     * own is pinned in {@code ChunkGeometryTest}.
      */
     @Nested
     @DisplayName("makeNoise and updateScent")
@@ -2306,6 +2308,60 @@ class GameWorldTest {
                     {8, 4, 4, 4, 8, 12},
                     {8, 8, 8, 8, 8, 12},
                     {12, 12, 12, 12, 12, 12},
+            }, level.getNoise());
+        }
+
+        /**
+         * A second pass after the player has moved starts by clearing the interior, so no distance
+         * from the first pass survives there: (row 1, column 1) was 1 from a player at (2, 2) and is
+         * 2 from a player at (3, 3), and the old player grid reads 1. The border ring is not
+         * cleared, and the flood skips any grid that already holds a non-zero value, so the ring
+         * keeps its first-pass values rather than taking the distances from the new position.
+         * Worked from C's {@code make_noise}: the interior is the king-move distance from (3, 3),
+         * the ring is the first pass's matrix unchanged.
+         */
+        @Test
+        @DisplayName("a second pass clears the interior but the border keeps the first pass's values")
+        void secondPassClearsInteriorKeepsBorder() throws Exception {
+            playerAt(2, 2);
+            run("makeNoise");
+            playerAt(3, 3);
+
+            run("makeNoise");
+
+            assertGrid(new int[][]{
+                    {2, 2, 2, 2, 2, 3},
+                    {2, 2, 2, 2, 2, 3},
+                    {2, 2, 1, 1, 1, 3},
+                    {2, 2, 1, 0, 1, 3},
+                    {2, 2, 1, 1, 1, 3},
+                    {3, 3, 3, 3, 3, 3},
+            }, level.getNoise());
+        }
+
+        /**
+         * A grid that stops carrying sound between two passes reads 0 on the second. Pass one is
+         * open with the player at (2, 2), so (row 2, column 3) holds 1. The grid then becomes
+         * {@code TF_NO_FLOW} and the player stays put. C zeroes the interior first and the flood
+         * never writes a wall grid, so it ends at 0 while the rest of the interior is unchanged.
+         * Without the clear it would keep its stale 1.
+         */
+        @Test
+        @DisplayName("a grid that becomes a wall between passes is silenced")
+        void newWallIsSilenced() throws Exception {
+            playerAt(2, 2);
+            run("makeNoise");
+            terrainAt(2, 3, terrain(TerrainFeatureFlags.TF_NO_FLOW));
+
+            run("makeNoise");
+
+            assertGrid(new int[][]{
+                    {2, 2, 2, 2, 2, 3},
+                    {2, 1, 1, 1, 2, 3},
+                    {2, 1, 0, 0, 2, 3},
+                    {2, 1, 1, 1, 2, 3},
+                    {2, 2, 2, 2, 2, 3},
+                    {3, 3, 3, 3, 3, 3},
             }, level.getNoise());
         }
 
@@ -2973,7 +3029,7 @@ class GameWorldTest {
         @Test
         @DisplayName("leaving the arena clears the arena flag and gives no free energy")
         void leavingTheArena() throws Exception {
-            Chunk arena = new Chunk("arena", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
+            Chunk arena = new Chunk("arena", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
             GameState.setCave(arena);
             arena.setCurrentLevel(arena);
             GameWorld arenaWorld = new GameWorld();

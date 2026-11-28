@@ -26,6 +26,7 @@ import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.Message;
 import uk.co.jackoftradesltd.middle.cave.Chunk;
+import uk.co.jackoftradesltd.middle.cave.MonsterRoster;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
@@ -300,12 +301,12 @@ class PlayerIncCheckTest {
         Monster mon = new Monster(race(), null, null, 0, 0, null, 0, 0, 0,
                 new Flag<>(MonsterFlag.class), null, null, null, new PlayerState(), null, null,
                 null, 0, 0);
-        ((Monster[]) get(cave, "monsters"))[1] = mon;
+        ((MonsterRoster) get(cave, "monsters")).put(1, mon);
         set(player, "cave", cave);
     }
 
     private Chunk chunk(int monCurrent) {
-        return new Chunk("test", 0, 0, 0, 0, 0, false, 3, 3, 0, 0, 2, 1, monCurrent, 0, player);
+        return new Chunk("test", 0, 0, 0, 0, 0, false, 3, 3, 0, 0, monCurrent, 0, player);
     }
 
     private List<String> announced() {

@@ -180,7 +180,7 @@ class TerrainDataLoaderFeaturesTest {
         @DisplayName("loads one feature per FEAT_ code, in list-terrain.h order")
         void loadsEveryCodeInOrder() {
             List<TerrainFlags> codes = TerrainRegistry.getFeatures().stream()
-                    .map(Feature::getCodeFlags).toList();
+                    .map(Feature::getCode).toList();
 
             assertEquals(C_ORDER, codes);
             assertEquals(TerrainFlags.FEAT_MAX.ordinal(), codes.size());
@@ -190,7 +190,7 @@ class TerrainDataLoaderFeaturesTest {
         @DisplayName("hands out shop numbers 1 to 8 to the stores and the home, 0 to the rest, and sets store_max to 8")
         void shopNumbers() throws Exception {
             for (Feature f : TerrainRegistry.getFeatures()) {
-                int expected = C_SHOPS.contains(f.getCodeFlags()) ? C_SHOPS.indexOf(f.getCodeFlags()) + 1 : 0;
+                int expected = C_SHOPS.contains(f.getCode()) ? C_SHOPS.indexOf(f.getCode()) + 1 : 0;
                 assertEquals(expected, field(f, "shopNum"), f.getName());
             }
             assertEquals(8, GameConstants.getStoreMax());
@@ -200,18 +200,18 @@ class TerrainDataLoaderFeaturesTest {
         @DisplayName("gives only the secret door a mimic, and it is granite; the rest are not mimicking, not FEAT_NONE")
         void mimics() {
             for (Feature f : TerrainRegistry.getFeatures()) {
-                assertEquals(f.getCodeFlags() == TerrainFlags.FEAT_SECRET, f.isMimicing(), f.getName());
+                assertEquals(f.getCode() == TerrainFlags.FEAT_SECRET, f.isMimicing(), f.getName());
             }
-            assertEquals(TerrainFlags.FEAT_GRANITE, feature(TerrainFlags.FEAT_SECRET).getMimic().getCodeFlags());
+            assertEquals(TerrainFlags.FEAT_GRANITE, feature(TerrainFlags.FEAT_SECRET).getMimic().getCode());
             // with no mimic, getMimic() answers the feature itself, as C's "mimic ? mimic : &f_info[actual]" does
-            assertEquals(TerrainFlags.FEAT_FLOOR, feature(TerrainFlags.FEAT_FLOOR).getMimic().getCodeFlags());
+            assertEquals(TerrainFlags.FEAT_FLOOR, feature(TerrainFlags.FEAT_FLOOR).getMimic().getCode());
         }
 
         @Test
         @DisplayName("reads digging: on the nine features that have one and leaves the rest at 0")
         void digging() throws Exception {
             for (Feature f : TerrainRegistry.getFeatures()) {
-                assertEquals(C_DIGGING.getOrDefault(f.getCodeFlags(), 0), field(f, "dig"), f.getName());
+                assertEquals(C_DIGGING.getOrDefault(f.getCode(), 0), field(f, "dig"), f.getName());
             }
         }
 
@@ -243,7 +243,7 @@ class TerrainDataLoaderFeaturesTest {
         @DisplayName("gives lava the IM_FIRE resist flag and every other feature RF_NONE")
         void resistFlag() throws Exception {
             for (Feature f : TerrainRegistry.getFeatures()) {
-                MonsterRaceFlag expected = f.getCodeFlags() == TerrainFlags.FEAT_LAVA
+                MonsterRaceFlag expected = f.getCode() == TerrainFlags.FEAT_LAVA
                         ? MonsterRaceFlag.RF_IM_FIRE : MonsterRaceFlag.RF_NONE;
                 assertEquals(expected, field(f, "resistFlag"), f.getName());
             }

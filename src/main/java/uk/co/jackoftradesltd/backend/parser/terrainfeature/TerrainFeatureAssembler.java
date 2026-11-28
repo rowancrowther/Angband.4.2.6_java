@@ -203,8 +203,8 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
             String name = record.name();
 
             boolean noName = name.isEmpty();
-            boolean duplicateCode = result.stream().anyMatch(f -> f.getTerrainFlag().equals(flagCode));
-            Feature previous = result.stream().filter(f -> f.getTerrainFlag().equals(flagCode)).findFirst().orElse(null);
+            boolean duplicateCode = result.stream().anyMatch(f -> f.getCode().equals(flagCode));
+            Feature previous = result.stream().filter(f -> f.getCode().equals(flagCode)).findFirst().orElse(null);
 
             if (previous != null && duplicateCode) {
                 if (!name.isEmpty() && previous.getName().isEmpty())

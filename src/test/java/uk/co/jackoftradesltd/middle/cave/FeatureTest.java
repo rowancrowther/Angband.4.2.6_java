@@ -17,7 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
@@ -299,14 +302,13 @@ class FeatureTest {
     }
 
     @Test
-    @DisplayName("getName, getTerrainFlag and getCodeFlags return the constructor values")
+    @DisplayName("getName and getCode return the constructor values")
     void accessors() {
         Feature f = feature(TerrainFlags.FEAT_LAVA, "lava", null, 0);
 
         assertAll(
                 () -> assertEquals("lava", f.getName()),
-                () -> assertEquals(TerrainFlags.FEAT_LAVA, f.getTerrainFlag()),
-                () -> assertEquals(TerrainFlags.FEAT_LAVA, f.getCodeFlags()));
+                () -> assertEquals(TerrainFlags.FEAT_LAVA, f.getCode()));
     }
 
     @Test
@@ -320,6 +322,24 @@ class FeatureTest {
         assertAll(
                 () -> assertEquals(0, before),
                 () -> assertEquals(1, shop.getShopNum()));
+    }
+
+    @Test
+    @DisplayName("priority, dig and shopNum are plain ints: 255 is kept, and 256 is not wrapped to 0 as uint8_t would")
+    void byteSizedFieldsAreNotWrapped() {
+        // struct feature in cave.h holds priority, shopnum and dig as uint8_t; Java uses int (see Feature Javadoc)
+        Feature top = new Feature(TerrainFlags.FEAT_LAVA, "lava", "", null, 255, 255, flags(),
+                null, "", "", "", "", "", "", "", MonsterRaceFlag.RF_NONE);
+        Feature over = new Feature(TerrainFlags.FEAT_LAVA, "lava", "", null, 256, 256, flags(),
+                null, "", "", "", "", "", "", "", MonsterRaceFlag.RF_NONE);
+        over.setShopNum(256);
+
+        assertAll(
+                () -> assertEquals(255, top.getPriority()),
+                () -> assertEquals(255, top.getDig()),
+                () -> assertEquals(256, over.getPriority(), "uint8_t would give 0"),
+                () -> assertEquals(256, over.getDig(), "uint8_t would give 0"),
+                () -> assertEquals(256, over.getShopNum(), "uint8_t would give 0"));
     }
 
     @Test
@@ -416,14 +436,12 @@ class FeatureTest {
     }
 
     /**
-     * Deliberately disabled: this documents a defect in {@code Feature.equals} and
-     * {@code Feature.hashCode}, not a mistake in the test. {@code Flag} defines no {@code equals}
-     * or {@code hashCode}, so the {@code flags} comparison is by identity
-     * and two features built from separate but identical {@code Flag} objects are not equal.
-     * Enable it once {@code Flag} (or {@code Feature.equals}, using {@code isEqual}) is fixed.
+     * Two features built from separate but identical {@code Flag} objects are equal and hash
+     * alike, and a feature with different flags is not equal. This was disabled while
+     * {@code Flag} had no {@code equals} or {@code hashCode} of its own, so the {@code flags}
+     * comparison was by identity; it was enabled on 261127 once {@code Flag} gained both.
      */
     @Test
-    @Disabled("Feature.equals compares Flag objects by identity: Flag has no equals/hashCode")
     @DisplayName("features built from separate but identical Flag objects are equal")
     void equalsAcrossSeparateFlagObjects() {
         Feature a = feature(TerrainFlags.FEAT_STORE_ARMOR, "Armoury", null, 2, TerrainFeatureFlags.TF_SHOP);
@@ -434,17 +452,6 @@ class FeatureTest {
                 () -> assertEquals(a, same),
                 () -> assertEquals(a.hashCode(), same.hashCode()),
                 () -> assertNotEquals(a, otherFlags));
-    }
-
-    @Test
-    @DisplayName("toString names the feature and shows its shop number")
-    void toStringShowsFields() {
-        String text = feature(TerrainFlags.FEAT_HOME, "your home", null, 8, TerrainFeatureFlags.TF_SHOP).toString();
-
-        assertAll(
-                () -> assertTrue(text.contains("name='your home'"), text),
-                () -> assertTrue(text.contains("shopNum=8"), text),
-                () -> assertTrue(text.contains("code=FEAT_HOME"), text));
     }
 
     private record Pred(String name, TerrainFeatureFlags flag, Predicate<Feature> test) {

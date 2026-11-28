@@ -310,7 +310,7 @@ class PlayerScalarStateTest {
         @DisplayName("the remembered level round-trips")
         void caveRoundTrips() {
             Chunk known = new Chunk("known", 0, 0, 0, 0, 0, false,
-                    5, 5, 0, 1, 1, 0, 0, 0, player);
+                    5, 5, 0, 1, 0, 0, player);
 
             player.setCave(known);
 

@@ -60,6 +60,27 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Accepted:** 2026-10-08. From `docs/ItemObject_round2/summary.md` item 12 (Part G). Marked in the `message` and
   `messageType` Javadoc.
 
+### `messageAdd` has no 16-bit wrap guard on the repeat count
+
+- **Java:** `Message.messageAdd`, `Message.MessageT.incrementCount`. **C:** `message_add` (`message.c`).
+- **Differs:** C bumps the head's count only while `count != (uint16_t)-1`, so the 65536th identical message in a row
+  starts a second entry. Java's count is an `int` with no guard, so the run stays one entry with count 65536.
+- **Reach:** none in play. A run of 65536 identical messages is not reachable in a session.
+- **Revisit:** if a front-end that walks the log needs C's entry boundaries.
+- **Accepted:** 2026-11-25. From the `Message.java` onceover. Pinned by
+  `MessageAddTest.aRunPastSixteenBitsStaysOneEntryHereWhereCStartsASecond`; marked in the `messageAdd` Javadoc.
+
+### `sound` treats a null player or a player with no option set as "sound off"
+
+- **Java:** `Message.sound`. **C:** `sound` (`message.c`).
+- **Differs:** C reads `OPT(player, use_sound)` without checking that `player` exists. Java returns quietly for a
+  null player and for a player whose option set is null.
+- **Reach:** a message raised before a character exists (`msgt` takes the player from `GameState.getPlayer()`) is
+  still delivered rather than crashing.
+- **Revisit:** when the player is guaranteed to exist for every caller.
+- **Accepted:** 2026-11-25. From the `Message.java` onceover. Pinned by `MessageTest.soundWithNoPlayerIsSilent` and
+  `MessageTest.soundWithAPlayerWhoHasNoOptionSetIsSilent`; marked in the `sound` Javadoc.
+
 ## Monster base
 
 ### `MonsterBase` holds C's one `text` member twice
@@ -1791,6 +1812,93 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   for the file text that loads.
 - **Accepted:** 2026-11-25, found during the `Directive.java` onceover. The blow effect equivalent is under "Blow
   effect" above.
+
+## Chunk
+
+### Moving the targeted monster to a new slot keeps the target, where C clears it [<span style="color:#006400">**CLOSED**</span> 26-11-28]
+
+- **Closed:** the difference is gone, so this is no longer a deviation. `Chunk.monsterIndexMove` was deleted when `Chunk.monsters` became a `MonsterRoster`. A monster's id never changes now (decision B in `scratch/rewrites/ChunkRewrites/RewriteChunk_monsters.md`), so nothing is moved to a new index and the target is never repaired or cleared. The pins `ChunkMonsterIndexMoveTargetTest` and the `monsterIndexMove` cases in `ChunkTrapsAndStubsTest` were deleted with it.
+- **Originally accepted:** 2026-11-26. Kept as a record of the change; delete it whenever you tidy this file. The old text follows.
+
+- **Java:** `Chunk.monsterIndexMove`, which calls `Target.setTargetMonster` on the moved monster. **C:**
+  `monster_index_move` (`mon-make.c`) and `target_set_monster` (`target.c`).
+- **Differs:** C passes `target_set_monster` the destination slot before the `memcpy`, when that slot is still a wiped
+  hole with no race, so `target_able` is false. With `target_fixed` false, C resets the target (`target_set` false,
+  index 0, grid `(0,0)`); with `target_fixed` true it sets the index to 0 and leaves `target_set` on. Either way the
+  moved monster stops being the target. Java hands over the moved monster, which is targetable, so the target follows it
+  to the new index. A target on any other monster, or none, behaves the same in both.
+- **Reach:** `compactMonsters` (now `cullMonsters`) only for now, when a targeted monster is the last in the list and a dead slot lower down
+  is filled. C's other caller, the swap-with-first effect in `effect-handler-attack.c`, re-targets slot 1 by hand
+  afterwards, so the two agree there once that effect is ported.
+- **Revisit:** if a test or a player-visible rule ever depends on the target surviving, or not, a level compaction.
+- **Accepted:** 2026-11-26, found during the `Chunk.java` port pass. Marked in the `monsterIndexMove` Javadoc.
+
+### The monster cap counts live monsters, where C's counts slot numbers
+
+- **Java:** `MonsterRoster.add`, `MonsterRoster.put` and `Chunk.monsterCount`. **C:** `mon_pop` (`mon-make.c`),
+  `cave_monster_max` (`cave.c`) and `compact_monsters` (`mon-make.c`).
+- **Differs:** C's cap is on slot numbers. `mon_pop` hands out the next slot (`cave_monster_max`) while that is below
+  `level_monster_max`; once it is not, it recycles the first dead slot below the high-water mark; if there is none it
+  prints "Too many monsters!" and returns 0. Dead slots below the mark therefore count against the cap until
+  `compact_monsters(c, 0)` tidies them. Java refuses when the number of live monsters reaches `level-max:monsters`
+  (`add` returns 0), so a removed monster frees its place at once and there is no tidying to do.
+- **Also gone with it:** `compact_monsters(c, 0)` and its three callers (`process_world` in `game-world.c`, `prepare_next_level`
+  in `generate.c`, and `save.c`) only closed holes, so none is ported. `cullMonsters(64)` (renamed from `compactMonsters` on 2026-11-28) keeps only the
+  cull, and `Chunk.getMonMax` has no meaning left.
+- **Reach:** a sweep that adds a monster. C's `process_monsters` (`mon-move.c`) walks slots from `cave_monster_max - 1`
+  down to 1. A monster added in the normal way takes the top slot, above the sweep, so it is not visited until the next
+  sweep; Java also visits only the snapshot it took. The one case where C differs is a full level, where `mon_pop`
+  recycles a dead slot that can lie below the sweep, so that monster can act in the same sweep. Java never recycles, so
+  it never does. A level that is full by live count is refused by both.
+- **Revisit:** if a level is ever seen to refuse a spawn that C would have allowed, or the reverse. Keeping a
+  slot-style cap would mean comparing the next id with the cap, which refuses spawns C allows after a compaction, so it
+  is not planned.
+- **Accepted:** 2026-11-28, found while planning the `MonsterRoster` rewrite. Marked in the `MonsterRoster` class
+  Javadoc.
+
+### A monster's id never changes and is never reused, where C's slot number is renumbered and recycled
+
+- **Java:** `MonsterRoster` (the id is the map key and the order is the position in the chain). **C:** `struct chunk`
+  `monsters` (`cave.h`), `monster_index_move` (`mon-make.c`), `mon_pop` (`mon-make.c`) and the swap effect in
+  `effect-handler-attack.c`.
+- **Differs:** in C the slot number is both the monster's identity and its place in the processing order. Compaction
+  moves the last monster down into a hole and renumbers it, the swap effect renumbers two monsters, and `mon_pop`
+  reuses a dead monster's slot on a full level. Every stored index (the square's occupant, `midx`, the pack, each held
+  object's `held_m_idx`, the mimicked object, the target) is repaired by hand at each move. In Java the id is issued once
+  by the roster, counting up from 1, and never changes or returns, so nothing that stores an id is ever repaired. The
+  order is kept separately, and only `moveToFront` and `swapPositions` change it. Ascending id order holds until one of
+  them runs.
+- **Swap effect (not ported yet):** C swaps the targeted monster with slot 1. If slot 1 holds a monster it exchanges the
+  two, using the top slot as a scratch; if slot 1 is a hole it moves the targeted monster there and leaves the rest
+  alone. The roster has no holes, so it cannot tell which case C would be in. `swapPositions` matches the first case
+  and `moveToFront` the second; they differ only in where the previous first monster ends up (in the targeted monster's
+  old place, or second). Whichever is chosen, the targeted monster lands first in the order, which C's descending sweep
+  visits last, but it keeps its own id where C makes it 1. C then calls `target_set_monster` on slot 1, which is the same
+  monster, so the target needs no repair.
+- **Reach:** player-visible only through order. After a cull, C's moved monster takes its new slot's place in the sweep;
+  Java's keeps its old place. A saved file, once loading is ported, will carry the roster's ids and not C's compacted
+  slots.
+- **Revisit:** when the swap effect is ported (to pick `swapPositions` or `moveToFront` on purpose), when `chunk_copy`
+  is ported (the one place that still renumbers, because a template's ids clash with the level's), and when load and
+  save are ported.
+- **Accepted:** 2026-11-28, decision B in `scratch/rewrites/ChunkRewrites/RewriteChunk_monsters.md`. Marked in the
+  `MonsterRoster` class Javadoc.
+
+## Heatmap
+
+### Grid values have no 16-bit wrap
+
+- **Java:** `Heatmap.grids`, `Heatmap.setValue` (both overloads), and the scent increment in `Chunk.updateScent`.
+  **C:** `struct heatmap` (`cave.h`) and `update_scent` (`game-world.c`).
+- **Differs:** C stores each grid as a `uint16_t`, so an aged scent grid at 65535 is incremented to 0, and the `> 0`
+  test in `update_scent` then stops ageing it and the trail is gone. Java stores an `int` and nothing narrows it, so the
+  same grid goes on to 65536 and keeps its trail. The noise map is not affected in practice, as its values are
+  distances from the player.
+- **Reach:** none in play. It takes a scent grid left untouched for 65535 ticks.
+- **Revisit:** if a test or a front-end ever depends on very old scent dropping out, or if the grids are narrowed to
+  `short` for memory.
+- **Accepted:** 2026-11-28, found during the `Heatmap.java` onceover. Marked in the `Heatmap.grids` Javadoc. Pinned
+  by `HeatmapTest.Wrap.aValuePastSixteenBitsIsKeptHereWhereCWraps`.
 
 ## Where C crashes, Java throws
 

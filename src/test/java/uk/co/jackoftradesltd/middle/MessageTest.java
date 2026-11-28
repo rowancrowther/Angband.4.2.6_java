@@ -29,13 +29,15 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 import java.util.List;
+import java.util.Locale;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for {@link Message#message} and {@link Message#messageType}, the ports of C's
- * {@code msg} and {@code msgt} ({@code message.c}). Expected values come from the C source:
+ * Unit tests for {@link Message#message}, {@link Message#messageType} and {@link Message#sound},
+ * the ports of C's {@code msg}, {@code msgt} and {@code sound} ({@code message.c}), including the
+ * format vocabulary they share with {@code vstrnfmt} ({@code z-form.c}) and the places where
+ * {@link String#format} differs from it. Expected values come from the C source:
  *
  * <ul>
  *   <li>{@code msg} formats into a {@code char buf[1024]}, calls {@code message_add(buf,
@@ -165,19 +167,6 @@ class MessageTest {
         Message.messageType(MessageType.MSG_HIT, "You hit the orc");
 
         assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
-    }
-
-    /**
-     * The port is null-safe where C would dereference; the message still goes out.
-     */
-    @Test
-    void aTypedMessageStillGoesOutWithNoPlayer() throws Exception {
-        GameState.setPlayer(null);
-
-        Message.messageType(MessageType.MSG_HIT, "You hit the orc");
-
-        assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
-        assertEquals(1, MessageLogProbe.size());
     }
 
     // ---- repeat coalescing (message_add, seen through msg/msgt) ----
@@ -355,6 +344,180 @@ class MessageTest {
 
         Message.message("%ld", 5L);
         assertEquals("", bus.last().message());
+    }
+
+    // ---- the "C" locale: vstrnfmt formats through snprintf, never through the user's locale ----
+
+    /**
+     * {@code %f} and {@code %e} in a decimal-comma locale would give {@code 1,500000}; C's
+     * {@code snprintf} in the "C" locale gives {@code 1.500000}.
+     */
+    @Test
+    void floatingPointIgnoresTheJvmDefaultLocale() throws Exception {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.GERMANY);
+
+            Message.message("%f %e", 1.5, 12345.678);
+
+            assertEquals("1.500000 1.234568e+04", bus.last().message());
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    /**
+     * {@code %d} in a locale with its own digits (Arabic-Indic here) would not give ASCII digits;
+     * C's {@code snprintf} in the "C" locale always does.
+     */
+    @Test
+    void integersIgnoreTheJvmDefaultLocale() throws Exception {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"));
+
+            Message.message("%d", 1234);
+
+            assertEquals("1234", bus.last().message());
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    // ---- outside the shared vocabulary (class comment): where Java differs from vstrnfmt ----
+
+    /**
+     * {@code %*d} is legal in {@code vstrnfmt}, which takes the width from an {@code int}
+     * argument; {@link String#format} rejects the {@code *}, so the message is empty.
+     */
+    @Test
+    void aStarWidthBecomesAnEmptyMessageHereWhereCTakesTheWidthFromTheArgument() throws Exception {
+        Message.message("%*d", 5, 42);
+
+        assertEquals("", bus.last().message());
+    }
+
+    /** {@code %p} is legal in {@code vstrnfmt}; {@link String#format} has no such conversion. */
+    @Test
+    void aPointerDirectiveBecomesAnEmptyMessageHereWhereCFormatsAPointer() throws Exception {
+        Message.message("%p", "x");
+
+        assertEquals("", bus.last().message());
+    }
+
+    /**
+     * {@code %n} in {@code vstrnfmt} stores the length so far through a pointer argument and
+     * writes nothing; Java writes a line separator and takes no argument.
+     */
+    @Test
+    void percentNWritesALineSeparatorHereWhereCStoresALength() throws Exception {
+        Message.message("a%nb");
+
+        assertEquals("a" + System.lineSeparator() + "b", bus.last().message());
+    }
+
+    /**
+     * {@code %g} of 0.5 is {@code 0.5} in C, which drops trailing zeros; Java's {@code %g} keeps
+     * six significant digits.
+     */
+    @Test
+    void percentGKeepsTrailingZerosHereWhereCDropsThem() throws Exception {
+        Message.message("%g", 0.5);
+
+        assertEquals("0.500000", bus.last().message());
+    }
+
+    /** C turns a {@code NULL} {@code %s} argument into the empty string; Java writes "null". */
+    @Test
+    void aNullStringArgumentIsTheWordNullHereWhereCWritesNothing() throws Exception {
+        Message.message("[%s]", (Object) null);
+
+        assertEquals("[null]", bus.last().message());
+    }
+
+    /** {@code %b} is not a {@code vstrnfmt} conversion, so C would empty the buffer. */
+    @Test
+    void aJavaOnlyConversionIsAcceptedHereWhereCRefusesIt() throws Exception {
+        Message.message("%b", true);
+
+        assertEquals("true", bus.last().message());
+    }
+
+    /**
+     * C's z-form.c says not to use {@code +} or {@code 0} with {@code %s}; {@link String#format}
+     * throws for both, so each gives the empty message.
+     */
+    @Test
+    void plusAndZeroFlagsOnAStringBecomeEmptyMessages() throws Exception {
+        Message.message("%+s", "orc");
+        assertEquals("", bus.last().message());
+
+        Message.message("%05s", "orc");
+        assertEquals("", bus.last().message());
+    }
+
+    /**
+     * A {@code null} pattern is not an {@link java.util.IllegalFormatException}, so it is not
+     * turned into an empty message (class comment). The NPE reaches the caller, and nothing is
+     * logged or signalled first.
+     */
+    @Test
+    void aNullPatternThrowsAndLogsNothing() throws Exception {
+        assertThrows(NullPointerException.class, () -> Message.message((String) null));
+
+        assertEquals(0, MessageLogProbe.size());
+        assertEquals(0, bus.types.size());
+    }
+
+    // ---- sound() called directly, and its null guards ----
+
+    @Test
+    void soundWithTheOptionOnSignalsATextlessSoundEvent() throws Exception {
+        Message.sound(MessageType.MSG_HIT, MessageLogProbe.playerWithSound(true));
+
+        assertEquals(List.of(GameEventType.EVENT_SOUND), bus.types);
+        assertEquals(MessageType.MSG_HIT, bus.last().type());
+        assertNull(bus.last().message());
+        assertEquals(0, MessageLogProbe.size(), "sound() writes nothing to the log");
+    }
+
+    @Test
+    void soundWithTheOptionOffIsSilent() throws Exception {
+        Message.sound(MessageType.MSG_HIT, MessageLogProbe.playerWithSound(false));
+
+        assertEquals(0, bus.types.size());
+    }
+
+    /**
+     * Divergence from C, which would dereference: no player is "sound off". A typed message with
+     * no current player is still logged and signalled, with no sound before it.
+     */
+    @Test
+    void soundWithNoPlayerIsSilent() throws Exception {
+        Message.sound(MessageType.MSG_HIT, null);
+        assertEquals(0, bus.types.size());
+
+        GameState.setPlayer(null);
+        Message.messageType(MessageType.MSG_HIT, "You hit the orc");
+
+        assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
+        assertEquals(1, MessageLogProbe.size());
+    }
+
+    /**
+     * Divergence from C, which would dereference: a player with no option set is "sound off". A
+     * typed message for that player is still logged and signalled, with no sound before it.
+     */
+    @Test
+    void soundWithAPlayerWhoHasNoOptionSetIsSilent() throws Exception {
+        Message.sound(MessageType.MSG_HIT, MessageLogProbe.playerWithNoOptions());
+        assertEquals(0, bus.types.size());
+
+        GameState.setPlayer(MessageLogProbe.playerWithNoOptions());
+        Message.messageType(MessageType.MSG_HIT, "You hit the orc");
+
+        assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
+        assertEquals(1, MessageLogProbe.size());
     }
 
     // ---- the 1024-byte buffer ----

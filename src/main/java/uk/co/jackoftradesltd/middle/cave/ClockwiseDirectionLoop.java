@@ -84,15 +84,15 @@ public class ClockwiseDirectionLoop {
      * coded on 260930 / commented in full on 260930
      */
     private static ClockwiseDirectionLoop.DirectionNode createAndLinkKeypadDirection() {
-        ClockwiseDirectionLoop.DirectionNode south = new DirectionNode(DirectionEnum.DIR_S, DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
-        ClockwiseDirectionLoop.DirectionNode north = new DirectionNode(DirectionEnum.DIR_N, DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
-        ClockwiseDirectionLoop.DirectionNode west = new DirectionNode(DirectionEnum.DIR_W, DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
-        ClockwiseDirectionLoop.DirectionNode east = new DirectionNode(DirectionEnum.DIR_E, DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
-        ClockwiseDirectionLoop.DirectionNode northeast = new DirectionNode(DirectionEnum.DIR_NE, DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
-        ClockwiseDirectionLoop.DirectionNode southeast = new DirectionNode(DirectionEnum.DIR_SE, DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
-        ClockwiseDirectionLoop.DirectionNode northwest = new DirectionNode(DirectionEnum.DIR_NW, DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
-        ClockwiseDirectionLoop.DirectionNode southwest = new DirectionNode(DirectionEnum.DIR_SW, DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
-        ClockwiseDirectionLoop.DirectionNode centre = new DirectionNode(DirectionEnum.DIR_NONE, DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
+        ClockwiseDirectionLoop.DirectionNode south = new DirectionNode(DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
+        ClockwiseDirectionLoop.DirectionNode north = new DirectionNode(DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
+        ClockwiseDirectionLoop.DirectionNode west = new DirectionNode(DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
+        ClockwiseDirectionLoop.DirectionNode east = new DirectionNode(DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
+        ClockwiseDirectionLoop.DirectionNode northeast = new DirectionNode(DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
+        ClockwiseDirectionLoop.DirectionNode southeast = new DirectionNode(DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
+        ClockwiseDirectionLoop.DirectionNode northwest = new DirectionNode(DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
+        ClockwiseDirectionLoop.DirectionNode southwest = new DirectionNode(DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
+        ClockwiseDirectionLoop.DirectionNode centre = new DirectionNode(DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
 
         north.setNext(northeast);
         northeast.setNext(east);
@@ -167,18 +167,13 @@ public class ClockwiseDirectionLoop {
      */
     private static class DirectionNode {
         /**
-         * The direction this node represents. Not read anywhere yet; the offsets below are what
-         * callers use.
-         */
-        private final DirectionEnum dir;
-        /**
          * Column step for this direction (C's {@code x} in {@code clockwise_grid[]}).
          */
-        private int xOff;
+        private final int xOff;
         /**
          * Row step for this direction (C's {@code y} in {@code clockwise_grid[]}).
          */
-        private int yOff;
+        private final int yOff;
 
         /**
          * The next node clockwise in the ring; set by {@link #setNext(DirectionNode)} when the
@@ -190,12 +185,10 @@ public class ClockwiseDirectionLoop {
          * Build a direction node from its direction and step offsets. The link to the next node
          * is left null until {@link #setNext(DirectionNode)} is called.
          *
-         * @param direction the direction
          * @param xOffset   the column step
          * @param yOffset   the row step
          */
-        public DirectionNode(@NotNull DirectionEnum direction, int xOffset, int yOffset) {
-            dir = direction;
+        public DirectionNode(int xOffset, int yOffset) {
             xOff = xOffset;
             yOff = yOffset;
         }

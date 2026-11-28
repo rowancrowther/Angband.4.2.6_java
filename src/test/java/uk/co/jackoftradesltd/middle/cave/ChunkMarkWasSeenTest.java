@@ -17,11 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
@@ -185,7 +181,7 @@ class ChunkMarkWasSeenTest {
     void newLevel() {
         player = new LitPlayer();
         level = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, player);
+                HEIGHT, WIDTH, 0, 4, 0, 0, player);
         placePlayer(PLAYER);
     }
 

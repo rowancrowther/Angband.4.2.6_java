@@ -94,6 +94,10 @@ public class Square {
      * The pile of objects lying on this grid, C's {@code square->obj}. C holds the head of a linked
      * list; the port holds a {@link Pile}, whose last element is C's head.
      *
+     * <p>TODO: The order of the items in the pile needs reversing, so that the first element is C's
+     * head, as with {@link #traps}. See {@link #getSquarePileIterator()}, which walks it in this
+     * reversed order.
+     *
      * <p>Field objectPile coded before 260930, commented in full on 260930.
      */
     private Pile objectPile;
@@ -171,6 +175,10 @@ public class Square {
      * wanting the rest of the pile uses {@link #getSquarePileIterator()} or {@link #getObjectPile()}.
      *
      * <p>TODO: Deal with returning the next object from the square as at present this is impossible
+     *
+     * <p>TODO: Change this once the order of the items in {@link #objectPile} is reversed (see
+     * {@link #getSquarePileIterator()}): the head will then be the first element, not the last, so
+     * {@code peekLastItem()} must become the first-element peek.
      *
      * <p>Function getTopObject coded before 260930, commented in full on 260930.
      *
@@ -497,6 +505,9 @@ public class Square {
      *
      * <p>The iterator runs in the pile's own order, which is the reverse of C's head-first list
      * order; a caller that depends on the order should check.
+     *
+     * <p>TODO: The order of the items in the pile needs reversing, so that this walks the pile head
+     * first as C does. See {@link #objectPile}.
      *
      * <p>Function getSquarePileIterator coded before 260930, commented in full on 260930.
      *

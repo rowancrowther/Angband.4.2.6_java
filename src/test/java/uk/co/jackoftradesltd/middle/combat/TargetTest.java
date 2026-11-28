@@ -198,7 +198,7 @@ class TargetTest {
         GameState.setPlayer(player);
 
         level = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                SIZE, SIZE, 0, 4, 3, 0, 0, 0, player);
+                SIZE, SIZE, 0, 4, 0, 0, player);
         for (int y = 0; y < SIZE; y++)
             for (int x = 0; x < SIZE; x++)
                 setFeature(at(x, y), feature(TerrainFeatureFlags.TF_PROJECT, TerrainFeatureFlags.TF_PASSABLE));
@@ -227,7 +227,7 @@ class TargetTest {
     @DisplayName("a visible, projectable monster becomes the target: set flag, index from the monster, its grid")
     void ordinaryTarget() throws ReflectiveOperationException {
         Monster mon = good(3, at(5, 0));
-        level.getMonsters()[3] = mon;
+        level.getMonsterRoster().put(3, mon);
 
         assertTrue(Target.setTargetMonster(mon));
 
@@ -241,7 +241,7 @@ class TargetTest {
     @DisplayName("the stored index is the monster's own index, not a caller's: a different monster gives a different index")
     void indexComesFromMonster() throws ReflectiveOperationException {
         Monster mon = good(7, at(2, 2));
-        level.getMonsters()[7] = mon;
+        level.getMonsterRoster().put(7, mon);
 
         Target.setTargetMonster(mon);
 
@@ -253,7 +253,7 @@ class TargetTest {
     @DisplayName("a null monster with the target not fixed resets the target and returns false")
     void nullResets() throws ReflectiveOperationException {
         Monster mon = good(3, at(5, 0));
-        level.getMonsters()[3] = mon;
+        level.getMonsterRoster().put(3, mon);
         Target.setTargetMonster(mon);
 
         assertFalse(Target.setTargetMonster(null));
@@ -316,7 +316,7 @@ class TargetTest {
     @DisplayName("fixed target: a failing monster zeroes the index but keeps the grid and the set flag, and returns true")
     void fixedKeepsGrid() throws ReflectiveOperationException {
         Monster mon = good(3, at(5, 0));
-        level.getMonsters()[3] = mon;
+        level.getMonsterRoster().put(3, mon);
         Target.setTargetMonster(mon);
         setField("targetFixed", true);
 
@@ -333,7 +333,7 @@ class TargetTest {
     @DisplayName("fixed target: a null monster is also kept, with the index zeroed")
     void fixedNull() throws ReflectiveOperationException {
         Monster mon = good(3, at(5, 0));
-        level.getMonsters()[3] = mon;
+        level.getMonsterRoster().put(3, mon);
         Target.setTargetMonster(mon);
         setField("targetFixed", true);
 
@@ -349,7 +349,7 @@ class TargetTest {
     void fixedStillRetargets() throws ReflectiveOperationException {
         setField("targetFixed", true);
         Monster mon = good(4, at(6, 0));
-        level.getMonsters()[4] = mon;
+        level.getMonsterRoster().put(4, mon);
 
         assertTrue(Target.setTargetMonster(mon));
 
@@ -386,7 +386,7 @@ class TargetTest {
     @DisplayName("targetOkay: a live targetable monster is okay, and the stored grid is refreshed to where it now stands")
     void okayMonsterRefreshesGrid() throws ReflectiveOperationException {
         Monster mon = good(3, at(5, 0));
-        level.getMonsters()[3] = mon;
+        level.getMonsterRoster().put(3, mon);
         rawTarget(true, 3, at(1, 1));
 
         assertTrue(Target.targetOkay());
@@ -405,7 +405,7 @@ class TargetTest {
     @Test
     @DisplayName("targetOkay: a monster that is no longer visible is false, the grid is left alone, and it does not fall back to the grid")
     void okayMonsterNotVisible() throws ReflectiveOperationException {
-        level.getMonsters()[3] = monster(3, at(5, 0), false, false, new MonsterRace());
+        level.getMonsterRoster().put(3, monster(3, at(5, 0), false, false, new MonsterRace()));
         rawTarget(true, 3, at(3, 4));
 
         assertFalse(Target.targetOkay());
@@ -417,11 +417,11 @@ class TargetTest {
     @DisplayName("targetOkay: a monster behind a wall, or out of range, is false")
     void okayMonsterNotProjectable() throws ReflectiveOperationException {
         setFeature(at(3, 0), feature());
-        level.getMonsters()[3] = good(3, at(6, 0));
+        level.getMonsterRoster().put(3, good(3, at(6, 0)));
         rawTarget(true, 3, at(6, 0));
         assertFalse(Target.targetOkay());
 
-        level.getMonsters()[4] = good(4, at(MAX_RANGE + 1, 0));
+        level.getMonsterRoster().put(4, good(4, at(MAX_RANGE + 1, 0)));
         rawTarget(true, 4, at(MAX_RANGE + 1, 0));
         assertFalse(Target.targetOkay());
     }
@@ -429,7 +429,7 @@ class TargetTest {
     @Test
     @DisplayName("targetOkay: hallucination makes a monster target false")
     void okayHallucinating() throws ReflectiveOperationException {
-        level.getMonsters()[3] = good(3, at(5, 0));
+        level.getMonsterRoster().put(3, good(3, at(5, 0)));
         rawTarget(true, 3, at(5, 0));
         player.putTimed(TimedEffect.TMD_IMAGE, 10);
 
@@ -499,7 +499,7 @@ class TargetTest {
     @DisplayName("targetOkay: after setTargetMonster targets a monster it is okay, and after a reset it is not")
     void okayThroughTheSetter() throws ReflectiveOperationException {
         Monster mon = good(3, at(5, 0));
-        level.getMonsters()[3] = mon;
+        level.getMonsterRoster().put(3, mon);
         Target.setTargetMonster(mon);
         assertTrue(Target.targetOkay());
 

@@ -20,10 +20,10 @@ package uk.co.jackoftradesltd.middle;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
-import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.middle.player.PlayerOptions;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerOptionEnum;
@@ -139,6 +139,19 @@ final class MessageLogProbe {
         optionsField.setAccessible(true);
         optionsField.set(player, opts);
         return player;
+    }
+
+    /**
+     * Builds a bare {@link Player} whose option set was never created, so
+     * {@link Player#getPlayerOptions()} is {@code null}. Like {@link #playerWithSound}, the
+     * constructor is bypassed because it needs the game constants loaded.
+     */
+    static Player playerWithNoOptions() throws ReflectiveOperationException {
+        Field unsafeField = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        Object unsafe = unsafeField.get(null);
+        return (Player) unsafe.getClass().getMethod("allocateInstance", Class.class)
+                .invoke(unsafe, Player.class);
     }
 
     /**

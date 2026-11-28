@@ -22,14 +22,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link Flag}, the port of the C source's flag-array machinery
@@ -833,6 +828,118 @@ class FlagTest {
 
             assertThrows(UnsupportedOperationException.class, iterator::remove);
             assertTrue(flags.has(TestFlag.ALPHA));
+        }
+    }
+
+    /**
+     * A second flag domain, used only to check that sets over different enums never compare
+     * equal.
+     */
+    private enum OtherFlag {
+        /**
+         * The only constant; its name matches one in {@link TestFlag} on purpose.
+         */
+        ALPHA
+    }
+
+    /**
+     * {@code equals(Object)} and {@code hashCode()}: Java-only, with no C counterpart. C compares
+     * two {@code bitflag} arrays only through {@code flag_is_equal} ({@code z-bitflag.c}), which
+     * {@code isEqual} ports; {@code equals} gives the same answer, and {@code hashCode} must
+     * agree with it so a set works as a hash key.
+     */
+    @Nested
+    class ObjectEquality {
+
+        @Test
+        void separateSetsWithTheSameFlagsAreEqualAndHashAlike() {
+            Flag<TestFlag> a = flagsOf(TestFlag.ALPHA, TestFlag.GAMMA);
+            Flag<TestFlag> b = flagsOf(TestFlag.GAMMA, TestFlag.ALPHA);
+
+            assertEquals(a, b);
+            assertEquals(b, a);
+            assertEquals(a.hashCode(), b.hashCode());
+        }
+
+        @Test
+        void equalsAgreesWithIsEqual() {
+            Flag<TestFlag> a = flagsOf(TestFlag.ALPHA, TestFlag.GAMMA);
+            Flag<TestFlag> subset = flagsOf(TestFlag.ALPHA);
+
+            assertEquals(a.isEqual(subset), a.equals(subset));
+            assertEquals(subset.isEqual(a), subset.equals(a));
+            assertEquals(a.isEqual(flagsOf(TestFlag.GAMMA, TestFlag.ALPHA)),
+                    a.equals(flagsOf(TestFlag.GAMMA, TestFlag.ALPHA)));
+        }
+
+        @Test
+        void aSubsetOrSupersetIsNotEqual() {
+            Flag<TestFlag> a = flagsOf(TestFlag.ALPHA, TestFlag.GAMMA);
+
+            assertNotEquals(a, flagsOf(TestFlag.ALPHA));
+            assertNotEquals(flagsOf(TestFlag.ALPHA), a);
+            assertNotEquals(a, flagsOf(TestFlag.ALPHA, TestFlag.GAMMA, TestFlag.DELTA));
+        }
+
+        @Test
+        void twoEmptySetsAreEqualAndHashAlike() {
+            Flag<TestFlag> other = new Flag<>(TestFlag.class);
+
+            assertEquals(flags, other);
+            assertEquals(flags.hashCode(), other.hashCode());
+        }
+
+        @Test
+        void aSetEqualsItself() {
+            flags.set(TestFlag.BETA);
+
+            assertEquals(flags, flags);
+        }
+
+        @Test
+        void nullAndOtherTypesAreNotEqual() {
+            assertFalse(flags.equals(null));
+            assertFalse(flags.equals("ALPHA"));
+            assertFalse(flags.equals(EnumSet.noneOf(TestFlag.class)),
+                    "an EnumSet with the same contents is not a Flag");
+        }
+
+        @Test
+        void setsOverDifferentEnumsAreNeverEqualEvenWhenBothAreEmpty() {
+            Flag<OtherFlag> other = new Flag<>(OtherFlag.class);
+
+            assertNotEquals(flags, other);
+            assertNotEquals(other, flags);
+        }
+
+        @Test
+        void setsOverDifferentEnumsWithSameNamedFlagsAreNotEqual() {
+            flags.set(TestFlag.ALPHA);
+            Flag<OtherFlag> other = new Flag<>(OtherFlag.class);
+            other.on(OtherFlag.ALPHA);
+
+            assertNotEquals(flags, other);
+        }
+
+        @Test
+        void aHashSetFindsAnEqualButSeparateSet() {
+            Set<Flag<TestFlag>> set = new HashSet<>();
+            set.add(flagsOf(TestFlag.BETA, TestFlag.DELTA));
+
+            assertTrue(set.contains(flagsOf(TestFlag.DELTA, TestFlag.BETA)));
+            assertFalse(set.contains(flagsOf(TestFlag.BETA)));
+        }
+
+        @Test
+        void equalityFollowsMutation() {
+            Flag<TestFlag> a = flagsOf(TestFlag.ALPHA);
+            Flag<TestFlag> b = flagsOf(TestFlag.ALPHA);
+            a.on(TestFlag.BETA);
+
+            assertNotEquals(a, b);
+            b.on(TestFlag.BETA);
+            assertEquals(a, b);
+            assertEquals(a.hashCode(), b.hashCode());
         }
     }
 }

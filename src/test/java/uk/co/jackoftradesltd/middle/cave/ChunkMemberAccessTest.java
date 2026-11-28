@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.function.Executable;
+import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
 import uk.co.jackoftradesltd.middle.monsters.Monster;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
@@ -30,10 +31,7 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the small {@link Chunk} accessors ported from fields of C's {@code struct chunk}
@@ -65,11 +63,6 @@ class ChunkMemberAccessTest {
     private static final int HEIGHT = 5;
 
     /**
-     * The monster array capacity, larger than any count the tests reach.
-     */
-    private static final int MON_MAX = 6;
-
-    /**
      * The chunk under test, built with {@code monCurrent} at C's "nobody acting" value.
      */
     private Chunk chunk;
@@ -83,12 +76,12 @@ class ChunkMemberAccessTest {
     }
 
     /**
-     * Builds a chunk with a monster array of {@link #MON_MAX} empty slots.
+     * Builds a chunk with an empty monster roster.
      */
     @BeforeEach
     void newChunk() {
         chunk = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, MON_MAX, 0, -1, 0, new Player());
+                HEIGHT, WIDTH, 0, 4, -1, 0, new Player());
     }
 
     /**
@@ -123,7 +116,6 @@ class ChunkMemberAccessTest {
         @DisplayName("an empty chunk counts none, not its capacity")
         void emptyChunk() {
             assertEquals(0, chunk.monsterCount());
-            assertEquals(MON_MAX, chunk.getMonMax());
         }
 
         /**
@@ -132,24 +124,23 @@ class ChunkMemberAccessTest {
         @Test
         @DisplayName("each occupied slot adds one")
         void occupiedSlotsCount() {
-            chunk.getMonsters()[1] = monster();
+            chunk.getMonsterRoster().put(1, monster());
             assertEquals(1, chunk.monsterCount());
 
-            chunk.getMonsters()[3] = monster();
-            assertEquals(2, chunk.monsterCount(), "gaps between occupied slots are not counted");
-            assertEquals(MON_MAX, chunk.getMonMax());
+            chunk.getMonsterRoster().put(3, monster());
+            assertEquals(2, chunk.monsterCount(), "gaps between occupied ids are not counted");
         }
 
         /**
-         * Wiping a slot, as {@code delete_monster_idx()} does, takes the count back down.
+         * Removing a monster from the roster, as {@code delete_monster_idx()} does, takes the count back down.
          */
         @Test
-        @DisplayName("clearing a slot lowers the count")
+        @DisplayName("removing a monster lowers the count")
         void clearedSlotFalls() {
-            chunk.getMonsters()[1] = monster();
-            chunk.getMonsters()[2] = monster();
+            chunk.getMonsterRoster().put(1, monster());
+            chunk.getMonsterRoster().put(2, monster());
 
-            chunk.getMonsters()[1] = null;
+            chunk.getMonsterRoster().remove(1);
 
             assertEquals(1, chunk.monsterCount());
         }
@@ -179,7 +170,7 @@ class ChunkMemberAccessTest {
         @DisplayName("returns an acting monster's index")
         void someoneActing() {
             Chunk acting = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                    HEIGHT, WIDTH, 0, 4, MON_MAX, 0, 2, 0, new Player());
+                    HEIGHT, WIDTH, 0, 4, 2, 0, new Player());
             assertEquals(2, acting.getMonCurrent());
         }
     }
@@ -232,17 +223,18 @@ class ChunkMemberAccessTest {
 
         /**
          * C's {@code cave_monster()} returns {@code NULL} for an index of zero or below. An index
-         * past the array has no C answer, because C reads out of bounds, so {@code null} is the safe
-         * reading. An in-range empty slot is {@code null} because the port has no zeroed struct.
+         * absent from the roster has no C answer, because C reads a zeroed struct, so {@code null} is
+         * the safe reading, whether the id was never issued or is far above anything it could hold.
          */
         @Test
-        @DisplayName("caveMonster answers null for index 0, negative and past the end")
+        @DisplayName("caveMonster answers null for index 0, negative and absent ids")
         void caveMonsterBoundaries() {
             assertAll(
                     () -> assertNull(chunk.caveMonster(0), "the reserved dummy slot"),
                     () -> assertNull(chunk.caveMonster(-1), "C returns NULL for idx <= 0"),
-                    () -> assertNull(chunk.caveMonster(chunk.getMonsters().length), "one past the end"),
-                    () -> assertNull(chunk.caveMonster(1), "an empty slot"));
+                    () -> assertNull(chunk.caveMonster(1), "an id never issued"),
+                    () -> assertNull(chunk.caveMonster(GameConstants.getLevelMaxMonsters()),
+                            "an id above anything the roster could hold"));
         }
     }
 }

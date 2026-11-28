@@ -42,10 +42,11 @@ import java.util.*;
  * {@link #isEqual} each say what that means for them. The other departures are the
  * {@code FLAG_END} sentinel ({@link #has}, {@link #next}, and the varargs methods), which a
  * typed enum cannot express, and the "did anything change" return of {@link #inter}.
- * {@link #iterator}, {@link #toList} and {@link #andNot} are Java-side additions with no
- * function in {@code z-bitflag.c}.
+ * {@link #iterator}, {@link #toList}, {@link #andNot}, {@link #equals(Object)} and
+ * {@link #hashCode()} are Java-side additions with no function in {@code z-bitflag.c}.
  *
- * <p>Class Flag coded before 260815, commented in full on 261007.
+ * <p>Class Flag coded before 260815, commented in full on 261007, updated on 261127 to list
+ * {@code equals} and {@code hashCode}.
  *
  * @param <E> the enum type whose constants are the individual flags
  * @author Rowan Crowther
@@ -118,11 +119,19 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * {@code FLAG_END}-terminated varargs list to {@code flags_init} legally produces an
      * all-clear array. Use {@link #Flag(Class)} for an empty set instead.
      *
-     * <p>Function Flag(Class, Enum...) coded before 260815, commented in full on 260915.
+     * <p>It is {@code @SafeVarargs} because the {@code flags} array is only read: it is wrapped
+     * and copied into a new {@link EnumSet}, and is never written to, stored or returned, so no
+     * value of the wrong type can get into it (no heap pollution). The {@code @NotNull} before
+     * {@code E...} marks each element, as well as the array, as not-null, which matters because
+     * {@link EnumSet#copyOf(Collection)} throws on a {@code null} element.
+     *
+     * <p>Function Flag(Class, Enum...) coded before 260815, updated on 261127 with
+     * {@code @SafeVarargs}, commented in full on 261127.
      *
      * @param eClass The class of the enum
      * @param flags  The flags the set should start with switched on; must not be empty
      */
+    @SafeVarargs
     public Flag(@NotNull Class<E> eClass, @NotNull E... flags) {
         this.eClass = eClass;
         flagSet = EnumSet.copyOf(Arrays.asList(flags));
@@ -210,6 +219,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     @Override
     @CheckReturnValue
     @Contract(pure = true)
+    @NotNull
     public Iterator<E> iterator() {
         return Collections.unmodifiableSet(flagSet).iterator();
     }
@@ -596,7 +606,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     @CheckReturnValue
     @Contract(pure = true)
     @SafeVarargs
-    public final boolean test(E @NotNull ... flags) {
+    public final boolean test(@NotNull E... flags) {
         for (E flag : flags) {
             if (flagSet.contains(flag))
                 return true;
@@ -640,7 +650,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     @CheckReturnValue
     @SafeVarargs
     @Contract(pure = true)
-    public final boolean testAll(E @NotNull ... flags) {
+    public final boolean testAll(@NotNull E... flags) {
         for (E flag : flags) {
             if (!flagSet.contains(flag))
                 return false;
@@ -683,7 +693,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      */
     @Contract(mutates = "this")
     @SafeVarargs
-    public final boolean clear(E @NotNull ... flags) {
+    public final boolean clear(@NotNull E... flags) {
         boolean changesMade = false;
 
         for (E flag : flags) {
@@ -732,7 +742,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      */
     @Contract(mutates = "this")
     @SafeVarargs
-    public final boolean set(E @NotNull ... flags) {
+    public final boolean set(@NotNull E... flags) {
         boolean changesMade = false;
 
         for (E flag : flags) {
@@ -781,7 +791,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      */
     @SafeVarargs
     @Contract(mutates = "this")
-    public final void init(E @NotNull ... flags) {
+    public final void init(@NotNull E... flags) {
         flagSet.clear();
 
         flagSet.addAll(Arrays.stream(flags).toList());
@@ -822,7 +832,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      */
     @Contract(mutates = "this")
     @SafeVarargs
-    public final boolean mask(E @NotNull ... flags) {
+    public final boolean mask(@NotNull E... flags) {
         Flag<E> mask = new Flag<>(eClass);
         mask.init(flags);
 
@@ -896,9 +906,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      */
     public List<E> toList() {
         List<E> flags = new ArrayList<>();
-        for (E flag : flagSet) {
-            flags.add(flag);
-        }
+        flags.addAll(flagSet);
 
         return flags;
     }
@@ -925,5 +933,58 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
         flagList.copyFrom(this);
         flagList.off(flag);
         return !flagList.isEmpty();
+    }
+
+    /**
+     * Value equality: true when {@code otherFlags} is a {@code Flag} over the same enum class
+     * with exactly the same flags switched on. Java-only; C compares two {@code bitflag} arrays
+     * only through {@code flag_is_equal} ({@code z-bitflag.c}), which {@link #isEqual} ports.
+     * This compares the two backing {@link EnumSet}s instead, which asks the same question
+     * ("same members?"), so the two always agree.
+     *
+     * <p>The pattern {@code instanceof Flag<?> other} binds the other set without a cast, so
+     * there is no unchecked warning; {@link #isEqual} cannot be called on a {@code Flag<?>},
+     * which is why the backing sets are compared directly. The enum class is checked before
+     * the sets, so sets over different enums are never equal, even when both are empty or
+     * their constants share names. {@code null}, a plain {@link EnumSet} and any other type
+     * give false.
+     *
+     * <p>A {@code Flag} is mutable, so a set that is switched on or off after being added to a
+     * hash collection can no longer be found there.
+     *
+     * <p>Function equals coded on 261127, updated on 261127 to a pattern match with no
+     * unchecked cast, commented in full on 261127.
+     *
+     * @param otherFlags the object to compare against
+     * @return true if {@code otherFlags} is a {@code Flag} of the same enum with the same flags on
+     */
+    @Override
+    public boolean equals(Object otherFlags) {
+        return otherFlags instanceof Flag<?> other && other.eClass.equals(eClass) && flagSet.equals(other.flagSet);
+    }
+
+    /**
+     * Hash code built from the flags switched on, so it agrees with {@link #equals(Object)}:
+     * equal sets always hash alike. The flags are folded in {@link EnumSet} iteration order,
+     * which is declaration order, so the order in which they were switched on makes no
+     * difference. The empty set hashes to 0. The enum class is not part of the hash, so two
+     * empty sets over different enums collide, which is allowed. Java-only; C has no
+     * counterpart.
+     *
+     * <p>Each term is the enum constant's own {@code hashCode}, an identity hash, so the value
+     * is stable within a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261127, commented in full on 261127.
+     *
+     * @return this set's hash code
+     */
+    @Override
+    public int hashCode() {
+        int result = 0;
+        for (E flag : flagSet) {
+            result = result * 31 + flag.hashCode();
+        }
+        
+        return result;
     }
 }

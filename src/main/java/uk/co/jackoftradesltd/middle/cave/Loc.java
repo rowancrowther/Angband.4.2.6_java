@@ -17,11 +17,13 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
 import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
+import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
 
 /**
  * An immutable grid coordinate (column {@code x}, row {@code y}) in the
@@ -47,6 +49,14 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
  * @author Rowan Crowther
  */
 public class Loc {
+    /**
+     * Logger for this class. Its only use is to record the fatal message before {@link #rand}
+     * refuses a negative spread.
+     * <p>
+     * Field logger coded on or before 261128, commented in full on 261128.
+     */
+    private static final Logger logger = LogManager.getLogger(Loc.class);
+
     /**
      * The origin (0, 0), shared rather than reallocated at each use. Safe to share
      * because {@link Loc} is immutable.
@@ -230,17 +240,38 @@ public class Loc {
      * Draws each axis independently, so the result is uniform over the enclosing
      * rectangle, not over a circle around this point. Each axis is
      * {@code RandomValueUtils.randSpread}, the port of the C macro {@code rand_spread} in
-     * {@code z-rand.h}, drawn x first and then y as in C. A spread of 0 returns the coordinate
-     * unchanged, though the draw is still consumed from the random stream.
+     * {@code z-rand.h}, drawn x first and then y. C does not fix that order: its {@code rand_loc}
+     * passes both draws as arguments to {@code loc()}, and the order in which C evaluates
+     * arguments is unspecified, so no draw order here can be said to match it. A spread of 0 returns the coordinate
+     * unchanged and consumes nothing from the random stream: C's {@code Rand_div} returns 0 for a
+     * bound of 1 or less before it touches the generator, and {@code RandomValueUtils.randDiv}
+     * does the same.
      * <p>
-     * Function rand coded on 260830, commented in full on 260930.
+     * A negative spread is refused before either axis is drawn. C does not check it: the bound
+     * {@code 1 + 2 * spread} wraps to a huge unsigned value and trips the
+     * {@code assert(m <= 0x10000000)} in {@code Rand_div}. A spread so large that the bound passes
+     * {@code 0x10000000} (or overflows {@code int} and goes negative) is refused by
+     * {@code RandomValueUtils.randDiv} for the same reason, but only when its axis is drawn, so
+     * an oversized {@code ySpread} is refused after the x draw has already been consumed.
+     * <p>
+     * Function rand coded on 260830, commented in full on 261128.
      *
      * @param xSpread The x spread value - new value should be between this.x - xSpread and this.x + xSpread
      * @param ySpread The y spread value - new value should be between this.y - ySpread and this.y + ySpread
      * @return A random location where new.x is between this.x - xSpread and this.x + xSpread
      * and new.y is between this.y - ySpread and this.y + ySpread
+     * @throws IllegalArgumentException if either spread is negative, or large enough that
+     *                                  {@code 1 + 2 * spread} is outside what the generator accepts
      */
     public Loc rand(int xSpread, int ySpread) {
+        // Refuse before either draw, so a bad ySpread cannot consume an x draw first.
+        if (xSpread < 0 || ySpread < 0) {
+            String msg = "Illegal negative or too large value used as part of Loc.rand call. " +
+                    "xSpread: " + xSpread + ", ySpread: " + ySpread;
+            logger.fatal(msg);
+            throw new IllegalArgumentException(msg);
+        }
+        
         return new Loc(RandomValueUtils.randSpread(x, xSpread), RandomValueUtils.randSpread(y, ySpread));
     }
 
@@ -266,7 +297,7 @@ public class Loc {
      * rarely needed. It exists for the callers that copy a whole object graph and want no shared
      * references anywhere in it, rather than because sharing one would be unsafe.
      *
-     * <p>Function copy commented in full on 260827.
+     * <p>Function copy coded on or before 260827, commented in full on 260827.
      *
      * @return a new location with the same coordinates
      */
@@ -312,6 +343,7 @@ public class Loc {
         if (this.getY() > finish.getY()) return this.getX() < finish.getX() ? DirectionEnum.DIR_NE
                 : DirectionEnum.DIR_NW;
 
+        // Paranoia
         return DirectionEnum.DIR_NONE;
     }
 
@@ -320,9 +352,10 @@ public class Loc {
      * {@code distance} ({@code src/cave-view.c}).
      *
      * <p>The result is a cheap integer approximation to the true Euclidean distance, computed as
-     * {@code max(dy, dx) + min(dy, dx) / 2} on the absolute coordinate differences. It is almost
-     * exact when one component dwarfs the other, and otherwise over-estimates by roughly one grid
-     * in every fifteen. The C original uses it everywhere a distance is compared against a radius
+     * {@code max(dy, dx) + min(dy, dx) / 2} on the absolute coordinate differences. It is exact
+     * along an axis and elsewhere can land on either side of the true figure, because the halving
+     * truncates: (6, 8) gives 11 against a true 10, but (3, 3) gives 4 against 4.24 and (5, 5)
+     * gives 7 against 7.07. The C original uses it everywhere a distance is compared against a radius
      * or a range, so reproducing the approximation — rather than improving on it with a real
      * hypotenuse — is what keeps the ported ranges matching the game.
      *
@@ -333,7 +366,7 @@ public class Loc {
      * <p>The relation is symmetric: {@code a.distance(b)} equals {@code b.distance(a)}, because
      * only the magnitudes of the differences are used. A location's distance from itself is zero.
      *
-     * <p>Function distance coded on 260828, commented in full on 260828.
+     * <p>Function distance coded on 260828, commented in full on 261128.
      *
      * @param grid the other location to measure to
      * @return the approximate number of grids between the two locations, never negative

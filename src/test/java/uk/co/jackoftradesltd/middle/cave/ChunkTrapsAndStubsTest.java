@@ -17,30 +17,26 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.messages.data.EventDataGrid;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.channel.utils.Flag;
+import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
-import uk.co.jackoftradesltd.middle.monsters.Monster;
-import uk.co.jackoftradesltd.middle.monsters.MonsterRace;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerRedraw;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Chunk#squareLightSpot}, {@link Chunk#decreaseTrapTimeout} and the level-generation
@@ -96,18 +92,6 @@ class ChunkTrapsAndStubsTest {
     private Chunk savedCave;
 
     /**
-     * A race with nothing set. Only its presence matters: C treats a slot whose {@code race} is NULL
-     * as dead, so a monster that is to count as live needs one.
-     *
-     * @return a bare race
-     */
-    private static MonsterRace liveRace() {
-        return new MonsterRace("test", "", "", null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                null, null, List.of(), 0, 0, null, null,
-                List.of(), List.of(), List.of(), List.of(), List.of(), 0, null);
-    }
-
-    /**
      * Puts the bus, player and cave back.
      */
     @AfterEach
@@ -127,8 +111,8 @@ class ChunkTrapsAndStubsTest {
         realBus = GameEngine.getEventsBusHandler();
 
         player = new Player();
-        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
-        player.setCave(new Chunk("known", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player));
+        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
+        player.setCave(new Chunk("known", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player));
         GameState.setPlayer(player);
         GameState.setCave(level);
         level.setCurrentLevel(level);
@@ -147,6 +131,11 @@ class ChunkTrapsAndStubsTest {
          */
         private final List<GameEventType> types = new ArrayList<>();
 
+        /**
+         * The payload of every event seen, in the same order as {@link #types}.
+         */
+        private final List<GameEventData> payloads = new ArrayList<>();
+
         @Override
         public void eventAddHandler(GameEventType eventType, EventHandlerInterface handler) {
         }
@@ -162,6 +151,7 @@ class ChunkTrapsAndStubsTest {
         @Override
         public void gameEventDispatch(GameEventType eventType, GameEventData data) {
             types.add(eventType);
+            payloads.add(data);
         }
     }
 
@@ -215,10 +205,43 @@ class ChunkTrapsAndStubsTest {
 
     /**
      * The trap countdown, which sweeps every grid on the level.
+     *
+     * <p>C's loop in {@code process_world()} ticks every trap with a running timeout down by one and
+     * notes the grid as changed if one of them reached zero. A changed grid is memorized and redrawn
+     * only if the player can see it. Each test below pins one branch of that, on a six-by-six level
+     * and grids chosen off the diagonal so that a transposed index shows.
      */
     @Nested
     @DisplayName("decreaseTrapTimeout")
     class TrapTimeout {
+
+        /**
+         * Marks a grid as seen by the player, the {@code SQUARE_SEEN} flag.
+         *
+         * @param grid the grid to mark
+         */
+        @SuppressWarnings("unchecked")
+        private void markSeen(Loc grid) throws ReflectiveOperationException {
+            Field info = Square.class.getDeclaredField("info");
+            info.setAccessible(true);
+            ((Flag<SquareEnum>) info.get(level.getSquare(grid))).on(SquareEnum.SQUARE_SEEN);
+        }
+
+        /**
+         * Puts a trap with the given timeout on a grid.
+         *
+         * @param grid    the grid to put it on
+         * @param timeout the timeout to give it
+         * @return the new trap
+         */
+        private Trap addTrap(Loc grid, int timeout) throws ReflectiveOperationException {
+            Trap trap = new Trap();
+            Field field = Trap.class.getDeclaredField("timeout");
+            field.setAccessible(true);
+            field.setInt(trap, timeout);
+            level.getSquare(grid).getTraps().add(trap);
+            return trap;
+        }
 
         /**
          * A level with no traps at all sweeps quietly — the common case, and the one that proves the
@@ -233,17 +256,133 @@ class ChunkTrapsAndStubsTest {
         }
 
         /**
+         * A running timeout loses exactly one per sweep, and a trap that has not reached zero does
+         * not mark its grid as changed, so nothing is signalled even on a seen grid.
+         */
+        @Test
+        @DisplayName("a running timeout loses one and does not signal until it reaches zero")
+        void countdownLosesOne() throws ReflectiveOperationException {
+            Loc grid = Loc.row(1).col(4);
+            markSeen(grid);
+            Trap trap = addTrap(grid, 3);
+
+            level.decreaseTrapTimeout();
+
+            assertEquals(2, trap.getTimeout());
+            assertTrue(bus.types.isEmpty());
+        }
+
+        /**
+         * A trap reaching zero on a grid the player can see is re-lit: one map signal, for that grid
+         * and no other.
+         */
+        @Test
+        @DisplayName("a trap reaching zero on a seen grid signals that grid")
+        void reachingZeroOnSeenGridSignals() throws ReflectiveOperationException {
+            Loc grid = Loc.row(1).col(4);
+            markSeen(grid);
+            Trap trap = addTrap(grid, 1);
+
+            level.decreaseTrapTimeout();
+
+            assertEquals(0, trap.getTimeout());
+            assertEquals(List.of(GameEventType.EVENT_MAP), bus.types);
+            assertEquals(new EventDataGrid(1, 4), bus.payloads.get(0));
+        }
+
+        /**
+         * A trap reaching zero out of sight still counts down but is not redrawn, which is why a trap
+         * re-arming out of sight waits until the player next sees the grid.
+         */
+        @Test
+        @DisplayName("a trap reaching zero on an unseen grid counts down silently")
+        void reachingZeroOnUnseenGridIsSilent() throws ReflectiveOperationException {
+            Loc grid = Loc.row(3).col(1);
+            Trap trap = addTrap(grid, 1);
+
+            level.decreaseTrapTimeout();
+
+            assertEquals(0, trap.getTimeout());
+            assertTrue(bus.types.isEmpty());
+        }
+
+        /**
+         * A trap already at zero is untouched and does not mark its grid as changed, so a seen grid
+         * holding only such a trap is not redrawn on every sweep.
+         */
+        @Test
+        @DisplayName("a trap already at zero stays at zero and does not signal")
+        void alreadyZeroIsUntouched() throws ReflectiveOperationException {
+            Loc grid = Loc.row(2).col(3);
+            markSeen(grid);
+            Trap trap = addTrap(grid, 0);
+
+            level.decreaseTrapTimeout();
+
+            assertEquals(0, trap.getTimeout());
+            assertTrue(bus.types.isEmpty());
+        }
+
+        /**
+         * Two traps on one grid are each ticked, and the grid signals once however many reach zero,
+         * since the changed flag is per grid and not per trap.
+         */
+        @Test
+        @DisplayName("two traps on one grid are both ticked and the grid signals once")
+        void twoTrapsOneSignal() throws ReflectiveOperationException {
+            Loc grid = Loc.row(4).col(2);
+            markSeen(grid);
+            Trap first = addTrap(grid, 1);
+            Trap second = addTrap(grid, 1);
+            Trap third = addTrap(grid, 3);
+
+            level.decreaseTrapTimeout();
+
+            assertEquals(0, first.getTimeout());
+            assertEquals(0, second.getTimeout());
+            assertEquals(2, third.getTimeout());
+            assertEquals(1, bus.types.size());
+        }
+
+        /**
+         * The grids are swept row by row, as C does with {@code y} outside and {@code x} inside. The
+         * two grids are chosen so that row order and column order disagree: row 1, column 4 comes
+         * first by rows, but row 3, column 1 comes first by columns.
+         */
+        @Test
+        @DisplayName("grids are swept row by row, the order C signals them in")
+        void sweepIsRowByRow() throws ReflectiveOperationException {
+            markSeen(Loc.row(3).col(1));
+            markSeen(Loc.row(1).col(4));
+            addTrap(Loc.row(3).col(1), 1);
+            addTrap(Loc.row(1).col(4), 1);
+
+            level.decreaseTrapTimeout();
+
+            assertEquals(List.of(new EventDataGrid(1, 4), new EventDataGrid(3, 1)), bus.payloads);
+        }
+
+        /**
          * The sweep covers every grid, including the boundary — unlike the scent ageing beside it,
          * which deliberately skips the outer ring. The two loops sit within a few lines of each
-         * other and differ in exactly that, so it is worth stating which is which.
+         * other and differ in exactly that, so it is worth stating which is which. The two opposite
+         * corners are the first and last grids of the sweep.
          */
         @Test
         @DisplayName("the sweep covers the whole grid array, boundary included")
-        void sweepCoversTheBoundary() {
+        void sweepCoversTheBoundary() throws ReflectiveOperationException {
+            Loc first = Loc.row(0).col(0);
+            Loc last = Loc.row(5).col(5);
+            markSeen(first);
+            markSeen(last);
+            Trap a = addTrap(first, 1);
+            Trap b = addTrap(last, 1);
+
             level.decreaseTrapTimeout();
 
-            assertTrue(bus.types.isEmpty(),
-                    "nothing to report, but the sweep visited every square without complaint");
+            assertEquals(0, a.getTimeout());
+            assertEquals(0, b.getTimeout());
+            assertEquals(List.of(new EventDataGrid(0, 0), new EventDataGrid(5, 5)), bus.payloads);
         }
     }
 
@@ -282,18 +421,6 @@ class ChunkTrapsAndStubsTest {
         }
 
         /**
-         * Moving a monster between array slots does nothing yet — the compaction below would need it
-         * to close the gaps it leaves.
-         */
-        @Test
-        @DisplayName("monsterIndexMove does nothing yet")
-        void indexMoveIsAStub() {
-            level.monsterIndexMove(0, 1);
-
-            assertEquals(2, level.getMonMax(), "the array is untouched");
-        }
-
-        /**
          * Placing a distant monster always reports failure, so callers behave as though the level
          * were too crowded to spawn one.
          */
@@ -313,79 +440,6 @@ class ChunkTrapsAndStubsTest {
             level.displayFeeling(false);
 
             assertTrue(bus.types.isEmpty());
-        }
-    }
-
-    /**
-     * Monster compaction — the port of C's {@code compact_monsters} ({@code mon-make.c}).
-     *
-     * <p>Called with zero, the compaction loop is skipped altogether and only the excise pass at the
-     * foot of the method runs, which is the half that can be tested today: it walks the monster array
-     * backwards, and for every empty slot it moves the highest monster down into the hole and drops
-     * the high-water mark. The move itself is {@code monsterIndexMove}, still a stub, so what is
-     * observable here is the mark and the loop's bounds — which is exactly what was wrong.
-     *
-     * <p>The fixture's level has {@code monMax} of 2, so the array is slots 0 and 1. C's loop runs
-     * {@code for (m_idx = cave_monster_max(c) - 1; m_idx >= 1; m_idx--)}: it starts one below the
-     * mark, and stops at 1 because index 0 is the reserved "no monster" entry and is never compacted.
-     * Both bounds are asserted below — the upper by the absence of a throw, the lower by the mark
-     * coming to rest at 1 rather than 0.
-     */
-    @Nested
-    @DisplayName("compactMonsters")
-    class Compaction {
-
-        /**
-         * An empty slot is excised and the high-water mark drops.
-         *
-         * <p>Both slots are empty, so the single iteration at index 1 fills the hole and decrements.
-         * That the loop reads {@code monsters[monMax - 1]} rather than {@code monsters[monMax]} is
-         * asserted by this not throwing: the array is exactly {@code monMax} long.
-         */
-        @Test
-        @DisplayName("an empty slot drops the high-water mark")
-        void anEmptySlotDropsTheMark() {
-            assertEquals(2, level.getMonMax());
-
-            level.compactMonsters(0);
-
-            assertEquals(1, level.getMonMax());
-        }
-
-        /**
-         * Slot 0 is never compacted, however many passes are made.
-         *
-         * <p>After the first call the mark is 1, and a second call must find nothing left to do: its
-         * loop would start at index 0, which the {@code >= 1} bound excludes. If the loop ran to zero
-         * the mark would fall to 0 and C's "no monster" slot would have been excised with it.
-         */
-        @Test
-        @DisplayName("the reserved slot 0 is never excised")
-        void slotZeroIsNeverExcised() {
-            level.compactMonsters(0);
-            assertEquals(1, level.getMonMax());
-
-            level.compactMonsters(0);
-
-            assertEquals(1, level.getMonMax());
-        }
-
-        /**
-         * A live monster is skipped rather than moved.
-         *
-         * <p>C skips the real monsters and fills the holes, so with slot 1 occupied there is nothing
-         * to excise and the mark is untouched. The monster is a bare shell — the excise pass only
-         * asks whether the slot is filled, never what is in it.
-         */
-        @Test
-        @DisplayName("a live monster leaves the mark alone")
-        void aLiveMonsterIsSkipped() {
-            level.getMonsters()[1] = new Monster(liveRace(), null, null, 0, 0, null, 0, 0, 0, null,
-                    null, null, null, null, null, null, null, 0, 0);
-
-            level.compactMonsters(0);
-
-            assertEquals(2, level.getMonMax());
         }
     }
 }

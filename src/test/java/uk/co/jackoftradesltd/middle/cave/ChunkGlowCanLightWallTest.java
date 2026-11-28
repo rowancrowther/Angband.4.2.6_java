@@ -125,7 +125,7 @@ class ChunkGlowCanLightWallTest {
     void newLevel() {
         player = new Player();
         level = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                HEIGHT, WIDTH, 0, 4, 3, 0, 0, 0, player);
+                HEIGHT, WIDTH, 0, 4, 0, 0, player);
 
         for (int y = 0; y < HEIGHT; y++)
             for (int x = 0; x < WIDTH; x++)

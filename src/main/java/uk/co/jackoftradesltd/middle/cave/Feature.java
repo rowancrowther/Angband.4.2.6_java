@@ -57,12 +57,12 @@ import java.util.Objects;
 public class Feature {
     /**
      * The feature's behaviour flags (passable, wall, door, stair, …). C's
-     * {@code flags}, a {@code TF_*} bitset. Package-private so the other
-     * classes in the cave package can test a flag directly.
+     * {@code flags}, a {@code TF_*} bitset. Other classes reach it through
+     * {@link #getFlags()} or the {@code isXxx()} predicates.
      *
      * <p>Field flags coded before 260930, commented in full on 260930.
      */
-    Flag<TerrainFeatureFlags> flags;
+    private final Flag<TerrainFeatureFlags> flags;
     /**
      * The feature's terrain code (its {@link TerrainFlags} identity). This is
      * the Java form of the {@code code:} directive in {@code terrain.txt}, and
@@ -70,34 +70,20 @@ public class Feature {
      *
      * <p>Field code coded before 260930, commented in full on 260930.
      */
-    private TerrainFlags code;
+    private final TerrainFlags code;
     /**
      * The feature's name, as shown when it is looked at. C's {@code name}.
      *
      * <p>Field name coded before 260930, commented in full on 260930.
      */
-    private String name;
+    private final String name;
     /**
      * Human-readable description of the feature, taken from the {@code desc:}
      * lines of {@code terrain.txt}. C's {@code desc}.
      *
      * <p>Field description coded before 260930, commented in full on 260930.
      */
-    private String description;
-    /**
-     * Index of this feature in the global feature table. C's {@code fidx}.
-     *
-     * <p>Unused: the constructor does not take it and nothing assigns it, so it
-     * is always 0. Use {@code code.ordinal()} instead, which gives the same
-     * value for {@code terrain.txt} because {@link TerrainFlags} follows the
-     * order of {@code list-terrain.h}.
-     *
-     * <p>Field featureIndex coded before 260930, deprecated and commented in full on 260930.
-     *
-     * @deprecated use {@code code.ordinal()}
-     */
-    @Deprecated
-    private int featureIndex;
+    private final String description;
     /**
      * The terrain this feature is displayed and described as, or {@code null}
      * if it does not mimic anything. C's {@code mimic}, which is a pointer that
@@ -107,14 +93,15 @@ public class Feature {
      *
      * <p>Field mimic coded before 260930, commented in full on 260930.
      */
-    private TerrainFlags mimic;
+    private final TerrainFlags mimic;
     /**
      * Drawing priority when several features could be shown for a grid. C's
-     * {@code priority}.
+     * {@code priority}, a {@code uint8_t}; here a plain {@code int}, so the
+     * constructor does not wrap a value above 255 as C's store would.
      *
-     * <p>Field priority coded before 260930, commented in full on 260930.
+     * <p>Field priority coded before 260930, commented in full on 261127.
      */
-    private int priority;
+    private final int priority;
     /**
      * Shop number when this feature is a shop entrance, or 0 when it is not.
      * C's {@code shopnum}, which {@code finish_parse_feat()} in {@code init.c}
@@ -122,17 +109,19 @@ public class Feature {
      * Here {@code TerrainDataLoader.loadTerrainFeatures()} does the same
      * through {@link #setShopNum(int)} once the whole file has been parsed,
      * so the constructor leaves it 0. It is one more than the store index.
+     * C holds it as a {@code uint8_t}; Java as an {@code int}.
      *
-     * <p>Field shopNum coded before 260930, commented in full on 261030.
+     * <p>Field shopNum coded before 260930, commented in full on 261127.
      */
     private int shopNum;
     /**
      * Difficulty of digging through this feature. C's {@code dig}, from the
-     * {@code digging:} directive.
+     * {@code digging:} directive; a {@code uint8_t} in C and a plain
+     * {@code int} here, with no wrap-around.
      *
-     * <p>Field dig coded before 260930, commented in full on 260930.
+     * <p>Field dig coded before 260930, commented in full on 261127.
      */
-    private int dig;
+    private final int dig;
     /**
      * The glyph and colour used to draw this feature. C keeps these as
      * {@code d_attr} and {@code d_char}. {@code TerrainFeatureAssembler} always
@@ -141,7 +130,7 @@ public class Feature {
      *
      * <p>Field displayCharacter coded before 260930, commented in full on 261030.
      */
-    private AngbandDisplayCharacter displayCharacter;
+    private final AngbandDisplayCharacter displayCharacter;
 
     /**
      * Message shown when the player walks onto this feature. C's
@@ -149,33 +138,33 @@ public class Feature {
      *
      * <p>Field walkMsg coded before 260930, commented in full on 260930.
      */
-    private String walkMsg;
+    private final String walkMsg;
     /**
      * Message shown when the player runs onto/through this feature. C's
      * {@code run_msg}.
      *
      * <p>Field runMsg coded before 260930, commented in full on 260930.
      */
-    private String runMsg;
+    private final String runMsg;
     /**
      * Message shown when the feature hurts the player. C's {@code hurt_msg}.
      *
      * <p>Field hurtMsg coded before 260930, commented in full on 260930.
      */
-    private String hurtMsg;
+    private final String hurtMsg;
     /**
      * Message shown when the player dies to this feature. C's {@code die_msg}.
      *
      * <p>Field dieMsg coded before 260930, commented in full on 260930.
      */
-    private String dieMsg;
+    private final String dieMsg;
     /**
      * Message shown when a confused monster moves into this feature. C's
      * {@code confused_msg}.
      *
      * <p>Field confusedMsg coded before 260930, commented in full on 260930.
      */
-    private String confusedMsg;
+    private final String confusedMsg;
     /**
      * Prefix used when describing this feature in "look" output. C's
      * {@code look_prefix}; {@code finish_parse_feat()} appends a trailing space
@@ -198,7 +187,7 @@ public class Feature {
      *
      * <p>Field resistFlag coded before 260930, commented in full on 260930.
      */
-    private MonsterRaceFlag resistFlag;
+    private final MonsterRaceFlag resistFlag;
 
     /**
      * Build a feature definition from its parsed data-file fields. The
@@ -256,18 +245,6 @@ public class Feature {
         this.lookPrefix = lookPrefix;
         this.lookInPreposition = lookInPreposition;
         this.resistFlag = resistFlag;
-    }
-
-    /**
-     * Get this feature's terrain code, the value that identifies it in the
-     * feature table.
-     *
-     * <p>Function getTerrainFlag coded before 260930, commented in full on 260930.
-     *
-     * @return this feature's terrain code
-     */
-    public TerrainFlags getTerrainFlag() {
-        return code;
     }
 
     /**
@@ -794,17 +771,6 @@ public class Feature {
     }
 
     /**
-     * Get this feature's terrain code. Identical to {@link #getTerrainFlag()}.
-     *
-     * <p>Function getCodeFlags coded before 260930, commented in full on 260930.
-     *
-     * @return this feature's terrain code (same as {@link #getTerrainFlag()})
-     */
-    public TerrainFlags getCodeFlags() {
-        return code;
-    }
-
-    /**
      * Resolve the feature this one is displayed as. C swaps in the mimicked
      * feature only when the {@code mimic} pointer is non-NULL and otherwise
      * keeps the feature it has (see {@code map_info()} in {@code cave-map.c},
@@ -940,10 +906,13 @@ public class Feature {
     }
 
     /**
-     * Get this feature's terrain code. Identical to {@link #getTerrainFlag()}
-     * and {@link #getCodeFlags()}; its ordinal is C's {@code fidx}.
+     * Get this feature's terrain code, the value that identifies it in the
+     * feature table; its ordinal is C's {@code fidx}. This is the one accessor
+     * for {@link #code}: {@code getTerrainFlag()} and {@code getCodeFlags()},
+     * which returned the same value, were removed and their callers moved here.
      *
-     * <p>Function getCode coded before 261030, commented in full on 261030.
+     * <p>Function getCode coded before 261030, commented in full on 261030,
+     * updated on 261127 to be the only accessor for the terrain code.
      *
      * @return this feature's terrain code
      */
@@ -1038,49 +1007,24 @@ public class Feature {
     }
 
     /**
-     * Build a debug string listing this feature's fields.
+     * Compares every field by value. Java-only: C has no equality test for a
+     * {@code struct feature}, and compares features by pointer or by index
+     * into {@code f_info}. {@code Square.isMemoryBad} uses this in place of
+     * that index comparison.
      *
-     * <p>Function toString coded before 260930, commented in full on 260930.
+     * <p>The enum fields ({@code code}, {@code mimic}, {@code resistFlag})
+     * are compared with {@code ==}, which is correct for enum constants. The
+     * {@code flags} field goes through {@code Objects.equals} to
+     * {@link Flag#equals(Object)}, which compares the flags switched on, so
+     * two features built from separate but identical {@code Flag} objects are
+     * equal. {@code displayCharacter} has value equality of its own.
      *
-     * @return a debug string listing this feature's fields
-     */
-    @Override
-    public String toString() {
-        return "Feature{" +
-                "code=" + code +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", mimic=" + mimic +
-                ", priority=" + priority +
-                ", shopNum=" + shopNum +
-                ", dig=" + dig +
-                ", flags=" + flags +
-                ", displayCharacter=" + displayCharacter +
-                ", walkMsg='" + walkMsg + '\'' +
-                ", runMsg='" + runMsg + '\'' +
-                ", hurtMsg='" + hurtMsg + '\'' +
-                ", dieMsg='" + dieMsg + '\'' +
-                ", confusedMsg='" + confusedMsg + '\'' +
-                ", lookPrefix='" + lookPrefix + '\'' +
-                ", lookInPreposition='" + lookInPreposition + '\'' +
-                ", resistFlag=" + resistFlag +
-                '}';
-    }
-
-    /**
-     * Compares every field except the deprecated {@code featureIndex}. Java-only;
-     * C compares features by pointer or index.
+     * <p>Because {@code shopNum}, {@code lookPrefix}, {@code lookInPreposition}
+     * and the live set returned by {@link #getFlags()} can all change after
+     * construction, a feature compared, or used as a hash key, before and
+     * after such a change will not give the same answer.
      *
-     * <p><strong>Outstanding:</strong> {@code flags} is compared with
-     * {@code Objects.equals}, but {@code Flag} defines neither {@code equals}
-     * nor {@code hashCode} (only {@code isEqual}), so that is an identity
-     * comparison. Two features built from separate {@code Flag} objects with
-     * identical contents are therefore not equal; only the same instance, or
-     * two features sharing the same {@code Flag} object, compare equal.
-     * ({@code resistFlag} is a {@link MonsterRaceFlag} enum constant, so its
-     * {@code ==} is correct.)
-     *
-     * <p>Function equals coded before 260930, commented in full on 261030.
+     * <p>Function equals coded before 260930, commented in full on 261127.
      *
      * @param o the object to compare against
      * @return true if {@code o} is an equivalent {@code Feature}
@@ -1101,12 +1045,14 @@ public class Feature {
     }
 
     /**
-     * Hash code combining the same fields as {@link #equals(Object)}. Because
-     * {@code Flag} has no {@code hashCode} of its own, the {@code flags} term
-     * is an identity hash (see the note on {@code equals}); the enum terms
-     * are stable for the run.
+     * Hash code combining the same fields as {@link #equals(Object)}, so two
+     * equal features always hash alike. The {@code flags} term comes from
+     * {@link Flag#hashCode()}, which depends only on the flags switched on.
+     * The enum terms, including those inside {@code Flag}, are identity hashes
+     * of the enum constants, so the value is stable within a run but not
+     * from one run to the next; nothing should store it.
      *
-     * <p>Function hashCode coded before 260930, commented in full on 261030.
+     * <p>Function hashCode coded before 260930, commented in full on 261127.
      *
      * @return this feature's hash code
      */

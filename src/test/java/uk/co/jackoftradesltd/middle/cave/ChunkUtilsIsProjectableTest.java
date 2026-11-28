@@ -38,8 +38,7 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
 import java.lang.reflect.Field;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link ChunkUtils#isProjectable}, the port of C's {@code projectable}
@@ -56,7 +55,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>The range limit is taken from {@code GameConstants}, so the fixture swaps the constants table
  * for one with a known {@code maxRange} and restores the original afterwards.
  *
- * <p>Test class ChunkUtilsIsProjectableTest coded on 261001, commented in full on 261001.
+ * <p>Test class ChunkUtilsIsProjectableTest coded on 261001, commented in full on 261001, extended
+ * on 261126 with the off-level last grid.
  *
  * @author Rowan Crowther
  */
@@ -141,7 +141,7 @@ class ChunkUtilsIsProjectableTest {
         GameState.setPlayer(player);
 
         level = new Chunk("test level", 0, 0, 0, 0, 0, false,
-                SIZE, SIZE, 0, 4, 3, 0, 0, 0, player);
+                SIZE, SIZE, 0, 4, 0, 0, player);
         for (int y = 0; y < SIZE; y++)
             for (int x = 0; x < SIZE; x++)
                 level.getSquare(at(x, y)).setFeature(
@@ -261,6 +261,32 @@ class ChunkUtilsIsProjectableTest {
         player.putTimed(TimedEffect.TMD_COVERTRACKS, 10);
         assertTrue(along(5, ProjectEnum.PROJECT_SHORT, ProjectEnum.PROJECT_STOP));
         assertFalse(along(6, ProjectEnum.PROJECT_SHORT, ProjectEnum.PROJECT_STOP));
+    }
+
+    /**
+     * C's {@code projectable} calls {@code square_ispassable} on the last grid of the path, and that
+     * function asserts the grid is in bounds. The trace saves a grid before testing it, so on a
+     * level whose edge is open ground (as this fixture's is) the path ends one grid off the level,
+     * here at column 45 of a level 45 wide. C halts on the assertion; Java throws an
+     * {@code IllegalArgumentException} naming the grid. A real level has a solid edge, which stops
+     * the trace inside the level.
+     */
+    @Test
+    @DisplayName("an off-level last grid throws IllegalArgumentException where C asserts (open edge only)")
+    void offLevelLastGridThrowsIllegalArgumentHereWhereCCrashes() {
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> ChunkUtils.isProjectable(level, at(30, 0), at(50, 0), set(ProjectEnum.PROJECT_NONE)));
+        assertTrue(thrown.getMessage().contains("y: 0 x: 45"), thrown.getMessage());
+    }
+
+    /**
+     * The edge ring itself is in bounds, so a path that ends on it is not an error. Here the edge
+     * grid (44,0) is the target, and is open ground in this fixture, so the bolt arrives.
+     */
+    @Test
+    @DisplayName("a last grid on the edge ring is in bounds and does not throw")
+    void edgeRingLastGridIsNotAnError() {
+        assertTrue(ChunkUtils.isProjectable(level, at(30, 0), at(44, 0), set(ProjectEnum.PROJECT_NONE)));
     }
 
     @Test

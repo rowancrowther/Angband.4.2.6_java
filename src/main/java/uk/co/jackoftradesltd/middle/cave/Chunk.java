@@ -30,7 +30,6 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
 import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
 import uk.co.jackoftradesltd.middle.cave.enums.TerrainFeatureFlags;
 import uk.co.jackoftradesltd.middle.cave.enums.TerrainFlags;
-import uk.co.jackoftradesltd.middle.combat.Target;
 import uk.co.jackoftradesltd.middle.enums.TrapEnum;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
@@ -48,7 +47,6 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerRedraw;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 
 import java.util.*;
-import java.util.stream.Stream;
 
 import static uk.co.jackoftradesltd.middle.cave.ChunkUtils.los;
 
@@ -74,8 +72,8 @@ import static uk.co.jackoftradesltd.middle.cave.ChunkUtils.los;
  * of halting the game.
  *
  * <p>Several members are still stubs waiting on later chapters: {@link #deleteMonsterIndex(int)}
- * and {@link MonsterGroup#monsterGroupChangeIndex} on Chapter 6, and {@link #squareNoteSpot(Loc)},
- * {@link #squareRevealTrap(Loc, boolean, boolean)} and {@link #resetNoise()} on Chapter 4.
+ * on Chapter 6, and {@link #squareNoteSpot(Loc)} and
+ * {@link #squareRevealTrap(Loc, boolean, boolean)} on Chapter 4.
  * {@link #illuminate(boolean)}, {@link #pickAndPlaceDistantMonster},
  * {@link #squareMemorizeTraps(Loc)} and {@link #displayFeeling(boolean)} are stubs too. Each says
  * so in its own block.
@@ -88,59 +86,103 @@ public class Chunk {
     /**
      * Logger used to report out-of-bounds access and similar errors. Java-only; C reports these
      * through {@code assert()} or {@code quit()}.
+     *
+     * <p>Field logger coded before 261126.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(Chunk.class);
+
+    /**
+     * The four diagonal directions, the neighbours that C's {@code square_num_walls_diagonal()}
+     * ({@code cave-square.c}) counts: south-west, south-east, north-east and north-west. Java-only;
+     * C writes the four tests out one after another. {@link #squareNumWallsDiagonal(Loc)} walks it,
+     * and the order does not affect the count.
+     *
+     * <p>Field DIAGONALS coded before 261126, commented in full on 261126.
+     */
+    private static final DirectionEnum[] DIAGONALS = {DirectionEnum.DIR_SW, DirectionEnum.DIR_SE,
+            DirectionEnum.DIR_NE, DirectionEnum.DIR_NW};
+
+    /**
+     * The four orthogonal directions, the neighbours that C's {@code square_num_walls_adjacent()}
+     * ({@code cave-square.c}) counts: south, east, north and west. Java-only; C writes the four
+     * tests out one after another. {@link #squareNumWallsAdjacent(Loc)} walks it, and the order
+     * does not affect the count.
+     *
+     * <p>Field ORTHOGONALS coded before 261126, commented in full on 261126.
+     */
+    private static final DirectionEnum[] ORTHOGONALS = {DirectionEnum.DIR_S, DirectionEnum.DIR_E,
+            DirectionEnum.DIR_N, DirectionEnum.DIR_W};
 
     /**
      * The chunk's name, C's {@code c->name}: the level or vault this chunk represents, or
      * {@code null} if unnamed. Read through {@link #getName()}, for example to recognize the arena.
+     *
+     * <p>Field name coded before 261126.
      */
-    private String name;
+    private final String name;
     /**
      * The game turn this chunk was created, C's {@code c->turn} (set from the global {@code turn}
      * in {@code cave_new()}, {@code cave.c}). Nothing in this class reads it after construction.
+     *
+     * <p>Field turn coded before 261126.
      */
     private int turn;
     /**
      * The dungeon depth of this chunk, C's {@code c->depth}. Nothing in this class reads it after
      * construction.
+     *
+     * <p>Field depth coded before 261126.
      */
     private int depth;
 
     /**
      * The packed level feeling, C's {@code c->feeling}: the object feeling is {@code feeling / 10}
      * and the monster feeling is {@code feeling % 10}. Written by {@link #setFeeling(int)}.
+     *
+     * <p>Field feeling coded before 261126.
      */
     private int feeling;
     /**
      * Accumulated rating of the objects on this level, C's {@code c->obj_rating}. Nothing in this
      * class reads it yet; level generation will.
+     *
+     * <p>Field objectRating coded before 261126.
      */
     private int objectRating;
     /**
      * Accumulated rating of the monsters on this level, C's {@code c->mon_rating}. Nothing in this
      * class reads it yet; level generation will.
+     *
+     * <p>Field monsterRating coded before 261126.
      */
     private int monsterRating;
     /**
      * Whether the level holds a notably good item, C's {@code c->good_item}. Nothing in this class
      * reads it yet.
+     *
+     * <p>Field goodItem coded before 261126.
      */
     private boolean goodItem;
 
     /**
      * Level height in rows, C's {@code c->height}. Valid {@code y} runs {@code 0 .. height - 1}.
+     *
+     * <p>Field height coded before 261126.
      */
-    private int height;
+    private final int height;
     /**
      * Level width in columns, C's {@code c->width}. Valid {@code x} runs {@code 0 .. width - 1}.
+     *
+     * <p>Field width coded before 261126.
      */
-    private int width;
+    private final int width;
 
     /**
      * How many feeling squares the player has seen so far, C's {@code c->feeling_squares}. It is
      * incremented in {@link #updateOne(Loc, Player)} and the level feeling is announced when it
      * reaches {@code world:feeling-need}.
+     *
+     * <p>Field feelingSquares coded before 261126.
      */
     private int feelingSquares;
     /**
@@ -150,32 +192,50 @@ public class Chunk {
      * <p>Nothing in this class fills or reads it yet, because {@code square_set_feat()} is not
      * ported. Note that C keys it by feature index, while this map is keyed by
      * {@link TerrainFeatureFlags}, so the key type will need settling when that function arrives.
+     *
+     * <p>Field featCount coded before 261126.
      */
-    private HashMap<TerrainFeatureFlags, Integer> featCount;
+    private final HashMap<TerrainFeatureFlags, Integer> featCount;
 
     /**
      * The grid of squares, indexed {@code [x][y]} — the reverse of C's {@code c->squares[y][x]}.
      * Reach it through {@link #getSquare(Loc)}, which bounds-checks and takes the {@link Loc}.
+     *
+     * <p>Field squares coded before 261126.
      */
-    private Square[][] squares;
+    private final Square[][] squares;
     /**
      * Noise flow map used for monster hearing, C's {@code c->noise}. See {@link #resetNoise()}.
+     *
+     * <p>Field noise coded before 261126.
      */
-    private Heatmap noise;
+    private final Heatmap noise;
     /**
      * Scent flow map used for monsters that track by smell, C's {@code c->scent}. See
      * {@link #updateScent()}.
+     *
+     * <p>Field scent coded before 261126.
      */
-    private Heatmap scent;
+    private final Heatmap scent;
     /**
      * Location of the player's decoy, C's {@code c->decoy}. {@link Loc#zero} means there is none,
      * as C uses {@code loc(0, 0)}. {@link #caveFindDecoy()} is its only reader. Nothing in
      * {@code middle/} assigns it after the constructor, so it stays {@link Loc#zero} until the
-     * decoy-placing code is ported. It is initialised at its declaration and again in the
+     * decoy-placing code is ported. It is initialized at its declaration and again in the
      * constructor, and is never {@code null}.
      *
-     * <p>Field decoy coded before 260930, commented in full on 261001, field initialiser added on
-     * 261012.
+     * <p>What it is in C: the decoy is a trap of the kind named {@code "decoy"}
+     * ({@code lib/gamedata/trap.txt}: "A magical decoy which sounds and looks like the player"),
+     * left by the class spell Decoy ({@code effect:GLYPH:DECOY} in {@code class.txt}). This field
+     * caches the grid it sits on, so at most one decoy exists per level. C sets it in
+     * {@code square_add_glyph} when the spell is cast and in the savefile loader when a saved
+     * decoy trap is read back, and clears it in {@code square_destroy_decoy}. While it is set,
+     * a monster with line of sight to it targets it in place of the player, for both moving and
+     * ranged attacks. A monster that moves into it breaks it, damage landing on it breaks it,
+     * and it breaks when the player gets further than the maximum sight distance away.
+     *
+     * <p>Field decoy coded before 260930, commented in full on 261001, field initializer added on
+     * 261012, what-it-is note added on 261126.
      */
     private Loc decoy = Loc.zero;
 
@@ -185,42 +245,30 @@ public class Chunk {
      * <p>C indexes that array by each object's {@code oidx} and nulls a slot to delist an object.
      * This is a plain list searched with {@code contains()}, because the port does not carry
      * {@code oidx}. Read it through {@link #getObjects()}.
+     *
+     * <p>Field objects coded before 261126.
      */
     private List<ItemObject> objects;
     /**
      * Highest object index in use, C's {@code c->obj_max}. Nothing in this class reads it, since
      * {@link #objects} is a list rather than a fixed array.
+     *
+     * <p>Field objMax coded before 261126.
      */
     private int objMax;
 
     /**
-     * The monsters present in this chunk, indexed by monster index, C's {@code c->monsters}.
+     * The monsters present in this chunk, keyed by monster id, C's {@code c->monsters}.
      *
-     * <p>Sized at construction from {@code level-max:monsters}, C's {@code z_info->level_monster_max}.
-     * Slot {@code 0} is a reserved dummy and an empty slot is {@code null}, where C has a zeroed
-     * struct with {@code race == NULL}.
+     * <p>A {@link MonsterRoster} owns the id-to-monster map, the processing order and the cap from
+     * {@code level-max:monsters}, C's {@code z_info->level_monster_max}. There is no slot {@code 0}
+     * and no empty slot: a monster that is not on the level is absent, where C has a zeroed struct
+     * with {@code race == NULL}. A monster's id never changes, and only the roster adds or removes
+     * one.
+     *
+     * <p>Field monsters coded before 261126, re-commented on 261128 for the roster.
      */
-    private Monster[] monsters;
-    /**
-     * One past the highest monster index in use, the port of C's {@code c->mon_max}
-     * ({@code struct chunk}, {@code src/cave.h}). C starts it at {@code 1}, since slot {@code 0} is
-     * reserved, and {@link #compactMonsters(int)} lowers it as trailing holes are removed.
-     *
-     * <p>This is the high-water mark and not the capacity: the capacity is
-     * {@code monsters.length}. Read it through {@link #getMonMax()}.
-     */
-    private int monMax;
-    /**
-     * Live monster count as supplied to the constructor, the port of C's {@code mon_cnt}
-     * ({@code struct chunk}, {@code src/cave.h}).
-     *
-     * <p>Nothing reads or updates this field after construction. {@link #monsterCount()} derives the
-     * live count by scanning {@link #monsters} instead, so this is a dead copy of the constructor
-     * argument.
-     *
-     * <p>Field monCnt coded before 260929, commented in full on 260929.
-     */
-    private int monCnt;
+    private final MonsterRoster monsters;
     /**
      * Index of the monster currently taking its turn, the port of C's {@code mon_current}
      * ({@code struct chunk}, {@code src/cave.h}).
@@ -236,50 +284,62 @@ public class Chunk {
      * Number of breeding monsters currently on the level, C's {@code c->num_repro}. C decrements it
      * in {@code delete_monster_idx()} for {@code RF_MULTIPLY} races. Nothing in this class reads it
      * yet.
+     *
+     * <p>Field numRepro coded before 261126.
      */
     private int numRepro;
 
     /**
      * The monster groups (packs) on this level, C's {@code c->monster_groups}. Nothing in this
-     * class reads it yet; see {@link MonsterGroup#monsterGroupChangeIndex}.
+     * class reads it yet. A monster's id never changes, so no pack ever needs re-indexing.
+     *
+     * <p>Field monsterGroups coded before 261126.
      */
-    private ArrayList<MonsterGroup> monsterGroups;
+    private final ArrayList<MonsterGroup> monsterGroups;
 
     /**
      * Connection points used when stitching this chunk into a larger level, C's {@code c->join}
      * list of {@code struct connector}. Nothing in this class reads it yet.
+     *
+     * <p>Field join coded before 261126.
      */
-    private ArrayList<Connector> join;
+    private final ArrayList<Connector> join;
 
     /**
      * The player this chunk belongs to, standing in for C's global {@code player}. The knowledge
      * accessors reach the player's remembered cave through it (see {@link #isKnown} and
-     * {@link #squareSetKnownFeat}). It may be {@code null}, in which case {@link #objectDelete} and
-     * {@link #delistObject} skip the player-specific steps but {@link #isKnown} does not.
+     * {@link #squareSetKnownFeat}). It may be {@code null}, in which case {@link #objectDelete}
+     * skips its player-upkeep step, but {@link #isKnown} does not, and neither does
+     * {@link #delistObject} when this chunk is the live level, so those two need a player.
+     *
+     * <p>Field player coded before 261126.
      */
-    private Player player;
+    private final Player player;
     /**
      * The live current level, standing in for C's global {@code cave}. It is <em>not</em> taken at
      * construction: it starts {@code null} and is set through {@link #setCurrentLevel(Chunk)}.
      * Several accessors compare {@code this} against it to tell whether this chunk is the real cave
      * or the player's remembered copy, since the two share the same {@code Chunk} type.
+     *
+     * <p>Field currentLevel coded before 261126.
      */
     private Chunk currentLevel;
 
     /**
      * Builds a chunk of the given dimensions and metadata, the port of C's {@code cave_new()}
      * ({@code cave.c}). It allocates a grid of blank {@link Square}s, two zeroed flow maps, an empty
-     * object list, empty group and connector lists, and a monster array of
-     * {@code level-max:monsters} empty slots.
+     * object list, empty group and connector lists, and an empty {@link MonsterRoster} with room for
+     * {@code level-max:monsters} monsters.
      *
      * <p>C's {@code cave_new()} takes only the height and width and fixes the rest itself:
      * {@code mon_max = 1}, {@code mon_current = -1} and {@code turn} from the global. Here the
-     * caller supplies them, so a chunk meant to behave like C's should be given {@code monMax = 1}
-     * and {@code monCurrent = -1}.
+     * caller supplies them, so a chunk meant to behave like C's should be given
+     * {@code monCurrent = -1}. There is no {@code mon_max} to give: the roster has no slot
+     * {@code 0} and no high-water mark.
      *
      * <p>{@link #currentLevel} is left unset; the caller must follow up with
      * {@link #setCurrentLevel(Chunk)}. The {@code GameConstants} table must be loaded before this
-     * runs, since the monster array is sized from it.
+     * runs, since the roster's capacity is read from it.
      *
      * <p>Constructor Chunk coded before 260930, commented in full on 260930.
      *
@@ -294,15 +354,13 @@ public class Chunk {
      * @param width          level width in columns
      * @param feelingSquares number of feeling squares already seen
      * @param objMax         highest object index
-     * @param monMax         the initial high-water mark for monster indices; C uses {@code 1}
-     * @param monCnt         live monster count; kept but never read afterwards
      * @param monCurrent     index of the monster taking its turn; C uses {@code -1} for none
      * @param numRepro       number of breeding monsters
      * @param player         the player this chunk belongs to; may be {@code null}
      */
     public Chunk(String name, int turn, int depth, int feeling, int objectRating, int monsterRating,
-                 boolean goodItem, int height, int width, int feelingSquares, int objMax, int monMax,
-                 int monCnt, int monCurrent, int numRepro, Player player) {
+                 boolean goodItem, int height, int width, int feelingSquares, int objMax,
+                 int monCurrent, int numRepro, Player player) {
         this.name = name;
         this.turn = turn;
         this.depth = depth;
@@ -332,9 +390,7 @@ public class Chunk {
         this.decoy = Loc.zero;
         this.objects = new ArrayList<>();
         this.objMax = objMax;
-        this.monsters = new Monster[GameConstants.getLevelMaxMonsters()];
-        this.monMax = monMax;
-        this.monCnt = monCnt;
+        this.monsters = new MonsterRoster(GameConstants.getLevelMaxMonsters());
         this.monCurrent = monCurrent;
         this.numRepro = numRepro;
         this.monsterGroups = new ArrayList<>();
@@ -368,7 +424,7 @@ public class Chunk {
      * it has been installed as the current one, so a chunk reading the game state in its constructor
      * would capture whatever came before it.
      *
-     * <p>Function setCurrentLevel commented in full on 260827.
+     * <p>Function setCurrentLevel coded before 261126, commented in full on 260827.
      *
      * @param currentLevel the chunk that is the live current level
      */
@@ -734,7 +790,7 @@ public class Chunk {
     private boolean squareDTrapEdge(@NotNull Loc grid) {
         if (!inBounds(grid) || !getSquare(grid).isDTrap()) return false;
 
-        return Stream.of(DirectionEnum.DIR_N, DirectionEnum.DIR_S, DirectionEnum.DIR_E, DirectionEnum.DIR_W)
+        return Arrays.stream(ORTHOGONALS)
                 .map(grid::nextGrid)
                 .anyMatch(neighbour -> inBoundsFully(neighbour) && !squareIsDTrap(neighbour));
     }
@@ -1474,21 +1530,10 @@ public class Chunk {
         if (!inBounds(grid)) return 0;
 
         int count = 0;
-        Square square = getSquare(grid.nextGrid(DirectionEnum.DIR_S));
-        if (square != null && square.featIsWall())
-            count++;
-        square = getSquare(grid.nextGrid(DirectionEnum.DIR_E));
-        if (square != null && square.featIsWall())
-            count++;
-
-        square = getSquare(grid.nextGrid(DirectionEnum.DIR_N));
-        if (square != null && square.featIsWall())
-            count++;
-
-        square = getSquare(grid.nextGrid(DirectionEnum.DIR_W));
-        if (square != null && square.featIsWall())
-            count++;
-
+        for (DirectionEnum direction : ORTHOGONALS) {
+            Square square = getSquare(grid.nextGrid(direction));
+            if (square != null && square.featIsWall()) count++;
+        }
         return count;
     }
 
@@ -1508,21 +1553,10 @@ public class Chunk {
         if (!inBounds(grid)) return 0;
 
         int count = 0;
-        Square square = getSquare(grid.nextGrid(DirectionEnum.DIR_SW));
-        if (square != null && square.featIsWall())
-            count++;
-        square = getSquare(grid.nextGrid(DirectionEnum.DIR_SE));
-        if (square != null && square.featIsWall())
-            count++;
-
-        square = getSquare(grid.nextGrid(DirectionEnum.DIR_NE));
-        if (square != null && square.featIsWall())
-            count++;
-
-        square = getSquare(grid.nextGrid(DirectionEnum.DIR_NW));
-        if (square != null && square.featIsWall())
-            count++;
-
+        for (DirectionEnum direction : DIAGONALS) {
+            Square square = getSquare(grid.nextGrid(direction));
+            if (square != null && square.featIsWall()) count++;
+        }
         return count;
     }
 
@@ -1583,8 +1617,8 @@ public class Chunk {
      * Returns the monster standing on a grid, the port of C's {@code square_monster}
      * ({@code cave-square.c}). The answer is {@code null} for an out-of-bounds grid, for a grid
      * holding no monster (occupant index zero or negative, the latter being the player), and for a
-     * slot whose monster is dead, meaning it has no race. That last check is why this is preferred
-     * over {@link #getMonster(Loc)}.
+     * monster that is dead, meaning it has no race. {@link #getMonster(Loc)} delegates here,
+     * so it gives the same answer.
      *
      * <p>Function squareMonster coded before 260930, commented in full on 260930.
      *
@@ -1608,40 +1642,37 @@ public class Chunk {
     }
 
     /**
-     * Returns the monster in a given slot, the port of C's {@code cave_monster}
+     * Returns the monster with a given id, the port of C's {@code cave_monster}
      * ({@code cave.c}), which returns {@code NULL} for an index of zero or below and otherwise a
      * pointer to {@code &c->monsters[idx]}. Where C hands back a pointer to a zeroed struct for an
-     * empty slot, this returns {@code null}, so callers must check for it. Index {@code 0} reads the
-     * reserved dummy slot, which is {@code null}, so it agrees with C. A negative index, or one past
-     * the end of the array, answers {@code null}. C returns {@code NULL} for the negative case, and
-     * for the past-the-end case C reads out of bounds, so {@code null} is the safe reading.
+     * empty slot, this returns {@code null}, so callers must check for it. The roster has no slot
+     * {@code 0}, so index {@code 0} answers {@code null}, which agrees with C. So does a negative
+     * index. An id that was never issued, or whose monster has been removed, also answers
+     * {@code null}; C reads a zeroed struct there, so {@code null} is the safe reading. Looking a
+     * monster up never changes the processing order.
      *
      * <p>Function caveMonster coded before 260930, commented in full on 260930, updated on 260930
-     * when the out-of-range indices stopped throwing.
+     * when the out-of-range indices stopped throwing, re-commented on 261128 for the roster.
      *
-     * @param index the monster index; {@code 0} is the reserved dummy slot
-     * @return the monster in that slot, or {@code null} if it is empty or the index is out of range
+     * @param index the monster id; {@code 0} and negative ids are never a monster
+     * @return the monster with that id, or {@code null} if there is none
      */
     @CheckReturnValue
     @Contract(pure = true)
     public Monster caveMonster(int index) {
-        if (index < 0 || index >= monsters.length)
-            return null;
-        
-        return monsters[index];
+        return monsters.get(index);
     }
 
     /**
-     * Returns whatever monster object is indexed by a grid's occupant. This has no C counterpart and
-     * duplicates {@link #squareMonster(Loc)} without its dead-monster check: a slot that still holds
-     * a monster with no race is returned as if it were live. Prefer {@link #squareMonster(Loc)}
-     * unless that difference is wanted.
+     * Returns the monster standing on a grid. This has no C counterpart; it is a package-private
+     * wrapper that delegates to {@link #squareMonster(Loc)}, so it shares that method's dead-monster
+     * check: a monster that has no race answers {@code null}.
      *
      * <p>Function getMonster coded before 260930, commented in full on 260930.
      *
      * @param grid the grid to look at
-     * @return the monster in the occupant's slot, or {@code null} if the grid is out of bounds or
-     * holds no monster
+     * @return the monster the grid's occupant id names, or {@code null} if the grid is out of bounds
+     * or holds no monster
      */
     @Contract(pure = true)
     @CheckReturnValue
@@ -1833,17 +1864,20 @@ public class Chunk {
     public void objectDelete(@Nullable Chunk playerCave, @NotNull ItemObject item) {
         Chunk cave = this;
 
+        // Remove the object from it's owning pile.
         Pile pile = item.getOwningPile();
         if (pile != null) {
             pile.excise(item);
         }
         
-        // Remove the object from those tracked by the player upkeep
+        // Remove the object if it is being tracked as part of the PlayerUpkeep
         if (player != null
                 && player.getPlayerUpkeep() != null
                 && item == player.getPlayerUpkeep().getObject())
             player.getPlayerUpkeep().setObject(null);
 
+        // Is it in the player cave objects & the cave objects? 
+        // If so remove it and mark it imagined
         if (playerCave != null
                 && cave.objects.contains(item)
                 && playerCave.objects.contains(item.getKnown())) {
@@ -1855,10 +1889,12 @@ public class Chunk {
             return;
         }
 
+        // Remove it from the player cave
         if (playerCave != null) {
             playerCave.objects.remove(item);
         }
 
+        // Remove it from this cave (chunk)
         cave.objects.remove(item);
     }
 
@@ -1955,22 +1991,6 @@ public class Chunk {
     }
 
     /**
-     * Returns one past the highest monster index in use, the port of C's {@code cave_monster_max}
-     * ({@code cave.c}), which returns {@code c->mon_max}. It is a high-water mark that starts at
-     * {@code 1} in C and is lowered by {@link #compactMonsters(int)}. It is neither the number of
-     * live monsters, which is {@link #monsterCount()}, nor the capacity of the array.
-     *
-     * <p>Function getMonMax coded before 260930, commented in full on 260930.
-     *
-     * @return the monster high-water mark
-     */
-    @Contract(pure = true)
-    @CheckReturnValue
-    public int getMonMax() {
-        return monMax;
-    }
-
-    /**
      * Returns this level's name, the port of reading C's {@code c->name}. It is used, for example,
      * to recognize the arena level.
      *
@@ -1983,17 +2003,37 @@ public class Chunk {
     }
 
     /**
-     * Returns the raw monster array, indexed by monster index — the port of reading C's
-     * {@code cave->monsters}. Index 0 is a reserved dummy and unused slots are {@code null} (C's
-     * empty, {@code race == NULL} slots), so callers iterating this must skip {@code null} entries.
-     * The array is the full capacity, {@code level-max:monsters} long, so a loop that should stop at
-     * the high-water mark must use {@link #getMonMax()} as its bound. The array is live, not a copy.
+     * Returns the monsters on this level in processing order, the port of walking C's
+     * {@code cave->monsters} from slot {@code 1}. The list holds only live entries: there is no
+     * slot {@code 0}, no empty slot and no {@code null}, so a loop needs neither a start at
+     * {@code 1}, nor an upper bound such as C's {@code mon_max}, nor a {@code null} test. Ids ascend along it until a swap effect reorders
+     * the roster.
      *
-     * <p>Function getMonsters coded before 260930, commented in full on 260930.
+     * <p>The list is a snapshot, an unmodifiable copy and not a live view. A loop over it may delete
+     * monsters, as {@link #cullMonsters(int)} does, without throwing a
+     * {@link java.util.ConcurrentModificationException}, but it will not see a monster added after
+     * the call, and it still lists one that was deleted during the loop.
      *
-     * @return the monster array
+     * <p>Function getMonsters coded before 260930, commented in full on 260930, re-commented on 261128
+     * for the roster.
+     *
+     * @return an unmodifiable snapshot of the monsters, in processing order
      */
-    public Monster[] getMonsters() {
+    public List<Monster> getMonsters() {
+        return monsters.inOrder();
+    }
+
+    /**
+     * Returns the roster that holds this level's monsters. This has no C counterpart; C reaches
+     * {@code c->monsters} directly. It is the only door to adding, removing or reordering a
+     * monster, and is public because the tests, the level loader and the chunk copy are in other
+     * packages. Ordinary readers should use {@link #getMonsters()} or {@link #caveMonster(int)}.
+     *
+     * <p>Function getMonsterRoster coded on 261128, commented in full on 261128.
+     *
+     * @return the live roster, not a copy
+     */
+    public MonsterRoster getMonsterRoster() {
         return monsters;
     }
 
@@ -2028,64 +2068,63 @@ public class Chunk {
      * ({@code cave.c}), which returns {@code c->mon_cnt}.
      *
      * <p>Where C keeps a running counter that {@code place_new_monster_one()} increments and
-     * {@code delete_monster_idx()} decrements ({@code mon-make.c}), this scans {@link #monsters}
-     * and counts the non-null slots. The two agree because C wipes a deleted monster's slot, which
-     * is a {@code null} here, and never places a monster in slot {@code 0}. It is not the high-water
-     * mark, which is {@link #getMonMax()}.
+     * {@code delete_monster_idx()} decrements ({@code mon-make.c}), this asks the roster for its
+     * size. The two agree because the roster holds exactly the live monsters, and its
+     * {@link MonsterRoster#remove(int)} lowers the size as C's decrement does. The count is also
+     * what the roster's cap is checked against, so unlike C's cap, which counts slot numbers, holes
+     * never count against it. C's high-water mark, {@code mon_max}, has no counterpart here.
      *
      * <p>Function monsterCount coded before 260929, commented in full on 260929.
+     * Re-coded on 261126 to use stream, and on 261128 to read the roster's size.
      *
      * @return the number of live monsters in this chunk
      */
     public int monsterCount() {
-        int count = 0;
-        for (Monster monster : monsters) {
-            if (monster != null) count++;
-        }
-
-        return count;
+        return monsters.size();
     }
 
     /**
-     * Culls monsters from the level to free up space, the port of C's {@code compact_monsters}
-     * ({@code mon-make.c}). Passes over the monster list with escalating aggression each iteration —
-     * raising the level cap and shrinking the distance threshold — deleting eligible monsters that
-     * fail a saving throw, with quest monsters and uniques given progressively better odds of
-     * surviving. Finally excises the dead entries and lowers the high-water mark, {@link #monMax}.
+     * Culls monsters from the level to free up space, the port of the culling half of C's
+     * {@code compact_monsters} ({@code mon-make.c}). Passes over the monster list with escalating
+     * aggression each iteration — raising the level cap and shrinking the distance threshold —
+     * deleting eligible monsters that fail a saving throw, with quest monsters and uniques given
+     * progressively better odds of surviving. It always prints "Compacting monsters...".
      *
      * <p>Each pass of the outer loop uses {@code maxLevel = 5 * iteration} as the highest monster
      * level it will touch and {@code minDistance = 5 * (20 - iteration)} as the nearest it will go
      * to the player, so both relax until enough have been culled. A monster gets a saving throw of
      * {@code 90}; a quest monster gets {@code 100} (never culled) while fewer than {@code 1000}
      * passes have run; and a unique gets {@code 99}, which takes over if a monster is both. It
-     * survives when
-     * {@code randint0(100)} falls below that figure. The excise loop then walks the list backwards
-     * and moves the last monster into each hole, lowering the mark by one each time. Slot
-     * {@code 0} is never examined.
+     * survives when {@code randint0(100)} falls below that figure. Each pass walks a fresh snapshot
+     * from {@link #getMonsters()}, so deleting a monster inside the loop is safe and the next pass
+     * sees the roster as the deletions left it.
+     *
+     * <p>C's second half, which excises the dead entries and lowers {@code mon_max}, is not ported:
+     * the roster has no holes. That also removes the {@code compact_monsters(c, 0)} call, so a
+     * count of {@code 0} is not a meaningful request here and does no work beyond the message.
      *
      * <p><b>Outstanding:</b> {@link #deleteMonsterIndex(int)} is a stub waiting on Chapter 6, so the
-     * culling pass counts each victim as removed without actually removing it. The loop terminates
-     * and the excise pass is correct, but no monster is deleted yet.
+     * culling pass counts each victim as removed without actually removing it. The loop terminates,
+     * but no monster is deleted yet. With the roster empty and a count above zero it would not
+     * terminate, as in C, which is why the caller only asks when the level is nearly full.
      *
-     * <p>Function compactMonsters coded before 260930, commented in full on 260930.
+     * <p>Function cullMonsters coded before 260930 as {@code compactMonsters}, commented in full on
+     * 260930, cut down to the culling half and renamed on 261128.
      *
-     * @param numToCompact the minimum number of monsters to remove; {@code 0} simply excises the
-     *                     already-dead entries without a "Compacting monsters..." message
+     * @param numToCull the minimum number of monsters to remove
      */
-    public void compactMonsters(int numToCompact) {
-        int numCompacted;
+    public void cullMonsters(int numToCull) {
+        int numCulled;
         int iteration;
-
         int maxLevel;
         int minDistance;
         int chance;
 
-        if (numToCompact != 0)
-            Message.message("Compacting monsters...");
+        Message.message("Compacting monsters...");
 
-        // Compact at least numToCompact monsters
-        for (numCompacted = 0, iteration = 1;
-             numCompacted < numToCompact;
+        // Compact at least numToCull monsters
+        for (numCulled = 0, iteration = 1;
+             numCulled < numToCull;
              iteration++) {
             // Get more vicious each iteration
             maxLevel = 5 * iteration;
@@ -2094,10 +2133,7 @@ public class Chunk {
             minDistance = 5 * (20 - iteration);
 
             // Check the monsters
-            for (int monIndex = 1; monIndex < caveMonsterMax(); monIndex++) {
-                Monster monster = monsters[monIndex];
-                if (monster == null) continue;
-
+            for (Monster monster : getMonsters()) {
                 // skip dead monsters
                 if (monster.getMonsterRace() == null) continue;
 
@@ -2121,116 +2157,9 @@ public class Chunk {
                     continue;
 
                 deleteMonster(monster.getGrid());
-
-                numCompacted++;
+                numCulled++;
             }
         }
-
-        // Excise dead monsters (backwards)
-        for (int monIndex = monMax - 1; monIndex >= 1; monIndex--) {
-            Monster monster = monsters[monIndex];
-
-            if (monster == null || monster.getMonsterRace() == null) {
-                monsterIndexMove(monMax - 1, monIndex);
-                monMax--;
-            }
-        }
-    }
-
-    /**
-     * The port of C's {@code cave_monster_max} ({@code cave.c}): the monster high-water mark used as
-     * the loop bound in {@link #compactMonsters(int)}. It returns {@link #monMax}, as does the
-     * public {@link #getMonMax()}.
-     *
-     * <p>Function caveMonsterMax coded before 260930, commented in full on 260930.
-     *
-     * @return the monster high-water mark
-     */
-    private int caveMonsterMax() {
-        return monMax;
-    }
-
-    /**
-     * Moves a monster from one slot of the monster list to another, the port of C's
-     * {@code monster_index_move} ({@code mon-make.c}). {@link #compactMonsters(int)} uses it to fill
-     * the holes left by dead monsters. C says this must only be called when there is really a
-     * monster in the source slot; here an empty source slot, or {@code fromIndex == toIndex}, is
-     * quietly ignored.
-     *
-     * <p>Everything that refers to the monster by index is repaired, in C's order: the grid's
-     * occupant, the monster's own {@code monIndex}, the pack it belongs to, the {@code held_m_idx}
-     * of each object it carries, the {@code mimicking_m_idx} of any object it mimics, and the
-     * player's target. Then the slots are swapped, leaving {@code null} behind.
-     *
-     * <p>C also repoints the health bar, whose {@code health_who} is a pointer to the monster's slot.
-     * Here the bar holds the monster object itself and the object does not move, so there is nothing
-     * to repair. The target is handled differently: {@link Target} stores an index, so it is
-     * updated.
-     *
-     * <p><b>Outstanding:</b> {@link MonsterGroup#monsterGroupChangeIndex} is a stub waiting on
-     * Chapter 6 that always reports success, so pack membership is not re-indexed yet and the
-     * "Bad monster group info!" failure below cannot occur.
-     *
-     * <p>Function monsterIndexMove coded before 260930, commented in full on 260930.
-     *
-     * @param fromIndex the monster's current index
-     * @param toIndex   the index to move it to
-     * @throws IllegalStateException if the pack bookkeeping reports an inconsistency
-     */
-    public void monsterIndexMove(int fromIndex, int toIndex) {
-        if (fromIndex == toIndex) return;
-
-        Monster monster = monsters[fromIndex];
-        if (monster == null) return;
-
-        // Update the cave
-        squareSetMon(monster.getGrid(), toIndex);
-
-        // Update the monster index
-        monster.setMonIndex(toIndex);
-
-        // Update group
-        if (!MonsterGroup.monsterGroupChangeIndex(this, toIndex, fromIndex)) {
-            logger.fatal("Bad monster group info!");
-            throw new IllegalStateException("Bad monster group info!");
-        }
-
-        // Repair objects being held by monster
-        for (ItemObject obj : monster.getHeldObjects()) {
-            obj.setHeldMIndex(toIndex);
-        }
-
-        // Move mimicked objects
-        if (monster.getMimickedObject() != null) {
-            monster.getMimickedObject().setMimickingMIndex(toIndex);
-        }
-
-        // Change target to new monster index
-        if (Target.getTargetMonster(this) == monster)
-            Target.setTargetMonster(monster);
-
-        // Health bar points to a monster, not an index 
-        // No need to update it
-
-        // Move the monster
-        monsters[toIndex] = monsters[fromIndex];
-        monsters[fromIndex] = null;
-    }
-
-    /**
-     * Records which monster occupies a grid, the port of C's {@code square_set_mon}
-     * ({@code cave-square.c}). The value is a monster index; {@code 0} means nobody and a negative
-     * value means the player. Neither C nor this checks the bounds, so the grid must be inside the
-     * chunk.
-     *
-     * <p>Function squareSetMon coded before 260930, commented in full on 260930.
-     *
-     * @param grid    the grid to update
-     * @param toIndex the occupant's monster index
-     */
-    private void squareSetMon(Loc grid, int toIndex) {
-        Square square = getSquare(grid);
-        square.setMon(toIndex);
     }
 
     /**
@@ -2256,7 +2185,7 @@ public class Chunk {
     }
 
     /**
-     * Deletes the monster at the given array index, freeing its slot and clearing its square — the
+     * Deletes the monster with the given id, removing it from the roster and clearing its square — the
      * port of C's {@code delete_monster_idx} ({@code mon-make.c}).
      *
      * <p>When ported this has to do what C does, in C's order: lower the race's live count (the
@@ -2264,16 +2193,17 @@ public class Chunk {
      * a view update if the race gives off light, clear the player's target and health-bar tracking
      * if they point at this monster, clear the command status, empty the square and remove the
      * monster from its pack, delete each carried object (with the artifact and known-object
-     * bookkeeping) and any mimicked object, wipe the slot, lower the live count, and redraw the
-     * grid.
+     * bookkeeping) and any mimicked object, remove the monster from the roster, which also lowers
+     * the live count, and redraw the grid. The removal is the last step and needs no slot wipe, since
+     * the roster has no slot to leave behind.
      *
      * <p><b>Stub:</b> waiting on Chapter 6 (monsters and combat), because it touches the pack,
      * carried-object and health-tracking subsystems that arrive there. It does nothing, so
-     * {@link #deleteMonster(Loc)} and {@link #compactMonsters(int)} delete nothing until it is done.
+     * {@link #deleteMonster(Loc)} and {@link #cullMonsters(int)} delete nothing until it is done.
      *
-     * <p>Function deleteMonsterIndex stubbed, commented in full on 260930.
+     * <p>Function deleteMonsterIndex coded before 261126, stubbed, commented in full on 260930.
      *
-     * @param monsterIndex the index of the monster to delete
+     * @param monsterIndex the id of the monster to delete
      */
     private void deleteMonsterIndex(int monsterIndex) {
         // Stub function : TODO: implement this
@@ -2292,7 +2222,7 @@ public class Chunk {
      *
      * <p><b>Stub:</b> not yet implemented; the level is left as it is.
      *
-     * <p>Function illuminate stubbed, commented in full on 260930.
+     * <p>Function illuminate coded before 261126, stubbed, commented in full on 260930.
      *
      * @param daytime {@code true} for daylight; when ported this should come from
      *                {@code GameWorld.isDaytime} instead of being passed in
@@ -2314,7 +2244,7 @@ public class Chunk {
      *
      * <p><b>Stub:</b> not yet implemented; always reports failure.
      *
-     * <p>Function pickAndPlaceDistantMonster stubbed, commented in full on 260930.
+     * <p>Function pickAndPlaceDistantMonster coded before 261126, stubbed, commented in full on 260930.
      *
      * @param toAvoid  the grid to keep the new monster away from
      * @param distance the distance the chosen grid must exceed
@@ -2337,7 +2267,7 @@ public class Chunk {
      *
      * <p><b>Stub:</b> not yet implemented.
      *
-     * <p>Function squareMemorizeTraps stubbed, commented in full on 260930.
+     * <p>Function squareMemorizeTraps coded before 261126, stubbed, commented in full on 260930.
      *
      * @param grid the grid whose traps to memorize
      */
@@ -2367,8 +2297,8 @@ public class Chunk {
     public void decreaseTrapTimeout() {
         int width = squares.length;
         int height = squares[0].length;
-        for (int x = 0; x < width; x++) {
-            for (int y = 0; y < height; y++) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
                 Square square = squares[x][y];
                 boolean changed = false;
                 for (Trap trap : square.getTraps()) {
@@ -2411,16 +2341,15 @@ public class Chunk {
      * write there when the terrain allows flow, so a port that zeroes the border as well is not
      * exactly equivalent.
      *
-     * <p><b>Stub:</b> not yet implemented, awaiting the monster flow work in Chapter 4. It does
-     * nothing, so the noise map keeps whatever it held. It is expected to zero the interior in
-     * place rather than replace the map, which would also keep the reference returned by
-     * {@link #getNoise()} valid.
+     * <p>This ports only that clearing loop, and it delegates to {@link Heatmap#zeroInterior()},
+     * which zeroes the interior in place rather than replacing the map, so the reference returned
+     * by {@link #getNoise()} stays valid. Marking the player's grid and spreading the noise are
+     * done by {@code GameWorld.makeNoise}, which calls this first.
      *
-     * <p>Function resetNoise stubbed, commented in full on 260930.
+     * <p>Function resetNoise coded on 261126, commented in full on 261126.
      */
     public void resetNoise() {
-        // Stubbed
-        // TODO: Implement as part of Chapter 4 
+        noise.zeroInterior(); 
     }
 
     /**
@@ -2450,8 +2379,8 @@ public class Chunk {
     /**
      * Returns this chunk's sound map — the per-grid noise distances from the player used by
      * monster hearing to home in along passable terrain. Ports access to C's {@code
-     * cave->noise} ({@code src/cave.h}). The map is live, not a copy. {@link #resetNoise()} is a
-     * stub, so nothing here changes it yet.
+     * cave->noise} ({@code src/cave.h}). The map is live, not a copy: {@link #resetNoise()} clears it in
+     * place, and the flood in {@code GameWorld.makeNoise} writes it through this reference.
      *
      * <p>Function getNoise coded before 260930, commented in full on 260930.
      *
@@ -2486,7 +2415,7 @@ public class Chunk {
      * <p><b>Stub:</b> not yet implemented, awaiting the message and level-feeling subsystems; takes
      * no action, so the player currently arrives on a level without being told anything about it.
      *
-     * <p>Function displayFeeling stubbed, commented in full on 260930.
+     * <p>Function displayFeeling coded before 261126, stubbed, commented in full on 260930.
      *
      * @param objectOnly {@code true} to report only the object half of the feeling, as C does when
      *                   the threshold for knowing it has just been crossed
@@ -2637,7 +2566,7 @@ public class Chunk {
             if (squareIsFeel(grid)) {
                 feelingSquares++;
                 getSquare(grid).sqInfoOff(SquareEnum.SQUARE_FEEL);
-                // Don't disaply feeling if it will display for the new level  
+                // Don't display feeling if it will display for the new level  
                 if (feelingSquares == GameConstants.getWorldFeelingNeed()
                         && !player.getPlayerUpkeep().isOnlyPartial()) {
                     displayFeeling(true);
@@ -2685,7 +2614,7 @@ public class Chunk {
      * {@link #squareLightSpot(Loc)} but nothing about it is committed to the player's memory of the
      * level.
      *
-     * <p>Function squareNoteSpot stubbed on 260828, commented in full on 260828.
+     * <p>Function squareNoteSpot coded before 261126, stubbed, commented in full on 260828.
      *
      * @param grid the grid whose contents are to be memorized
      */
@@ -2719,8 +2648,7 @@ public class Chunk {
      */
     private boolean squareIsFeel(Loc grid) {
         if (!inBounds(grid)) return false;
-        Square square = getSquare(grid);
-        return square.isFeel();
+        return getSquare(grid).isFeel();
     }
 
     /**
@@ -2761,13 +2689,13 @@ public class Chunk {
      * want C's names, and C's {@code bool} return is dropped here, which the detection effect will
      * need back when it arrives.
      *
-     * <p>Function squareRevealTrap stubbed on 260828, commented in full on 260828.
+     * <p>Function squareRevealTrap coded before 261126, stubbed, commented in full on 260828.
      *
      * @param grid the grid whose player traps are to be revealed
-     * @param b    C's {@code always}: true to reveal regardless of the player's searching skill
-     * @param b1   C's {@code domsg}: true to announce the discovery to the player
+     * @param always    C's {@code always}: true to reveal regardless of the player's searching skill
+     * @param doMsg   C's {@code domsg}: true to announce the discovery to the player
      */
-    private void squareRevealTrap(Loc grid, boolean b, boolean b1) {
+    private void squareRevealTrap(Loc grid, boolean always, boolean doMsg) {
         // STUB function to be implemented in chapter 4 
         // 
         // TODO: Implement in chapter 4
@@ -2945,6 +2873,9 @@ public class Chunk {
      * player independently, leaving a coordinate alone when it already matches the player's, which
      * is why the check grid is always adjacent and can never leave the level. A lit wall whose
      * approach is dark stays unseen.
+     * 
+     * <p>Note, it only allows the grid square to become viewable, it does not display until a redraw
+     * occurs.
      *
      * <p>Function becomeViewable coded before 260828, commented in full on 260828.
      *
@@ -3093,8 +3024,8 @@ public class Chunk {
 
         // Scan monster list and add monster light or darkness
         for (Monster mon : getMonsters()) {
-            // skip null or dead monsters
-            if (mon == null || mon.getMonsterRace() == null) continue;
+            // skip dead monsters
+            if (mon.getMonsterRace() == null) continue;
 
             if (mon.monsterIsCamouflaged()) continue;
 
@@ -3102,7 +3033,7 @@ public class Chunk {
             light = mon.getMonsterRace().getLight();
             radius = Math.abs(light) - 1;
 
-            // SKip monster not affecting light
+            // Skip monster not affecting light
             if (light == 0) continue;
 
             // Skip if the player can't see it
@@ -3244,27 +3175,24 @@ public class Chunk {
                 if (squareAllowsLOS(check) && squareIsGlow(check)
                         && sourceCanLightWall(player, check, wallGrid)) return true;
                 check = Loc.row(playerNext.getY()).col(wallGrid.getX());
-                if (squareAllowsLOS(check) && squareIsGlow(check)
-                        && sourceCanLightWall(player, check, wallGrid)) return true;
+                return squareAllowsLOS(check) && squareIsGlow(check)
+                        && sourceCanLightWall(player, check, wallGrid);
             } else {
                 check = Loc.row(wallGrid.getY() - 1).col(playerNext.getX());
                 if (inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
                         && sourceCanLightWall(player, check, wallGrid)) return true;
                 check = Loc.row(wallGrid.getY() + 1).col(playerNext.getX());
-                if (inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
-                        && sourceCanLightWall(player, check, wallGrid)) return true;
+                return inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
+                        && sourceCanLightWall(player, check, wallGrid);
             }
         } else {
             check = Loc.row(playerNext.getY()).col(wallGrid.getX() - 1);
             if (inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
                     && sourceCanLightWall(player, check, wallGrid)) return true;
             check = Loc.row(playerNext.getY()).col(wallGrid.getX() + 1);
-            if (inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
-                    && sourceCanLightWall(player, check, wallGrid)) return true;
+            return inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
+                    && sourceCanLightWall(player, check, wallGrid);
         }
-
-        // Adjacent squares have all been tested and won't light the wall by glowing
-        return false;
     }
 
     /**

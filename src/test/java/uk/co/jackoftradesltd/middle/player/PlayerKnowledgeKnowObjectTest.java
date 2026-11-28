@@ -17,11 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.player;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
@@ -37,36 +33,18 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
-import uk.co.jackoftradesltd.middle.objects.Brand;
-import uk.co.jackoftradesltd.middle.objects.Curse;
-import uk.co.jackoftradesltd.middle.objects.CurseData;
-import uk.co.jackoftradesltd.middle.objects.ElementInfo;
-import uk.co.jackoftradesltd.middle.objects.ItemObject;
-import uk.co.jackoftradesltd.middle.objects.KnownObject;
-import uk.co.jackoftradesltd.middle.objects.ObjectKind;
-import uk.co.jackoftradesltd.middle.objects.Slay;
+import uk.co.jackoftradesltd.middle.objects.*;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectModifier;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectNotice;
 import uk.co.jackoftradesltd.middle.objects.enums.TValue;
+import uk.co.jackoftradesltd.testsupport.CurseFixture;
 import uk.co.jackoftradesltd.testsupport.ItemFixture;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
-import uk.co.jackoftradesltd.testsupport.CurseFixture;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link PlayerKnowledge#knowObject(Player, ItemObject)}, the port of C's
@@ -767,7 +745,7 @@ class PlayerKnowledgeKnowObjectTest {
         }
 
         private Chunk levelWithItemUnderPlayer(boolean onFloor) {
-            Chunk level = new Chunk("level", 0, 1, 0, 0, 0, false, 10, 10, 0, 0, 0, 0, 0, 0, null);
+            Chunk level = new Chunk("level", 0, 1, 0, 0, 0, false, 10, 10, 0, 0, 0, 0, null);
             if (onFloor) level.getSquare(GRID).getObjectPile().insert(item);
             ItemFixture.set(player, "grid", GRID);
             return level;
@@ -789,7 +767,7 @@ class PlayerKnowledgeKnowObjectTest {
         void playersKnownCaveIsIrrelevant() {
             unseenJewellery();
             GameState.setCave(levelWithItemUnderPlayer(true));
-            player.setCave(new Chunk("known", 0, 1, 0, 0, 0, false, 10, 10, 0, 0, 0, 0, 0, 0, null));
+            player.setCave(new Chunk("known", 0, 1, 0, 0, 0, false, 10, 10, 0, 0, 0, 0, null));
 
             PlayerKnowledge.knowObject(player, item);
 

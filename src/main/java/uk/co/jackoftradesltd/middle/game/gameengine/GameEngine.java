@@ -210,7 +210,7 @@ public class GameEngine {
         // TODO: replace with real level generation
         Chunk cave = new Chunk("Current Level", 0, 0, 0, 0,
                 0, false, 10, 10, 4, 3, 3,
-                1, -1, 15, mainPlayer);
+                1, mainPlayer);
         cave.setCurrentLevel(cave);
         GameState.setCave(cave);
 
@@ -292,7 +292,7 @@ public class GameEngine {
      * is the space between an engine being built and {@code loadGameConstants()} being called, and
      * {@code Core.gameLoop()} is what uses it.
      *
-     * <p>History: this once called {@link GameState#initGameState()} as well, which built a
+     * <p>History: this once called XXXX as well, which built a
      * player, level and command queue before the data load only for the load to discard them. That
      * method is now an empty body and this no longer calls it, so no pre-load set is made;
      * {@link #loadGameConstants(Core)} builds the only set.

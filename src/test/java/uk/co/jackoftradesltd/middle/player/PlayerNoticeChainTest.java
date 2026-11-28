@@ -203,7 +203,7 @@ class PlayerNoticeChainTest {
         curseField().set(null, new ArrayList<uk.co.jackoftradesltd.middle.objects.Curse>());
 
         player = new Player();
-        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 2, 0, 0, 0, player);
+        level = new Chunk("level", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
         level.setCurrentLevel(level);
         GameState.setCave(level);
         GameState.setPlayer(player);

@@ -32,39 +32,82 @@ import java.util.List;
  * which monsters may appear (by allowed/forbidden race flags, spell flags and
  * base types), how deep/rare it is, and the colours used for its theme. The level
  * generator uses this to select and populate pit/nest rooms. This is the Java
- * port of the C original's {@code struct pit_profile} ({@code src/mon-make.h}).
+ * port of the C original's {@code struct pit_profile} ({@code src/generate.h}).
+ *
+ * <p>C's struct also carries {@code pit_idx} and {@code next}, which this class leaves out.
+ * {@code pit_idx} is written by {@code finish_parse_pit} in {@code mon-init.c} and never read, and
+ * {@code next} chains the profiles in C, where Java holds them in a list in file order.
+ *
+ * <p>C allocates {@code pit_info} one slot larger than the record count, the extra slot blank. The
+ * Java list of profiles holds only real records, so there is no blank slot to skip (accepted
+ * deviation, decided 261009).
+ *
+ * <p>Class PitProfile coded before 261128, commented in full on 261128.
  *
  * @author Rowan Crowther
  */
 public class PitProfile {
     /**
-     * The pit profile's name.
+     * The pit profile's name, from the {@code name:} line of {@code pit.txt} (C's {@code name}).
+     * {@code lookup_pit_profile} in {@code gen-monster.c} finds a profile by it, and
+     * {@code set_pit_type} in {@code gen-room.c} skips a profile with no name when it is asked for
+     * one room type.
+     *
+     * <p>Field name coded before 261128, commented in full on 261128.
      */
     private String name;
     /**
-     * Whether this profile describes a pit, a nest or another room type.
+     * Whether this profile describes a pit, a nest or another room type (C's {@code room_type}, an
+     * {@code int}). {@code set_pit_type} in {@code gen-room.c} is asked for 1 (pit), 2 (nest) or 0
+     * (any profile), and when it is asked for 1 or 2 it skips a profile whose room type differs.
+     * Java holds the value as the enum; how {@code PitAssembler} converts the number written on the
+     * {@code room:} line is documented there.
+     *
+     * <p>Field roomType coded before 261128, commented in full on 261128.
      */
     private PitRoomType roomType;
     /**
-     * Average native depth of this pit (used in depth/rarity selection).
+     * The level where this pit is most common (C's {@code ave}, the second number on the
+     * {@code alloc:} line). {@code set_pit_type} in {@code gen-room.c} rolls a normal distribution
+     * with this mean and a standard deviation of 10 for each candidate and keeps the profile whose
+     * roll lands closest to the depth, and the pit and nest builders add {@code ave / 20} to the
+     * level's monster rating.
+     *
+     * <p>Field ave coded before 261128, commented in full on 261128.
      */
     private int ave;
     /**
-     * Rarity weighting controlling how often this profile is chosen.
+     * How unusual this profile is: {@code set_pit_type} in {@code gen-room.c} lets a candidate
+     * through with a 1-in-{@code rarity} chance, so a higher number is rarer.
+     *
+     * <p>Field rarity coded before 261128, commented in full on 261128.
      */
     private int rarity;
     /**
-     * Rarity of objects generated within the pit.
+     * How often an object is placed in the pit or nest (C's {@code obj_rarity}, from the
+     * {@code obj-rarity:} line). The pit and nest builders in {@code gen-room.c} copy it into
+     * {@code alloc_obj} and place an object on a square when {@code randint0(100)} is below it, so it
+     * is a percentage chance and a higher number gives more objects.
+     *
+     * <p>Field objectRarity coded before 261128, commented in full on 261128.
      */
     private int objectRarity;
     /**
-     * Race flags a monster must have to belong in this pit.
+     * Race flags a monster must have to belong in this pit (C's {@code flags}, from {@code flags-req:}).
+     * {@code mon_pit_hook} in {@code gen-room.c} rejects a race unless every flag set here is also set
+     * on the race, so an empty set accepts any race.
+     *
+     * <p>Field flags coded before 261128, commented in full on 261128.
      */
-    private Flag<MonsterRaceFlag> flags;
+    private final Flag<MonsterRaceFlag> flags;
     /**
-     * Race flags that exclude a monster from this pit.
+     * Race flags that exclude a monster from this pit (C's {@code forbidden_flags}, from
+     * {@code flags-ban:}). {@code mon_pit_hook} in {@code gen-room.c} rejects a race that has any one
+     * of them, so an empty set excludes nothing.
+     *
+     * <p>Field forbiddenFlags coded before 261128, commented in full on 261128.
      */
-    private Flag<MonsterRaceFlag> forbiddenFlags;
+    private final Flag<MonsterRaceFlag> forbiddenFlags;
     /**
      * Required innate-attack frequency for eligible monsters, held as {@code 100 / pct} where
      * {@code pct} is the percentage on the {@code innate-freq:} line of {@code pit.txt}. This is the
@@ -77,29 +120,49 @@ public class PitProfile {
      */
     private int freqInnate;
     /**
-     * Spell flags a monster must have to belong in this pit.
+     * Spell flags a monster must have to belong in this pit (C's {@code spell_flags}, from
+     * {@code spell-req:}). {@code mon_pit_hook} in {@code gen-room.c} rejects a race unless every
+     * spell set here is also set on the race, so an empty set accepts any race.
+     *
+     * <p>Field spellsFlags coded before 261128, commented in full on 261128.
      */
-    private Flag<MonsterSpell> spellsFlags;
+    private final Flag<MonsterSpell> spellsFlags;
     /**
-     * Spell flags that exclude a monster from this pit.
+     * Spell flags that exclude a monster from this pit (C's {@code forbidden_spell_flags}, from
+     * {@code spell-ban:}). {@code mon_pit_hook} in {@code gen-room.c} rejects a race that has any one
+     * of them, so an empty set excludes nothing.
+     *
+     * <p>Field forbiddenSpellFlags coded before 261128, commented in full on 261128.
      */
-    private Flag<MonsterSpell> forbiddenSpellFlags;
+    private final Flag<MonsterSpell> forbiddenSpellFlags;
     /**
      * Monster base types allowed in this pit, in the reverse of file order, as C's head-pushed list
-     * holds them.
+     * holds them (C's {@code bases}, from {@code mon-base:}). {@code mon_pit_hook} in
+     * {@code gen-room.c} accepts a race only if its base is one of these; an empty list accepts any
+     * base, as C's {@code NULL} list does.
+     *
+     * <p>Field bases coded before 261128, commented in full on 261128.
      */
-    private List<MonsterBase> bases;
+    private final List<MonsterBase> bases;
     /**
-     * Theme colours associated with this pit, in the reverse of file order, as C's head-pushed list
-     * holds them.
+     * Theme colours of this pit, in the reverse of file order, as C's head-pushed list holds them
+     * (C's {@code colors}, from {@code color:}). {@code mon_pit_hook} in {@code gen-room.c} accepts a
+     * race only if its display colour is one of these; an empty list accepts any colour, as C's
+     * {@code NULL} list does.
+     *
+     * <p>Field colours coded before 261128, commented in full on 261128.
      */
-    private List<ColourEnum> colours;
+    private final List<ColourEnum> colours;
     /**
      * Specific monster races explicitly forbidden from this pit, in the reverse of file order, as C's
-     * head-pushed list holds them. An entry is {@code null} where a {@code mon-ban:} name matched no
-     * monster.
+     * head-pushed list holds them (C's {@code forbidden_monsters}, from {@code mon-ban:}).
+     * {@code mon_pit_hook} in {@code gen-room.c} rejects a race that is on the list. An entry is
+     * {@code null} where a {@code mon-ban:} name matched no monster, as C stores the {@code NULL}
+     * that {@code lookup_monster} returns; no race equals it, so it bans nothing.
+     *
+     * <p>Field forbiddenMonsters coded before 261128, commented in full on 261128.
      */
-    private List<MonsterRace> forbiddenMonsters;
+    private final List<MonsterRace> forbiddenMonsters;
 
     /**
      * Build a pit profile from its parsed data-file fields. The values are stored as given, so the
@@ -140,5 +203,150 @@ public class PitProfile {
         this.bases = bases;
         this.colours = colours;
         this.forbiddenMonsters = forbiddenMonsters;
+    }
+
+    /**
+     * Get the level where this pit is most common.
+     *
+     * <p>Function getAve coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #ave}, C's {@code ave}
+     */
+    public int getAve() {
+        return ave;
+    }
+
+    /**
+     * Get the monster base types allowed in this pit.
+     *
+     * <p>Function getBases coded before 261128, commented in full on 261128.
+     *
+     * @return the live list, in the reverse of file order; empty if the pit restricts no base
+     */
+    public List<MonsterBase> getBases() {
+        return bases;
+    }
+
+    /**
+     * Get the theme colours of this pit.
+     *
+     * <p>Function getColours coded before 261128, commented in full on 261128.
+     *
+     * @return the live list, in the reverse of file order; empty if the pit restricts no colour
+     */
+    public List<ColourEnum> getColours() {
+        return colours;
+    }
+
+    /**
+     * Get the race flags a monster must have to belong in this pit.
+     *
+     * <p>Function getFlags coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #flags}, C's {@code flags}
+     */
+    public Flag<MonsterRaceFlag> getFlags() {
+        return flags;
+    }
+
+    /**
+     * Get the race flags that exclude a monster from this pit.
+     *
+     * <p>Function getForbiddenFlags coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #forbiddenFlags}, C's {@code forbidden_flags}
+     */
+    public Flag<MonsterRaceFlag> getForbiddenFlags() {
+        return forbiddenFlags;
+    }
+
+    /**
+     * Get the races explicitly forbidden from this pit.
+     *
+     * <p>Function getForbiddenMonsters coded before 261128, commented in full on 261128.
+     *
+     * @return the live list, in the reverse of file order; an entry is {@code null} where a
+     *         {@code mon-ban:} name matched no monster
+     */
+    public List<MonsterRace> getForbiddenMonsters() {
+        return forbiddenMonsters;
+    }
+
+    /**
+     * Get the spell flags that exclude a monster from this pit.
+     *
+     * <p>Function getForbiddenSpellFlags coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #forbiddenSpellFlags}, C's {@code forbidden_spell_flags}
+     */
+    public Flag<MonsterSpell> getForbiddenSpellFlags() {
+        return forbiddenSpellFlags;
+    }
+
+    /**
+     * Get the required innate-attack frequency, held as {@code 100 / pct}.
+     *
+     * <p>Function getFreqInnate coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #freqInnate}, C's {@code freq_innate}; 0 if the pit has no {@code innate-freq:} line
+     */
+    public int getFreqInnate() {
+        return freqInnate;
+    }
+
+    /**
+     * Get the profile's name.
+     *
+     * <p>Function getName coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #name}, C's {@code name}
+     */
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * Get the percentage chance of an object on a square of the pit or nest.
+     *
+     * <p>Function getObjectRarity coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #objectRarity}, C's {@code obj_rarity}
+     */
+    public int getObjectRarity() {
+        return objectRarity;
+    }
+
+    /**
+     * Get how unusual this profile is.
+     *
+     * <p>Function getRarity coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #rarity}, C's {@code rarity}; {@code set_pit_type} lets a candidate through with
+     *         a 1-in-{@code rarity} chance
+     */
+    public int getRarity() {
+        return rarity;
+    }
+
+    /**
+     * Get whether this profile describes a pit, a nest or another room type.
+     *
+     * <p>Function getRoomType coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #roomType}, the enum form of C's {@code room_type}
+     */
+    public PitRoomType getRoomType() {
+        return roomType;
+    }
+
+    /**
+     * Get the spell flags a monster must have to belong in this pit.
+     *
+     * <p>Function getSpellsFlags coded before 261128, commented in full on 261128.
+     *
+     * @return {@link #spellsFlags}, C's {@code spell_flags}
+     */
+    public Flag<MonsterSpell> getSpellsFlags() {
+        return spellsFlags;
     }
 }

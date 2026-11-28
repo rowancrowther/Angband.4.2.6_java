@@ -68,8 +68,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code GameConstants.init(CoreChannel)} chain (which loads both {@code monster_base.txt} and
  * {@code monster.txt}), mirroring {@code MonsterReaderTest}'s bootstrap.
  *
- * <p>{@link PitProfile} exposes no getters, so field-level assertions read its private fields
- * reflectively through {@link #field}.
+ * <p>Field-level assertions read each {@link PitProfile} value through its getter.
+ * {@code PitProfileTest} covers the getters themselves.
  *
  * @author Rowan Crowther
  */
@@ -135,13 +135,6 @@ class PitReaderTest {
         ObjectRegistry.reset();
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T> T field(PitProfile target, String name) throws Exception {
-        Field f = PitProfile.class.getDeclaredField(name);
-        f.setAccessible(true);
-        return (T) f.get(target);
-    }
-
     /**
      * Reads a private static field off {@link MonsterRegistry} (no getter exists for the pit registry).
      */
@@ -154,7 +147,7 @@ class PitReaderTest {
 
     private static PitProfile byName(List<PitProfile> pits, String name) throws Exception {
         for (PitProfile p : pits) {
-            if (name.equals(field(p, "name"))) return p;
+            if (name.equals(p.getName())) return p;
         }
         return null;
     }
@@ -165,7 +158,7 @@ class PitReaderTest {
     private static List<String> names(ParseResult<PitProfile> result) throws Exception {
         List<String> names = new ArrayList<>();
         for (PitProfile pit : result.items()) {
-            names.add(field(pit, "name"));
+            names.add(pit.getName());
         }
         return names;
     }
@@ -213,8 +206,8 @@ class PitReaderTest {
         // Multi-hued dragons: two spell-req lines accumulate into one flag set; no spell-ban.
         PitProfile multi = byName(pits, "Multi-hued dragons");
         assertNotNull(multi);
-        assertEquals(PitRoomType.PIT_TYPE_PIT, field(multi, "roomType"));
-        Flag<MonsterSpell> multiSpells = field(multi, "spellsFlags");
+        assertEquals(PitRoomType.PIT_TYPE_PIT, multi.getRoomType());
+        Flag<MonsterSpell> multiSpells = multi.getSpellsFlags();
         for (String s : List.of("RSF_BR_ACID", "RSF_BR_ELEC", "RSF_BR_FIRE", "RSF_BR_COLD", "RSF_BR_POIS")) {
             assertTrue(multiSpells.has(MonsterSpell.valueOf(s)), s + " should be set");
         }
@@ -222,22 +215,22 @@ class PitReaderTest {
         // Warriors: three colours, two banned spells.
         PitProfile warriors = byName(pits, "Warriors");
         assertNotNull(warriors);
-        List<ColourEnum> cols = field(warriors, "colours");
+        List<ColourEnum> cols = warriors.getColours();
         assertEquals(3, cols.size());
-        Flag<MonsterSpell> banned = field(warriors, "forbiddenSpellFlags");
+        Flag<MonsterSpell> banned = warriors.getForbiddenSpellFlags();
         assertTrue(banned.has(MonsterSpell.RSF_DARKNESS), "DARKNESS should be banned");
         assertTrue(banned.has(MonsterSpell.RSF_ARROW), "ARROW should be banned");
 
         // Demons: the sole mon-ban line resolves to a real monster race.
         PitProfile demons = byName(pits, "Demons");
         assertNotNull(demons);
-        List<MonsterRace> forbidden = field(demons, "forbiddenMonsters");
+        List<MonsterRace> forbidden = demons.getForbiddenMonsters();
         assertEquals(1, forbidden.size());
 
         // Jelly: multiple mon-base entries all resolve.
         PitProfile jelly = byName(pits, "Jelly");
         assertNotNull(jelly);
-        List<MonsterBase> bases = field(jelly, "bases");
+        List<MonsterBase> bases = jelly.getBases();
         assertEquals(4, bases.size());
     }
 
@@ -254,21 +247,21 @@ class PitReaderTest {
         ParseResult<PitProfile> result = new PitReader().parseWithResults(path);
 
         PitProfile good = result.items().getFirst();
-        assertEquals("Good pit", field(good, "name"));
-        assertEquals(PitRoomType.PIT_TYPE_PIT, field(good, "roomType"));
+        assertEquals("Good pit", good.getName());
+        assertEquals(PitRoomType.PIT_TYPE_PIT, good.getRoomType());
         // alloc:1:25 is rarity first, average depth second - the two are easy to transpose.
-        int rarity = field(good, "rarity");
-        int ave = field(good, "ave");
-        int innateFreq = field(good, "freqInnate");
+        int rarity = good.getRarity();
+        int ave = good.getAve();
+        int innateFreq = good.getFreqInnate();
         assertEquals(1, rarity);
         assertEquals(25, ave);
         // innate-freq:5 is stored as 100 / 5, as parse_pit_innate_freq does, not as written.
         assertEquals(20, innateFreq);
-        List<ColourEnum> colours = field(good, "colours");
+        List<ColourEnum> colours = good.getColours();
         assertEquals(List.of(ColourEnum.COLOUR_RED), colours);
-        List<MonsterBase> bases = field(good, "bases");
+        List<MonsterBase> bases = good.getBases();
         assertEquals(1, bases.size());
-        List<MonsterRace> banned = field(good, "forbiddenMonsters");
+        List<MonsterRace> banned = good.getForbiddenMonsters();
         assertEquals(1, banned.size());
     }
 
@@ -356,7 +349,7 @@ class PitReaderTest {
 
         assertTrue(e.getMessage().endsWith("an illegal monster base value: hippogriff"), e.getMessage());
         assertEquals(List.of("Bad ban", "Good pit"), names(result));
-        List<MonsterRace> banned = field(byName(result.items(), "Bad ban"), "forbiddenMonsters");
+        List<MonsterRace> banned = byName(result.items(), "Bad ban").getForbiddenMonsters();
         assertEquals(1, banned.size());
         assertNull(banned.getFirst());
     }
@@ -384,9 +377,9 @@ class PitReaderTest {
         ParseResult<PitProfile> result = new PitReader().parseWithResults(path);
 
         assertEquals(List.of("One", "Four", "Hundred"), names(result));
-        int storedOne = field(result.items().get(0), "freqInnate");
-        int storedFour = field(result.items().get(1), "freqInnate");
-        int storedHundred = field(result.items().get(2), "freqInnate");
+        int storedOne = result.items().get(0).getFreqInnate();
+        int storedFour = result.items().get(1).getFreqInnate();
+        int storedHundred = result.items().get(2).getFreqInnate();
         assertEquals(100, storedOne);
         assertEquals(25, storedFour);
         assertEquals(1, storedHundred);
@@ -412,9 +405,9 @@ class PitReaderTest {
                 () -> new PitReader().parseWithResults(freqPath));
 
         PitProfile pit = result.items().getFirst();
-        int rarity = field(pit, "rarity");
-        int ave = field(pit, "ave");
-        int objectRarity = field(pit, "objectRarity");
+        int rarity = pit.getRarity();
+        int ave = pit.getAve();
+        int objectRarity = pit.getObjectRarity();
         assertEquals(Integer.MAX_VALUE, rarity);
         assertEquals(Integer.MAX_VALUE, ave);
         assertEquals(Integer.MAX_VALUE, objectRarity);
@@ -439,17 +432,17 @@ class PitReaderTest {
         ParseResult<PitProfile> result = new PitReader().parseWithResults(path);
 
         PitProfile pit = result.items().getFirst();
-        assertEquals(PitRoomType.PIT_TYPE_NEST, field(pit, "roomType"));
-        int rarity = field(pit, "rarity");
-        int ave = field(pit, "ave");
+        assertEquals(PitRoomType.PIT_TYPE_NEST, pit.getRoomType());
+        int rarity = pit.getRarity();
+        int ave = pit.getAve();
         assertEquals(2, rarity);
         assertEquals(30, ave);
         // The omitted directives leave their neutral defaults rather than nulls.
-        int objectRarity = field(pit, "objectRarity");
-        int innateFreq = field(pit, "freqInnate");
+        int objectRarity = pit.getObjectRarity();
+        int innateFreq = pit.getFreqInnate();
         assertEquals(0, objectRarity);
         assertEquals(0, innateFreq);
-        List<ColourEnum> colours = field(pit, "colours");
+        List<ColourEnum> colours = pit.getColours();
         assertTrue(colours.isEmpty());
     }
 
@@ -466,8 +459,8 @@ class PitReaderTest {
 
         ParseResult<PitProfile> result = new PitReader().parseWithResults(path);
 
-        assertEquals(PitRoomType.PIT_TYPE_NONE, field(result.items().getFirst(), "roomType"));
-        assertEquals(PitRoomType.PIT_TYPE_NONE, field(result.items().getLast(), "roomType"));
+        assertEquals(PitRoomType.PIT_TYPE_NONE, result.items().getFirst().getRoomType());
+        assertEquals(PitRoomType.PIT_TYPE_NONE, result.items().getLast().getRoomType());
     }
 
     /**
@@ -493,7 +486,7 @@ class PitReaderTest {
         for (String value : List.of("q", "Q", "1", "nonsense", "Light Bleu")) {
             ParseResult<PitProfile> result = load("bad-colour.txt", "name:Bad", "color:" + value);
 
-            assertEquals(List.of(ColourEnum.COLOUR_WHITE), field(result.items().getFirst(), "colours"), value);
+            assertEquals(List.of(ColourEnum.COLOUR_WHITE), result.items().getFirst().getColours(), value);
         }
     }
 
@@ -606,29 +599,29 @@ class PitReaderTest {
             String label = "record " + i + " (" + row[0] + ")";
             PitProfile pit = pits.get(i);
 
-            assertEquals(row[0], field(pit, "name"), label);
-            assertEquals(PitRoomType.values()[Integer.parseInt(row[1])], field(pit, "roomType"), label);
-            int rarity = field(pit, "rarity");
-            int ave = field(pit, "ave");
-            int objectRarity = field(pit, "objectRarity");
-            int freqInnate = field(pit, "freqInnate");
+            assertEquals(row[0], pit.getName(), label);
+            assertEquals(PitRoomType.values()[Integer.parseInt(row[1])], pit.getRoomType(), label);
+            int rarity = pit.getRarity();
+            int ave = pit.getAve();
+            int objectRarity = pit.getObjectRarity();
+            int freqInnate = pit.getFreqInnate();
             assertEquals(Integer.parseInt(row[2]), rarity, label + " rarity");
             assertEquals(Integer.parseInt(row[3]), ave, label + " ave");
             assertEquals(Integer.parseInt(row[4]), objectRarity, label + " obj-rarity");
             assertEquals(Integer.parseInt(row[5]), freqInnate, label + " freq_innate");
 
-            assertFlags(row[6], field(pit, "flags"), "RF_", label + " flags-req");
-            assertFlags(row[7], field(pit, "forbiddenFlags"), "RF_", label + " flags-ban");
-            assertSpells(row[8], field(pit, "spellsFlags"), label + " spell-req");
-            assertSpells(row[9], field(pit, "forbiddenSpellFlags"), label + " spell-ban");
+            assertFlags(row[6], pit.getFlags(), "RF_", label + " flags-req");
+            assertFlags(row[7], pit.getForbiddenFlags(), "RF_", label + " flags-ban");
+            assertSpells(row[8], pit.getSpellsFlags(), label + " spell-req");
+            assertSpells(row[9], pit.getForbiddenSpellFlags(), label + " spell-ban");
 
-            List<MonsterBase> bases = field(pit, "bases");
+            List<MonsterBase> bases = pit.getBases();
             // The fixture columns list each profile's bases, colours and bans as the file writes them;
             // the profile holds them last-written first, so the expected lists are reversed.
             assertEquals(split(row[10]).reversed(), bases.stream().map(MonsterBase::getCodeName).toList(), label + " mon-base");
-            List<ColourEnum> colours = field(pit, "colours");
+            List<ColourEnum> colours = pit.getColours();
             assertEquals(split(row[11]).reversed().stream().map(COLOUR_LETTERS::get).toList(), colours, label + " color");
-            List<MonsterRace> banned = field(pit, "forbiddenMonsters");
+            List<MonsterRace> banned = pit.getForbiddenMonsters();
             // monster.txt spells the race "horned reaper"; lookup_monster matches the file's "Horned Reaper"
             // to it ignoring case, so the comparison here does too.
             assertEquals(split(row[12]).reversed().stream().map(String::toLowerCase).toList(),
@@ -676,11 +669,11 @@ class PitReaderTest {
                 "innate-freq:10", "innate-freq:50"));
 
         PitProfile pit = result.items().getFirst();
-        assertEquals(PitRoomType.PIT_TYPE_OTHER, field(pit, "roomType"));
-        int rarity = field(pit, "rarity");
-        int ave = field(pit, "ave");
-        int objectRarity = field(pit, "objectRarity");
-        int freqInnate = field(pit, "freqInnate");
+        assertEquals(PitRoomType.PIT_TYPE_OTHER, pit.getRoomType());
+        int rarity = pit.getRarity();
+        int ave = pit.getAve();
+        int objectRarity = pit.getObjectRarity();
+        int freqInnate = pit.getFreqInnate();
         assertEquals(5, rarity);
         assertEquals(60, ave);
         assertEquals(7, objectRarity);
@@ -705,17 +698,17 @@ class PitReaderTest {
                 "color:r", "color:g"));
 
         PitProfile pit = result.items().getFirst();
-        Flag<MonsterRaceFlag> flags = field(pit, "flags");
-        Flag<MonsterRaceFlag> forbiddenFlags = field(pit, "forbiddenFlags");
-        Flag<MonsterSpell> spells = field(pit, "spellsFlags");
-        Flag<MonsterSpell> forbiddenSpells = field(pit, "forbiddenSpellFlags");
+        Flag<MonsterRaceFlag> flags = pit.getFlags();
+        Flag<MonsterRaceFlag> forbiddenFlags = pit.getForbiddenFlags();
+        Flag<MonsterSpell> spells = pit.getSpellsFlags();
+        Flag<MonsterSpell> forbiddenSpells = pit.getForbiddenSpellFlags();
         assertEquals(2, flags.count());
         assertEquals(2, forbiddenFlags.count());
         assertEquals(2, spells.count());
         assertEquals(2, forbiddenSpells.count());
-        assertEquals(2, ((List<?>) field(pit, "bases")).size());
-        assertEquals(2, ((List<?>) field(pit, "forbiddenMonsters")).size());
-        assertEquals(List.of(ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_RED), field(pit, "colours"));
+        assertEquals(2, pit.getBases().size());
+        assertEquals(2, pit.getForbiddenMonsters().size());
+        assertEquals(List.of(ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_RED), pit.getColours());
     }
 
     /**
@@ -732,11 +725,11 @@ class PitReaderTest {
                 "color:r", "color:g", "color:b",
                 "mon-ban:Horned Reaper", "mon-ban:Grip, Farmer Maggot's Dog"));
 
-        List<MonsterBase> bases = field(result.items().getFirst(), "bases");
+        List<MonsterBase> bases = result.items().getFirst().getBases();
         assertEquals(List.of("giant", "troll", "orc"), bases.stream().map(MonsterBase::getCodeName).toList());
         assertEquals(List.of(ColourEnum.COLOUR_BLUE, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_RED),
-                field(result.items().getFirst(), "colours"));
-        List<MonsterRace> banned = field(result.items().getFirst(), "forbiddenMonsters");
+                result.items().getFirst().getColours());
+        List<MonsterRace> banned = result.items().getFirst().getForbiddenMonsters();
         assertEquals(List.of("grip, farmer maggot's dog", "horned reaper"),
                 banned.stream().map(r -> r.getName().toLowerCase()).toList());
     }
@@ -751,8 +744,8 @@ class PitReaderTest {
                 "name:Same\nalloc:1:10", "name:Same\nalloc:2:20");
 
         assertEquals(List.of("Same", "Same"), names(result));
-        int first = field(result.items().get(0), "ave");
-        int second = field(result.items().get(1), "ave");
+        int first = result.items().get(0).getAve();
+        int second = result.items().get(1).getAve();
         assertEquals(10, first);
         assertEquals(20, second);
     }
@@ -766,7 +759,7 @@ class PitReaderTest {
     void aMonBanNameMatchesCaseInsensitivelyAsLookupMonsterDoes() throws Exception {
         ParseResult<PitProfile> result = load("ban-case.txt", "name:Case\nmon-ban:HORNED REAPER");
 
-        List<MonsterRace> banned = field(result.items().getFirst(), "forbiddenMonsters");
+        List<MonsterRace> banned = result.items().getFirst().getForbiddenMonsters();
         assertEquals("horned reaper", banned.getFirst().getName());
     }
 
@@ -793,12 +786,12 @@ class PitReaderTest {
      * <p>Class PitList coded on 261120, commented in full on 261120.
      *
      * @param directive the directive, colon included
-     * @param field     the {@link PitProfile} field the directive fills
+     * @param flags     the {@link PitProfile} getter for the flag set the directive fills
      * @param code      turns a bare code from the file into its enum constant
      * @param first     a code that resolves
      * @param second    another code that resolves
      */
-    private record PitList(String directive, String field, Function<String, Enum<?>> code,
+    private record PitList(String directive, Function<PitProfile, Flag<?>> flags, Function<String, Enum<?>> code,
                            String first, String second) {
     }
 
@@ -809,10 +802,10 @@ class PitReaderTest {
      * <p>Field PIT_LISTS coded on 261120, commented in full on 261120.
      */
     private static final List<PitList> PIT_LISTS = List.of(
-            new PitList("flags-req:", "flags", c -> MonsterRaceFlag.valueOf("RF_" + c), "ANIMAL", "EVIL"),
-            new PitList("flags-ban:", "forbiddenFlags", c -> MonsterRaceFlag.valueOf("RF_" + c), "UNIQUE", "EVIL"),
-            new PitList("spell-req:", "spellsFlags", c -> MonsterSpell.valueOf("RSF_" + c), "BR_ACID", "BR_FIRE"),
-            new PitList("spell-ban:", "forbiddenSpellFlags", c -> MonsterSpell.valueOf("RSF_" + c), "BR_ELEC",
+            new PitList("flags-req:", PitProfile::getFlags, c -> MonsterRaceFlag.valueOf("RF_" + c), "ANIMAL", "EVIL"),
+            new PitList("flags-ban:", PitProfile::getForbiddenFlags, c -> MonsterRaceFlag.valueOf("RF_" + c), "UNIQUE", "EVIL"),
+            new PitList("spell-req:", PitProfile::getSpellsFlags, c -> MonsterSpell.valueOf("RSF_" + c), "BR_ACID", "BR_FIRE"),
+            new PitList("spell-ban:", PitProfile::getForbiddenSpellFlags, c -> MonsterSpell.valueOf("RSF_" + c), "BR_ELEC",
                     "BR_COLD"));
 
     /**
@@ -857,12 +850,12 @@ class PitReaderTest {
 
         assertEquals(List.of("Listed", "Good pit"), names(result), "[" + line + "]");
         PitProfile pit = result.items().getFirst();
-        assertEquals(PitRoomType.PIT_TYPE_NEST, field(pit, "roomType"), "[" + line + "]");
+        assertEquals(PitRoomType.PIT_TYPE_NEST, pit.getRoomType(), "[" + line + "]");
         return pit;
     }
 
     /**
-     * Checks that the list's field on {@code pit} holds exactly the given codes.
+     * Checks that the list's flag set on {@code pit} holds exactly the given codes.
      *
      * <p>Function assertListHolds coded on 261120, commented in full on 261120.
      *
@@ -874,7 +867,7 @@ class PitReaderTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void assertListHolds(PitProfile pit, PitList list, List<String> codes, String label)
             throws Exception {
-        Flag flags = field(pit, list.field());
+        Flag flags = list.flags().apply(pit);
         assertEquals(codes.size(), flags.count(), label);
         for (String code : codes) {
             assertTrue(flags.has(list.code().apply(code)), label + " " + code);
@@ -982,7 +975,7 @@ class PitReaderTest {
     void aTrailingBlankAfterAFlagListIsIgnoredAsInC() throws Exception {
         ParseResult<PitProfile> result = load("trailing-blank-flags.txt", "name:Padded\nflags-req:ANIMAL \n");
 
-        Flag<MonsterRaceFlag> flags = field(result.items().getFirst(), "flags");
+        Flag<MonsterRaceFlag> flags = result.items().getFirst().getFlags();
         assertEquals(1, flags.count());
     }
 
@@ -1006,7 +999,7 @@ class PitReaderTest {
         for (Map.Entry<String, ColourEnum> e : expected.entrySet()) {
             ParseResult<PitProfile> result = load("colour-name.txt", "name:Named", "color:" + e.getKey());
 
-            assertEquals(List.of(e.getValue()), field(result.items().getFirst(), "colours"), e.getKey());
+            assertEquals(List.of(e.getValue()), result.items().getFirst().getColours(), e.getKey());
         }
     }
 
@@ -1019,7 +1012,7 @@ class PitReaderTest {
     void aColourOfOnlyABlankIsDarkAsInC() throws Exception {
         ParseResult<PitProfile> result = load("colour-blank.txt", "name:Blank", "color: ");
 
-        assertEquals(List.of(ColourEnum.COLOUR_DARK), field(result.items().getFirst(), "colours"));
+        assertEquals(List.of(ColourEnum.COLOUR_DARK), result.items().getFirst().getColours());
     }
 
     /**
@@ -1038,7 +1031,7 @@ class PitReaderTest {
         for (String value : List.of("r:junk", ":r")) {
             ParseResult<PitProfile> result = load("colour-colon.txt", "name:Colon", "color:" + value);
 
-            assertEquals(List.of(ColourEnum.COLOUR_WHITE), field(result.items().getFirst(), "colours"), value);
+            assertEquals(List.of(ColourEnum.COLOUR_WHITE), result.items().getFirst().getColours(), value);
         }
     }
 
@@ -1091,10 +1084,10 @@ class PitReaderTest {
                 "name:Tail\nroom:2xyz\nalloc:3x:4y\nobj-rarity:5z");
 
         PitProfile pit = result.items().getFirst();
-        int rarity = field(pit, "rarity");
-        int ave = field(pit, "ave");
-        int objectRarity = field(pit, "objectRarity");
-        assertEquals(PitRoomType.PIT_TYPE_NEST, field(pit, "roomType"));
+        int rarity = pit.getRarity();
+        int ave = pit.getAve();
+        int objectRarity = pit.getObjectRarity();
+        assertEquals(PitRoomType.PIT_TYPE_NEST, pit.getRoomType());
         assertEquals(3, rarity);
         assertEquals(4, ave);
         assertEquals(5, objectRarity);
@@ -1133,11 +1126,11 @@ class PitReaderTest {
                 "name:Blank\nroom:2 \nalloc:3 :4\t\nobj-rarity:5 \ninnate-freq:5 ");
 
         PitProfile pit = result.items().getFirst();
-        int rarity = field(pit, "rarity");
-        int ave = field(pit, "ave");
-        int objectRarity = field(pit, "objectRarity");
-        int freqInnate = field(pit, "freqInnate");
-        assertEquals(PitRoomType.PIT_TYPE_NEST, field(pit, "roomType"));
+        int rarity = pit.getRarity();
+        int ave = pit.getAve();
+        int objectRarity = pit.getObjectRarity();
+        int freqInnate = pit.getFreqInnate();
+        assertEquals(PitRoomType.PIT_TYPE_NEST, pit.getRoomType());
         assertEquals(3, rarity);
         assertEquals(4, ave);
         assertEquals(5, objectRarity);
@@ -1213,8 +1206,8 @@ class PitReaderTest {
         ParseResult<PitProfile> result = new PitReader().parseWithResults(tempFile("layout.txt", text));
 
         assertEquals(List.of("Plain"), names(result));
-        assertEquals(PitRoomType.PIT_TYPE_NEST, field(result.items().getFirst(), "roomType"));
-        int ave = field(result.items().getFirst(), "ave");
+        assertEquals(PitRoomType.PIT_TYPE_NEST, result.items().getFirst().getRoomType());
+        int ave = result.items().getFirst().getAve();
         assertEquals(4, ave);
     }
 
@@ -1242,7 +1235,7 @@ class PitReaderTest {
             "'3 ',PIT_TYPE_OTHER", "010,PIT_TYPE_NONE", "08,PIT_TYPE_NONE", "0x,PIT_TYPE_NONE"
     })
     void roomIsReadAsStrtoulReadsIt(String text, PitRoomType expected) throws Exception {
-        assertEquals(expected, field(loadOne("room:" + text), "roomType"));
+        assertEquals(expected, loadOne("room:" + text).getRoomType());
     }
 
     /**
@@ -1258,9 +1251,9 @@ class PitReaderTest {
             "+5,5", "5abc,5", "'5 ',5"
     })
     void theNumbersAreReadAsStrtoulReadsThem(String text, int expected) throws Exception {
-        int rarity = field(loadOne("alloc:" + text + ":7"), "rarity");
-        int depth = field(loadOne("alloc:7:" + text), "ave");
-        int objRarity = field(loadOne("obj-rarity:" + text), "objectRarity");
+        int rarity = loadOne("alloc:" + text + ":7").getRarity();
+        int depth = loadOne("alloc:7:" + text).getAve();
+        int objRarity = loadOne("obj-rarity:" + text).getObjectRarity();
 
         assertEquals(expected, rarity, "alloc: rarity");
         assertEquals(expected, depth, "alloc: level");

@@ -22,27 +22,37 @@ import uk.co.jackoftradesltd.middle.player.Player;
 /**
  * Dungeon-level generation — the port of C's {@code generate.c}.
  *
- * <p>Builds the level the player is about to enter: picks a generation profile, lays out the cave,
- * and populates it. The game loop calls in here whenever a new level is requested. Static methods,
- * matching C's globals-driven generator.
+ * <p>Prepares the level the player is about to enter, either by reloading the stored level for
+ * that depth (when levels persist or an arena is in play, and one has been stored) or by building
+ * a new one: picking a generation profile, laying out the cave and populating it. The game loop
+ * calls in here whenever a new level is requested. Static methods, matching C's globals-driven
+ * generator.
  *
  * <p><b>Status:</b> a stub landed to unblock the game loop; the generator itself is a later, large
  * piece of work ({@code gen-cave.c} / {@code gen-room.c}).
+ *
+ * <p>Class Generate coded before 261127.
  *
  * @author Rowan Crowther
  */
 public class Generate {
     /**
      * The player the level is being generated for, held while a generation pass runs.
+     *
+     * <p>Field player coded before 261127.
      */
     private static Player player;
 
     /**
-     * Generate and install the next dungeon level for the player — the port of C's
-     * {@code prepare_next_level}. Called from the game loop when
-     * {@code upkeep.generateLevel} is set, replacing the current level with a freshly built one.
+     * Prepare and install the next dungeon level for the player, by generating or reloading it —
+     * the port of C's {@code prepare_next_level}. Called from the game loop when
+     * {@code upkeep.generateLevel} is set, it replaces the current level with the stored level for
+     * the new depth when levels persist ({@code birth_levels_persist}, or an arena is in play) and
+     * one has been stored, and with a freshly built one otherwise.
      *
      * <p><b>Stub:</b> not yet implemented — records the player but builds no level yet.
+     *
+     * <p>Function prepareNextLevel coded before 261127.
      *
      * @param player the player the new level is being prepared for
      */

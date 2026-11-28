@@ -19,8 +19,8 @@ package uk.co.jackoftradesltd.middle;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
 import uk.co.jackoftradesltd.middle.player.Player;
@@ -29,6 +29,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerOptionEnum;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.IllegalFormatException;
+import java.util.Locale;
 
 /**
  * The engine's outbound message channel - the port of C's {@code msg}/{@code msgt} family
@@ -81,6 +82,10 @@ import java.util.IllegalFormatException;
  *       flag) are errors in C and must not be used here.</li>
  * </ul>
  *
+ * <p><b>Locale.</b> C's {@code vstrnfmt} formats in the "C" locale, so this port formats under
+ * {@link Locale#ROOT} rather than the JVM default. Without that, {@code %f} on a machine set to a
+ * decimal-comma locale would give {@code 1,500000} where C gives {@code 1.500000}.
+ *
  * <p><b>Malformed patterns become an empty message, as in C.</b> When {@code vstrnfmt} meets an
  * illegal conversion or an unterminated {@code %} it empties the buffer, and C's {@code msg}
  * and {@code msgt} carry on regardless: an empty string is logged and an empty
@@ -91,15 +96,26 @@ import java.util.IllegalFormatException;
  * logger, naming the offending pattern, which C does not do. A {@code null} pattern is not an
  * {@link IllegalFormatException} and is not caught.
  *
- * <p>Class Message commented in full on 260929.
+ * <p>Class Message coded before 261125, commented in full on 261126.
  *
  * @author Rowan Crowther
  */
 public class Message {
     /**
+     * The most characters a formatted message may keep - C's {@code sizeof(buf) - 1} for the
+     * {@code char buf[1024]} that {@code msg} and {@code msgt} format into, the last byte being
+     * the terminator. Passed to {@link #size} by {@link #message} and {@link #messageType}.
+     *
+     * <p>Field truncate coded on 261125, commented in full on 261126.
+     */
+    private static final int truncate = 1023;
+
+    /**
      * Where a malformed format pattern is reported. C's {@code vstrnfmt} fails silently, so this
      * has no C counterpart; it exists so that a bad pattern, which becomes a blank message, can
      * still be traced to its source.
+     *
+     * <p>Field logger coded before 261125, commented in full on 261126.
      */
     private static final Logger logger = LogManager.getLogger(Message.class);
     
@@ -107,8 +123,10 @@ public class Message {
      * How many messages the log keeps before the oldest is discarded - the port of C's
      * {@code messages->max}, set to the same 2048 in {@code messages_init} ({@code
      * src/message.c}).
+     *
+     * <p>Field queueSize coded before 261125, commented in full on 261126.
      */
-    private final static int queueSize = 2048;
+    private static final int queueSize = 2048;
 
     /**
      * The recent-message log, newest first: the port of the doubly-linked {@code message_t}
@@ -123,12 +141,20 @@ public class Message {
      * <p>The {@code queueSize} passed to the constructor is only an initial-capacity hint;
      * {@link ArrayDeque} is unbounded, so the cap is enforced explicitly by the
      * {@code removeLast} in {@link #messageAdd}.
+     *
+     * <p>The field is {@code final}: the reference is fixed for the life of the class, and only
+     * the contents change. That is what makes the "never replaced" claim in {@link #message} and
+     * {@link #messageType} a compile-time fact rather than a convention.
+     *
+     * <p>Field messageLog coded before 261125, commented in full on 261126.
      */
-    private static Deque<MessageT> messageLog = new ArrayDeque<>(queueSize);
+    private static final Deque<MessageT> messageLog = new ArrayDeque<>(queueSize);
 
     /**
      * Not instantiable: like the C {@code message.c} functions, everything here is static and
      * works on the one shared log.
+     *
+     * <p>Function Message coded before 261125, commented in full on 261126.
      */
     private Message() {
     }
@@ -159,26 +185,47 @@ public class Message {
      * there is no "store not loaded" state to check for. It cannot bite in play, where the log
      * exists before any message is sent. See {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Method message commented in full on 260929.
+     * <p>Method message coded before 261125, commented in full on 261126.
      *
      * @param message the message text, or a {@link String#format} pattern when {@code args} is given
      * @param args    optional format arguments substituted into {@code message}
      */
     public static void message(String message, Object... args) {
-        String toSend;
-        try {
-            toSend = String.format(message, args);
-        } catch (IllegalFormatException e) {
-            logger.warn("Exception while trying to send message: {}", message, e);
-            toSend = "";
-        }
-
-        toSend = size(toSend, 1023);
+        String toSend = parseSendMessage(message, args);
+        toSend = size(toSend, truncate);
 
         messageAdd(toSend, MessageType.MSG_GENERIC);
 
         GameEngine.getEventsBusHandler().eventSignalMessage(GameEventType.EVENT_MESSAGE,
                 MessageType.MSG_GENERIC, toSend);
+    }
+    
+    /**
+     * Formats a message pattern with its arguments - the stand-in for C's {@code vstrnfmt} call in
+     * {@code msg} and {@code msgt}. Does not cut, log or signal; the callers do that with what
+     * this returns.
+     *
+     * <p>Formats under {@link Locale#ROOT}, not the JVM default, because C's {@code vstrnfmt}
+     * hands each directive to {@code snprintf} in the "C" locale: {@code %f} of 1.5 is always
+     * {@code 1.500000}, never {@code 1,500000}. A pattern {@link String#format} rejects gives
+     * {@code ""}, as C's emptied buffer does, and a warning is written to the logger. A
+     * {@code null} pattern is not an {@link IllegalFormatException} and throws.
+     *
+     * <p>Function parseSendMessage coded on 261125, commented in full on 261126.
+     *
+     * @param message the format pattern
+     * @param args    the arguments substituted into {@code message}
+     * @return the formatted text, or {@code ""} if the pattern is malformed
+     */
+    private static String parseSendMessage(String message, Object... args) {
+        try {
+            return String.format(Locale.ROOT, message, args);
+        } catch (IllegalFormatException e) {
+            // Deliberate, not swallowed: C's vstrnfmt empties the buffer on a bad pattern and msg/msgt
+            // carry on, so the blank message is still logged and signalled. The warning is Java-only.
+            logger.warn("Exception while trying to send message: {}", message, e);
+            return "";
+        }
     }
 
     /**
@@ -216,22 +263,16 @@ public class Message {
      * bite in play, where the log exists before any message is sent. See
      * {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Method messageType commented in full on 260929.
+     * <p>Method messageType coded before 261125, commented in full on 261126.
      *
      * @param messageType the category to tag the message with
      * @param message     the message text, or a {@link String#format} pattern when {@code args} is given
      * @param args        optional format arguments substituted into {@code message}
      */
     public static void messageType(MessageType messageType, String message, Object... args) {
-        String toSend;
-        try {
-            toSend = String.format(message, args);
-        } catch (IllegalFormatException e) {
-            logger.warn("Exception while trying to send message: {}", message, e);
-            toSend = "";
-        }
+        String toSend = parseSendMessage(message, args);
 
-        toSend = size(toSend, 1023);
+        toSend = size(toSend, truncate);
 
         messageAdd(toSend, messageType);
 
@@ -251,9 +292,9 @@ public class Message {
      * <p><b>Port divergence:</b> C's {@code sound} reads {@code OPT(player, use_sound)} without
      * checking that {@code player} exists. This port treats a null player, or a player with no
      * option set, as "sound off" and returns quietly, so a message raised before a character exists
-     * is still delivered.
+     * is still delivered. See {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Method sound commented in full on 260929.
+     * <p>Method sound coded before 261125, commented in full on 261126.
      *
      * @param messageType the sound category to play
      * @param player      the player whose sound option gates the event, or {@code null} for none
@@ -278,7 +319,8 @@ public class Message {
      * own. Nothing else in the log is compared. C additionally guards the increment against
      * wrapping its 16-bit counter ({@code count != (uint16_t)-1}), starting a fresh entry at 65535
      * instead; that guard is not ported here, as a Java {@code int} has room to spare, so a run of
-     * more than 65535 identical messages stays one entry here where C would split it.
+     * more than 65535 identical messages stays one entry here where C would split it. See
+     * {@code docs/Accepted_Deviations.md}.
      *
      * <p>The log is capped at {@link #queueSize} entries, C's {@code messages->max}: once a
      * genuinely new entry would push the log over the cap, the oldest entry is dropped first. C
@@ -288,7 +330,7 @@ public class Message {
      * formatting or truncation of its own; the 1023-character cut happens in {@link #message} and
      * {@link #messageType}.
      *
-     * <p>Method messageAdd coded on 260908, commented in full on 260929.
+     * <p>Method messageAdd coded on 260908, commented in full on 261126.
      *
      * @param message the message text, stored exactly as given, without any repeat-count decoration
      * @param type    the category the message was raised under
@@ -314,15 +356,15 @@ public class Message {
      * is. The cut is by character, which matches C's by-byte cut only for ASCII text (see the
      * class comment).
      *
-     * <p>Method size commented in full on 260929.
+     * <p>Method size coded before 261125, commented in full on 261126.
      *
      * @param text   the formatted text
-     * @param length the most characters to keep (callers pass 1023)
+     * @param length the most characters to keep (callers pass {@link #truncate}, 1023)
      * @return {@code text}, or its first {@code length} characters
      */
     private static String size(String text, int length) {
-        int size = Math.min(length, text.length());
-        return text.substring(0, size);
+        int textSize = Math.min(length, text.length());
+        return text.substring(0, textSize);
     }
 
     /**
@@ -333,28 +375,41 @@ public class Message {
      * formatted and {@link #count} is how many times it has been seen in a row. Nothing writes
      * the count into the text, so nothing ever has to parse it back out.
      *
+     * <p>Class MessageT coded before 261125, commented in full on 261126.
+     *
      * @author Rowan Crowther
      */
     private static class MessageT {
         /**
-         * The formatted message text, stored plain - C's {@code message_t.str}.
+         * The formatted message text, stored plain - C's {@code message_t.str}. {@code final}: an
+         * entry's text is fixed once logged, since the repeat test in {@link #messageAdd} compares
+         * against it. Only {@link #count} changes after construction.
+         *
+         * <p>Field text coded before 261125, commented in full on 261126.
          */
-        private String text;
+        private final String text;
 
         /**
          * The category the message was raised under - C's {@code message_t.type}. Part of the
-         * repeat test: the same words under a different type are a different message.
+         * repeat test: the same words under a different type are a different message. {@code final}
+         * for the same reason as {@link #text}: it is fixed once the entry is logged.
+         *
+         * <p>Field type coded before 261125, commented in full on 261126.
          */
-        private MessageType type;
+        private final MessageType type;
 
         /**
          * How many times this message has been raised consecutively - C's
          * {@code message_t.count}, which starts at 1 for a message seen once.
+         *
+         * <p>Field count coded before 261125, commented in full on 261126.
          */
         private int count;
 
         /**
          * Build a log entry.
+         *
+         * <p>Function MessageT coded before 261125, commented in full on 261126.
          *
          * @param count the number of consecutive occurrences so far, 1 for a first sighting
          * @param text  the formatted message text, without any repeat-count decoration
@@ -369,12 +424,19 @@ public class Message {
         /**
          * Records one more consecutive sighting of this message. C guards the equivalent
          * increment against wrapping its 16-bit counter; a Java {@code int} has room to spare.
+         *
+         * <p>Function incrementCount coded before 261125, commented in full on 261126.
          */
         public void incrementCount() {
             count++;
         }
 
         /**
+         * Reads the repeat count, which is 1 for a message seen once. C reads the same value with
+         * {@code message_count}.
+         *
+         * <p>Function getCount coded before 261125, commented in full on 261126.
+         *
          * @return how many times this message has been raised consecutively
          */
         public int getCount() {
@@ -382,6 +444,11 @@ public class Message {
         }
 
         /**
+         * Reads the message text exactly as it was logged. C reads the same value with
+         * {@code message_str}.
+         *
+         * <p>Function getText coded before 261125, commented in full on 261126.
+         *
          * @return the message text, without repeat-count decoration
          */
         public String getText() {
@@ -389,6 +456,11 @@ public class Message {
         }
 
         /**
+         * Reads the category the message was raised under. C reads the same value with
+         * {@code message_type}.
+         *
+         * <p>Function getType coded before 261125, commented in full on 261126.
+         *
          * @return the category the message was raised under
          */
         public MessageType getType() {

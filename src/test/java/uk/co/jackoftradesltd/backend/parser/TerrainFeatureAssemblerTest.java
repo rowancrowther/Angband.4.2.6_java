@@ -140,7 +140,7 @@ class TerrainFeatureAssemblerTest {
 
         Feature secret = one(r);
 
-        assertEquals(TerrainFlags.FEAT_SECRET, secret.getCodeFlags());
+        assertEquals(TerrainFlags.FEAT_SECRET, secret.getCode());
         assertEquals("name of SECRET", secret.getName());
         assertEquals("A door that looks like a wall.", secret.getDescription());
         assertTrue(secret.isMimicing());
@@ -172,7 +172,7 @@ class TerrainFeatureAssemblerTest {
         List<Feature> result = assemble(rec("FLOOR"), rec("CLOSED"), rec("OPEN"));
 
         assertEquals(List.of(TerrainFlags.FEAT_FLOOR, TerrainFlags.FEAT_CLOSED, TerrainFlags.FEAT_OPEN),
-                result.stream().map(Feature::getCodeFlags).toList());
+                result.stream().map(Feature::getCode).toList());
     }
 
     @Test
@@ -185,7 +185,7 @@ class TerrainFeatureAssemblerTest {
     /** {@code FEAT(NONE)} is index 0 of {@code feat_code_list}, and the search starts at 0. */
     @Test
     void codeNoneIsValid() {
-        assertEquals(TerrainFlags.FEAT_NONE, one(rec("NONE")).getCodeFlags());
+        assertEquals(TerrainFlags.FEAT_NONE, one(rec("NONE")).getCode());
     }
 
     /** {@code list-terrain.h} has no {@code MAX} row, so C returns {@code PARSE_ERROR_OUT_OF_BOUNDS}. */
@@ -257,7 +257,7 @@ class TerrainFeatureAssemblerTest {
         List<Feature> result = assemble(rec("FLOOR"), rec("CLOSED"), unnamed("FLOOR"), rec("OPEN"));
 
         assertEquals(List.of(TerrainFlags.FEAT_FLOOR, TerrainFlags.FEAT_CLOSED, TerrainFlags.FEAT_OPEN),
-                result.stream().map(Feature::getCodeFlags).toList());
+                result.stream().map(Feature::getCode).toList());
     }
 
     /** {@code string_append()} joins with no separator, for the description and all five messages. */

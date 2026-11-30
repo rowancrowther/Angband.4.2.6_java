@@ -28,6 +28,7 @@ import uk.co.jackoftradesltd.middle.monsters.Monster;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * It is not the capacity, which is {@code cave_monster_max()}. An earlier port returned the array
  * length, so {@code process_world}'s two compaction tests compared a constant to the limit.
  *
- * <p>Test class ChunkMemberAccessTest coded on 260929, commented in full on 260929.
+ * <p>Test class ChunkMemberAccessTest coded on 260929, commented in full on 260929, setFeeling test tightened on 261129, getName tests added on 261129, getMonsterRoster tests added on 261129.
  *
  * @author Rowan Crowther
  */
@@ -183,13 +184,69 @@ class ChunkMemberAccessTest {
     class Feeling {
 
         /**
-         * There is no getter for the feeling yet, so the value cannot be read back; this only pins
-         * that recording it needs no game state and does not throw, since C's assignment is inert.
+         * Reads the private {@code feeling} field, since the class has no getter for it yet.
+         *
+         * @return the packed feeling the chunk holds
+         * @throws ReflectiveOperationException if the field cannot be reached
+         */
+        private int storedFeeling() throws ReflectiveOperationException {
+            Field field = Chunk.class.getDeclaredField("feeling");
+            field.setAccessible(true);
+            return field.getInt(chunk);
+        }
+
+        /**
+         * C's {@code c->feeling = feeling} stores the number unchanged, and the object feeling and
+         * the monster feeling are unpacked from it later as {@code feeling / 10} and
+         * {@code feeling % 10}. The value 43 is the object feeling 4 over the monster feeling 3, so
+         * a store that split, scaled or swapped the two would not read back as 43. A second call
+         * replaces the first, as an assignment does.
+         *
+         * @throws ReflectiveOperationException if the field cannot be reached
          */
         @Test
-        @DisplayName("recording a packed feeling does not throw")
-        void doesNotThrow() {
-            assertDoesNotThrow(() -> chunk.setFeeling(43));
+        @DisplayName("recording a packed feeling stores it unchanged, and a second call replaces it")
+        void storesTheValueUnchanged() throws ReflectiveOperationException {
+            assertEquals(0, storedFeeling(), "a new chunk holds no feeling");
+
+            chunk.setFeeling(43);
+            assertEquals(43, storedFeeling());
+            assertEquals(4, storedFeeling() / 10, "the object feeling");
+            assertEquals(3, storedFeeling() % 10, "the monster feeling");
+
+            chunk.setFeeling(0);
+            assertEquals(0, storedFeeling());
+        }
+    }
+
+    /**
+     * {@code getName} is the read of C's {@code c->name}.
+     */
+    @Nested
+    @DisplayName("getName")
+    class Name {
+
+        /**
+         * The name given to the constructor comes back unchanged, so the arena test that compares
+         * it against a level name sees what generation set.
+         */
+        @Test
+        @DisplayName("returns the constructor's name unchanged")
+        void returnsTheName() {
+            assertEquals("test level", chunk.getName());
+        }
+
+        /**
+         * An unnamed chunk, built with {@code null}, answers {@code null} and not an empty string,
+         * as the Javadoc says. C's {@code c->name} is a {@code NULL} string pointer there.
+         */
+        @Test
+        @DisplayName("an unnamed chunk answers null")
+        void unnamedAnswersNull() {
+            Chunk unnamed = new Chunk(null, 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, -1, 0, new Player());
+
+            assertNull(unnamed.getName());
         }
     }
 
@@ -235,6 +292,98 @@ class ChunkMemberAccessTest {
                     () -> assertNull(chunk.caveMonster(1), "an id never issued"),
                     () -> assertNull(chunk.caveMonster(GameConstants.getLevelMaxMonsters()),
                             "an id above anything the roster could hold"));
+        }
+    }
+
+    /**
+     * {@code getMonsterRoster} has no C function; it hands out the roster that stands in for C's
+     * {@code c->monsters}, {@code c->mon_cnt} and {@code c->mon_max}. C's {@code cave_new()}
+     * ({@code cave.c}) sizes that array to {@code z_info->level_monster_max}, the
+     * {@code level-max:monsters} constant.
+     */
+    @Nested
+    @DisplayName("getMonsterRoster")
+    class MonsterRosterAccess {
+
+        /**
+         * A new chunk holds no monsters, as {@code cave_new()} zero-fills the array and sets the
+         * live count to zero.
+         */
+        @Test
+        @DisplayName("a new chunk's roster is present and empty")
+        void freshRosterIsEmpty() {
+            MonsterRoster roster = chunk.getMonsterRoster();
+
+            assertNotNull(roster);
+            assertEquals(0, roster.size());
+        }
+
+        /**
+         * The roster is the live one, not a copy: every call answers the same object, so a
+         * monster put through one call is seen through the next.
+         */
+        @Test
+        @DisplayName("every call answers the same live roster")
+        void sameRosterEveryCall() {
+            assertSame(chunk.getMonsterRoster(), chunk.getMonsterRoster());
+
+            chunk.getMonsterRoster().put(2, monster());
+
+            assertTrue(chunk.getMonsterRoster().contains(2));
+        }
+
+        /**
+         * A change made through the roster shows in the chunk's own readers at once: the lookup
+         * ({@code cave_monster()}), the processing-order list and the live count
+         * ({@code cave_monster_count()}).
+         */
+        @Test
+        @DisplayName("a put through the roster shows in caveMonster, getMonsters and monsterCount")
+        void changesShowInChunkReaders() {
+            Monster mon = monster();
+
+            chunk.getMonsterRoster().put(4, mon);
+
+            assertAll(
+                    () -> assertSame(mon, chunk.caveMonster(4)),
+                    () -> assertEquals(List.of(mon), chunk.getMonsters()),
+                    () -> assertEquals(1, chunk.monsterCount()));
+        }
+
+        /**
+         * The roster's cap is {@code level-max:monsters}, what C sizes the array to. The cap counts
+         * live monsters, so the roster takes exactly that many and refuses the next.
+         */
+        @Test
+        @DisplayName("the roster holds level-max:monsters and refuses one more")
+        void capIsLevelMaxMonsters() {
+            int cap = GameConstants.getLevelMaxMonsters();
+            MonsterRoster roster = chunk.getMonsterRoster();
+
+            for (int id = 1; id <= cap; id++) {
+                assertTrue(roster.put(id, monster()), "id " + id + " is within the cap");
+            }
+
+            assertAll(
+                    () -> assertEquals(cap, chunk.monsterCount()),
+                    () -> assertFalse(roster.put(cap + 1, monster()), "one past the cap"),
+                    () -> assertEquals(0, roster.add(monster()), "add reports a full roster with 0"));
+        }
+
+        /**
+         * Two chunks never share a roster, so a monster on one level is not on another.
+         */
+        @Test
+        @DisplayName("two chunks have separate rosters")
+        void rostersAreNotShared() {
+            Chunk other = new Chunk("other level", 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, -1, 0, new Player());
+
+            chunk.getMonsterRoster().put(1, monster());
+
+            assertAll(
+                    () -> assertNotSame(chunk.getMonsterRoster(), other.getMonsterRoster()),
+                    () -> assertEquals(0, other.monsterCount()));
         }
     }
 }

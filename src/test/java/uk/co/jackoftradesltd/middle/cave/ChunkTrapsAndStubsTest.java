@@ -176,14 +176,18 @@ class ChunkTrapsAndStubsTest {
         }
 
         /**
-         * A grid off the level is ignored entirely — no redraw and no signal — which is what lets
-         * callers sweep the whole grid array without bounds-checking first.
+         * A grid off the level is logged and ignored — it does not throw, and there is no redraw and
+         * no signal. C does not check the grid, so there it is an out-of-range access. All four
+         * edges are tried, so a grid that was clamped or wrapped on to the level would show as a
+         * signal.
          */
         @Test
-        @DisplayName("a grid off the level is ignored")
+        @DisplayName("a grid off the level is logged and ignored")
         void gridOffLevelIsIgnored() {
-            level.squareLightSpot(Loc.row(-1).col(0));
-            level.squareLightSpot(Loc.row(0).col(99));
+            assertDoesNotThrow(() -> level.squareLightSpot(Loc.row(-1).col(0)));
+            assertDoesNotThrow(() -> level.squareLightSpot(Loc.row(0).col(-1)));
+            assertDoesNotThrow(() -> level.squareLightSpot(Loc.row(0).col(99)));
+            assertDoesNotThrow(() -> level.squareLightSpot(Loc.row(99).col(0)));
 
             assertFalse(player.getPlayerUpkeep().getRedrawFlags().has(PlayerRedraw.PR_ITEMLIST));
             assertTrue(bus.types.isEmpty());
@@ -200,6 +204,52 @@ class ChunkTrapsAndStubsTest {
             level.squareLightSpot(Loc.row(2).col(2));
 
             assertEquals(2, bus.types.size());
+        }
+
+        /**
+         * C's guard is {@code c == cave}, so the player's remembered copy, which shares the class,
+         * signals nothing even when it is told which chunk the live level is.
+         */
+        @Test
+        @DisplayName("the player's remembered copy is ignored")
+        void rememberedCopyIsIgnored() {
+            Chunk known = player.getCave();
+            known.setCurrentLevel(level);
+
+            known.squareLightSpot(Loc.row(2).col(3));
+
+            assertFalse(player.getPlayerUpkeep().getRedrawFlags().has(PlayerRedraw.PR_ITEMLIST));
+            assertTrue(bus.types.isEmpty());
+        }
+
+        /**
+         * A chunk that was never given a current level is not the live level either, so it signals
+         * nothing.
+         */
+        @Test
+        @DisplayName("a chunk that was never made the current level is ignored")
+        void chunkWithNoCurrentLevelIsIgnored() {
+            Chunk stranger = new Chunk("stranger", 0, 0, 0, 0, 0, false, 6, 6, 0, 4, 0, 0, player);
+
+            stranger.squareLightSpot(Loc.row(2).col(3));
+
+            assertFalse(player.getPlayerUpkeep().getRedrawFlags().has(PlayerRedraw.PR_ITEMLIST));
+            assertTrue(bus.types.isEmpty());
+        }
+
+        /**
+         * C's guard also needs {@code player->cave}, so the live level signals nothing before the
+         * player has a remembered cave.
+         */
+        @Test
+        @DisplayName("the live level is ignored while the player has no remembered cave")
+        void noRememberedCaveIsIgnored() {
+            player.setCave(null);
+
+            level.squareLightSpot(Loc.row(2).col(3));
+
+            assertFalse(player.getPlayerUpkeep().getRedrawFlags().has(PlayerRedraw.PR_ITEMLIST));
+            assertTrue(bus.types.isEmpty());
         }
     }
 
@@ -383,6 +433,28 @@ class ChunkTrapsAndStubsTest {
             assertEquals(0, a.getTimeout());
             assertEquals(0, b.getTimeout());
             assertEquals(List.of(new EventDataGrid(0, 0), new EventDataGrid(5, 5)), bus.payloads);
+        }
+
+        /**
+         * C's loops in {@code process_world()} run {@code y < c->height} and {@code x < c->width}, so
+         * a chunk with no rows, no columns or neither runs no iterations and signals nothing. The
+         * sweep takes its bounds from the chunk's dimensions and not from the grid array, whose
+         * first column does not exist when the width is zero.
+         */
+        @Test
+        @DisplayName("a chunk with no rows or no columns is swept without error")
+        void emptyChunkRunsNoIterations() {
+            int[][] heightAndWidth = {{6, 0}, {0, 6}, {0, 0}};
+
+            for (int[] size : heightAndWidth) {
+                Chunk empty = new Chunk("empty", 0, 0, 0, 0, 0, false, size[0], size[1], 0, 4, 0, 0, player);
+                empty.setCurrentLevel(empty);
+
+                assertDoesNotThrow(empty::decreaseTrapTimeout,
+                        "height " + size[0] + ", width " + size[1]);
+            }
+
+            assertTrue(bus.types.isEmpty());
         }
     }
 

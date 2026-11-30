@@ -246,6 +246,25 @@ public class Feature {
         this.lookInPreposition = lookInPreposition;
         this.resistFlag = resistFlag;
     }
+    
+    public Feature() {
+        this.code = TerrainFlags.FEAT_NONE;
+        this.name = "";
+        this.description = "";
+        this.mimic = TerrainFlags.FEAT_NONE;
+        this.priority = 0;
+        this.dig = 0;
+        this.flags = new Flag<>(TerrainFeatureFlags.class);
+        this.displayCharacter = null;
+        this.walkMsg = "";
+        this.runMsg = "";
+        this.hurtMsg = "";
+        this.dieMsg = "";
+        this.confusedMsg = "";
+        this.lookPrefix = "";
+        this.lookInPreposition = "";
+        this.resistFlag = MonsterRaceFlag.RF_NONE;
+    }
 
     /**
      * Get this feature's behaviour flags. C reads {@code f_info[feat].flags}

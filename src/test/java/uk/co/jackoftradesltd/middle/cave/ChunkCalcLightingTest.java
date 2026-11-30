@@ -158,7 +158,7 @@ class ChunkCalcLightingTest {
      * Puts a monster on the level at the given index.
      *
      * @param chunk the level to place it on
-     * @param index the monster index; C reserves zero as a dummy, so callers start at one
+     * @param index the monster's roster id; the roster issues ids from one, so callers start there
      * @param grid  the grid it stands on
      * @param light the light intensity its race emits
      * @param flags the transient flags it carries
@@ -347,9 +347,9 @@ class ChunkCalcLightingTest {
      */
     private void calcLighting(Chunk chunk) {
         try {
-            Method method = Chunk.class.getDeclaredMethod("calcLighting", Player.class);
+            Method method = Chunk.class.getDeclaredMethod("calcLighting");
             method.setAccessible(true);
-            method.invoke(chunk, player);
+            method.invoke(chunk);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("calcLighting threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -853,12 +853,17 @@ class ChunkCalcLightingTest {
         }
 
         /**
-         * An empty monster slot — C's reserved index zero, and any slot a dead monster has left
-         * behind — is passed over rather than dereferenced.
+         * A monster with no race is passed over rather than dereferenced, as C passes over an empty
+         * slot ({@code if (!mon->race) continue}). The roster never holds such a monster in play, so
+         * the test builds one by hand: a raceless monster beside a lit one must not stop the lit one
+         * from lighting.
          */
         @Test
-        @DisplayName("empty monster slots are passed over")
-        void emptySlotsArePassedOver() {
+        @DisplayName("a monster with no race is passed over")
+        void monsterWithNoRaceIsPassedOver() {
+            level.getMonsterRoster().put(1, new Monster(null, null, Loc.row(1).col(1), 0, 0, null,
+                    0, 0, 0, new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null,
+                    0, 0));
             placeMonster(level, 2, SUBJECT, 2);
 
             calcLighting();
@@ -938,6 +943,44 @@ class ChunkCalcLightingTest {
 
             assertEquals(0, wide.getSquare(monsterGrid).getLight());
         }
+
+        /**
+         * The cut-off uses the radius {@code |light| - 1}, so a monster emitting darkness is judged
+         * by the same range as one emitting light. An intensity of minus three has radius two, and
+         * at distance twenty-two {@code 22 - 2} is not greater than twenty, so it still darkens its
+         * own grid to {@code -3}.
+         */
+        @Test
+        @DisplayName("a darkening monster just inside the sight cut-off still darkens")
+        void darkeningMonsterJustInsideTheCutOff() {
+            Chunk wide = newChunk(HEIGHT, 30);
+            placePlayer(Loc.row(4).col(1));
+            Loc monsterGrid = Loc.row(4).col(23);
+            placeMonster(wide, 1, monsterGrid, -3);
+
+            calcLighting(wide);
+
+            assertEquals(-3, wide.getSquare(monsterGrid).getLight());
+        }
+
+        /**
+         * One grid further out, {@code 23 - 2} is greater than twenty and the darkening monster is
+         * skipped, so its own grid stays at the base. Together with
+         * {@link #darkeningMonsterJustInsideTheCutOff()}, which would fail if the radius were taken
+         * from the signed light, this brackets the cut-off for darkness.
+         */
+        @Test
+        @DisplayName("a darkening monster just outside the sight cut-off is skipped")
+        void darkeningMonsterJustOutsideTheCutOff() {
+            Chunk wide = newChunk(HEIGHT, 30);
+            placePlayer(Loc.row(4).col(1));
+            Loc monsterGrid = Loc.row(4).col(24);
+            placeMonster(wide, 1, monsterGrid, -3);
+
+            calcLighting(wide);
+
+            assertEquals(0, wide.getSquare(monsterGrid).getLight());
+        }
     }
 
     /**
@@ -999,6 +1042,62 @@ class ChunkCalcLightingTest {
 
             assertEquals(0, light(PLAYER));
             assertTrue(player.getPlayerUpkeep().getRedrawFlags().has(PlayerRedraw.PR_LIGHT));
+        }
+    }
+
+    /**
+     * The two behaviours the method's Javadoc records that are not arithmetic: the order monsters
+     * are visited in, and the player the port reads from the chunk.
+     */
+    @Nested
+    @DisplayName("visiting order and the missing player")
+    class OrderAndPlayer {
+
+        /**
+         * C walks its monster slots from one upward and the port walks the roster in processing
+         * order, but every source adds into the grids it reaches, so the order cannot show. The same
+         * two overlapping sources, one lighting and one darkening, are placed in opposite roster
+         * orders on two levels and every grid is compared.
+         */
+        @Test
+        @DisplayName("the order monsters are visited in does not change any grid")
+        void monsterOrderDoesNotMatter() {
+            Chunk reversed = newChunk(HEIGHT, WIDTH);
+            placeMonster(level, 1, Loc.row(4).col(5), 3);
+            placeMonster(level, 2, Loc.row(4).col(6), -2);
+            placeMonster(reversed, 1, Loc.row(4).col(6), -2);
+            placeMonster(reversed, 2, Loc.row(4).col(5), 3);
+
+            calcLighting(level);
+            calcLighting(reversed);
+
+            for (int y = 0; y < HEIGHT; y++)
+                for (int x = 0; x < WIDTH; x++) {
+                    Loc grid = Loc.row(y).col(x);
+                    assertEquals(level.getSquare(grid).getLight(),
+                            reversed.getSquare(grid).getLight(),
+                            "grid " + y + "," + x + " differs between the two orders");
+                }
+            // Worked from add_light: 3 - 0 at (4,5) plus -2 + 1 from (4,6), so 2 in all.
+            assertEquals(2, light(Loc.row(4).col(5)));
+            // (4,6): 3 - 1 from the lamp plus -2 + 0 from the unlight, so 0 in all.
+            assertEquals(0, light(Loc.row(4).col(6)));
+        }
+
+        /**
+         * C's {@code calc_lighting} is handed a player and dereferences it at once, for
+         * {@code p->grid}. The port reads the chunk's player, so a chunk built with none throws
+         * where C would have crashed.
+         */
+        @Test
+        @DisplayName("a chunk with no player throws")
+        void noPlayerThrows() {
+            Chunk playerless = new Chunk("test level", 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, 0, 0, null);
+
+            IllegalStateException thrown =
+                    assertThrows(IllegalStateException.class, () -> calcLighting(playerless));
+            assertInstanceOf(NullPointerException.class, thrown.getCause());
         }
     }
 }

@@ -1884,6 +1884,48 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 - **Accepted:** 2026-11-28, decision B in `scratch/rewrites/ChunkRewrites/RewriteChunk_monsters.md`. Marked in the
   `MonsterRoster` class Javadoc.
 
+### The player standing outside the level counts as being in the dark, where C asserts
+
+- **Java:** `Chunk.noLight`, through `Chunk.squareIsSeen`, which answers `false` for a grid that fails `inBounds`.
+  **C:** `no_light` (`cave-view.c`), through `square_isseen` (`cave-square.c`), which asserts `square_in_bounds`.
+- **Differs:** C aborts on a player whose grid is outside the level. Java answers `noLight() == true`, so an
+  out-of-bounds player is in the dark and nothing stops the game. A grid inside the level behaves the same in both.
+- **Reach:** only a player whose grid lies outside the level, which a correct placement never produces.
+- **Pinned by:** `outOfBoundsGridIsDark` in `ChunkNoLightTest`.
+- **Revisit:** if the guard in `squareIsSeen` ever becomes an exception, change the pin with it.
+- **Accepted:** 2026-11-30, found during the `Chunk.noLight` onceover. Marked in the `noLight` and `squareIsSeen`
+  Javadoc.
+
+### A chunk method that changes the level, handed a grid outside it, logs a warning and returns, where C asserts
+
+- **Java:** `Chunk.becomeViewable`, `Chunk.squareExciseObject`, `Chunk.deleteMonster`, `Chunk.squareMemorize`,
+  `Chunk.squareSetKnownFeat` and `Chunk.squareLightSpot`; `Chunk.squareForget` reaches `squareSetKnownFeat`. **C:**
+  `become_viewable` (`cave-view.c`), through `square_isview` (`cave-square.c`), `square_excise_object`
+  (`cave-square.c`) and `delete_monster` (`mon-make.c`) assert `square_in_bounds`. `square_memorize`, `square_forget`
+  and the static `square_set_known_feat` (`cave-square.c`), and `square_light_spot` (`cave-map.c`), do not check the
+  grid at all, so an off-level grid there is an out-of-range array access.
+- **Differs:** C aborts on the asserts and reads or writes out of range on the others. Java logs a warning that names
+  the method and returns without setting a flag, touching a pile or a monster, writing the player's memory, raising a
+  redraw or sending an event. For `squareForget` the warning names `squareSetKnownFeat`. Nothing is thrown, so a caller
+  with a bad grid carries on. A grid inside the level behaves the same in both. This is the rule for any out-of-bounds
+  grid handed to a `Chunk` method that changes the chunk: log and return, never throw. It is not the rule for data
+  files, where a C crash becomes a Java throw (see the last section). In `squareMemorize`, `squareSetKnownFeat` and
+  `squareLightSpot` the bounds test runs before the live-level test, so a chunk that is not the live level also logs for
+  a bad grid, where C returns silently.
+- **Reach:** only a caller that builds a grid outside the level. `updateView` sweeps only grids inside it, and
+  `squareExciseObject` has no caller in `src/main` yet, so its reach is the tests until the object-deletion ports
+  arrive.
+- **Pinned by:** `outOfBoundsIsIgnored` in `ChunkBecomeViewableTest`, `offLevelGridIsIgnored` in
+  `ChunkObjectDisposalTest`, `ChunkSquareForgetTest` and `ChunkCullMonstersTest`, `memorizeOffLevel` and
+  `setKnownFeatOffLevel` in `ChunkSquareQueriesTest`, and `gridOffLevelIsIgnored` in `ChunkTrapsAndStubsTest`. None of
+  them checks the log text, only that nothing is thrown or changed.
+- **Revisit:** if a bad grid ever turns up in play, so the warning is read, or if you decide that a mutator should
+  throw. Change all the pins together. The six warnings share one wording, `Out of bounds grid parameter at
+  Chunk.<method>`, which a future change should keep.
+- **Accepted:** 2026-11-30, decided during the `Chunk.becomeViewable` port and extended the same day. Marked in the
+  `becomeViewable`, `squareExciseObject`, `deleteMonster`, `squareMemorize`, `squareSetKnownFeat`, `squareLightSpot` and
+  `squareForget` Javadoc.
+
 ## Heatmap
 
 ### Grid values have no 16-bit wrap

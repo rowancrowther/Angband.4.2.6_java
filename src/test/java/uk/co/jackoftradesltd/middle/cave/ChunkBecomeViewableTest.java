@@ -33,8 +33,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@code Chunk.becomeViewable}, the port of C's {@code become_viewable}
@@ -54,8 +53,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * here are read off that C arithmetic, so a port that tested the wall's own grid, or that stepped
  * both coordinates together, would fail rather than agree with itself.
  *
- * <p>The early return on a grid already in view matters because the visibility sweep can reach a
- * grid more than once; a second call must not upgrade a grid to seen that the first call withheld.
+ * <p>The early return on a grid already in view is there for the player's own grid, which
+ * {@code updateView} marks before the sweep reaches it; a second call must not upgrade a grid to
+ * seen that the first call, or the caller, had left unseen.
  *
  * <p>Line of sight is not exercised — the caller, {@code updateViewOne}, has already decided that.
  * Every grid is given a terrain feature during setup so the wall tests turn on
@@ -64,7 +64,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>The method under test is private and is reached by reflection, as is the player's location,
  * which {@link Player} exposes a getter for but no setter.
  *
- * <p>Class ChunkBecomeViewableTest coded on 260828, commented in full on 260828.
+ * <p>Class ChunkBecomeViewableTest coded on 260828, commented in full on 260828, west, south and
+ * south-west wall cases added on 261130, north-west, south-east, lit-floor and out-of-bounds cases
+ * added on 261130.
  *
  * @author Rowan Crowther
  */
@@ -187,9 +189,9 @@ class ChunkBecomeViewableTest {
     private void becomeViewable(Loc grid, boolean close) {
         try {
             Method method = Chunk.class.getDeclaredMethod("becomeViewable",
-                    Loc.class, Player.class, boolean.class);
+                    Loc.class, boolean.class);
             method.setAccessible(true);
-            method.invoke(level, grid, player, close);
+            method.invoke(level, grid, close);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("becomeViewable threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -381,6 +383,21 @@ class ChunkBecomeViewableTest {
         }
 
         /**
+         * The approach grid is only for walls. A lit open floor is seen on its own light, whatever
+         * the grid toward the player holds — the {@code else} branch never looks at it.
+         */
+        @Test
+        @DisplayName("a lit floor is seen whatever its approach holds")
+        void litFloorIgnoresApproach() {
+            light(TARGET, 1);
+            light(APPROACH, 0);
+
+            becomeViewable(TARGET, false);
+
+            assertTrue(has(TARGET, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
          * The other half of that pair: light without glow, which is every grid inside a torch's
          * reach in an unlit corridor, is seen.
          */
@@ -508,6 +525,144 @@ class ChunkBecomeViewableTest {
         }
 
         /**
+         * A wall west of the player steps east, a positive x step, which no other wall in this
+         * class exercises. For a wall two columns west on the same row the grid consulted is the
+         * one between it and the player.
+         */
+        @Test
+        @DisplayName("west of the player steps east")
+        void westWallStepsEast() {
+            Loc west = Loc.row(4).col(3);
+            wall(west);
+            light(west, 1);
+            light(Loc.row(4).col(4), 1);
+
+            becomeViewable(west, false);
+
+            assertTrue(has(west, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * The grid on the wrong side of a west wall is not the one consulted. Lighting the grid
+         * west of the wall, where a stepped-the-wrong-way port would look, leaves it unseen.
+         */
+        @Test
+        @DisplayName("west of the player does not step further west")
+        void westWallDoesNotStepWest() {
+            Loc west = Loc.row(4).col(3);
+            wall(west);
+            light(west, 1);
+            light(Loc.row(4).col(2), 1);
+
+            becomeViewable(west, false);
+
+            assertFalse(has(west, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * A wall south of the player steps north, a negative y step, which no other wall in this
+         * class exercises. For a wall two rows south on the same column the grid consulted is the
+         * one between it and the player.
+         */
+        @Test
+        @DisplayName("south of the player steps north")
+        void southWallStepsNorth() {
+            Loc south = Loc.row(6).col(5);
+            wall(south);
+            light(south, 1);
+            light(Loc.row(5).col(5), 1);
+
+            becomeViewable(south, false);
+
+            assertTrue(has(south, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * The grid beyond a south wall, away from the player, is not the one consulted.
+         */
+        @Test
+        @DisplayName("south of the player does not step further south")
+        void southWallDoesNotStepSouth() {
+            Loc south = Loc.row(6).col(5);
+            wall(south);
+            light(south, 1);
+            light(Loc.row(7).col(5), 1);
+
+            becomeViewable(south, false);
+
+            assertFalse(has(south, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * A wall to the south-west steps north-east, both coordinates moving the opposite way to
+         * the existing diagonal case. The grid consulted is the diagonal neighbour toward the
+         * player.
+         */
+        @Test
+        @DisplayName("south-west of the player steps north-east")
+        void southWestWallStepsNorthEast() {
+            Loc southWest = Loc.row(6).col(3);
+            wall(southWest);
+            light(southWest, 1);
+            light(Loc.row(5).col(4), 1);
+
+            becomeViewable(southWest, false);
+
+            assertTrue(has(southWest, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * A wall to the north-west steps south-east, the one diagonal no other case here covers.
+         * C's {@code xc} goes up (x &lt; player x) and {@code yc} goes up (y &lt; player y), so the
+         * grid consulted is the diagonal neighbour toward the player.
+         */
+        @Test
+        @DisplayName("north-west of the player steps south-east")
+        void northWestWallStepsSouthEast() {
+            Loc northWest = Loc.row(2).col(3);
+            wall(northWest);
+            light(northWest, 1);
+            light(Loc.row(3).col(4), 1);
+
+            becomeViewable(northWest, false);
+
+            assertTrue(has(northWest, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * A wall to the south-east steps north-west, both coordinates going down.
+         */
+        @Test
+        @DisplayName("south-east of the player steps north-west")
+        void southEastWallStepsNorthWest() {
+            Loc southEast = Loc.row(6).col(7);
+            wall(southEast);
+            light(southEast, 1);
+            light(Loc.row(5).col(6), 1);
+
+            becomeViewable(southEast, false);
+
+            assertTrue(has(southEast, SquareEnum.SQUARE_SEEN));
+        }
+
+        /**
+         * A close wall that is also lit with a dark approach is seen through the closeness route,
+         * and the dark approach does not take the flag back: flags are only ever turned on.
+         */
+        @Test
+        @DisplayName("close and lit with a dark approach is still seen")
+        void closeWallWithDarkApproachIsSeen() {
+            wall(TARGET);
+            light(TARGET, 1);
+            light(APPROACH, 0);
+
+            becomeViewable(TARGET, true);
+
+            assertTrue(has(TARGET, SquareEnum.SQUARE_SEEN));
+            assertTrue(has(TARGET, SquareEnum.SQUARE_CLOSE_PLAYER));
+        }
+
+        /**
          * A wall on the player's own grid steps nowhere: both coordinates match, so the grid
          * consulted is the wall itself, and its own light decides.
          */
@@ -574,6 +729,33 @@ class ChunkBecomeViewableTest {
 
             assertFalse(has(TARGET, SquareEnum.SQUARE_SEEN));
             assertFalse(has(TARGET, SquareEnum.SQUARE_CLOSE_PLAYER));
+        }
+    }
+
+    /**
+     * A grid outside the level. C asserts in {@code square_isview} and halts; the port logs a
+     * warning and returns, the rule for every out-of-bounds mutator in {@link Chunk}.
+     */
+    @Nested
+    @DisplayName("a grid outside the level")
+    class OutOfBounds {
+
+        /**
+         * One step past each of the east, west, south and north edges. None throws, and the grids
+         * on the nearest edge are left without any view flag, so nothing was marked in their place.
+         */
+        @Test
+        @DisplayName("is logged and ignored rather than thrown or marked")
+        void outOfBoundsIsIgnored() {
+            assertDoesNotThrow(() -> becomeViewable(Loc.row(4).col(WIDTH), true));
+            assertDoesNotThrow(() -> becomeViewable(Loc.row(4).col(-1), true));
+            assertDoesNotThrow(() -> becomeViewable(Loc.row(HEIGHT).col(5), true));
+            assertDoesNotThrow(() -> becomeViewable(Loc.row(-1).col(5), true));
+
+            assertFalse(has(Loc.row(4).col(WIDTH - 1), SquareEnum.SQUARE_VIEW));
+            assertFalse(has(Loc.row(4).col(0), SquareEnum.SQUARE_VIEW));
+            assertFalse(has(Loc.row(HEIGHT - 1).col(5), SquareEnum.SQUARE_VIEW));
+            assertFalse(has(Loc.row(0).col(5), SquareEnum.SQUARE_VIEW));
         }
     }
 }

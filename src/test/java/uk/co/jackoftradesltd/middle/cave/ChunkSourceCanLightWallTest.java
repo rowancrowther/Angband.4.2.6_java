@@ -32,8 +32,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@code Chunk.sourceCanLightWall}, the port of C's {@code source_can_light_wall}
@@ -43,10 +42,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * illuminates is the same face the player is looking at. Everything it works from is a bearing —
  * one step from the wall towards the light, one step from the wall towards the player — so the
  * fixture is built entirely out of where the three parties stand relative to each other, and
- * distances are chosen to be irrelevant. Two of the tests put the light source several grids away
- * behind a solid wall precisely to pin that down: the method is documented as answering
- * "regardless of line-of-sight details", and a port that quietly started tracing a line would pass
- * every adjacent-source test and fail those.
+ * distances are chosen to be irrelevant. One test puts the light source several grids away behind
+ * a solid wall precisely to pin that down, and another puts the two parties at opposite ends of the
+ * level: the method is documented as answering "regardless of line-of-sight details", and a port
+ * that quietly started tracing a line would pass every adjacent-source test and fail those.
  *
  * <p>The interesting failures all live in the last branch. When the two bearings share exactly one
  * component the answer depends on a third grid, beside the wall, that the player's view of the lit
@@ -60,8 +59,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link Square#featAllowsLOS} reads that feature directly, so an unfurnished level would fail
  * these tests with a null pointer rather than a wrong answer.
  *
- * <p>The method under test is private, and its only caller is not yet finished, so the tests reach
- * it by reflection. That is also how the player is placed: {@link Player} exposes
+ * <p>The method under test is private, so the tests reach it by reflection rather than through its
+ * callers ({@code calcLighting}, {@code addLight} and {@code glowCanLightWall}), which would drag
+ * in the whole lighting pass. That is also how the player is placed: {@link Player} exposes
  * {@link Player#getGrid()} but nothing to set it, and the tests need the player somewhere other
  * than the origin.
  *
@@ -167,7 +167,7 @@ class ChunkSourceCanLightWallTest {
 
     /**
      * Asks the method under test whether the wall appears lit. Private, and reached by reflection
-     * rather than through its caller, which is not yet finished.
+     * rather than through its callers, which would run the whole lighting pass.
      *
      * @param source   the grid the light is emitted from
      * @param wallGrid the grid of the wall being lit
@@ -176,9 +176,9 @@ class ChunkSourceCanLightWallTest {
     private boolean canLight(Loc source, Loc wallGrid) {
         try {
             Method method = Chunk.class.getDeclaredMethod("sourceCanLightWall",
-                    Player.class, Loc.class, Loc.class);
+                    Loc.class, Loc.class);
             method.setAccessible(true);
-            return (Boolean) method.invoke(level, player, source, wallGrid);
+            return (Boolean) method.invoke(level, source, wallGrid);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("sourceCanLightWall threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -270,6 +270,32 @@ class ChunkSourceCanLightWallTest {
             placePlayer(Loc.row(4).col(7));
 
             assertFalse(canLight(Loc.row(4).col(3), WALL));
+        }
+
+        /**
+         * The same opposite-sides case on the other axis. Light to the north and player to the
+         * south share the column component, so this goes through the first branch rather than the
+         * second, and the grid to consult is again the wall itself. C builds it from the shared
+         * column and the wall's own row, which is the wall's grid, so the answer is false.
+         */
+        @Test
+        @DisplayName("north and south of the wall do not light it")
+        void northAndSouthDoNotLight() {
+            placePlayer(Loc.row(5).col(5));
+
+            assertFalse(canLight(Loc.row(3).col(5), WALL));
+        }
+
+        /**
+         * A light source at the top of the level and a player at the bottom, both on the wall's
+         * column. Distance never enters, so the answer matches the adjacent pair above.
+         */
+        @Test
+        @DisplayName("distance does not change the north and south answer")
+        void northAndSouthAtDistanceDoNotLight() {
+            placePlayer(Loc.row(8).col(5));
+
+            assertFalse(canLight(Loc.row(0).col(5), WALL));
         }
 
         /**
@@ -415,6 +441,60 @@ class ChunkSourceCanLightWallTest {
             placePlayer(Loc.row(5).col(-1));
 
             assertFalse(canLight(Loc.row(3).col(-1), edge));
+        }
+    }
+
+    /**
+     * The player is read only after the first test, so a chunk built with none answers a light
+     * source inside the wall and throws for anything else. C reads the global player and has no
+     * such case; this is the Java consequence of passing the player in at construction.
+     */
+    @Nested
+    @DisplayName("a chunk with no player")
+    class NoPlayer {
+
+        /**
+         * Asks the method on a chunk built with a {@code null} player. Reflection wraps any throw,
+         * so the cause is what a caller asserts on.
+         *
+         * @param source   the grid the light is emitted from
+         * @param wallGrid the grid of the wall being lit
+         * @return the method's answer
+         * @throws ReflectiveOperationException if the method cannot be reached or itself throws
+         *                                      (as an {@link InvocationTargetException})
+         */
+        private boolean canLightWithoutPlayer(Loc source, Loc wallGrid)
+                throws ReflectiveOperationException {
+            Chunk noPlayerLevel = new Chunk("test level", 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, 0, 0, null);
+            Method method = Chunk.class.getDeclaredMethod("sourceCanLightWall",
+                    Loc.class, Loc.class);
+            method.setAccessible(true);
+            return (Boolean) method.invoke(noPlayerLevel, source, wallGrid);
+        }
+
+        /**
+         * The light-in-the-wall test comes first and returns before the player's grid is read, so
+         * the missing player is never noticed.
+         */
+        @Test
+        @DisplayName("a light source in the wall still answers true")
+        void sourceInWallAnswersWithoutPlayer() throws ReflectiveOperationException {
+            assertTrue(canLightWithoutPlayer(WALL, WALL));
+        }
+
+        /**
+         * With the light outside the wall the next line takes the bearing to the player's grid, and
+         * a {@code null} player throws a {@code NullPointerException}. Reflection wraps it, so the
+         * cause is what is asserted.
+         */
+        @Test
+        @DisplayName("a light source outside the wall throws a NullPointerException")
+        void sourceOutsideWallThrows() {
+            InvocationTargetException thrown = assertThrows(InvocationTargetException.class,
+                    () -> canLightWithoutPlayer(Loc.row(4).col(7), WALL));
+
+            assertInstanceOf(NullPointerException.class, thrown.getCause());
         }
     }
 }

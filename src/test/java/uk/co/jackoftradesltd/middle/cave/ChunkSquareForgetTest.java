@@ -416,4 +416,38 @@ class ChunkSquareForgetTest {
             assertSame(granite, featureAt(memory, GRID));
         }
     }
+
+    /**
+     * A grid outside the level. C does not check it and writes out of range; the port reaches the
+     * guarded {@code squareSetKnownFeat}, which logs a warning and returns.
+     */
+    @Nested
+    @DisplayName("a grid outside the level")
+    class OutOfBounds {
+
+        /**
+         * One step past each of the east, west, south and north edges. None throws, and the sweep
+         * checks every grid of both chunks, so a write that was clamped, wrapped or transposed on to
+         * the level would show as a stray {@code FEAT_NONE}.
+         */
+        @Test
+        @DisplayName("is logged and ignored, and nothing is forgotten")
+        void offLevelGridIsIgnored() {
+            Loc[] offLevel = {Loc.row(-1).col(0), Loc.row(0).col(-1),
+                    Loc.row(HEIGHT).col(0), Loc.row(0).col(WIDTH)};
+
+            for (Loc grid : offLevel)
+                assertDoesNotThrow(() -> forget(level, grid), "at " + grid);
+
+            for (int y = 0; y < HEIGHT; y++) {
+                for (int x = 0; x < WIDTH; x++) {
+                    Loc grid = Loc.row(y).col(x);
+                    assertSame(granite, featureAt(memory, grid),
+                            "the player's copy changed at " + grid);
+                    assertSame(granite, featureAt(level, grid),
+                            "the real level changed at " + grid);
+                }
+            }
+        }
+    }
 }

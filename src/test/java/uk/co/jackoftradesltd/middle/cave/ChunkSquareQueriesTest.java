@@ -57,7 +57,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * feature whether it is {@code FEAT_NONE} and a class relying on an earlier reader having loaded
  * {@code terrain.txt} would pass in a full run and fail alone.
  *
- * <p>Test class ChunkSquareQueriesTest coded on 261126.
+ * <p>Test class ChunkSquareQueriesTest coded on 261126, squareSetKnownFeat test tightened on 261129.
  *
  * @author Rowan Crowther
  */
@@ -461,17 +461,75 @@ class ChunkSquareQueriesTest {
         }
 
         /**
-         * {@code squareSetKnownFeat} writes the feature it is given, and ignores an off-level grid.
+         * {@code squareSetKnownFeat} writes the feature it is given at that grid of the player's
+         * copy, and nowhere else on either chunk.
          */
         @Test
-        @DisplayName("squareSetKnownFeat writes the given feature and ignores an off-level grid")
+        @DisplayName("squareSetKnownFeat writes the given feature at that grid only")
         void setKnownFeat() {
             level.squareSetKnownFeat(GRID, floor);
 
             assertSame(floor, memory.getSquare(GRID).getFeature());
             assertSame(granite, level.getSquare(GRID).getFeature(), "the real level is not written");
+            assertSame(granite, memory.getSquare(OTHER).getFeature(), "another grid is untouched");
+        }
 
-            level.squareSetKnownFeat(OFF, floor);
+        /**
+         * C's {@code square_memorize} does not check the grid, so one off the level is an
+         * out-of-range array access in C. The port logs a warning and returns, on the live level and
+         * on a chunk that is not the live level alike. Returning means no throw and no write: the
+         * sweep checks every grid of the player's copy and of both real chunks, so a write that was
+         * clamped, wrapped or transposed on to the level would show as a stray floor.
+         */
+        @Test
+        @DisplayName("squareMemorize on an off-level grid writes nothing anywhere")
+        void memorizeOffLevel() {
+            Chunk other = new Chunk("other", 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, 0, 0, new Player());
+            lay(other, floor);
+            Loc[] offLevel = {OFF, Loc.row(-1).col(0), Loc.row(0).col(-1),
+                    Loc.row(HEIGHT).col(0), Loc.row(0).col(WIDTH)};
+
+            for (Loc grid : offLevel) {
+                assertDoesNotThrow(() -> level.squareMemorize(grid), "live level at " + grid);
+                assertDoesNotThrow(() -> other.squareMemorize(grid), "other chunk at " + grid);
+            }
+
+            for (int y = 0; y < HEIGHT; y++) {
+                for (int x = 0; x < WIDTH; x++) {
+                    Loc grid = Loc.row(y).col(x);
+                    assertSame(granite, memory.getSquare(grid).getFeature(),
+                            "the player's copy changed at " + grid);
+                    assertSame(granite, level.getSquare(grid).getFeature(),
+                            "the real level changed at " + grid);
+                    assertSame(floor, other.getSquare(grid).getFeature(),
+                            "the other chunk changed at " + grid);
+                }
+            }
+        }
+
+        /**
+         * C's {@code square_set_known_feat} does not check the grid, so one off the level is an
+         * out-of-range array write in C. The port logs a warning and returns. Returning means no
+         * throw and no write: the sweep below checks every grid of both chunks, so a write that was
+         * clamped, wrapped or transposed on to the level would show as a stray floor.
+         */
+        @Test
+        @DisplayName("squareSetKnownFeat on an off-level grid writes nothing anywhere")
+        void setKnownFeatOffLevel() {
+            assertDoesNotThrow(() -> level.squareSetKnownFeat(OFF, floor));
+            assertDoesNotThrow(() -> level.squareSetKnownFeat(Loc.row(-1).col(0), floor));
+            assertDoesNotThrow(() -> level.squareSetKnownFeat(Loc.row(0).col(-1), floor));
+
+            for (int y = 0; y < HEIGHT; y++) {
+                for (int x = 0; x < WIDTH; x++) {
+                    Loc grid = Loc.row(y).col(x);
+                    assertSame(granite, memory.getSquare(grid).getFeature(),
+                            "the player's copy changed at " + grid);
+                    assertSame(granite, level.getSquare(grid).getFeature(),
+                            "the real level changed at " + grid);
+                }
+            }
         }
     }
 }

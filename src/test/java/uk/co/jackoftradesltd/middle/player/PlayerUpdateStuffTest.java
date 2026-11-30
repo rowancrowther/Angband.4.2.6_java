@@ -344,7 +344,7 @@ class PlayerUpdateStuffTest {
         }
 
         @Override
-        public void updateView(Player player) {
+        public void updateView() {
             viewUpdates++;
         }
     }

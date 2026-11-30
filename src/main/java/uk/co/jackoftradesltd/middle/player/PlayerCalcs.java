@@ -829,7 +829,7 @@ public class PlayerCalcs {
         if (player.getPlayerUpkeep().updateHas(PlayerUpdateEnum.PU_UPDATE_VIEW)) {
             player.getPlayerUpkeep().updateOff(PlayerUpdateEnum.PU_UPDATE_VIEW);
             // Run on actual cave, not player's view
-            GameState.getCave().updateView(player);
+            GameState.getCave().updateView();
         }
 
         if (player.getPlayerUpkeep().updateHas(PlayerUpdateEnum.PU_DISTANCE)) {

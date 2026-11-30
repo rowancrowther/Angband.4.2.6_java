@@ -24,7 +24,6 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
-import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.Message;
 import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
 import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
@@ -90,6 +89,94 @@ public class Chunk {
      * <p>Field logger coded before 261126.
      */
     private static final Logger logger = LogManager.getLogger(Chunk.class);
+
+    /**
+     * How many levels the cap on a monster's level rises with each pass of
+     * {@link #cullMonsters(int)}: the {@code 5} in C's {@code max_lev = 5 * iter}
+     * ({@code compact_monsters}, {@code mon-make.c}). A monster whose level is above the cap is left
+     * alone on that pass. Java-only name; C writes the number in place. Used only by
+     * {@link #cullMonsters(int)}.
+     *
+     * <p>Field LEVEL_CAP_PER_PASS coded on 261129.
+     */
+    private static final int LEVEL_CAP_PER_PASS = 5;
+
+    /**
+     * How many grids the nearest distance a cull will go to the player falls by with each pass: the
+     * first {@code 5} in C's {@code min_dis = 5 * (20 - iter)} ({@code compact_monsters},
+     * {@code mon-make.c}). A monster closer than that distance is ignored on that pass. Java-only
+     * name; C writes the number in place. Used only by {@link #cullMonsters(int)}.
+     *
+     * <p>Field DISTANCE_STEP_PER_PASS coded on 261129.
+     */
+    private static final int DISTANCE_STEP_PER_PASS = 5;
+
+    /**
+     * The pass number on which the nearest distance a cull will go reaches {@code 0}: the
+     * {@code 20} in C's {@code min_dis = 5 * (20 - iter)} ({@code compact_monsters},
+     * {@code mon-make.c}). From that pass on the distance is {@code 0} or less, so no monster is
+     * ignored for being close. Java-only name; C writes the number in place. Used only by
+     * {@link #cullMonsters(int)}.
+     *
+     * <p>Field DISTANCE_RELAX_PASSES coded on 261129.
+     */
+    private static final int DISTANCE_RELAX_PASSES = 20;
+
+    /**
+     * The saving throw of an ordinary monster, out of {@link #SAVE_DIE_SIDES}: the {@code 90} C
+     * gives {@code chance} before the quest and unique tests ({@code compact_monsters},
+     * {@code mon-make.c}). The monster survives a pass when the roll is below this, so a roll of
+     * exactly {@code 90} culls it. Java-only name; C writes the number in place. Used only by
+     * {@link #cullMonsters(int)}.
+     *
+     * <p>Field BASE_SAVE coded on 261129.
+     */
+    private static final int BASE_SAVE = 90;
+
+    /**
+     * The saving throw of a unique, out of {@link #SAVE_DIE_SIDES}: the {@code 99} C gives
+     * {@code chance} for a unique ({@code compact_monsters}, {@code mon-make.c}). It is set after
+     * the quest figure, so it takes over for a monster that is both. Only a roll of exactly
+     * {@code 99} culls the monster. Java-only name; C writes the number in place. Used only by
+     * {@link #cullMonsters(int)}.
+     *
+     * <p>Field UNIQUE_SAVE coded on 261129.
+     */
+    private static final int UNIQUE_SAVE = 99;
+
+    /**
+     * The saving throw of a quest monster, out of {@link #SAVE_DIE_SIDES}: the {@code 100} C gives
+     * {@code chance} for a monster with {@code RF_QUESTOR} while the pass is below
+     * {@link #QUEST_EMERGENCY_SAVE} ({@code compact_monsters}, {@code mon-make.c}). Every roll is
+     * below {@code 100}, so such a monster always survives in that time. Java-only
+     * name; C writes the number in place. Used only by {@link #cullMonsters(int)}.
+     *
+     * <p>Field QUEST_SAVE coded on 261129.
+     */
+    private static final int QUEST_SAVE = 100;
+
+    /**
+     * The pass number from which a quest monster loses its protection: the {@code 1000} in C's
+     * {@code iter < 1000} test ({@code compact_monsters}, {@code mon-make.c}). It is a pass
+     * number, not a saving throw, despite the name; from this pass on a quest monster gets
+     * {@link #BASE_SAVE} like any other. Java-only name; C writes the number in place. Used only by
+     * {@link #cullMonsters(int)}.
+     *
+     * <p>Field QUEST_EMERGENCY_SAVE coded on 261129.
+     */
+    private static final int QUEST_EMERGENCY_SAVE = 1000;
+
+    /**
+     * The number of sides on the die a saving throw is rolled on: the {@code 100} in C's
+     * {@code randint0(100)} ({@code compact_monsters}, {@code mon-make.c}), which gives a figure
+     * from {@code 0} to {@code 99}. It is a different thing from {@link #QUEST_SAVE}, which happens
+     * to have the same value. Java-only name; C writes the number in place. Used only by
+     * {@link #cullMonsters(int)}.
+     *
+     * <p>Field SAVE_DIE_SIDES coded on 261129.
+     */
+    private static final int SAVE_DIE_SIDES = 100;
+
 
     /**
      * The four diagonal directions, the neighbours that C's {@code square_num_walls_diagonal()}
@@ -179,7 +266,7 @@ public class Chunk {
 
     /**
      * How many feeling squares the player has seen so far, C's {@code c->feeling_squares}. It is
-     * incremented in {@link #updateOne(Loc, Player)} and the level feeling is announced when it
+     * incremented in {@link #updateOne(Loc)} and the level feeling is announced when it
      * reaches {@code world:feeling-need}.
      *
      * <p>Field feelingSquares coded before 261126.
@@ -308,11 +395,35 @@ public class Chunk {
     /**
      * The player this chunk belongs to, standing in for C's global {@code player}. The knowledge
      * accessors reach the player's remembered cave through it (see {@link #isKnown} and
-     * {@link #squareSetKnownFeat}). It may be {@code null}, in which case {@link #objectDelete}
-     * skips its player-upkeep step, but {@link #isKnown} does not, and neither does
-     * {@link #delistObject} when this chunk is the live level, so those two need a player.
+     * {@link #squareSetKnownFeat}). C never passes it; every function reads the global, and only
+     * {@code square_isknown} tests {@code !player}, and then only for a chunk that is not the live
+     * level.
      *
-     * <p>Field player coded before 261126.
+     * <p>It may be {@code null}. Most of this class never looks at it: the square predicates and
+     * accessors, the object-list methods other than those named below, and the flow maps all work
+     * without one. Three groups read it, and a chunk built with none throws a
+     * {@code NullPointerException} from them:
+     * <ul>
+     *   <li><b>The view and lighting family</b> reads the player's grid, light, level, flags or
+     *   timed effects whatever the grid: {@link #updateView()}, {@code updateOne},
+     *   {@code updateViewOne}, {@code calcLighting}, {@code glowCanLightWall} and
+     *   {@link #noLight()}. {@code becomeViewable} reads it only for a lit wall, and
+     *   {@code sourceCanLightWall} only after its first test, which is a light source inside the
+     *   wall. {@code addLight} reaches it through {@code sourceCanLightWall}, so only for a wall.</li>
+     *   <li><b>The knowledge accessors</b> read it for any grid that passes their bounds test:
+     *   {@link #isKnown}, {@link #squareIsKnownPassable(Loc)} (through {@code isKnown}) and
+     *   {@link #squareIsBelievedWall(Loc)} (through {@code isKnown}, so only for a grid that is
+     *   fully inside).</li>
+     *   <li><b>The live-level-only members</b> read it when this chunk is the live level, and cope
+     *   on any other chunk because they return before they get there: {@link #delistObject},
+     *   {@link #squareSetKnownFeat(Loc, Feature)} (and so {@link #squareMemorize(Loc)} and
+     *   {@link #squareForget(Loc)}) and {@link #squareLightSpot(Loc)}.</li>
+     * </ul>
+     * {@link #objectDelete} is the one method that tests for {@code null} itself: with no player it
+     * skips its player-upkeep step and carries on.
+     *
+     * <p>Field player coded before 261126, commented in full on 261128, list of readers corrected
+     * on 261129.
      */
     private final Player player;
     /**
@@ -377,11 +488,7 @@ public class Chunk {
 
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
-                squares[x][y] = new Square(new Feature(TerrainFlags.FEAT_NONE, "", "",
-                        TerrainFlags.FEAT_NONE, 0, 0, new Flag<>(TerrainFeatureFlags.class),
-                        null, "", "", "", "", "",
-                        "", "", MonsterRaceFlag.RF_NONE),
-                        0, 0);
+                squares[x][y] = new Square(new Feature(), 0, 0);
             }
         }
 
@@ -424,7 +531,7 @@ public class Chunk {
      * it has been installed as the current one, so a chunk reading the game state in its constructor
      * would capture whatever came before it.
      *
-     * <p>Function setCurrentLevel coded before 261126, commented in full on 260827.
+     * <p>Function setCurrentLevel coded on or before 260827, commented in full on 260827.
      *
      * @param currentLevel the chunk that is the live current level
      */
@@ -539,7 +646,7 @@ public class Chunk {
     /**
      * Tests whether a grid is currently seen by the player, the port of C's {@code square_isseen}
      * ({@code cave-square.c}). Reads the {@code SQUARE_SEEN} info flag, which
-     * {@link #updateView(Player)} rebuilds on every recalculation, so it answers "visible now", not
+     * {@link #updateView()} rebuilds on every recalculation, so it answers "visible now", not
      * "has ever been visited". C asserts the grid is in bounds; this answers {@code false} instead.
      *
      * <p>Function squareIsSeen coded before 260930, commented in full on 260930.
@@ -591,7 +698,7 @@ public class Chunk {
      * Tests whether a grid is in the player's line of sight, the port of C's {@code square_isview}
      * ({@code cave-square.c}). Reads the {@code SQUARE_VIEW} info flag. In view is not the same as
      * seen: a grid can have a line of sight to it and still be too dark to see, which is why
-     * {@link #becomeViewable(Loc, Player, boolean)} sets this flag first and {@code SQUARE_SEEN}
+     * {@link #becomeViewable(Loc, boolean)} sets this flag first and {@code SQUARE_SEEN}
      * only when there is light. C asserts the grid is in bounds; this answers {@code false} instead.
      *
      * <p>Function squareIsView coded before 260930, commented in full on 260930.
@@ -608,8 +715,8 @@ public class Chunk {
     /**
      * Tests whether a grid was seen before the current view update, the port of C's
      * {@code square_wasseen} ({@code cave-square.c}). Reads the {@code SQUARE_WASSEEN} info flag,
-     * the snapshot that {@link #markWasSeen()} takes and {@link #updateOne(Loc, Player)} clears. It
-     * is only meaningful in the middle of {@link #updateView(Player)}. C asserts the grid is in
+     * the snapshot that {@link #markWasSeen()} takes and {@link #updateOne(Loc)} clears. It
+     * is only meaningful in the middle of {@link #updateView()}. C asserts the grid is in
      * bounds; this answers {@code false} instead.
      *
      * <p>Function squareWasSeen coded before 260930, commented in full on 260930.
@@ -754,9 +861,11 @@ public class Chunk {
      * refused if it is permanent rock, a shop entrance or a staircase, or if any object lying on it
      * is an artifact; otherwise it is accepted.
      *
-     * <p>C does not check the bounds; this answers {@code false} for an out-of-bounds grid.
+     * <p>C asserts the grid is in bounds, through {@code square()}; this answers {@code false}
+     * instead.
      *
-     * <p>Function squareChangeable coded before 260930, commented in full on 260930.
+     * <p>Function squareChangeable coded before 260930, commented in full on 260930, bounds note
+     * corrected on 261128.
      *
      * @param grid the grid to test
      * @return true if the grid can be changed
@@ -1061,7 +1170,7 @@ public class Chunk {
     @CheckReturnValue
     @Contract(pure = true)
     private boolean squareIsInteresting(@NotNull Loc grid) {
-        return inBounds(grid) && getSquare(grid).featIsIntersting();
+        return inBounds(grid) && getSquare(grid).isInteresting();
     }
 
     /**
@@ -1371,7 +1480,7 @@ public class Chunk {
     /**
      * Tests whether a grid's terrain gives off light of its own, the port of C's
      * {@code square_isbright} ({@code cave-square.c}). Tests the {@code TF_BRIGHT} terrain flag.
-     * {@link #calcLighting(Player)} gives such a grid intensity {@code 2} and lights its neighbours.
+     * {@link #calcLighting()} gives such a grid intensity {@code 2} and lights its neighbours.
      * C asserts the grid is in bounds; this answers {@code false} instead.
      *
      * <p>Function squareIsBright coded before 260930, commented in full on 260930.
@@ -1432,19 +1541,26 @@ public class Chunk {
     /**
      * Tests whether the player knows a grid to be passable, the port of C's
      * {@code square_isknownpassable} ({@code cave-square.c}): the terrain must be known, and the
-     * player's <em>remembered</em> terrain must be passable. The method name keeps the original
-     * spelling "Passible". Out-of-bounds grids answer {@code false}.
+     * player's <em>remembered</em> terrain must be passable. Both tests are made through
+     * {@link #isKnown(Loc)} and the remembered cave's own {@code squareIsPassable}, so the live
+     * terrain is never read.
      *
-     * <p>Function isKnownPassible coded before 260930, commented in full on 260930.
+     * <p>C has no bounds guard of its own: both {@code square_isknown} and {@code square_ispassable}
+     * reach {@code square()}, which asserts the grid is in bounds. This answers {@code false} for an
+     * out-of-bounds grid instead, because {@link #isKnown(Loc)} tests the bounds first.
+     *
+     * <p>Like C's {@code square_isknown}, it answers {@code false} when this chunk is neither the
+     * live level nor the player's remembered cave, and when the player has no remembered cave. A
+     * chunk built with no player throws for an in-bounds grid, as {@link #isKnown(Loc)} does.
+     *
+     * <p>Function squareIsKnownPassable coded before 260930, commented in full on 261129.
      *
      * @param grid the grid to test
      * @return true if the player knows the grid and remembers it as passable
      */
     @Contract(pure = true)
     @CheckReturnValue
-    private boolean isKnownPassible(@NotNull Loc grid) {
-        if (!inBounds(grid)) return false;
-
+    private boolean squareIsKnownPassable(@NotNull Loc grid) {
         if (!isKnown(grid)) return false;
 
         return player.getCave().squareIsPassable(grid);
@@ -1516,8 +1632,9 @@ public class Chunk {
      * Counts the walls among a grid's four orthogonal neighbours, the port of C's
      * {@code square_num_walls_adjacent} ({@code cave-square.c}). "Wall" is the {@code TF_WALL}
      * terrain flag, which excludes rubble and secret doors. A neighbour that falls off the level
-     * counts as not a wall; C would read outside its array there, so this is a safe reading of an
-     * undefined case. An out-of-bounds grid itself returns {@code 0}, where C asserts.
+     * counts as not a wall; C's {@code square()} asserts the grid is in bounds, so C halts there and
+     * this is a safe reading of a case C does not allow. An out-of-bounds grid itself returns
+     * {@code 0}, where C also asserts.
      *
      * <p>Function squareNumWallsAdjacent coded before 260930, commented in full on 260930.
      *
@@ -1531,6 +1648,8 @@ public class Chunk {
 
         int count = 0;
         for (DirectionEnum direction : ORTHOGONALS) {
+            // getSquare answers null for a neighbour off the level, which counts as not a wall.
+            // The null test is load-bearing: C's square() asserts the grid is in bounds here.
             Square square = getSquare(grid.nextGrid(direction));
             if (square != null && square.featIsWall()) count++;
         }
@@ -1554,6 +1673,8 @@ public class Chunk {
 
         int count = 0;
         for (DirectionEnum direction : DIAGONALS) {
+            // getSquare answers null for a neighbour off the level, which counts as not a wall.
+            // The null test is load-bearing: C's square() asserts the grid is in bounds here.
             Square square = getSquare(grid.nextGrid(direction));
             if (square != null && square.featIsWall()) count++;
         }
@@ -1597,7 +1718,7 @@ public class Chunk {
 
     /**
      * Returns the accumulated light level of a grid, the port of C's {@code square_light}
-     * ({@code cave-square.c}). The level is rebuilt by {@link #calcLighting(Player)} and can go
+     * ({@code cave-square.c}). The level is rebuilt by {@link #calcLighting()} and can go
      * negative where an unlight source overlaps lit terrain. C asserts the grid is in bounds; this
      * returns {@code 0} instead.
      *
@@ -1802,22 +1923,21 @@ public class Chunk {
      * caller either re-homes it or follows up with {@link #delistObject(ItemObject)} and
      * {@link #objectDelete(Chunk, ItemObject)}.
      *
-     * <p>C asserts the grid is in bounds and would halt the game. This logs a fatal error and
-     * throws instead, so the failure is visible to a test.
+     * <p>C asserts the grid is in bounds and would halt the game. This logs a warning naming the
+     * method and returns without touching any pile, which is the rule for an out-of-bounds grid
+     * handed to a method that changes the chunk: log and return, never throw.
      *
-     * <p>Function squareExciseObject coded before 260930, commented in full on 260930.
+     * <p>Function squareExciseObject coded before 260930, commented in full on 260930, out-of-bounds
+     * paragraph corrected on 261130.
      *
      * @param grid the grid whose pile the object is in
      * @param item the object to excise
-     * @throws IndexOutOfBoundsException if the grid is outside the chunk's boundaries
      */
     @Contract(mutates = "this")
-    public void squareExciseObject(@NotNull Loc grid, @NotNull ItemObject item) throws IndexOutOfBoundsException {
+    public void squareExciseObject(@NotNull Loc grid, @NotNull ItemObject item) {
         if (!inBounds(grid)) {
-            String message = "Location out of bounds, being thrown as a fatal error after logging";
-            IndexOutOfBoundsException ex = new IndexOutOfBoundsException(message);
-            logger.fatal(message, ex);
-            throw ex;
+            logger.warn("Out of bounds grid parameter at Chunk.squareExciseObject");
+            return;
         }
 
         getSquare(grid).pileExcise(item);
@@ -1855,7 +1975,8 @@ public class Chunk {
      * first, although doing so does no harm. Nothing is freed; the collector reclaims it.
      *
      * <p>Function objectDelete coded before 260930, commented in full on 260930, updated on 260930
-     * when the pile removal moved to the object's owning pile.
+     * when the pile removal moved to the object's owning pile, orphan-branch comment corrected on
+     * 261129.
      *
      * @param playerCave the known chunk to consult and clean, or {@code null} for none
      * @param item       the object to delete
@@ -1864,20 +1985,20 @@ public class Chunk {
     public void objectDelete(@Nullable Chunk playerCave, @NotNull ItemObject item) {
         Chunk cave = this;
 
-        // Remove the object from it's owning pile.
+        // Remove the object from its owning pile.
         Pile pile = item.getOwningPile();
         if (pile != null) {
             pile.excise(item);
         }
-        
+
         // Remove the object if it is being tracked as part of the PlayerUpkeep
         if (player != null
                 && player.getPlayerUpkeep() != null
                 && item == player.getPlayerUpkeep().getObject())
             player.getPlayerUpkeep().setObject(null);
 
-        // Is it in the player cave objects & the cave objects? 
-        // If so remove it and mark it imagined
+        // Orphan rather than delete: if both lists still hold it, neither list is changed. The real
+        // object is detached from the level and the player's known copy is marked imagined.
         if (playerCave != null
                 && cave.objects.contains(item)
                 && playerCave.objects.contains(item.getKnown())) {
@@ -1909,10 +2030,21 @@ public class Chunk {
      * removing anything, because deleting the real object would leave that memory pointing at
      * nothing. C also resets the object's {@code oidx}, which the port does not carry.
      *
-     * <p>This dereferences {@link #player}, so it assumes a player was given at construction
-     * whenever this chunk is the live level.
+     * <p>Two Java stand-ins for C's {@code oidx} tests. C's first line, {@code if (!obj->oidx)
+     * return}, is "this object was never listed", and its assert then checks the slot really holds
+     * the object; here both become one question, whether {@link #objects} contains the item. C's
+     * "known counterpart is listed" test reads the player's list at the object's own slot; here it
+     * asks whether the player's list contains {@code item.getKnown()}, which is {@code false} when
+     * the object has no known counterpart.
      *
-     * <p>Function delistObject coded before 260930, commented in full on 260930.
+     * <p>Null links: {@link #player} is dereferenced whenever this chunk is the live level and the
+     * item is listed, so a live level built with no player throws a {@code NullPointerException}
+     * here. {@code player.getCave()} is the link that may legitimately be {@code null}, when the
+     * player has no remembered cave yet. C dereferences {@code player->cave} with no test; here a
+     * {@code null} cave means nothing is remembered, so the item is delisted.
+     *
+     * <p>Function delistObject coded before 260930, commented in full on 260930, stand-ins and null
+     * links recorded on 261129.
      *
      * @param item the object to delist
      */
@@ -1920,6 +2052,9 @@ public class Chunk {
     public void delistObject(ItemObject item) {
         if (!objects.contains(item)) return;
 
+        // The player.getCave() null test is an addition: C dereferences player->cave without one.
+        // It is null when the player has no remembered cave yet, so nothing is remembered and the
+        // object may be delisted.
         if (this.equals(currentLevel) && player.getCave() != null && player.getCave().objects.contains(item.getKnown()))
             return;
 
@@ -1931,11 +2066,26 @@ public class Chunk {
      * {@code square_memorize} ({@code cave-square.c}). It does nothing unless this chunk is the live
      * level. The write is made by {@link #squareSetKnownFeat(Loc, Feature)}, which repeats that test.
      *
-     * <p>Function squareMemorize coded before 260930, commented in full on 260930.
+     * <p>C does not check the grid: it reads the feature at {@code square(c, grid)} and passes it on,
+     * so a grid outside the level is an out-of-range array access. Here an out-of-bounds grid is met
+     * first: the method logs a warning naming itself and returns without writing anything, on the
+     * live level and on any other chunk alike. The bounds test runs before the live-level test, so
+     * a chunk that is not the live level also logs for a bad grid, where it otherwise returns
+     * silently. That is the rule for an out-of-bounds grid handed to a method that changes the
+     * chunk: log and return, never throw.
      *
-     * @param grid the grid whose terrain the player now remembers; must be inside this chunk
+     * <p>Function squareMemorize coded before 260930, commented in full on 260930, out-of-bounds
+     * paragraph added on 261130.
+     *
+     * @param grid the grid whose terrain the player now remembers; a grid outside this chunk is
+     *             logged and ignored
      */
     void squareMemorize(@NotNull Loc grid) {
+        if (!inBounds(grid)) {
+            logger.warn("Out of bounds grid parameter at Chunk.squareMemorize");
+            return;
+        }
+        
         if (this != currentLevel) return;
         squareSetKnownFeat(grid, getSquare(grid).getFeature());
     }
@@ -1943,21 +2093,28 @@ public class Chunk {
     /**
      * Writes a terrain feature into the player's remembered cave at a grid, the port of C's static
      * {@code square_set_known_feat} ({@code cave-square.c}). C's version returns unless the chunk is
-     * the live cave, and this does the same; it also ignores an out-of-bounds grid, which C does not
-     * check. Nothing is written to this chunk itself.
+     * the live cave, and this does the same. C does not check the grid, so one outside the level is
+     * an out-of-range array write; here the method logs a warning naming itself and returns without
+     * writing, ahead of the live-level test. That is the rule for an out-of-bounds grid handed to a
+     * method that changes the chunk: log and return, never throw. Nothing is written to this chunk
+     * itself.
      *
      * <p>{@link #squareMemorize(Loc)} passes the real feature to remember, and
      * {@link #squareForget(Loc)} passes {@code FEAT_NONE}, which is what {@link #isKnown(Loc)} reads
      * as "not known". Dereferences {@link #player} and its cave, so both must be present on the live
      * level.
      *
-     * <p>Function squareSetKnownFeat coded before 260930, commented in full on 260930.
+     * <p>Function squareSetKnownFeat coded before 260930, commented in full on 260930, out-of-bounds
+     * wording corrected on 261130.
      *
      * @param grid    the grid whose remembered terrain is set
      * @param feature the feature the player is to remember there
      */
     void squareSetKnownFeat(@NotNull Loc grid, Feature feature) {
-        if (!inBounds(grid)) return;
+        if (!inBounds(grid)) {
+            logger.warn("Out of bounds grid parameter at Chunk.squareSetKnownFeat");
+            return;
+        }
         if (this != currentLevel) return;
 
         player.getCave().getSquare(grid).setFeature(feature);
@@ -1970,10 +2127,14 @@ public class Chunk {
      * so does a player with no remembered cave. Otherwise the terrain is known when the remembered
      * feature is anything but {@code FEAT_NONE}.
      *
-     * <p>C tests {@code !player} first. This dereferences {@link #player} to reach the remembered
-     * cave, so a chunk built with no player throws here. Out-of-bounds grids answer {@code false}.
+     * <p>C's test is {@code c != cave && (!player || c != player->cave)}, so it looks at
+     * {@code !player} only for a chunk that is not the live level. For the live level C goes straight
+     * to {@code player->cave} with no null guard, and so is not safe without a player either. This
+     * dereferences {@link #player} for every chunk to reach the remembered cave, so a chunk built
+     * with no player throws here. Out-of-bounds grids answer {@code false}, where C asserts.
      *
-     * <p>Function isKnown coded before 260930, commented in full on 260930.
+     * <p>Function isKnown coded before 260930, commented in full on 260930, C null-guard wording
+     * corrected on 261129.
      *
      * @param grid the grid to test
      * @return true if the player's memory holds real terrain there
@@ -2024,14 +2185,24 @@ public class Chunk {
     }
 
     /**
-     * Returns the roster that holds this level's monsters. This has no C counterpart; C reaches
-     * {@code c->monsters} directly. It is the only door to adding, removing or reordering a
-     * monster, and is public because the tests, the level loader and the chunk copy are in other
-     * packages. Ordinary readers should use {@link #getMonsters()} or {@link #caveMonster(int)}.
+     * Returns the roster that holds this level's monsters. This has no C counterpart: C reaches
+     * {@code c->monsters}, {@code c->mon_cnt} and {@code c->mon_max} as bare fields of
+     * {@code struct chunk} and writes to them in place. The roster is built once, in the
+     * constructor, with the cap {@code level-max:monsters} ({@code z_info->level_monster_max}, as
+     * {@code cave_new()} in {@code cave.c} sizes the array), and the field is {@code final}, so
+     * this never answers {@code null} and always answers the same object for the life of the chunk.
      *
-     * <p>Function getMonsterRoster coded on 261128, commented in full on 261128.
+     * <p>It is the only door to adding, removing or reordering a monster, and is public because
+     * tests in other packages use it today, and the level loader and the chunk copy will need it
+     * once they are written (neither exists yet). Ordinary readers should use
+     * {@link #getMonsters()}, {@link #caveMonster(int)} or {@link #monsterCount()}, which go
+     * through the same roster but cannot change it.
      *
-     * @return the live roster, not a copy
+     * <p>Function getMonsterRoster coded on 261128, commented in full on 261128, re-commented on
+     * 261129 to say the level loader and the chunk copy are not written yet, and again on 261129
+     * to record the constructor's cap and the never-{@code null} guarantee.
+     *
+     * @return the live roster, not a copy; changes made through it show in this chunk at once
      */
     public MonsterRoster getMonsterRoster() {
         return monsters;
@@ -2045,16 +2216,24 @@ public class Chunk {
      *
      * <p>Only the live level signals: C's guard is {@code c == cave && player->cave}, so a call on the
      * player's remembered copy, or before the player has a remembered cave, does nothing. C says the
-     * grid must be "legal" and does not check; this ignores an out-of-bounds grid.
+     * grid must be "legal" and does not check, so an off-level grid is an out-of-range array access
+     * in C. Here the method logs a warning naming itself and returns, raising no redraw and sending
+     * no event. The bounds test runs before the live-level test, so a chunk that is not the live
+     * level also logs for a bad grid, where it otherwise returns silently. That is the rule for an
+     * out-of-bounds grid handed to a method that changes the chunk: log and return, never throw.
      *
      * <p>The event carries the coordinates as x then y, which is what C sends.
      *
-     * <p>Function squareLightSpot coded before 260930, commented in full on 260930.
+     * <p>Function squareLightSpot coded before 260930, commented in full on 260930, out-of-bounds
+     * paragraph corrected on 261130.
      *
      * @param grid the grid whose display needs refreshing
      */
     public void squareLightSpot(@NotNull Loc grid) {
-        if (!inBounds(grid)) return;
+        if (!inBounds(grid)) {
+            logger.warn("Out of bounds grid parameter at Chunk.squareLightSpot");
+            return;
+        }
 
         if (this == currentLevel && player.getCave() != null) {
             player.getPlayerUpkeep().setRedrawFlagsOn(PlayerRedraw.PR_ITEMLIST);
@@ -2088,7 +2267,8 @@ public class Chunk {
      * {@code compact_monsters} ({@code mon-make.c}). Passes over the monster list with escalating
      * aggression each iteration — raising the level cap and shrinking the distance threshold —
      * deleting eligible monsters that fail a saving throw, with quest monsters and uniques given
-     * progressively better odds of surviving. It always prints "Compacting monsters...".
+     * progressively better odds of surviving. It prints "Compacting monsters..." only when asked to
+     * cull a non-zero number, as C's {@code if (num_to_compact)} does.
      *
      * <p>Each pass of the outer loop uses {@code maxLevel = 5 * iteration} as the highest monster
      * level it will touch and {@code minDistance = 5 * (20 - iteration)} as the nearest it will go
@@ -2099,9 +2279,21 @@ public class Chunk {
      * from {@link #getMonsters()}, so deleting a monster inside the loop is safe and the next pass
      * sees the roster as the deletions left it.
      *
+     * <p>C walks its slots live, from {@code 1} up to the current {@code mon_max}, and skips a slot
+     * whose {@code race} is {@code NULL}. The snapshot still lists a monster once it has been
+     * deleted, but each monster is reached once per pass and is deleted only through its own grid,
+     * so a deleted one is never deleted twice. The {@code null} test on the race is the stand-in for
+     * C's dead-slot skip and does not fire for a roster that holds only live monsters. The distance
+     * read is {@code mon->cdis}, the figure the monster last had stored, not one worked out afresh.
+     *
+     * <p>The only caller, {@code GameWorld.processWorld()}, asks for {@code 64} when the live count
+     * plus {@code 32} passes {@code level-max:monsters}, as C's {@code process_world()} does in
+     * {@code game-world.c}. C's second call there, with {@code 0}, is not ported (see below).
+     *
      * <p>C's second half, which excises the dead entries and lowers {@code mon_max}, is not ported:
-     * the roster has no holes. That also removes the {@code compact_monsters(c, 0)} call, so a
-     * count of {@code 0} is not a meaningful request here and does no work beyond the message.
+     * the roster has no holes. That also removes the {@code compact_monsters(c, 0)} call. A count of
+     * {@code 0} prints nothing and runs no pass, as in C. A negative count also runs no pass, but
+     * still prints the message, because C's test is for non-zero rather than for positive.
      *
      * <p><b>Outstanding:</b> {@link #deleteMonsterIndex(int)} is a stub waiting on Chapter 6, so the
      * culling pass counts each victim as removed without actually removing it. The loop terminates,
@@ -2109,9 +2301,11 @@ public class Chunk {
      * terminate, as in C, which is why the caller only asks when the level is nearly full.
      *
      * <p>Function cullMonsters coded before 260930 as {@code compactMonsters}, commented in full on
-     * 260930, cut down to the culling half and renamed on 261128.
+     * 260930, cut down to the culling half and renamed on 261128, message guard and its note
+     * corrected on 261128, internal comments on the dead-monster and distance tests added on 261129,
+     * re-commented in full on 261130 for the snapshot walk and the caller.
      *
-     * @param numToCull the minimum number of monsters to remove
+     * @param numToCull the minimum number of monsters to remove; {@code 0} or less runs no pass
      */
     public void cullMonsters(int numToCull) {
         int numCulled;
@@ -2120,40 +2314,44 @@ public class Chunk {
         int minDistance;
         int chance;
 
-        Message.message("Compacting monsters...");
+        if (numToCull != 0)
+            Message.message("Compacting monsters...");
 
-        // Compact at least numToCull monsters
+        // Cull at least numToCull monsters
         for (numCulled = 0, iteration = 1;
              numCulled < numToCull;
              iteration++) {
             // Get more vicious each iteration
-            maxLevel = 5 * iteration;
+            maxLevel = LEVEL_CAP_PER_PASS * iteration;
 
             // Get closer each iteration
-            minDistance = 5 * (20 - iteration);
+            minDistance = DISTANCE_STEP_PER_PASS * (DISTANCE_RELAX_PASSES - iteration);
 
             // Check the monsters
             for (Monster monster : getMonsters()) {
-                // skip dead monsters
+                // C skips "dead" monsters here, the empty slots in its array. The roster holds only
+                // live monsters, so this is now just a null guard for the race reads that follow.
                 if (monster.getMonsterRace() == null) continue;
 
                 // High level monsters start out immune
                 if (monster.getMonsterRace().getLevel() > maxLevel) continue;
 
-                // Ignore nearby monsters
+                // Ignore nearby monsters. The minDistance > 0 test is kept from C. From pass 20 on,
+                // minDistance is 0 or less, and no non-negative distance is below that, so every
+                // monster is far enough; the test only matters if a distance were negative.
                 if ((minDistance > 0) && (monster.getcDistance() < minDistance)) continue;
 
                 // Base saving throw
-                chance = 90;
+                chance = BASE_SAVE;
 
                 // Only compact quest monsters in an emergency
-                if (monster.getMonsterRace().hasMonsterRaceFlag(MonsterRaceFlag.RF_QUESTOR) && (iteration < 1000))
-                    chance = 100;
+                if (monster.getMonsterRace().hasMonsterRaceFlag(MonsterRaceFlag.RF_QUESTOR) && (iteration < QUEST_EMERGENCY_SAVE))
+                    chance = QUEST_SAVE;
 
                 // Try to save unique monsters
-                if (monster.isUnique()) chance = 99;
+                if (monster.isUnique()) chance = UNIQUE_SAVE;
 
-                if (RandomValueUtils.randInt0(100) < chance)
+                if (RandomValueUtils.randInt0(SAVE_DIE_SIDES) < chance)
                     continue;
 
                 deleteMonster(monster.getGrid());
@@ -2166,18 +2364,24 @@ public class Chunk {
      * Deletes the monster occupying the given grid, if any — the port of C's {@code delete_monster}
      * ({@code mon-make.c}). Resolves the grid to its square and delegates to
      * {@link #deleteMonsterIndex(int)} if a monster is there; a grid with no monster, or with the
-     * player (a negative occupant), is left alone. C asserts the grid is in bounds; this ignores an
-     * out-of-bounds grid instead.
+     * player (a negative occupant), is left alone. C asserts the grid is in bounds; this logs a
+     * warning naming the method and returns without looking at any square or monster, which is the
+     * rule for an out-of-bounds grid handed to a method that changes the chunk: log and return,
+     * never throw.
      *
      * <p><b>Outstanding:</b> the work is done by {@link #deleteMonsterIndex(int)}, a stub waiting on
      * Chapter 6, so this currently deletes nothing.
      *
-     * <p>Function deleteMonster coded before 260930, commented in full on 260930.
+     * <p>Function deleteMonster coded before 260930, commented in full on 260930, out-of-bounds
+     * wording corrected on 261130.
      *
      * @param grid the map location to clear of its monster
      */
     private void deleteMonster(@NotNull Loc grid) {
-        if (!inBounds(grid)) return;
+        if (!inBounds(grid)) {
+            logger.warn("Out of bounds grid parameter at Chunk.deleteMonster");
+            return;
+        }
 
         Square square = getSquare(grid);
         if (square.getMonsterIndex() > 0)
@@ -2185,8 +2389,9 @@ public class Chunk {
     }
 
     /**
-     * Deletes the monster with the given id, removing it from the roster and clearing its square — the
-     * port of C's {@code delete_monster_idx} ({@code mon-make.c}).
+     * Stub that does nothing yet. Once ported it deletes the monster with the given id, removing it
+     * from the roster and clearing its square — the port of C's {@code delete_monster_idx}
+     * ({@code mon-make.c}).
      *
      * <p>When ported this has to do what C does, in C's order: lower the race's live count (the
      * original race if the monster is a shapechanger), lower {@code numRepro} for a breeder, ask for
@@ -2201,7 +2406,8 @@ public class Chunk {
      * carried-object and health-tracking subsystems that arrive there. It does nothing, so
      * {@link #deleteMonster(Loc)} and {@link #cullMonsters(int)} delete nothing until it is done.
      *
-     * <p>Function deleteMonsterIndex coded before 261126, stubbed, commented in full on 260930.
+     * <p>Function deleteMonsterIndex coded on or before 260930, stubbed, commented in full on 260930,
+     * stub lead added on 261128.
      *
      * @param monsterIndex the id of the monster to delete
      */
@@ -2210,8 +2416,9 @@ public class Chunk {
     }
 
     /**
-     * Lights or darkens the town for day or night — the port of C's {@code cave_illuminate}
-     * ({@code cave-map.c}), whose own comment is "Light or Darken the town".
+     * Stub that does nothing yet. Once ported it lights or darkens the town for day or night — the
+     * port of C's {@code cave_illuminate} ({@code cave-map.c}), whose own comment is "Light or Darken
+     * the town".
      *
      * <p>C makes two sweeps. The first visits every grid: a grid with no floor or stairs in its 3x3
      * neighbourhood is skipped for memorizing; by day, or for any grid that is not floor, it sets
@@ -2222,7 +2429,8 @@ public class Chunk {
      *
      * <p><b>Stub:</b> not yet implemented; the level is left as it is.
      *
-     * <p>Function illuminate coded before 261126, stubbed, commented in full on 260930.
+     * <p>Function illuminate coded on or before 260930, stubbed, commented in full on 260930, stub lead
+     * added on 261128.
      *
      * @param daytime {@code true} for daylight; when ported this should come from
      *                {@code GameWorld.isDaytime} instead of being passed in
@@ -2233,18 +2441,21 @@ public class Chunk {
     }
 
     /**
-     * Places a new monster on the level at least a given distance from a grid — the port of C's
+     * Stub that does nothing yet and always reports failure. Once ported it places a new monster on
+     * the level at least a given distance from a grid — the port of C's
      * {@code pick_and_place_distant_monster} ({@code mon-make.c}), used to spawn wandering monsters
      * away from the player.
      *
-     * <p>C picks random grids, up to {@code 10000} attempts, until it finds an empty one that is
+     * <p>C picks random grids, trying at most {@code 9999} of them (its counter starts at 10000 and
+     * is decremented before each try), until it finds an empty one that is
      * strictly further than the distance from the grid to avoid, and that is not monster-restricted
      * while the level is still being generated. If it runs out of attempts it reports failure,
      * with a warning under the cheat options. Otherwise it places a monster there, allowing a group.
      *
      * <p><b>Stub:</b> not yet implemented; always reports failure.
      *
-     * <p>Function pickAndPlaceDistantMonster coded before 261126, stubbed, commented in full on 260930.
+     * <p>Function pickAndPlaceDistantMonster coded on or before 260930, stubbed, commented in full on 260930,
+     * stub lead added on 261128.
      *
      * @param toAvoid  the grid to keep the new monster away from
      * @param distance the distance the chosen grid must exceed
@@ -2258,8 +2469,9 @@ public class Chunk {
     }
 
     /**
-     * Marks the traps on a square as remembered by the player so they stay drawn — the port of C's
-     * {@code square_memorize_traps} ({@code cave-square.c}).
+     * Stub that does nothing yet. Once ported it marks the traps on a square as remembered by the
+     * player so they stay drawn — the port of C's {@code square_memorize_traps}
+     * ({@code trap.c}).
      *
      * <p>{@link #decreaseTrapTimeout()} calls it when a trap's timeout expires on a grid the player
      * can see, so until it is ported that redraw still happens but the trap is not committed to the
@@ -2267,7 +2479,8 @@ public class Chunk {
      *
      * <p><b>Stub:</b> not yet implemented.
      *
-     * <p>Function squareMemorizeTraps coded before 261126, stubbed, commented in full on 260930.
+     * <p>Function squareMemorizeTraps coded on or before 260930, stubbed, commented in full on 260930, stub
+     * lead added on 261128.
      *
      * @param grid the grid whose traps to memorize
      */
@@ -2286,17 +2499,20 @@ public class Chunk {
      * was already at zero is untouched. A changed grid is only memorized and redrawn if the player
      * can currently see it, so a trap re-arming out of sight waits until the player next sees it.
      *
-     * <p>The local {@code width} and {@code height} shadow the fields of the same names; they come
-     * from the array and equal the fields.
+     * <p>The sweep runs row by row, {@code y} outside and {@code x} inside, as C's does. It reads
+     * {@link #squares} directly rather than through {@link #getSquare(Loc)}, which is the one place
+     * the class departs from its own advice to use the accessor: the loop bounds are the chunk's own
+     * {@link #height} and {@link #width}, which size the array, so every index is in range and a
+     * bounds check per grid would add nothing. As in C, a chunk with no rows or no columns runs no
+     * iterations. A {@link Loc} is built only for a grid that has to be memorized and redrawn.
      *
      * <p><b>Outstanding:</b> {@link #squareMemorizeTraps(Loc)} is a stub, so the memorizing step of
      * a change does nothing yet. The countdown and the redraw are complete.
      *
-     * <p>Function decreaseTrapTimeout coded before 260930, commented in full on 260930.
+     * <p>Function decreaseTrapTimeout coded before 260930, commented in full on 260930, direct
+     * indexing noted on 261129, loop-bounds note corrected on 261129.
      */
     public void decreaseTrapTimeout() {
-        int width = squares.length;
-        int height = squares[0].length;
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Square square = squares[x][y];
@@ -2308,9 +2524,9 @@ public class Chunk {
                     }
                 }
                 if (changed && square.isSeen()) {
-                    squareMemorizeTraps(Loc.row(y).col(x));
-                    squareLightSpot(Loc.row(y).col(x));
-
+                    Loc grid = Loc.row(y).col(x);
+                    squareMemorizeTraps(grid);
+                    squareLightSpot(grid);
                 }
             }
         }
@@ -2325,9 +2541,10 @@ public class Chunk {
      * to modify it throws {@link UnsupportedOperationException}, so changes have to go through the
      * chunk's own object methods.
      *
-     * <p>Function getObjects coded before 260929, commented in full on 260929.
+     * <p>Function getObjects coded before 260929, commented in full on 260929, return wording
+     * corrected on 261128.
      *
-     * @return an unmodifiable view of the objects lying on this chunk's floor
+     * @return an unmodifiable view of this chunk's master object list
      */
     public List<ItemObject> getObjects() {
         return Collections.unmodifiableList(objects);
@@ -2349,7 +2566,7 @@ public class Chunk {
      * <p>Function resetNoise coded on 261126, commented in full on 261126.
      */
     public void resetNoise() {
-        noise.zeroInterior(); 
+        noise.zeroInterior();
     }
 
     /**
@@ -2404,8 +2621,8 @@ public class Chunk {
     }
 
     /**
-     * Tells the player how this level feels, the port of C's {@code display_feeling}
-     * ({@code cave.c}).
+     * Stub that does nothing yet. Once ported it tells the player how this level feels, the port of
+     * C's {@code display_feeling} ({@code cmd-cave.c}).
      *
      * <p>Level feeling is Angband's way of hinting at what is on a level before the player has
      * walked it: one reading for danger and one for the quality of the loot. The two are learned at
@@ -2415,7 +2632,8 @@ public class Chunk {
      * <p><b>Stub:</b> not yet implemented, awaiting the message and level-feeling subsystems; takes
      * no action, so the player currently arrives on a level without being told anything about it.
      *
-     * <p>Function displayFeeling coded before 261126, stubbed, commented in full on 260930.
+     * <p>Function displayFeeling coded on or before 260930, stubbed, commented in full on 260930, stub lead
+     * added on 261128.
      *
      * @param objectOnly {@code true} to report only the object half of the feeling, as C does when
      *                   the threshold for knowing it has just been crossed
@@ -2434,7 +2652,7 @@ public class Chunk {
      * first copies the current answer into {@code SQUARE_WASSEEN} and wipes {@code SQUARE_VIEW},
      * {@code SQUARE_SEEN} and {@code SQUARE_CLOSE_PLAYER} across the level, so the sweeps below
      * start from an empty board while the previous answer survives for comparison.
-     * {@link #calcLighting(Player)} then recomputes every grid's light level, because what can be
+     * {@link #calcLighting()} then recomputes every grid's light level, because what can be
      * seen depends on what is lit.
      *
      * <p>The player's own grid is handled before the sweeps and by hand. {@code SQUARE_VIEW} goes on
@@ -2454,24 +2672,27 @@ public class Chunk {
      * impassable terrain would have to revisit this, as the contradiction would no longer be one.
      *
      * <p>Two full-level sweeps then run in row-major order, and they are two rather than one.
-     * {@link #updateViewOne(Loc, Player)} decides for each grid whether line of sight reaches it and
+     * {@link #updateViewOne(Loc)} decides for each grid whether line of sight reaches it and
      * marks it viewed and perhaps seen; only once that has settled for every grid does
-     * {@link #updateOne(Loc, Player)} sweep again to compare each grid against
+     * {@link #updateOne(Loc)} sweep again to compare each grid against
      * {@code SQUARE_WASSEEN}, act on the grids whose visibility changed, and clear the snapshot flag
      * behind it. Keeping the passes separate means no grid is ever judged against a view that is
      * still half recalculated.
      *
-     * <p>Function updateView coded before 260828, commented in full on 260828.
+     * <p>C's {@code update_view} is handed the player; this takes none and reads the chunk's own
+     * {@link #player}, which supplies the grid the view is centred on, the light carried, the
+     * blindness timer and the personality flags. The same player therefore answers the whole
+     * recalculation, including the two blind-clause questions above. It must not be {@code null}.
      *
-     * @param player the player whose view is being recalculated; supplies the grid the view is
-     *               centred on, the light carried, the blindness timer and the personality flags
+     * <p>Function updateView coded before 260828, commented in full on 260828, player parameter
+     * dropped on 261128.
      */
-    public void updateView(Player player) {
+    public void updateView() {
         // Record the current view
         markWasSeen();
 
         // Calculate light levels
-        calcLighting(player);
+        calcLighting();
 
         // Assume we can view the player grid
         getSquare(player.getGrid()).sqInfoOn(SquareEnum.SQUARE_VIEW);
@@ -2488,6 +2709,9 @@ public class Chunk {
          * modified in variants that have timed effects which allow a player
          * to move through impassable terrain.
          */
+        // Two different chunks, as in C (square_isknown(c, ...) against square_ispassable(p->cave, ...)):
+        // known-ness is asked of this live level, passability of the player's remembered copy. Asking
+        // both of this would compile and read the same, but would almost never fire.
         if (player.getTimedEffect(TimedEffect.TMD_BLIND) != 0 && isKnown(player.getGrid())
                 && !player.getCave().squareIsPassable(player.getGrid())) {
             squareForget(player.getGrid());
@@ -2496,24 +2720,28 @@ public class Chunk {
         // Squares we have LoS to get marked as in the view, and perhaps seen
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                updateViewOne(Loc.row(y).col(x), player);
+                updateViewOne(Loc.row(y).col(x));
             }
         }
 
         // Update each grid
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                updateOne(Loc.row(y).col(x), player);
+                updateOne(Loc.row(y).col(x));
             }
         }
     }
 
     /**
      * Settles what one grid's visibility means now that the view has been recalculated, the port of
-     * C's {@code update_one} ({@code cave-view.c}). {@link #updateView(Player)} sweeps every grid of
+     * C's {@code update_one} ({@code cave-view.c}). {@link #updateView()} sweeps every grid of
      * the level twice: the first sweep decides which grids line of sight reaches and marks them
      * seen, and this method is the second sweep, which compares that answer against the one recorded
      * before the recalculation and acts on the difference.
+     *
+     * <p>C's {@code update_one} is handed the player; this takes none and reads the chunk's own
+     * {@link #player}, as {@link #updateView()} does. That player answers the blindness test, the
+     * {@code onlyPartial} test, and supplies the redraw flags that the feeling announcement raises.
      *
      * <p>Blindness is applied first and overrides everything the light and sight calculation
      * decided: a blind player sees nothing, so both {@code SQUARE_SEEN} and
@@ -2529,13 +2757,12 @@ public class Chunk {
      *
      * <p>The level feeling is collected on the unseen-to-seen crossing. A grid carrying
      * {@code SQUARE_FEEL} counts once towards {@code feelingSquares} and then has the flag cleared,
-     * so the same grid cannot be counted again on a later pass; the test, the count and the clear in
-     * that order are what make {@link #squareIsFeel(Loc)} a pure read. The feeling is announced on
+     * so the same grid cannot be counted again on a later pass. The feeling is announced on
      * the exact pass that takes the count to {@code feelingNeed} — C tests equality, not
      * {@code >=}, so a count that somehow overshot would never announce — and is suppressed while
-     * {@code onlyPartial} is set, which is the flag the interface raises when it is rebuilding a
-     * character's state rather than playing a turn, so that the arrival on a new level makes the
-     * announcement instead.
+     * {@code onlyPartial} is set. C's interface raises that flag around the display refresh it
+     * runs on arriving at a new level, so the announcement is left to that new-level display
+     * rather than being made twice.
      *
      * <p>{@code SQUARE_WASSEEN} comes off unconditionally at the foot, on every grid and whichever
      * branches ran. That is what leaves the level clean for the next recalculation, which begins by
@@ -2547,16 +2774,18 @@ public class Chunk {
      * and the feeling message itself take no effect yet. The counting, the flag work and the redraws
      * around them are complete.
      *
-     * <p>Function updateOne coded on 260828, commented in full on 260828.
+     * <p>Function updateOne coded on 260828, commented in full on 260828, Javadoc corrected on
+     * 261130.
      *
      * @param grid   the grid to settle
-     * @param player the player whose view has just been recalculated
      */
-    private void updateOne(Loc grid, Player player) {
+    private void updateOne(Loc grid) {
+        Square square = getSquare(grid);
+        
         // remove view if player is blind
         if (player.getTimedEffect(TimedEffect.TMD_BLIND) != 0) {
-            getSquare(grid).sqInfoOff(SquareEnum.SQUARE_SEEN);
-            getSquare(grid).sqInfoOff(SquareEnum.SQUARE_CLOSE_PLAYER);
+            square.sqInfoOff(SquareEnum.SQUARE_SEEN);
+            square.sqInfoOff(SquareEnum.SQUARE_CLOSE_PLAYER);
         } else if (squareIsSeen(grid)) {
             squareRevealTrap(grid, false, true);
         }
@@ -2565,8 +2794,8 @@ public class Chunk {
         if (squareIsSeen(grid) && !squareWasSeen(grid)) {
             if (squareIsFeel(grid)) {
                 feelingSquares++;
-                getSquare(grid).sqInfoOff(SquareEnum.SQUARE_FEEL);
-                // Don't display feeling if it will display for the new level  
+                square.sqInfoOff(SquareEnum.SQUARE_FEEL);
+                // Don't display feeling if it will display for the new level
                 if (feelingSquares == GameConstants.getWorldFeelingNeed()
                         && !player.getPlayerUpkeep().isOnlyPartial()) {
                     displayFeeling(true);
@@ -2582,12 +2811,12 @@ public class Chunk {
         if (!squareIsSeen(grid) && squareWasSeen(grid))
             squareLightSpot(grid);
 
-        getSquare(grid).sqInfoOff(SquareEnum.SQUARE_WASSEEN);
+        square.sqInfoOff(SquareEnum.SQUARE_WASSEEN);
     }
 
     /**
-     * Memorizes whatever is interesting in a grid the player can now see, the port of C's
-     * {@code square_note_spot} ({@code cave-map.c}). Seeing a grid and remembering it are two
+     * Stub that does nothing yet. Once ported it memorizes whatever is interesting in a grid the
+     * player can now see, the port of C's {@code square_note_spot} ({@code cave-map.c}). Seeing a grid and remembering it are two
      * different things: the view calculation decides what is currently visible, and this is the
      * method that writes what was visible into the player's own memory of the level, so that the
      * map still shows the staircase or the pile of loot after the player has walked away.
@@ -2603,7 +2832,7 @@ public class Chunk {
      * deliberately apart so that picking a detected object off a dark floor does not memorize the
      * floor, and dropping an object into a remembered but unseen grid does not memorize the object.
      *
-     * <p>The one caller here is {@link #updateOne(Loc, Player)}, on the pass where a grid crosses
+     * <p>The one caller here is {@link #updateOne(Loc)}, on the pass where a grid crosses
      * from unseen to seen, which is C's primary call site too. C calls it from several others —
      * when an object is created or dropped, when terrain changes from floor to non-floor, and when
      * a trap is set — the general rule being that it is called whenever what the player ought to
@@ -2614,13 +2843,14 @@ public class Chunk {
      * {@link #squareLightSpot(Loc)} but nothing about it is committed to the player's memory of the
      * level.
      *
-     * <p>Function squareNoteSpot coded before 261126, stubbed, commented in full on 260828.
+     * <p>Function squareNoteSpot coded on or before 260828, stubbed, commented in full on 260828, stub lead
+     * added on 261128.
      *
      * @param grid the grid whose contents are to be memorized
      */
     private void squareNoteSpot(Loc grid) {
-        // STUB function to be implemented in chapter 4 
-        // 
+        // STUB function to be implemented in chapter 4
+        //
         // TODO: Implement in chapter 4
     }
 
@@ -2631,7 +2861,7 @@ public class Chunk {
      * feeling by walking far enough to see enough of them. This method only reads the marker; the
      * counting and the clearing of the flag belong to the caller.
      *
-     * <p>The one caller is {@link #updateOne(Loc, Player)}, which asks the question exactly when a
+     * <p>The one caller is {@link #updateOne(Loc)}, which asks the question exactly when a
      * grid crosses from unseen to seen, then clears {@code SQUARE_FEEL} so the same grid cannot be
      * counted twice. That ordering — test, count, clear — matches C's {@code update_one}
      * ({@code cave-view.c}), and it is why this method is a pure read with no side effects of its
@@ -2652,8 +2882,8 @@ public class Chunk {
     }
 
     /**
-     * Reveals the player traps hidden in a grid, the port of C's {@code square_reveal_trap}
-     * ({@code trap.c}). A trap set against the player starts out invisible, and it stays that way
+     * Stub that does nothing yet. Once ported it reveals the player traps hidden in a grid, the port
+     * of C's {@code square_reveal_trap} ({@code trap.c}). A trap set against the player starts out invisible, and it stays that way
      * until the player is good enough to spot it: the trap carries a power, the player carries a
      * searching skill, and the trap becomes visible the moment the skill reaches the power. There
      * is no searching command in 4.2 — the check is made for free, on every grid the player can
@@ -2675,7 +2905,7 @@ public class Chunk {
      * view calculation asks for the message but the terrain projection code does not: a trap
      * revealed by a passing spell should not interrupt with a line about the player having found it.
      *
-     * <p>The one caller here is {@link #updateOne(Loc, Player)}, which asks it of every grid the
+     * <p>The one caller here is {@link #updateOne(Loc)}, which asks it of every grid the
      * player can currently see and is not blind for, passing {@code (false, true)} exactly as C's
      * {@code update_one} ({@code cave-view.c}) does. C has three further call sites — the same
      * {@code (false, true)} from {@code square_note_spot} ({@code cave-map.c}), {@code (false,
@@ -2689,26 +2919,30 @@ public class Chunk {
      * want C's names, and C's {@code bool} return is dropped here, which the detection effect will
      * need back when it arrives.
      *
-     * <p>Function squareRevealTrap coded before 261126, stubbed, commented in full on 260828.
+     * <p>Function squareRevealTrap coded on or before 260828, stubbed, commented in full on 260828, stub
+     * lead added on 261128.
      *
      * @param grid the grid whose player traps are to be revealed
      * @param always    C's {@code always}: true to reveal regardless of the player's searching skill
      * @param doMsg   C's {@code domsg}: true to announce the discovery to the player
      */
     private void squareRevealTrap(Loc grid, boolean always, boolean doMsg) {
-        // STUB function to be implemented in chapter 4 
-        // 
+        // STUB function to be implemented in chapter 4
+        //
         // TODO: Implement in chapter 4
     }
 
     /**
      * Reports whether the player is standing in the dark, the port of C's {@code no_light}
      * ({@code cave-view.c}). The question is not how much light the player carries but whether
-     * their own grid has ended up marked as seen by the most recent view calculation, so a player
-     * with no light of their own standing in a lit room is not in the dark, and a player carrying a
-     * torch is never in the dark. Callers pair it with blindness — C's several call sites all read
-     * {@code p->timed[TMD_BLIND] || no_light(p)} — to decide whether a task that needs light can be
-     * attempted at all.
+     * their own grid has ended up marked as seen by the most recent view calculation. So a player
+     * who is not blind and has no light of their own, standing in a lit room, is not in the dark,
+     * and neither is a player who is not blind and carries a lit torch; a blind player always is.
+     * Callers mostly pair it with blindness — outside the borg, seven of C's nine
+     * call sites read {@code p->timed[TMD_BLIND] || no_light(p)}, sometimes with further conditions —
+     * to decide whether a task that needs light can be attempted at all. The other two
+     * ({@code cmd-cave.c}'s lock-picking chance and {@code player-util.c}'s
+     * {@code player_can_read}) ask {@code no_light} alone.
      *
      * <p>C reads the global {@code cave} rather than a chunk handed to it, so the answer there is
      * always about the level the player is actually on; here the question is asked of whichever
@@ -2718,14 +2952,14 @@ public class Chunk {
      * out-of-bounds grid instead of failing, which makes an out-of-bounds player count as being in
      * the dark rather than halting the game.
      *
-     * <p>Function noLight coded on 260828, commented in full on 260828.
+     * <p>Function noLight coded on 260828, commented in full on 260828, Javadoc corrected on
+     * 261130.
      *
-     * @param player the player whose grid is tested
      * @return true if the player's grid is not currently seen
      */
     @CheckReturnValue
     @Contract(pure = true)
-    public boolean noLight(Player player) {
+    public boolean noLight() {
         return (!squareIsSeen(player.getGrid()));
     }
 
@@ -2733,21 +2967,24 @@ public class Chunk {
      * Decides whether a single grid belongs in the player's current view, the port of C's
      * {@code update_view_one} ({@code cave-view.c}). The caller sweeps every grid of the chunk and
      * hands each one to this method; a grid that passes ends up in {@link #becomeViewable(Loc,
-     * Player, boolean)}, and one that does not is simply left alone.
+     * boolean)}, and one that does not is simply left alone.
      *
      * <p>Two independent questions are answered here. The first is whether the grid is close enough
      * to be lit by the player themselves: {@code close} is the approximate distance measured against
-     * the player's current light radius, and it is passed down rather than acted on here. The second
-     * is whether line of sight reaches the grid at all, which is the {@link ChunkUtils#los(Chunk,
-     * Loc, Loc)} call at the foot of the method. Distance is computed before the sight-range test so
-     * that {@code close} exists whichever way the method exits, but a grid beyond
-     * {@code maxSight} returns without ever consulting line of sight.
+     * the player's current light radius, and it is handed down to {@code becomeViewable} rather than
+     * acted on here. The second is whether line of sight reaches the grid at all, which is the
+     * {@link ChunkUtils#los(Chunk, Loc, Loc)} call at the foot of the method. A grid whose distance
+     * is beyond {@code GameConstants.getPlayerMaxSight()} returns before either question is
+     * settled, so line of sight is never consulted for it.
      *
      * <p>Players with {@link PlayerFlag#PF_UNLIGHT} carrying no real light of their own — a current
-     * radius of one or zero — replace the ordinary radius test with a level-scaled one, so that a
-     * character who sees in the dark gains reach as they gain levels, and loses it again as soon as
-     * they pick up a light source. The division by six is integer division on a non-negative level,
-     * so the radius grows one grid every six levels.
+     * radius of one or zero — replace the ordinary radius test with a level-scaled one:
+     * {@code close = distance < 2 + level / 6 - light}. A character who sees in the dark therefore
+     * gains reach as they gain levels, and the bonus is lost as soon as the light radius reaches two
+     * or more, when the ordinary test applies again. The division by six is integer division on a
+     * non-negative level, so the radius grows one grid every six levels. With no light at all the
+     * reach is two grids at levels 1 to 5, whereas a radius-one light reaches only the player's own
+     * grid until level 6, the same as the ordinary test would give.
      *
      * <p>The bulk of the method is the wall-lighting special case. Line of sight is traced to the
      * grid's own centre, and for a wall that line has to pass through the wall itself, so the naive
@@ -2760,26 +2997,38 @@ public class Chunk {
      * </pre>
      *
      * <p>The wall marked {@code 1} is plainly visible, but the line to it runs into the adjacent
-     * wall cell first. So a wall borrows the line of sight of the grid one step toward the player,
-     * {@code checkX}/{@code checkY} stepping each coordinate independently and leaving a coordinate
-     * alone when it already matches the player's, which keeps the borrowed grid adjacent and inside
-     * the level. Two conditions cancel the loan. If the grid being borrowed from is itself a wall
-     * the loan is refused, since otherwise both faces of a double-thickness wall would light up. And
-     * if the grid was reached by a knight's move — offsets of two and one in either order — the loan
-     * is refused when the wall is being approached around a corner, which is the pair of
-     * {@code squareAllowsLOS} tests on the intervening grids. In both cases the check grid falls
-     * back to the grid itself and the ordinary line-of-sight test decides.
+     * wall cell first. So a wall borrows the line of sight of the grid one step toward the player.
+     * The step is {@code Loc.motionDir} towards the player followed by {@code Loc.nextGrid}, which
+     * moves each coordinate one grid closer to the player's and leaves a coordinate alone when it
+     * already matches; that is the grid C reaches with its pair of ternaries, and it stays adjacent
+     * and inside the level. A wall standing on the player's own grid has no bearing to follow, so
+     * the step lands back on the wall itself.
+     *
+     * <p>Two tests follow the step, and either one, if it fires, puts the check grid back on the
+     * grid itself so that the ordinary line-of-sight test decides. The first refuses the loan when
+     * the grid being borrowed from, {@code playerNext}, is itself a wall, since otherwise both faces
+     * of a double-thickness wall would light up. The second is C's knight's-move rule — offsets of
+     * two and one in either order — which refuses the loan when the wall is being approached around
+     * a corner, by a pair of {@code squareAllowsLOS} tests on the intervening grids. Only the first
+     * can ever fire, as the paragraph after next explains.
      *
      * <p>Note that the borrowed line of sight decides only whether {@code becomeViewable} is called;
      * the grid handed to it is always the original one, never the check grid.
      *
-     * <p>Function updateViewOne coded before 260828, commented in full on 260828.
+     * <p>The knight's-move refusal can never change the answer. Each of its two cases needs the grid
+     * at {@code (x - signX, y - signY)} to be a wall, and that is the very grid {@code playerNext}
+     * that the first refusal has already tested, so the check grid has been reset by then. The
+     * branches are kept because C has them, and because deleting them would be an unrecorded
+     * difference from C. {@code ChunkUpdateViewOneTest} gives them no test of their own for the same
+     * reason.
+     *
+     * <p>Function updateViewOne coded before 260828, commented in full on 260828, knight's-move note
+     * added on 261129, step and distance wording corrected on 261130, UNLIGHT formula spelled out
+     * on 261130.
      *
      * @param grid   the location being considered for the view
-     * @param player the player whose view is being built, supplying the grid distances are measured
-     *               from, the light radius, and the level used by the unlight radius
      */
-    private void updateViewOne(Loc grid, Player player) {
+    private void updateViewOne(Loc grid) {
         int x = grid.getX();
         int y = grid.getY();
         int checkX = x;
@@ -2791,8 +3040,8 @@ public class Chunk {
         if (distance > GameConstants.getPlayerMaxSight()) return;
 
         // UNLIGHT players have a special radius of view
-        if (player.hasPlayerFlag(PlayerFlag.PF_UNLIGHT) && player.getPlayerState().getCurLight() <= 1) {
-            close = distance < (2 + player.getLevel() / 6 - player.getPlayerState().getCurLight());
+        if (player.hasPlayerFlag(PlayerFlag.PF_UNLIGHT) && player.getStateLight() <= 1) {
+            close = distance < (2 + player.getLevel() / 6 - player.getStateLight());
         }
 
         /* Special case for wall lighting. If we are a wall and the square in
@@ -2811,22 +3060,27 @@ public class Chunk {
             int absY = Math.abs(deltaY);
             int signX = deltaX > 0 ? 1 : -1;
             int signY = deltaY > 0 ? 1 : -1;
-            int playerX = player.getGrid().getX();
-            int playerY = player.getGrid().getY();
 
-            checkX = (x < playerX) ? (x + 1) : (x > playerX) ? (x - 1) : x;
-            checkY = (y < playerY) ? (y + 1) : (y > playerY) ? (y - 1) : y;
+            // Take a step towards the player - same as C's ternaries: each coordinate moves one
+            // grid closer to the player's, or stays put if it already matches. For a wall on the
+            // player's own grid motionDir gives DIR_NONE, the step is (0, 0), and playerNext is
+            // the wall itself, which the check below refuses.
+            Loc playerNext = grid.nextGrid(grid.motionDir(player.getGrid()));
+            checkX = playerNext.getX();
+            checkY = playerNext.getY();
 
             // Check that the cell we're trying to steal LoS from isn't a
             // wall. If we don't do this, double-thickness walls will have
             // both sides visible.
-            if (!squareAllowsLOS(Loc.row(checkY).col(checkX))) {
+            if (!squareAllowsLOS(playerNext)) {
                 checkX = x;
                 checkY = y;
             }
 
             // Check if we got here via a 'knight's move', and if so
             // don't steal LoS
+            // Kept as in C, but a no-op here: both cases need (x - signX, y - signY) to be a wall,
+            // which is the grid the check above has already reset the check grid over.
             if (absX == 2 && absY == 1) {
                 if (squareAllowsLOS(Loc.row(y).col(x - signX))
                         && !squareAllowsLOS(Loc.row(y - signY).col(x - signX))) {
@@ -2843,7 +3097,7 @@ public class Chunk {
         }
 
         if (los(this, player.getGrid(), Loc.row(checkY).col(checkX))) {
-            becomeViewable(grid, player, close);
+            becomeViewable(grid, close);
         }
     }
 
@@ -2857,62 +3111,78 @@ public class Chunk {
      * decides whether the grid is drawn as its true terrain rather than from memory — needs light as
      * well, and is set by either of two independent routes: the grid is close enough to fall inside
      * the player's own light radius, which is what the {@code close} argument carries down from
-     * {@link #updateViewOne(Loc, Player)}; or the grid is lit by anything at all, which is
+     * {@link #updateViewOne(Loc)}; or the grid is lit by anything at all, which is
      * {@link #squareIsLit(Loc)} testing the light level accumulated by {@code calcLighting} rather
      * than the {@code SQUARE_GLOW} flag. {@code SQUARE_CLOSE_PLAYER} rides along with the first
      * route only.
      *
-     * <p>The early return on a grid already in view is what keeps this idempotent: the visibility
-     * sweep can reach the same grid by more than one path, and without the guard a grid could pick
-     * up {@code SQUARE_SEEN} on a later visit that the first visit had deliberately withheld.
+     * <p>The early return on a grid already in view is there for the player's own grid.
+     * {@link #updateView()} clears every view flag first, then marks the player's grid
+     * {@code SQUARE_VIEW} (and {@code SQUARE_SEEN} where it earns it) before the sweep starts, so
+     * when the sweep reaches that grid the guard stops this method adding anything to what
+     * {@code updateView} already decided. No other grid can hit the guard: the sweep visits each
+     * grid once, and {@link #updateViewOne(Loc)}, the only caller, makes that single call.
      *
      * <p>Walls take the longer path through the lit branch. A wall is opaque, so light never reaches
      * the face the player is looking at from the wall's own grid — what matters is whether the grid
      * one step back toward the player is lit, since that is the light falling on the visible face.
-     * The two nested conditionals step {@code checkX} and {@code checkY} one square toward the
-     * player independently, leaving a coordinate alone when it already matches the player's, which
-     * is why the check grid is always adjacent and can never leave the level. A lit wall whose
-     * approach is dark stays unseen.
-     * 
+     * The step is taken with {@link Loc#motionDir(Loc)} and {@link Loc#nextGrid}, which move each
+     * coordinate one square toward the player independently and leave a coordinate alone when it
+     * already matches the player's. That puts the check grid between the wall and the player, so it
+     * can never leave the level; it is adjacent to the wall except for a wall on the player's own
+     * grid, where neither coordinate moves and the check grid is the wall itself. A lit wall whose
+     * approach is dark is not made seen by this branch, though it is still seen if {@code close}
+     * is true.
+     *
      * <p>Note, it only allows the grid square to become viewable, it does not display until a redraw
      * occurs.
      *
-     * <p>Function becomeViewable coded before 260828, commented in full on 260828.
+     * <p>C's {@code become_viewable} is handed the player; this takes none and reads the chunk's own
+     * {@link #player}, as {@link #updateView()} does, and only for the wall branch's step towards
+     * the player. C's {@code square_isview} asserts that the grid is in bounds. Here an
+     * out-of-bounds grid, which {@link #getSquare(Loc)} answers with {@code null}, is met first: the
+     * method logs a warning naming itself and returns without setting any flag. That is the rule for
+     * an out-of-bounds grid handed to a method that changes the chunk: log and return, never throw.
+     * {@code updateView} only ever sweeps grids inside the level, so this does not happen in
+     * practice.
+     *
+     * <p>Function becomeViewable coded before 260828, commented in full on 260828, early-return and
+     * wall paragraphs corrected on 261130, player and out-of-bounds paragraph added and corrected on
+     * 261130.
      *
      * @param grid   the location being brought into view
-     * @param player the player whose view is being built, supplying the grid the light is measured
-     *               from
      * @param close  true if the grid lies within the player's light radius, in which case it is
      *               seen regardless of the level's own lighting
      */
-    private void becomeViewable(Loc grid, Player player, boolean close) {
-        int x = grid.getX();
-        int y = grid.getY();
+    private void becomeViewable(Loc grid, boolean close) {
+        Square square = getSquare(grid);
+        
+        if (square == null) {
+            logger.warn("Out of bounds grid parameter at Chunk.becomeViewable");
+            return;
+        }
 
         // already visible - just return
         if (squareIsView(grid)) return;
 
         // Add the grid to the view, make it seen if it's close enough to the player
-        getSquare(grid).sqInfoOn(SquareEnum.SQUARE_VIEW);
+        square.sqInfoOn(SquareEnum.SQUARE_VIEW);
         if (close) {
-            getSquare(grid).sqInfoOn(SquareEnum.SQUARE_SEEN);
-            getSquare(grid).sqInfoOn(SquareEnum.SQUARE_CLOSE_PLAYER);
+            square.sqInfoOn(SquareEnum.SQUARE_SEEN);
+            square.sqInfoOn(SquareEnum.SQUARE_CLOSE_PLAYER);
         }
 
         // Mark lit grids, and walls near to them, as seen
         if (squareIsLit(grid)) {
             if (!squareAllowsLOS(grid)) {
-                // for walls, check for a lit grid closer to the player
-                int checkX = (x < player.getGrid().getX() ? x + 1 :
-                        (x > player.getGrid().getX() ? x - 1 : x));
-                int checkY = (y < player.getGrid().getY() ? y + 1 :
-                        (y > player.getGrid().getY() ? y - 1 : y));
+                // Take a step towards the player
+                Loc playerNext = grid.nextGrid(grid.motionDir(player.getGrid()));
 
-                if (squareIsLit(Loc.row(checkY).col(checkX))) {
-                    getSquare(grid).sqInfoOn(SquareEnum.SQUARE_SEEN);
+                if (squareIsLit(playerNext)) {
+                    square.sqInfoOn(SquareEnum.SQUARE_SEEN);
                 }
             } else {
-                getSquare(grid).sqInfoOn(SquareEnum.SQUARE_SEEN);
+                square.sqInfoOn(SquareEnum.SQUARE_SEEN);
             }
         }
     }
@@ -2933,7 +3203,12 @@ public class Chunk {
      * guard here is C's belt and braces rather than the only thing standing between a stale chunk
      * and the player's memory.
      *
-     * <p>Function squareForget coded before 260828, commented in full on 260828.
+     * <p>C does not check the grid, and neither does this method: a grid outside the level reaches
+     * {@link #squareSetKnownFeat(Loc, Feature)}, which logs a warning and returns without writing.
+     * The warning therefore names {@code squareSetKnownFeat}, not this method.
+     *
+     * <p>Function squareForget coded before 260828, commented in full on 260828, out-of-bounds
+     * paragraph added on 261130.
      *
      * @param grid the location whose remembered terrain is to be forgotten
      */
@@ -2950,12 +3225,13 @@ public class Chunk {
      * {@code calc_lighting} ({@code cave-view.c}), which C in turn notes was taken from Sil.
      *
      * <p>Lighting is rebuilt in two stages. The first stage sweeps the whole chunk and assigns each
-     * grid a base level from its terrain alone: {@code 1} for a grid marked as permanently glowing
-     * that either lets light through or, being a wall, passes
-     * {@link #glowCanLightWall(Player, Loc)}, and {@code 0} for everything else. Bright terrain then
+     * grid a base level from its terrain and, for a wall, the player's position: {@code 1} for a
+     * grid marked as permanently glowing that either lets light through or, being a wall, passes
+     * {@link #glowCanLightWall(Loc)} (which asks whether the player is placed to see a lit face),
+     * and {@code 0} for everything else. Bright terrain then
      * adds {@code 2} on top of that base — so a glowing bright grid reaches {@code 3}, not
      * {@code 2} — and spills a further {@code 1} into each of the eight neighbours, subject to the
-     * same rule that a wall is only brightened when {@link #sourceCanLightWall(Player, Loc, Loc)}
+     * same rule that a wall is only brightened when {@link #sourceCanLightWall(Loc, Loc)}
      * says the player is placed to see the face being lit. The neighbour set is C's
      * {@code ddgrid_ddd[0..7]}: the four cardinals and four diagonals, and deliberately not the
      * {@code (0, 0)} centre entry that closes that table, which would otherwise brighten the bright
@@ -2966,39 +3242,55 @@ public class Chunk {
      * that grid's own turn comes. This is C's behaviour rather than an oversight in the port, and
      * the ordering is kept so the two produce the same numbers grid for grid.
      *
-     * <p>The second stage adds the moving sources on top through {@link #addLight(Player, Loc, int,
+     * <p>The second stage adds the moving sources on top through {@link #addLight(Loc, int,
      * int)}: first the player's own light, then every monster on the level. A monster is skipped if
-     * it is dead, if it is camouflaged and so not showing its light, if its race emits nothing, or
-     * if it is far enough away that even its reach cannot come within the player's maximum sight.
-     * Note C tests the intensity for zero only after computing the radius from it, and the order is
-     * preserved here. Each source is passed {@code radius == |intensity| - 1}, so an unlight source
-     * (a negative intensity) darkens grids by the same falloff rule that a lamp brightens them.
+     * it is camouflaged and so not showing its light, if its race emits nothing, or if it is far
+     * enough away that even its reach cannot come within the player's maximum sight. Note C tests
+     * the intensity for zero only after computing the radius from it, and the order is preserved
+     * here. Each source is passed {@code radius == |intensity| - 1}, so an unlight source (a
+     * negative intensity) darkens grids by the same falloff rule that a lamp brightens them.
+     *
+     * <p>C also skips a monster whose slot is empty (no race). {@link #getMonsters()} lists live
+     * monsters only and {@code Monster} has no way to clear its race after construction, so that
+     * skip cannot fire in play. The test is kept for parity with C, and
+     * {@code ChunkCalcLightingTest.monsterWithNoRaceIsPassedOver} pins it with a hand-built monster.
      *
      * <p>Finally the player's own grid is compared against the level it held on entry, and the
      * light indicator is flagged for redraw only if it actually changed.
      *
-     * <p><em>Function calcLighting coded before 260828, commented in full on 260828.</em>
+     * <p>The order in which monsters are visited does not matter, because every source adds into
+     * the grids it reaches. C walks its slot array from index {@code 1} up to
+     * {@code cave_monster_max}; the port walks the roster in processing order, and the two give the
+     * same totals. The sweep over the grids is the only place where order shows, and that one is
+     * kept as in C.
      *
-     * @param player the player the lighting is calculated for; supplies the light radius carried,
-     *               the grid it is centred on, and the viewpoint used to decide which wall faces
-     *               are worth lighting
+     * <p>The method reads the player through the {@link #player} field, C's {@code p} argument, so
+     * a chunk built with no player throws a {@code NullPointerException} at the first line, where
+     * it reads the player's grid. The field's own comment lists the other readers.
+     *
+     * <p>Function calcLighting coded before 260828, commented in full on 260828, assignment note
+     * added on 261129, base-level and empty-slot wording corrected on 261130, visiting-order and
+     * null-player notes added on 261130.
      */
-    private void calcLighting(Player player) {
+    private void calcLighting() {
         int oldLight = squareLight(player.getGrid());
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Loc grid = Loc.row(y).col(x);
+                Square square = getSquare(grid);
 
+                // Assign, never add: C sets the base level here, so a bright neighbour's +1 that
+                // landed on this grid earlier in the sweep is overwritten. Do not turn this into +=.
                 if (squareIsGlow(grid)
-                        && (squareAllowsLOS(grid) || glowCanLightWall(player, grid))) {
-                    getSquare(grid).setLight(1);
+                        && (squareAllowsLOS(grid) || glowCanLightWall(grid))) {
+                    square.setLight(1);
                 } else
-                    getSquare(grid).setLight(0);
+                    square.setLight(0);
 
                 // Squares with bright terrain have intensity 2
                 if (squareIsBright(grid)) {
-                    getSquare(grid).setLight(getSquare(grid).getLight() + 2);
+                    square.setLight(square.getLight() + 2);
                     for (DirectionEnum direction : DirectionEnum.surroundingDirections()) {
                         Loc adjacentGrid = grid.sum(direction.ddgrid());
                         if (!inBounds(adjacentGrid)) continue;
@@ -3009,9 +3301,10 @@ public class Chunk {
                          * that's lit up.
                          */
                         if (!squareAllowsLOS(adjacentGrid)
-                                && !sourceCanLightWall(player, grid, adjacentGrid)) continue;
+                                && !sourceCanLightWall(grid, adjacentGrid)) continue;
 
-                        getSquare(adjacentGrid).setLight(getSquare(adjacentGrid).getLight() + 1);
+                        Square adjacent = getSquare(adjacentGrid);
+                        adjacent.setLight(adjacent.getLight() + 1);
                     }
                 }
             }
@@ -3020,11 +3313,12 @@ public class Chunk {
         // Light around the player
         int light = player.getStateLight();
         int radius = Math.abs(light) - 1;
-        addLight(player, player.getGrid(), radius, light);
+        addLight(player.getGrid(), radius, light);
 
         // Scan monster list and add monster light or darkness
         for (Monster mon : getMonsters()) {
-            // skip dead monsters
+            // C's empty-slot skip. The roster holds live monsters only, so this cannot fire here;
+            // it is kept for parity with C.
             if (mon.getMonsterRace() == null) continue;
 
             if (mon.monsterIsCamouflaged()) continue;
@@ -3039,7 +3333,7 @@ public class Chunk {
             // Skip if the player can't see it
             if (player.getGrid().distance(mon.getGrid()) - radius > GameConstants.getPlayerMaxSight()) continue;
 
-            addLight(player, mon.getGrid(), radius, light);
+            addLight(mon.getGrid(), radius, light);
         }
 
         // Update light level indicator
@@ -3052,7 +3346,7 @@ public class Chunk {
      * Adds the effect of one light source into the accumulated light levels of the grids around it.
      * The port of C's {@code add_light} ({@code cave-view.c}).
      *
-     * <p>Light in Angband is accumulated rather than assigned: {@link #calcLighting(Player)} first
+     * <p>Light in Angband is accumulated rather than assigned: {@link #calcLighting()} first
      * lays down a base level from permanently glowing and bright terrain, then each source in turn
      * adds its own contribution on top through this method. Every grid in the square of side
      * {@code 2 * radius + 1} centred on the source is visited, and the ones that survive three
@@ -3063,7 +3357,7 @@ public class Chunk {
      * Euclidean one — must not exceed {@code radius}, which rounds the visited square off to a
      * rough disc; and {@link ChunkUtils#los} must find an unbroken line from the source, so light
      * does not leak through walls. A wall grid itself then has to pass
-     * {@link #sourceCanLightWall(Player, Loc, Loc)} as well, because a wall is only worth lighting
+     * {@link #sourceCanLightWall(Loc, Loc)} as well, because a wall is only worth lighting
      * when the face this source lights is the face the player is looking at.
      *
      * <p>The contribution falls off with distance, and the arithmetic is written so that it does so
@@ -3081,25 +3375,35 @@ public class Chunk {
      * <p>A {@code radius} below zero makes both loops empty and the method a no-op, which is how a
      * player with no light at all is handled.
      *
-     * <p><em>Function addLight coded before 260828, commented in full on 260828.</em>
+     * <p>An {@code inten} of zero takes the unlight branch, as in C, and would add {@code dist} to
+     * each grid it reaches. Neither caller, both in {@link #calcLighting()}, can send that with a
+     * radius of zero or more: a zero intensity gives a radius of {@code -1} for the player and is
+     * skipped before the call for a monster.
      *
-     * @param player     the player the lighting is calculated for; only used to judge which wall
-     *                   faces are visible to them
+     * <p>C also takes the player as an argument, to hand on to {@code source_can_light_wall}. The
+     * port reads the {@link #player} field instead, so a chunk built with no player throws a
+     * {@code NullPointerException} once {@link #sourceCanLightWall(Loc, Loc)} reads the player's
+     * grid, which a wall grid other than the source's own does.
+     *
+     * <p>Function addLight coded before 260828, commented in full on 260828, zero-intensity and
+     * player-field notes added on 261130.
+     *
      * @param sourceGrid the grid the light is emitted from
      * @param radius     the reach of the source in grids; grids further than this are untouched
      * @param inten      the intensity at the source, positive for light and negative for unlight
      */
-    private void addLight(Player player, Loc sourceGrid, int radius, int inten) {
+    private void addLight(Loc sourceGrid, int radius, int inten) {
         for (int y = -radius; y <= radius; y++) {
             for (int x = -radius; x <= radius; x++) {
                 Loc grid = sourceGrid.sum(Loc.row(y).col(x));
                 int dist = sourceGrid.distance(grid);
                 if (!inBounds(grid)) continue;
                 if (dist > radius) continue;
+                // Don't propagate the light through walls
                 if (!los(this, sourceGrid, grid)) continue;
 
                 // Only light a wall if the face lit is possibly visible to the player
-                if (!squareAllowsLOS(grid) && !sourceCanLightWall(player, sourceGrid, grid)) continue;
+                if (!squareAllowsLOS(grid) && !sourceCanLightWall(sourceGrid, grid)) continue;
 
                 // adjust the light level
                 int currLight = getSquare(grid).getLight();
@@ -3133,7 +3437,7 @@ public class Chunk {
      * grid, it lights the face turned towards the player.
      *
      * <p>Otherwise the two grids flanking {@code playerNext} are tried, and each must be open,
-     * glowing, and pass {@link #sourceCanLightWall(Player, Loc, Loc)} — the flanker lights a face,
+     * glowing, and pass {@link #sourceCanLightWall(Loc, Loc)} — the flanker lights a face,
      * but not necessarily the face the player can see. Which pair the flankers are depends on the
      * bearing. When the step is diagonal, they are the two cardinal neighbours of the wall that lie
      * beside it, each built from one coordinate of the wall and one of {@code playerNext}; both are
@@ -3141,20 +3445,28 @@ public class Chunk {
      * along a row or a column, the flankers are the grids to either side of {@code playerNext}
      * across that bearing, and those can fall off the edge of the map, so each is guarded by
      * {@link #inBounds(Loc)} first. C draws the same distinction, and the missing guards on the
-     * diagonal pair are deliberate there rather than an omission carried over.
+     * diagonal pair are deliberate there rather than an omission carried over. C needs those guards
+     * because its {@code square_allowslos} and {@code square_isglow} assert in-bounds; here
+     * {@link #squareAllowsLOS(Loc)} and {@link #squareIsGlow(Loc)} answer {@code false} for an
+     * off-level grid, so the {@code inBounds} calls cannot change the result and are kept for
+     * parity with C.
      *
      * <p>With every candidate exhausted the wall is glowing but has no lit face to show, and the
      * method returns {@code false}.
      *
-     * <p><em>Function glowCanLightWall coded before 260828, commented in full on 260828.</em>
+     * <p>The player's grid is read through the {@link #player} field, C's {@code p} argument, so a
+     * chunk built with no player throws a {@code NullPointerException} at the first line. The one
+     * caller, {@link #calcLighting()}, reaches this method only for a glowing grid that does not let
+     * light through, which is to say a glowing wall.
      *
-     * @param player   the player the wall is being lit for; supplies the grid the lit face has to
-     *                 be turned towards
+     * <p>Function glowCanLightWall coded before 260828, commented in full on 260828, off-level
+     * guard and null-player notes added on 261130.
+     *
      * @param wallGrid the location of the glowing wall under test
      * @return {@code true} if a face of the wall is both lit by a neighbouring glowing grid and
      * turned towards the player, {@code false} otherwise
      */
-    private boolean glowCanLightWall(Player player, Loc wallGrid) {
+    private boolean glowCanLightWall(Loc wallGrid) {
         Loc playerNext = wallGrid.nextGrid(wallGrid.motionDir(player.getGrid()));
         Loc check;
 
@@ -3169,29 +3481,34 @@ public class Chunk {
         // of the player to see if one or more will illuminate the wall by
         // glowing. Those could be out of bounds if the direction isn't
         // diagonal.
+        // The inBounds calls on the straight arms are kept for parity with C, which needs them
+        // because its square_allowslos and square_isglow assert in-bounds. Here squareAllowsLOS
+        // and squareIsGlow answer false for an off-level grid, so the guards cannot change the
+        // result; do not take them for load-bearing, and do not add the same calls to the
+        // diagonal arm, where the flankers cannot leave the level.
         if (playerNext.getX() != wallGrid.getX()) {
             if (playerNext.getY() != wallGrid.getY()) {
                 check = Loc.row(wallGrid.getY()).col(playerNext.getX());
                 if (squareAllowsLOS(check) && squareIsGlow(check)
-                        && sourceCanLightWall(player, check, wallGrid)) return true;
+                        && sourceCanLightWall(check, wallGrid)) return true;
                 check = Loc.row(playerNext.getY()).col(wallGrid.getX());
                 return squareAllowsLOS(check) && squareIsGlow(check)
-                        && sourceCanLightWall(player, check, wallGrid);
+                        && sourceCanLightWall(check, wallGrid);
             } else {
                 check = Loc.row(wallGrid.getY() - 1).col(playerNext.getX());
                 if (inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
-                        && sourceCanLightWall(player, check, wallGrid)) return true;
+                        && sourceCanLightWall(check, wallGrid)) return true;
                 check = Loc.row(wallGrid.getY() + 1).col(playerNext.getX());
                 return inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
-                        && sourceCanLightWall(player, check, wallGrid);
+                        && sourceCanLightWall(check, wallGrid);
             }
         } else {
             check = Loc.row(playerNext.getY()).col(wallGrid.getX() - 1);
             if (inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
-                    && sourceCanLightWall(player, check, wallGrid)) return true;
+                    && sourceCanLightWall(check, wallGrid)) return true;
             check = Loc.row(playerNext.getY()).col(wallGrid.getX() + 1);
             return inBounds(check) && squareAllowsLOS(check) && squareIsGlow(check)
-                    && sourceCanLightWall(player, check, wallGrid);
+                    && sourceCanLightWall(check, wallGrid);
         }
     }
 
@@ -3223,8 +3540,10 @@ public class Chunk {
      * <p>Otherwise the two bearings must share at least one component. Sharing both means the light
      * and the player are on the same side of the wall, looking at the one lit face, and the answer
      * is true outright. Sharing neither means they are looking at different faces, and the answer is
-     * false. Sharing exactly one leaves a diagonal pair, and the shared component names the grid
-     * beside the wall through which the player's view of the lit face has to pass:
+     * false. Sharing exactly one component covers a diagonal paired with an orthogonal step (north
+     * with north-east, say) or two diagonals on one side (north-west with south-west), and also the
+     * two straight opposites (north with south), and the shared component names the grid beside the
+     * wall through which the player's view of the lit face has to pass:
      *
      * <pre>
      *  p
@@ -3237,20 +3556,23 @@ public class Chunk {
      * {@code 1}. Testing that intervening grid with {@link #squareAllowsLOS(Loc)} is what rules the
      * case out.
      *
-     * <p>That intervening grid is always orthogonally adjacent to the wall, so it can only fall
-     * outside the level when the wall sits on the outermost row or column. C asserts in-bounds at
-     * that point; {@link #squareAllowsLOS(Loc)} returns false instead, which leaves the wall unlit
-     * — the same answer the level's permanent outer boundary would give anyway.
+     * <p>That intervening grid is either orthogonally adjacent to the wall or, when the light and
+     * the player stand on opposite sides of it along one axis (one north and one south, or one east
+     * and one west), the wall's own grid. The second case needs no special handling: a wall does
+     * not allow line of sight, so the test answers false, which is right because the two are
+     * looking at opposite faces. The adjacent grid can only fall outside the level when the wall
+     * sits on the outermost row or column. C asserts in-bounds at that point;
+     * {@link #squareAllowsLOS(Loc)} returns false instead, which leaves the wall unlit — the same
+     * answer the level's permanent outer boundary would give anyway.
      *
-     * <p><em>Function sourceCanLightWall coded before 260828, commented in full on 260828.</em>
+     * <p>Function sourceCanLightWall coded before 260828, commented in full on 261130.
      *
-     * @param player     the player the appearance is judged for; only their grid is read
      * @param sourceGrid the grid the light is emitted from
      * @param wallGrid   the grid of the wall being lit
      * @return true if the lit face of the wall is the face the player is looking at, and nothing
      * beside the wall blocks their view of it; false otherwise
      */
-    private boolean sourceCanLightWall(Player player, Loc sourceGrid, Loc wallGrid) {
+    private boolean sourceCanLightWall(Loc sourceGrid, Loc wallGrid) {
         Loc sourceNext = wallGrid.nextGrid(wallGrid.motionDir(sourceGrid));
 
         /*
@@ -3305,6 +3627,16 @@ public class Chunk {
          * have line of sight to the wall, '1', but the face of '1' that would
          * be lit is blocked by the wall immediately to the left of '1'.
          */
+
+        /*
+         * Two differences from C worth knowing about.  C asserts that
+         * 'check' is in bounds; squareAllowsLOS answers false for an
+         * off-level grid instead, which leaves the wall unlit.  And when the
+         * light and the player stand on opposite sides of the wall along one
+         * axis, 'check' is the wall's own grid; it does not allow line of
+         * sight, so the answer is false, which is right because the two are
+         * looking at opposite faces.
+         */
         return squareAllowsLOS(check);
     }
 
@@ -3333,11 +3665,12 @@ public class Chunk {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Loc grid = Loc.row(y).col(x);
+                Square square = getSquare(grid);
                 if (squareIsSeen(grid))
-                    getSquare(grid).sqInfoOn(SquareEnum.SQUARE_WASSEEN);
-                getSquare(grid).sqInfoOff(SquareEnum.SQUARE_VIEW);
-                getSquare(grid).sqInfoOff(SquareEnum.SQUARE_SEEN);
-                getSquare(grid).sqInfoOff(SquareEnum.SQUARE_CLOSE_PLAYER);
+                    square.sqInfoOn(SquareEnum.SQUARE_WASSEEN);
+                square.sqInfoOff(SquareEnum.SQUARE_VIEW);
+                square.sqInfoOff(SquareEnum.SQUARE_SEEN);
+                square.sqInfoOff(SquareEnum.SQUARE_CLOSE_PLAYER);
             }
         }
     }

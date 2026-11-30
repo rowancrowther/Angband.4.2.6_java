@@ -357,13 +357,13 @@ public class Square {
      * pathfinding ({@code player-path.c}) and targeting ({@code target.c}, {@code ui-target.c})
      * use it to decide which grids are worth noticing.
      *
-     * <p>Function featIsIntersting coded before 260930, commented in full on 260930.
+     * <p>Function isInteresting coded before 260930, commented in full on 260930.
      *
      * @return true if the feat is interesting
      */
     @CheckReturnValue
     @Contract(pure = true)
-    public boolean featIsIntersting() {
+    public boolean isInteresting() {
         return feat.isInteresting();
     }
 
@@ -1746,11 +1746,13 @@ public class Square {
      * here would silently diverge from C, which lets the arithmetic stand.
      *
      * <p>The caller is {@code Chunk.calcLighting}, which owns the field's whole lifetime:
-     * it resets every grid on the level to 1 or 0 from permanent glow alone, then accumulates
+     * it resets every grid on the level to 1 or 0 from permanent glow (and, for a glowing wall,
+     * the player's position), then accumulates
      * bright terrain, the player's light and each monster's light on top. Nothing else should write
      * a light level, because a value set outside that sweep survives only until the next one runs.
      *
-     * <p>Function setLight coded before 260828, commented in full on 260828.
+     * <p>Function setLight coded before 260828, commented in full on 260828, base-level wording
+     * corrected on 261130.
      *
      * @param level the new light intensity for this square: zero for dark, positive for lit, negative
      *              for a grid the darkness sources have taken below zero

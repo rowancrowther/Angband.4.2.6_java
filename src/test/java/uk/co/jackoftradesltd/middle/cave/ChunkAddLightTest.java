@@ -32,7 +32,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@code Chunk.addLight}, the port of C's {@code add_light} ({@code cave-view.c}).
@@ -58,8 +58,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@link Chunk#squareIsProjectable(Loc)} while the wall test uses {@code featAllowsLOS}, and a grid
  * that was open for one and not the other would make the fixture lie.
  *
- * <p>The method under test is private, and its only caller is not yet finished, so the tests reach
- * it by reflection. That is also how the player is placed: {@link Player} exposes
+ * <p>The method under test is private, so the tests reach it by reflection rather than through its
+ * caller, {@code calcLighting}. That is also how the player is placed: {@link Player} exposes
  * {@link Player#getGrid()} but nothing to set it.
  *
  * <p>Class ChunkAddLightTest coded on 260828, commented in full on 260828.
@@ -165,8 +165,8 @@ class ChunkAddLightTest {
     }
 
     /**
-     * Runs the method under test. Private, and reached by reflection rather than through its
-     * caller, which is not yet finished.
+     * Runs the method under test. Private, so it is reached by reflection rather than through its
+     * caller, {@code calcLighting}.
      *
      * @param source the grid the light is emitted from
      * @param radius the reach of the source in grids
@@ -175,9 +175,9 @@ class ChunkAddLightTest {
     private void addLight(Loc source, int radius, int inten) {
         try {
             Method method = Chunk.class.getDeclaredMethod("addLight",
-                    Player.class, Loc.class, int.class, int.class);
+                    Loc.class, int.class, int.class);
             method.setAccessible(true);
-            method.invoke(level, player, source, radius, inten);
+            method.invoke(level, source, radius, inten);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("addLight threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -294,6 +294,36 @@ class ChunkAddLightTest {
         }
 
         /**
+         * A radius of zero sweeps a square of side one, so only the source's own grid is touched,
+         * and it takes the full intensity because its distance from itself is zero.
+         */
+        @Test
+        @DisplayName("a radius of zero lights only the source's own grid")
+        void radiusZeroLightsOnlyTheSourceGrid() {
+            addLight(SOURCE, 0, 3);
+
+            assertEquals(3, light(SOURCE));
+            assertEquals(0, light(Loc.row(4).col(6)));
+            assertEquals(0, light(Loc.row(3).col(5)));
+        }
+
+        /**
+         * C tests {@code inten > 0} and sends everything else down the unlight branch, so an
+         * intensity of zero adds {@code 0 + dist}: nothing at the source and one at each grid of the
+         * first ring. The callers never send it with a radius of zero or more, so this is reachable
+         * only by calling the method directly, but it is what C would compute.
+         */
+        @Test
+        @DisplayName("a zero intensity takes the unlight branch and adds the distance")
+        void zeroIntensityTakesTheUnlightBranch() {
+            addLight(SOURCE, 1, 0);
+
+            assertEquals(0, light(SOURCE));
+            assertEquals(1, light(Loc.row(4).col(6)));
+            assertEquals(1, light(Loc.row(3).col(4)));
+        }
+
+        /**
          * Half the swept square falls outside a level when the source sits in the corner. Those
          * grids are skipped, and the ones inside are lit as usual.
          */
@@ -352,6 +382,30 @@ class ChunkAddLightTest {
 
             assertEquals(0, light(Loc.row(4).col(6)));
             assertEquals(3, light(Loc.row(4).col(4)));
+        }
+
+        /**
+         * The port reads the player from the chunk where C takes it as an argument. A chunk built
+         * with no player sweeps open ground without trouble, since only the wall test needs the
+         * player, and throws {@code NullPointerException} when a wall away from the source reaches
+         * that test.
+         */
+        @Test
+        @DisplayName("a chunk with no player throws only when a wall needs the player")
+        void chunkWithNoPlayerThrowsAtTheWallTest() {
+            level = new Chunk("test level", 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, 0, 0, null);
+            for (int y = 0; y < HEIGHT; y++)
+                for (int x = 0; x < WIDTH; x++)
+                    open(Loc.row(y).col(x));
+
+            addLight(SOURCE, 2, 3);
+            assertEquals(3, light(SOURCE));
+
+            wall(Loc.row(4).col(6));
+            IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                    () -> addLight(SOURCE, 2, 3));
+            assertInstanceOf(NullPointerException.class, thrown.getCause());
         }
     }
 }

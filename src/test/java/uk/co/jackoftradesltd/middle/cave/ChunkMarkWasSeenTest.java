@@ -52,7 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * is why every test here asserts on that flag rather than on the one it was derived from.
  *
  * <p>The sweep is invoked directly, by reflection, rather than through its caller
- * {@link Chunk#updateView(Player)}. It used to be driven through the caller, and that stopped
+ * {@link Chunk#updateView()}. It used to be driven through the caller, and that stopped
  * working when {@code updateOne} was ported: {@code updateView} now ends by clearing
  * {@code SQUARE_WASSEEN} at every grid, exactly as C's {@code update_one} does, so the flag is a
  * transient private to one pass of {@code updateView} and is gone by the time the caller returns.
@@ -483,7 +483,7 @@ class ChunkMarkWasSeenTest {
         void wasSeenDoesNotSurviveThePass() {
             setFlag(SEEN, SquareEnum.SQUARE_SEEN);
 
-            level.updateView(player);
+            level.updateView();
 
             for (int y = 0; y < HEIGHT; y++)
                 for (int x = 0; x < WIDTH; x++)

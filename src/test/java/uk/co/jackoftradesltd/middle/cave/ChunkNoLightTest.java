@@ -23,9 +23,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
 import uk.co.jackoftradesltd.middle.player.Player;
+import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,16 +44,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * must answer false; and it must follow the player, so moving between a seen grid and an unseen
  * one flips the answer with nothing else changed.
  *
+ * <p>A fourth pin covers blindness. C's {@code update_view} marks the player's grid seen whenever
+ * the player has light, and {@code update_one} then clears {@code SQUARE_SEEN} from every grid of a
+ * blind player, so a blind player with a lit torch still gets {@code no_light} true. The test marks
+ * the grid seen by hand, as the light branch of {@code update_view} would, and runs the real
+ * {@code updateOne} over it.
+ *
  * <p>The seen grid and the dark grid are both off the diagonal and are not each other's transpose,
  * so a chunk indexing {@code squares[x][y]} would fail here rather than agree with itself. The
  * chunk is not square for the same reason.
  *
- * <p>The last test records a deliberate divergence rather than a bug. C asserts the grid is in
+ * <p>The out-of-bounds test records a deliberate divergence rather than a bug, listed under Chunk in
+ * {@code docs/Accepted_Deviations.md}. C asserts the grid is in
  * bounds and would abort; {@link Chunk#squareIsSeen(Loc)} answers false out of bounds, so the port
  * reports an out-of-bounds player as being in the dark. The test states the port's behaviour, and
  * it is the test to change if that guard ever becomes an exception.
  *
- * <p>Class ChunkNoLightTest coded on 260828, commented in full on 260828.
+ * <p>Class ChunkNoLightTest coded on 260828, commented in full on 260828, blindness pin added on
+ * 261130.
  *
  * @author Rowan Crowther
  */
@@ -127,6 +139,41 @@ class ChunkNoLightTest {
     }
 
     /**
+     * Blinds the player, or restores their sight. {@code Player} has no setter that skips the
+     * timed-effect machinery, so the map is set directly.
+     *
+     * @param turns the turns of {@code TMD_BLIND} left, zero for a sighted player
+     */
+    @SuppressWarnings("unchecked")
+    private void blind(int turns) {
+        try {
+            Field field = Player.class.getDeclaredField("timed");
+            field.setAccessible(true);
+            ((Map<TimedEffect, Integer>) field.get(player)).put(TimedEffect.TMD_BLIND, turns);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot reach Player.timed", e);
+        }
+    }
+
+    /**
+     * Runs the private {@code Chunk.updateOne} over one grid, the sweep that clears
+     * {@code SQUARE_SEEN} for a blind player.
+     *
+     * @param grid the grid to settle
+     */
+    private void updateOne(Loc grid) {
+        try {
+            Method method = Chunk.class.getDeclaredMethod("updateOne", Loc.class);
+            method.setAccessible(true);
+            method.invoke(level, grid);
+        } catch (InvocationTargetException e) {
+            throw new IllegalStateException("updateOne threw", e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot reach updateOne", e);
+        }
+    }
+
+    /**
      * A player standing on a seen grid is not in the dark, whatever light they carry.
      */
     @Test
@@ -135,7 +182,7 @@ class ChunkNoLightTest {
         markSeen(SEEN);
         placePlayer(SEEN);
 
-        assertFalse(level.noLight(player));
+        assertFalse(level.noLight());
     }
 
     /**
@@ -147,7 +194,7 @@ class ChunkNoLightTest {
     void unseenGridIsDark() {
         placePlayer(DARK);
 
-        assertTrue(level.noLight(player));
+        assertTrue(level.noLight());
     }
 
     /**
@@ -160,7 +207,7 @@ class ChunkNoLightTest {
         markSeen(SEEN);
         placePlayer(DARK);
 
-        assertTrue(level.noLight(player));
+        assertTrue(level.noLight());
     }
 
     /**
@@ -173,10 +220,10 @@ class ChunkNoLightTest {
         markSeen(SEEN);
 
         placePlayer(SEEN);
-        assertFalse(level.noLight(player));
+        assertFalse(level.noLight());
 
         placePlayer(DARK);
-        assertTrue(level.noLight(player));
+        assertTrue(level.noLight());
     }
 
     /**
@@ -188,6 +235,27 @@ class ChunkNoLightTest {
     void outOfBoundsGridIsDark() {
         placePlayer(OUTSIDE);
 
-        assertTrue(level.noLight(player));
+        assertTrue(level.noLight());
+    }
+
+    /**
+     * Blindness puts a player in the dark whatever light they carry. The grid is marked seen as
+     * {@code update_view} does for a player with light, then {@code update_one} runs with the
+     * player blind and takes {@code SQUARE_SEEN} off it, as C's does. The same sweep for a sighted
+     * player leaves the grid seen, so the dark answer comes from the blindness and not from the
+     * sweep itself. {@code SQUARE_WASSEEN} is left off so that the sweep has no redraw to raise.
+     */
+    @Test
+    @DisplayName("a blind player with a seen grid is dark")
+    void blindPlayerIsDarkWhateverTheirLight() {
+        markSeen(SEEN);
+        placePlayer(SEEN);
+
+        updateOne(SEEN);
+        assertFalse(level.noLight(), "a sighted player on a seen grid is not in the dark");
+
+        blind(4);
+        updateOne(SEEN);
+        assertTrue(level.noLight(), "a blind player on the same grid is");
     }
 }

@@ -216,9 +216,9 @@ class ChunkUpdateOneTest {
      */
     private void updateOne(Loc grid) {
         try {
-            Method method = Chunk.class.getDeclaredMethod("updateOne", Loc.class, Player.class);
+            Method method = Chunk.class.getDeclaredMethod("updateOne", Loc.class);
             method.setAccessible(true);
-            method.invoke(level, grid, player);
+            method.invoke(level, grid);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("updateOne threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -396,6 +396,27 @@ class ChunkUpdateOneTest {
             assertFalse(level.squareIsSeen(GRID), "a blind player sees nothing");
             assertFalse(hasInfo(GRID, SquareEnum.SQUARE_CLOSE_PLAYER),
                     "close-player comes off with seen");
+        }
+
+        /**
+         * C clears {@code SQUARE_SEEN} and {@code SQUARE_CLOSE_PLAYER} only in the blind branch, so
+         * a sighted player's grid keeps both. The grid is already seen before the call so that no
+         * crossing applies and the flags are the only thing left to observe.
+         */
+        @Test
+        @DisplayName("a sighted player keeps seen and close-player")
+        void sightedKeepsSeenAndClose() {
+            Square square = level.getSquare(GRID);
+            square.sqInfoOn(SquareEnum.SQUARE_SEEN);
+            square.sqInfoOn(SquareEnum.SQUARE_CLOSE_PLAYER);
+            square.sqInfoOn(SquareEnum.SQUARE_WASSEEN);
+            blind(0);
+
+            updateOne(GRID);
+
+            assertTrue(level.squareIsSeen(GRID), "sight is not taken from a sighted player");
+            assertTrue(hasInfo(GRID, SquareEnum.SQUARE_CLOSE_PLAYER),
+                    "close-player is cleared only for a blind player");
         }
 
         /**

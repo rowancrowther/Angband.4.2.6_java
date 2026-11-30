@@ -411,7 +411,7 @@ class ChunkUpdateViewTest {
         @Test
         @DisplayName("is in view but unseen in the dark")
         void viewWithoutSeenInTheDark() {
-            level.updateView(player);
+            level.updateView();
 
             assertTrue(has(PLAYER, SquareEnum.SQUARE_VIEW), "the player's grid is always in view");
             assertFalse(has(PLAYER, SquareEnum.SQUARE_SEEN),
@@ -428,7 +428,7 @@ class ChunkUpdateViewTest {
         void carriedLightMakesItSeen() {
             player.getPlayerState().setCurLight(3);
 
-            level.updateView(player);
+            level.updateView();
 
             assertTrue(has(PLAYER, SquareEnum.SQUARE_SEEN), "a carried light shows the grid");
             assertTrue(has(PLAYER, SquareEnum.SQUARE_CLOSE_PLAYER),
@@ -445,7 +445,7 @@ class ChunkUpdateViewTest {
         void litTerrainMakesItSeen() {
             level.getSquare(PLAYER).sqInfoOn(SquareEnum.SQUARE_GLOW);
 
-            level.updateView(player);
+            level.updateView();
 
             assertTrue(has(PLAYER, SquareEnum.SQUARE_SEEN), "the grid lights itself");
             assertTrue(has(PLAYER, SquareEnum.SQUARE_CLOSE_PLAYER), "and so counts as close");
@@ -460,7 +460,7 @@ class ChunkUpdateViewTest {
         void unlightMakesItSeen() {
             player.getPlayerState().playerFlagOn(PlayerFlag.PF_UNLIGHT);
 
-            level.updateView(player);
+            level.updateView();
 
             assertTrue(has(PLAYER, SquareEnum.SQUARE_SEEN), "an unlight player sees in the dark");
             assertTrue(has(PLAYER, SquareEnum.SQUARE_CLOSE_PLAYER), "and is close to their grid");
@@ -478,7 +478,7 @@ class ChunkUpdateViewTest {
             player.getPlayerState().setCurLight(3);
             blind(4);
 
-            level.updateView(player);
+            level.updateView();
 
             assertFalse(has(PLAYER, SquareEnum.SQUARE_SEEN), "a blind player sees nothing");
             assertFalse(has(PLAYER, SquareEnum.SQUARE_CLOSE_PLAYER), "close-player goes with it");
@@ -507,7 +507,7 @@ class ChunkUpdateViewTest {
             memory.getSquare(PLAYER).setFeature(granite);
             blind(4);
 
-            level.updateView(player);
+            level.updateView();
 
             assertSame(none, memory.getSquare(PLAYER).getFeature(),
                     "the disproved memory is forgotten");
@@ -528,7 +528,7 @@ class ChunkUpdateViewTest {
             memory.getSquare(PLAYER).setFeature(floor);
             blind(4);
 
-            level.updateView(player);
+            level.updateView();
 
             assertSame(floor, memory.getSquare(PLAYER).getFeature(),
                     "the memory is passable, so C forgets nothing");
@@ -544,7 +544,7 @@ class ChunkUpdateViewTest {
             memory.getSquare(PLAYER).setFeature(granite);
             blind(0);
 
-            level.updateView(player);
+            level.updateView();
 
             assertSame(granite, memory.getSquare(PLAYER).getFeature(),
                     "only a blind player forgets");
@@ -561,7 +561,7 @@ class ChunkUpdateViewTest {
             memory.getSquare(PLAYER).setFeature(none);
             blind(4);
 
-            level.updateView(player);
+            level.updateView();
 
             assertSame(floor, level.getSquare(PLAYER).getFeature(),
                     "the live level is never the chunk that is forgotten");
@@ -584,7 +584,7 @@ class ChunkUpdateViewTest {
         void reachableGridEntersView() {
             player.getPlayerState().setCurLight(4);
 
-            level.updateView(player);
+            level.updateView();
 
             assertTrue(has(NEAR, SquareEnum.SQUARE_VIEW), "a clear line reaches the grid");
             assertTrue(has(NEAR, SquareEnum.SQUARE_SEEN), "and the light reaches it too");
@@ -604,7 +604,7 @@ class ChunkUpdateViewTest {
             hidden.sqInfoOn(SquareEnum.SQUARE_SEEN);
             hidden.sqInfoOn(SquareEnum.SQUARE_CLOSE_PLAYER);
 
-            level.updateView(player);
+            level.updateView();
 
             assertFalse(has(HIDDEN, SquareEnum.SQUARE_VIEW), "no line reaches behind the wall");
             assertFalse(has(HIDDEN, SquareEnum.SQUARE_SEEN), "and so it cannot be seen");
@@ -621,7 +621,7 @@ class ChunkUpdateViewTest {
         void gridGoneOutOfSightIsRedrawn() {
             level.getSquare(HIDDEN).sqInfoOn(SquareEnum.SQUARE_SEEN);
 
-            level.updateView(player);
+            level.updateView();
 
             assertTrue(redrewMap(), "the grid has just gone out of sight");
         }
@@ -638,7 +638,7 @@ class ChunkUpdateViewTest {
                 for (int x = 0; x < WIDTH; x++)
                     level.getSquare(Loc.row(y).col(x)).sqInfoOn(SquareEnum.SQUARE_SEEN);
 
-            level.updateView(player);
+            level.updateView();
 
             for (int y = 0; y < HEIGHT; y++)
                 for (int x = 0; x < WIDTH; x++)

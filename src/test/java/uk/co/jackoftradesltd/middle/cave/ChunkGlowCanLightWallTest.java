@@ -33,8 +33,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@code Chunk.glowCanLightWall}, the port of C's {@code glow_can_light_wall}
@@ -63,12 +62,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * feature directly, so an unfurnished level would fail these tests with a null pointer rather than a
  * wrong answer.
  *
- * <p>The method under test is private, and its only caller is not yet finished, so the tests reach
- * it by reflection. That is also how the player is placed: {@link Player} exposes
+ * <p>The method under test is private, and its one caller, {@code Chunk.calcLighting}, asks the
+ * question only for a glowing wall, so the tests reach it by reflection to put each branch under
+ * test directly. That is also how the player is placed: {@link Player} exposes
  * {@link Player#getGrid()} but nothing to set it, and the tests need the player somewhere other than
  * the origin.
  *
- * <p>Class ChunkGlowCanLightWallTest coded on 260828, commented in full on 260828.
+ * <p>Class ChunkGlowCanLightWallTest coded on 260828, commented in full on 260828, second-flanker
+ * edge cases and null-player case added on 261130.
  *
  * @author Rowan Crowther
  */
@@ -188,9 +189,9 @@ class ChunkGlowCanLightWallTest {
      */
     private boolean glowCanLight(Loc wallGrid) {
         try {
-            Method method = Chunk.class.getDeclaredMethod("glowCanLightWall", Player.class, Loc.class);
+            Method method = Chunk.class.getDeclaredMethod("glowCanLightWall", Loc.class);
             method.setAccessible(true);
-            return (Boolean) method.invoke(level, player, wallGrid);
+            return (Boolean) method.invoke(level, wallGrid);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("glowCanLightWall threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -410,7 +411,10 @@ class ChunkGlowCanLightWallTest {
 
     /**
      * The straight bearing with the wall against a border, where one flanker falls outside the level
-     * and C's bounds test is what keeps the lookup legal.
+     * and C's bounds test is what keeps the lookup legal. In the Java the refusal comes from
+     * {@code squareAllowsLOS} and {@code squareIsGlow}, which answer false for an off-level grid, so
+     * these tests pin the answer and cannot tell the explicit {@code inBounds} calls from their
+     * absence.
      */
     @Nested
     @DisplayName("flankers off the edge")
@@ -419,7 +423,7 @@ class ChunkGlowCanLightWallTest {
         /**
          * A wall on the top row with the player due east: the first flanker C tries is the row above,
          * which is outside the level. The second, inside, is glowing, so the answer is true — and
-         * reaching it at all means the out-of-bounds grid was refused rather than read.
+         * reaching it at all means the out-of-bounds grid was answered false rather than read.
          */
         @Test
         @DisplayName("an out-of-bounds flanker is skipped and the other still decides")
@@ -459,6 +463,94 @@ class ChunkGlowCanLightWallTest {
             glow(Loc.row(5).col(1));
 
             assertTrue(glowCanLight(edgeWall));
+        }
+
+        /**
+         * The mirror of the top-row case: a wall on the bottom row with the player due east, so the
+         * second flanker C tries, the row below, is outside the level. The first flanker, inside, is
+         * glowing and the face it lights is in view through the step, so the answer is true.
+         */
+        @Test
+        @DisplayName("an out-of-bounds second flanker below a horizontal bearing is skipped")
+        void outOfBoundsSecondFlankerBelowSkipped() {
+            Loc edgeWall = Loc.row(HEIGHT - 1).col(5);
+            wall(edgeWall);
+            placePlayer(Loc.row(HEIGHT - 1).col(8));
+            glow(Loc.row(HEIGHT - 2).col(6));
+
+            assertTrue(glowCanLight(edgeWall));
+        }
+
+        /**
+         * The bottom row with nothing glowing: the second flanker, off the level, must read as no
+         * light, and it is the last candidate, so the method's answer is false.
+         */
+        @Test
+        @DisplayName("an out-of-bounds second flanker below a horizontal bearing cannot light the wall")
+        void outOfBoundsSecondFlankerBelowIsNotLight() {
+            Loc edgeWall = Loc.row(HEIGHT - 1).col(5);
+            wall(edgeWall);
+            placePlayer(Loc.row(HEIGHT - 1).col(8));
+
+            assertFalse(glowCanLight(edgeWall));
+        }
+
+        /**
+         * The vertical arm against the right-hand border: the player due south, so the second
+         * flanker C tries, a column to the east, is outside the level. The first, a column to the
+         * west, is glowing, and the face it lights is in view through the step, so the answer is true.
+         */
+        @Test
+        @DisplayName("an out-of-bounds second flanker beside a vertical bearing is skipped")
+        void outOfBoundsSecondVerticalFlankerSkipped() {
+            Loc edgeWall = Loc.row(4).col(WIDTH - 1);
+            wall(edgeWall);
+            placePlayer(Loc.row(7).col(WIDTH - 1));
+            glow(Loc.row(5).col(WIDTH - 2));
+
+            assertTrue(glowCanLight(edgeWall));
+        }
+
+        /**
+         * The right-hand border with nothing glowing: the second flanker, off the level, must read
+         * as no light, and the answer is false.
+         */
+        @Test
+        @DisplayName("an out-of-bounds second flanker beside a vertical bearing cannot light the wall")
+        void outOfBoundsSecondVerticalFlankerIsNotLight() {
+            Loc edgeWall = Loc.row(4).col(WIDTH - 1);
+            wall(edgeWall);
+            placePlayer(Loc.row(7).col(WIDTH - 1));
+
+            assertFalse(glowCanLight(edgeWall));
+        }
+    }
+
+    /**
+     * The method reads the player's grid on its first line, C's {@code p->grid}, so a chunk built
+     * with no player throws before any grid is examined.
+     */
+    @Nested
+    @DisplayName("a chunk with no player")
+    class NoPlayer {
+
+        /**
+         * With a {@code null} player the first line, which takes the bearing to the player's grid,
+         * throws a {@code NullPointerException}. Reflection wraps it, so the cause is what is
+         * asserted.
+         */
+        @Test
+        @DisplayName("throws a NullPointerException at the player's grid")
+        void nullPlayerThrows() throws NoSuchMethodException {
+            Chunk noPlayerLevel = new Chunk("test level", 0, 0, 0, 0, 0, false,
+                    HEIGHT, WIDTH, 0, 4, 0, 0, null);
+            Method method = Chunk.class.getDeclaredMethod("glowCanLightWall", Loc.class);
+            method.setAccessible(true);
+
+            InvocationTargetException thrown = assertThrows(InvocationTargetException.class,
+                    () -> method.invoke(noPlayerLevel, WALL));
+
+            assertInstanceOf(NullPointerException.class, thrown.getCause());
         }
     }
 }

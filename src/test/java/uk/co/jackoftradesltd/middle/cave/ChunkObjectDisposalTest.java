@@ -409,6 +409,62 @@ class ChunkObjectDisposalTest {
 
             assertTrue(level.getObjects().contains(item));
         }
+
+        /**
+         * C's check is {@code (c == cave) && player->cave->objects[obj->oidx]}: the live level keeps
+         * an object only while the player's cave still lists it. An object the real level lists and
+         * the player's cave does not is removed.
+         *
+         * @throws Exception if a fixture field cannot be reached
+         */
+        @Test
+        @DisplayName("the level removes an object the player does not remember")
+        void levelRemovesUnrememberedObject() throws Exception {
+            ItemObject item = knownObject();
+            list(level, item);
+
+            level.delistObject(item);
+
+            assertFalse(level.getObjects().contains(item));
+        }
+
+        /**
+         * Only the live level is protected. The player's own copy is not the live level, so an
+         * object it lists is removed even when the real level lists the real object too.
+         *
+         * @throws Exception if a fixture field cannot be reached
+         */
+        @Test
+        @DisplayName("the player's copy removes an object even while the level lists it")
+        void rememberedCopyRemovesItsObject() throws Exception {
+            ItemObject item = knownObject();
+            list(level, item);
+            list(known, item.getKnown());
+
+            known.delistObject(item.getKnown());
+
+            assertFalse(known.getObjects().contains(item.getKnown()));
+            assertTrue(level.getObjects().contains(item), "the real level is untouched");
+        }
+
+        /**
+         * Before the player has a remembered cave, C would dereference a null {@code player->cave}.
+         * The port guards it: with nothing remembered there is nothing to protect, so the live level
+         * removes the object instead of throwing. This is an addition to C, pinned here once.
+         *
+         * @throws Exception if a fixture field cannot be reached
+         */
+        @Test
+        @DisplayName("with no remembered cave the level removes the object and does not throw")
+        void noRememberedCave() throws Exception {
+            ItemObject item = knownObject();
+            list(level, item);
+            player.setCave(null);
+
+            assertDoesNotThrow(() -> level.delistObject(item));
+
+            assertFalse(level.getObjects().contains(item));
+        }
     }
 
     /**
@@ -459,19 +515,24 @@ class ChunkObjectDisposalTest {
         }
 
         /**
-         * A grid off the level is a coding error and is refused, rather than being quietly ignored
-         * as the read-only square accessors are — a caller excising from nowhere has lost track of
-         * where the object is.
+         * A grid off the level is a coding error. C asserts and halts; the port logs a warning and
+         * returns, as every out-of-bounds mutator in {@link Chunk} does, so nothing is thrown and
+         * no pile is touched. An object sitting in a pile on the level stays where it was.
          *
          * @throws Exception if a fixture field cannot be reached
          */
         @Test
-        @DisplayName("a grid off the level is refused")
-        void offLevelGridIsRefused() throws Exception {
+        @DisplayName("a grid off the level is logged and ignored")
+        void offLevelGridIsIgnored() throws Exception {
             ItemObject item = knownObject();
+            Loc grid = Loc.row(2).col(3);
+            level.getSquare(grid).getObjectPile().insert(item);
 
-            assertThrows(IndexOutOfBoundsException.class,
-                    () -> level.squareExciseObject(Loc.row(-1).col(0), item));
+            assertDoesNotThrow(() -> level.squareExciseObject(Loc.row(-1).col(0), item));
+            assertDoesNotThrow(() -> level.squareExciseObject(
+                    Loc.row(0).col(level.getWidth()), item));
+
+            assertTrue(level.getSquare(grid).getObjectPile().contains(item));
         }
     }
 }

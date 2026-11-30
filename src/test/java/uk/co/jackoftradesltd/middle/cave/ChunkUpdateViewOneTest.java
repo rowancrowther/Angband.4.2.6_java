@@ -19,6 +19,9 @@ package uk.co.jackoftradesltd.middle.cave;
 
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
 import uk.co.jackoftradesltd.middle.cave.enums.TerrainFeatureFlags;
@@ -36,6 +39,7 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,16 +64,31 @@ import static org.junit.jupiter.api.Assertions.*;
  * the sight-range boundary is stated along a row where the two agree: twenty grids due east of the
  * player is a distance of exactly twenty and is kept, twenty-one is dropped.
  *
- * <p>The knight's-move branches in the C are not given a test of their own. They cannot change the
- * outcome — the grid each one requires to be a wall is the same grid the preceding wall check has
- * already rejected the loan over — which was confirmed by running the transcribed C over every grid
- * of two hundred random maps with the branches present and absent, with no difference in any case.
- * A test asserting a difference would be asserting something the original does not do.
+ * <p>The knight's-move branches in the C cannot change the outcome — the grid each one requires to
+ * be a wall is the same grid the preceding wall check has already rejected the loan over — so no
+ * test can tell a port that has them from one that has not, and none tries. What is pinned is the
+ * outcome for a wall a knight's move from the player, at all eight offsets and with the grid one
+ * step towards the player and the side grid each open or a wall. The expected values come from
+ * {@code docs/CodeSnippets/KnightsMoveCheck.java}, a standalone transcription of C's {@code distance},
+ * {@code los} and {@code update_view_one}. It checked every combination of the three grids the
+ * branches read at each offset, and three hundred thousand random maps with all four combinations
+ * of the two terrain flags, and found no case where the branches changed which grid is traced to.
+ * Run against a deliberately broken branch it found forty-four thousand differences, so the check
+ * can see one. It prints the table that {@link #knightPlacements()} holds.
+ *
+ * <p>The grid a wall borrows its line of sight from is the one step from the wall towards the
+ * player, which the port takes from {@code Loc.motionDir} and {@code Loc.nextGrid}, as C's
+ * {@code update_view_one} does with its own pair of tests. The wall-lighting tests therefore
+ * cover every bearing that step can take: a corridor wall on each of the four diagonals from the
+ * player, a double wall straight north and straight south of them, where the step moves one
+ * coordinate and leaves the other alone, and a wall on the player's own grid, where the bearing is
+ * none and the step lands back on the wall.
  *
  * <p>The method under test is private and is reached by reflection, as are the player's location,
  * level and calculated state, none of which {@link Player} exposes a setter for.
  *
- * <p>Class ChunkUpdateViewOneTest coded on 260828, commented in full on 260828.
+ * <p>Class ChunkUpdateViewOneTest coded on 260828, commented in full on 260828, wall-bearing and
+ * knight's-move tests added on 261129.
  *
  * @author Rowan Crowther
  */
@@ -265,9 +284,9 @@ class ChunkUpdateViewOneTest {
      */
     private void updateViewOne(Loc grid) {
         try {
-            Method method = Chunk.class.getDeclaredMethod("updateViewOne", Loc.class, Player.class);
+            Method method = Chunk.class.getDeclaredMethod("updateViewOne", Loc.class);
             method.setAccessible(true);
-            method.invoke(level, grid, player);
+            method.invoke(level, grid);
         } catch (InvocationTargetException e) {
             throw new IllegalStateException("updateViewOne threw", e.getCause());
         } catch (ReflectiveOperationException e) {
@@ -321,6 +340,81 @@ class ChunkUpdateViewOneTest {
         assertFalse(has(grid, SquareEnum.SQUARE_SEEN), "expected the grid to be unseen");
         assertFalse(has(grid, SquareEnum.SQUARE_CLOSE_PLAYER),
                 "expected the grid to be outside the light radius");
+    }
+
+    /**
+     * The corridor cases, one on each diagonal from the player: where the player stands, the row
+     * that is walled from edge to edge, and the wall grid twelve columns away and one row off the
+     * player's row. {@code Loc} has no readable string form, so each case leads with a label for
+     * the test's name.
+     *
+     * @return the label, the player's grid, the walled row and the grid to consider, per case
+     */
+    static Stream<Arguments> corridorWalls() {
+        Loc west = PLAYER;
+        Loc east = Loc.row(5).col(14);
+        return Stream.of(
+                Arguments.of("north-east of the player", west, 4, Loc.row(4).col(14)),
+                Arguments.of("south-east of the player", west, 6, Loc.row(6).col(14)),
+                Arguments.of("north-west of the player", east, 4, Loc.row(4).col(2)),
+                Arguments.of("south-west of the player", east, 6, Loc.row(6).col(2)));
+    }
+
+    /**
+     * The rows of a double wall in the player's own column: two grids north of them, and two grids
+     * south, each as the near row then the far row.
+     *
+     * @return the near row and the far row, per case
+     */
+    static Stream<Arguments> doubleWallRows() {
+        return Stream.of(
+                Arguments.of(3, 2),
+                Arguments.of(7, 8));
+    }
+
+    /**
+     * Walls a knight's move from the player, as printed by {@code docs/CodeSnippets/KnightsMoveCheck.java}
+     * from a transcription of C. Each row is the target's offset from the player (columns east, rows
+     * south), whether the grid one step towards the player is a wall, whether the side grid is a
+     * wall, and whether C passes the target on to {@code become_viewable}. In every row the answer
+     * is the opposite of the step grid being a wall; the side grid makes no difference.
+     *
+     * @return the column offset, the row offset, the step grid, the side grid and the outcome
+     */
+    static Stream<Arguments> knightPlacements() {
+        return Stream.of(
+                Arguments.of(2, 1, false, false, true),
+                Arguments.of(2, 1, true, false, false),
+                Arguments.of(2, 1, false, true, true),
+                Arguments.of(2, 1, true, true, false),
+                Arguments.of(2, -1, false, false, true),
+                Arguments.of(2, -1, true, false, false),
+                Arguments.of(2, -1, false, true, true),
+                Arguments.of(2, -1, true, true, false),
+                Arguments.of(-2, 1, false, false, true),
+                Arguments.of(-2, 1, true, false, false),
+                Arguments.of(-2, 1, false, true, true),
+                Arguments.of(-2, 1, true, true, false),
+                Arguments.of(-2, -1, false, false, true),
+                Arguments.of(-2, -1, true, false, false),
+                Arguments.of(-2, -1, false, true, true),
+                Arguments.of(-2, -1, true, true, false),
+                Arguments.of(1, 2, false, false, true),
+                Arguments.of(1, 2, true, false, false),
+                Arguments.of(1, 2, false, true, true),
+                Arguments.of(1, 2, true, true, false),
+                Arguments.of(1, -2, false, false, true),
+                Arguments.of(1, -2, true, false, false),
+                Arguments.of(1, -2, false, true, true),
+                Arguments.of(1, -2, true, true, false),
+                Arguments.of(-1, 2, false, false, true),
+                Arguments.of(-1, 2, true, false, false),
+                Arguments.of(-1, 2, false, true, true),
+                Arguments.of(-1, 2, true, true, false),
+                Arguments.of(-1, -2, false, false, true),
+                Arguments.of(-1, -2, true, false, false),
+                Arguments.of(-1, -2, false, true, true),
+                Arguments.of(-1, -2, true, true, false));
     }
 
     /**
@@ -521,6 +615,117 @@ class ChunkUpdateViewOneTest {
 
             assertClose(Loc.row(4).col(3));
         }
+
+        /**
+         * The corridor case on each diagonal from the player: the wall is twelve columns away and one
+         * row off the player's row, in a wall that runs the length of the level, so the line to its
+         * own centre fails and only the grid one step back toward the player, on the player's own
+         * row, can carry it. The step moves both coordinates, towards the player each time, and the
+         * four rows of arguments reach each of the four diagonal bearings.
+         *
+         * @param label      names the bearing in the test's display name
+         * @param playerGrid where the player stands
+         * @param wallRow    the row that is walled from edge to edge
+         * @param target     the wall grid being considered
+         */
+        @ParameterizedTest(name = "wall {0}")
+        @MethodSource("uk.co.jackoftradesltd.middle.cave.ChunkUpdateViewOneTest#corridorWalls")
+        @DisplayName("a corridor wall is in view whichever diagonal it lies on")
+        void corridorWallOnEveryDiagonal(String label, Loc playerGrid, int wallRow, Loc target) {
+            placePlayer(playerGrid);
+            wallRow(wallRow);
+
+            updateViewOne(target);
+
+            assertInViewOnly(target);
+        }
+
+        /**
+         * A double wall straight north or south of the player. The bearing is a single axis, so the
+         * step moves the row and leaves the column alone. The near wall borrows from the open grid
+         * in front of it and is in view, and close because it is two grids away; the far wall's
+         * neighbour towards the player is the near wall, so the loan is refused and its own line is
+         * blocked by the near wall. A step that also moved the column would land on open ground
+         * beside the near wall and wrongly put the far wall in view.
+         *
+         * @param nearRow the row of the wall nearer the player
+         * @param farRow  the row of the wall behind it
+         */
+        @ParameterizedTest(name = "near wall on row {0}, far wall on row {1}")
+        @MethodSource("uk.co.jackoftradesltd.middle.cave.ChunkUpdateViewOneTest#doubleWallRows")
+        @DisplayName("a double wall straight along a column is split near from far")
+        void doubleWallAlongAColumn(int nearRow, int farRow) {
+            Loc near = Loc.row(nearRow).col(PLAYER.getX());
+            Loc far = Loc.row(farRow).col(PLAYER.getX());
+            wall(near);
+            wall(far);
+
+            updateViewOne(near);
+            updateViewOne(far);
+
+            assertClose(near);
+            assertDropped(far);
+        }
+
+        /**
+         * A wall on the player's own grid. The bearing from the wall to the player is none, so the
+         * step lands back on the wall; that grid is a wall, so the loan is refused and the grid's own
+         * line is used, which for a grid next to itself is clear. The wall is in view, and as it is
+         * at distance zero it is close.
+         */
+        @Test
+        @DisplayName("a wall on the player's own grid is in view and close")
+        void wallOnThePlayersGrid() {
+            wall(PLAYER);
+
+            updateViewOne(PLAYER);
+
+            assertClose(PLAYER);
+        }
+
+        /**
+         * A wall a knight's move from the player: two grids away along one axis and one along the
+         * other. The wall borrows sight from the grid one step towards the player, so it is in view
+         * exactly when that grid is open. The side grid, the one beside the wall on its long axis,
+         * is what C's knight's-move branches read, and the table shows it makes no difference: with
+         * the step grid open the wall is in view whatever the side grid is, and with the step grid a
+         * wall it is dropped whatever the side grid is. The table is in
+         * {@link ChunkUpdateViewOneTest#knightPlacements()}. A wall in view here is two grids away,
+         * inside the light radius of three, so it is close as well.
+         *
+         * @param across         columns from the player to the target, east positive
+         * @param down           rows from the player to the target, south positive
+         * @param stepGridIsWall whether the grid one step from the target towards the player is a wall
+         * @param sideGridIsWall whether the grid beside the target on its long axis is a wall
+         * @param inView         whether C passes the target on to {@code become_viewable}
+         */
+        @ParameterizedTest(name = "target ({0}, {1}) away, step grid wall {2}, side grid wall {3}")
+        @MethodSource("uk.co.jackoftradesltd.middle.cave.ChunkUpdateViewOneTest#knightPlacements")
+        @DisplayName("a wall a knight's move away is in view only when the grid towards the player is open")
+        void wallAKnightsMoveAway(int across, int down, boolean stepGridIsWall,
+                                  boolean sideGridIsWall, boolean inView) {
+            Loc knightPlayer = Loc.row(5).col(12);
+            placePlayer(knightPlayer);
+            int signX = across > 0 ? 1 : -1;
+            int signY = down > 0 ? 1 : -1;
+            int x = knightPlayer.getX() + across;
+            int y = knightPlayer.getY() + down;
+            Loc target = Loc.row(y).col(x);
+            Loc stepGrid = Loc.row(y - signY).col(x - signX);
+            Loc sideGrid = Math.abs(across) == 2
+                    ? Loc.row(y).col(x - signX)
+                    : Loc.row(y - signY).col(x);
+            wall(target);
+            if (stepGridIsWall) wall(stepGrid);
+            if (sideGridIsWall) wall(sideGrid);
+
+            updateViewOne(target);
+
+            if (inView)
+                assertClose(target);
+            else
+                assertDropped(target);
+        }
     }
 
     /**
@@ -615,6 +820,37 @@ class ChunkUpdateViewOneTest {
 
             updateViewOne(Loc.row(5).col(4));
 
+            assertInViewOnly(Loc.row(5).col(4));
+        }
+
+        /**
+         * With a radius-one light the special radius is {@code 2 + level / 6 - 1}, so below level six
+         * it is one, and a grid at distance one is not close, exactly as the ordinary radius of one
+         * would give. At level five the grid next to the player is therefore in view only.
+         */
+        @Test
+        @DisplayName("a radius-one light gains nothing before level six")
+        void radiusOneLightGainsNothingBeforeLevelSix() {
+            unlight(5, 1);
+
+            updateViewOne(Loc.row(5).col(3));
+
+            assertInViewOnly(Loc.row(5).col(3));
+        }
+
+        /**
+         * At level six the same radius-one light has a special radius of {@code 2 + 1 - 1}, two, so
+         * the grid at distance one becomes close and the grid at distance two still does not.
+         */
+        @Test
+        @DisplayName("a radius-one light gains a grid at level six")
+        void radiusOneLightGainsAGridAtLevelSix() {
+            unlight(6, 1);
+
+            updateViewOne(Loc.row(5).col(3));
+            updateViewOne(Loc.row(5).col(4));
+
+            assertClose(Loc.row(5).col(3));
             assertInViewOnly(Loc.row(5).col(4));
         }
     }

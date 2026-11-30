@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.channel.utils.Flag;
@@ -57,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  *   <li>terrain classes: {@code squareIsDiggable}, {@code squareIsStrongWall};
  *   <li>neighbourhood: {@code squareDTrapEdge}, {@code squareSuitsStairsWell},
  *       {@code squareSuitsStairsOK};
- *   <li>the player's memory: {@code isKnownPassible}.
+ *   <li>the player's memory: {@code squareIsKnownPassable}.
  * </ul>
  * They are mostly {@code private}, so each call goes through {@link ChunkPrivateCalls}.
  *
@@ -78,7 +79,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  *       not permanent walls but are still refused by {@code squareChangeable}.
  *   <li>{@code squareDTrapEdge} ignores a neighbour that is on the border of the level, and
  *       ignores the diagonals.
- *   <li>{@code isKnownPassible} reads the player's <em>remembered</em> terrain, so the rows set the
+ *   <li>{@code squareIsKnownPassable} reads the player's <em>remembered</em> terrain, so the rows set the
  *       live and remembered features to opposite answers.
  * </ul>
  *
@@ -538,7 +539,7 @@ class ChunkCompoundPredicatesTest {
             "squareIsWebbed", "squareIsLockedDoor", "squareIsUnlockedDoor", "squareIsArrivable",
             "squareCanPutItem", "squareChangeable", "squareIsEmpty", "squareIsDiggable",
             "squareIsWebbable", "squareIsStrongWall", "squareAllowsSummoning", "squareDTrapEdge",
-            "squareSuitsStairsWell", "squareSuitsStairsOK", "isKnownPassible"})
+            "squareSuitsStairsWell", "squareSuitsStairsOK", "squareIsKnownPassable"})
     void offTheLevelAnswersFalse(String method) {
         assertFalse(ChunkPrivateCalls.predicate(level, method, OFF));
     }
@@ -732,11 +733,11 @@ class ChunkCompoundPredicatesTest {
     }
 
     // ---------------------------------------------------------------------------------------
-    // isKnownPassible.
+    // squareIsKnownPassable.
     // ---------------------------------------------------------------------------------------
 
     /**
-     * The kinds of feature a remembered or live grid can hold in the {@code isKnownPassible} rows.
+     * The kinds of feature a remembered or live grid can hold in the {@code squareIsKnownPassable} rows.
      */
     private enum Remembered {
         /**
@@ -754,7 +755,7 @@ class ChunkCompoundPredicatesTest {
     }
 
     /**
-     * One row of the {@code isKnownPassible} table.
+     * One row of the {@code squareIsKnownPassable} table.
      *
      * @param name       the row's label
      * @param remembered what the player remembers of the grid
@@ -806,7 +807,7 @@ class ChunkCompoundPredicatesTest {
     }
 
     /**
-     * {@code isKnownPassible}: the terrain must be known, and the remembered terrain passable.
+     * {@code squareIsKnownPassable}: the terrain must be known, and the remembered terrain passable.
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("knownRows")
@@ -814,7 +815,7 @@ class ChunkCompoundPredicatesTest {
         remember(row.remembered());
         level.getSquare(GRID).setFeature(rememberedFeature(row.live()));
 
-        assertEquals(row.expected(), ChunkPrivateCalls.predicate(level, "isKnownPassible", GRID),
+        assertEquals(row.expected(), ChunkPrivateCalls.predicate(level, "squareIsKnownPassable", GRID),
                 row.toString());
     }
 
@@ -830,6 +831,33 @@ class ChunkCompoundPredicatesTest {
                 HEIGHT, WIDTH, 0, 4, 0, 0, player);
         lay(stranger, rememberedFeature(Remembered.PASSABLE));
 
-        assertFalse(ChunkPrivateCalls.predicate(stranger, "isKnownPassible", GRID));
+        assertFalse(ChunkPrivateCalls.predicate(stranger, "squareIsKnownPassable", GRID));
+    }
+
+    /**
+     * Asked of the player's memory itself, C's {@code square_isknown} accepts the chunk because it
+     * is {@code player->cave}, and then reads the same memory for passability, so the answer
+     * follows the remembered feature.
+     */
+    @ParameterizedTest(name = "the memory asked itself, remembered {0}")
+    @EnumSource(Remembered.class)
+    void knownPassableOnTheMemoryItself(Remembered kind) {
+        Chunk memory = remember(kind);
+
+        assertEquals(kind == Remembered.PASSABLE,
+                ChunkPrivateCalls.predicate(memory, "squareIsKnownPassable", GRID), kind.toString());
+    }
+
+    /**
+     * With no remembered cave there is nothing to ask, so C's {@code square_isknown} answers
+     * {@code false} before the passability test is reached, even where the live level is passable.
+     */
+    @ParameterizedTest(name = "no remembered cave")
+    @ValueSource(booleans = {true})
+    void knownPassableWithNoRememberedCave(boolean unused) {
+        level.getSquare(GRID).setFeature(rememberedFeature(Remembered.PASSABLE));
+        player.setCave(null);
+
+        assertFalse(ChunkPrivateCalls.predicate(level, "squareIsKnownPassable", GRID));
     }
 }

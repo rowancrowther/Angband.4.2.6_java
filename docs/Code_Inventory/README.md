@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-11-28
+**Date:** 2026-11-30
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 632 files, 7152 items.
+- 632 files, 7161 items.
 
 ## Packages
 
@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 524 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 533 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -148,23 +148,23 @@
 
 ## Last merge
 
-- 1740 ticked boxes carried over onto matching items.
-- 6 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- middle_cave.md → Chunk.java → Chunk.monMax#1
-- middle_cave.md → Chunk.java → Chunk.monCnt#1
-- middle_cave.md → Chunk.java → Chunk.Chunk(String, int, int, int, int, int, boolean, int, int, int, int, int, int, int, int, Player)#1
-- middle_cave.md → Chunk.java → Chunk.getMonMax()#1
-- middle_cave.md → Chunk.java → Chunk.caveMonsterMax()#1
-- middle_cave.md → Chunk.java → Chunk.squareSetMon(Loc, int)#1
+- 1796 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 14 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → Chunk.java → Chunk.monsters
-- middle_cave.md → Chunk.java → Chunk.caveMonster(int)
-- middle_cave.md → Chunk.java → Chunk.getMonsters()
-- middle_cave.md → Chunk.java → Chunk.monsterCount()
-- middle_cave.md → GridData.java → GridData.logger
+- middle_cave.md → Chunk.java → Chunk.squareExciseObject(Loc, ItemObject)
+- middle_cave.md → Chunk.java → Chunk.squareMemorize(Loc)
+- middle_cave.md → Chunk.java → Chunk.squareSetKnownFeat(Loc, Feature)
+- middle_cave.md → Chunk.java → Chunk.squareLightSpot(Loc)
+- middle_cave.md → Chunk.java → Chunk.deleteMonster(Loc)
+- middle_cave.md → Chunk.java → Chunk.updateOne(Loc)
+- middle_cave.md → Chunk.java → Chunk.noLight()
+- middle_cave.md → Chunk.java → Chunk.updateViewOne(Loc)
+- middle_cave.md → Chunk.java → Chunk.becomeViewable(Loc, boolean)
+- middle_cave.md → Chunk.java → Chunk.squareForget(Loc)
+- middle_cave.md → Chunk.java → Chunk.calcLighting()
+- middle_cave.md → Chunk.java → Chunk.addLight(Loc, int, int)
+- middle_cave.md → Chunk.java → Chunk.glowCanLightWall(Loc)
+- middle_cave.md → Chunk.java → Chunk.sourceCanLightWall(Loc, Loc)

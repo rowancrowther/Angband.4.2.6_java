@@ -171,7 +171,7 @@ class ChunkCalcLightingTest {
         for (MonsterFlag flag : flags)
             mflag.on(flag);
         chunk.getMonsterRoster().put(index, new Monster(raceWithLight(light), null, grid, 0, 0, null,
-                0, 0, 0, mflag, null, null, null, null, null, null, null, 0, 0));
+                0, 0, 0, mflag, null, null, null, null, null, null, 0, 0));
     }
 
     /**
@@ -864,8 +864,7 @@ class ChunkCalcLightingTest {
         @DisplayName("a monster with no race is passed over")
         void monsterWithNoRaceIsPassedOver() {
             level.getMonsterRoster().put(1, new Monster(null, null, Loc.row(1).col(1), 0, 0, null,
-                    0, 0, 0, new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null,
-                    0, 0));
+                    0, 0, 0, new Flag<>(MonsterFlag.class), null, null, null, null, null, null, 0, 0));
             placeMonster(level, 2, SUBJECT, 2);
 
             calcLighting();

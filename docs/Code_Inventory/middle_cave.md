@@ -1844,7 +1844,7 @@
 
 ### **`GridData`** — *public class (top-level)*
   - Outline: The fully-resolved "what should be drawn here" view of a single dungeon grid: the visible monster (or none), terrain feature, object(s), trap and lighting, taking into account the player's knowledge, line of sight and hallucination.
-  - Coded: before 261127 · Commented: in full 261128
+  - Coded: before 261127 · Commented: in full 261128 · Later edits: 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -1900,14 +1900,14 @@
   - [x] Class javadoc created and checked
 ### **`GridData.unseenObjects`** → `boolean` — *private field*
   - Outline: True when the player's memory of this grid holds an unaware object: something they know is there but whose kind they have not yet seen (the unknown-item kind).
-  - Coded: before 261127 · Commented: unstamped
+  - Coded: before 261127 · Commented: in full 261128
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`GridData.unseenMoney`** → `boolean` — *private field*
   - Outline: True when the player's memory of this grid holds unaware money: gold they know is there but have not yet seen (the unknown-gold kind).
-  - Coded: before 261127 · Commented: unstamped
+  - Coded: before 261127 · Commented: in full 261128
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -1949,7 +1949,7 @@
   - [x] Class javadoc created and checked
 ### **`GridData.mapInfo(Loc)`** → `void` — *public method*
   - Outline: Fills this grid-data for one grid, the port of C's `map_info` (`cave-map.c`).
-  - Coded: before 261127 · Commented: in full 261128
+  - Coded: before 261127 · Commented: in full 261128 · Later edits: 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -2042,8 +2042,8 @@
 ## [`Heatmap.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/Heatmap.java)
 
 ### **`Heatmap`** — *public class (top-level)*
-  - Outline: A grid of integer "distances"/intensities over the whole level, used for flow-based monster pathfinding (how far each grid is from the player along passable terrain).
-  - Coded: before 261126 · Commented: in full 261126
+  - Outline: A grid of integer values over the whole level, read by monsters that track the player.
+  - Coded: before 261126 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -2084,8 +2084,8 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`Heatmap.getValue(int, int)`** → `int` — *public method*
-  - Outline: Reads the value at a grid given loose coordinates, the Java form of C's `cave->noise.grids[y][x]` and `cave->scent.grids[y][x]` reads in `game-world.c`.
-  - Coded: before 261128 · Commented: in full 261128
+  - Outline: Reads the value at a grid given loose coordinates, the Java form of C's `cave->noise.grids[y][x]` and `cave->scent.grids[y][x]` reads in `game-world.c`, `mon-move.c`, `ui-target.c` and `cmd-wizard.c`.
+  - Coded: before 261128 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

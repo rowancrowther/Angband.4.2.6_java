@@ -346,7 +346,7 @@ class ChunkSquareQueriesTest {
         @DisplayName("a live monster is returned")
         void live() {
             Monster monster = new Monster(liveRace(), null, GRID, 0, 0, null, 0, 0, 0, null,
-                    null, null, null, null, null, null, null, 0, 0);
+                    null, null, null, null, null, null, 0, 0);
             level.getMonsterRoster().put(1, monster);
             level.getSquare(GRID).setMon(1);
 
@@ -361,7 +361,7 @@ class ChunkSquareQueriesTest {
         @DisplayName("a monster with no race answers null")
         void raceless() {
             level.getMonsterRoster().put(1, new Monster(null, null, GRID, 0, 0, null, 0, 0, 0, null,
-                    null, null, null, null, null, null, null, 0, 0));
+                    null, null, null, null, null, null, 0, 0));
             level.getSquare(GRID).setMon(1);
 
             assertNull(level.getMonster(GRID));

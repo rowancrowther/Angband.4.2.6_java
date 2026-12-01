@@ -18,18 +18,29 @@
 package uk.co.jackoftradesltd.middle.cave;
 
 /**
- * A grid of integer "distances"/intensities over the whole level, used for
- * flow-based monster pathfinding (how far each grid is from the player along
- * passable terrain). This is the Java port of the C original's {@code heatmap}
- * struct ({@code src/cave.h}); higher-level flow code fills and reads {@link
- * #grids}.
+ * A grid of integer values over the whole level, read by monsters that track the player. In a
+ * chunk's {@code noise} map each value is a distance from the player along terrain that carries
+ * sound; in its {@code scent} map each value is the age of the player's trail. This is the Java
+ * port of the C original's {@code heatmap} struct ({@code src/cave.h}); other code fills and reads
+ * the values through {@link #getValue(int, int)} and {@link #setValue(int, int, int)} or their
+ * {@link Loc} forms, since the array itself is private.
  *
  * <p>C's struct holds only a {@code uint16_t **grids} and relies on the owning {@code struct
  * chunk} for the dimensions; the Java class keeps {@link #width} and {@link #height} itself so
  * that {@link #zeroInterior()} can bound its loops. A chunk owns two of these, {@code noise}
  * (sound distances) and {@code scent} (trail age).
  *
- * <p>Class Heatmap coded before 261126, commented in full on 261126.
+ * <p>C's {@code struct monster} ({@code monster.h}) also declares a {@code heatmap} member, but
+ * nothing in the game code allocates, reads, writes or frees it, so the Java {@code Monster} has
+ * no counterpart and a chunk is the only owner of a {@code Heatmap}.
+ *
+ * <p>C allocates the two blocks in {@code cave_new()} and frees them row by row in {@code
+ * cave_free()} ({@code cave.c}); Java has no free step, so the garbage collector reclaims a
+ * heatmap with its chunk. The readers in C are {@code game-world.c} ({@code make_noise} and
+ * {@code update_scent}), {@code mon-move.c} (monster hearing and smell), {@code ui-target.c}
+ * (the debug grid read-out) and {@code cmd-wizard.c} (the wizard noise and scent finders).
+ *
+ * <p>Class Heatmap coded before 261126, commented in full on 261201.
  *
  * @author Rowan Crowther
  */
@@ -120,11 +131,13 @@ public class Heatmap {
     /**
      * Reads the value at a grid given loose coordinates, the Java form of C's
      * {@code cave->noise.grids[y][x]} and {@code cave->scent.grids[y][x]} reads in
-     * {@code game-world.c}. The row comes first, as in C. There is no
-     * bounds check: C indexes the raw array and callers guard with {@code square_in_bounds}, and
-     * here an out-of-range coordinate throws {@link ArrayIndexOutOfBoundsException}.
+     * {@code game-world.c}, {@code mon-move.c}, {@code ui-target.c} and {@code cmd-wizard.c}. The
+     * row comes first, as in C. There is no bounds check: C indexes the raw array and callers
+     * guard with {@code square_in_bounds}, and here an out-of-range coordinate throws
+     * {@link ArrayIndexOutOfBoundsException}. A negative row or column throws too, where C reads
+     * before the array.
      *
-     * <p>Method getValue coded before 261128, commented in full on 261128.
+     * <p>Method getValue coded before 261128, commented in full on 261201.
      *
      * @param y the row (y-coordinate)
      * @param x the column (x-coordinate)

@@ -446,7 +446,7 @@ class GameWorldTest {
         Flag<MonsterFlag> set = new Flag<>(MonsterFlag.class);
         for (MonsterFlag flag : flags) set.on(flag);
         Monster monster = new Monster(race, null, Loc.row(2).col(3), 0, 0, null, 0, 0, 0, set,
-                null, null, null, null, null, null, null, 0, 0);
+                null, null, null, null, null, null, 0, 0);
         level.getMonsterRoster().put(slot, monster);
         return monster;
     }

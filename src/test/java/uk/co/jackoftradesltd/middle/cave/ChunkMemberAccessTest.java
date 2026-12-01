@@ -75,7 +75,7 @@ class ChunkMemberAccessTest {
      */
     private static Monster monster() {
         return new Monster(null, null, null, 0, 0, null, 0, 0, 0, null,
-                null, null, null, null, null, null, null, 0, 0);
+                null, null, null, null, null, null, 0, 0);
     }
 
     /**

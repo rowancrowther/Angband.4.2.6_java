@@ -161,7 +161,7 @@ class TargetTest {
      */
     private Monster monster(int index, Loc grid, boolean visible, boolean camouflaged, MonsterRace race) {
         Monster mon = new Monster(race, null, grid, 0, 0, null, 0, 0, 0,
-                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null, 0, 0);
+                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, 0, 0);
         mon.setMonIndex(index);
         if (visible)
             mon.monsterFlagOn(MonsterFlag.MFLAG_VISIBLE);

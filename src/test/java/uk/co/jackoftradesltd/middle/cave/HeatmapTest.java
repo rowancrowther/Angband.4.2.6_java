@@ -126,7 +126,8 @@ class HeatmapTest {
 
         /**
          * Row 4 does not exist in a height-4 map and column 7 does not exist in a width-7 map; C
-         * would read past the array, Java throws.
+         * would read past the array, Java throws. All four accessors are covered: both reads and
+         * both writes, in their int and {@link Loc} forms.
          */
         @Test
         @DisplayName("one past either edge is out of range")
@@ -138,6 +139,47 @@ class HeatmapTest {
             assertThrows(ArrayIndexOutOfBoundsException.class, () -> map.setValue(-1, 0, 1));
             assertThrows(ArrayIndexOutOfBoundsException.class,
                     () -> map.setValue(Loc.row(0).col(7), 1));
+            assertThrows(ArrayIndexOutOfBoundsException.class,
+                    () -> map.getValue(Loc.row(4).col(0)));
+            assertThrows(ArrayIndexOutOfBoundsException.class,
+                    () -> map.getValue(Loc.row(0).col(7)));
+            assertThrows(ArrayIndexOutOfBoundsException.class,
+                    () -> map.getValue(Loc.row(-1).col(0)));
+        }
+    }
+
+    /**
+     * A chunk owns two heatmaps, {@code noise} and {@code scent} ({@code cave_new}, {@code
+     * cave.c}), each with its own {@code grids} allocation, so a write to one never shows in the
+     * other. A later write to the same grid replaces the earlier value, as C's assignment does.
+     *
+     * <p>Test class Storage written on 261201.
+     */
+    @Nested
+    @DisplayName("storage")
+    class Storage {
+
+        @Test
+        @DisplayName("two heatmaps of the same size do not share cells")
+        void separateInstancesAreIndependent() {
+            Heatmap noise = new Heatmap(6, 4);
+            Heatmap scent = new Heatmap(6, 4);
+
+            noise.setValue(2, 3, 7);
+
+            assertEquals(7, noise.getValue(2, 3));
+            assertEquals(0, scent.getValue(2, 3), "scent map untouched");
+        }
+
+        @Test
+        @DisplayName("a second write to a grid replaces the first")
+        void secondWriteReplaces() {
+            Heatmap map = new Heatmap(6, 4);
+
+            map.setValue(1, 1, 5);
+            map.setValue(Loc.row(1).col(1), 9);
+
+            assertEquals(9, map.getValue(1, 1));
         }
     }
 

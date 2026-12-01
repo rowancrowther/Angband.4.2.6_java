@@ -239,7 +239,7 @@ class GridDataTest {
      */
     private Monster placeMonster(boolean visible) {
         Monster mon = new Monster(new MonsterRace(), null, GRID, 0, 0, null, 0, 0, 0,
-                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null, 0, 0);
+                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, 0, 0);
         mon.setMonIndex(1);
         if (visible)
             mon.monsterFlagOn(MonsterFlag.MFLAG_VISIBLE);
@@ -380,7 +380,7 @@ class GridDataTest {
     void constructorStoresEachValue() {
         ObjectKind kind = new ObjectKind();
         Monster mon = new Monster(new MonsterRace(), null, GRID, 0, 0, null, 0, 0, 0,
-                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null, 0, 0);
+                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, 0, 0);
         Trap shown = new Trap();
 
         GridData all = new GridData(GRANITE, kind, false, false, false, GridLightLevel.LIGHTING_TORCH,

@@ -27,11 +27,7 @@ import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the six factory methods on {@link Source}, the port of C's {@code source.c}.
@@ -57,7 +53,7 @@ class SourceTest {
 
     private static Monster monster() {
         return new Monster(null, null, null, 0, 0, null, 0, 0, 0, null,
-                null, null, null, null, null, null, null, 0, 0);
+                null, null, null, null, null, null, 0, 0);
     }
 
     private static ChestTrap chestTrap() {

@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 632 files, 7156 items.
+- 632 files, 7155 items.
 
 ## Packages
 
@@ -134,7 +134,7 @@
 - [ ] [`middle/game/globals/registry`](middle_game_globals_registry.md) — 10 files, 299 items
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
-- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 361 items
+- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 360 items
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 58 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 90 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1052 items
@@ -150,8 +150,13 @@
 
 - 1800 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → GenChunk.java → GenChunk
+- middle_cave.md → GridData.java → GridData
+- middle_cave.md → GridData.java → GridData.unseenObjects
+- middle_cave.md → GridData.java → GridData.unseenMoney
+- middle_cave.md → GridData.java → GridData.mapInfo(Loc)
+- middle_cave.md → Heatmap.java → Heatmap
+- middle_cave.md → Heatmap.java → Heatmap.getValue(int, int)

@@ -2438,10 +2438,10 @@
 ### **`MonsterRoster.tooManyMonsters()`** → `void` — *private method*
   - Outline: Say "Too many monsters!" as a game message, if a dungeon level exists.
   - Coded: on 261201 · Commented: in full 261201
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.put(int, Monster)`** → `boolean` — *public method*
   - Outline: Add a monster under an id the caller chooses, at the end of the processing order, and set the monster's own index to match.
   - Coded: on 261128 · Commented: in full 261128 · Later edits: 261201
@@ -2459,52 +2459,52 @@
 ### **`MonsterRoster.get(int)`** → `Monster` — *public method*
   - Outline: Look a monster up by id.
   - Coded: on 261128 · Commented: in full 261128 · Later edits: 261201
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.contains(int)`** → `boolean` — *public method*
   - Outline: Whether a monster is stored under this id.
   - Coded: on 261128 · Commented: in full 261128
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.size()`** → `int` — *public method*
   - Outline: The number of monsters in the roster.
   - Coded: on 261128 · Commented: in full 261128
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.inOrder()`** → `List<Monster>` — *public method*
   - Outline: A snapshot of the monsters in processing order, the head of the chain first.
   - Coded: on 261128 · Commented: in full 261128
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.inReverseOrder()`** → `List<Monster>` — *public method*
   - Outline: A snapshot of the monsters in the opposite order, the tail of the chain first.
   - Coded: on 261128 · Commented: in full 261128
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.moveToFront(int)`** → `void` — *public method*
   - Outline: Move one monster to the head of the processing order, leaving every other monster in its old relative order.
   - Coded: on 261128 · Commented: in full 261128 · Later edits: 261201
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterRoster.swapPositions(int, int)`** → `void` — *public method*
   - Outline: Exchange the processing positions of two monsters.
   - Coded: on 261128 · Commented: in full 261128 · Later edits: 261201
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PitProfile.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/PitProfile.java)
 
@@ -2515,35 +2515,35 @@
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PitProfile.name`** → `String` — *private field*
+### **`PitProfile.name`** → `String` — *private final field*
   - Outline: The pit profile's name, from the `name:` line of `pit.txt` (C's `name`).
   - Coded: before 261128 · Commented: in full 261128
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PitProfile.roomType`** → `PitRoomType` — *private field*
+### **`PitProfile.roomType`** → `PitRoomType` — *private final field*
   - Outline: Whether this profile describes a pit, a nest or another room type (C's `room_type`, an `int`).
   - Coded: before 261128 · Commented: in full 261128
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PitProfile.ave`** → `int` — *private field*
+### **`PitProfile.ave`** → `int` — *private final field*
   - Outline: The level where this pit is most common (C's `ave`, the second number on the `alloc:` line).
   - Coded: before 261128 · Commented: in full 261128
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PitProfile.rarity`** → `int` — *private field*
+### **`PitProfile.rarity`** → `int` — *private final field*
   - Outline: How unusual this profile is: `set_pit_type` in `gen-room.c` lets a candidate through with a 1-in-`rarity` chance, so a higher number is rarer.
   - Coded: before 261128 · Commented: in full 261128
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PitProfile.objectRarity`** → `int` — *private field*
+### **`PitProfile.objectRarity`** → `int` — *private final field*
   - Outline: How often an object is placed in the pit or nest (C's `obj_rarity`, from the `obj-rarity:` line).
   - Coded: before 261128 · Commented: in full 261128
   - [x] Onceover by Claude
@@ -2564,7 +2564,7 @@
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PitProfile.freqInnate`** → `int` — *private field*
+### **`PitProfile.freqInnate`** → `int` — *private final field*
   - Outline: Required innate-attack frequency for eligible monsters, held as `100 / pct` where `pct` is the percentage on the `innate-freq:` line of `pit.txt`.
   - Coded: before 261011 · Commented: in full 261011
   - [x] Onceover by Claude
@@ -2608,7 +2608,7 @@
   - [x] Class javadoc created and checked
 ### **`PitProfile.PitProfile(String, PitRoomType, int, int, int, Flag<MonsterRaceFlag>, Flag<MonsterRaceFlag>, int, Flag<MonsterSpell>, Flag<MonsterSpell>, List<MonsterBase>, List<ColourEnum>, List<MonsterRace>)`** — *public constructor*
   - Outline: Build a pit profile from its parsed data-file fields.
-  - Coded: before 261011 · Commented: in full 261011
+  - Coded: before 261011 · Commented: in full 261011 · Later edits: 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

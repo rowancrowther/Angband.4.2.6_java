@@ -148,15 +148,10 @@
 
 ## Last merge
 
-- 1840 ticked boxes carried over onto matching items.
+- 1872 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → MonsterRoster.java → MonsterRoster
-- middle_cave.md → MonsterRoster.java → MonsterRoster.capacity
-- middle_cave.md → MonsterRoster.java → MonsterRoster.MonsterRoster(int)
-- middle_cave.md → MonsterRoster.java → MonsterRoster.add(Monster)
-- middle_cave.md → MonsterRoster.java → MonsterRoster.put(int, Monster)
-- middle_cave.md → MonsterRoster.java → MonsterRoster.remove(int)
+- middle_cave.md → PitProfile.java → PitProfile.PitProfile(String, PitRoomType, int, int, int, Flag\<MonsterRaceFlag\>, Flag\<MonsterRaceFlag\>, int, Flag\<MonsterSpell\>, Flag\<MonsterSpell\>, List\<MonsterBase\>, List\<ColourEnum\>, List\<MonsterRace\>)

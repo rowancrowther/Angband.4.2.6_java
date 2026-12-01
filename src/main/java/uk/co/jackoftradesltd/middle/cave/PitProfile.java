@@ -55,7 +55,7 @@ public class PitProfile {
      *
      * <p>Field name coded before 261128, commented in full on 261128.
      */
-    private String name;
+    private final String name;
     /**
      * Whether this profile describes a pit, a nest or another room type (C's {@code room_type}, an
      * {@code int}). {@code set_pit_type} in {@code gen-room.c} is asked for 1 (pit), 2 (nest) or 0
@@ -65,7 +65,7 @@ public class PitProfile {
      *
      * <p>Field roomType coded before 261128, commented in full on 261128.
      */
-    private PitRoomType roomType;
+    private final PitRoomType roomType;
     /**
      * The level where this pit is most common (C's {@code ave}, the second number on the
      * {@code alloc:} line). {@code set_pit_type} in {@code gen-room.c} rolls a normal distribution
@@ -75,14 +75,14 @@ public class PitProfile {
      *
      * <p>Field ave coded before 261128, commented in full on 261128.
      */
-    private int ave;
+    private final int ave;
     /**
      * How unusual this profile is: {@code set_pit_type} in {@code gen-room.c} lets a candidate
      * through with a 1-in-{@code rarity} chance, so a higher number is rarer.
      *
      * <p>Field rarity coded before 261128, commented in full on 261128.
      */
-    private int rarity;
+    private final int rarity;
     /**
      * How often an object is placed in the pit or nest (C's {@code obj_rarity}, from the
      * {@code obj-rarity:} line). The pit and nest builders in {@code gen-room.c} copy it into
@@ -91,7 +91,7 @@ public class PitProfile {
      *
      * <p>Field objectRarity coded before 261128, commented in full on 261128.
      */
-    private int objectRarity;
+    private final int objectRarity;
     /**
      * Race flags a monster must have to belong in this pit (C's {@code flags}, from {@code flags-req:}).
      * {@code mon_pit_hook} in {@code gen-room.c} rejects a race unless every flag set here is also set
@@ -118,7 +118,7 @@ public class PitProfile {
      * <p>Field freqInnate coded before 261011, commented in full on 261011, updated on 261011 to say
      * it holds {@code 100 / pct}.
      */
-    private int freqInnate;
+    private final int freqInnate;
     /**
      * Spell flags a monster must have to belong in this pit (C's {@code spell_flags}, from
      * {@code spell-req:}). {@code mon_pit_hook} in {@code gen-room.c} rejects a race unless every
@@ -170,13 +170,14 @@ public class PitProfile {
      * {@code 100 / pct}, not the percentage as written in the data file.
      *
      * <p>Function PitProfile coded before 261011, commented in full on 261011, updated on 261011 to
-     * document the {@code freqInnate} convention.
+     * document the {@code freqInnate} convention, and on 261201 to correct the {@code ave},
+     * {@code rarity} and {@code objectRarity} parameter descriptions.
      *
      * @param name               the profile name
-     * @param roomType            pit/nest/other room type
-     * @param ave                 average native depth
-     * @param rarity              rarity weighting
-     * @param objectRarity        rarity of objects within
+     * @param roomType           pit/nest/other room type
+     * @param ave                the level where this pit is most common
+     * @param rarity             how unusual the profile is; a candidate passes with a 1-in-{@code rarity} chance, so higher is rarer
+     * @param objectRarity       percentage chance of an object on a square of the pit or nest; higher gives more objects
      * @param flags               required race flags
      * @param forbiddenFlags      excluding race flags
      * @param freqInnate          required innate-attack frequency, as {@code 100 / pct} (0 if the pit has none)

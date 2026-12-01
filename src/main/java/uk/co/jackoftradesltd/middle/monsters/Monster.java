@@ -21,7 +21,6 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.messages.data.PlayerEventStatusUpdate;
 import uk.co.jackoftradesltd.channel.utils.Flag;
-import uk.co.jackoftradesltd.middle.cave.Heatmap;
 import uk.co.jackoftradesltd.middle.cave.Loc;
 import uk.co.jackoftradesltd.middle.combat.Target;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonTimed;
@@ -143,10 +142,6 @@ public class Monster {
      * This monster's membership in one or more groups.
      */
     private List<MonsterGroupInfo> groupInfo;
-    /**
-     * The monster's personal flow/heatmap used for pathfinding.
-     */
-    private Heatmap heatmap;
 
     /**
      * The minimum range at which the monster prefers to engage.
@@ -190,14 +185,13 @@ public class Monster {
      * @param knownPState    known player-state snapshot
      * @param target         current target
      * @param groupInfo      group membership
-     * @param heatmap        personal flow map
      * @param minRange       preferred minimum engagement range
      * @param bestRange      most-effective fighting range
      */
     public Monster(MonsterRace monsterRace, MonsterRace originalRace, Loc grid, int hp, int maxHp,
                    Map<MonTimed, Integer> mTimed, int mSpeed, int energy, int cDistance, Flag<MonsterFlag> monsterFlag,
                    ItemObject mimickedObject, List<ItemObject> heldObject, ColourEnum colourAttr,
-                   PlayerState knownPState, Target target, List<MonsterGroupInfo> groupInfo, Heatmap heatmap,
+                   PlayerState knownPState, Target target, List<MonsterGroupInfo> groupInfo,
                    int minRange, int bestRange) {
         this.monsterRace = monsterRace;
         this.originalRace = originalRace;
@@ -217,7 +211,6 @@ public class Monster {
         this.knownPState = knownPState;
         this.target = target;
         this.groupInfo = groupInfo;
-        this.heatmap = heatmap;
         this.minRange = minRange;
         this.bestRange = bestRange;
     }

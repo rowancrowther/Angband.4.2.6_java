@@ -29,9 +29,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for the timed-effect entry points in {@link Monster}: {@code getMonTimed},
@@ -130,7 +128,7 @@ class MonsterTimedTest {
 
         Recording(Map<MonTimed, Integer> timed) {
             super(null, null, null, 0, 0, timed, 0, 0, 0, new Flag<>(MonsterFlag.class),
-                    null, null, null, null, null, null, null, 0, 0);
+                    null, null, null, null, null, null, 0, 0);
         }
 
         @Override

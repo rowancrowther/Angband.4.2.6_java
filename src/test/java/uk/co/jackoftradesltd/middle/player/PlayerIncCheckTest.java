@@ -302,7 +302,7 @@ class PlayerIncCheckTest {
         Chunk cave = chunk(1);
         Monster mon = new Monster(race(), null, null, 0, 0, null, 0, 0, 0,
                 new Flag<>(MonsterFlag.class), null, null, null, new PlayerState(), null, null,
-                null, 0, 0);
+                0, 0);
         ((MonsterRoster) get(cave, "monsters")).put(1, mon);
         set(player, "cave", cave);
     }

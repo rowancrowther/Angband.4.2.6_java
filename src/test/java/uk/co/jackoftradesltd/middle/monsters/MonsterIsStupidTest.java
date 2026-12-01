@@ -77,7 +77,7 @@ class MonsterIsStupidTest {
      */
     private static Monster monsterOf(MonsterRace current, MonsterRace original) {
         return new Monster(current, original, null, 0, 0, null, 0, 0, 0,
-                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null, 0, 0);
+                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, 0, 0);
     }
 
     /**

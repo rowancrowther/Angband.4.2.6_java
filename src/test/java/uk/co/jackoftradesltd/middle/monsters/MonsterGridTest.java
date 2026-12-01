@@ -46,7 +46,7 @@ class MonsterGridTest {
      */
     private static Monster monsterAt(Loc grid) {
         return new Monster(null, null, grid, 0, 0, null, 0, 0, 0, null,
-                null, null, null, null, null, null, null, 0, 0);
+                null, null, null, null, null, null, 0, 0);
     }
 
     @Test

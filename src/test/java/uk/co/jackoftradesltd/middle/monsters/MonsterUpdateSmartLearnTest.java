@@ -146,7 +146,7 @@ class MonsterUpdateSmartLearnTest {
      */
     private Monster monsterOf(MonsterRace race) {
         return new Monster(race, null, null, 0, 0, null, 0, 0, 0,
-                new Flag<>(MonsterFlag.class), null, null, null, known, null, null, null, 0, 0);
+                new Flag<>(MonsterFlag.class), null, null, null, known, null, null, 0, 0);
     }
 
     /**

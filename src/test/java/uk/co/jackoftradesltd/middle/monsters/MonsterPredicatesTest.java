@@ -77,7 +77,7 @@ class MonsterPredicatesTest {
             mflag.on(flag);
         }
         return new Monster(current, original, null, 0, 0, null, 0, 0, 0, mflag,
-                null, null, null, null, null, null, null, 0, 0);
+                null, null, null, null, null, null, 0, 0);
     }
 
     private static Monster monsterWith(MonsterFlag... flags) {

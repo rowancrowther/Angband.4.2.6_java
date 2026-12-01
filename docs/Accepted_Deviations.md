@@ -1965,6 +1965,21 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 - **Accepted:** 2026-11-28, found during the `Heatmap.java` onceover. Marked in the `Heatmap.grids` Javadoc. Pinned
   by `HeatmapTest.Wrap.aValuePastSixteenBitsIsKeptHereWhereCWraps`.
 
+## GenChunk
+
+### The chunk-list count has no 16-bit wrap
+
+- **Java:** `GenChunk.chunkListMax` and `GenChunk.setChunkListMax`. **C:** `chunk_list_max` (`gen-chunk.c`, declared in
+  `cave.h`).
+- **Differs:** C declares the count as a `uint16_t`, so a value of 65536 would wrap to 0. Java stores an `int` and
+  nothing narrows it, so `setChunkListMax` keeps 65536 as given.
+- **Reach:** none. C raises the count by one per saved level (`chunk_list_add`), and a game would need 65536 saved
+  chunks first. The only Java caller, `PlayerBirth`, sets it to 0.
+- **Revisit:** when the chunk list itself is ported. The count should then follow the list's size, and this entry can
+  go.
+- **Accepted:** 2026-12-01, found during the `GenChunk.java` onceover. Marked in the `GenChunk.chunkListMax` and
+  `GenChunk.setChunkListMax` Javadoc. Pinned by `GenChunkTest.oneAboveCsUint16RangeIsKeptRatherThanWrapped`.
+
 ## Where C crashes, Java throws
 
 ### Every input that crashes C is refused in Java with a message that names the line

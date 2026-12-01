@@ -148,10 +148,10 @@
 
 ## Last merge
 
-- 1792 ticked boxes carried over onto matching items.
+- 1800 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → Chunk.java → Chunk.Chunk(String, int, int, int, int, int, boolean, int, int, int, int, int, int, Player)
+- middle_cave.md → GenChunk.java → GenChunk

@@ -1766,17 +1766,17 @@
 ### **`Feature.equals(Object)`** → `boolean` — *public method*
   - Outline: Compares every field by value.
   - Coded: before 260930 · Commented: in full 261127
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Feature.hashCode()`** → `int` — *public method*
   - Outline: Hash code combining the same fields as `#equals(Object)`, so two equal features always hash alike.
   - Coded: before 260930 · Commented: in full 261127
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Feature.setShopNum(int)`** → `void` — *public method*
   - Outline: Set the shop number.
   - Coded: before 261030 · Commented: in full 261030
@@ -1789,7 +1789,7 @@
 
 ### **`GenChunk`** — *public class (top-level)*
   - Outline: Java port of the chunk-list bookkeeping counter from C's `gen-chunk.c`.
-  - Coded: before 261127 · Commented: in full 261127
+  - Coded: before 261127 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

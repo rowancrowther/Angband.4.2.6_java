@@ -20,10 +20,12 @@ package uk.co.jackoftradesltd.middle.cave;
 /**
  * Java port of the chunk-list bookkeeping counter from C's {@code gen-chunk.c}.
  *
- * <p>C's chunk list ({@code chunk_list}) holds the saved levels the game can return to: the town,
- * and on persistent-level games each level left behind. {@code generate.c}, function
- * {@code cave_store()}, adds each one under its level name; a persistent level also gets a second
- * entry named "{@code <name> known}" for the player's memory of it, while the town is stored
+ * <p>C's chunk list ({@code chunk_list}) holds the saved levels the game can return to.
+ * {@code generate.c}, function {@code prepare_next_level()}, stores them through
+ * {@code cave_store()} under each level's name. On a persistent-level game
+ * ({@code birth_levels_persist}) every level left behind, the town included, gets two entries:
+ * the level itself, and a second named "{@code <name> known}" for the player's memory of it.
+ * Arena levels are never stored. On a game without persistent levels only the town is stored,
  * once, terrain only. {@link #chunkListMax} is the list's companion count of entries in use, as
  * distinct from the list's allocated capacity, which C grows ten slots at a time.
  *
@@ -37,7 +39,7 @@ package uk.co.jackoftradesltd.middle.cave;
  * operate on both ({@code chunk_list_add}, {@code chunk_list_remove}, {@code chunk_find_name},
  * {@code chunk_find}, all in {@code gen-chunk.c}) are not yet ported.
  *
- * <p>Class GenChunk coded before 261127, commented in full on 261127.
+ * <p>Class GenChunk coded before 261127, commented in full on 261201.
  *
  * @author Rowan Crowther
  */

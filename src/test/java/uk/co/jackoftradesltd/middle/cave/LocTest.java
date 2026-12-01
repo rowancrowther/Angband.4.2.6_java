@@ -402,6 +402,20 @@ class LocTest {
         }
 
         @Test
+        void aNegativeSpreadWhoseBoundWrapsBackIntoRangeIsStillRefusedHere() {
+            // From -0x78000000 up to -1, C's bound is a huge unsigned value and the assert in
+            // Rand_div fires. At -0x78000001 and below, C's int arithmetic overflows: the bound
+            // 1 + 2 * spread wraps to 0x0FFFFFFF at -0x78000001 and to 1 at Integer.MIN_VALUE, the
+            // assert passes, and C returns a coordinate wrapped by signed overflow. Java refuses
+            // every negative spread alike, so both sides of the -0x78000000 edge throw.
+            Loc centre = Loc.row(50).col(100);
+
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(-0x78000000, 0));
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(-0x78000001, 0));
+            assertThrows(IllegalArgumentException.class, () -> centre.rand(0, Integer.MIN_VALUE));
+        }
+
+        @Test
         void aRefusedSpreadConsumesNoDrawEvenWhenOnlyTheYSpreadIsBad() {
             // The guard fires before either axis is drawn, so a bad y spread cannot burn the
             // x draw first.
@@ -453,6 +467,8 @@ class LocTest {
         void anOversizedYSpreadIsRefusedOnlyAfterTheXDrawIsConsumed() {
             // Only a negative spread is caught up front. An oversized one is caught by randDiv
             // when its own axis is drawn, so the x draw has already happened by then.
+            // This pins a Java choice, not C: C does not fix the order of the two draws in
+            // rand_loc, so x first and then y is simply the order this port draws in.
             Loc centre = Loc.row(50).col(100);
 
             // rand(3, 0) draws exactly one value (the x axis); a zero spread draws nothing.
@@ -704,14 +720,14 @@ class LocTest {
         }
 
         @Test
-        void theBranchTurnsOnAStrictGreaterThan() {
+        void swappingTheComponentsGivesTheSameDistanceThroughTheOtherBranch() {
             Loc origin = Loc.row(0).col(0);
 
             // ay = 6, ax = 5: ay > ax, so 6 + (5 >> 1) = 6 + 2 = 8.
             assertEquals(8, origin.distance(Loc.row(6).col(5)));
-            // ay = 5, ax = 6: the else branch, 6 + (5 >> 1) = 8. Both branches agree
-            // whenever the components are merely swapped, which is why the tie at
-            // ay == ax can safely fall to the else.
+            // ay = 5, ax = 6: the else branch, 6 + (5 >> 1) = 8. The two branches give the
+            // same value whenever the components are merely swapped. That is also why a tie
+            // at ay == ax cannot show whether C's test is > or >=, so no test pins it.
             assertEquals(8, origin.distance(Loc.row(5).col(6)));
         }
 
@@ -727,12 +743,11 @@ class LocTest {
         void theApproximationCanUnderEstimateTheTrueDistanceBecauseHalvingTruncates() {
             Loc origin = Loc.row(0).col(0);
 
-            // (3, 3): 3 + (3 >> 1) = 4, against a true 4.24.
-            assertEquals(4, origin.distance(Loc.row(3).col(3)));
-            // (5, 5): 5 + (5 >> 1) = 7, against a true 7.07.
+            // (5, 5): 5 + (5 >> 1) = 7, against a true 7.07. (The (3, 3) and (1, 1)
+            // diagonals, which also fall short, are pinned in aDiagonalCostsOneAndAHalfPerStep.)
             assertEquals(7, origin.distance(Loc.row(5).col(5)));
-            // (1, 1): 1 + (1 >> 1) = 1, against a true 1.41.
-            assertEquals(1, origin.distance(Loc.row(1).col(1)));
+            // ay = 2, ax = 1: 2 + (1 >> 1) = 2, against a true 2.24.
+            assertEquals(2, origin.distance(Loc.row(2).col(1)));
         }
 
         @Test

@@ -42,9 +42,10 @@ import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
  * from three C files: {@code z-type.c} ({@code loc_eq}, {@code loc_is_zero},
  * {@code loc_sum}, {@code loc_diff}, {@code loc_offset}, {@code rand_loc}),
  * {@code cave.c} ({@code next_grid}, {@code motion_dir}) and {@code cave-view.c}
- * ({@code distance}).
+ * ({@code distance}). {@link #copy()}, {@link #hashCode()} and the {@link RowBuilder}
+ * idiom are Java-side additions with no C counterpart.
  * <p>
- * Class Loc coded on 260830, commented in full on 260930.
+ * Class Loc coded on 260830, commented in full on 261201.
  *
  * @author Rowan Crowther
  */
@@ -53,7 +54,7 @@ public class Loc {
      * Logger for this class. Its only use is to record the fatal message before {@link #rand}
      * refuses a negative spread.
      * <p>
-     * Field logger coded on or before 261128, commented in full on 261128.
+     * Field logger coded before 261128, commented in full on 261128.
      */
     private static final Logger logger = LogManager.getLogger(Loc.class);
 
@@ -82,14 +83,15 @@ public class Loc {
     private final int y;
 
     /**
-     * Private because instances are obtained through the fluent {@link #row(int)} idiom or
-     * derived from an existing location, which keeps the (x, y) argument order from being
-     * transposed at the call site — a standing hazard in the C original, where
-     * {@code loc(x, y)} takes column first but the grids it indexes are row-major.
+     * Stores the column and row of a new location, and does nothing else. It is private because
+     * instances are obtained through the fluent {@link #row(int)} idiom or derived from an
+     * existing location, which keeps the (x, y) argument order from being transposed at the call
+     * site — a standing hazard in the C original, where {@code loc(x, y)} takes column first but
+     * the grids it indexes are row-major.
      * <p>
      * Ports {@code loc} ({@code src/z-type.c}), which simply fills in a {@code struct loc}.
      * <p>
-     * Constructor coded on 260830, commented in full on 260930.
+     * Constructor coded on 260830, commented in full on 261201.
      *
      * @param x the x coordinate (column) of this location
      * @param y the y coordinate (row) of this location
@@ -247,14 +249,21 @@ public class Loc {
      * bound of 1 or less before it touches the generator, and {@code RandomValueUtils.randDiv}
      * does the same.
      * <p>
-     * A negative spread is refused before either axis is drawn. C does not check it: the bound
-     * {@code 1 + 2 * spread} wraps to a huge unsigned value and trips the
-     * {@code assert(m <= 0x10000000)} in {@code Rand_div}. A spread so large that the bound passes
-     * {@code 0x10000000} (or overflows {@code int} and goes negative) is refused by
-     * {@code RandomValueUtils.randDiv} for the same reason, but only when its axis is drawn, so
-     * an oversized {@code ySpread} is refused after the x draw has already been consumed.
+     * A negative spread is refused before either axis is drawn. C does not check it, and what it
+     * does depends on the size of the spread. For a spread from -1 down to {@code -0x78000000},
+     * the bound {@code 1 + 2 * spread} is negative, and as an unsigned value it is huge, so it
+     * trips the {@code assert(m <= 0x10000000)} in {@code Rand_div}. For a spread of
+     * {@code -0x78000001} or below, down to {@code Integer.MIN_VALUE}, the {@code int} arithmetic
+     * in C overflows, the bound wraps to {@code 0x10000000} or less (1 for
+     * {@code Integer.MIN_VALUE}), the assert passes, and C returns a coordinate wrapped by signed
+     * overflow, which is undefined behaviour. Java refuses every negative spread alike.
      * <p>
-     * Function rand coded on 260830, commented in full on 261128.
+     * A spread so large that the bound passes {@code 0x10000000} (or overflows {@code int} and
+     * goes negative) trips the same assert in C, and is refused by
+     * {@code RandomValueUtils.randDiv}, but only when its axis is drawn, so an oversized
+     * {@code ySpread} is refused after the x draw has already been consumed.
+     * <p>
+     * Function rand coded on 260830, commented in full on 261201.
      *
      * @param xSpread The x spread value - new value should be between this.x - xSpread and this.x + xSpread
      * @param ySpread The y spread value - new value should be between this.y - ySpread and this.y + ySpread
@@ -266,7 +275,7 @@ public class Loc {
     public Loc rand(int xSpread, int ySpread) {
         // Refuse before either draw, so a bad ySpread cannot consume an x draw first.
         if (xSpread < 0 || ySpread < 0) {
-            String msg = "Illegal negative or too large value used as part of Loc.rand call. " +
+            String msg = "Illegal negative value used as part of Loc.rand call. " +
                     "xSpread: " + xSpread + ", ySpread: " + ySpread;
             logger.fatal(msg);
             throw new IllegalArgumentException(msg);
@@ -297,7 +306,11 @@ public class Loc {
      * rarely needed. It exists for the callers that copy a whole object graph and want no shared
      * references anywhere in it, rather than because sharing one would be unsafe.
      *
-     * <p>Function copy coded on or before 260827, commented in full on 260827.
+     * <p>C has no counterpart: {@code struct loc} is passed and assigned by value there, so every
+     * assignment is already a copy. The result is {@link #equals(Object) equal} to this location
+     * but is never the same instance, including when this is the shared {@link #zero}.
+     *
+     * <p>Function copy coded before 260827, commented in full on 261201.
      *
      * @return a new location with the same coordinates
      */
@@ -343,7 +356,11 @@ public class Loc {
         if (this.getY() > finish.getY()) return this.getX() < finish.getX() ? DirectionEnum.DIR_NE
                 : DirectionEnum.DIR_NW;
 
-        // Paranoia
+        // C's motion_dir ends with this clause:
+        //     /* Paranoia */
+        //     return (DIR_NONE);
+        // It cannot be reached: once the grids are known to differ in both x and y, one of the
+        // two y tests above must hold. It is kept so the method compiles and matches C.
         return DirectionEnum.DIR_NONE;
     }
 

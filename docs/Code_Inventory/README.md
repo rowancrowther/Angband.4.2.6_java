@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 632 files, 7156 items.
+- 632 files, 7159 items.
 
 ## Packages
 
@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 529 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 532 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -150,8 +150,4 @@
 
 - 1872 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- middle_cave.md → PitProfile.java → PitProfile.PitProfile(String, PitRoomType, int, int, int, Flag\<MonsterRaceFlag\>, Flag\<MonsterRaceFlag\>, int, Flag\<MonsterSpell\>, Flag\<MonsterSpell\>, List\<MonsterBase\>, List\<ColourEnum\>, List\<MonsterRace\>)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

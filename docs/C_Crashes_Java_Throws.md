@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -85,6 +85,15 @@
 - **Ruling:** throw. Put to Rowan on 2026-11-28 and recorded here at their request. This is the second case that is a runtime path and not a data file, so the 2026-11-18 ruling did not cover it.
 - **Pin:** `aNegativeSpreadOnEitherAxisIsRefusedHereWhereCCrashes` for negative spreads where the assert fires, `aNegativeSpreadWhoseBoundWrapsBackIntoRangeIsStillRefusedHere` for the `-0x78000000` edge and `Integer.MIN_VALUE`, and `aSpreadWhoseBoundPassesTheGeneratorLimitIsRefusedHereWhereCCrashes` and `aSpreadWhoseBoundOverflowsIntIsRefusedHereWhereCCrashes` for the two ways a positive spread passes the limit, all in `LocTest`. `aRefusedSpreadConsumesNoDrawEvenWhenOnlyTheYSpreadIsBad` pins the ordering of the guard, `aZeroSpreadConsumesNothingFromTheRandomStream` and `theLargestSpreadTheGeneratorAcceptsStaysWithinItsRange` pin the legal side, and `anOversizedYSpreadIsRefusedOnlyAfterTheXDrawIsConsumed` pins the Java draw order, which C does not fix.
 - **Write-up:** the `rand` Javadoc in `Loc.java`. There is no `docs/Accepted_Deviations.md` entry, as with the `ChunkUtils` case.
+
+### An index outside the set in `PointSet.get`
+
+- **C:** `struct point_set` has no read function. Callers such as `target_pick` (`target.c`) and `cave_light`, `cave_unlight` and `light_room` (`cave-map.c`) read `ps->pts[i]` directly, with `point_set_size` or `ps->n` as the loop bound. Nothing checks the index. A read at or past `n` gets a slot nobody has written, and a read below 0 or past the allocation is undefined behaviour, in practice a stray read or a crash. This is not an `assert`.
+- **Java:** `PointSet.get` logs at `fatal` level and throws `IndexOutOfBoundsException` for any index below 0 or not less than `size()`. The message names the index. `ArrayList.get` would throw for the same indexes; the explicit check is there to log.
+- **Ruling:** throw, with a visible message. Rowan wrote the check and the logging into `PointSet.java` on 2026-12-01 and asked for it to be recorded here. It follows the `Loc.rand`, `isProjectable` and `projectionPath` rulings above, which are runtime paths too.
+- **Reach:** none from a correct caller. Every C loop bounds its index by the set's size, so the throw can only fire on a porting error.
+- **Pin:** `anIndexOutsideTheSetIsRefusedHereWhereCCrashes` in `PointSetTest`, covering the empty set, -1, the size and one past it, with `theLastValidIndexIsNotAnError` and `anIndexedLoopVisitsGridsAddedWhileItRuns` for the legal side.
+- **Write-up:** the `get` Javadoc in `PointSet.java`. There is no `docs/Accepted_Deviations.md` entry, as with the other runtime-path cases.
 
 ## Cases where C does not crash in Java's terms yet
 

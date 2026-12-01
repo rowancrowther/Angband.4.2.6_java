@@ -45,6 +45,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffectReasonType;
 import uk.co.jackoftradesltd.testsupport.Bodies;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -84,6 +85,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Rowan Crowther
  */
 @ExtendWith(uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class PlayerIncCheckTest {
 
     /**

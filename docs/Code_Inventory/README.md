@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 632 files, 7157 items.
+- 632 files, 7156 items.
 
 ## Packages
 
@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 529 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 528 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -148,31 +148,10 @@
 
 ## Last merge
 
-- 1764 ticked boxes carried over onto matching items.
-- 10 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.north#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.keypadDirection#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.ClockwiseDirectionLoop()#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.createAndLinkKeypadDirection()#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.DirectionNode#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.DirectionNode.xOff#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.DirectionNode.yOff#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.DirectionNode.next#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.DirectionNode.setNext(ClockwiseDirectionLoop.DirectionNode)#1
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.DirectionNode.getNext()#1
+- 1792 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → ChunkUtils.java → ChunkUtils.logger
-- middle_cave.md → ChunkUtils.java → ChunkUtils.isProjectable(Chunk, Loc, Loc, Flag\<ProjectEnum\>)
-- middle_cave.md → ChunkUtils.java → ChunkUtils.projectionPath(Chunk, int, Loc, Loc, Flag\<ProjectEnum\>)
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.moveNext()
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.getXOffset()
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.getYOffset()
-- middle_cave.md → ClockwiseDirectionLoop.java → ClockwiseDirectionLoop.getGrid()
-- middle_cave.md → KeypadDirectionLoop.java → KeypadDirectionLoop
+- middle_cave.md → Chunk.java → Chunk.Chunk(String, int, int, int, int, int, boolean, int, int, int, int, int, int, Player)

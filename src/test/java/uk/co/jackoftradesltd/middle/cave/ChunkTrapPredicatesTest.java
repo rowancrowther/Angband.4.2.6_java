@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.middle.cave.enums.SquareEnum;
 import uk.co.jackoftradesltd.middle.enums.TrapEnum;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -63,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * @author Rowan Crowther
  */
 @ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class ChunkTrapPredicatesTest {
 
     /**

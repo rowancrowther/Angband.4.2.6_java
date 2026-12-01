@@ -41,6 +41,7 @@ import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import uk.co.jackoftradesltd.testsupport.CurseFixture;
 import uk.co.jackoftradesltd.testsupport.ItemFixture;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.util.*;
 
@@ -79,6 +80,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Rowan Crowther
  */
 @ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class PlayerKnowledgeKnowObjectTest {
 
     private static final Loc GRID = Loc.row(2).col(3);

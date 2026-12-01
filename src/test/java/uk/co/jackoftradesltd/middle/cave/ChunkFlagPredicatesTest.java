@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.middle.cave.enums.TerrainFeatureFlags;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -68,6 +69,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Rowan Crowther
  */
 @ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class ChunkFlagPredicatesTest {
 
     /**

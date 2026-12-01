@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.middle.cave.enums.TerrainFeatureFlags;
 import uk.co.jackoftradesltd.middle.cave.enums.TerrainFlags;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -51,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @author Rowan Crowther
  */
 @ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class ChunkNumWallsTest {
 
     /**

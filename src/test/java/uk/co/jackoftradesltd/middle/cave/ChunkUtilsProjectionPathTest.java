@@ -28,6 +28,7 @@ import uk.co.jackoftradesltd.middle.combat.enums.ProjectEnum;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -56,6 +57,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Rowan Crowther
  */
 @ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class ChunkUtilsProjectionPathTest {
 
     /**

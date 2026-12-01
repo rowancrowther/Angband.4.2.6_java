@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -52,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Rowan Crowther
  */
 @ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith(SeededTerrainRegistry.class)
 class ChunkSquareReadersTest {
 
     /**
@@ -308,11 +310,14 @@ class ChunkSquareReadersTest {
     class SquareFeature {
 
         /**
-         * The feature answered is the grid's own, and a grid's feature is not another's.
+         * The feature answered is the grid's own. Two new grids share the registry's
+         * {@code FEAT_NONE} feature, as C's zeroed squares share {@code f_info[0]}, so the
+         * "not another's" half needs the other grid given a different feature first.
          */
         @Test
         @DisplayName("a grid on the level answers its own feature")
         void ownFeature() {
+            chunk.getSquare(OTHER).setFeature(SeededTerrainRegistry.unknownGrid());
             Feature answered = (Feature) atGrid("squareFeature", GRID);
 
             assertNotNull(answered);

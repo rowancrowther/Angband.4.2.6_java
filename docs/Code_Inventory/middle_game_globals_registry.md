@@ -1788,7 +1788,7 @@
 
 ### **`TerrainRegistry`** — *public class (top-level)*
   - Outline: The read side of the terrain slice: the loaded terrain features and trap kinds, plus the trap count, held as static state.
-  - Coded: before 261009 · Commented: in full 261009
+  - Coded: before 261009 · Commented: in full 261009 · Later edits: 261201
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -1809,7 +1809,7 @@
   - [ ] Class javadoc created and checked
 ### **`TerrainRegistry.features`** → `List<Feature>` — *private static field*
   - Outline: Every terrain feature in `terrain.txt` order (C `f_info`).
-  - Coded: before 261009 · Commented: in full 261009
+  - Coded: before 261009 · Commented: in full 261009 · Later edits: 261201
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -1830,7 +1830,7 @@
   - [ ] Class javadoc created and checked
 ### **`TerrainRegistry.setFeatures(List<Feature>)`** → `void` — *public static method*
   - Outline: Installs the terrain features, replacing any already held.
-  - Coded: before 261009 · Commented: in full 261009
+  - Coded: before 261009 · Commented: in full 261009 · Later edits: 261201
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -1851,7 +1851,7 @@
   - [ ] Class javadoc created and checked
 ### **`TerrainRegistry.lookupFeature(TerrainFlags)`** → `Feature` — *public static method*
   - Outline: Looks up a terrain feature by its terrain code.
-  - Coded: before 261009 · Commented: in full 261009
+  - Coded: before 261009 · Commented: in full 261009 · Later edits: 261201
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

@@ -452,7 +452,14 @@ public class Chunk {
      * {@link #setCurrentLevel(Chunk)}. The {@code GameConstants} table must be loaded before this
      * runs, since the roster's capacity is read from it.
      *
-     * <p>Constructor Chunk coded before 260930, commented in full on 260930.
+     * <p>The terrain features must be loaded too. C's {@code cave_new()} zero-fills each square, so
+     * its {@code feat} is index 0, {@code FEAT_NONE}, which names the one {@code f_info} record
+     * "unknown grid". Here every square is given the {@link TerrainRegistry} {@code FEAT_NONE}
+     * feature, looked up once and shared, so the constructor throws {@code IllegalStateException}
+     * if no features have been loaded. The game keeps that order: {@code GameConstants.init} reads
+     * {@code terrain.txt} before {@code GameEngine} builds the stub level.
+     *
+     * <p>Constructor Chunk coded before 260930, commented in full on 261201.
      *
      * @param name           chunk name, or {@code null} if unnamed
      * @param turn           the game turn of creation
@@ -485,10 +492,11 @@ public class Chunk {
         this.featCount = new HashMap<>();
 
         this.squares = new Square[this.width][this.height];
+        Feature none = TerrainRegistry.lookupFeature(TerrainFlags.FEAT_NONE);
 
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < height; y++) {
-                squares[x][y] = new Square(new Feature(), 0, 0);
+                squares[x][y] = new Square(none, 0, 0);
             }
         }
 

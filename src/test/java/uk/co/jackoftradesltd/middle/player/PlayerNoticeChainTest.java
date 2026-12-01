@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.middle.player;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.cave.Chunk;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
@@ -35,6 +36,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerNotice;
 import uk.co.jackoftradesltd.testsupport.Bodies;
 import uk.co.jackoftradesltd.testsupport.ItemFixture;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -66,6 +68,7 @@ import static uk.co.jackoftradesltd.testsupport.ItemFixture.set;
  *
  * @author Rowan Crowther
  */
+@ExtendWith(SeededTerrainRegistry.class)
 class PlayerNoticeChainTest {
 
     /**

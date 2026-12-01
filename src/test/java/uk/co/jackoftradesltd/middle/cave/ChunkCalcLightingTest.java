@@ -35,6 +35,7 @@ import uk.co.jackoftradesltd.middle.player.Player;
 import uk.co.jackoftradesltd.middle.player.PlayerState;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerRedraw;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -89,6 +90,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @ExtendWith(SeededPlayerRegistry.class)
 @DisplayName("Chunk.calcLighting")
+@ExtendWith(SeededTerrainRegistry.class)
 class ChunkCalcLightingTest {
 
     /**

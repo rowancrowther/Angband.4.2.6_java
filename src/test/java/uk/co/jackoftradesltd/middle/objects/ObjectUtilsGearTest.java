@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.middle.objects;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
@@ -48,6 +49,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerSkill;
 import uk.co.jackoftradesltd.testsupport.Bodies;
 import uk.co.jackoftradesltd.testsupport.CalcBonusesFixture;
 import uk.co.jackoftradesltd.testsupport.ItemFixture;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.time.Duration;
@@ -86,6 +88,7 @@ import static uk.co.jackoftradesltd.testsupport.ItemFixture.*;
  * @author Rowan Crowther
  */
 @DisplayName("ObjectUtils gear routines")
+@ExtendWith(SeededTerrainRegistry.class)
 class ObjectUtilsGearTest {
 
     private static final int PACK_SIZE = 23;

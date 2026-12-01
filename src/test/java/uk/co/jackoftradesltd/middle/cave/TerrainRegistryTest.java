@@ -39,7 +39,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The description matching of {@code lookup_trap()} itself is covered in {@code TrapKindTest}; this class pins what
  * the registry adds to it: the count, the lists held, and the feature lookup.
  *
- * <p>Class TerrainRegistryTest coded on 261009, commented in full on 261009.
+ * <p><b>The {@code FEAT_NONE} check.</b> C's {@code init_parse_feat} zero-fills {@code f_info} and
+ * {@code finish_parse_feat} never confirms that each code appeared, so a {@code terrain.txt} with no
+ * {@code code:NONE} loads there with a zeroed slot 0. {@code setFeatures} refuses such a list, because the
+ * port finds a feature by code and {@code lookupFeature(FEAT_NONE)} would give {@code null} to every new
+ * square. Four tests pin that refusal, that a refused list is not installed, and what is still accepted. This
+ * is a decided deviation (261201).
+ *
+ * <p>Class TerrainRegistryTest coded on 261009, commented in full on 261009, updated on 261201 for the
+ * {@code FEAT_NONE} check.
  *
  * @author Rowan Crowther
  */
@@ -138,6 +146,60 @@ class TerrainRegistryTest {
     void lookupFeatureBeforeLoad() {
         TerrainRegistry.setFeatures(null);
         assertThrows(IllegalStateException.class, () -> TerrainRegistry.lookupFeature(TerrainFlags.FEAT_FLOOR));
+    }
+
+    @Test
+    @DisplayName("setFeatures refuses a list with no FEAT_NONE, where C's f_info would load it with a zeroed slot 0")
+    void setFeaturesRefusesAListWithNoFeatNone() {
+        Feature floor = feature(TerrainFlags.FEAT_FLOOR, "open floor");
+        Feature granite = feature(TerrainFlags.FEAT_GRANITE, "granite wall");
+        assertAll(
+                () -> assertThrows(IllegalStateException.class,
+                        () -> TerrainRegistry.setFeatures(List.of(floor, granite))),
+                () -> assertThrows(IllegalStateException.class,
+                        () -> TerrainRegistry.setFeatures(new ArrayList<>())));
+    }
+
+    @Test
+    @DisplayName("a refused list leaves the registry holding the list it had")
+    void aRefusedListIsNotInstalled() {
+        Feature none = feature(TerrainFlags.FEAT_NONE, "unknown grid");
+        Feature floor = feature(TerrainFlags.FEAT_FLOOR, "open floor");
+        TerrainRegistry.setFeatures(List.of(none, floor));
+
+        assertThrows(IllegalStateException.class,
+                () -> TerrainRegistry.setFeatures(List.of(floor)));
+
+        assertAll(
+                () -> assertEquals(List.of(none, floor), TerrainRegistry.getFeatures()),
+                () -> assertSame(none, TerrainRegistry.lookupFeature(TerrainFlags.FEAT_NONE)));
+    }
+
+    @Test
+    @DisplayName("a refused list is not installed when nothing had been loaded either")
+    void aRefusedListIsNotInstalledOverNothing() {
+        TerrainRegistry.setFeatures(null);
+
+        assertThrows(IllegalStateException.class,
+                () -> TerrainRegistry.setFeatures(List.of(feature(TerrainFlags.FEAT_FLOOR, "open floor"))));
+
+        assertThrows(IllegalStateException.class, () -> TerrainRegistry.lookupFeature(TerrainFlags.FEAT_NONE));
+    }
+
+    @Test
+    @DisplayName("setFeatures accepts FEAT_NONE in any position, and a null list, which unloads the features")
+    void setFeaturesAcceptsFeatNoneAnywhereAndNull() {
+        Feature none = feature(TerrainFlags.FEAT_NONE, "unknown grid");
+        Feature floor = feature(TerrainFlags.FEAT_FLOOR, "open floor");
+
+        TerrainRegistry.setFeatures(List.of(floor, none));
+        assertSame(none, TerrainRegistry.lookupFeature(TerrainFlags.FEAT_NONE));
+
+        TerrainRegistry.setFeatures(List.of(none));
+        assertEquals(List.of(none), TerrainRegistry.getFeatures());
+
+        TerrainRegistry.setFeatures(null);
+        assertThrows(IllegalStateException.class, () -> TerrainRegistry.lookupFeature(TerrainFlags.FEAT_NONE));
     }
 
     @Test

@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.middle.cave.enums.TerrainFlags;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
 import uk.co.jackoftradesltd.middle.game.globals.registry.TerrainRegistry;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.io.File;
 import java.io.IOException;
@@ -60,11 +61,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * resist flag or number, or a second name for a repeated code) throw before anything is installed.
  * There is no count guard: C's {@code f_info} is a fixed array of {@code FEAT_MAX} slots and a short
  * file loads there with a zeroed slot, and it loads here with no entry for the missing code. The
- * tests say so.
+ * tests say so. The one exception is {@code code:NONE}: C loads a file without it, leaving slot 0
+ * zeroed, but {@code TerrainRegistry.setFeatures} refuses the list, so the load throws (decided
+ * 261201).
  *
  * <p><b>{@code store_max}.</b> {@code finish_parse_feat} sets {@code z_info->store_max} to the number
- * of shops numbered. The port sets it when the assembler returns, so any error, which throws first,
- * leaves it alone.
+ * of shops numbered. The port installs the list first, then numbers the shops and sets it, so any
+ * error, including the refusal for a missing {@code FEAT_NONE}, throws first and leaves it alone.
  *
  * <p><b>The accepted colour deviation.</b> C's {@code color_text_to_attr} and
  * {@code color_char_to_attr} turn an unknown colour into white, so a {@code graphics:} line never
@@ -78,7 +81,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * leave it alone) and puts the feature list and the store count back afterwards.
  *
  * <p>Class TerrainDataLoaderFeaturesTest coded on 261013, commented in full on 261013, updated on 261104
- * once the {@code record-count:} header was removed.
+ * once the {@code record-count:} header was removed, and on 261201 for the {@code FEAT_NONE} check.
  *
  * @author Rowan Crowther
  */
@@ -284,7 +287,8 @@ class TerrainDataLoaderFeaturesTest {
 
         @BeforeEach
         void plantSentinel() {
-            sentinel = new ArrayList<>();
+            // not empty: the registry refuses a list with no FEAT_NONE
+            sentinel = new ArrayList<>(List.of(SeededTerrainRegistry.unknownGrid()));
             TerrainRegistry.setFeatures(sentinel);
         }
 
@@ -336,6 +340,36 @@ class TerrainDataLoaderFeaturesTest {
             // C hands back a zeroed f_info slot here; the list has nothing to hand back
             assertNull(feature(TerrainFlags.FEAT_PASS_RUBBLE));
             assertEquals("lava", feature(TerrainFlags.FEAT_LAVA).getName());
+        }
+
+        @Test
+        @DisplayName("a file with no code:NONE record throws, where C loads it with a zeroed slot 0, and leaves the registry and store_max alone")
+        void noFeatNoneIsRefused() throws IOException {
+            GameConstants.setStoreMax(99);
+            String shipped = shippedTerrain();
+            writeTerrain(shipped.substring(0, shipped.indexOf("code:NONE"))
+                    + shipped.substring(shipped.indexOf("code:FLOOR")));
+
+            IllegalStateException thrown = assertThrows(IllegalStateException.class,
+                    TerrainDataLoader::loadTerrainFeatures);
+
+            assertTrue(thrown.getMessage().contains("FEAT_NONE"), thrown.getMessage());
+            assertSame(sentinel, installedList());
+            assertEquals(99, GameConstants.getStoreMax());
+        }
+
+        @Test
+        @DisplayName("a file holding only code:NONE loads that one feature, and has no shops, so store_max is 0")
+        void onlyFeatNoneLoads() throws IOException {
+            GameConstants.setStoreMax(99);
+            String shipped = shippedTerrain();
+            writeTerrain(shipped.substring(0, shipped.indexOf("code:FLOOR")));
+
+            TerrainDataLoader.loadTerrainFeatures();
+
+            assertEquals(1, TerrainRegistry.getFeatures().size());
+            assertEquals("unknown grid", feature(TerrainFlags.FEAT_NONE).getName());
+            assertEquals(0, GameConstants.getStoreMax());
         }
 
         @Test

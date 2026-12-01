@@ -63,7 +63,10 @@ import java.io.IOException;
  * <ul>
  *   <li>A terrain file with fewer than 25 records loads. C does too, leaving the missing
  *   {@code f_info} slot zeroed; the Java list is in file order and holds only what is in the file,
- *   so {@code TerrainRegistry.lookupFeature} returns {@code null} for the missing code.</li>
+ *   so {@code TerrainRegistry.lookupFeature} returns {@code null} for the missing code. The one
+ *   record that may not be missing is {@code code:NONE}: C would load without it and leave slot 0
+ *   zeroed, but {@code TerrainRegistry.setFeatures} refuses the list and the load throws (decided
+ *   261201).</li>
  *   <li>The files are read from the gamedata directory only. C's {@code parse_file}
  *   ({@code datafile.c}) tries a customised copy in the user directory first.</li>
  *   <li>The terrain colour is checked more strictly than C: C's {@code color_text_to_attr} and
@@ -162,21 +165,28 @@ public class TerrainDataLoader {
      * {@code parse_file_quit_not_found}, is logged at fatal and thrown as a {@link RuntimeException};
      * a grammar or assembler error passes through unwrapped (see the class description). One
      * assembler error is a repeated {@code code:}, as C's {@code parse_feat_name} quits with
-     * {@code PARSE_ERROR_REPEATED_DIRECTIVE}.
+     * {@code PARSE_ERROR_REPEATED_DIRECTIVE}. A file with no {@code code:NONE} record is refused too,
+     * which C is not (see below); the refusal comes from {@link TerrainRegistry#setFeatures} and leaves
+     * the registry and the store count as they were.
      *
      * <p>Shops are numbered from 1 in the order the features assembled, as {@code finish_parse_feat}
      * numbers them in {@code f_info} order; the two orders agree for the shipped file, which follows
      * {@code list-terrain.h}. Each feature with the {@code SHOP} flag gets the next number, and the
-     * count handed out is stored through {@code GameConstants.setStoreMax}. The numbers and the count
-     * are set after a clean parse and before the registry is installed.
+     * count handed out is stored through {@code GameConstants.setStoreMax}. The registry is installed
+     * first, and the numbers and the count are set after it, because the registry is where a list with
+     * no {@code FEAT_NONE} is refused: a refused list must not leave a changed store count behind. The
+     * features are installed by reference, so the numbers set afterwards are the ones the registry holds.
      *
-     * <p>There is no check on how many features assembled. C allocates {@code f_info} with exactly
-     * {@code FEAT_MAX} slots, 25 in {@code list-terrain.h}, and files each record under its
-     * {@code FEAT_} code, so a record missing from the file leaves a zeroed slot. The Java list is in
-     * file order and holds only what is in the file. A short file therefore loads in both, but in
-     * Java the missing code has no entry and {@code lookupFeature} returns {@code null} for it, where
-     * C hands back the zeroed slot. A bad line stops the load in both. The shipped file has all 25
-     * records, {@code FEAT_NONE} included.
+     * <p>There is no check on how many features assembled, with one exception. C allocates
+     * {@code f_info} with exactly {@code FEAT_MAX} slots, 25 in {@code list-terrain.h}, and files each
+     * record under its {@code FEAT_} code, so a record missing from the file leaves a zeroed slot. The
+     * Java list is in file order and holds only what is in the file. A short file therefore loads in
+     * both, but in Java the missing code has no entry and {@code lookupFeature} returns {@code null}
+     * for it, where C hands back the zeroed slot. The exception is {@code FEAT_NONE}: C loads a file
+     * without {@code code:NONE} and leaves slot 0 zeroed, but {@link TerrainRegistry#setFeatures}
+     * throws {@link IllegalStateException} for it, because every new square of a chunk is given that
+     * feature (decided 261201). A bad line stops the load in both. The shipped file has all 25 records,
+     * {@code FEAT_NONE} included.
      *
      * <p>The colour on each {@code graphics:} line is checked more strictly than C checks it. The lexer
      * has tokens only for the colours in C's table, so an unknown colour is a grammar error that stops
@@ -184,10 +194,12 @@ public class TerrainDataLoader {
      * white, as C does. Calling this again replaces the registry list.
      *
      * <p>Function loadTerrainFeatures coded before 261009, commented in full on 261013, updated on
-     * 261104 for the removal of the soft-error path.
+     * 261104 for the removal of the soft-error path, and on 261201 for the {@code FEAT_NONE} check and
+     * the new order of the install and the shop numbering.
      *
      * @throws RuntimeException if {@code terrain.txt} cannot be read; or, unwrapped, if the file holds
      *                          a grammar or assembler error, a repeated {@code code:} among them
+     * @throws IllegalStateException if the file holds no {@code code:NONE} record
      */
     public static void loadTerrainFeatures() {
         TerrainReader parser = new TerrainReader();
@@ -195,6 +207,11 @@ public class TerrainDataLoader {
 
         try {
             ParseResult<Feature> results = parser.parseWithResults(filename);
+
+            // Order is important here - setFeatures may throw if results does 
+            // not contain a FEAT_NONE entry. So this is checked in 
+            // TerrainRegistry.setFeatures before the shop numbers are calculated
+            TerrainRegistry.setFeatures(results.items());
             
             int shopNum = 1;
             for (Feature feature : results.items()) {
@@ -205,8 +222,6 @@ public class TerrainDataLoader {
             }
 
             GameConstants.setStoreMax(shopNum - 1);
-
-            TerrainRegistry.setFeatures(results.items());
         } catch (IOException e) {
             String message = "Error while loading file " + filename;
             logger.fatal(message, e);

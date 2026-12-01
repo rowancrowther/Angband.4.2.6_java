@@ -68,7 +68,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *       {@code z_info->max_depth}, which {@code world.txt} makes 128, so no vault ends up with a
  *       maximum level of zero;</li>
  *   <li>{@code init_player()} ({@code player.c}) allocates a fresh player each time it runs, so a
- *       second load replaces the first rather than reusing it.</li>
+ *       second load replaces the first rather than reusing it;</li>
+ *   <li>{@code cave_new()} ({@code cave.c}) runs only once {@code f_info} is loaded, because a new
+ *       square's {@code feat} is 0, {@code FEAT_NONE}. The Java stub level is built after
+ *       {@code GameConstants.init(Core)} and so after {@code terrain.txt}; the test classes that
+ *       build a {@code Chunk} by hand load the terrain first too, through
+ *       {@code SeededTerrainRegistry}.</li>
  * </ul>
  *
  * <p>The stop path, a Java-only addition with no C counterpart, is pinned against the contract the
@@ -99,8 +104,9 @@ class GameEngineLoadTest {
      * @param type          the event type
      * @param text          the {@code EventDataString} payload, or null
      * @param playerBuilt   true if the player differed from the one in place before the load
+     * @param caveBuilt     true if the level differed from the one in place before the load
      */
-    private record Seen(GameEventType type, String text, boolean playerBuilt) {
+    private record Seen(GameEventType type, String text, boolean playerBuilt, boolean caveBuilt) {
     }
 
     private static Object savedInstance;
@@ -120,6 +126,7 @@ class GameEngineLoadTest {
      */
     private static Player firstLoadPlayer;
     private static Player playerBeforeLoad;
+    private static Chunk caveBeforeLoad;
 
     /**
      * Saves the globals, then performs one full load with a recorder on the bus. The recorder is
@@ -137,13 +144,15 @@ class GameEngineLoadTest {
 
         field(GameEngine.class, "instance").set(null, null);
         playerBeforeLoad = savedPlayer;
+        caveBeforeLoad = savedCave;
         GameEngine engine = GameEngine.getGame();
 
         EventsHandler bus = GameEngine.getEventsBusHandler();
         List<GameEventType> watched = List.of(GameEventType.EVENT_ENTER_INIT, GameEventType.EVENT_INITSTATUS);
         EventHandlerInterface recorder = (type, data) -> seen.add(new Seen(type,
                 data instanceof EventDataString s ? s.string() : null,
-                GameState.getPlayer() != playerBeforeLoad));
+                GameState.getPlayer() != playerBeforeLoad,
+                GameState.getCave() != caveBeforeLoad));
         bus.eventAddHandlerSet(watched, recorder);
 
         boolean stopped;
@@ -247,6 +256,39 @@ class GameEngineLoadTest {
             assertTrue(status.get(i).playerBuilt(),
                     "generate_module message '" + status.get(i).text() + "' follows init_player()");
         }
+    }
+
+    /**
+     * {@code cave_new()} is called only after {@code f_info} is loaded, since every new square holds
+     * feature index 0, {@code FEAT_NONE}. The stub level takes that place here, so the terrain
+     * message must precede the first event that arrives with the new level in place, and every
+     * arrays message (terrain included) must be signalled while the old level is still standing.
+     * The order is read from the messages, not from the registry's contents, which an earlier test
+     * class may have left loaded.
+     */
+    @Test
+    void terrainIsLoadedBeforeTheStubLevelIsBuilt() {
+        List<Seen> status = seen.stream()
+                .filter(s -> s.type() == GameEventType.EVENT_INITSTATUS)
+                .toList();
+        int templates = status.size() - 3;
+        int terrain = -1;
+        for (int i = 0; i < status.size(); i++) {
+            if ("Initializing terrain features...".equals(status.get(i).text())) terrain = i;
+        }
+        int firstWithLevel = -1;
+        for (int i = 0; i < status.size(); i++) {
+            if (status.get(i).caveBuilt()) {
+                firstWithLevel = i;
+                break;
+            }
+        }
+
+        assertTrue(terrain >= 0, "the load announces the terrain features");
+        assertTrue(firstWithLevel >= 0, "the load builds the stub level");
+        assertTrue(terrain < firstWithLevel, "terrain.txt is loaded before the first Chunk exists");
+        assertEquals(templates, firstWithLevel,
+                "the level is built after the whole arrays module and before the first template message");
     }
 
     /**

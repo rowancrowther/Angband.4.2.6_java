@@ -42,7 +42,12 @@ import java.util.Locale;
  * kind's table position is its {@code trapKindIndex}, and element 0 is the real {@code no trap} kind, which
  * {@link #lookupTrap} skips as {@code lookup_trap()} in {@code trap.c} does.
  *
- * <p>Class coded before 261009, commented in full on 261009.
+ * <p>The feature list always holds a {@code FEAT_NONE} feature once it is loaded; {@link #setFeatures} refuses one
+ * that does not. C's squares are zero-filled, so a new square's {@code feat} is index 0, {@code FEAT_NONE}, and
+ * {@code f_info} is loaded before any level is built. The Java chunk looks that feature up here, so the check
+ * keeps a missing record from reaching every square as {@code null}.
+ *
+ * <p>Class coded before 261009, commented in full on 261009, updated on 261201.
  *
  * @author Rowan Crowther
  */
@@ -65,9 +70,10 @@ public class TerrainRegistry {
     private static int trapMax;
     /**
      * Every terrain feature in {@code terrain.txt} order (C {@code f_info}). It is {@code null} until
-     * {@link #setFeatures} is called, and {@link #lookupFeature} treats that as an error.
+     * {@link #setFeatures} is called, and {@link #lookupFeature} treats that as an error. Once set to a list, it
+     * is never one without a {@code FEAT_NONE} feature, because {@link #setFeatures} refuses that.
      *
-     * <p>Field features coded before 261009, commented in full on 261009.
+     * <p>Field features coded before 261009, commented in full on 261009, updated on 261201.
      */
     private static List<Feature> features;
     /**
@@ -93,11 +99,31 @@ public class TerrainRegistry {
     /**
      * Installs the terrain features, replacing any already held. The list is kept by reference, not copied.
      *
-     * <p>Function setFeatures coded before 261009, commented in full on 261009.
+     * <p>C's {@code init_parse_feat} zero-fills {@code f_info} and {@code finish_parse_feat} never checks that
+     * each {@code FEAT_} code appeared, so C loads a {@code terrain.txt} with no {@code code:NONE} and leaves slot 0
+     * zeroed. Here a non-null list with no feature coded {@link TerrainFlags#FEAT_NONE} is refused, because a new
+     * {@link uk.co.jackoftradesltd.middle.cave.Chunk} gives every square that feature, as C's zero-filled squares
+     * all name {@code f_info[0]}, and {@link #lookupFeature} would hand each of them {@code null}. The check runs
+     * before the assignment, so a refused list is not installed and the registry keeps the list it had. The
+     * position of the {@code FEAT_NONE} feature in the list does not matter, and a list with more than one is
+     * accepted. A {@code null} list is not checked: it unloads the features, which is how a caller puts back a
+     * registry that was never loaded. Deliberate deviation from C, decided 261201.
      *
-     * @param features the features in {@code terrain.txt} order
+     * <p>Function setFeatures coded before 261009, commented in full on 261009, refusal of a list with no
+     * {@code FEAT_NONE} added on 261201.
+     *
+     * @param features the features in {@code terrain.txt} order, or {@code null} to unload them
+     * @throws IllegalStateException if the list is not {@code null} and holds no {@code FEAT_NONE} feature
      */
     public static void setFeatures(List<Feature> features) {
+        if (features != null 
+                && features.stream().noneMatch(n -> n.getCode() == TerrainFlags.FEAT_NONE))
+        {
+            String message = "No FEAT_NONE defined in incoming Features";
+            logger.fatal(message);
+            throw new IllegalStateException(message);
+        }
+
         TerrainRegistry.features = features;
     }
 
@@ -131,9 +157,10 @@ public class TerrainRegistry {
      * Looks up a terrain feature by its terrain code. C reaches the same feature by indexing {@code f_info} with the
      * {@code FEAT_} constant; this returns the first feature whose code equals the argument, so it relies on each
      * code appearing once in {@code terrain.txt}. A code with no feature gives {@code null}, where C would read a
-     * zeroed or out-of-range slot.
+     * zeroed or out-of-range slot. {@code FEAT_NONE} is the exception: {@link #setFeatures} refuses a list without
+     * it, so once the features are loaded that code always finds a feature.
      *
-     * <p>Function lookupFeature coded before 261009, commented in full on 261009.
+     * <p>Function lookupFeature coded before 261009, commented in full on 261009, updated on 261201.
      *
      * @param flag the terrain code
      * @return the matching {@link Feature}, or {@code null} if none matches

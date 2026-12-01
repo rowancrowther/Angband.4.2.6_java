@@ -133,6 +133,29 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Accepted:** 2026-10-13. Pinned by the `ColourCheck` tests in `TerrainDataLoaderFeaturesTest`; marked in the
   `TerrainDataLoader` Javadoc.
 
+### A terrain list with no `FEAT_NONE` is refused, where C loads it with a zeroed slot 0
+
+- **Java:** `TerrainRegistry.setFeatures`, reached from `TerrainDataLoader.loadTerrainFeatures`. **C:**
+  `init_parse_feat` and `finish_parse_feat` (`init.c`), with `cave_new` (`cave.c`).
+- **Differs:** C allocates `f_info` as `FEAT_MAX` zeroed slots and never checks that every `FEAT_` code appeared, so a
+  `terrain.txt` with no `code:NONE` loads and leaves slot 0 with a null name, glyph 0 and priority 0. `cave_new` then
+  zero-fills each square, so its `feat` is index 0 and the load goes on. Java finds a feature by code, not by index, so
+  the same file would make `TerrainRegistry.lookupFeature(FEAT_NONE)` return `null`, and the `Chunk` constructor would
+  hand that `null` to every square. `setFeatures` instead throws `IllegalStateException` for a non-null list with no
+  `FEAT_NONE` feature. The check runs before the assignment, so a refused list is not installed and the registry keeps
+  the list it had; `TerrainDataLoader` installs the list before it numbers the shops, so a refused file leaves
+  `store_max` alone too. A `null` list is not checked, because it is how the registry is unloaded. The position of
+  `FEAT_NONE` in the list does not matter. Every other missing code still loads and gives `null` from the lookup, as
+  the `TerrainDataLoader` Javadoc says.
+- **Reach:** none from shipped data, whose `terrain.txt` has `code:NONE` first. A hand-edited or truncated file only.
+- **Revisit:** if a file with no `code:NONE` is ever meant to load, in which case the registry would need a built-in
+  blank feature to give the squares, or if the other `FEAT_NONE` lookups (`GridData`, `Square`, `Chunk.squareForget`)
+  are changed to guard against `null` themselves.
+- **Accepted:** 2026-12-01. Pinned by `setFeaturesRefusesAListWithNoFeatNone`, `aRefusedListIsNotInstalled`,
+  `aRefusedListIsNotInstalledOverNothing` and `setFeaturesAcceptsFeatNoneAnywhereAndNull` in `TerrainRegistryTest`, and
+  by `noFeatNoneIsRefused` and `onlyFeatNoneLoads` in `TerrainDataLoaderFeaturesTest`; marked in the `TerrainRegistry`
+  and `TerrainDataLoader` Javadoc. Not a "C crashes, Java throws" case: C does not crash at the point of loading.
+
 ## Rational
 
 ### `Rational` holds signed 63-bit values, where C's `my_rational` holds unsigned 32-bit ones

@@ -58,7 +58,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The flag lines used are the exact ones from {@code terrain.txt}; the expected answers were
  * worked out from the C definitions, not by running the Java.
  *
- * <p>Class FeatureTest coded on 260930, commented in full on 260930.
+ * <p>Class FeatureTest coded on 260930, commented in full on 260930, updated on 261201 so the lists given
+ * to the registry hold a {@code FEAT_NONE}.
  *
  * @author Rowan Crowther
  */
@@ -284,7 +285,9 @@ class FeatureTest {
         Feature secretDoor = feature(TerrainFlags.FEAT_SECRET, TerrainFlags.FEAT_GRANITE,
                 TerrainFeatureFlags.TF_DOOR_ANY, TerrainFeatureFlags.TF_GRANITE);
         Feature floor = feature(TerrainFlags.FEAT_FLOOR, null, TerrainFeatureFlags.TF_FLOOR);
-        TerrainRegistry.setFeatures(List.of(floor, granite, secretDoor));
+        // the registry refuses a list with no FEAT_NONE, which C's f_info always has at index 0
+        Feature none = feature(TerrainFlags.FEAT_NONE, null);
+        TerrainRegistry.setFeatures(List.of(none, floor, granite, secretDoor));
 
         assertAll(
                 () -> assertSame(granite, secretDoor.getMimic()),
@@ -296,7 +299,8 @@ class FeatureTest {
     @DisplayName("getMimic gives null when the mimicked code is not in the registry")
     void getMimicUnknownCodeIsNull() {
         Feature secretDoor = feature(TerrainFlags.FEAT_SECRET, TerrainFlags.FEAT_GRANITE);
-        TerrainRegistry.setFeatures(List.of(secretDoor));
+        Feature none = feature(TerrainFlags.FEAT_NONE, null);
+        TerrainRegistry.setFeatures(List.of(none, secretDoor));
 
         assertNull(secretDoor.getMimic());
     }
@@ -452,6 +456,56 @@ class FeatureTest {
                 () -> assertEquals(a, same),
                 () -> assertEquals(a.hashCode(), same.hashCode()),
                 () -> assertNotEquals(a, otherFlags));
+    }
+
+    /**
+     * {@code equals} reads every field, so a feature that differs from the base in only one of the
+     * fields below must not be equal to it. {@code shopNum}, {@code name}, {@code mimic},
+     * {@code resistFlag} and {@code flags} are pinned in the tests above.
+     */
+    @Test
+    @DisplayName("equals is false when any one of code, description, priority, dig, glyph, messages or look strings differs")
+    void equalsComparesEveryRemainingField() {
+        AngbandDisplayCharacter glyph = new AngbandDisplayCharacter('#', ColourEnum.COLOUR_RED);
+        AngbandDisplayCharacter otherGlyph = new AngbandDisplayCharacter('%', ColourEnum.COLOUR_RED);
+        Feature base = full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                "walk", "run", "hurt", "die", "confused", "prefix ", "in ");
+
+        assertAll(
+                () -> assertEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "in "), "control: all the same"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_FLOOR, "desc", 7, 3, glyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "in "), "code"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "other", 7, 3, glyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "in "), "description"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 8, 3, glyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "in "), "priority"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 4, glyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "in "), "dig"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, otherGlyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "in "), "displayCharacter"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "other", "run", "hurt", "die", "confused", "prefix ", "in "), "walkMsg"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "other", "hurt", "die", "confused", "prefix ", "in "), "runMsg"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "run", "other", "die", "confused", "prefix ", "in "), "hurtMsg"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "run", "hurt", "other", "confused", "prefix ", "in "), "dieMsg"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "run", "hurt", "die", "other", "prefix ", "in "), "confusedMsg"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "run", "hurt", "die", "confused", "other ", "in "), "lookPrefix"),
+                () -> assertNotEquals(base, full(TerrainFlags.FEAT_LAVA, "desc", 7, 3, glyph,
+                        "walk", "run", "hurt", "die", "confused", "prefix ", "on "), "lookInPreposition"));
+    }
+
+    private static Feature full(TerrainFlags code, String description, int priority, int dig,
+                                AngbandDisplayCharacter glyph, String walkMsg, String runMsg, String hurtMsg,
+                                String dieMsg, String confusedMsg, String lookPrefix, String lookInPreposition) {
+        return new Feature(code, "lava", description, null, priority, dig,
+                flags(TerrainFeatureFlags.TF_FIERY), glyph, walkMsg, runMsg, hurtMsg, dieMsg, confusedMsg,
+                lookPrefix, lookInPreposition, MonsterRaceFlag.RF_IM_FIRE);
     }
 
     private record Pred(String name, TerrainFeatureFlags flag, Predicate<Feature> test) {

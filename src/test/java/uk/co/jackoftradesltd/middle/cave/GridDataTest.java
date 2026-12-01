@@ -89,7 +89,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code known} is the player's memory (C's {@code player->cave}). Every grid of both is given a
  * real feature from a small registered terrain table.
  *
- * <p>Test class GridDataTest coded on 261128, commented in full on 261128.
+ * <p>Test class GridDataTest coded on 261128, commented in full on 261128, pile order and walk
+ * stop, memorize-before-trap, in-view mimic and UNLIGHT boundary cases added on 261201.
  *
  * @author Rowan Crowther
  */
@@ -133,6 +134,12 @@ class GridDataTest {
     private static final Feature SECRET = feature(TerrainFlags.FEAT_SECRET, TerrainFlags.FEAT_GRANITE);
 
     /**
+     * A down staircase: carries the PERMANENT flag as in {@code terrain.txt} but is not
+     * {@code FEAT_PERM}, which is the only code C's hallucination test excludes.
+     */
+    private static final Feature STAIRS = permanentFeature(TerrainFlags.FEAT_MORE);
+
+    /**
      * The live level.
      */
     private Chunk level;
@@ -173,6 +180,16 @@ class GridDataTest {
      */
     private static Feature feature(TerrainFlags code, TerrainFlags mimic) {
         return new Feature(code, code.name(), "", mimic, 0, 0, new Flag<>(TerrainFeatureFlags.class),
+                null, "", "", "", "", "", "", "", MonsterRaceFlag.RF_NONE);
+    }
+
+    /**
+     * A terrain feature with the given code, no mimic and the PERMANENT flag only.
+     */
+    private static Feature permanentFeature(TerrainFlags code) {
+        Flag<TerrainFeatureFlags> flags = new Flag<>(TerrainFeatureFlags.class);
+        flags.on(TerrainFeatureFlags.TF_PERMANENT);
+        return new Feature(code, code.name(), "", null, 0, 0, flags,
                 null, "", "", "", "", "", "", "", MonsterRaceFlag.RF_NONE);
     }
 
@@ -345,6 +362,67 @@ class GridDataTest {
     }
 
     @Test
+    @DisplayName("a grid one past the bottom edge throws; C asserts grid.y < cave->height")
+    void gridPastTheBottomThrowsHereWhereCCrashes() {
+        assertThrows(IndexOutOfBoundsException.class, () -> data.mapInfo(Loc.row(SIZE).col(0)));
+    }
+
+    @Test
+    @DisplayName("a negative coordinate throws, though C asserts only the upper bounds")
+    void negativeGridThrowsHereWhereCDoesNotAssert() {
+        assertAll(
+                () -> assertThrows(IndexOutOfBoundsException.class, () -> data.mapInfo(Loc.row(0).col(-1))),
+                () -> assertThrows(IndexOutOfBoundsException.class, () -> data.mapInfo(Loc.row(-1).col(0))));
+    }
+
+    @Test
+    @DisplayName("the constructor stores every value, each in its own field")
+    void constructorStoresEachValue() {
+        ObjectKind kind = new ObjectKind();
+        Monster mon = new Monster(new MonsterRace(), null, GRID, 0, 0, null, 0, 0, 0,
+                new Flag<>(MonsterFlag.class), null, null, null, null, null, null, null, 0, 0);
+        Trap shown = new Trap();
+
+        GridData all = new GridData(GRANITE, kind, false, false, false, GridLightLevel.LIGHTING_TORCH,
+                mon, 1, false, shown, false, false);
+
+        assertAll(
+                () -> assertSame(GRANITE, all.getFeature()),
+                () -> assertSame(kind, all.getFirstKind()),
+                () -> assertEquals(GridLightLevel.LIGHTING_TORCH, all.getLighting()),
+                () -> assertSame(mon, all.getMonster()),
+                () -> assertEquals(1, all.getMonsterIndex()),
+                () -> assertSame(shown, all.getTrap()));
+    }
+
+    @Test
+    @DisplayName("each boolean argument lands in its own field: with one true, only its getter is true")
+    void constructorBooleansDoNotCross() {
+        GridData hallucinating = new GridData(null, null, true, false, false, null, null, 0, false, null, false, false);
+        GridData viewed = new GridData(null, null, false, true, false, null, null, 0, false, null, false, false);
+        GridData player = new GridData(null, null, false, false, true, null, null, 0, false, null, false, false);
+        GridData pile = new GridData(null, null, false, false, false, null, null, 0, true, null, false, false);
+        GridData money = new GridData(null, null, false, false, false, null, null, 0, false, null, true, false);
+        GridData objects = new GridData(null, null, false, false, false, null, null, 0, false, null, false, true);
+
+        assertAll(
+                () -> assertArrayEquals(new boolean[]{true, false, false, false, false, false}, flags(hallucinating)),
+                () -> assertArrayEquals(new boolean[]{false, true, false, false, false, false}, flags(viewed)),
+                () -> assertArrayEquals(new boolean[]{false, false, true, false, false, false}, flags(player)),
+                () -> assertArrayEquals(new boolean[]{false, false, false, true, false, false}, flags(pile)),
+                () -> assertArrayEquals(new boolean[]{false, false, false, false, true, false}, flags(money)),
+                () -> assertArrayEquals(new boolean[]{false, false, false, false, false, true}, flags(objects)));
+    }
+
+    /**
+     * The six boolean getters, in constructor order.
+     */
+    private static boolean[] flags(GridData g) {
+        return new boolean[]{g.isHallucinate(), g.isInView(), g.isPlayer(), g.isMultipleObjects(),
+                g.isUnseenMoney(), g.isUnseenObjects()};
+    }
+
+    @Test
     @DisplayName("a plain unseen floor grid gives C's cleared values")
     void clearedValues() throws Exception {
         data.mapInfo(GRID);
@@ -400,6 +478,20 @@ class GridDataTest {
             assertAll(
                     () -> assertTrue(data.isInView()),
                     () -> assertSame(GRANITE, known.getSquare(GRID).getFeature()),
+                    () -> assertSame(GRANITE, data.getFeature()));
+        }
+
+        @Test
+        @DisplayName("in view, a real secret door is memorized and drawn as the granite it mimics")
+        void inViewMimicResolved() throws Exception {
+            level.getSquare(GRID).setFeature(SECRET);
+            level.getSquare(GRID).sqInfoOn(SquareEnum.SQUARE_SEEN);
+            remember(NONE);
+
+            data.mapInfo(GRID);
+
+            assertAll(
+                    () -> assertSame(SECRET, known.getSquare(GRID).getFeature()),
                     () -> assertSame(GRANITE, data.getFeature()));
         }
 
@@ -501,6 +593,30 @@ class GridDataTest {
             data.mapInfo(GRID);
 
             assertEquals(GridLightLevel.LIGHTING_DARK, data.getLighting());
+        }
+
+        @Test
+        @DisplayName("UNLIGHT player with light 0, next to them and unlit: DARK (the test is cur_light <= 1)")
+        void unlightNoLight() throws Exception {
+            inView(false, true);
+            playerFlagOn(PlayerFlag.PF_UNLIGHT);
+            player.getPlayerState().setCurLight(0);
+
+            data.mapInfo(GRID);
+
+            assertEquals(GridLightLevel.LIGHTING_DARK, data.getLighting());
+        }
+
+        @Test
+        @DisplayName("UNLIGHT player with light 1, away from them and unlit: stays LIT, the UNLIGHT rule is for close grids only")
+        void unlightFarUnlit() throws Exception {
+            inView(false, false);
+            playerFlagOn(PlayerFlag.PF_UNLIGHT);
+            player.getPlayerState().setCurLight(1);
+
+            data.mapInfo(GRID);
+
+            assertEquals(GridLightLevel.LIGHTING_LIT, data.getLighting());
         }
 
         @Test
@@ -633,6 +749,19 @@ class GridDataTest {
         }
 
         @Test
+        @DisplayName("in view, the grid is memorized before the trap test, so a trap on a previously unknown grid is shown")
+        void inViewMemorizesBeforeTrapTest() throws Exception {
+            level.getSquare(GRID).sqInfoOn(SquareEnum.SQUARE_SEEN);
+            remember(NONE);
+            Trap trap = trap(0, TrapEnum.TRF_TRAP);
+            known.getSquare(GRID).getTraps().add(trap);
+
+            data.mapInfo(GRID);
+
+            assertSame(trap, data.getTrap());
+        }
+
+        @Test
         @DisplayName("a second call starts with no trap")
         void resetBetweenCalls() throws Exception {
             known.getSquare(GRID).getTraps().add(trap(0, TrapEnum.TRF_TRAP));
@@ -726,6 +855,49 @@ class GridDataTest {
             data.mapInfo(GRID);
 
             assertNull(data.getFirstKind());
+        }
+
+        @Test
+        @DisplayName("the pile is walked head first: the most recently inserted object is the first kind")
+        void headIsFirstKind() throws Exception {
+            ObjectKind older = new ObjectKind();
+            ObjectKind newer = new ObjectKind();
+            known.getSquare(GRID).getObjectPile().insert(item(older));
+            known.getSquare(GRID).getObjectPile().insert(item(newer));
+
+            data.mapInfo(GRID);
+
+            assertSame(newer, data.getFirstKind());
+        }
+
+        @Test
+        @DisplayName("the walk stops at the second known object, so an unaware object behind it is not flagged")
+        void walkStopsAtSecondKnown() throws Exception {
+            known.getSquare(GRID).getObjectPile().insert(item(ObjectRegistry.unknownGoldKind));
+            known.getSquare(GRID).getObjectPile().insert(item(ObjectRegistry.unknownItemKind));
+            known.getSquare(GRID).getObjectPile().insert(item(new ObjectKind()));
+            known.getSquare(GRID).getObjectPile().insert(item(new ObjectKind()));
+
+            data.mapInfo(GRID);
+
+            assertAll(
+                    () -> assertTrue(data.isMultipleObjects()),
+                    () -> assertFalse(data.isUnseenObjects()),
+                    () -> assertFalse(data.isUnseenMoney()));
+        }
+
+        @Test
+        @DisplayName("an unaware object ahead of the second known object is still flagged")
+        void unawareBeforeTheBreakIsFlagged() throws Exception {
+            known.getSquare(GRID).getObjectPile().insert(item(new ObjectKind()));
+            known.getSquare(GRID).getObjectPile().insert(item(new ObjectKind()));
+            known.getSquare(GRID).getObjectPile().insert(item(ObjectRegistry.unknownGoldKind));
+
+            data.mapInfo(GRID);
+
+            assertAll(
+                    () -> assertTrue(data.isMultipleObjects()),
+                    () -> assertTrue(data.isUnseenMoney()));
         }
 
         @Test
@@ -874,6 +1046,46 @@ class GridDataTest {
                     () -> assertFalse(data.isHallucinate()),
                     () -> assertEquals(0, data.getMonsterIndex()),
                     () -> assertNull(data.getFirstKind()));
+        }
+
+        @Test
+        @DisplayName("a remembered staircase (PERMANENT but not FEAT_PERM) can still invent a monster")
+        void staircaseInventsMonster() throws Exception {
+            remember(STAIRS);
+            RandomValueUtils.stateInit(seedFor(true));
+
+            data.mapInfo(GRID);
+
+            assertAll(
+                    () -> assertTrue(data.isHallucinate()),
+                    () -> assertEquals(1, data.getMonsterIndex()));
+        }
+
+        @Test
+        @DisplayName("a remembered staircase can still invent an object")
+        void staircaseInventsObject() throws Exception {
+            remember(STAIRS);
+            RandomValueUtils.stateInit(seedFor(false, true));
+
+            data.mapInfo(GRID);
+
+            assertAll(
+                    () -> assertTrue(data.isHallucinate()),
+                    () -> assertSame(firstRegistered, data.getFirstKind()));
+        }
+
+        @Test
+        @DisplayName("an invisible monster is dropped before the draw, so a monster can still be invented")
+        void invisibleMonsterDoesNotBlockTheDraw() throws Exception {
+            placeMonster(false);
+            RandomValueUtils.stateInit(seedFor(true));
+
+            data.mapInfo(GRID);
+
+            assertAll(
+                    () -> assertNull(data.getMonster()),
+                    () -> assertTrue(data.isHallucinate()),
+                    () -> assertEquals(1, data.getMonsterIndex()));
         }
 
         @Test

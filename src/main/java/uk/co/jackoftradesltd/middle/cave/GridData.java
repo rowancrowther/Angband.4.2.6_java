@@ -40,7 +40,6 @@ import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 import java.util.Iterator;
 import java.util.List;
 
-
 /**
  * The fully-resolved "what should be drawn here" view of a single dungeon grid:
  * the visible monster (or none), terrain feature, object(s), trap and lighting,
@@ -57,7 +56,8 @@ import java.util.List;
  * <p>The data is all read from the live level and the player's remembered level, and
  * {@link #mapInfo(Loc)} also memorizes the grid when it is in view, so it is not a pure query.
  *
- * <p>Class GridData coded before 261127, commented in full on 261128.
+ * <p>Class GridData coded before 261127, commented in full on 261128, checked against
+ * {@code map_info} on 261201.
  *
  * @author Rowan Crowther
  */
@@ -124,14 +124,14 @@ public class GridData {
      * True when the player's memory of this grid holds an unaware object: something they know is
      * there but whose kind they have not yet seen (the unknown-item kind). C's {@code unseen_object}.
      *
-     * <p>Field unseenObjects coded before 261127.
+     * <p>Field unseenObjects coded before 261127, commented in full on 261128.
      */
     private boolean unseenObjects;
     /**
      * True when the player's memory of this grid holds unaware money: gold they know is there but
      * have not yet seen (the unknown-gold kind). C's {@code unseen_money}.
      *
-     * <p>Field unseenMoney coded before 261127.
+     * <p>Field unseenMoney coded before 261127, commented in full on 261128.
      */
     private boolean unseenMoney;
 
@@ -235,6 +235,17 @@ public class GridData {
      *   hallucination is switched off for the grid.</li>
      * </ul>
      *
+     * <p>C's {@code else if (square_isglow(cave, grid))} branch, which only sets
+     * {@code LIGHTING_LIT}, is not ported: lighting already holds {@code LIT} from the clearing
+     * at the top, so the branch changes nothing. The two unaware kinds are compared by identity
+     * with {@link ObjectRegistry#unknownGoldKind} and {@link ObjectRegistry#unknownItemKind}, as
+     * C compares pointers; {@code ObjectKind} does not override {@code equals}.
+     *
+     * <p><b>Outstanding:</b> the "ignored known object" test is
+     * {@link ObjectIgnore#ignoreKnownItemOk}, which is still a stub answering {@code false}, so no
+     * remembered object is yet hidden as ignored. C's version also takes the player, which the
+     * port's signature drops. Nothing in this method changes when the stub is filled in.
+     *
      * <p>C asserts the grid is below the level's width and height; Java throws
      * {@link IndexOutOfBoundsException} for any grid outside the level, including negative
      * coordinates, which C does not assert on.
@@ -248,20 +259,21 @@ public class GridData {
      * id the roster does not hold, so an invalid occupant cannot get in. Decided on 261128.
      *
      * <p>Function mapInfo coded before 261127, commented in full on 261128, assert note reworded
-     * on 261128 when the monster-index check and the method's {@code throws} clause were removed.
+     * on 261128 when the monster-index check and the method's {@code throws} clause were removed,
+     * dead-branch and ignore-stub notes added on 261201.
      *
      * @param grid the dungeon grid to describe
      * @throws IndexOutOfBoundsException if the grid is outside the level
      */
     public void mapInfo(Loc grid) {
-        if (!GameState.getCave().inBounds(grid)) {
+        Chunk cave = GameState.getCave();
+        if (!cave.inBounds(grid)) {
             String message = "Grid location out of bounds! " + grid;
             IndexOutOfBoundsException ex = new IndexOutOfBoundsException(message);
             logger.error(message, ex);
             throw ex;
         }
 
-        Chunk cave = GameState.getCave();
         Player player = GameState.getPlayer();
         Chunk playerCave = player.getCave();
 
@@ -302,9 +314,10 @@ public class GridData {
             cave.squareMemorize(grid);
         } else if (!cave.isKnown(grid)) {
             feature = TerrainRegistry.lookupFeature(TerrainFlags.FEAT_NONE);
-        } else if (cave.squareIsGlow(grid)) {
-            lighting = GridLightLevel.LIGHTING_LIT;
         }
+        // C's map_info has a branch here (else if (square_isglow(cave, grid))) which is
+        // a no-op as all it does is set g->lighting to LIGHTING_LIT, which is already its value
+        // (from the clearing at the top). Removed as dead code.
 
         // Use the known feature, resolving a mimic. C's map_info does this twice on purpose: the
         // real-feature read above (C marks it "remove later") and the FEAT_NONE set for an unknown
@@ -344,8 +357,7 @@ public class GridData {
         }
 
         // Monsters
-        if (monster != null) {
-            if (!monster.hasMonsterFlag(MonsterFlag.MFLAG_VISIBLE))
+        if (monster != null && !monster.hasMonsterFlag(MonsterFlag.MFLAG_VISIBLE)) {
                 monster = null;
         }
 

@@ -2208,10 +2208,10 @@
 ### **`KeypadDirectionLoop.DirectionNode.DirectionNode(int, int)`** — *public constructor*
   - Outline: Build a direction node from its step offsets.
   - Coded: before 261128 · Commented: in full 261128
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`KeypadDirectionLoop.DirectionNode.setNext(DirectionNode)`** → `void` — *public method*
   - Outline: Link this node to the next one in the ring.
   - Coded: before 261128 · Commented: in full 261128
@@ -2231,18 +2231,18 @@
 
 ### **`Loc`** — *public class (top-level)*
   - Outline: An immutable grid coordinate (column `x`, row `y`) in the dungeon.
-  - Coded: on 260830 · Commented: in full 260930
+  - Coded: on 260830 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`Loc.logger`** → `Logger` — *private static final field*
   - Outline: Logger for this class.
-  - Coded: unstamped · Commented: in full 261128
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261128 · Commented: in full 261128
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`Loc.zero`** → `Loc` — *public static final field*
   - Outline: The origin (0, 0), shared rather than reallocated at each use.
   - Coded: on 260830 · Commented: in full 260930
@@ -2265,8 +2265,8 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`Loc.Loc(int, int)`** — *private constructor*
-  - Outline: Private because instances are obtained through the fluent `#row(int)` idiom or derived from an existing location, which keeps the (x, y) argument order from being transposed at the call site — a standing hazard in the C original, where `loc(x, y)` takes column first but the grids it indexes are row-major.
-  - Coded: on 260830 · Commented: in full 260930
+  - Outline: Stores the column and row of a new location, and does nothing else.
+  - Coded: on 260830 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -2329,7 +2329,7 @@
   - [x] Class javadoc created and checked
 ### **`Loc.rand(int, int)`** → `Loc` — *public method*
   - Outline: Create a random location with the given spread variables on x and y.
-  - Coded: on 260830 · Commented: in full 261128
+  - Coded: on 260830 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -2343,7 +2343,7 @@
   - [x] Class javadoc created and checked
 ### **`Loc.copy()`** → `Loc` — *public method*
   - Outline: Returns an independent copy of this location.
-  - Coded: unstamped · Commented: in full 260827
+  - Coded: before 260827 · Commented: in full 261201
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

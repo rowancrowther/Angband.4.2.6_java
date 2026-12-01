@@ -29,11 +29,16 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
  * which the C code tries directions when, for example, searching outward from a
  * grid.
  * <p>
- * It is the Java form of the C original's paired arrays {@code ddgrid_ddd[]} (and the older
- * {@code ddx_ddd[]} / {@code ddy_ddd[]}) in {@code cave.c}, which hold the nine offsets in
+ * It is the Java form of the C original's array {@code ddgrid_ddd[]} (and the paired
+ * {@code ddx_ddd[]} / {@code ddy_ddd[]}, which {@code make_chamber()} in {@code gen-room.c}, one
+ * handler in {@code effect-handler-general.c} and the stats code in {@code wiz-stats.c} read
+ * as bare ints) in {@code cave.c}, which hold the nine offsets in
  * {@code ddd[]} order. The C code walks them with a caller-owned index: most loops run
- * {@code d < 8} (compass headings only), and some run {@code d < 9} to include the centre.
- * This class replaces the index with a cursor that {@link #moveNext()} advances. The nine
+ * {@code d < 8} (compass headings only), some run {@code d < 9} to include the centre, and a
+ * few stop earlier. This class replaces a forward index with a cursor that {@link #moveNext()}
+ * advances. It cannot replace an index that does not run forward from 0: for example
+ * {@code get_move_flee()} in {@code mon-move.c} counts down from 7, and
+ * {@code get_move_random()} in {@code mon-move.c} reads the table at shuffled positions. The nine
  * steps are S (0,1), N (0,-1), E (1,0), W (-1,0), SE (1,1), SW (-1,1), NE (1,-1), NW (-1,-1)
  * and the centre (0,0); after the centre the cursor wraps to S, which C would need an explicit
  * {@code % 9} for. Offsets are (column, row) with south positive, as in C.
@@ -41,7 +46,7 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
  * The ring of nodes is built once, when the class loads, and is never changed afterwards, so all
  * loops share it safely. Each {@code new KeypadDirectionLoop()} owns only its cursor, which starts
  * at S, so any number of loops can run at once without affecting each other. This is the Java
- * equivalent of each C caller holding its own index into the shared const arrays.
+ * equivalent of a forward-running C caller holding its own index into the shared const arrays.
  * <p>
  * Its sibling {@link ClockwiseDirectionLoop} is not built the same way. That class holds an
  * index over the eight compass headings only (no centre), can start at any heading and step
@@ -95,27 +100,27 @@ public class KeypadDirectionLoop {
      * @return the south node, the entry point of the ring
      */
     private static KeypadDirectionLoop.DirectionNode createAndLinkKeypadDirection() {
-        DirectionNode south = new DirectionNode(DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
-        DirectionNode north = new DirectionNode(DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
-        DirectionNode west = new DirectionNode(DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
-        DirectionNode east = new DirectionNode(DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
-        DirectionNode northeast = new DirectionNode(DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
-        DirectionNode southeast = new DirectionNode(DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
-        DirectionNode northwest = new DirectionNode(DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
-        DirectionNode southwest = new DirectionNode(DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
-        DirectionNode centre = new DirectionNode(DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
+        DirectionNode dirSouth = new DirectionNode(DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
+        DirectionNode dirNorth = new DirectionNode(DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
+        DirectionNode dirWest = new DirectionNode(DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
+        DirectionNode dirEast = new DirectionNode(DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
+        DirectionNode dirNorthEast = new DirectionNode(DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
+        DirectionNode dirSouthEast = new DirectionNode(DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
+        DirectionNode dirNorthWest = new DirectionNode(DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
+        DirectionNode dirSouthWest = new DirectionNode(DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
+        DirectionNode dirCentre = new DirectionNode(DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
 
-        south.setNext(north);
-        north.setNext(east);
-        east.setNext(west);
-        west.setNext(southeast);
-        southeast.setNext(southwest);
-        southwest.setNext(northeast);
-        northeast.setNext(northwest);
-        northwest.setNext(centre);
-        centre.setNext(south);
+        dirSouth.setNext(dirNorth);
+        dirNorth.setNext(dirEast);
+        dirEast.setNext(dirWest);
+        dirWest.setNext(dirSouthEast);
+        dirSouthEast.setNext(dirSouthWest);
+        dirSouthWest.setNext(dirNorthEast);
+        dirNorthEast.setNext(dirNorthWest);
+        dirNorthWest.setNext(dirCentre);
+        dirCentre.setNext(dirSouth);
 
-        return south;
+        return dirSouth;
     }
 
     /**

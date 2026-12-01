@@ -148,15 +148,13 @@
 
 ## Last merge
 
-- 1800 ticked boxes carried over onto matching items.
+- 1804 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → GridData.java → GridData
-- middle_cave.md → GridData.java → GridData.unseenObjects
-- middle_cave.md → GridData.java → GridData.unseenMoney
-- middle_cave.md → GridData.java → GridData.mapInfo(Loc)
-- middle_cave.md → Heatmap.java → Heatmap
-- middle_cave.md → Heatmap.java → Heatmap.getValue(int, int)
+- middle_cave.md → Loc.java → Loc
+- middle_cave.md → Loc.java → Loc.Loc(int, int)
+- middle_cave.md → Loc.java → Loc.rand(int, int)
+- middle_cave.md → Loc.java → Loc.copy()

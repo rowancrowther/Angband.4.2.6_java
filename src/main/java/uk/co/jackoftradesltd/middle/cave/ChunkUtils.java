@@ -51,8 +51,15 @@ import java.util.List;
  * @author Rowan Crowther
  */
 public class ChunkUtils {
+    /**
+     * The class logger. {@link #isProjectable} and {@link #projectionPath} write to it at
+     * {@code fatal} level just before they throw for a grid off the level, where C's assert would
+     * halt. C has no equivalent; the port adds it so the failure is recorded as well as thrown.
+     *
+     * <p>Field logger coded before 261126, commented in full on 261130.
+     */
     private static final Logger logger = LogManager.getLogger(ChunkUtils.class);
-    
+
     /**
      * Stops the class being constructed. It is a namespace for static helpers and has no state, so
      * an instance would mean nothing.
@@ -189,7 +196,7 @@ public class ChunkUtils {
                 tempY = grid1.getY();
             }
 
-            // Note the case (quotientY == f2) where the LOS exactly meets the corner of a tile
+            // Note the case (quotientY == factor2) where the LOS exactly meets the corner of a tile
             while (grid2.getX() - tempX != 0) {
                 if (!cave.squareIsProjectable(Loc.row(tempY).col(tempX))) return false;
 
@@ -224,7 +231,7 @@ public class ChunkUtils {
                 tempX = grid1.getX();
             }
 
-            // Note the case (quotientX == f2) where the LOS exactly meets the corner of a tile
+            // Note the case (quotientX == factor2) where the LOS exactly meets the corner of a tile
             while (grid2.getY() - tempY != 0) {
                 if (!cave.squareIsProjectable(Loc.row(tempY).col(tempX))) return false;
 
@@ -272,15 +279,20 @@ public class ChunkUtils {
      * unchanged. A caller with no flags to give passes a set holding {@code PROJECT_NONE}, as
      * {@code Target.targetable} does.
      *
-     * <p>C asserts the last grid on the path is in bounds before testing it for passability. Java
-     * checks the same thing with {@link Chunk#inBounds}, logs at {@code fatal} level and throws an
+     * <p>C has no assert in {@code projectable} itself. The in-bounds assert sits inside
+     * {@code square_ispassable}, which {@code projectable} calls on the last grid on the path, so
+     * an off-level last grid halts C at that call. Java makes the same check up front with
+     * {@link Chunk#inBounds}, logs at {@code fatal} level and throws an
      * {@link IllegalArgumentException} whose message gives the grid's row and column, where C
      * halts. Only a grid beyond the level's edge fails the check; a grid on the outermost ring is
-     * in bounds and is tested as usual. The trace saves a grid before it tests it, so an off-level
-     * last grid can only happen if the level's outermost ring is not wall: on a level whose edge is
-     * solid the trace ends on the edge grid, which is inside the level.
+     * in bounds and is tested as usual. The trace saves a grid before it tests it, so without
+     * {@code PROJECT_ROCK} an off-level last grid can only happen if the level's outermost ring is
+     * not wall: on a level whose edge is solid the wall test ends the trace on the edge grid, which
+     * is inside the level. {@code PROJECT_ROCK} skips the wall test, so with it the trace can walk
+     * past a solid edge, either because {@code PROJECT_THRU} carries it beyond {@code toGrid} or
+     * because {@code toGrid} is itself off the level, and the throw then fires.
      *
-     * <p>Method isProjectable coded on 261001, commented in full on 261126.
+     * <p>Method isProjectable coded on 261001, commented in full on 261130.
      *
      * @param cave     the level the grids belong to
      * @param fromGrid the grid the bolt is cast from; it is never part of the traced path
@@ -305,22 +317,24 @@ public class ChunkUtils {
         // No grid is projectable from itself
         if (gridSquares.isEmpty()) return false;
 
-        int lastSquare = (gridSquares.size() - 1);
-        
-        // must end on a non-boundary square.
-        if (!cave.inBounds(gridSquares.get(lastSquare))) {
-            String msg = "Projection path end out of bounds of path which ends at " +
-                    "y: " + gridSquares.get(lastSquare).getY() + 
-                   " x: " + gridSquares.get(lastSquare).getX();
+        int lastSquareIndex = (gridSquares.size() - 1);
+        Loc last = gridSquares.get(lastSquareIndex);
+
+        // The last grid must lie inside the level, edge ring included. C asserts this in
+        // square_ispassable; here it is a logged throw, as ruled in docs/C_Crashes_Java_Throws.md.
+        if (!cave.inBounds(last)) {
+            String msg = "Projection path ends outside the level at " +
+                    "y: " + last.getY() +
+                   " x: " + last.getX();
             logger.fatal(msg);
             throw new IllegalArgumentException(msg);
         }
 
         // may not end in a wall
-        if (!cave.getSquare(gridSquares.get(lastSquare)).featIsPassable()) return false;
+        if (!cave.getSquare(last).featIsPassable()) return false;
 
         // May not end in an unrequested grid
-        return gridSquares.get(lastSquare).equals(toGrid);
+        return last.equals(toGrid);
     }
 
     /**
@@ -363,7 +377,22 @@ public class ChunkUtils {
      * {@link Flag#has}, which is the same for a single bit. {@code PROJECT_JUMP} is documented in C
      * as unimplemented and is ignored here too.
      *
-     * <p>Method projectionPath coded on 261001, commented in full on 261001.
+     * <p>The decoy is read once, at the start, from {@link Chunk#caveFindDecoy}. A level with no
+     * decoy answers {@link Loc#zero}, as C's zeroed {@code c->decoy} does, so under
+     * {@code PROJECT_STOP} a path that reaches grid (0,0) stops there even though no decoy exists.
+     * C's {@code n > 0} guards on the wall, monster and decoy tests are always true once a grid
+     * has been saved, so Java leaves them out.
+     *
+     * <p>C asserts in {@code square()} when the walk reads the occupant of a grid off the level, and
+     * that read happens only under {@code PROJECT_STOP}. Java throws an
+     * {@link IndexOutOfBoundsException} there, logged at {@code fatal} level, whose message names
+     * the branch and the grid's row and column. It is reachable only with {@code PROJECT_ROCK}: without
+     * it the wall test stops the path at the first off-level grid, which is saved first, as in C. The
+     * rule is recorded in {@code docs/C_Crashes_Java_Throws.md}; unlike the {@link #isProjectable}
+     * throw, which is an {@link IllegalArgumentException}, this one is an
+     * {@link IndexOutOfBoundsException}.
+     *
+     * <p>Method projectionPath coded on 261001, commented in full on 261130.
      *
      * @param cave     the level to trace through
      * @param maxRange the range limit, C's {@code range}
@@ -371,6 +400,8 @@ public class ChunkUtils {
      * @param toGrid   the grid the path aims at
      * @param flag     the {@code PROJECT_} flags that modify the trace
      * @return the grids of the path in order, empty if {@code fromGrid} equals {@code toGrid}
+     * @throws IndexOutOfBoundsException if {@code PROJECT_STOP} is set and the walk reaches a grid
+     *                                   off the level before another test ends it
      */
     public static List<Loc> projectionPath(Chunk cave, int maxRange, Loc fromGrid, Loc toGrid,
                                            Flag<ProjectEnum> flag) {
@@ -381,7 +412,8 @@ public class ChunkUtils {
         int signX;
         int steps = 0;
 
-        // Possible decoy
+        // Possible decoy. Loc.zero means there is none, but it is still a real grid: as in C, under
+        // PROJECT_STOP a path that reaches grid (0,0) stops there.
         Loc decoy = cave.caveFindDecoy();
 
         // No path necessary (or allowed)
@@ -422,7 +454,7 @@ public class ChunkUtils {
             // start at tile edge
             frac = absX * absX;
 
-            // m = ((dx/dy) * full) = (dx * dx * 2) = frac * 2)
+            // m = ((dx/dy) * full) = (dx * dx * 2) = (frac * 2)
             m = frac << 1;
 
             // Start
@@ -431,6 +463,7 @@ public class ChunkUtils {
 
             while (true) {
                 Loc newGrid = Loc.row(y).col(x);
+                Square square = cave.getSquare(newGrid);
                 result.add(newGrid);
                 resultSize = result.size();
 
@@ -455,7 +488,18 @@ public class ChunkUtils {
 
                 // Sometime stop at non-initial monsters/players/decoys
                 if (flag.has(ProjectEnum.PROJECT_STOP)) {
-                    if (cave.getSquare(newGrid).getMonsterIndex() != 0)
+                    if (square == null) {
+
+                        // C asserts in square() here, the only place the walk reads the square.
+                        // Reachable only with PROJECT_ROCK, which skips the wall test that would
+                        // otherwise stop the path at the first off-level grid.
+                        String message = "Projection path ends vertically outside the level at y: " +
+                                 newGrid.getY() + " x: " + newGrid.getX();
+                        logger.fatal(message);
+                        throw new IndexOutOfBoundsException(message);
+                    }
+
+                    if (square.getMonsterIndex() != 0)
                         break;
                     if (newGrid.equals(decoy)) break;
                 }
@@ -484,7 +528,7 @@ public class ChunkUtils {
             // Start at tile edge
             frac = absY * absY;
 
-            // m = ((dy/xy) * full) = (dy * dy * 2) = frac * 2)
+            // m = ((dy/dx) * full) = (dy * dy * 2) = (frac * 2)
             m = frac << 1;
 
             // Start
@@ -494,6 +538,7 @@ public class ChunkUtils {
             // create the projection path
             while (true) {
                 Loc newGrid = Loc.row(y).col(x);
+                Square square = cave.getSquare(newGrid);
 
                 // Save the grid
                 result.add(newGrid);
@@ -508,7 +553,7 @@ public class ChunkUtils {
 
                 // Don't stop if making paths through rock for generation
                 if (!flag.has(ProjectEnum.PROJECT_ROCK)) {
-                    // Stop on non-initial wall grids, except where that would 
+                    // Stop on non-initial wall grids, except where that would
                     // leak info during targetting
                     if (!flag.has(ProjectEnum.PROJECT_INFO)) {
                         if (!cave.squareIsProjectable(newGrid)) {
@@ -521,7 +566,15 @@ public class ChunkUtils {
 
                 // Sometimes stop at non-initial monsters/players/decoys
                 if (flag.has(ProjectEnum.PROJECT_STOP)) {
-                    if (cave.getSquare(newGrid).getMonsterIndex() != 0)
+                    if (square == null) {
+                        // C asserts in square() here; see the vertical branch.
+                        String message = "Projection path ends horizontally outside the level at y: " +
+                                newGrid.getY() + " x: " + newGrid.getX();
+                        logger.fatal(message);
+                        throw new IndexOutOfBoundsException(message);
+                    }
+
+                    if (square.getMonsterIndex() != 0)
                         break;
                     if (newGrid.equals(decoy)) break;
                 }
@@ -555,6 +608,7 @@ public class ChunkUtils {
             // Create the projection path
             while (true) {
                 Loc newGrid = Loc.row(y).col(x);
+                Square square = cave.getSquare(newGrid);
                 result.add(newGrid);
                 resultSize = result.size();
 
@@ -567,8 +621,8 @@ public class ChunkUtils {
 
                 // Don't stop if making paths through rock for generation
                 if (!flag.has(ProjectEnum.PROJECT_ROCK)) {
-                    // Stop at non-initial wall grids, except where that would 
-                    // leak info during targetting
+                    // Stop at non-initial wall grids, except where that would
+                    // leak info during targeting
                     if (!flag.has(ProjectEnum.PROJECT_INFO)) {
                         if (!cave.squareIsProjectable(newGrid)) {
                             break;
@@ -580,7 +634,15 @@ public class ChunkUtils {
 
                 // Sometimes stop at non-initial monsters/players, decoys
                 if (flag.has(ProjectEnum.PROJECT_STOP)) {
-                    if (cave.getSquare(newGrid).getMonsterIndex() != 0)
+                    if (square == null) {
+                        // C asserts in square() here; see the vertical branch.
+                        String message = "Projection path ends diagonally outside the level at y: " +
+                                newGrid.getY() + " x: " + newGrid.getX();
+                        logger.fatal(message);
+                        throw new IndexOutOfBoundsException(message);
+                    }
+
+                    if (square.getMonsterIndex() != 0)
                         break;
                     if (newGrid.equals(decoy)) break;
                 }

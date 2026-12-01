@@ -32,8 +32,7 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 import java.lang.reflect.Field;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link ChunkUtils#projectionPath}, the port of C's {@code project_path}
@@ -51,7 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * diagonal.
  *
  * <p>Test class ChunkUtilsProjectionPathTest coded on 261001, commented in full on 261001, extended on
- * 261126 with the vertical and diagonal stopping rules and the {@code PROJECT_INFO} cases.
+ * 261126 with the vertical and diagonal stopping rules and the {@code PROJECT_INFO} cases, and on
+ * 261130 with the no-decoy case, the off-level throws and the horizontal slant range limit.
  *
  * @author Rowan Crowther
  */
@@ -298,6 +298,19 @@ class ChunkUtilsProjectionPathTest {
         void slantedStopsEarly() {
             assertEquals("(0,1) (1,2) (2,3) (3,4) (4,5) (5,6) (6,7)", path(0, 0, 9, 10, 10));
         }
+
+        /**
+         * The mirror of {@link #slantedStopsEarly}, on the horizontal branch, from (0,0) to (10,9):
+         * {@code half = 90}, {@code frac} starts at 81 and {@code m = 162}. The fraction overflows
+         * at every grid, so {@code k} rises by one each time and the path stops at n = 7 where
+         * {@code 7 + (6 >> 1) = 10}. A port that left {@code k} out of the horizontal test would run
+         * to n = 10.
+         */
+        @Test
+        @DisplayName("horizontal slanted path stops early as the shorter axis steps")
+        void horizontalSlantedStopsEarly() {
+            assertEquals("(1,0) (2,1) (3,2) (4,3) (5,4) (6,5) (7,6)", path(0, 0, 10, 9, 10));
+        }
     }
 
     /**
@@ -395,6 +408,20 @@ class ChunkUtilsProjectionPathTest {
         void decoyIgnored() throws ReflectiveOperationException {
             placeDecoy(at(2, 0));
             assertTrue(path(0, 0, 5, 0, FAR).endsWith("(5,0)"));
+        }
+
+        /**
+         * With no decoy placed C's {@code c->decoy} is the zeroed {@code loc(0, 0)}, and
+         * {@code project_path} tests {@code loc_eq(loc(x, y), decoy)} under {@code PROJECT_STOP}
+         * without asking whether a decoy exists. So a path running west along the top row stops
+         * on grid (0,0), itself included. Without {@code PROJECT_STOP} the same path carries on
+         * to (-1,0), which is off the level and so not projectable, and ends there.
+         */
+        @Test
+        @DisplayName("with no decoy PROJECT_STOP still ends at grid (0,0)")
+        void noDecoyStopsAtOrigin() {
+            assertEquals("(2,0) (1,0) (0,0)", path(3, 0, -5, 0, FAR, ProjectEnum.PROJECT_STOP));
+            assertEquals("(2,0) (1,0) (0,0) (-1,0)", path(3, 0, -5, 0, FAR));
         }
     }
 
@@ -760,6 +787,82 @@ class ChunkUtilsProjectionPathTest {
             rememberWall(13, 20);
             assertEquals("(11,20) (12,20) (13,20) (14,20) (15,20)",
                     path(10, 20, 15, 20, FAR, ProjectEnum.PROJECT_INFO, ProjectEnum.PROJECT_ROCK));
+        }
+    }
+
+    /**
+     * A path that walks off the level. C saves each grid before it tests it, and the wall test
+     * stops the path on the first off-level grid because {@code square_isprojectable} answers
+     * false there, so no assertion is reached. With {@code PROJECT_ROCK} the wall test is skipped,
+     * and under {@code PROJECT_STOP} the walk reads {@code square(c, grid)->mon}, where
+     * {@code square()} asserts the grid is in bounds. Java throws an
+     * {@code IndexOutOfBoundsException} naming the branch and the grid. The level is
+     * {@code SIZE = 45} wide and high, so column or row 45 is the first off-level grid.
+     */
+    @Nested
+    @DisplayName("a path that walks off the level")
+    class OffLevel {
+
+        /**
+         * The wall test ends the path on the first off-level grid, itself included, so the
+         * occupant is never read and nothing is thrown.
+         */
+        @Test
+        @DisplayName("without PROJECT_ROCK the path ends on the first off-level grid and does not throw")
+        void wallTestEndsPath() {
+            assertEquals("(41,1) (42,1) (43,1) (44,1) (45,1)",
+                    path(40, 1, 50, 1, FAR, ProjectEnum.PROJECT_STOP));
+            assertEquals("(20,41) (20,42) (20,43) (20,44) (20,45)",
+                    path(20, 40, 20, 50, FAR, ProjectEnum.PROJECT_STOP));
+            assertEquals("(41,41) (42,42) (43,43) (44,44) (45,45)",
+                    path(40, 40, 50, 50, FAR, ProjectEnum.PROJECT_STOP));
+        }
+
+        /**
+         * Without {@code PROJECT_STOP} the occupant is never read, so {@code PROJECT_ROCK} alone
+         * carries the path past the edge, as it does in C, until the range ends it.
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK without PROJECT_STOP walks past the edge and does not throw")
+        void rockAlonePassesTheEdge() {
+            assertEquals("(41,1) (42,1) (43,1) (44,1) (45,1) (46,1)",
+                    path(40, 1, 46, 1, FAR, ProjectEnum.PROJECT_ROCK));
+        }
+
+        /**
+         * Horizontal branch: east along row 1, off the level at column 45.
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK with PROJECT_STOP off the level throws, horizontal branch")
+        void horizontalThrowsHereWhereCCrashes() {
+            IndexOutOfBoundsException thrown = assertThrows(IndexOutOfBoundsException.class,
+                    () -> path(40, 1, 50, 1, FAR, ProjectEnum.PROJECT_ROCK, ProjectEnum.PROJECT_STOP));
+            assertEquals("Projection path ends horizontally outside the level at y: 1 x: 45",
+                    thrown.getMessage());
+        }
+
+        /**
+         * Vertical branch: south along column 20, off the level at row 45.
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK with PROJECT_STOP off the level throws, vertical branch")
+        void verticalThrowsHereWhereCCrashes() {
+            IndexOutOfBoundsException thrown = assertThrows(IndexOutOfBoundsException.class,
+                    () -> path(20, 40, 20, 50, FAR, ProjectEnum.PROJECT_ROCK, ProjectEnum.PROJECT_STOP));
+            assertEquals("Projection path ends vertically outside the level at y: 45 x: 20",
+                    thrown.getMessage());
+        }
+
+        /**
+         * Diagonal branch: south-east from (40,40), off the level at (45,45).
+         */
+        @Test
+        @DisplayName("PROJECT_ROCK with PROJECT_STOP off the level throws, diagonal branch")
+        void diagonalThrowsHereWhereCCrashes() {
+            IndexOutOfBoundsException thrown = assertThrows(IndexOutOfBoundsException.class,
+                    () -> path(40, 40, 50, 50, FAR, ProjectEnum.PROJECT_ROCK, ProjectEnum.PROJECT_STOP));
+            assertEquals("Projection path ends diagonally outside the level at y: 45 x: 45",
+                    thrown.getMessage());
         }
     }
 }

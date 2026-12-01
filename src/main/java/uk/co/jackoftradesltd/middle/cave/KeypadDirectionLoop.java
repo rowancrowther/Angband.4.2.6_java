@@ -41,10 +41,14 @@ import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
  * The ring of nodes is built once, when the class loads, and is never changed afterwards, so all
  * loops share it safely. Each {@code new KeypadDirectionLoop()} owns only its cursor, which starts
  * at S, so any number of loops can run at once without affecting each other. This is the Java
- * equivalent of each C caller holding its own index into the shared const arrays, and matches
- * its sibling {@link ClockwiseDirectionLoop}.
+ * equivalent of each C caller holding its own index into the shared const arrays.
  * <p>
- * coded on 260930 / commented in full on 261128
+ * Its sibling {@link ClockwiseDirectionLoop} is not built the same way. That class holds an
+ * index over the eight compass headings only (no centre), can start at any heading and step
+ * either way, and wraps modulo 8, because its C callers need all of that. This class only
+ * moves forward, from the start at south, through the nine entries.
+ * <p>
+ * coded on 260930 / commented in full on 261201
  *
  * @author Rowan Crowther
  */

@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -65,9 +65,18 @@
 - **C:** `projectable` (`project.c`) calls `square_ispassable` on the last grid of the traced path, and that function asserts the grid is in bounds. `project_path` saves a grid before it tests it, so on a level whose outermost ring is open ground the last grid is one past the edge and C halts.
 - **Java:** `ChunkUtils.isProjectable` checks `Chunk.inBounds` on the last grid, logs at `fatal` level and throws `IllegalArgumentException` giving the row and column. A last grid on the edge ring is in bounds and is tested as usual.
 - **Ruling:** throw with a clear message, not a silent `false`. Put to Rowan on 2026-11-26 and written into `ChunkUtils.java` by them. This is the first case that is a runtime path and not a data file, so the 2026-11-18 ruling did not cover it.
-- **Reach:** none on a real level, where the outer ring is solid wall and ends the trace inside the level. Test fixtures with an open edge only.
+- **Reach:** none from `PROJECT_NONE` calls on a real level, where the outer ring is solid wall and ends the trace inside the level. `PROJECT_ROCK` skips that wall test, so with `PROJECT_THRU` (or an off-level `toGrid`) the trace can pass a solid edge and the throw fires. The only caller today, `Target.targetable`, passes `PROJECT_NONE`. Test fixtures with an open edge reach it freely.
 - **Pin:** `offLevelLastGridThrowsIllegalArgumentHereWhereCCrashes` in `ChunkUtilsIsProjectableTest`, with `edgeRingLastGridIsNotAnError` for the in-bounds side.
 - **Write-up:** the `isProjectable` Javadoc in `ChunkUtils.java`. There is no `docs/Accepted_Deviations.md` entry; Rowan asked for this document instead.
+
+### A `PROJECT_STOP` path that walks off the level, in `ChunkUtils.projectionPath`
+
+- **C:** `project_path` (`project.c`) saves each grid before it tests it. Under `PROJECT_STOP` it then reads `square(c, loc(x, y))->mon`, and `square()` (`cave-square.c`) asserts the grid is in bounds. Without `PROJECT_ROCK` the wall test ends the path first, because `square_isprojectable` answers false off the level, so the assert is reached only with `PROJECT_ROCK` and `PROJECT_STOP` together.
+- **Java:** `ChunkUtils.projectionPath` looks the square up before the grid is saved and tests it for `null` only inside the `PROJECT_STOP` block, once in each of the vertical, horizontal and diagonal branches. A `null` square is logged at `fatal` level and throws `IndexOutOfBoundsException`, whose message names the branch and gives the grid's row and column. Every other path through the loop saves the off-level grid and stops as in C.
+- **Ruling:** throw. Written into `ChunkUtils.java` by Rowan on 2026-11-30 and recorded here at their request. It follows the 2026-11-26 `isProjectable` ruling above, which is a runtime path too. The exception type differs: that case throws `IllegalArgumentException`, this one `IndexOutOfBoundsException`.
+- **Reach:** none from the game. No Java caller passes `PROJECT_ROCK`; C's one caller that does, in `mon-move.c`, is not ported and does not pass `PROJECT_STOP`.
+- **Pin:** `horizontalThrowsHereWhereCCrashes`, `verticalThrowsHereWhereCCrashes` and `diagonalThrowsHereWhereCCrashes` in `ChunkUtilsProjectionPathTest`, with `wallTestEndsPath` and `rockAlonePassesTheEdge` for the legal side.
+- **Write-up:** the `projectionPath` Javadoc in `ChunkUtils.java`. There is no `docs/Accepted_Deviations.md` entry, as with the `isProjectable` case.
 
 ### A negative or oversized spread in `Loc.rand`
 

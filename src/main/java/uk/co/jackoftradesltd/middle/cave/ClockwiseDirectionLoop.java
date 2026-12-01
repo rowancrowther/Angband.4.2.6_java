@@ -17,198 +17,175 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
-import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
 
 /**
- * A circular, singly-linked ring of the eight compass directions plus the centre,
- * ordered <em>clockwise</em> starting at north (N, NE, E, SE, S, SW, W, NW, centre, then
- * back to N). It is the Java form of the C original's paired arrays {@code clockwise_ddd[]}
- * and {@code clockwise_grid[]} in {@code cave.c}, which hold the same nine directions as keypad
- * numbers ({@code 8, 9, 6, 3, 2, 1, 4, 7, 5}) and as {@link Loc} offsets respectively.
+ * The eight compass headings in <em>clockwise</em> order starting at north (N, NE, E, SE, S, SW,
+ * W, NW), with one position held in {@code index}. It is the Java form of the C original's paired
+ * arrays {@code clockwise_ddd[]} (keypad numbers {@code 8, 9, 6, 3, 2, 1, 4, 7}) and
+ * {@code clockwise_grid[]} (the {@link Loc} step for each heading), both in {@code cave.c}. C reads
+ * both arrays with the same index {@code d}; here that index is {@code index}, and each heading is a
+ * {@link DirectionEnum}, which already carries both the keypad number
+ * ({@link DirectionEnum#getKey()}) and the step ({@link DirectionEnum#ddx()},
+ * {@link DirectionEnum#ddy()}), so no second array is needed.
  * <p>
- * The C code walks those arrays by index and takes {@code (d + 1) % 8} or {@code (d - 1 + 8) % 8}
- * to turn a heading one step either way; it uses them in {@code effect-handler-attack.c}, function
- * {@code effect_handler_MOVE_ATTACK()} (step towards a target, trying the neighbouring headings
- * if the way is blocked) and {@code effect_handler_SWEEP()} (attack all eight neighbours in
- * turn). This class replaces the index with a cursor that {@link #moveNext()} advances.
+ * C's arrays have a ninth entry for the centre ({@code 5}, {@code {0, 0}}). It is not held here:
+ * neither C caller reads it. {@code effect_handler_SWEEP()} loops {@code i < 8}, and
+ * {@code effect_handler_MOVE_ATTACK()} takes every index modulo 8 (both in
+ * {@code effect-handler-attack.c}).
  * <p>
- * The ring of nodes is built once, when the class loads, and is never changed afterwards, so all
- * loops share it safely. Each {@code new ClockwiseDirectionLoop()} owns only its cursor, which
- * starts at north, so any number of loops can run at once without affecting each other. This is
- * the Java equivalent of each C caller holding its own index into the shared const arrays.
+ * {@code MOVE_ATTACK} picks a heading {@code d} from the direction of its target, then tries
+ * {@code d}, {@code d + 1} and {@code d - 1}, each taken as {@code (d + choice + 8) % 8}.
+ * {@link #setIndex(int)} chooses the starting heading, {@link #getClockwiseDirection()} and
+ * {@link #getAnticlockwiseDirection()} give the {@code d + 1} and {@code d - 1} headings without
+ * moving, and {@link #moveNext()} and {@link #movePrev()} move to them. Every step wraps within
+ * the eight headings, so one step anticlockwise from north is north-west and one step clockwise
+ * from north-west is north. {@code SWEEP} starts a new loop at north and calls {@link #moveNext()}
+ * seven times to visit all eight headings once.
  * <p>
- * coded on 260930 / commented in full on 260930
+ * Each {@code new ClockwiseDirectionLoop()} owns its own {@code index}, which starts at north, so
+ * any number of loops can run at once without affecting each other. This is the Java equivalent of
+ * each C caller holding its own {@code d}.
+ * <p>
+ * coded on 260930 / commented in full on 261201
  *
  * @author Rowan Crowther
  */
 public class ClockwiseDirectionLoop {
     /**
-     * The north node of the shared ring, built once when the class loads. Every loop's cursor
-     * starts here. The nodes are linked once and never modified, so sharing them between loops is
-     * safe.
+     * The eight compass headings in clockwise order from north, the Java form of positions 0 to 7 of
+     * C's {@code clockwise_grid[]} and {@code clockwise_ddd[]} in {@code cave.c}. Each
+     * {@link DirectionEnum} gives both the step and the keypad number for its position. C's ninth
+     * entry, the centre, is not held because neither C caller reads it.
      * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 261201 / commented in full on 261201
      */
-    private static final ClockwiseDirectionLoop.DirectionNode north = createAndLinkKeypadDirection();
+    private static final DirectionEnum[] clockwiseLoop = { DirectionEnum.DIR_N, DirectionEnum.DIR_NE, DirectionEnum.DIR_E,
+        DirectionEnum.DIR_SE, DirectionEnum.DIR_S, DirectionEnum.DIR_SW, DirectionEnum.DIR_W, DirectionEnum.DIR_NW };
+    
     /**
-     * This loop's cursor: the node whose offsets {@link #getXOffset()}, {@link #getYOffset()} and
-     * {@link #getGrid()} report. It is an instance field, so each loop has its own position; it
-     * starts at north and only {@link #moveNext()} changes it. Never null.
+     * This loop's position in {@link #clockwiseLoop}, 0 (north) to 7 (north-west): the Java form of
+     * the index {@code d} that each C caller holds. It is an instance field, so each loop has its
+     * own position. It starts at north and is always kept in 0 to 7 by {@link #setIndex(int)},
+     * {@link #moveNext()} and {@link #movePrev()}.
      * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 261201 / commented in full on 261201
      */
-    private ClockwiseDirectionLoop.DirectionNode keypadDirection;
-
+    private int index = 0;
+    
     /**
-     * Create a loop with its own cursor, pointing at north. The ring itself is shared and already
-     * built, so construction is cheap and does not touch any other loop.
+     * Put this loop at heading {@code clockwiseIndex}, the equivalent of C assigning {@code d}
+     * (in {@code MOVE_ATTACK}, from the direction of the target: 0 for up, 4 for down, 6 for left,
+     * 2 for right, and 7, 5, 1 or 3 for the diagonals). A value outside 0 to 7 wraps modulo 8, so
+     * 8 is north and -1 is north-west. C callers never pass one, so that wrap is Java-only.
      * <p>
-     * coded on 260930 / commented in full on 260930
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    public ClockwiseDirectionLoop() {
-        keypadDirection = north;
-    }
-
-    /**
-     * Build the nine direction nodes, link them into the clockwise ring in the order of C's
-     * {@code clockwise_grid[]} (N, NE, E, SE, S, SW, W, NW, centre, back to N) and return the
-     * north node. Called once, to initialize the static ring. Each node takes its offsets from {@link DirectionEnum#ddx()} and
-     * {@link DirectionEnum#ddy()}; the centre node uses {@link DirectionEnum#DIR_NONE}, whose
-     * offsets are (0, 0), matching the last entry {@code {0, 0}} of the C array.
-     * <p>
-     * coded on 260930 / commented in full on 260930
-     */
-    private static ClockwiseDirectionLoop.DirectionNode createAndLinkKeypadDirection() {
-        ClockwiseDirectionLoop.DirectionNode south = new DirectionNode(DirectionEnum.DIR_S.ddx(), DirectionEnum.DIR_S.ddy());
-        ClockwiseDirectionLoop.DirectionNode north = new DirectionNode(DirectionEnum.DIR_N.ddx(), DirectionEnum.DIR_N.ddy());
-        ClockwiseDirectionLoop.DirectionNode west = new DirectionNode(DirectionEnum.DIR_W.ddx(), DirectionEnum.DIR_W.ddy());
-        ClockwiseDirectionLoop.DirectionNode east = new DirectionNode(DirectionEnum.DIR_E.ddx(), DirectionEnum.DIR_E.ddy());
-        ClockwiseDirectionLoop.DirectionNode northeast = new DirectionNode(DirectionEnum.DIR_NE.ddx(), DirectionEnum.DIR_NE.ddy());
-        ClockwiseDirectionLoop.DirectionNode southeast = new DirectionNode(DirectionEnum.DIR_SE.ddx(), DirectionEnum.DIR_SE.ddy());
-        ClockwiseDirectionLoop.DirectionNode northwest = new DirectionNode(DirectionEnum.DIR_NW.ddx(), DirectionEnum.DIR_NW.ddy());
-        ClockwiseDirectionLoop.DirectionNode southwest = new DirectionNode(DirectionEnum.DIR_SW.ddx(), DirectionEnum.DIR_SW.ddy());
-        ClockwiseDirectionLoop.DirectionNode centre = new DirectionNode(DirectionEnum.DIR_NONE.ddx(), DirectionEnum.DIR_NONE.ddy());
-
-        north.setNext(northeast);
-        northeast.setNext(east);
-        east.setNext(southeast);
-        southeast.setNext(south);
-        south.setNext(southwest);
-        southwest.setNext(west);
-        west.setNext(northwest);
-        northwest.setNext(centre);
-        centre.setNext(north);
-
-        return north;
-    }
-
-    /**
-     * The column step of the direction the cursor is on: the {@code x} of the matching
-     * {@code clockwise_grid[]} entry in C.
-     * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 261201 / commented in full on 261201
      *
-     * @return the column step of the current direction
+     * @param clockwiseIndex the position to move to, 0 (north) to 7 (north-west)
+     */
+    public void setIndex(int clockwiseIndex) {
+        index = Math.floorMod(clockwiseIndex, clockwiseLoop.length);
+    }
+    
+    /**
+     * The heading one step clockwise of this loop's position, without moving: C's
+     * {@code (d + 1 + 8) % 8}, the second choice {@code MOVE_ATTACK} tries. From north-west it is
+     * north.
+     * <p>
+     * coded on 261201 / commented in full on 261201
+     *
+     * @return the next heading clockwise
+     */
+    public DirectionEnum getClockwiseDirection() {
+        return clockwiseLoop[Math.floorMod(index + 1, clockwiseLoop.length)];
+    }
+    
+    /**
+     * The heading at this loop's position. Its {@link DirectionEnum#getKey()} is C's
+     * {@code clockwise_ddd[d]} (8, 9, 6, 3, 2, 1, 4, 7 for positions 0 to 7), the number
+     * {@code MOVE_ATTACK} passes to {@code move_player()}.
+     * <p>
+     * coded on 261201 / commented in full on 261201
+     *
+     * @return the current heading
+     */
+    public DirectionEnum getDirection() {
+        return clockwiseLoop[index];
+    }
+    
+    /**
+     * The heading one step anticlockwise of this loop's position, without moving: C's
+     * {@code (d - 1 + 8) % 8}, the third choice {@code MOVE_ATTACK} tries. From north it is
+     * north-west.
+     * <p>
+     * coded on 261201 / commented in full on 261201
+     *
+     * @return the next heading anticlockwise
+     */
+    public DirectionEnum getAnticlockwiseDirection() {
+        return clockwiseLoop[Math.floorMod(index - 1, clockwiseLoop.length)];
+    }
+    
+    /**
+     * Move this loop one heading clockwise, wrapping from north-west to north: C's
+     * {@code d = (d + 1) % 8}. {@code SWEEP} calls it once per heading after the first, and an
+     * eighth call returns to north.
+     * <p>
+     * coded on 261201 / commented in full on 261201
+     */
+    public void moveNext() {
+        index = Math.floorMod(index + 1, clockwiseLoop.length);
+    }
+    
+    /**
+     * Move this loop one heading anticlockwise, wrapping from north to north-west: C's
+     * {@code d = (d - 1 + 8) % 8}.
+     * <p>
+     * coded on 261201 / commented in full on 261201
+     */
+    public void movePrev() {
+        index = Math.floorMod(index - 1, clockwiseLoop.length);
+    }
+
+    /**
+     * The column step of the heading at this loop's position: the {@code x} of
+     * {@code clockwise_grid[d]} in C.
+     * <p>
+     * coded on 261201 / commented in full on 261201
+     *
+     * @return the column step, -1, 0 or 1
      */
     public int getXOffset() {
-        return keypadDirection.xOff;
+        return clockwiseLoop[index].ddx();
     }
-
+    
     /**
-     * The row step of the direction the cursor is on: the {@code y} of the matching
-     * {@code clockwise_grid[]} entry in C.
+     * The row step of the heading at this loop's position: the {@code y} of
+     * {@code clockwise_grid[d]} in C, with south positive.
      * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 261201 / commented in full on 261201
      *
-     * @return the row step of the current direction
+     * @return the row step, -1, 0 or 1
      */
     public int getYOffset() {
-        return keypadDirection.yOff;
+        return clockwiseLoop[index].ddy();
     }
-
+    
     /**
-     * The step of the direction the cursor is on as a new {@link Loc}, the equivalent of reading
-     * {@code clockwise_grid[d]} in C. The centre entry gives (0, 0).
+     * The step of the heading at {@code index} as a new {@link Loc}, the equivalent of reading
+     * {@code clockwise_grid[d]} in C. Each call returns a fresh object. The centre entry
+     * {@code {0, 0}} is not held, so the result is always one of the eight compass steps.
      * <p>
-     * coded on 260930 / commented in full on 260930
+     * coded on 260930 / commented in full on 261201
      *
-     * @return the current direction's step as a {@link Loc}
+     * @return the current heading's step as a {@link Loc}
      */
     @Contract(" -> new")
     public @NotNull Loc getGrid() {
-        return Loc.row(getYOffset()).col(getXOffset());
-    }
-
-    /**
-     * Advance this loop's cursor one step clockwise, the equivalent of {@code d = (d + 1) % 9}
-     * over the nine entries (the eight compass directions and the centre). The C callers
-     * take the modulus over eight instead, so they never visit the centre; here the centre is
-     * part of the ring, and a caller that wants only compass headings must skip it. After the
-     * centre the cursor wraps to north.
-     * <p>
-     * coded on 260930 / commented in full on 260930
-     */
-    public void moveNext() {
-        keypadDirection = keypadDirection.getNext();
-    }
-
-    /**
-     * One node in the circular direction ring: a direction with its step offsets and a link to
-     * the next node clockwise.
-     * <p>
-     * coded on 260930 / commented in full on 260930
-     *
-     * @author Rowan Crowther
-     */
-    private static class DirectionNode {
-        /**
-         * Column step for this direction (C's {@code x} in {@code clockwise_grid[]}).
-         */
-        private final int xOff;
-        /**
-         * Row step for this direction (C's {@code y} in {@code clockwise_grid[]}).
-         */
-        private final int yOff;
-
-        /**
-         * The next node clockwise in the ring; set by {@link #setNext(DirectionNode)} when the
-         * ring is linked, and never null afterwards.
-         */
-        private ClockwiseDirectionLoop.DirectionNode next;
-
-        /**
-         * Build a direction node from its direction and step offsets. The link to the next node
-         * is left null until {@link #setNext(DirectionNode)} is called.
-         *
-         * @param xOffset   the column step
-         * @param yOffset   the row step
-         */
-        public DirectionNode(int xOffset, int yOffset) {
-            xOff = xOffset;
-            yOff = yOffset;
-        }
-
-        /**
-         * Link this node to the next one in the ring.
-         *
-         * @param next the following node
-         */
-        public void setNext(@NotNull ClockwiseDirectionLoop.DirectionNode next) {
-            this.next = next;
-        }
-
-        /**
-         * @return the next node clockwise in the ring
-         */
-        @CheckReturnValue
-        @Contract(pure = true)
-        public ClockwiseDirectionLoop.DirectionNode getNext() {
-            return next;
-        }
+        DirectionEnum direction = clockwiseLoop[index];
+        
+        return Loc.row(direction.ddy()).col(direction.ddx());
     }
 }

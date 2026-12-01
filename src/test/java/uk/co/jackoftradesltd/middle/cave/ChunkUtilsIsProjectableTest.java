@@ -56,7 +56,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * for one with a known {@code maxRange} and restores the original afterwards.
  *
  * <p>Test class ChunkUtilsIsProjectableTest coded on 261001, commented in full on 261001, extended
- * on 261126 with the off-level last grid.
+ * on 261126 with the off-level last grid, and on 261130 with the {@code PROJECT_ROCK} cases on a
+ * solid edge.
  *
  * @author Rowan Crowther
  */
@@ -269,7 +270,7 @@ class ChunkUtilsIsProjectableTest {
      * level whose edge is open ground (as this fixture's is) the path ends one grid off the level,
      * here at column 45 of a level 45 wide. C halts on the assertion; Java throws an
      * {@code IllegalArgumentException} naming the grid. A real level has a solid edge, which stops
-     * the trace inside the level.
+     * the trace inside the level unless {@code PROJECT_ROCK} skips the wall test.
      */
     @Test
     @DisplayName("an off-level last grid throws IllegalArgumentException where C asserts (open edge only)")
@@ -287,6 +288,60 @@ class ChunkUtilsIsProjectableTest {
     @DisplayName("a last grid on the edge ring is in bounds and does not throw")
     void edgeRingLastGridIsNotAnError() {
         assertTrue(ChunkUtils.isProjectable(level, at(30, 0), at(44, 0), set(ProjectEnum.PROJECT_NONE)));
+    }
+
+    /**
+     * Turns the outermost ring of the level into solid wall, as a real level has.
+     */
+    private void solidEdge() {
+        for (int i = 0; i < SIZE; i++) {
+            level.getSquare(at(i, 0)).setFeature(feature());
+            level.getSquare(at(i, SIZE - 1)).setFeature(feature());
+            level.getSquare(at(0, i)).setFeature(feature());
+            level.getSquare(at(SIZE - 1, i)).setFeature(feature());
+        }
+    }
+
+    /**
+     * On a solid edge the wall test ends the trace on the edge grid, which is in bounds, so
+     * {@code PROJECT_THRU} alone overshoots the target and answers {@code false} without an error.
+     * From (30,1) the path runs 31 to 44 and stops at the wall at column 44; the last grid is not
+     * the target and is not passable.
+     */
+    @Test
+    @DisplayName("PROJECT_THRU on a solid edge ends on the edge grid and does not throw")
+    void thruOnSolidEdgeDoesNotThrow() {
+        solidEdge();
+        assertFalse(ChunkUtils.isProjectable(level, at(30, 1), at(40, 1), set(ProjectEnum.PROJECT_THRU)));
+    }
+
+    /**
+     * {@code PROJECT_ROCK} skips the wall test, so with {@code PROJECT_THRU} the trace walks through
+     * a solid edge. From (30,1) with a range of 20 the path ends at column 50 (31 plus 19), well
+     * off the 45-wide level. C halts on the assertion in {@code square_ispassable}; Java throws.
+     */
+    @Test
+    @DisplayName("PROJECT_ROCK with PROJECT_THRU walks past a solid edge and throws where C asserts")
+    void rockThruPastSolidEdgeThrowsHereWhereCCrashes() {
+        solidEdge();
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> ChunkUtils.isProjectable(level, at(30, 1), at(40, 1),
+                        set(ProjectEnum.PROJECT_ROCK, ProjectEnum.PROJECT_THRU)));
+        assertTrue(thrown.getMessage().contains("y: 1 x: 50"), thrown.getMessage());
+    }
+
+    /**
+     * The other way past a solid edge: {@code PROJECT_ROCK} with an off-level target. From (35,1) to
+     * (50,1) the path stops at the target after 15 grids, inside the range, so the last grid is
+     * (50,1), off the level.
+     */
+    @Test
+    @DisplayName("PROJECT_ROCK aimed at an off-level grid throws where C asserts")
+    void rockAtOffLevelTargetThrowsHereWhereCCrashes() {
+        solidEdge();
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> ChunkUtils.isProjectable(level, at(35, 1), at(50, 1), set(ProjectEnum.PROJECT_ROCK)));
+        assertTrue(thrown.getMessage().contains("y: 1 x: 50"), thrown.getMessage());
     }
 
     @Test

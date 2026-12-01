@@ -353,13 +353,14 @@ class ChunkMemberAccessTest {
         }
 
         /**
-         * The roster's cap is {@code level-max:monsters}, what C sizes the array to. The cap counts
-         * live monsters, so the roster takes exactly that many and refuses the next.
+         * The roster is sized by {@code level-max:monsters}, what C sizes the array to. C never
+         * uses slot 0, so the level holds one fewer monster than that; the cap counts live
+         * monsters, so the roster takes exactly that many and refuses the next.
          */
         @Test
-        @DisplayName("the roster holds level-max:monsters and refuses one more")
+        @DisplayName("the roster holds level-max:monsters minus one and refuses one more")
         void capIsLevelMaxMonsters() {
-            int cap = GameConstants.getLevelMaxMonsters();
+            int cap = GameConstants.getLevelMaxMonsters() - 1;
             MonsterRoster roster = chunk.getMonsterRoster();
 
             for (int id = 1; id <= cap; id++) {

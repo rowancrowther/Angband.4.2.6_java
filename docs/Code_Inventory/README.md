@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 632 files, 7155 items.
+- 632 files, 7156 items.
 
 ## Packages
 
@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 528 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 529 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -148,13 +148,15 @@
 
 ## Last merge
 
-- 1804 ticked boxes carried over onto matching items.
+- 1840 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → Loc.java → Loc
-- middle_cave.md → Loc.java → Loc.Loc(int, int)
-- middle_cave.md → Loc.java → Loc.rand(int, int)
-- middle_cave.md → Loc.java → Loc.copy()
+- middle_cave.md → MonsterRoster.java → MonsterRoster
+- middle_cave.md → MonsterRoster.java → MonsterRoster.capacity
+- middle_cave.md → MonsterRoster.java → MonsterRoster.MonsterRoster(int)
+- middle_cave.md → MonsterRoster.java → MonsterRoster.add(Monster)
+- middle_cave.md → MonsterRoster.java → MonsterRoster.put(int, Monster)
+- middle_cave.md → MonsterRoster.java → MonsterRoster.remove(int)

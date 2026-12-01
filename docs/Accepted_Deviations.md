@@ -1863,8 +1863,10 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 - **Differs:** C's cap is on slot numbers. `mon_pop` hands out the next slot (`cave_monster_max`) while that is below
   `level_monster_max`; once it is not, it recycles the first dead slot below the high-water mark; if there is none it
   prints "Too many monsters!" and returns 0. Dead slots below the mark therefore count against the cap until
-  `compact_monsters(c, 0)` tidies them. Java refuses when the number of live monsters reaches `level-max:monsters`
-  (`add` returns 0), so a removed monster frees its place at once and there is no tidying to do.
+  `compact_monsters(c, 0)` tidies them. Slot 0 is never handed out (`cave_new` in `cave.c` starts `mon_max` at 1), so
+  C holds at most `level_monster_max - 1` monsters: 1023 with `level-max:monsters:1024`. Java refuses when the number
+  of live monsters reaches `level-max:monsters` minus one (`add` returns 0), the same count, so a removed monster frees
+  its place at once and there is no tidying to do.
 - **Also gone with it:** `compact_monsters(c, 0)` and its three callers (`process_world` in `game-world.c`, `prepare_next_level`
   in `generate.c`, and `save.c`) only closed holes, so none is ported. `cullMonsters(64)` (renamed from `compactMonsters` on 2026-11-28) keeps only the
   cull, and `Chunk.getMonMax` has no meaning left.
@@ -1873,6 +1875,7 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   sweep; Java also visits only the snapshot it took. The one case where C differs is a full level, where `mon_pop`
   recycles a dead slot that can lie below the sweep, so that monster can act in the same sweep. Java never recycles, so
   it never does. A level that is full by live count is refused by both.
+- **Pinned by:** `capCountsLiveMonsters` in `MonsterRosterTest`.
 - **Revisit:** if a level is ever seen to refuse a spawn that C would have allowed, or the reverse. Keeping a
   slot-style cap would mean comparing the next id with the cap, which refuses spawns C allows after a compaction, so it
   is not planned.
@@ -1889,8 +1892,10 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   reuses a dead monster's slot on a full level. Every stored index (the square's occupant, `midx`, the pack, each held
   object's `held_m_idx`, the mimicked object, the target) is repaired by hand at each move. In Java the id is issued once
   by the roster, counting up from 1, and never changes or returns, so nothing that stores an id is ever repaired. The
-  order is kept separately, and only `moveToFront` and `swapPositions` change it. Ascending id order holds until one of
-  them runs.
+  order is kept separately, and only `moveToFront` and `swapPositions` change it, apart from `put`, which appends in call
+  order and so leaves the order out of id order if its ids are not ascending. `put` can also restore a freed id, so an
+  id is never reused by `add`, but a caller of `put` must not restore one that is still stored somewhere. Ascending id
+  order holds until one of these runs.
 - **Swap effect (not ported yet):** C swaps the targeted monster with slot 1. If slot 1 holds a monster it exchanges the
   two, using the top slot as a scratch; if slot 1 is a hole it moves the targeted monster there and leaves the rest
   alone. The roster has no holes, so it cannot tell which case C would be in. `swapPositions` matches the first case
@@ -1901,6 +1906,7 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 - **Reach:** player-visible only through order. After a cull, C's moved monster takes its new slot's place in the sweep;
   Java's keeps its old place. A saved file, once loading is ported, will carry the roster's ids and not C's compacted
   slots.
+- **Pinned by:** `idsNeverReused` and `highestIdNeverReused` in `MonsterRosterTest`.
 - **Revisit:** when the swap effect is ported (to pick `swapPositions` or `moveToFront` on purpose), when `chunk_copy`
   is ported (the one place that still renumbers, because a template's ids clash with the level's), and when load and
   save are ported.

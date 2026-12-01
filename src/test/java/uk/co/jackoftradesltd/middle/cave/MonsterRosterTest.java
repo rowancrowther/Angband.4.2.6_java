@@ -17,11 +17,17 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
+import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
+import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.middle.game.GameWorld;
+import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
+import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
+import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.monsters.Monster;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -129,11 +135,12 @@ class MonsterRosterTest {
 
         /**
          * At the cap {@code add} answers 0 and changes nothing, and the monster is not told an id.
+         * C's slot 0 is never used, so a cap of 3 slots holds 2 monsters.
          */
         @Test
         @DisplayName("at the cap returns 0 and changes nothing")
         void fullRosterRefuses() {
-            MonsterRoster roster = new MonsterRoster(2);
+            MonsterRoster roster = new MonsterRoster(3);
             roster.add(monster());
             roster.add(monster());
             Monster third = monster();
@@ -152,11 +159,63 @@ class MonsterRosterTest {
         @Test
         @DisplayName("a removed monster makes room, and the next id is still new")
         void capCountsLiveMonsters() {
-            MonsterRoster roster = new MonsterRoster(2);
+            MonsterRoster roster = new MonsterRoster(3);
             roster.add(monster());
             roster.add(monster());
             roster.remove(1);
             assertEquals(3, roster.add(monster()));
+        }
+
+        /**
+         * C's {@code mon_pop()} starts {@code mon_max} at 1 and allocates only while it is below
+         * {@code level_monster_max}, so with 1024 slots the slots are 1 to 1023 and the 1024th
+         * call returns 0. The roster must give the same 1023 ids and refuse the next.
+         */
+        @Test
+        @DisplayName("a 1024-slot level holds 1023 monsters, as C's slot 0 is never used")
+        void slotZeroCostsOneMonster() {
+            MonsterRoster roster = new MonsterRoster(1024);
+            int lastId = 0;
+            for (int i = 0; i < 1023; i++) {
+                lastId = roster.add(monster());
+            }
+            Monster refused = monster();
+            int finalLastId = lastId;
+            assertAll(
+                    () -> assertEquals(1023, finalLastId),
+                    () -> assertEquals(1023, roster.size()),
+                    () -> assertEquals(0, roster.add(refused)),
+                    () -> assertEquals(0, refused.getMonIndex()),
+                    () -> assertEquals(1023, roster.size()));
+        }
+
+        /**
+         * One slot is only slot 0, and no slots at all is smaller still: C's {@code mon_max}
+         * starts at 1, which is not below either, so nothing can be allocated.
+         */
+        @Test
+        @DisplayName("a roster of one slot, or none, holds no monster")
+        void tinyCapsHoldNothing() {
+            MonsterRoster one = new MonsterRoster(1);
+            MonsterRoster none = new MonsterRoster(0);
+            assertAll(
+                    () -> assertEquals(0, one.add(monster())),
+                    () -> assertEquals(0, none.add(monster())),
+                    () -> assertEquals(0, one.size()),
+                    () -> assertEquals(0, none.size()));
+        }
+
+        /**
+         * A roster of two slots holds exactly one monster, the smallest cap that holds any.
+         */
+        @Test
+        @DisplayName("a roster of two slots holds one monster")
+        void twoSlotsHoldOne() {
+            MonsterRoster roster = new MonsterRoster(2);
+            assertAll(
+                    () -> assertEquals(1, roster.add(monster())),
+                    () -> assertEquals(0, roster.add(monster())),
+                    () -> assertEquals(1, roster.size()));
         }
 
         /**
@@ -235,12 +294,44 @@ class MonsterRosterTest {
         @Test
         @DisplayName("refuses when the roster is full")
         void refusesWhenFull() {
-            MonsterRoster roster = new MonsterRoster(1);
+            MonsterRoster roster = new MonsterRoster(2);
             roster.put(1, monster());
             assertAll(
                     () -> assertFalse(roster.put(2, monster())),
                     () -> assertEquals(1, roster.size()),
                     () -> assertFalse(roster.contains(2)));
+        }
+
+        /**
+         * The limit is the same one {@code add} uses: a 1024-slot level takes 1023 puts, and the
+         * 1024th is refused whatever id it carries, with the monster left untold.
+         */
+        @Test
+        @DisplayName("takes 1023 monsters on a 1024-slot level and refuses the 1024th")
+        void putStopsAtSlotCountMinusOne() {
+            MonsterRoster roster = new MonsterRoster(1024);
+            for (int id = 1; id <= 1023; id++) {
+                assertTrue(roster.put(id, monster()), "id " + id + " is within the cap");
+            }
+            Monster refused = monster();
+            assertAll(
+                    () -> assertFalse(roster.put(1024, refused)),
+                    () -> assertEquals(0, refused.getMonIndex()),
+                    () -> assertEquals(1023, roster.size()));
+        }
+
+        /**
+         * Three slots hold two monsters. With two stored, removing one makes room for a put under
+         * any new id, even one above the slot count: the cap is on the live count, not on the id.
+         */
+        @Test
+        @DisplayName("a removed monster makes room for a put")
+        void putAfterRemoveFits() {
+            MonsterRoster roster = new MonsterRoster(3);
+            roster.put(1, monster());
+            roster.put(2, monster());
+            roster.remove(1);
+            assertTrue(roster.put(9, monster()));
         }
 
         /**
@@ -255,6 +346,24 @@ class MonsterRosterTest {
             roster.remove(1);
             roster.put(1, monster());
             assertEquals(4, roster.add(monster()));
+        }
+
+        /**
+         * Add three, remove 1, then put a new monster under 1. {@code put} may restore a freed id,
+         * which is the one way an id comes back: it is stored, told its id, and appended at the
+         * tail, so the chain is 2, 3, 1.
+         */
+        @Test
+        @DisplayName("restores a freed id and appends it at the tail")
+        void restoresFreedId() {
+            MonsterRoster roster = filled(3);
+            roster.remove(1);
+            Monster restored = monster();
+            assertAll(
+                    () -> assertTrue(roster.put(1, restored)),
+                    () -> assertSame(restored, roster.get(1)),
+                    () -> assertEquals(1, restored.getMonIndex()),
+                    () -> assertEquals(List.of(2, 3, 1), ids(roster.inOrder())));
         }
 
         /**
@@ -585,6 +694,124 @@ class MonsterRosterTest {
                     () -> assertDoesNotThrow(() -> roster.swapPositions(2, 2)),
                     () -> assertDoesNotThrow(() -> roster.swapPositions(99, 99)),
                     () -> assertEquals(List.of(1, 2, 3), ids(roster.inOrder())));
+        }
+    }
+
+    /**
+     * C's {@code mon_pop()} says "Too many monsters!" when it finds no slot, but only
+     * {@code if (character_dungeon)}, and only on that path: the {@code loading} branch of
+     * {@code place_new_monster_one()} never calls {@code mon_pop()}, so a restore says nothing.
+     * The message is a game message and the game carries on, so none of these cases throws.
+     */
+    @Nested
+    @DisplayName("the 'Too many monsters!' message")
+    class TooManyMonstersMessage {
+
+        private EventsHandler realBus;
+        private CapturingBus bus;
+        private boolean realCharacterDungeon;
+
+        @BeforeEach
+        void setUp() {
+            realBus = GameEngine.getEventsBusHandler();
+            realCharacterDungeon = GameWorld.hasCharacterDungeon();
+            bus = new CapturingBus();
+            GameEngine.setEventsBusHandler(bus);
+        }
+
+        @AfterEach
+        void tearDown() {
+            GameEngine.setEventsBusHandler(realBus);
+            GameWorld.setCharacterDungeon(realCharacterDungeon);
+        }
+
+        /**
+         * A roster of 2 slots holds one monster, full after one add.
+         */
+        private MonsterRoster fullRoster() {
+            MonsterRoster roster = new MonsterRoster(2);
+            roster.add(monster());
+            return roster;
+        }
+
+        /**
+         * Dungeon built, no free slot: C prints the message and {@code mon_pop()} returns 0.
+         */
+        @Test
+        @DisplayName("add on a full roster says it once while the dungeon exists")
+        void addSaysItWhenDungeonBuilt() {
+            MonsterRoster roster = fullRoster();
+            GameWorld.setCharacterDungeon(true);
+            assertAll(
+                    () -> assertEquals(0, roster.add(monster())),
+                    () -> assertEquals(List.of("Too many monsters!"), bus.messages));
+        }
+
+        /**
+         * Level generation: {@code character_dungeon} is false, so C prints nothing and still
+         * returns 0.
+         */
+        @Test
+        @DisplayName("add on a full roster is silent while no dungeon exists")
+        void addSilentWhenNoDungeon() {
+            MonsterRoster roster = fullRoster();
+            GameWorld.setCharacterDungeon(false);
+            assertAll(
+                    () -> assertEquals(0, roster.add(monster())),
+                    () -> assertEquals(List.of(), bus.messages));
+        }
+
+        /**
+         * C's restore path skips {@code mon_pop()}, so a refused {@code put} says nothing even with
+         * the dungeon built.
+         */
+        @Test
+        @DisplayName("put on a full roster is silent even while the dungeon exists")
+        void putIsSilent() {
+            MonsterRoster roster = fullRoster();
+            GameWorld.setCharacterDungeon(true);
+            assertAll(
+                    () -> assertFalse(roster.put(5, monster())),
+                    () -> assertEquals(List.of(), bus.messages));
+        }
+
+        /**
+         * A slot was free, so {@code mon_pop()} has nothing to complain about.
+         */
+        @Test
+        @DisplayName("add with room says nothing")
+        void addWithRoomIsSilent() {
+            MonsterRoster roster = new MonsterRoster(CAP);
+            GameWorld.setCharacterDungeon(true);
+            assertAll(
+                    () -> assertEquals(1, roster.add(monster())),
+                    () -> assertEquals(List.of(), bus.messages));
+        }
+
+        /**
+         * Catches what {@link uk.co.jackoftradesltd.middle.Message} signals; the real bus is put
+         * back after each test.
+         */
+        private static final class CapturingBus implements EventsHandler {
+            private final List<String> messages = new ArrayList<>();
+
+            @Override
+            public void eventAddHandler(GameEventType eventType, EventHandlerInterface handler) {
+            }
+
+            @Override
+            public void eventRemoveHandler(GameEventType eventType, EventHandlerInterface handler) {
+            }
+
+            @Override
+            public void eventRemoveHandlerType(GameEventType eventType) {
+            }
+
+            @Override
+            public void gameEventDispatch(GameEventType eventType, GameEventData data) {
+                if (eventType != GameEventType.EVENT_MESSAGE) return;
+                messages.add(((EventDataMessage) data).message());
+            }
         }
     }
 }

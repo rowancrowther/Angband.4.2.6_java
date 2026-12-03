@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
  * <p><b>"None" is kept as text.</b> C maps the {@code "None"} that {@code world.txt} writes for a missing
  * neighbour to a {@code NULL} {@code up} or {@code down}. The port does not: {@code WorldAssembler} copies
  * the text through, so the town's {@code prevLevel} and the deepest level's {@code nextLevel} are the
- * string {@code "None"}, never {@code null}, which is why all four components are {@code @NotNull}. Code
+ * string {@code "None"}, never {@code null}, which is why the three text components are {@code @NotNull}. Code
  * that asks whether a neighbour exists must compare with {@code "None"}, as {@code WorldDataLoader} does
  * when it checks that every named neighbour is a loaded level.
  *

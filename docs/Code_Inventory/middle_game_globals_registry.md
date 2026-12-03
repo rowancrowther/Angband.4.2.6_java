@@ -1858,7 +1858,7 @@
   - [ ] Class javadoc created and checked
 ### **`TerrainRegistry.lookupTrap(String)`** → `TrapKind` — *public static method*
   - Outline: Looks up a trap kind by its short description, the Java form of `lookup_trap()` in `trap.c`.
-  - Coded: before 261009 · Commented: in full 261009
+  - Coded: before 261009 · Commented: in full 261203
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

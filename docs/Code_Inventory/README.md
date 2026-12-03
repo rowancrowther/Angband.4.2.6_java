@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 531 items
+- [X] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -148,6 +148,21 @@
 
 ## Last merge
 
-- 2348 ticked boxes carried over onto matching items.
+- 2468 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 12 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- middle_cave.md → TrapKind.java → TrapKind.messageOnSave
+- middle_cave.md → TrapKind.java → TrapKind.messageOnFailure
+- middle_cave.md → TrapKind.java → TrapKind.messageOnExtraEffect
+- middle_cave.md → TrapKind.java → TrapKind.trapKindIndex
+- middle_cave.md → TrapKind.java → TrapKind.angbandDisplayCharacter
+- middle_cave.md → TrapKind.java → TrapKind.rarity
+- middle_cave.md → TrapKind.java → TrapKind.minDepth
+- middle_cave.md → TrapKind.java → TrapKind.flags
+- middle_cave.md → TrapKind.java → TrapKind.saveFlags
+- middle_cave.md → TrapKind.java → TrapKind.effect
+- middle_cave.md → TrapKind.java → TrapKind.effectXtra
+- middle_cave.md → TrapKind.java → TrapKind.lookupTrap(String)

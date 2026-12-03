@@ -142,15 +142,13 @@ public class WorldDataLoader {
             }
             
             for (World world : result.items()) {
-                if (world.prevLevel() != null 
-                        && !world.prevLevel().equals("None")
+                if (!world.prevLevel().equals("None")
                         && !currLevels.contains(world.prevLevel())) {
                     String message = "Previous level " + world.prevLevel() + " does not exist in list of world levels";
                     logger.fatal(message);
                     throw new RuntimeException(message);
                 }
-                if (world.nextLevel() != null 
-                        && !world.nextLevel().equals("None")
+                if (!world.nextLevel().equals("None")
                         && !currLevels.contains(world.nextLevel())) {
                     String message = "Next level " + world.nextLevel() + " does not exist in list of world levels";
                     logger.fatal(message);

@@ -3552,227 +3552,227 @@
 ### **`TrapKind`** — *public class (top-level)*
   - Outline: The immutable template describing one type of trap (as loaded from `trap.txt`) — its display glyph, depth/rarity, power, effect(s) and the messages shown when it is saved against or triggers.
   - Coded: before 260930 · Commented: in full 260930 · Later edits: 261009
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.trapKindName`** → `String` — *private final field*
   - Outline: The trap type's internal grouping name (C `name`, first field of the `name:` line).
   - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.text`** → `String` — *private final field*
   - Outline: The trap's flavour text (C `text`, from the `desc:` directive).
   - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.description`** → `String` — *private final field*
   - Outline: Short description (C `desc`, second field of the `name:` line).
   - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.message`** → `String` — *private final field*
   - Outline: Message shown to the player when the trap triggers (C `msg`, from the `msg:` directive).
   - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.messageOnSave`** → `String` — *private final field*
-  - Outline: Message shown when the player saves against (avoids) the trap.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Message shown when the player saves against (avoids) the trap (C `msg_good`, from the `msg-good:` directive).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.messageOnFailure`** → `String` — *private final field*
-  - Outline: Message shown when the player fails to avoid the trap.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Message shown when the player fails to avoid the trap (C `msg_bad`, from the `msg-bad:` directive).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.messageOnExtraEffect`** → `String` — *private final field*
-  - Outline: Message shown when the trap's extra effect fires.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Message shown when the trap's extra effect fires (C `msg_xtra`, from the `msg-xtra:` directive).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.trapKindIndex`** → `int` — *private final field*
-  - Outline: This trap type's index in the global trap-kind table.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: This trap type's index in the global trap-kind table (C `tidx`).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.angbandDisplayCharacter`** → `AngbandDisplayCharacter` — *private final field*
-  - Outline: The glyph and colour used to draw this trap.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The glyph and colour used to draw this trap: C's `d_char` and `d_attr`, from the `graphics:` directive, held as one value.
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.rarity`** → `int` — *private final field*
-  - Outline: Rarity weighting controlling how often this trap is chosen.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Rarity weighting controlling how often this trap is chosen (C `rarity`, first number of the `appear:` line).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.minDepth`** → `int` — *private final field*
-  - Outline: Shallowest dungeon level this trap can appear on.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Shallowest dungeon level this trap can appear on (C `min_depth`, second number of the `appear:` line).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.maxNum`** → `int` — *private final field*
   - Outline: Maximum number of this trap allowed on a single level (C `max_num`).
   - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.power`** → `Random` — *private final field*
   - Outline: The trap's power (C `power`, "visibility of player trap"), as a dice/random expression.
   - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.flags`** → `Flag<TrapEnum>` — *private final field*
-  - Outline: Behavioural flags for this trap type.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Behavioural flags for this trap type (C `flags`, the `TRF_` set, from the `flags:` directive; "all traps of this kind").
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.saveFlags`** → `Flag<ObjectFlag>` — *private final field*
-  - Outline: Object flags that grant a saving throw against this trap.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Object flags that grant a saving throw against this trap (C `save_flags`, the `OF_` set, from the `save:` directive).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.effect`** → `List<Effect>` — *private final field*
-  - Outline: The primary effect applied when the trap triggers.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The primary effects applied when the trap triggers (C `effect`, a linked list built from the `effect:` lines, here a `List` in file order).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.effectXtra`** → `List<Effect>` — *private final field*
-  - Outline: An optional secondary ("extra") effect.
-  - Coded: before 261203 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The optional secondary ("extra") effects (C `effect_xtra`, a linked list built from the `effect-xtra:` lines, here a `List` in file order).
+  - Coded: before 261203 · Commented: in full 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.TrapKind(String, String, String, String, String, String, String, int, AngbandDisplayCharacter, int, int, int, Random, Flag<TrapEnum>, Flag<ObjectFlag>, List<Effect>, List<Effect>)`** — *public constructor*
   - Outline: Build a trap-kind template from its parsed data-file fields.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.lookupTrap(String)`** → `TrapKind` — *public static method*
   - Outline: Finds a trap kind from its short description, the Java form of `lookup_trap()` in `trap.c`.
-  - Coded: before 260930 · Commented: in full 260930 · Later edits: 261009
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260930 · Commented: in full 260930 · Later edits: 261009, 261203
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getDescription()`** → `String` — *public method*
   - Outline: Returns the short description, the key `#lookupTrap` matches on.
   - Coded: before 260930 · Commented: in full 260930
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getTrapKindName()`** → `String` — *public method*
   - Outline: Returns the internal grouping name (C `name`); `null` for an unused table slot.
   - Coded: before 260930 · Commented: in full 260930
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getTrapKindIndex()`** → `int` — *public method*
   - Outline: Returns this kind's index in the trap-kind table (C `tidx`).
   - Coded: before 261009 · Commented: in full 261009
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getEffectXtra()`** → `List<Effect>` — *public method*
   - Outline: Returns the secondary ("extra") effects, C's `effect_xtra`.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getEffect()`** → `List<Effect>` — *public method*
   - Outline: Returns the primary effects, C's `effect`: the chain `hit_trap` in `trap.c` runs in order when the player fails to avoid the trap.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getFlags()`** → `Flag<TrapEnum>` — *public method*
   - Outline: Returns the behavioural flags that hold for every trap of this kind, C's `flags` (the `TRF_` set).
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getSaveFlags()`** → `Flag<ObjectFlag>` — *public method*
   - Outline: Returns the object flags that let a player save against this trap, C's `save_flags`.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.getText()`** → `String` — *public method*
   - Outline: Returns the flavour text, C's `text`, from the `desc:` directive.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.equals(Object)`** → `boolean` — *public method*
   - Outline: Tests two trap kinds for value equality: all 17 fields must match.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapKind.hashCode()`** → `int` — *public method*
   - Outline: Hash code over the same 17 fields as `#equals(Object)`, so equal kinds always hash alike.
   - Coded: before 261203 · Commented: in full 261203
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`World.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/World.java)
 
 ### **`World`** — *public record (top-level)*
   - Outline: A World record used to store the details of each level of the dungeon, including the Town (C: `struct level` in `game-world.h`, filled by `parse_world_level` in `init.c`).
   - Coded: before 261014 · Commented: in full 261014
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`World components`** — *record components (4)*
   - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `int levelNumber, String levelName, String prevLevel, String nextLevel`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

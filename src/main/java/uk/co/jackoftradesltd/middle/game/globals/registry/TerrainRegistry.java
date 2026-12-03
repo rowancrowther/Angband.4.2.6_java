@@ -184,10 +184,13 @@ public class TerrainRegistry {
      * scan skips the kind at {@code trapKindIndex} 0 (the {@code no trap} kind), as C starts its loop at 1, and skips
      * any kind with a {@code null} name. The first kind whose description equals the argument exactly
      * (case-sensitive) is returned at once. Otherwise the first kind whose description contains the argument
-     * case-insensitively (C {@code my_stristr}) is returned. An empty string therefore returns the kind at index 1,
-     * {@code glyph of warding} in the shipped data, and the argument {@code "no trap"} finds nothing.
+     * case-insensitively (C {@code my_stristr}) is returned. An empty argument never makes a close match, because C's
+     * {@code my_stristr} returns NULL for an empty pattern; so {@code ""} finds nothing in the shipped data, where no
+     * description is empty, and would return only a kind whose own description is {@code ""}, through the exact test.
+     * The argument {@code "no trap"} finds nothing either.
      *
-     * <p>Function lookupTrap coded before 261009, index-0 skip added on 261009, commented in full on 261009.
+     * <p>Function lookupTrap coded before 261009, index-0 skip added on 261009, empty-argument close match removed
+     * on 261203, commented in full on 261203.
      *
      * @param description the trap description to match, exactly or as a substring
      * @return the matching {@link TrapKind}, or {@code null} if none matches
@@ -207,7 +210,7 @@ public class TerrainRegistry {
             }
 
             // Test for close matches
-            if (closest == null && tk.getDescription().toLowerCase(Locale.ROOT)
+            if (!description.isEmpty() && closest == null && tk.getDescription().toLowerCase(Locale.ROOT)
                     .contains(description.toLowerCase(Locale.ROOT))) {
                 closest = tk;
             }

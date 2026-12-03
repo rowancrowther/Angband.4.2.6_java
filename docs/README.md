@@ -11,7 +11,7 @@
 - [`Parked.md`](Parked.md): the one dated list of work set aside on purpose, one line each, with what it waits on and where the detail lives.
 - [`Issues log.md`](Issues%20log.md): a short to-deal-with and dealt-with list. The one dealt-with entry is folding `UIEntryBase` into `UIEntry`.
 - [`ThingsNotToDrop_UPTO_20261016.md`](ThingsNotToDrop_UPTO_20261016.md): every "Things not to drop" item gathered from the precis up to 2026-10-16. All boxes are unticked, and items deferred to a later chapter were moved out to the two worklists below.
-- [`Chapter_4_Worklist.md`](Chapter_4_Worklist.md): items deferred to Chapter 4, "A level exists", for example `Square.lightSpot` and `Chunk.resetNoise`.
+- [`Chapter_4_Worklist.md`](Chapter_4_Worklist.md): items deferred to Chapter 4, "A level exists", for example `Chunk.resetNoise`.
 - [`Chapter_7_Worklist.md`](Chapter_7_Worklist.md): items deferred to Chapter 7, "Objects in hand", for example `ItemObject.description`.
 
 ## Chapter roadmaps

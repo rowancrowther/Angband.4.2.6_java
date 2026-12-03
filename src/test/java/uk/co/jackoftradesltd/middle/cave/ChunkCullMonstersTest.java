@@ -616,7 +616,7 @@ class ChunkCullMonstersTest {
         @DisplayName("a grid off the level is logged and ignored")
         void offLevelGridIsIgnored() {
             put(monster(race(1), FAR));
-            chunk.getSquare(Loc.row(2).col(3)).setMon(1);
+            chunk.getSquare(Loc.row(2).col(3)).setMonsterIndex(1);
 
             assertDoesNotThrow(() -> deleteMonster(Loc.row(-1).col(0)));
             assertDoesNotThrow(() -> deleteMonster(Loc.row(0).col(-1)));
@@ -634,7 +634,7 @@ class ChunkCullMonstersTest {
         @DisplayName("a grid holding the player is left alone")
         void playerGridIsLeftAlone() {
             put(monster(race(1), FAR));
-            chunk.getSquare(Loc.row(2).col(3)).setMon(-1);
+            chunk.getSquare(Loc.row(2).col(3)).setMonsterIndex(-1);
 
             deleteMonster(Loc.row(2).col(3));
 
@@ -650,7 +650,7 @@ class ChunkCullMonstersTest {
         @DisplayName("a monster's grid reaches the stub, which deletes nothing yet")
         void monsterGridReachesTheStub() {
             put(monster(race(1), FAR));
-            chunk.getSquare(Loc.row(2).col(3)).setMon(1);
+            chunk.getSquare(Loc.row(2).col(3)).setMonsterIndex(1);
 
             deleteMonster(Loc.row(2).col(3));
 

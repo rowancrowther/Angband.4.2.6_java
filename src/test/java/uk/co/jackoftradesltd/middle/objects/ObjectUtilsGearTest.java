@@ -541,33 +541,31 @@ class ObjectUtilsGearTest {
             // Worked from combine_pack: obj1 = d folds into b (the first stack of its kind it meets),
             // obj1 = c folds into a, and obj1 = b finds nothing but a, which is the wrong kind.
             assertEquals(2, gear().size());
-            assertSame(a, gear().reversed().get(0));
-            assertSame(b, gear().reversed().get(1));
+            assertSame(a, gear().get(0));
+            assertSame(b, gear().get(1));
             assertEquals(12, a.getNumber());
             assertEquals(5, b.getNumber());
         }
     }
 
     /**
-     * {@code gear_insert_end}: the object joins the tail of C's list, which is index 0 here.
+     * {@code gear_insert_end}: the object joins the tail of C's list, which is the last index here.
      */
     @Nested
     @DisplayName("gearInsertEnd")
     class GearInsertEnd {
 
         @Test
-        @DisplayName("later insertions sit nearer the front of the backing list")
-        void laterInsertionsComeFirst() throws Exception {
+        @DisplayName("later insertions sit nearer the tail of the list")
+        void laterInsertionsSitNearerTheTail() throws Exception {
             ItemObject a = stack(potionKind, 1);
             ItemObject b = stack(otherKind, 1);
 
             ObjectUtils.gearInsertEnd(player, a);
             ObjectUtils.gearInsertEnd(player, b);
 
-            assertSame(b, gear().get(0), "C's tail is index 0");
-            assertSame(a, gear().get(1));
-            assertSame(a, gear().reversed().get(0), "reversed() is C's head-to-tail order");
-            assertSame(b, gear().reversed().get(1));
+            assertSame(a, gear().get(0), "C's head is index 0");
+            assertSame(b, gear().get(1), "C's tail is the last index");
         }
 
         @Test
@@ -580,8 +578,8 @@ class ObjectUtilsGearTest {
             ObjectUtils.gearInsertEnd(player, b);
 
             assertEquals(2, player.getGearKnown().size());
-            assertSame(b.getKnown(), player.getGearKnown().get(0));
-            assertSame(a.getKnown(), player.getGearKnown().get(1));
+            assertSame(a.getKnown(), player.getGearKnown().get(0));
+            assertSame(b.getKnown(), player.getGearKnown().get(1));
         }
     }
 

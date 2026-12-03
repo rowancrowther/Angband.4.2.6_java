@@ -262,10 +262,10 @@ class ChunkSquareQueriesTest {
         void player() {
             assertFalse(level.squareIsPlayer(GRID));
 
-            level.getSquare(GRID).setMon(1);
+            level.getSquare(GRID).setMonsterIndex(1);
             assertFalse(level.squareIsPlayer(GRID), "a monster is not the player");
 
-            level.getSquare(GRID).setMon(-1);
+            level.getSquare(GRID).setMonsterIndex(-1);
             assertTrue(level.squareIsPlayer(GRID));
             assertFalse(level.squareIsPlayer(OFF));
         }
@@ -348,7 +348,7 @@ class ChunkSquareQueriesTest {
             Monster monster = new Monster(liveRace(), null, GRID, 0, 0, null, 0, 0, 0, null,
                     null, null, null, null, null, null, 0, 0);
             level.getMonsterRoster().put(1, monster);
-            level.getSquare(GRID).setMon(1);
+            level.getSquare(GRID).setMonsterIndex(1);
 
             assertSame(monster, level.getMonster(GRID));
         }
@@ -362,7 +362,7 @@ class ChunkSquareQueriesTest {
         void raceless() {
             level.getMonsterRoster().put(1, new Monster(null, null, GRID, 0, 0, null, 0, 0, 0, null,
                     null, null, null, null, null, null, 0, 0));
-            level.getSquare(GRID).setMon(1);
+            level.getSquare(GRID).setMonsterIndex(1);
 
             assertNull(level.getMonster(GRID));
         }
@@ -375,7 +375,7 @@ class ChunkSquareQueriesTest {
         void none() {
             assertNull(level.getMonster(GRID));
 
-            level.getSquare(GRID).setMon(-1);
+            level.getSquare(GRID).setMonsterIndex(-1);
             assertNull(level.getMonster(GRID), "the player is not a monster");
 
             assertNull(level.getMonster(OFF));

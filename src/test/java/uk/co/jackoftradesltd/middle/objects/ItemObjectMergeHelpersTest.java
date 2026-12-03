@@ -17,11 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.objects;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.effect.Effect;
@@ -43,11 +39,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the helpers a stack merge leans on: {@link ItemObject}'s {@code originCombine},
@@ -477,6 +469,48 @@ class ItemObjectMergeHelpersTest {
             ItemObject known = item(TValue.TV_POTION);
             known.setEffect(new ArrayList<>(List.of(effect())));
             ItemObject item = ItemFixture.item(TValue.TV_POTION).kind(new ObjectKind()).known(known).build();
+
+            assertFalse(effectIsKnown(item));
+        }
+
+        /**
+         * C compares the two effect pointers, and {@code Effect.equals} compares by value, so an effect that
+         * merely equals the one on the counterpart is a different pointer and is not known.
+         */
+        @Test
+        @DisplayName("an equal but distinct effect on the counterpart is not known")
+        void equalButDistinctEffectIsNotKnown() {
+            ItemObject known = item(TValue.TV_POTION);
+            known.setEffect(new ArrayList<>(List.of(effect())));
+            ItemObject item = ItemFixture.item(TValue.TV_POTION).kind(new ObjectKind()).known(known).build();
+            item.setEffect(new ArrayList<>(List.of(effect())));
+
+            assertAll(
+                    () -> assertEquals(item.getEffect().getFirst(), known.getEffect().getFirst()),
+                    () -> assertFalse(effectIsKnown(item)));
+        }
+
+        @Test
+        @DisplayName("the same effects in a different order are not known")
+        void differentOrderIsNotKnown() {
+            Effect first = effect();
+            Effect second = effect();
+            ItemObject known = item(TValue.TV_POTION);
+            known.setEffect(new ArrayList<>(List.of(second, first)));
+            ItemObject item = ItemFixture.item(TValue.TV_POTION).kind(new ObjectKind()).known(known).build();
+            item.setEffect(new ArrayList<>(List.of(first, second)));
+
+            assertFalse(effectIsKnown(item));
+        }
+
+        @Test
+        @DisplayName("a repeated effect against a single one is not known")
+        void differentLengthIsNotKnown() {
+            Effect effect = effect();
+            ItemObject known = item(TValue.TV_POTION);
+            known.setEffect(new ArrayList<>(List.of(effect, effect)));
+            ItemObject item = ItemFixture.item(TValue.TV_POTION).kind(new ObjectKind()).known(known).build();
+            item.setEffect(new ArrayList<>(List.of(effect)));
 
             assertFalse(effectIsKnown(item));
         }

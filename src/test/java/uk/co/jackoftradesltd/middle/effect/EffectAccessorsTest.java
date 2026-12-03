@@ -29,11 +29,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Effect}'s delegating accessors and its copy, along with {@link Expression}'s dice
@@ -233,6 +229,25 @@ class EffectAccessorsTest {
             Effect bolt = effect(EffectEnum.EF_BOLT);
 
             assertFalse(bolt.isAim(List.of(effect(EffectEnum.EF_BOLT))));
+        }
+
+        /**
+         * C's chain walk starts at the node it is handed, and two nodes with the same contents are still two
+         * nodes. Two heals that are equal in value but are different instances must each start at their own
+         * position, so the second one does not see the bolt that sits between them.
+         */
+        @Test
+        @DisplayName("an equal effect earlier in the list does not supply the starting position")
+        void equalEarlierEffectIsNotTheStart() {
+            Effect firstHeal = effect(EffectEnum.EF_HEAL_HP);
+            Effect bolt = effect(EffectEnum.EF_BOLT);
+            Effect secondHeal = effect(EffectEnum.EF_HEAL_HP);
+            List<Effect> chain = List.of(firstHeal, bolt, secondHeal);
+
+            assertAll(
+                    () -> assertEquals(firstHeal, secondHeal),
+                    () -> assertTrue(firstHeal.isAim(chain)),
+                    () -> assertFalse(secondHeal.isAim(chain)));
         }
     }
 

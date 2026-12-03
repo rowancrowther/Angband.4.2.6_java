@@ -19,6 +19,8 @@ package uk.co.jackoftradesltd.middle.effect;
 
 import uk.co.jackoftradesltd.middle.enums.EffectBaseType;
 
+import java.util.Objects;
+
 /**
  * A named, game-state-driven scaling expression attached to an {@link Effect}.
  * It binds a single-letter placeholder used in the effect's dice string to a
@@ -90,5 +92,39 @@ public class Expression {
         Expression copy = new Expression(this.codeLetter, this.baseType, this.operations);
         copy.diceString = this.diceString;
         return copy;
+    }
+
+    /**
+     * Tests two expressions for equality: the placeholder letter, the base quantity, the operation chain
+     * and the dice string must all match.
+     *
+     * <p>Java-only. The nearest C function is {@code expression_test_copy} in {@code z-expression.c}, which
+     * checks that a deep copy matches its source in value and is a different object; only C's unit tests
+     * call it. {@link #setDiceString(String)} changes the dice string, so an expression used as a hash key
+     * must not be changed afterwards.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is an {@code Expression} whose four fields all match this one's
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Expression that)) return false;
+        return codeLetter == that.codeLetter && baseType == that.baseType && Objects.equals(operations, that.operations) && Objects.equals(diceString, that.diceString);
+    }
+
+    /**
+     * Hash code over the same four fields as {@link #equals(Object)}, so equal expressions always hash
+     * alike. The base quantity hashes through an enum constant, whose hash code is an identity hash, so the
+     * value is stable within a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this expression's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(codeLetter, baseType, operations, diceString);
     }
 }

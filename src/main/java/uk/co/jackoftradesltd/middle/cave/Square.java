@@ -50,20 +50,29 @@ import java.util.List;
  * grid, so the chunk and grid parameters disappear; {@link #isMemoryBad(Chunk, Loc)} is the one
  * predicate that still needs them, because it compares two chunks.
  *
+ * <p>A {@code Square} may have no feature: the constructor takes {@code null}, which C has no
+ * equivalent for, since {@code square->feat} is an index into {@code f_info[]} that is always valid.
+ * Every predicate that reads this square's terrain answers false for such a square rather than
+ * throwing. {@link #isMemoryBad(Chunk, Loc)} reads the terrain of other squares, not this one's, and
+ * is outside that rule.
+ *
  * <p>Where C asserts that a grid is in bounds, the port has nothing to assert: a {@code Square}
  * exists only for a valid grid, and {@code Chunk} does the bounds test before it hands one out.
  *
- * <p>Class Square coded before 260930, commented in full on 260930.
+ * <p>Class Square coded before 260930, commented in full on 260930, null-feature note added on
+ * 261201.
  *
  * @author Rowan Crowther
  */
 public class Square {
     /**
      * Per-grid info flags (seen, view, room, vault, generation hints, …), C's
-     * {@code square->info}. The info predicates read it through {@link Flag#has}, and it is written
-     * only through {@link #sqInfoOn(SquareEnum)} and {@link #sqInfoOff(SquareEnum)}.
+     * {@code square->info}. The info predicates read it through {@link Flag#has}, and outside the
+     * test-only {@link #setUpTest(boolean)} it is written only through
+     * {@link #sqInfoOn(SquareEnum)} and {@link #sqInfoOff(SquareEnum)}.
      *
-     * <p>Field info coded before 260930, commented in full on 260930.
+     * <p>Field info coded before 260930, commented in full on 260930, test-helper exception noted on
+     * 261202.
      */
     private final Flag<SquareEnum> info;
     /**
@@ -92,24 +101,29 @@ public class Square {
     private int monsterIndex;
     /**
      * The pile of objects lying on this grid, C's {@code square->obj}. C holds the head of a linked
-     * list; the port holds a {@link Pile}, whose last element is C's head.
+     * list; the port holds a {@link Pile}, whose first element is C's head, as with {@link #traps}.
+     * {@link #getSquarePileIterator()} walks it head first, as C does, and
+     * {@link #getTopObject()} reads the head.
      *
-     * <p>TODO: The order of the items in the pile needs reversing, so that the first element is C's
-     * head, as with {@link #traps}. See {@link #getSquarePileIterator()}, which walks it in this
-     * reversed order.
-     *
-     * <p>Field objectPile coded before 260930, commented in full on 260930.
+     * <p>Field objectPile coded before 260930, commented in full on 260930, iterator wording
+     * corrected on 261202, TODO about the pile order removed on 261202 when the pile was flipped to
+     * head-at-0.
      */
-    private Pile objectPile;
+    private final Pile objectPile;
     /**
      * The traps present on this grid, C's {@code square->trap} chain. C keeps the head pointer and
-     * walks {@code trap->next}; the port keeps a list, and its first element is the head. C
-     * currently permits only one trap per grid, but every scan here walks the whole list as the C
-     * scans do.
+     * walks {@code trap->next}; the port keeps a list, and its first element is the head.
      *
-     * <p>Field traps coded before 260930, commented in full on 260930.
+     * <p>C aims at one trap per grid but does not enforce it. {@code square_player_trap_allowed}
+     * ({@code trap.c}) refuses a grid that already has a trap, and {@code place_trap} asks it only
+     * when it has to pick a random player trap. A trap placed by kind is linked in at the head of
+     * whatever is already there. So the chain can hold several, and every scan here walks the whole
+     * list as the C scans do.
+     *
+     * <p>Field traps coded before 260930, commented in full on 260930, reworded on 261201 to say
+     * what C enforces.
      */
-    private List<Trap> traps;
+    private final List<Trap> traps;
 
     /**
      * Build a square with the given feature, light level and occupant, starting
@@ -137,9 +151,13 @@ public class Square {
     /**
      * Check the square info field to see if a particular flag is set on it, the port of C's
      * {@code sqinfo_has} ({@code cave.h}) applied to {@code square->info}. Every info predicate
-     * ({@link #isRoom()}, {@link #isVault()} and the rest) is this test with one flag fixed.
+     * ({@link #isRoom()}, {@link #isVault()} and the rest) asks the same question with one flag
+     * fixed, but each reads the field itself rather than calling this method. This is the only
+     * reader that can be asked about any flag, including {@code SQUARE_CLOSE_PLAYER}, which has no
+     * predicate of its own.
      *
-     * <p>Function hasInfoFlag coded before 260930, commented in full on 260930.
+     * <p>Function hasInfoFlag coded before 260930, commented in full on 260930, predicate wording
+     * corrected on 261202.
      *
      * @param squareInfo the flag we are checking for
      * @return true if the flag is set on the info field
@@ -169,18 +187,16 @@ public class Square {
      * ({@code cave-square.c}), which returns the head of the grid's object list or {@code null}
      * when there is none.
      *
-     * <p>The head of C's list is the last element of the port's {@link Pile}, because
-     * {@link Pile#insert} pushes at the tail where C's {@code pile_insert} links in at the head.
-     * C callers then walk on with {@code obj->next}; the port has no next pointer, so a caller
-     * wanting the rest of the pile uses {@link #getSquarePileIterator()} or {@link #getObjectPile()}.
+     * <p>The head of C's list is the first element of the port's {@link Pile}, because
+     * {@link Pile#insert} puts the new object at the front, as C's {@code pile_insert} links it in
+     * at the head. {@code Pile.peekHead()} is the method that reads it; the name is a leftover
+     * of the layout the pile used to have. C callers then walk on with {@code obj->next}; the port
+     * has no next pointer, so a caller wanting the rest of the pile uses
+     * {@link #getSquarePileIterator()} or {@link #getObjectPile()}.
      *
-     * <p>TODO: Deal with returning the next object from the square as at present this is impossible
-     *
-     * <p>TODO: Change this once the order of the items in {@link #objectPile} is reversed (see
-     * {@link #getSquarePileIterator()}): the head will then be the first element, not the last, so
-     * {@code peekLastItem()} must become the first-element peek.
-     *
-     * <p>Function getTopObject coded before 260930, commented in full on 260930.
+     * <p>Function getTopObject coded before 260930, commented in full on 260930, pile-order TODO
+     * removed on 261202, second TODO about reaching the next object removed on 261203 because the
+     * paragraph above already says the port deliberately has no next pointer.
      *
      * @return the top most object on this square, or {@code null} if the pile is empty
      */
@@ -188,7 +204,7 @@ public class Square {
     @Contract(pure = true)
     public @Nullable ItemObject getTopObject() {
         if (objectPile.isEmpty()) return null;
-        return objectPile.peekLastItem();
+        return objectPile.peekHead();
     }
 
     /**
@@ -197,10 +213,14 @@ public class Square {
      * {@code null} for an empty grid.
      *
      * <p>C's {@code square_trap} also returns {@code null} for an out-of-bounds grid; here the
-     * bounds test belongs to {@code Chunk}. Can have multiple traps on a square, but currently not
-     * allowed in C code. TODO check if this needs to be kept in
+     * bounds test belongs to {@code Chunk}.
      *
-     * <p>Function getTrap coded before 260930, commented in full on 260930.
+     * <p>The list can hold more than one trap, as C's chain can: {@code place_trap} stops a second
+     * one only for a randomly picked player trap, not for one placed by kind (see {@link #traps}).
+     * Only the head is returned, so a caller that needs the rest uses {@link #getTraps()}.
+     *
+     * <p>Function getTrap coded before 260930, commented in full on 260930, multiple-trap note
+     * reworded on 261201.
      *
      * @return the top most trap on a square, or {@code null} if there is none
      */
@@ -276,7 +296,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isFloor() {
-        return feat.isFloor();
+        return feat != null && feat.isFloor();
     }
 
     /**
@@ -293,7 +313,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isTrappable() {
-        return feat.isTrapHolding();
+        return feat != null && feat.isTrapHolding();
     }
 
     /**
@@ -311,7 +331,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isObjectHolding() {
-        return feat.isObjectHolding();
+        return feat != null && feat.isObjectHolding();
     }
 
     /**
@@ -330,7 +350,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isRock() {
-        return feat.isGranite() && !feat.hasAnyDoor();
+        return feat != null && feat.isGranite() && !feat.hasAnyDoor();
     }
 
     /**
@@ -348,7 +368,7 @@ public class Square {
     @CheckReturnValue
     @Contract(pure = true)
     public boolean featSeemsLikeWall() {
-        return feat.fullRock();
+        return feat != null && feat.fullRock();
     }
 
     /**
@@ -364,7 +384,7 @@ public class Square {
     @CheckReturnValue
     @Contract(pure = true)
     public boolean isInteresting() {
-        return feat.isInteresting();
+        return feat != null && feat.isInteresting();
     }
 
     /**
@@ -380,7 +400,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isGranite() {
-        return feat.isGranite();
+        return feat != null && feat.isGranite();
     }
 
     /**
@@ -399,7 +419,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isPerm() {
-        return feat.isFullPermanent() && feat.fullRock();
+        return feat != null && feat.isFullPermanent() && feat.fullRock();
     }
 
     /**
@@ -431,7 +451,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isMagma() {
-        return feat.isMagma();
+        return feat != null && feat.isMagma();
     }
 
     /**
@@ -445,7 +465,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isQuartz() {
-        return feat.isQuartz();
+        return feat != null && feat.isQuartz();
     }
 
     /**
@@ -464,7 +484,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isMineral() {
-        return feat.isRock() || feat.isQuartz() || feat.isMagma();
+        return feat != null && (feat.isRock() || feat.isQuartz() || feat.isMagma());
     }
 
     /**
@@ -478,7 +498,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean hasGoldVein() {
-        return feat.isTreasure();
+        return feat != null && feat.isTreasure();
     }
 
     /**
@@ -495,7 +515,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isRubble() {
-        return !feat.isWall() && feat.fullRock();
+        return feat != null && !feat.isWall() && feat.fullRock();
     }
 
     /**
@@ -503,13 +523,14 @@ public class Square {
      * obj; obj = obj->next)} walk that C callers write by hand ({@code cave-square.c}, for example
      * in {@code square_changeable}).
      *
-     * <p>The iterator runs in the pile's own order, which is the reverse of C's head-first list
-     * order; a caller that depends on the order should check.
+     * <p>The iterator runs head first, the order of C's walk down {@code obj->next}, so the first
+     * object it returns is the one {@link #getTopObject()} returns. {@link Pile#getIterator} walks
+     * the pile's backing list from index 0, which is C's head (see {@link #objectPile}).
+     * It is a live view: {@code remove()} unlinks an object from the pile without clearing its
+     * owner, so a caller that wants an excise uses {@link #pileExcise(ItemObject)}.
      *
-     * <p>TODO: The order of the items in the pile needs reversing, so that this walks the pile head
-     * first as C does. See {@link #objectPile}.
-     *
-     * <p>Function getSquarePileIterator coded before 260930, commented in full on 260930.
+     * <p>Function getSquarePileIterator coded before 260930, commented in full on 260930, order
+     * wording corrected on 261202.
      *
      * @return an Iterator&lt;ItemObject&gt; for the pile of objects on this square
      */
@@ -534,7 +555,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isSecretDoor() {
-        return feat.hasAnyDoor() && feat.fullRock();
+        return feat != null && feat.hasAnyDoor() && feat.fullRock();
     }
 
     /**
@@ -549,7 +570,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isOpenDoor() {
-        return feat.isOpenDoor();
+        return feat != null && feat.isOpenDoor();
     }
 
     /**
@@ -563,7 +584,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isClosedDoor() {
-        return feat.isClosedDoor();
+        return feat != null && feat.isClosedDoor();
     }
 
     /**
@@ -578,7 +599,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isBrokenDoor() {
-        return feat.hasAnyDoor() && feat.isPassable() && !feat.isCloseable();
+        return feat != null && feat.hasAnyDoor() && feat.isPassable() && !feat.isCloseable();
     }
 
     /**
@@ -621,13 +642,16 @@ public class Square {
      * {@code square_door_power} ({@code trap.c}).
      *
      * <p>Zero unless the grid is a closed door carrying a "door lock" trap, in which case it is
-     * that trap's power. The checks run in C's order, with one addition: the {@link #isTrap()}
-     * test comes before the registry lookup so a grid with no traps never reaches
-     * {@code TerrainRegistry}. {@link #trapSpecific(TrapKind)} repeats that test, which is
-     * harmless. The scan matches the lock by {@link TrapKind} identity, as C compares
+     * that trap's power. The checks that decide the answer run in C's order: closed door, then a
+     * lock of the right kind on the grid, then the scan. The registry lookup does not. C looks
+     * {@code "door lock"} up first; the port looks it up last, after both the closed-door test and
+     * the {@link #isTrap()} test, so a grid that is not a closed door, or has no known trap, never
+     * reaches {@code TerrainRegistry}. {@link #trapSpecific(TrapKind)} repeats the marker test,
+     * which is harmless. The scan matches the lock by {@link TrapKind} identity, as C compares
      * {@code trap->kind == lock}.
      *
-     * <p>Function squareDoorPower coded before 260930, commented in full on 260930.
+     * <p>Function squareDoorPower coded before 260930, commented in full on 260930, lookup order
+     * reworded on 261203.
      *
      * @return the current door lock power
      */
@@ -662,7 +686,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isDoor() {
-        return feat.hasAnyDoor();
+        return feat != null && feat.hasAnyDoor();
     }
 
     /**
@@ -676,7 +700,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isStairs() {
-        return feat.isStair();
+        return feat != null && feat.isStair();
     }
 
     /**
@@ -690,7 +714,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isUpStairs() {
-        return feat.isUpStair();
+        return feat != null && feat.isUpStair();
     }
 
     /**
@@ -704,7 +728,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isDownStairs() {
-        return feat.isDownStair();
+        return feat != null && feat.isDownStair();
     }
 
     /**
@@ -718,7 +742,7 @@ public class Square {
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isShop() {
-        return feat.isShop();
+        return feat != null && feat.isShop();
     }
 
     /**
@@ -766,27 +790,6 @@ public class Square {
     public boolean isFree() {
         return monsterIndex == 0;
     }
-//
-//    /**
-//     * Tests if this square is known by the player
-//     *
-//     * @param c    The chunk we are examining, should be the owning chunk of this square
-//     * @param grid The location in that chunk of this square
-//     * @return True if the information known about this square is also known by the player
-//     */
-//    @Contract(pure = true)
-//    @CheckReturnValue
-//    public boolean isKnown(Chunk c, Loc grid) {
-//        Chunk mainCave = GameConstants.cave;
-//        Player mainPlayer = GameConstants.mainPlayer;
-//        if (!c.equals(mainCave) && (!c.equals(mainPlayer.getCave())))
-//            return false;
-//
-//        if (mainPlayer.getCave() == null)
-//            return false;
-//
-//        return !mainPlayer.getCave().getSquare(grid).feat.isNoFeat();
-//    }
 
     /**
      * Tests to see if the player's memory of this square has failed, the port of C's
@@ -796,23 +799,55 @@ public class Square {
      * <p>Neither answer reads {@code this}: like C, it looks the grid up in the chunk it is given,
      * in the player's remembered cave and in the live cave, so it can be called on any
      * {@code Square}. The known test is {@code Chunk.isKnown}, which is where C's
-     * {@code square_isknown} lives, and it runs first so that a missing player cave is never
-     * dereferenced. The features are compared with {@link Feature#equals}, which stands in for C's
-     * comparison of two feature indexes.
+     * {@code square_isknown} lives. The features are compared with {@link Feature#equals}, which
+     * stands in for C's comparison of two feature indexes.
      *
-     * <p>Function isMemoryBad coded before 260930, commented in full on 260930.
+     * <p>C's features are indexes and are always there, and a grid the player has never seen is
+     * remembered as {@code FEAT_NONE}, which {@code square_isknown} reads as unknown. The port
+     * holds {@link Feature} objects, which can be missing, so the checks run in this order. First
+     * come the guards, which answer {@code true} when there is no player, no remembered cave, no
+     * remembered square or feature at the grid, or no live cave, square or feature at the grid:
+     * with nothing to compare, the memory is unknown, which is bad. Only then does C's own
+     * expression run, the known test first and the comparison second, and by then neither feature
+     * is missing, so {@code Chunk.isKnown} cannot meet one.
+     *
+     * <p>Function isMemoryBad coded before 260930, commented in full on 260930, check order and the
+     * answer for a missing player, cave or feature described on 261202, guard comment added in the
+     * body on 261203.
      *
      * @param c    The chunk we are examining
      * @param grid the grid in that chunk which points to this square in the other grids
-     * @return true if the grid is unknown, or the features of the player's chunk square and the live square differ
+     * @return true if the grid is unknown or cannot be looked up, or the features of the player's
+     * chunk square and the live square differ
      */
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isMemoryBad(Chunk c, Loc grid) {
+        // The guards down to the comparison are the port's own and are not removable: C's features
+        // are indexes that cannot be missing, but here the player, either cave, either square (an
+        // out-of-bounds grid has none) or either feature can be null. Each answers true, "memory
+        // unknown", where C would have dereferenced it.
         Chunk cave = GameState.getCave();
         Player mainPlayer = GameState.getPlayer();
+        if (mainPlayer == null)
+            return true;
+        if (mainPlayer.getCave() == null)
+            return true;
+        if (mainPlayer.getCave().getSquare(grid) == null) 
+            return true;
+        Feature playerFeature = mainPlayer.getCave().getSquare(grid).getFeature();
+        if (playerFeature == null)
+            return true;
+        
+        if (cave == null)
+            return true;
+        if (cave.getSquare(grid) == null)
+            return true;
+        if (cave.getSquare(grid).getFeature() == null)
+            return true;
+        Feature feature = cave.getSquare(grid).getFeature();
 
-        return !c.isKnown(grid) || !(mainPlayer.getCave().getSquare(grid).feat.equals(cave.getSquare(grid).feat));
+        return !c.isKnown(grid) || !playerFeature.equals(feature);
     }
 
     /*
@@ -1166,10 +1201,15 @@ public class Square {
      * Checks for a decoy trap, the port of C's {@code square_isdecoyed} ({@code cave-square.c}):
      * {@code square_trap_specific} for the kind {@code lookup_trap("decoy")}.
      *
-     * <p>Unlike {@link #isWebbed()} this looks the kind up before testing the grid, as C does, so
-     * it needs the trap registry loaded even for a trapless square.
+     * <p>Unlike {@link #isWebbed()} this looks the kind up before testing the grid, as C does. C
+     * then reads the kind's index without a null test, so a table with no {@code "decoy"} kind
+     * crashes it on every grid. The port does not: the registry answers {@code null} for a missing
+     * kind, and {@link #trapSpecific(TrapKind)} tests the {@link #isTrap()} marker before it
+     * touches the kind, so a square with no known trap answers false. A square with the marker on
+     * throws a {@code NullPointerException}, which is the case C crashes on.
      *
-     * <p>Function isDecoyed coded before 260930, commented in full on 260930.
+     * <p>Function isDecoyed coded before 260930, commented in full on 260930, registry claim
+     * corrected on 261203.
      *
      * @return true if this square has a decoy trap on it
      */
@@ -1184,10 +1224,12 @@ public class Square {
      * Checks for a warded trap, the port of C's {@code square_iswarded} ({@code cave-square.c}):
      * {@code square_trap_specific} for the kind {@code lookup_trap("glyph of warding")}.
      *
-     * <p>As with {@link #isDecoyed()}, the kind is looked up first, so the trap registry must be
-     * loaded.
+     * <p>As with {@link #isDecoyed()}, the kind is looked up first. A missing kind gives
+     * {@code null}, a square with no known trap still answers false, and a square with the marker
+     * on throws a {@code NullPointerException}.
      *
-     * <p>Function isWarded coded before 260930, commented in full on 260930.
+     * <p>Function isWarded coded before 260930, commented in full on 260930, registry claim
+     * corrected on 261203.
      *
      * @return true if this square has a warded trap on it
      */
@@ -1233,7 +1275,7 @@ public class Square {
      *
      * <p>Function isVisibleTrap coded before 260930, commented in full on 260930.
      *
-     * @return true for the existance of visible traps
+     * @return true for the existence of visible traps
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -1242,7 +1284,7 @@ public class Square {
     }
 
     /**
-     * Check for the existance of a trap with a given flag on this square, the port of C's
+     * Check for the existence of a trap with a given flag on this square, the port of C's
      * {@code square_trap_flag} ({@code trap.c}). The {@link #isTrap()} marker is tested first, then
      * every trap on the grid is scanned and the answer is true if any carries the flag.
      *
@@ -1532,7 +1574,7 @@ public class Square {
     @CheckReturnValue
     @Contract(pure = true)
     public boolean isDamaging() {
-        return feat.isFiery();
+        return feat != null && feat.isFiery();
     }
 
     /**
@@ -1565,20 +1607,24 @@ public class Square {
     }
 
     /**
-     * Setter for the terrain of this square, package-private.
+     * Sets the terrain of this square by plain assignment, which is only the write at the heart of
+     * C's {@code square_set_feat} ({@code cave-square.c}) and none of the bookkeeping around it.
      *
-     * <p>This is a plain assignment. C's {@code square_set_feat} ({@code cave-square.c}) does more
-     * than write the field: it keeps the chunk's per-feature counts, turns on {@code SQUARE_GLOW}
-     * for bright terrain, and once the level exists removes traps the new terrain cannot hold and
-     * redraws the grid. None of that happens here, so it is for setting a feature up rather than
+     * <p>C also keeps the chunk's per-feature counts and turns on {@code SQUARE_GLOW} for bright
+     * terrain. Once the level exists it then destroys the grid's trap where
+     * {@code square_player_trap_allowed} refuses the grid, which includes any grid that already
+     * carries one, and redraws it; before the level exists it clears the three generation wall
+     * flags instead. None of that happens here, so this is for setting a feature up rather than
      * for changing terrain in play.
      *
-     * <p>Function setFeature coded before 260930, commented in full on 260930.
+     * <p>Function setFeature coded before 260930, commented in full on 260930, first sentence
+     * reworked on 261201 to carry the divergence from {@code square_set_feat}.
      *
      * @param feature the feature to set this.feat to
      */
     void setFeature(@NotNull Feature feature) {
-        feat = feature; }
+        feat = feature;
+    }
 
     /**
      * Getter for the occupant index, reading C's {@code square->mon}: positive for a monster,
@@ -1606,9 +1652,6 @@ public class Square {
      */
     @TestOnly
     void setUpTest(boolean full) {
-        if (objectPile == null)
-            objectPile = new Pile();
-
         if (full) {
             feat = TerrainRegistry.lookupFeature(TerrainFlags.FEAT_FLOOR);
             light = 2;
@@ -1640,30 +1683,13 @@ public class Square {
      * {@link Pile}, which is why iteration here goes through {@link Pile#getIterator} and why
      * {@link #holdsObject} can be a single containment test rather than a walk.
      *
-     * <p>Function getObjectPile commented in full on 260816.
+     * <p>Function getObjectPile coded before 260816, commented in full on 260816, revised on 261201,
+     * coded date corrected on 261203 (it read 261201, later than the comment date).
      *
      * @return this square's object pile, shared with this instance
      */
     public Pile getObjectPile() {
         return objectPile;
-    }
-
-    /**
-     * Redraws this square on screen, the port of C's {@code square_light_spot}
-     * ({@code cave-view.c}).
-     *
-     * <p>A display refresh rather than a change of state: nothing about the square is altered, the
-     * player is simply shown it again because something that decides how it is drawn has moved on.
-     * {@code Player.flavourAware} is the current caller — becoming aware of a kind can change the
-     * glyph its items are drawn with, so every floor square holding one is refreshed.
-     *
-     * <p><b>Stub:</b> not yet implemented, awaiting the display side of the rework; takes no action,
-     * so callers currently make their decisions correctly and simply leave the screen stale.
-     *
-     * <p>Function lightSpot coded before 260817, commented in full on 260817.
-     */
-    public void lightSpot() {
-        // STUB function. TODO: Implement
     }
 
     /**
@@ -1769,11 +1795,11 @@ public class Square {
      * monster's index, negative is the player, zero clears the grid, and keeping the chunk's
      * monster table consistent with it is the caller's job, as in C.
      *
-     * <p>Function setMon coded before 260930, commented in full on 260930.
+     * <p>Function setMonsterIndex coded before 260930, commented in full on 260930.
      *
      * @param monIndex the new occupant index: positive for a monster, negative for the player, zero for nobody
      */
-    public void setMon(int monIndex) {
+    public void setMonsterIndex(int monIndex) {
         this.monsterIndex = monIndex;
     }
 }

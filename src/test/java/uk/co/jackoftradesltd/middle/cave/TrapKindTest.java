@@ -26,10 +26,7 @@ import uk.co.jackoftradesltd.middle.game.globals.registry.TerrainRegistry;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link TrapKind#lookupTrap(String)} against {@code lookup_trap()} in {@code trap.c}.
@@ -38,9 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
  * what C returns for the same descriptions: an exact, case-sensitive {@code streq} match wins outright; otherwise
  * the first kind whose description contains the argument case-insensitively ({@code my_stristr}); unnamed slots
  * are skipped. The loop in C starts at index 1, so the {@code no trap} kind that opens {@code trap.txt} is never
- * returned, and an empty string, a substring of every description, returns the kind at index 1.
+ * returned. An empty argument finds no close match, because {@code my_stristr} returns NULL for an empty pattern,
+ * but the exact {@code streq} test still returns a kind whose own description is empty.
  *
- * <p>Class TrapKindTest coded on 260930, commented in full on 260930.
+ * <p>Class TrapKindTest coded on 260930, commented in full on 260930, empty-argument expectations corrected on 261203.
  *
  * @author Rowan Crowther
  */
@@ -132,9 +130,26 @@ class TrapKindTest {
     }
 
     @Test
-    @DisplayName("an empty string is a substring of every description, so the first kind after index 0 is returned")
-    void emptyStringReturnsFirstNamed() {
-        assertSame(glyph, TrapKind.lookupTrap(""));
+    @DisplayName("an empty string finds nothing, because C's my_stristr returns NULL for an empty pattern")
+    void emptyStringFindsNothing() {
+        assertNull(TrapKind.lookupTrap(""));
+    }
+
+    @Test
+    @DisplayName("an empty string still returns a kind whose own description is empty, through the exact streq test")
+    void emptyStringExactMatchesEmptyDescription() {
+        // C tests streq(desc, kind->desc) before my_stristr, so "" == "" wins outright.
+        TrapKind blank = kind("blank", "", 3);
+        TerrainRegistry.setTrapInfo(new ArrayList<>(List.of(noTrap, glyph, blank)));
+        assertSame(blank, TrapKind.lookupTrap(""));
+    }
+
+    @Test
+    @DisplayName("a kind with an empty description is not a close match for a non-empty argument")
+    void emptyDescriptionIsNotACloseMatch() {
+        TrapKind blank = kind("blank", "", 3);
+        TerrainRegistry.setTrapInfo(new ArrayList<>(List.of(noTrap, blank)));
+        assertNull(TrapKind.lookupTrap("pit"));
     }
 
     @Test

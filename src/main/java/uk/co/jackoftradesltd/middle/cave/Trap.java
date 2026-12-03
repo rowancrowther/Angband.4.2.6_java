@@ -48,7 +48,10 @@ import uk.co.jackoftradesltd.middle.enums.TrapEnum;
 public class Trap {
     /**
      * The kind/template this trap is an instance of, C's {@code struct trap_kind *kind}. It also supplies the kind
-     * index that C keeps separately as {@code t_idx}.
+     * index that C keeps separately as {@code t_idx}. It is {@code null} on a default-built trap, as C's zero-filled
+     * struct has a NULL {@code kind} until {@code place_trap} in {@code trap.c} sets it.
+     *
+     * <p>Field kind coded before 261203, commented in full on 261203.
      */
     private TrapKind kind;
 
@@ -56,26 +59,36 @@ public class Trap {
      * The grid this trap occupies, C's {@code struct loc grid}. It starts at {@link Loc#zero}, as
      * C's zero-filled struct does, and is never {@code null}.
      *
-     * <p>Field grid initialised to {@code Loc.zero} on 261012.
+     * <p>Field grid coded before 261203, initialised to {@code Loc.zero} on 261012, commented in full on 261203.
      */
     private Loc grid = Loc.zero;
 
     /**
-     * The trap's power, C's {@code power}. For a player trap it is the visibility: {@code Chunk}'s reveal logic
-     * compares it against the player's search skill. For a door lock it is the lock strength.
+     * The trap's power, C's {@code power}. For a player trap it is the visibility: C's {@code square_reveal_trap}
+     * in {@code trap.c}, which {@code Chunk.squareRevealTrap} ports, reveals the trap only when the player's search
+     * skill is not below it. For a door lock it is the lock strength.
+     *
+     * <p>Field power coded before 261203, reveal wording corrected on 261203, commented in full on 261203.
      */
     private int power;
     /**
      * Turns until a disabled trap works again, C's {@code timeout}. Zero means the trap is armed; anything above
      * zero means it is dormant and is counted down once a turn by {@code Chunk.decreaseTrapTimeout()}.
+     *
+     * <p>Field timeout coded before 261203, commented in full on 261203.
      */
     private int timeout;
 
     /**
-     * Flags that apply to this one trap, C's {@code bitflag flags[TRF_SIZE]}. The flags shared by every trap of the
-     * kind live on {@link TrapKind}, not here.
+     * Flags that apply to this one trap, C's {@code bitflag flags[TRF_SIZE]}. The set starts empty, as C's zero-filled
+     * struct does. In C, {@code place_trap} in {@code trap.c} then fills it from the kind with {@code trf_copy}, so a
+     * placed trap begins with a copy of its kind's flags, and later changes such as {@code TRF_VISIBLE} being turned
+     * on by {@code square_reveal_trap} are made to this copy only. The kind's own set stays on {@link TrapKind}, and
+     * {@link #hasTrap(TrapEnum)} asks this set alone.
+     *
+     * <p>Field flags coded before 261203, commented in full on 261203.
      */
-    private Flag<TrapEnum> flags;
+    private Flag<TrapEnum> flags = new Flag<>(TrapEnum.class);
 
     /**
      * Returns the template this trap was made from.

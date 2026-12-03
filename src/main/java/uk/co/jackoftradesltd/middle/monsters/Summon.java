@@ -21,6 +21,7 @@ import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * One summon type from {@code summon.txt} - the kind of monster a "summon" effect may call up
@@ -302,5 +303,37 @@ public class Summon {
         return name + " " + messageType + " " + (uniquesAllowed ? "unique " : "") +
                 (!bases.isEmpty() ? "has bases " : "") +
                 raceFlag + " " + fallbackName + " " + description;
+    }
+
+    /**
+     * Tests two summon types for equality: all eight fields must match. The allowed bases compare by
+     * {@link MonsterBase#equals(Object)} and the fallback summon compares by this same method, one link at a
+     * time, so a cycle of fallbacks would never finish; the shipped {@code summon.txt} has none.
+     *
+     * <p>Java-only. C has no function that compares two {@code struct summon}.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is a {@code Summon} whose eight fields all match this one's
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Summon summon)) return false;
+        return isUniquesAllowed() == summon.isUniquesAllowed() && Objects.equals(getName(), summon.getName()) && getMessageType() == summon.getMessageType() && Objects.equals(getBases(), summon.getBases()) && getRaceFlag() == summon.getRaceFlag() && Objects.equals(getFallback(), summon.getFallback()) && Objects.equals(getFallbackName(), summon.getFallbackName()) && Objects.equals(getDescription(), summon.getDescription());
+    }
+
+    /**
+     * Hash code over the same eight fields as {@link #equals(Object)}, so equal summon types always hash
+     * alike. The message type and the race flag hash through enum constants, whose hash codes are identity
+     * hashes, so the value is stable within a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this summon type's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(getName(), getMessageType(), isUniquesAllowed(), getBases(), getRaceFlag(), getFallback(), getFallbackName(), getDescription());
     }
 }

@@ -496,7 +496,7 @@ class ChunkCompoundPredicatesTest {
     private void arrange(Chunk chunk, Loc grid, Scene scene) {
         Square square = chunk.getSquare(grid);
         square.setFeature(feature(scene.terrain()));
-        square.setMon(scene.mon());
+        square.setMonsterIndex(scene.mon());
 
         for (TrapSpec spec : scene.traps()) {
             Trap trap = new Trap();

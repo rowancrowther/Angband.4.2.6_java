@@ -20,6 +20,8 @@ package uk.co.jackoftradesltd.middle.monsters;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 
+import java.util.Objects;
+
 /**
  * A monster "base" template (as loaded from {@code monster_base.txt}) — a family
  * of monsters (e.g. "dragon", "orc") sharing default flags, display glyph, pain
@@ -282,5 +284,39 @@ public class MonsterBase {
      */
     public boolean isWideChar() {
         return wideMonsterChar != 0;
+    }
+
+    /**
+     * Tests two monster bases for equality: both glyph fields, the code name, the in-game name, the flags,
+     * the pain set and the description must all match. The pain set compares with
+     * {@link MonsterPain#equals(Object)}, which compares by value, so two loads of {@code monster_base.txt}
+     * are equal even when each load read its own {@code pain.txt}.
+     *
+     * <p>Java-only. C has no function that compares two {@code struct monster_base}.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203, pain comparison updated on 261203
+     * when {@code MonsterPain} gained its own {@code equals}.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is a {@code MonsterBase} whose seven fields all match this one's
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof MonsterBase that)) return false;
+        return getDefaultMonsterChar() == that.getDefaultMonsterChar() && getWideMonsterChar() == that.getWideMonsterChar() && Objects.equals(getCodeName(), that.getCodeName()) && Objects.equals(inGameName, that.inGameName) && Objects.equals(getFlags(), that.getFlags()) && Objects.equals(pain, that.pain) && Objects.equals(description, that.description);
+    }
+
+    /**
+     * Hash code over the same seven fields as {@link #equals(Object)}, so equal bases always hash alike. The
+     * flags hash through enum constants, whose hash codes are identity hashes, so the value is stable within
+     * a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this base's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(getCodeName(), inGameName, getFlags(), getDefaultMonsterChar(), pain, description, getWideMonsterChar());
     }
 }

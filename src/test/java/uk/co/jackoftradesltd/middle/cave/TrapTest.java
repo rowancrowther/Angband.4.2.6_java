@@ -25,11 +25,7 @@ import uk.co.jackoftradesltd.middle.enums.TrapEnum;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the accessors of {@link Trap} against {@code struct trap} in {@code trap.h} and the timeout countdown in
@@ -108,6 +104,21 @@ class TrapTest {
     }
 
     @Test
+    @DisplayName("a default-built Trap is zeroed as C's mem_zalloc'd struct trap is: no kind, power 0, timeout 0, no flags")
+    void defaultTrapIsZeroed() {
+        Trap trap = new Trap();
+        assertAll(
+                () -> assertNull(trap.getKind()),
+                () -> assertEquals(0, trap.getPower()),
+                () -> assertEquals(0, trap.getTimeout()),
+                () -> {
+                    for (TrapEnum flag : TrapEnum.values()) {
+                        assertFalse(trap.hasTrap(flag), "flag " + flag + " set on a default trap");
+                    }
+                });
+    }
+
+    @Test
     @DisplayName("decrementTimeout from 1 reaches 0, the transition C flags as 'changed'")
     void decrementFromOneReachesZero() {
         Trap trap = trap(kind(), 0, 1);
@@ -127,6 +138,22 @@ class TrapTest {
         assertEquals(2, seen[0]);
         assertEquals(1, seen[1]);
         assertEquals(0, seen[2]);
+    }
+
+    @Test
+    @DisplayName("decrementTimeout from 255, the top of C's uint8_t, gives 254")
+    void decrementFromUint8Maximum() {
+        Trap trap = trap(kind(), 0, 255);
+        trap.decrementTimeout();
+        assertEquals(254, trap.getTimeout());
+    }
+
+    @Test
+    @DisplayName("decrementTimeout at 0 gives -1 where C's uint8_t would wrap to 255; the caller's zero guard prevents it")
+    void decrementAtZeroIsTheCallersGuardToKeep() {
+        Trap trap = trap(kind(), 0, 0);
+        trap.decrementTimeout();
+        assertEquals(-1, trap.getTimeout());
     }
 
     @Test

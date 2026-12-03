@@ -75,7 +75,6 @@ public class EffectSubTypeWrapper {
      */
     private EffectSubTypeEnum subType;
 
-
     /**
      * Payload for {@code EST_NONE} - the effect has no sub-type at all. Always {@code null}; it
      * exists so that the "no payload" case is a field like the others rather than an absence, which
@@ -971,5 +970,106 @@ public class EffectSubTypeWrapper {
         copy.teleportMonsterMayCast = this.teleportMonsterMayCast;
         copy.teleportToMonsterMayCast = this.teleportToMonsterMayCast;
         return copy;
+    }
+
+    /**
+     * Tests two wrappers for equality: they must have the same sub-type and the same payload for it. Only the
+     * payload that the sub-type selects is compared. The other fields are ignored, because {@link #copy()}
+     * carries every field and the guarded getters throw unless the sub-type matches. {@code EST_NONE} and
+     * {@code EST_MAX} carry no payload, so two wrappers of either are equal. The {@link Summon} and
+     * {@link PlayerShape} payloads compare by their own {@code equals}.
+     *
+     * <p>Java-only. In C the sub-type is one int, {@code effect->subtype}, compared as an int.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is an {@code EffectSubTypeWrapper} with the same sub-type and live payload
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof EffectSubTypeWrapper that)) return false;
+        
+        if (that.subType != this.subType) return false;
+        
+        switch (subType) {
+            case EST_NONE, EST_MAX -> {
+                return true;
+            }
+            case EST_GLYPH -> {
+                return that.glyphType.equals(this.glyphType);
+            }
+            case EST_SHAPECHANGE -> {
+                return that.shapeWrapper.equals(this.shapeWrapper);
+            }
+            case EST_EARTHQUAKE -> {
+                return that.quakeWrapper.equals(this.quakeWrapper);
+            }
+            case EST_ENCHANT -> {
+                return that.enchantWrapper.equals(this.enchantWrapper);
+            }
+            case EST_MON_TMD -> {
+                return that.monTimedWrapper.equals(this.monTimedWrapper);
+            }
+            case EST_NOURISH -> {
+                return that.nourishWrapper.equals(this.nourishWrapper);
+            }
+            case EST_PROJ -> {
+                return that.projectionWrapper.equals(this.projectionWrapper);
+            }
+            case EST_STAT -> {
+                return that.statsWrapper.equals(this.statsWrapper);
+            }
+            case EST_SUMMON -> {
+                return that.summonWrapper.equals(this.summonWrapper);
+            }
+            case EST_TELEPORT -> {
+                return that.teleportMonsterMayCast == this.teleportMonsterMayCast;
+            }
+            case EST_TELEPORT_TO -> {
+                return that.teleportToMonsterMayCast == this.teleportToMonsterMayCast;
+            }
+            case EST_TMD -> {
+                return that.timedWrapper.equals(this.timedWrapper);
+            }
+            case EST_SUMMON_SPEC -> {
+                return that.summonTypeWrapper.equals(this.summonTypeWrapper);
+            }
+        }
+        
+        return false;
+    }
+
+    /**
+     * Hash code over the sub-type and the one payload that {@link #equals(Object)} compares for it, so equal
+     * wrappers hash alike even when their unused fields differ. The sub-type and most payloads hash through
+     * enum constants, whose hash codes are identity hashes, so the value is stable within a run but not from
+     * one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this wrapper's hash code
+     */
+    @Override
+    public int hashCode() {
+        int result = subType.hashCode();
+        switch (subType) {
+            case EST_GLYPH -> { result = 31 * result + glyphType.hashCode(); }
+            case EST_SHAPECHANGE -> { result = 31 * result + shapeWrapper.hashCode(); }
+            case EST_EARTHQUAKE -> { result = 31 * result + quakeWrapper.hashCode(); }
+            case EST_ENCHANT -> { result = 31 * result + enchantWrapper.hashCode(); }
+            case EST_MON_TMD -> { result = 31 * result + monTimedWrapper.hashCode(); }
+            case EST_NOURISH -> { result = 31 * result + nourishWrapper.hashCode(); }
+            case EST_PROJ -> { result = 31 * result + projectionWrapper.hashCode(); }
+            case EST_STAT -> { result = 31 * result + statsWrapper.hashCode(); }
+            case EST_SUMMON -> { result = 31 * result + summonWrapper.hashCode(); }
+            case EST_TELEPORT -> { result = 31 * result + Boolean.hashCode(teleportMonsterMayCast); }
+            case EST_TELEPORT_TO -> { result = 31 * result + Boolean.hashCode(teleportToMonsterMayCast); }
+            case EST_TMD -> { result = 31 * result + timedWrapper.hashCode(); }
+            case EST_SUMMON_SPEC -> { result = 31 * result + summonTypeWrapper.hashCode(); }
+            default -> result = 31 * result + subType.ordinal();
+        }
+        
+        return result;
     }
 }

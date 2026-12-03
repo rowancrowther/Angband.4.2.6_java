@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-01
+**Date:** 2026-12-03
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,7 +16,7 @@
 
 ## Totals
 
-- 632 files, 7159 items.
+- 632 files, 7173 items.
 
 ## Packages
 
@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 532 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -117,7 +117,7 @@
 - [ ] [`middle/cave/store`](middle_cave_store.md) — 1 files, 3 items
 - [ ] [`middle/combat`](middle_combat.md) — 3 files, 41 items
 - [ ] [`middle/combat/enums`](middle_combat_enums.md) — 3 files, 6 items
-- [ ] [`middle/effect`](middle_effect.md) — 7 files, 96 items
+- [ ] [`middle/effect`](middle_effect.md) — 7 files, 102 items
 - [ ] [`middle/enums`](middle_enums.md) — 11 files, 52 items
 - [ ] [`middle/game`](middle_game.md) — 4 files, 42 items
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
@@ -134,12 +134,12 @@
 - [ ] [`middle/game/globals/registry`](middle_game_globals_registry.md) — 10 files, 299 items
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
-- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 360 items
+- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 366 items
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 58 items
-- [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 90 items
-- [ ] [`middle/objects`](middle_objects.md) — 35 files, 1052 items
+- [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
+- [ ] [`middle/objects`](middle_objects.md) — 35 files, 1051 items
 - [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 181 items
-- [ ] [`middle/player`](middle_player.md) — 32 files, 895 items
+- [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
 - [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 65 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
@@ -148,6 +148,6 @@
 
 ## Last merge
 
-- 1872 ticked boxes carried over onto matching items.
+- 2348 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

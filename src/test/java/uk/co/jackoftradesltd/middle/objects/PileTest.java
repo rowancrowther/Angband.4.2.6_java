@@ -38,10 +38,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code pile_contains} ({@code obj-pile.c}). Every expected order below is written the way C
  * would list it, head to tail, because that is how the C functions are specified: {@code pile_insert}
  * links at the head, {@code pile_insert_end} links after the tail, and {@code pile_last_item}
- * returns the tail. This class holds its list backwards, so {@code reversed()} (head first) is
- * the view that must equal C's list, and index 0 is C's tail.
+ * returns the tail. This class holds its list in C's order, so index 0 is C's head and the last
+ * index is C's tail, and {@code getIterator()} (head first) is the view that must equal C's list.
  *
- * <p>Class PileTest written on 261009.
+ * <p>Class PileTest written on 261009, indexes and walk flipped to head-at-0 on 261202.
  *
  * @author Rowan Crowther
  */
@@ -67,7 +67,9 @@ class PileTest {
      * @return a copy of the objects, head first
      */
     private static List<ItemObject> headToTail(Pile pile) {
-        return new ArrayList<>(pile.reversed());
+        List<ItemObject> walked = new ArrayList<>();
+        pile.getIterator().forEachRemaining(walked::add);
+        return walked;
     }
 
     /**
@@ -107,7 +109,7 @@ class PileTest {
             assertEquals(List.of(a), headToTail(pile));
             assertSame(pile, a.getOwningPile());
             assertSame(a, pile.lastItem());
-            assertSame(a, pile.peekLastItem());
+            assertSame(a, pile.peekHead());
         }
 
         @Test
@@ -122,7 +124,7 @@ class PileTest {
 
             assertEquals(List.of(b, a, c), headToTail(pile));
             assertSame(c, pile.lastItem());
-            assertSame(b, pile.peekLastItem());
+            assertSame(b, pile.peekHead());
             assertSame(pile, c.getOwningPile());
         }
 
@@ -205,12 +207,12 @@ class PileTest {
 
             // C: the chain n1, n0 is linked on after the old tail g0.
             assertEquals(List.of(g1, g0, n1, n0), headToTail(gear));
-            assertSame(g1, gear.peekLastItem());
+            assertSame(g1, gear.peekHead());
             assertSame(n0, gear.lastItem());
-            assertSame(n0, gear.get(0));
-            assertSame(n1, gear.get(1));
-            assertSame(g0, gear.get(2));
-            assertSame(g1, gear.get(3));
+            assertSame(g1, gear.get(0));
+            assertSame(g0, gear.get(1));
+            assertSame(n1, gear.get(2));
+            assertSame(n0, gear.get(3));
         }
 
         @Test
@@ -342,7 +344,7 @@ class PileTest {
 
             assertEquals(List.of(b, a), headToTail(pile));
             assertNull(c.getOwningPile());
-            assertSame(b, pile.peekLastItem());
+            assertSame(b, pile.peekHead());
         }
 
         @Test
@@ -432,7 +434,7 @@ class PileTest {
      * {@code pile_last_item}: the tail, without removing it, and {@code NULL} for no pile.
      */
     @Nested
-    @DisplayName("lastItem and peekLastItem")
+    @DisplayName("lastItem and peekHead")
     class LastItem {
 
         @Test
@@ -473,26 +475,26 @@ class PileTest {
             Pile pile = pileOf(a);
 
             assertSame(a, pile.lastItem());
-            assertSame(a, pile.peekLastItem());
+            assertSame(a, pile.peekHead());
         }
 
         @Test
-        @DisplayName("peekLastItem is the head, the opposite end to lastItem")
+        @DisplayName("peekHead is the head, the opposite end to lastItem")
         void peekLastItemIsTheHead() {
             ItemObject a = new ItemObject();
             ItemObject b = new ItemObject();
             Pile pile = pileOf(a, b);
 
-            assertSame(b, pile.peekLastItem());
+            assertSame(b, pile.peekHead());
             assertEquals(2, pile.size());
         }
 
         @Test
-        @DisplayName("peekLastItem on an empty pile throws, although it is declared @Nullable")
+        @DisplayName("peekHead on an empty pile throws, although it is declared @Nullable")
         void peekLastItemOfEmptyPileThrows() {
             Pile pile = new Pile();
 
-            assertThrows(NoSuchElementException.class, pile::peekLastItem);
+            assertThrows(NoSuchElementException.class, pile::peekHead);
         }
     }
 
@@ -550,16 +552,16 @@ class PileTest {
     class Helpers {
 
         @Test
-        @DisplayName("get counts from the tail: 0 is C's last item, size - 1 is C's head")
-        void getCountsFromTheTail() {
+        @DisplayName("get counts from the head: 0 is C's head, size - 1 is C's last item")
+        void getCountsFromTheHead() {
             ItemObject a = new ItemObject();
             ItemObject b = new ItemObject();
             ItemObject c = new ItemObject();
-            Pile pile = pileOf(a, b, c);
+            Pile pile = pileOf(a, b, c); // C head to tail: c, b, a
 
-            assertSame(a, pile.get(0));
+            assertSame(c, pile.get(0));
             assertSame(b, pile.get(1));
-            assertSame(c, pile.get(2));
+            assertSame(a, pile.get(2));
             assertThrows(IndexOutOfBoundsException.class, () -> pile.get(3));
         }
 
@@ -586,7 +588,7 @@ class PileTest {
         }
 
         @Test
-        @DisplayName("getIterator starts at peekLastItem, the head, and ends at lastItem, the tail")
+        @DisplayName("getIterator starts at peekHead, the head, and ends at lastItem, the tail")
         void iteratorRunsFromHeadToTail() {
             ItemObject a = new ItemObject();
             ItemObject b = new ItemObject();
@@ -596,20 +598,9 @@ class PileTest {
             ItemObject first = it.next();
             ItemObject second = it.next();
 
-            assertSame(pile.peekLastItem(), first);
+            assertSame(pile.peekHead(), first);
             assertSame(pile.lastItem(), second);
             assertFalse(it.hasNext());
-        }
-
-        @Test
-        @DisplayName("reversed walks head first, as C does")
-        void reversedWalksHeadFirst() {
-            ItemObject a = new ItemObject();
-            ItemObject b = new ItemObject();
-            ItemObject c = new ItemObject();
-            Pile pile = pileOf(a, b, c);
-
-            assertEquals(List.of(c, b, a), pile.reversed());
         }
 
         @Test
@@ -651,18 +642,18 @@ class PileTest {
         }
 
         @Test
-        @DisplayName("remove(int) removes by position from the tail and clears the owner")
+        @DisplayName("remove(int) removes by position from the head and clears the owner")
         void removeByIndex() {
             ItemObject a = new ItemObject();
             ItemObject b = new ItemObject();
             ItemObject c = new ItemObject();
-            Pile pile = pileOf(a, b, c);
+            Pile pile = pileOf(a, b, c); // C head to tail: c, b, a
 
             pile.remove(0);
 
-            assertEquals(List.of(c, b), headToTail(pile));
-            assertNull(a.getOwningPile());
-            assertSame(b, pile.lastItem());
+            assertEquals(List.of(b, a), headToTail(pile));
+            assertNull(c.getOwningPile());
+            assertSame(a, pile.lastItem());
         }
 
         @Test

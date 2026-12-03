@@ -27,18 +27,12 @@ import uk.co.jackoftradesltd.middle.objects.ItemObject;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 import uk.co.jackoftradesltd.middle.objects.ObjectUtils;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerNotice;
+import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link PlayerKnowledge#flavourAware} and {@link ObjectUtils#isCarried} — the ports of C's
@@ -63,10 +57,10 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
  * {@code setBaseKnown} on every carried object, and that method is recorded as needing work in
  * {@code docs/implementation/260816_functions_implemented.md}; a fixture carrying objects would be
  * testing that instead of this. The pack is therefore left empty and the branch is covered only to
- * the extent of showing it is reached and survived. The floor sweep needs a level and a working
- * {@link uk.co.jackoftradesltd.middle.cave.Square#lightSpot}, which is currently an empty stub, so the
- * cave is left null — which is also a real case, since awareness can be gained before a level
- * exists.
+ * the extent of showing it is reached and survived. The floor sweep needs a live level, and its
+ * redraw goes through {@link uk.co.jackoftradesltd.middle.cave.Chunk#squareLightSpot}, which needs
+ * a player with a remembered cave and a running event bus, so the cave is left null — which is also
+ * a real case, since awareness can be gained before a level exists.
  *
  * <p>Class PlayerFlavourAwareTest coded on 260816, commented in full on 260816, followed onto
  * {@link PlayerKnowledge} and {@link ObjectUtils} on 260901.

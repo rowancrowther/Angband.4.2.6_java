@@ -17,18 +17,17 @@
 
 package uk.co.jackoftradesltd.middle.cave;
 
-import uk.co.jackoftradesltd.middle.game.globals.registry.DungeonRegistry;
-import uk.co.jackoftradesltd.middle.numerics.Random;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.effect.Effect;
 import uk.co.jackoftradesltd.middle.enums.TrapEnum;
 import uk.co.jackoftradesltd.middle.game.globals.registry.TerrainRegistry;
+import uk.co.jackoftradesltd.middle.numerics.Random;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -51,83 +50,135 @@ public class TrapKind {
     /**
      * The trap type's internal grouping name (C {@code name}, first field of the {@code name:} line). Not
      * unique across kinds; a {@code null} name marks an unused table slot and makes {@link #lookupTrap} skip it.
+     *
+     * <p>Field trapKindName coded before 261203.
      */
-    private String trapKindName;
+    private final String trapKindName;
     /**
      * The trap's flavour text (C {@code text}, from the {@code desc:} directive).
+     *
+     * <p>Field text coded before 261203.
      */
-    private String text;
+    private final String text;
     /**
      * Short description (C {@code desc}, second field of the {@code name:} line). This is the key
      * {@link #lookupTrap} matches against.
+     *
+     * <p>Field description coded before 261203.
      */
-    private String description;
+    private final String description;
     /**
      * Message shown to the player when the trap triggers (C {@code msg}, from the {@code msg:}
      * directive).
+     *
+     * <p>Field message coded before 261203.
      */
-    private String message;
+    private final String message;
     /**
-     * Message shown when the player saves against (avoids) the trap.
+     * Message shown when the player saves against (avoids) the trap (C {@code msg_good}, from the {@code msg-good:}
+     * directive). In C a repeated {@code msg-good:} line is appended to the same string.
+     *
+     * <p>Field messageOnSave coded before 261203, commented in full on 261203.
      */
-    private String messageOnSave;
+    private final String messageOnSave;
     /**
-     * Message shown when the player fails to avoid the trap.
+     * Message shown when the player fails to avoid the trap (C {@code msg_bad}, from the {@code msg-bad:}
+     * directive). In C a repeated {@code msg-bad:} line is appended to the same string.
+     *
+     * <p>Field messageOnFailure coded before 261203, commented in full on 261203.
      */
-    private String messageOnFailure;
+    private final String messageOnFailure;
     /**
-     * Message shown when the trap's extra effect fires.
+     * Message shown when the trap's extra effect fires (C {@code msg_xtra}, from the {@code msg-xtra:}
+     * directive). In C a repeated {@code msg-xtra:} line is appended to the same string.
+     *
+     * <p>Field messageOnExtraEffect coded before 261203, commented in full on 261203.
      */
-    private String messageOnExtraEffect;
+    private final String messageOnExtraEffect;
 
     /**
-     * This trap type's index in the global trap-kind table.
+     * This trap type's index in the global trap-kind table (C {@code tidx}). C's {@code finish_parse_trap} numbers
+     * the kinds by file position from 0, so the {@code no trap} record is 0; {@link #lookupTrap} skips that index.
+     *
+     * <p>Field trapKindIndex coded before 261203, commented in full on 261203.
      */
-    private int trapKindIndex;
+    private final int trapKindIndex;
 
     /**
-     * The glyph and colour used to draw this trap.
+     * The glyph and colour used to draw this trap: C's {@code d_char} and {@code d_attr}, from the
+     * {@code graphics:} directive, held as one value.
+     *
+     * <p>Field angbandDisplayCharacter coded before 261203, commented in full on 261203.
      */
-    private AngbandDisplayCharacter angbandDisplayCharacter;
+    private final AngbandDisplayCharacter angbandDisplayCharacter;
 
     /**
-     * Rarity weighting controlling how often this trap is chosen.
+     * Rarity weighting controlling how often this trap is chosen (C {@code rarity}, first number of the
+     * {@code appear:} line).
+     *
+     * <p>Field rarity coded before 261203, commented in full on 261203.
      */
-    private int rarity;
+    private final int rarity;
     /**
-     * Shallowest dungeon level this trap can appear on.
+     * Shallowest dungeon level this trap can appear on (C {@code min_depth}, second number of the {@code appear:}
+     * line).
+     *
+     * <p>Field minDepth coded before 261203, commented in full on 261203.
      */
-    private int minDepth;
+    private final int minDepth;
     /**
      * Maximum number of this trap allowed on a single level (C {@code max_num}). Unused by the
      * current game logic — kept for fidelity to the {@code appear:} line.
+     *
+     * <p>Field maxNum coded before 261203.
      */
-    private int maxNum;
+    private final int maxNum;
     /**
      * The trap's power (C {@code power}, "visibility of player trap"), as a dice/random expression.
+     *
+     * <p>Field power coded before 261203.
      */
-    private Random power;
+    private final Random power;
 
     /**
-     * Behavioural flags for this trap type.
+     * Behavioural flags for this trap type (C {@code flags}, the {@code TRF_} set, from the {@code flags:} directive;
+     * "all traps of this kind"). A live {@link Trap} carries its own flag set.
+     *
+     * <p>Field flags coded before 261203, commented in full on 261203.
      */
-    private Flag<TrapEnum> flags;
+    private final Flag<TrapEnum> flags;
     /**
-     * Object flags that grant a saving throw against this trap.
+     * Object flags that grant a saving throw against this trap (C {@code save_flags}, the {@code OF_} set, from the
+     * {@code save:} directive).
+     *
+     * <p>Field saveFlags coded before 261203, commented in full on 261203.
      */
-    private Flag<ObjectFlag> saveFlags;
+    private final Flag<ObjectFlag> saveFlags;
 
     /**
-     * The primary effect applied when the trap triggers.
+     * The primary effects applied when the trap triggers (C {@code effect}, a linked list built from the
+     * {@code effect:} lines, here a {@code List} in file order). Empty where C holds {@code NULL}.
+     *
+     * <p>Field effect coded before 261203, commented in full on 261203.
      */
-    private List<Effect> effect;
+    private final List<Effect> effect;
     /**
-     * An optional secondary ("extra") effect.
+     * The optional secondary ("extra") effects (C {@code effect_xtra}, a linked list built from the
+     * {@code effect-xtra:} lines, here a {@code List} in file order). Empty where C holds {@code NULL}.
+     *
+     * <p>Field effectXtra coded before 261203, commented in full on 261203.
      */
-    private List<Effect> effectXtra;
+    private final List<Effect> effectXtra;
 
     /**
      * Build a trap-kind template from its parsed data-file fields.
+     *
+     * <p>The two flag sets and the two effect lists are copied in, not kept, so later changes to the
+     * objects the caller passed do not reach the kind. An argument of {@code null} gives an empty set
+     * or an empty list, as an absent line in {@code trap.txt} does; {@code TrapAssembler} always passes
+     * non-null ones. The {@link Effect} objects inside the lists are shared, not copied.
+     *
+     * <p>Function TrapKind coded before 261203, commented in full on 261203.
      *
      * @param trapKindName            internal grouping name — C {@code name}, the {@code name:}
      *                                line's first field; not unique across traps
@@ -148,7 +199,8 @@ public class TrapKind {
      * @param flags                   behavioural trap flags
      * @param saveFlags               object flags that grant the player a save
      * @param effect                  primary effect(s) run when the trap triggers
-     * @param effectXtra              optional secondary effect(s), each with a 50% chance to fire
+     * @param effectXtra              optional secondary effect(s); as one chain, one time in two, after the primary
+     *                                effects have run
      */
     public TrapKind(String trapKindName, String text, String description, String message,
                     String messageOnSave, String messageOnFailure,
@@ -169,10 +221,18 @@ public class TrapKind {
         this.minDepth = minDepth;
         this.maxNum = maxNum;
         this.power = power;
-        this.flags = flags;
-        this.saveFlags = saveFlags;
-        this.effect = effect;
-        this.effectXtra = effectXtra;
+        this.flags = new Flag<>(TrapEnum.class);
+        if (flags != null)
+            this.flags.copyFrom(flags);
+        this.saveFlags = new Flag<>(ObjectFlag.class);
+        if (saveFlags != null)
+            this.saveFlags.copyFrom(saveFlags);
+        this.effect = new ArrayList<>();
+        if (effect != null)
+            this.effect.addAll(effect);
+        this.effectXtra = new ArrayList<>();
+        if (effectXtra != null)
+            this.effectXtra.addAll(effectXtra);
     }
 
     /**
@@ -180,11 +240,13 @@ public class TrapKind {
      * delegates to {@link TerrainRegistry#lookupTrap}, which walks the kinds in table order, skipping the kind at
      * index 0 (the {@code no trap} kind) and any kind with a {@code null} name. The first kind whose description
      * equals the argument exactly (case-sensitive) wins immediately; failing that, the first kind whose description
-     * contains the argument case-insensitively (C {@code my_stristr}) is returned. An empty string therefore returns
-     * the kind at index 1, and an argument with no match, or {@code "no trap"}, returns {@code null}.
+     * contains the argument case-insensitively (C {@code my_stristr}) is returned. An empty argument never makes a
+     * close match, because C's {@code my_stristr} returns NULL for an empty pattern, so {@code ""} returns
+     * {@code null} unless a kind's own description is {@code ""}. An argument with no match, or {@code "no trap"},
+     * returns {@code null}.
      *
      * <p>Function lookupTrap coded before 260930, commented in full on 260930, delegation to the registry and
-     * index-0 note updated on 261009.
+     * index-0 note updated on 261009, empty-argument note corrected on 261203.
      *
      * @param description the trap description to match, exactly or as a substring
      * @return the matching trap kind, or {@code null} if nothing matches
@@ -229,22 +291,38 @@ public class TrapKind {
     }
 
     /**
-     * @return an unmodifiable view of this trap's secondary ("extra") effects — each has a 50%
-     * chance of also firing when the trap triggers
+     * Returns the secondary ("extra") effects, C's {@code effect_xtra}. In {@code hit_trap} in
+     * {@code trap.c} they run only after the primary effects have run on a failed save, and then one
+     * time in two, as a whole chain, if the trap and the player are both still there. The list is empty
+     * when the record has no {@code effect-xtra:} lines, where C holds {@code NULL}.
+     *
+     * <p>Function getEffectXtra coded before 261203, commented in full on 261203.
+     *
+     * @return an unmodifiable view of this trap's secondary effects
      */
     public List<Effect> getEffectXtra() {
         return Collections.unmodifiableList(effectXtra);
     }
 
     /**
-     * @return an unmodifiable view of this trap's primary effects, run in order when it triggers
+     * Returns the primary effects, C's {@code effect}: the chain {@code hit_trap} in {@code trap.c} runs
+     * in order when the player fails to avoid the trap.
+     *
+     * <p>Function getEffect coded before 261203, commented in full on 261203.
+     *
+     * @return an unmodifiable view of this trap's primary effects
      */
     public List<Effect> getEffect() {
         return Collections.unmodifiableList(effect);
     }
 
     /**
-     * @return a defensive copy of this trap's behavioural flags; mutating it does not affect the kind
+     * Returns the behavioural flags that hold for every trap of this kind, C's {@code flags} (the
+     * {@code TRF_} set). Each call builds a new {@link Flag}, so changing it does not change the kind.
+     *
+     * <p>Function getFlags coded before 261203, commented in full on 261203.
+     *
+     * @return a copy of this trap's behavioural flags
      */
     public Flag<TrapEnum> getFlags() {
         Flag<TrapEnum> flag = new Flag<>(TrapEnum.class);
@@ -253,8 +331,13 @@ public class TrapKind {
     }
 
     /**
-     * @return a defensive copy of the object flags that grant the player a saving throw against this
-     * trap
+     * Returns the object flags that let a player save against this trap, C's {@code save_flags}.
+     * In {@code hit_trap} in {@code trap.c} a player who has any one of them has saved. Each call builds
+     * a new {@link Flag}, so changing it does not change the kind.
+     *
+     * <p>Function getSaveFlags coded before 261203, commented in full on 261203.
+     *
+     * @return a copy of the object flags that grant a saving throw against this trap
      */
     public Flag<ObjectFlag> getSaveFlags() {
         Flag<ObjectFlag> flag = new Flag<>(ObjectFlag.class);
@@ -263,61 +346,61 @@ public class TrapKind {
     }
 
     /**
-     * @return this trap's flavour description text (C {@code text}, from the {@code desc:} directive)
+     * Returns the flavour text, C's {@code text}, from the {@code desc:} directive.
+     *
+     * <p>Function getText coded before 261203, commented in full on 261203.
+     *
+     * @return this trap's flavour description text
      */
     public String getText() {
         return text;
     }
 
     /**
-     * Value equality across all fields (two trap kinds are equal when every
-     * descriptive and behavioural field matches).
+     * Tests two trap kinds for value equality: all 17 fields must match. The two flag sets compare by the
+     * flags switched on, and the two effect lists by position, each pair of effects with
+     * {@link Effect#equals(Object)}, so kinds assembled by separate loads of {@code trap.txt} compare equal.
+     *
+     * <p>Java-only. C never compares two {@code struct trap_kind} by value: {@code square_set_door_lock} and
+     * {@code square_door_power} in {@code trap.c} test {@code trap->kind == lock}, a pointer comparison.
+     * The Java code that needs "the same kind", {@link Square#trapSpecific(TrapKind)}, compares
+     * {@link #getTrapKindIndex()}, which is unique to each table entry.
+     *
+     * <p>Function equals coded before 261203, rewritten on 261203, commented in full on 261203.
      *
      * @param o the object to compare against
-     * @return true if {@code o} is an equivalent {@code TrapKind}
+     * @return true if {@code o} is a {@code TrapKind} whose 17 fields all match this one's
      */
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-
-        TrapKind trapKind = (TrapKind) o;
-        return trapKindIndex == trapKind.trapKindIndex && rarity == trapKind.rarity && minDepth == trapKind.minDepth
-                && maxNum == trapKind.maxNum && Objects.equals(trapKindName, trapKind.trapKindName)
-                && Objects.equals(text, trapKind.text) && Objects.equals(getDescription(), trapKind.getDescription())
-                && Objects.equals(messageOnSave, trapKind.messageOnSave)
-                && Objects.equals(messageOnFailure, trapKind.messageOnFailure)
+        if (!(o instanceof TrapKind trapKind)) return false;
+        return getTrapKindIndex() == trapKind.getTrapKindIndex() && rarity == trapKind.rarity 
+                && minDepth == trapKind.minDepth && maxNum == trapKind.maxNum 
+                && Objects.equals(getTrapKindName(), trapKind.getTrapKindName()) 
+                && Objects.equals(getText(), trapKind.getText()) && Objects.equals(getDescription(), trapKind.getDescription())
+                && Objects.equals(message, trapKind.message) && Objects.equals(messageOnSave, trapKind.messageOnSave) 
+                && Objects.equals(messageOnFailure, trapKind.messageOnFailure) 
                 && Objects.equals(messageOnExtraEffect, trapKind.messageOnExtraEffect)
                 && Objects.equals(angbandDisplayCharacter, trapKind.angbandDisplayCharacter)
-                && Objects.equals(power, trapKind.power) && Objects.equals(flags, trapKind.flags)
-                && Objects.equals(saveFlags, trapKind.saveFlags) && Objects.equals(effect, trapKind.effect)
-                && Objects.equals(effectXtra, trapKind.effectXtra)
-                && Objects.equals(message, trapKind.message);
+                && Objects.equals(power, trapKind.power) && Objects.equals(getFlags(), trapKind.getFlags()) 
+                && Objects.equals(getSaveFlags(), trapKind.getSaveFlags()) 
+                && Objects.equals(getEffect(), trapKind.getEffect()) 
+                && Objects.equals(getEffectXtra(), trapKind.getEffectXtra());
     }
 
     /**
-     * Hash code consistent with {@link #equals(Object)}, combining all fields.
+     * Hash code over the same 17 fields as {@link #equals(Object)}, so equal kinds always hash alike. The
+     * flag sets and the colour hash through enum constants, whose hash codes are identity hashes, so the
+     * value is stable within a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded before 261203, rewritten on 261203, commented in full on 261203.
      *
      * @return this trap kind's hash code
      */
     @Override
     public int hashCode() {
-        int result = Objects.hashCode(trapKindName);
-        result = 31 * result + Objects.hashCode(text);
-        result = 31 * result + Objects.hashCode(getDescription());
-        result = 31 * result + Objects.hashCode(message);
-        result = 31 * result + Objects.hashCode(messageOnSave);
-        result = 31 * result + Objects.hashCode(messageOnFailure);
-        result = 31 * result + Objects.hashCode(messageOnExtraEffect);
-        result = 31 * result + trapKindIndex;
-        result = 31 * result + Objects.hashCode(angbandDisplayCharacter);
-        result = 31 * result + rarity;
-        result = 31 * result + minDepth;
-        result = 31 * result + maxNum;
-        result = 31 * result + Objects.hashCode(power);
-        result = 31 * result + Objects.hashCode(flags);
-        result = 31 * result + Objects.hashCode(saveFlags);
-        result = 31 * result + Objects.hashCode(effect);
-        result = 31 * result + Objects.hashCode(effectXtra);
-        return result;
+        return Objects.hash(getTrapKindName(), getText(), getDescription(), message, messageOnSave, messageOnFailure, 
+                messageOnExtraEffect, getTrapKindIndex(), angbandDisplayCharacter, rarity, minDepth, maxNum, power, 
+                getFlags(), getSaveFlags(), getEffect(), getEffectXtra());
     }
 }

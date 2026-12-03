@@ -44,14 +44,18 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link Square#isOccupied} on every input, and {@link Square#isFree} must be its exact negation;
  * asserting the relationship catches an inversion that asserting the values one at a time can miss.
  *
- * <p><b>Nothing here seeds the trap registry, deliberately.</b> {@link Square#isEmpty} and
- * {@link Square#isArrivable} both veto on trap predicates, and those resolve a trap kind out of
- * {@code TerrainRegistry} — which throws when it has not been loaded. They are only safe on a
- * trapless square because each tests {@link Square#isTrap} before reaching for the registry. Running
- * these against an unseeded registry is what holds that: an eager lookup reintroduced anywhere on
- * the path fails here rather than in whatever loads a level.
+ * <p><b>Nothing here seeds the trap registry, deliberately, and that is not a guard.</b>
+ * {@link Square#isEmpty} and {@link Square#isArrivable} both veto on {@link Square#isWebbed}, which
+ * looks a trap kind up in {@code TerrainRegistry}. A registry that has not been loaded is an empty
+ * list, not an error: {@code lookupTrap} finds nothing and returns {@code null}, and
+ * {@link Square#trapSpecific} then answers false at its {@link Square#isTrap} test. So these
+ * answers come out the same whether or not the lookup happens, and an eager lookup reintroduced on
+ * the path would not fail here. That is pinned in {@code SquareTrapAndDoorTest}, in the nested
+ * {@code MarkerGuard}, with a registry that fails the test when it is scanned. Leaving the registry
+ * unseeded here only keeps these fixtures free of trap data, which a trapless square does not need.
  *
- * <p>Class SquareOccupancyTest coded on 260817, commented in full on 260817.
+ * <p>Class SquareOccupancyTest coded on 260817, commented in full on 260817, registry note
+ * corrected on 261201.
  *
  * @author Rowan Crowther
  */

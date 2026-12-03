@@ -344,4 +344,122 @@ class MonsterPainTest {
         assertEquals("MonsterPain{painIndex=3, messages='a', 'b', 'null', 'null', 'null', 'null', "
                 + "'null', }", text);
     }
+
+    /**
+     * C has no comparison of two {@code struct monster_pain}, so these pin the Javadoc contract: the index
+     * and all seven messages decide equality, and equal sets hash alike.
+     */
+    @Test
+    void separateSetsWithTheSameIndexAndMessagesAreEqual() {
+        MonsterPain a = new MonsterPain(4, seven());
+        MonsterPain b = new MonsterPain(4, seven());
+
+        assertAll(
+                () -> assertEquals(a, b),
+                () -> assertEquals(b, a),
+                () -> assertEquals(a.hashCode(), b.hashCode()),
+                () -> assertEquals(a, a));
+    }
+
+    /**
+     * Equality does not hold on to the caller's list, because the constructor copies it.
+     */
+    @Test
+    void equalityIgnoresLaterChangesToTheCallersList() {
+        List<String> messages = seven();
+        MonsterPain a = new MonsterPain(4, messages);
+        MonsterPain b = new MonsterPain(4, seven());
+        messages.set(0, "changed");
+
+        assertEquals(a, b);
+    }
+
+    /**
+     * A different index makes two sets unequal even when every message matches.
+     */
+    @Test
+    void aDifferentIndexMakesSetsUnequal() {
+        assertNotEquals(new MonsterPain(4, seven()), new MonsterPain(5, seven()));
+    }
+
+    /**
+     * Each of the seven slots matters: changing any one gives an unequal set.
+     */
+    @Test
+    void aDifferentMessageInAnySlotMakesSetsUnequal() {
+        MonsterPain base = new MonsterPain(4, seven());
+
+        List<Executable> checks = new ArrayList<>();
+        for (int slot = 0; slot < 7; slot++) {
+            final int changed = slot;
+            checks.add(() -> {
+                List<String> messages = seven();
+                messages.set(changed, "other");
+                assertNotEquals(base, new MonsterPain(4, messages), "slot " + changed);
+            });
+        }
+        assertAll(checks);
+    }
+
+    /**
+     * The same messages in a different order are a different set, since the slot is the health band.
+     */
+    @Test
+    void messageOrderMatters() {
+        List<String> reversed = seven();
+        java.util.Collections.reverse(reversed);
+
+        assertNotEquals(new MonsterPain(4, seven()), new MonsterPain(4, reversed));
+    }
+
+    /**
+     * A short record is padded with {@code null} to seven, so it equals a record with those slots written out,
+     * and an unfilled slot is not the same as a slot holding text.
+     */
+    @Test
+    void paddingAndNullSlotsCompareAsWrittenOut() {
+        MonsterPain short2 = new MonsterPain(3, List.of("a", "b"));
+        MonsterPain padded = new MonsterPain(3, Arrays.asList("a", "b", null, null, null, null, null));
+        MonsterPain withText = new MonsterPain(3, Arrays.asList("a", "b", "c", null, null, null, null));
+
+        assertAll(
+                () -> assertEquals(short2, padded),
+                () -> assertEquals(short2.hashCode(), padded.hashCode()),
+                () -> assertNotEquals(short2, withText),
+                () -> assertEquals(new MonsterPain(3, List.of()), new MonsterPain(3, List.of())));
+    }
+
+    /**
+     * A set is never equal to null or to another type.
+     */
+    @Test
+    void aSetIsNotEqualToNullOrAnotherType() {
+        MonsterPain a = new MonsterPain(4, seven());
+
+        assertAll(
+                () -> assertNotEquals(null, a),
+                () -> assertNotEquals("pain", a));
+    }
+
+    /**
+     * Within C's own {@code pain.txt} no two of the twelve records are equal, and two separate loads of the
+     * file give equal records, one for one.
+     */
+    @Test
+    void theTwelveCRecordsAreDistinctAndReloadEqual() throws Exception {
+        List<MonsterPain> first = new PainReader().parseWithResults(PAIN_FILE).items();
+        List<MonsterPain> second = new PainReader().parseWithResults(PAIN_FILE).items();
+
+        List<Executable> checks = new ArrayList<>();
+        for (int i = 0; i < first.size(); i++) {
+            final int a = i;
+            checks.add(() -> assertEquals(first.get(a), second.get(a), "record " + a));
+            for (int j = i + 1; j < first.size(); j++) {
+                final int b = j;
+                checks.add(() -> assertNotEquals(first.get(a), first.get(b), "records " + a + " and " + b));
+            }
+        }
+        assertEquals(12, first.size());
+        assertAll(checks);
+    }
 }

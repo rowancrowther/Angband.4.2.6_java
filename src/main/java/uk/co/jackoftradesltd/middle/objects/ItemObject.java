@@ -1645,14 +1645,17 @@ public class ItemObject {
      *
      * <p>C compares the two {@code effect} pointers: the known counterpart either shares the
      * object's effect chain once the player has learned it, or holds none. The port keeps lists, so
-     * it compares contents both ways: every effect on this object must be on the known counterpart
-     * and every effect on the known counterpart must be on this object, which is {@code true} for
-     * two empty lists as well as for a fully learned one.
+     * it compares the two lists position by position with {@code ==}: they must be the same length
+     * and hold the same {@link Effect} instances in the same order. That is {@code true} for two empty
+     * lists as well as for a fully learned one. An effect that is equal in value but is a different
+     * instance does not count, as a different pointer does not in C, so {@link Effect#equals(Object)},
+     * which compares by value, is not used here.
      *
      * <p>An object with no known counterpart answers {@code false}, where C would dereference a null
      * pointer; {@link #isFullyKnown()} never reaches here without one.
      *
-     * <p>Function effectIsKnown coded before 261002, commented in full on 261002.
+     * <p>Function effectIsKnown coded before 261002, commented in full on 261002, comparison changed
+     * from contents to instances on 261203.
      *
      * @return {@code true} if the known counterpart's effects are the same as this object's
      */
@@ -1660,13 +1663,16 @@ public class ItemObject {
     @CheckReturnValue
     private boolean effectIsKnown() {
         if (known == null) return false;
-        List<Effect> knownEffects = known.getEffect();
-        for (Effect eff : this.getEffect()) {
-            if (!knownEffects.contains(eff)) return false;
+        List<Effect> thatEffects = known.getEffect();
+        List<Effect> thisEffects = this.getEffect();
+        
+        if (thisEffects.size() != thatEffects.size()) return false; 
+        
+        for (int index = 0; index < thatEffects.size(); index++) {
+            if (thisEffects.get(index) != thatEffects.get(index)) 
+                return false;
         }
-        for (Effect eff : known.getEffect()) {
-            if (!effect.contains(eff)) return false;
-        }
+        
         return true;
     }
 

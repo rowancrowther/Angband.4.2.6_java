@@ -25,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * One set of "pain" messages, the Java copy of one {@code type:} block of {@code pain.txt} and of
@@ -186,5 +187,40 @@ public class MonsterPain {
      */
     public int getPainIndex() {
         return painIndex;
+    }
+
+    /**
+     * Tests two pain sets for value equality: the serial number and all seven messages must match. A short
+     * {@code type:} block is padded with {@code null} to seven by the constructor, so it equals a set built
+     * with those {@code null} slots written out, and an unfilled slot is not equal to a slot holding text.
+     * Two sets read from separate loads of {@code pain.txt} are equal, and so are two monster bases that hold
+     * them.
+     *
+     * <p>Java-only. C has no function that compares two {@code struct monster_pain}; a {@code pain:} line
+     * in {@code monster_base.txt} picks a set by its {@code pain_idx}.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is a {@code MonsterPain} with the same index and the same seven messages
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof MonsterPain that)) return false;
+        return getPainIndex() == that.getPainIndex() && Objects.equals(messages, that.messages);
+    }
+
+    /**
+     * Hash code over the same fields as {@link #equals(Object)}, so equal sets always hash alike. The
+     * index is a number and the messages are strings (an unfilled slot counts as 0), so the value is the
+     * same from one run to the next.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this pain set's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(getPainIndex(), messages);
     }
 }

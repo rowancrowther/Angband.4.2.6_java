@@ -31,6 +31,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerSkill;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * An alternative form the player can take on — a shapechange such as bat, vampire or
@@ -475,5 +476,38 @@ public class PlayerShape {
      */
     public void setShapeIndex(int shapeIndex) {
         this.shapeIndex = shapeIndex;
+    }
+
+    /**
+     * Tests two shapes for equality: the name, the three combat bonuses, the blow count, the shape index,
+     * the skills, both flag sets, both modifier lists, the effects and the blow must all match. The effects
+     * compare by position with {@link Effect#equals(Object)}. The logger is left out on purpose: it is not
+     * part of what a shape is.
+     *
+     * <p>Java-only. C has no function that compares two {@code struct player_shape}.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is a {@code PlayerShape} whose thirteen compared fields all match this one's
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof PlayerShape that)) return false;
+        return getToAc() == that.getToAc() && getToHit() == that.getToHit() && getToDam() == that.getToDam() && getNumBlows() == that.getNumBlows() && getShapeIndex() == that.getShapeIndex() && Objects.equals(getName(), that.getName()) && Objects.equals(getSkills(), that.getSkills()) && Objects.equals(getFlags(), that.getFlags()) && Objects.equals(getPflags(), that.getPflags()) && Objects.equals(getObjectValueModifiers(), that.getObjectValueModifiers()) && Objects.equals(getElementValueModifiers(), that.getElementValueModifiers()) && Objects.equals(getEffect(), that.getEffect()) && Objects.equals(getPlayerBlow(), that.getPlayerBlow());
+    }
+
+    /**
+     * Hash code over the same thirteen fields as {@link #equals(Object)}, so equal shapes always hash alike.
+     * The flag sets hash through enum constants, whose hash codes are identity hashes, so the value is stable
+     * within a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this shape's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(getName(), getToAc(), getToHit(), getToDam(), getSkills(), getFlags(), getPflags(), getObjectValueModifiers(), getElementValueModifiers(), getEffect(), getNumBlows(), getPlayerBlow(), getShapeIndex());
     }
 }

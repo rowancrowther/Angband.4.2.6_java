@@ -378,7 +378,7 @@ class ChunkUtilsProjectionPathTest {
         @Test
         @DisplayName("PROJECT_STOP ends at a monster")
         void stopAtMonster() {
-            level.getSquare(at(3, 0)).setMon(1);
+            level.getSquare(at(3, 0)).setMonsterIndex(1);
             assertEquals("(1,0) (2,0) (3,0)", path(0, 0, 5, 0, FAR, ProjectEnum.PROJECT_STOP));
         }
 
@@ -388,7 +388,7 @@ class ChunkUtilsProjectionPathTest {
         @Test
         @DisplayName("a monster is ignored without PROJECT_STOP")
         void monsterIgnored() {
-            level.getSquare(at(3, 0)).setMon(1);
+            level.getSquare(at(3, 0)).setMonsterIndex(1);
             assertEquals("(1,0) (2,0) (3,0) (4,0) (5,0)", path(0, 0, 5, 0, FAR));
         }
 
@@ -493,7 +493,7 @@ class ChunkUtilsProjectionPathTest {
         @Test
         @DisplayName("PROJECT_STOP ends at a monster")
         void stopAtMonster() {
-            level.getSquare(at(20, 13)).setMon(1);
+            level.getSquare(at(20, 13)).setMonsterIndex(1);
             assertEquals("(20,11) (20,12) (20,13)",
                     path(20, 10, 20, 15, FAR, ProjectEnum.PROJECT_STOP));
         }
@@ -504,7 +504,7 @@ class ChunkUtilsProjectionPathTest {
         @Test
         @DisplayName("a monster is ignored without PROJECT_STOP")
         void monsterIgnored() {
-            level.getSquare(at(20, 13)).setMon(1);
+            level.getSquare(at(20, 13)).setMonsterIndex(1);
             assertEquals("(20,11) (20,12) (20,13) (20,14) (20,15)", path(20, 10, 20, 15, FAR));
         }
 
@@ -593,7 +593,7 @@ class ChunkUtilsProjectionPathTest {
         @Test
         @DisplayName("PROJECT_STOP ends at a monster")
         void stopAtMonster() {
-            level.getSquare(at(13, 13)).setMon(1);
+            level.getSquare(at(13, 13)).setMonsterIndex(1);
             assertEquals("(11,11) (12,12) (13,13)",
                     path(10, 10, 15, 15, FAR, ProjectEnum.PROJECT_STOP));
         }
@@ -604,7 +604,7 @@ class ChunkUtilsProjectionPathTest {
         @Test
         @DisplayName("a monster is ignored without PROJECT_STOP")
         void monsterIgnored() {
-            level.getSquare(at(13, 13)).setMon(1);
+            level.getSquare(at(13, 13)).setMonsterIndex(1);
             assertEquals("(11,11) (12,12) (13,13) (14,14) (15,15)", path(10, 10, 15, 15, FAR));
         }
 

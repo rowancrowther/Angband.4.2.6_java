@@ -23,6 +23,8 @@ import org.jetbrains.annotations.*;
 import uk.co.jackoftradesltd.backend.parser.RandomReader;
 import uk.co.jackoftradesltd.middle.enums.DamageAspect;
 
+import java.util.Objects;
+
 /**
  * A parameterized random value of the classic Angband form
  * {@code base + dice 'd' sides + m_bonus}, where the {@code m_bonus} term is a ceiling on a bonus
@@ -636,5 +638,36 @@ public class Random {
      */
     public Random copy() {
         return new Random(this.base, this.mBonus, this.dice, this.sides, false);
+    }
+
+    /**
+     * Tests two random values for equality, field by field: the resolved base, dice and sides, the level
+     * bonus, both negation flags, and the unresolved base and sides text. Two values built from the same
+     * text are equal, and a value whose base or sides stayed an expression compares by that text.
+     *
+     * <p>Java-only. C has no function that compares two {@code random_value} structs.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is a {@code Random} whose fields all match this one's
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Random random)) return false;
+        return getBase() == random.getBase() && getDice() == random.getDice() && getSides() == random.getSides() && mBonus == random.mBonus && toNegate == random.toNegate && negated == random.negated && Objects.equals(baseStr, random.baseStr) && Objects.equals(sidesStr, random.sidesStr);
+    }
+
+    /**
+     * Hash code over the same fields as {@link #equals(Object)}, so equal values always hash alike. Every
+     * field is a number, a boolean or a string, so the value is the same from one run to the next.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this value's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(baseStr, getBase(), getDice(), sidesStr, getSides(), mBonus, toNegate, negated);
     }
 }

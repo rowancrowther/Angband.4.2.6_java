@@ -148,7 +148,9 @@ public class ObjectIgnore {
      *               the foot
      */
     public static void ignoreDrop(Player player) {
-        for (ItemObject item : player.getGear().reversed()) {
+        Iterator<ItemObject> iterator = player.getGear().getIterator();
+        while (iterator.hasNext()) {
+            ItemObject item = iterator.next();
             // skip non-objects & unignoreable objects
             if (item.getKind() == null)
                 continue;

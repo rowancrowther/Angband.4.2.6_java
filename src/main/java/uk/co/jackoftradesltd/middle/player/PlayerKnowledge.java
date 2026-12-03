@@ -603,23 +603,24 @@ public class PlayerKnowledge {
      * becomes one to ignore now that they are aware, so the pile of unknown potions they were
      * stepping over does not suddenly reappear under a name. {@code PN_IGNORE} then asks for the
      * ignore pass to be re-run. Finally every object the player is carrying has its base knowledge
-     * refreshed, because an aware flavour reveals pval and effect that {@link PlayerKnowledge#objectSetBaseKnown}
-     * withholds while the kind is unknown.
+     * refreshed, because an aware flavour reveals pval and effect that
+     * {@link PlayerKnowledge#objectSetBaseKnown} withholds while the kind is unknown.
      *
      * <p>The floor sweep exists because some kinds change tile on awareness, so any square holding
      * an object of this kind needs redrawing. It starts at {@code (1,1)} rather than {@code (0,0)}:
      * the outermost ring of a level is permanent wall and can hold nothing.
      *
-     * <p><b>Two pieces are knowingly absent.</b> C also refreshes store stock, which waits on
-     * Chapter 8, and {@link uk.co.jackoftradesltd.middle.cave.Square#lightSpot} is currently an empty
-     * stub deferred to Chapter 4, so the sweep computes the right set of squares and then redraws
-     * none of them. Neither is a divergence in this method's own logic.
+     * <p><b>One piece is knowingly absent.</b> C also refreshes store stock, which waits on
+     * Chapter 8. That is not a divergence in this method's own logic. The floor sweep redraws
+     * through {@link Chunk#squareLightSpot(Loc)}, not through a method on {@code Square}, because
+     * only the chunk can tell whether it is the live level, which C's {@code square_light_spot}
+     * tests before it signals anything.
      *
      * <p>Where C asserts that the object has a known counterpart, this returns quietly without one,
      * and it also returns quietly for an object with no kind.
      *
      * <p>Function flavourAware coded on 260816, commented in full on 261004, callers extended on
-     * 261011.
+     * 261011, absent-pieces paragraph corrected on 261201.
      *
      * @param player the player who has just become aware of the flavour, and whose ignore
      *               settings and carried objects are brought into step with it
@@ -666,7 +667,11 @@ public class PlayerKnowledge {
                         break;
                     }
                 }
-                if (light) cave.getSquare(grid).lightSpot();
+                if (light)
+                    // Use the cave.squareLightSpot(Loc) call and not
+                    // cave.getSquare(Loc).lightSpot() which cannot
+                    // work as it can't determine which Chunk it is in
+                    cave.squareLightSpot(grid);
             }
         }
     }

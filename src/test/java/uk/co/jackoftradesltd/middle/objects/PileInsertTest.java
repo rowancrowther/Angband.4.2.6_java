@@ -19,6 +19,7 @@ package uk.co.jackoftradesltd.middle.objects;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,9 +28,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests {@link Pile#insert(ItemObject)}.
  *
  * <p>Ports C's {@code pile_insert} ({@code obj-pile.c}). C makes the newest object the pile's
- * head; this pile represents "newest" as the last (top) index instead, so {@code reversed()}
- * (head first, as C walks {@code obj->next}) and {@code peekLastItem()} (the head) are used below
- * to read insertion order back out. C guards the precondition with
+ * head, and this pile holds it at index 0, so {@code getIterator()} (head first, as C walks
+ * {@code obj->next}) and {@code peekHead()} (the head) are used below to read insertion order
+ * back out. C guards the precondition with
  * {@code obj->prev || obj->next}, which cannot detect an object that is the sole member of some
  * other list — a singleton has null prev and next either way, same as a fresh object. This port
  * tracks ownership directly via {@link ItemObject#getOwningPile()}, so
@@ -50,7 +51,7 @@ class PileInsertTest {
         assertFalse(pile.isEmpty());
         assertTrue(pile.contains(item));
         assertEquals(1, pile.size());
-        assertSame(item, pile.peekLastItem());
+        assertSame(item, pile.peekHead());
     }
 
     @Test
@@ -65,8 +66,10 @@ class PileInsertTest {
         pile.insert(third);
 
         // C: each pile_insert links the new object in at the head, so head to tail is third, second, first.
-        assertEquals(List.of(third, second, first), pile.reversed());
-        assertSame(third, pile.peekLastItem());
+        List<ItemObject> walked = new ArrayList<>();
+        pile.getIterator().forEachRemaining(walked::add);
+        assertEquals(List.of(third, second, first), walked);
+        assertSame(third, pile.peekHead());
         assertSame(first, pile.lastItem());
     }
 

@@ -28,6 +28,7 @@ import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * One configured effect instance — the runtime pairing of an {@link EffectEnum}
@@ -207,8 +208,17 @@ public class Effect {
      */
     @Contract(pure = true)
     public boolean isAim(List<Effect> effects) {
-        int effectIndex = effects.indexOf(this);
-        if (effectIndex == -1 || !isValid()) return false;
+        int effectIndex;
+        boolean found = false;
+        
+        for (effectIndex = 0; effectIndex < effects.size(); effectIndex++) {
+            if (effects.get(effectIndex) == this) {
+                found = true;
+                break;
+            }
+        }
+        
+        if (!found || !isValid()) return false;
 
         for (int idx = effectIndex; idx < effects.size(); idx++) {
             if (effects.get(idx).isValid() && (effects.get(idx).index.getAim())) return true;
@@ -304,5 +314,40 @@ public class Effect {
                             DirectionEnum direction, int beamChance, int boost, Command cmd) {
         // STUB function: TODO: Implement as part of Chapter 6
         return false;
+    }
+
+    /**
+     * Tests two effects for value equality: all eleven fields must match. The expression list, the dice and
+     * the sub-type payload compare by their own {@code equals}, so two effects read from separate loads of
+     * a data file compare equal.
+     *
+     * <p>Java-only. C holds an effect as a node in a chain and compares nodes by pointer, as
+     * {@code object_effect_is_known} in {@code obj-knowledge.c} does. Code that mirrors a pointer comparison
+     * must therefore not use this method: {@code ItemObject.effectIsKnown} and {@link #isAim(List)} compare
+     * with {@code ==} on purpose.
+     *
+     * <p>Function equals coded on 261203, commented in full on 261203.
+     *
+     * @param o the object to compare against
+     * @return true if {@code o} is an {@code Effect} whose eleven fields all match this one's
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Effect effect)) return false;
+        return y == effect.y && x == effect.x && radius == effect.radius && otherParameter == effect.otherParameter && Objects.equals(expression, effect.expression) && index == effect.index && Objects.equals(dice, effect.dice) && Objects.equals(diceString, effect.diceString) && subType == effect.subType && Objects.equals(value, effect.value) && Objects.equals(msg, effect.msg);
+    }
+
+    /**
+     * Hash code over the same eleven fields as {@link #equals(Object)}, so equal effects always hash alike.
+     * The effect type and the sub-type hash through enum constants, whose hash codes are identity hashes, so
+     * the value is stable within a run but not from one run to the next; nothing should store it.
+     *
+     * <p>Function hashCode coded on 261203, commented in full on 261203.
+     *
+     * @return this effect's hash code
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(expression, index, dice, diceString, y, x, subType, value, radius, otherParameter, msg);
     }
 }

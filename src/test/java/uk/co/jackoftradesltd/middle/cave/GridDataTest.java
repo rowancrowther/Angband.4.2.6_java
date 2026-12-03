@@ -244,7 +244,7 @@ class GridDataTest {
         if (visible)
             mon.monsterFlagOn(MonsterFlag.MFLAG_VISIBLE);
         level.getMonsterRoster().put(1, mon);
-        level.getSquare(GRID).setMon(1);
+        level.getSquare(GRID).setMonsterIndex(1);
         return mon;
     }
 
@@ -953,7 +953,7 @@ class GridDataTest {
         @Test
         @DisplayName("the player's grid is flagged, with no monster")
         void playerGrid() throws Exception {
-            level.getSquare(GRID).setMon(-1);
+            level.getSquare(GRID).setMonsterIndex(-1);
 
             data.mapInfo(GRID);
 

@@ -34,7 +34,7 @@ Dates are the day the item was decided to be parked. Where a source gives only a
 ## Waiting on a later chapter
 
 - **Spellbook `sval` (`MagicBook.setSVal()`) and flavour assignment (`flavor_init`).** Parked 2026-08-27. Until the first is called every book's `sval` reads 0, and until the second is written `getFlavour()` answers null for every kind. Detail: `ROADMAP.md`.
-- **Chapter 4 and Chapter 7 worklists.** Each was moved out of the day-to-day lists from 2026-08-16 onwards, with its own date on each line (for example `Square.lightSpot` and `ItemObject.description`). Detail: `Chapter_4_Worklist.md`, `Chapter_7_Worklist.md`.
+- **Chapter 4 and Chapter 7 worklists.** Each was moved out of the day-to-day lists from 2026-08-16 onwards, with its own date on each line (for example `Chunk.resetNoise` and `ItemObject.description`). Detail: `Chapter_4_Worklist.md`, `Chapter_7_Worklist.md`.
 
 ## Keeping it current
 

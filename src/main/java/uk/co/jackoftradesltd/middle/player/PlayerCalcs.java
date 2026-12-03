@@ -1785,17 +1785,16 @@ public class PlayerCalcs {
      * either. Neither message is given before the dungeon exists, which is character creation
      * stocking the pack.
      *
-     * <p><b>The gear is walked from the top index down.</b> C walks {@code p->gear} from its head,
-     * the oldest item, to its tail; {@link uk.co.jackoftradesltd.middle.objects.Pile} keeps its head at
-     * the last index, so {@code get(size() - 1)} is C's first item and {@code get(0)} its last. Every
-     * walk here goes from the last index to 0, so ties in {@code earlier_object()} and contested
-     * inscribed slots are settled in favour of the older item, as in C. The {@code assigned} list
-     * is built to match that indexing, with the flag for each item at its {@code get} position.
-     * C's {@code gear_insert_end()} appends at the tail without disturbing earlier positions;
-     * {@code Pile.insertEnd} puts the remainder at index 0 and moves every item up one. So after a
-     * split a new {@code false} goes in at the front of {@code assigned}, the index of the item just
-     * placed is one higher, and the inscribed pass revisits the position it was on so that the item
-     * which moved up into it is not skipped.
+     * <p><b>The gear is walked from index 0 up.</b> C walks {@code p->gear} from its head to its
+     * tail; {@link uk.co.jackoftradesltd.middle.objects.Pile} keeps its head at index 0, so
+     * {@code get(0)} is C's first item and {@code get(size() - 1)} its last. Every walk here goes
+     * from 0 up, so ties in {@code earlier_object()} and contested inscribed slots are settled in
+     * favour of the item nearer the head, as in C. The {@code assigned} list is built to match that
+     * indexing, with the flag for each item at its {@code get} position. C's
+     * {@code gear_insert_end()} appends at the tail without disturbing earlier positions, and so does
+     * {@code Pile.insertEnd}. So after a split a new {@code false} is appended to {@code assigned},
+     * the item just placed keeps its index, and the inscribed pass, whose bound is re-read each time
+     * round, reaches the appended remainder as C's walk does.
      *
      * <p>The one difference of form is the ordering test. C calls the free function
      * {@code earlier_object()}; the port calls {@link ItemObject#earlierObject} on a throwaway
@@ -1805,7 +1804,8 @@ public class PlayerCalcs {
      * the global {@code player}.
      *
      * <p>Function calcInventory stubbed on 260822, coded on 260826, gear order and index handling
-     * corrected on 261014, commented in full on 261014.
+     * corrected on 261014, commented in full on 261014, walk direction and split handling rewritten
+     * for the head-at-0 pile on 261202.
      *
      * @param player the character whose pack and quiver are re-sorted
      */
@@ -1829,7 +1829,7 @@ public class PlayerCalcs {
                 logger.error(message);
                 throw new RuntimeException(message);
             }
-            assigned.addFirst(player.getPlayerBody().itemIsEquipped(current));
+            assigned.add(player.getPlayerBody().itemIsEquipped(current));
         }
         // Now the rest of the gear slots
         for (int index = count; index < numMax; index++) {
@@ -1847,10 +1847,8 @@ public class PlayerCalcs {
             index++;
         }
         
-        boolean splitHappened = false;
-
         // Fill the quiver - allocate inscribed items first
-        for (index = player.getGear().size() - 1; index >= 0; index--) {
+        for (index = 0; index < player.getGear().size(); index++) {
             ItemObject quiverCurrent = player.getGear().get(index);
             if (assigned.get(index)) continue; // skip already assigned (equipped) items
 
@@ -1878,8 +1876,8 @@ public class PlayerCalcs {
                         // Split off the portion that goes into the pack.
                         toQuiver = quiverCurrent;
                         ObjectUtils.gearInsertEnd(player, quiverCurrent.objectSplit(quiverCurrent.getNumber() - numSplit));
-                        splitHappened = true;
-                        assigned.addFirst(false);
+                        
+                        assigned.add(false);
                         numStackSplit++;
                     } else {
                         toQuiver = null;
@@ -1891,12 +1889,8 @@ public class PlayerCalcs {
                     player.getPlayerUpkeep().setQuiverCount(player.getPlayerUpkeep().getQuiverCount() + toQuiver.getNumber() * mult);
 
                     // Mark that item done
-                    int toMark = splitHappened ? index + 1 : index;
+                    int toMark = index;
                     assigned.set(toMark, true);
-                    
-                    if (splitHappened) index++;
-                    
-                    splitHappened = false;
                 }
             }
         }
@@ -1911,13 +1905,10 @@ public class PlayerCalcs {
 
             // Find the quiver object that should go there.
             // At this point we are at the first empty quiver slot
-            int gearIndex = player.getGear().size();
+            int gearIndex = 0;
             ItemObject current;
-
-            while (true) {
-                gearIndex--;
-                if (gearIndex < 0) break;
-
+            
+            while (gearIndex < player.getGear().size()) {
                 current = player.getGear().get(gearIndex);
 
                 // Only try to assign if not already assigned, ammo and, if necessary to split
@@ -1932,6 +1923,7 @@ public class PlayerCalcs {
                         firstIndex = gearIndex;
                     }
                 }
+                gearIndex++;
             }
 
             // Stop looking if there is nothing left in the gear
@@ -1946,16 +1938,14 @@ public class PlayerCalcs {
                     throw new RuntimeException(message);
                 }
                 ObjectUtils.gearInsertEnd(player, first.objectSplit(first.getNumber() - GameConstants.getCarryCapQuiverSlotSize()));
-                assigned.addFirst(false);
-                splitHappened = true;
+                assigned.add(false);
             }
             player.getPlayerUpkeep().getQuiver()[quiverIndex] = first;
             player.getPlayerUpkeep().setQuiverCount(player.getPlayerUpkeep().getQuiverCount() + first.getNumber());
 
             // Mark that item as assigned
-            int toMark = splitHappened ? firstIndex + 1 : firstIndex;
+            int toMark = firstIndex;
             assigned.set(toMark, true);
-            splitHappened = false;
         }
 
         // Note reordering
@@ -1982,7 +1972,7 @@ public class PlayerCalcs {
             int firstIndex = -1;
 
             // Find the object that should go there
-            for (int gearIndex = player.getGear().size() - 1; gearIndex >= 0; gearIndex--) { // Changes numMax to getGear().size()
+            for (int gearIndex = 0; gearIndex < player.getGear().size(); gearIndex++) { // Changes numMax to getGear().size()
                 ItemObject current = player.getGear().get(gearIndex);
 
                 // Consider if it if hasn't already been handled

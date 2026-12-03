@@ -28,6 +28,7 @@ import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -55,7 +56,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code "glyph of warding"}) resolve to the fixtures. {@link Trap} has no constructor or setters
  * for its state, so the tests fill its private fields by reflection.
  *
- * <p>Class SquareTrapAndDoorTest coded on 260930, commented in full on 260930.
+ * <p>Class SquareTrapAndDoorTest coded on 260930, commented in full on 260930, extended on 261201
+ * with the pins on the marker guard before a registry lookup, including the two behaviour
+ * predicates that reach it, extended on 261203 with the pin that a grid that is not a closed door
+ * skips the lookup.
  *
  * @author Rowan Crowther
  */
@@ -475,6 +479,142 @@ class SquareTrapAndDoorTest {
                     () -> assertTrue(secret.isSecretDoor()),
                     () -> assertFalse(secret.isBrokenDoor()),
                     () -> assertTrue(open.isDoor() && broken.isDoor() && secret.isDoor()));
+        }
+    }
+
+    /**
+     * A trap list that fails the test the moment anything iterates it. {@code TerrainRegistry}
+     * answers {@code lookupTrap} by walking this list, so seeding the registry with it turns any
+     * registry lookup into an {@link AssertionError}.
+     *
+     * @return a list whose iterator throws
+     */
+    private static List<TrapKind> tripwire() {
+        return new ArrayList<>() {
+            @Override
+            public Iterator<TrapKind> iterator() {
+                throw new AssertionError("the trap registry was scanned");
+            }
+        };
+    }
+
+    /**
+     * The {@code SQUARE_TRAP} guard that {@link Square#isLockedDoor}, {@link Square#isUnlockedDoor}
+     * and {@link Square#isWebbed} apply before they look a trap kind up by name, and that
+     * {@link Square#isEmpty} and {@link Square#isArrivable} pass through on the way to it.
+     *
+     * <p>C's {@code square_door_power} and {@code square_iswebbed} look the kind up first and let
+     * {@code square_trap_specific} refuse on a clear marker. The port tests the marker before the
+     * lookup, so a grid with no known trap never reaches {@code TerrainRegistry}. The answer is the
+     * same either way, which is why the guard needs a pin of its own: the only evidence it is there
+     * is that the registry is not touched, and the {@link #tripwire()} list is how that is seen.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    @DisplayName("the SQUARE_TRAP guard before a registry lookup")
+    class MarkerGuard {
+
+        /**
+         * C's {@code square_trap_specific} returns false when {@code square_istrap} is off, whatever
+         * the chain holds, so a closed door whose list carries a power-5 lock but whose marker is off
+         * has a door power of zero: not locked, and unlocked.
+         */
+        @Test
+        @DisplayName("a lock in the list is ignored while SQUARE_TRAP is off")
+        void markerOffHidesTheLock() {
+            Square s = square(feature(TerrainFeatureFlags.TF_DOOR_ANY, TerrainFeatureFlags.TF_DOOR_CLOSED),
+                    false, trap(lock, 5, 0));
+            assertAll(
+                    () -> assertFalse(s.isLockedDoor()),
+                    () -> assertTrue(s.isUnlockedDoor()));
+        }
+
+        /**
+         * With the marker off, the door-power scan answers zero without looking {@code "door lock"}
+         * up. The registry here would fail the test if it were asked.
+         */
+        @Test
+        @DisplayName("a closed door with the marker off never reaches the registry")
+        void markerOffSkipsTheLookupOnADoor() {
+            Square s = square(feature(TerrainFeatureFlags.TF_DOOR_ANY, TerrainFeatureFlags.TF_DOOR_CLOSED),
+                    false, trap(lock, 5, 0));
+            TerrainRegistry.setTrapInfo(tripwire());
+            assertAll(
+                    () -> assertFalse(s.isLockedDoor()),
+                    () -> assertTrue(s.isUnlockedDoor()));
+        }
+
+        /**
+         * The same guard in {@link Square#isWebbed}: a floor with no marker is not webbed, and the
+         * registry is not asked for {@code "web"}.
+         */
+        @Test
+        @DisplayName("a floor with the marker off is not webbed and never reaches the registry")
+        void markerOffSkipsTheLookupOnAWeb() {
+            Square s = floorWith(false, trap(web, 0, 0));
+            TerrainRegistry.setTrapInfo(tripwire());
+            assertFalse(s.isWebbed());
+        }
+
+        /**
+         * {@link Square#isEmpty} and {@link Square#isArrivable} veto on {@link Square#isWebbed}, so on a
+         * trapless open floor they reach the web guard and must not look the kind up. Both answer
+         * true, as C's {@code square_isempty} and {@code square_isarrivable} do for a bare floor.
+         */
+        @Test
+        @DisplayName("isEmpty and isArrivable on a trapless floor never reach the registry")
+        void emptyAndArrivableSkipTheLookup() {
+            Square s = floorWith(false);
+            TerrainRegistry.setTrapInfo(tripwire());
+            assertAll(
+                    () -> assertTrue(s.isEmpty()),
+                    () -> assertTrue(s.isArrivable()));
+        }
+
+        /**
+         * The control for the tests above. {@link Square#isDecoyed} does what C does and looks
+         * its kind up before it tests anything, so it must trip the wire on the very same square.
+         * Without this a tripwire that never fires would let both guard tests pass for nothing.
+         */
+        @Test
+        @DisplayName("the tripwire does trip on a lookup that has no guard")
+        void tripwireTripsOnAnUnguardedLookup() {
+            Square s = floorWith(false);
+            TerrainRegistry.setTrapInfo(tripwire());
+            assertThrows(AssertionError.class, s::isDecoyed);
+        }
+
+        /**
+         * The guard is not a veto: with the marker on, the lookup happens and the lock is found.
+         */
+        @Test
+        @DisplayName("with the marker on the lock is looked up and read")
+        void markerOnFindsTheLock() {
+            assertTrue(closedDoorWith(trap(lock, 5, 0)).isLockedDoor());
+        }
+
+        /**
+         * C's {@code square_door_power} looks {@code "door lock"} up first and tests for a closed
+         * door afterwards; the port tests for the closed door first. A lock trap with the marker on,
+         * carried by a floor or an open door, therefore never reaches the registry, and the answers
+         * are C's: a power of zero, so neither locked nor unlocked. The control is a closed door with
+         * the same lock, which must trip the wire, so a wire that never fires cannot let this pass.
+         */
+        @Test
+        @DisplayName("a grid that is not a closed door never reaches the registry, whatever it carries")
+        void notAClosedDoorSkipsTheLookup() {
+            Square floor = floorWith(true, trap(lock, 5, 0));
+            Square open = square(feature(TerrainFeatureFlags.TF_DOOR_ANY, TerrainFeatureFlags.TF_CLOSABLE,
+                    TerrainFeatureFlags.TF_PASSABLE), true, trap(lock, 5, 0));
+            Square door = closedDoorWith(trap(lock, 5, 0));
+            TerrainRegistry.setTrapInfo(tripwire());
+            assertAll(
+                    () -> assertFalse(floor.isLockedDoor()),
+                    () -> assertFalse(floor.isUnlockedDoor()),
+                    () -> assertFalse(open.isLockedDoor()),
+                    () -> assertFalse(open.isUnlockedDoor()),
+                    () -> assertThrows(AssertionError.class, door::isLockedDoor));
         }
     }
 

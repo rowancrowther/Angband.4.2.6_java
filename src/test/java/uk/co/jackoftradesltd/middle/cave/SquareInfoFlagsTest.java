@@ -55,11 +55,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the return value is the only evidence that the call was a no-op rather than a rewrite.
  *
  * <p>Reads go through {@link Square#hasInfoFlag}, which is package-private — these tests sit in the
- * same package for that reason. It is the only window onto the field, so a fault in it would hide a
- * fault in the writers; the first test is written to fail if the two agree on nothing at all.
+ * same package for that reason. The field has two windows onto it: {@code hasInfoFlag}, which takes
+ * any flag, and the twenty public predicates ({@link Square#isSeen}, {@link Square#isMark},
+ * {@link Square#isRoom} and the rest), each of which reads the same field with one flag fixed.
+ * Only {@code hasInfoFlag} can be asked about every flag, which is why it is the one used here, and
+ * a fault in it would hide a fault in the writers; the first test is written to fail if the two
+ * agree on nothing at all.
  *
  * <p>Class SquareInfoFlagsTest coded on 260827, commented in full on 260827, extended on 260827 to
- * cover the boolean returns.
+ * cover the boolean returns, read-path wording corrected on 261201.
  *
  * @author Rowan Crowther
  */

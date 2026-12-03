@@ -125,7 +125,7 @@ class TerrainRegistryTest {
         assertAll(
                 () -> assertNull(TerrainRegistry.lookupTrap("no trap")),
                 () -> assertSame(trapDoor, TerrainRegistry.lookupTrap("trap")),
-                () -> assertSame(trapDoor, TerrainRegistry.lookupTrap("")),
+                () -> assertNull(TerrainRegistry.lookupTrap("")),
                 () -> assertSame(trapDoor, TrapKind.lookupTrap("trap door")));
     }
 

@@ -67,11 +67,12 @@ import java.util.*;
  * leftover of that move rather than a description of where the code is now.
  *
  * <p><b>Gear order.</b> C's {@code p->gear} runs from head to tail: {@code pile_insert} adds at the
- * head and {@code gear_insert_end} at the tail. {@link Pile} stores that list backwards, with the
- * head at the last index and the tail at index 0, so its {@code insertEnd} is an {@code addFirst}.
- * A routine here that must visit the gear in C's order therefore either reads
- * {@code gear.reversed()}, as {@link #packSlotsUsed} does, or counts its indices the other way
- * round, as {@link #combinePack} does.
+ * head and {@code gear_insert_end} at the tail. {@link Pile} stores that list in the same order,
+ * with the head at index 0 and the tail at the last index, so its {@code insertEnd} is an
+ * {@code addLast} and appending never moves an earlier position. A routine here that must visit
+ * the gear in C's order therefore walks {@code getIterator()}, as {@link #packSlotsUsed} does, or
+ * counts its indices up from 0, as {@link PlayerCalcs#calcInventory} does; {@link #combinePack}
+ * counts down from the last index because C starts at the tail.
  *
  * <p><b>Status:</b> every routine here is ported except {@link #packOverflow},
  * {@link #equipLearnAfterTime} and {@link #doCurseEffect}, which are still the stubs landed to
@@ -219,15 +220,14 @@ public class ObjectUtils {
      * both survive; C leaves that unannounced on the grounds that shuffling items between stacks
      * is not interesting to read about.
      *
-     * <p>Both loops are indexed rather than iterators, and they run in the order C does once the
-     * gear order described on {@link ObjectUtils} is allowed for. The tail is index 0 and the head
-     * is the last index, so the outer index counts up from 0 and the inner one counts down from the
-     * last index to {@code outerIndex + 1}, which is C's stop at {@code obj1}. C saves
-     * {@code obj1->prev} before merging because {@code object_absorb} unlinks the absorbed object;
-     * the port cannot borrow that trick. A whole merge removes the stack at {@code outerIndex}, which
-     * slides everything after it down one place, so the next stack to visit is now at the same
-     * {@code outerIndex} and the index is advanced only when nothing was removed. A partial merge
-     * removes nothing, so it advances like a miss, as C moves on to {@code prev} after it too.
+     * <p>Both loops are indexed rather than iterators, and they run in the order C does. The head
+     * is index 0 and the tail is the last index, so the outer index counts down from the last index
+     * to 0 and the inner one counts up from 0 to {@code outerIndex - 1}, which is C's stop at
+     * {@code obj1}. C saves {@code obj1->prev} before merging because {@code object_absorb} unlinks
+     * the absorbed object; the port needs no such trick. A whole merge removes the stack at
+     * {@code outerIndex}, which only moves stacks at higher indexes, so the next stack to visit is
+     * at {@code outerIndex - 1} either way and the index always steps down, as C moves on to
+     * {@code prev} after a merge or a miss.
      *
      * <p>The known objects are absorbed and unlinked before the real ones, so that
      * {@link ItemObject#objectAbsorb} is never handed a stack whose {@code known} half has already
@@ -241,7 +241,8 @@ public class ObjectUtils {
      *
      * <p>Function combinePack coded on 260822, commented in full on 261007, moved here from
      * {@link Player} and made static on 260901, walk direction and index advance corrected on
-     * 261005, count-alignment note corrected on 261007.
+     * 261005, count-alignment note corrected on 261007, loop directions rewritten for the head-at-0
+     * pile on 261202.
      *
      * @param player the player whose gear is to be combined
      */
@@ -252,22 +253,21 @@ public class ObjectUtils {
         boolean displayRepeat = false;
         ObjectStackEnum stackMode2;
 
-        int outerIndex = 0;
-        while (outerIndex < player.getGear().size()) {
+        int outerIndex = player.getGear().size() - 1;
+        while (outerIndex >= 0) {
             item1 = player.getGear().get(outerIndex);
-            boolean merged = false;
-
+            
             if (item1.getKind() == null) {
-                outerIndex++;
+                outerIndex--;
                 continue;
             }
             if (item1.gettValue().isMoney()) {
-                outerIndex++;
+                outerIndex--;
                 continue;
             }
 
             // use an indexed for loop to ensure that we stop at item1
-            for (int innerIndex = player.getGear().size() - 1; innerIndex > outerIndex; innerIndex--) {
+            for (int innerIndex = 0; innerIndex < outerIndex; innerIndex++) {
                 item2 = player.getGear().get(innerIndex);
                 stackMode2 = item2.objectIsInQuiver(player) ? ObjectStackEnum.OSTACK_QUIVER
                         : ObjectStackEnum.OSTACK_PACK;
@@ -293,7 +293,6 @@ public class ObjectUtils {
 
                     // Ensure numbers align - shouldn't be necessary, but just in case
                     item2.getKnown().setNumber(item2.getNumber());
-                    merged = true;
 
                     break;
                 } else {
@@ -319,8 +318,7 @@ public class ObjectUtils {
                 }
             }
 
-            if (!merged)
-                outerIndex++;
+            outerIndex--;
         }
 
         PlayerCalcs.calcInventory(player);
@@ -632,12 +630,12 @@ public class ObjectUtils {
      * quiver itself, which is why the inner loop compares identities rather than acting on the
      * first entry it sees.
      *
-     * <p>The gear is read through {@code reversed()} so that it is visited head to tail, as C's
+     * <p>The gear is read through {@code getIterator()} so that it is visited head to tail, as C's
      * {@code for (obj = p->gear; obj; obj = obj->next)} does. The answer is a sum, so the order
      * makes no difference to it.
      *
      * <p>Function packSlotsUsed coded on 260822, commented in full on 261005, moved here from
-     * {@link Player} and made static on 260901.
+     * {@link Player} and made static on 260901, read-through wording corrected on 261202.
      *
      * @param player the player whose gear is counted
      * @return the number of pack slots in use, quiver included
@@ -646,7 +644,7 @@ public class ObjectUtils {
         int quiverAmmo = 0;
         int packSlots = 0;
 
-        Iterator<ItemObject> it = player.getGear().reversed().iterator();
+        Iterator<ItemObject> it = player.getGear().getIterator();
         while (it.hasNext()) {
             ItemObject item = it.next();
             boolean found = false;
@@ -684,13 +682,13 @@ public class ObjectUtils {
      * port of C's {@code gear_insert_end} ({@code obj-gear.c}).
      *
      * <p>C walks its linked list to the tail and links the object on. The port's {@link Pile} keeps
-     * the list backwards, with C's tail at index 0, so {@link Pile#insertEnd(ItemObject)} adds at the
-     * front of its backing list and the result is the same position in C's order. The two lists are
+     * the list in C's order, with the tail at the last index, so {@link Pile#insertEnd(ItemObject)}
+     * adds at the end of its backing list and no earlier object changes position. The two lists are
      * kept in step by every gear operation, which is what lets the pack rebuild address an object
      * and its knowledge by the same position.
      *
      * <p>Function gearInsertEnd coded before 261005, commented in full on 261005, moved here from
-     * {@link Player} and made static on 260901.
+     * {@link Player} and made static on 260901, order wording corrected on 261202.
      *
      * @param player     the player whose gear the object joins
      * @param itemObject the object to append; its known half is appended too

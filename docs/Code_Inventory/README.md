@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-03
+**Date:** 2026-12-04
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -17,11 +17,11 @@
 ## Totals
 
 - 632 files, 7173 items.
-- Checked (every one of the four boxes ticked): 25 of 632 files, 619 of 7173 items.
+- Checked (every one of the four boxes ticked): 27 of 632 files, 631 of 7173 items.
 
 ## Packages
 
-- [ ] [`(source root)`](source_root.md) — 2 files, 12 items
+- [x] [`(source root)`](source_root.md) — 2 files, 12 items
 - [ ] [`backend`](backend.md) — 1 files, 4 items
 - [ ] [`backend/io`](backend_io.md) — 5 files, 66 items
 - [ ] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
@@ -108,7 +108,7 @@
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [x] [`middle`](middle.md) — 3 files, 51 items
-- [X] [`middle/cave`](middle_cave.md) — 18 files, 531 items
+- [x] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -149,21 +149,20 @@
 
 ## Last merge
 
-- 2468 ticked boxes carried over onto matching items.
+- 2524 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 12 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 11 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave.md → TrapKind.java → TrapKind.messageOnSave
-- middle_cave.md → TrapKind.java → TrapKind.messageOnFailure
-- middle_cave.md → TrapKind.java → TrapKind.messageOnExtraEffect
-- middle_cave.md → TrapKind.java → TrapKind.trapKindIndex
-- middle_cave.md → TrapKind.java → TrapKind.angbandDisplayCharacter
-- middle_cave.md → TrapKind.java → TrapKind.rarity
-- middle_cave.md → TrapKind.java → TrapKind.minDepth
-- middle_cave.md → TrapKind.java → TrapKind.flags
-- middle_cave.md → TrapKind.java → TrapKind.saveFlags
-- middle_cave.md → TrapKind.java → TrapKind.effect
-- middle_cave.md → TrapKind.java → TrapKind.effectXtra
-- middle_cave.md → TrapKind.java → TrapKind.lookupTrap(String)
+- source_root.md → Main.java → Main
+- source_root.md → Main.java → Main.logger
+- source_root.md → Main.java → Main.debug
+- source_root.md → Main.java → Main.startSwingUI(UIChannel, EDTChannel, StartupOptions)
+- source_root.md → Main.java → Main.startCore(CoreChannel, StartupOptions)
+- source_root.md → Main.java → Main.main(String\[\])
+- source_root.md → Main.java → Main.checkDirectoryOption(String)
+- source_root.md → Main.java → Main.printUsage()
+- source_root.md → Main.java → Main.listSaves()
+- source_root.md → Main.java → Main.displayText(List\<String\>, boolean)
+- source_root.md → Main.java → Main.OutputWindow

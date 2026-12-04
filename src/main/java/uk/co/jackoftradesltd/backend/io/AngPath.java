@@ -18,13 +18,15 @@
 package uk.co.jackoftradesltd.backend.io;
 
 /**
- * This is a stem class
+ * Stub for a filesystem path, awaiting the port of the path helpers in {@code z-file.c}.
+ * <p>Class AngPath coded before 261204.
  */
 public class AngPath {
     /**
      * Backing string for a filesystem path. Currently a placeholder: the class
      * is a stub awaiting the port of the C path-building helpers
      * (e.g. {@code path_build}/{@code path_parse} in {@code src/z-file.c}).
+     * <p>Field pathString coded before 261204.
      */
     private String pathString;
 }

@@ -119,146 +119,146 @@
 ### **`AngFile.BUF_SIZE`** → `int` — *private static final field*
   - Outline: The size in bytes of C's line buffer, `char buf[1024]`.
   - Coded: before 261204 · Commented: in full 261204
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.mode`** → `FileModeEnum` — *private final field*
   - Outline: The access mode (read/write/append) this file was created for, fixed for the life of the object.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.fileHandler`** → `FileHandler` — *private final field*
   - Outline: The lower-level handler that owns the actual input/output streams.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.AngFile(String, FileModeEnum)`** — *public constructor*
   - Outline: Records the file name and the access mode, and builds the `FileHandler` that will do the I/O.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.open(FileTypeEnum)`** → `boolean` — *public method*
   - Outline: Open up the file associated with this AngFile in its own `#mode`.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.close()`** → `boolean` — *public method*
   - Outline: Close the file by passing the call to the `FileHandler`, which closes whichever stream is attached.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.fileSkip(long)`** → `boolean` — *public method*
   - Outline: Skip forward a number of bytes in the open file, without opening it first.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.readChar()`** → `Optional<Integer>` — *public method*
   - Outline: Gets the next character in the stream of this file, opening it for reading first if it isn't already open.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.ensureReadable()`** → `boolean` — *private method*
   - Outline: Makes sure this file can be read, opening it for reading first if it isn't open yet.
   - Coded: before 261204 · Commented: in full 261204
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.isOpen()`** → `boolean` — *public method*
   - Outline: Determines whether this AngFile is open or not.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.writeChar(int)`** → `boolean` — *public method*
   - Outline: Write a single character to the file.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.read(int)`** → `byte[]` — *public method*
   - Outline: Read up to a given number of raw bytes from the file, opening it for reading first if it isn't already open.
   - Coded: before 260914 · Commented: in full 261016 · Later edits: 261015
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.write(byte[])`** → `boolean` — *public method*
   - Outline: Write the given bytes to the file exactly as they are, with no encoding and no line ending added.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.getLine()`** → `String` — *public method*
   - Outline: Gets a line of text, up to the next line ending, from the input stream and returns it without the line ending, opening the file for reading first if it isn't already open.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.putLine(String)`** → `boolean` — *public method*
   - Outline: Write the given text to the file exactly as it is, encoded as UTF-8.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.putFormattedLine(String, Object...)`** → `boolean` — *public method*
   - Outline: Format a line from a format string and its arguments, then write it to the file as UTF-8 with no line ending added.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.dirExists(String)`** → `boolean` — *public static method*
   - Outline: Returns whether a given path exists and is a directory.
   - Coded: before 260914 · Commented: in full 261016 · Later edits: 261204
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngFile.dirCreate(String)`** → `boolean` — *public static method*
   - Outline: Create a given directory, and any missing parent directories, returning whether the directory is there afterwards.
   - Coded: before 260914 · Commented: in full 261016
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`AngPath.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/AngPath.java)
 
 ### **`AngPath`** — *public class (top-level)*
-  - Outline: This is a stem class
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Stub for a filesystem path, awaiting the port of the path helpers in `z-file.c`.
+  - Coded: before 261204 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AngPath.pathString`** → `String` — *private field*
   - Outline: Backing string for a filesystem path.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261204 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`Datafile.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/Datafile.java)
 

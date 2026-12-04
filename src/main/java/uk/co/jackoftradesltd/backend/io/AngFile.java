@@ -77,6 +77,17 @@ import java.util.Optional;
  */
 public class AngFile {
     /**
+     * The size in bytes of C's line buffer, {@code char buf[1024]}. It is the buffer that
+     * {@code file_vputf} formats into and that the callers of {@code file_getl} pass as {@code
+     * sizeof(buf)}. One byte goes to the terminating NUL, so {@link #getLine()} and {@link
+     * #putFormattedLine(String, Object...)} both keep at most {@code BUF_SIZE - 1} (1023) bytes of
+     * text.
+     * <p>
+     * Field BUF_SIZE coded before 261204, commented in full on 261204.
+     */
+    private static final int BUF_SIZE = 1024;
+    
+    /**
      * The access mode (read/write/append) this file was created for, fixed for
      * the life of the object. It is what {@link #open(FileTypeEnum)} opens the
      * file with, and it decides which methods work: the read methods refuse
@@ -145,9 +156,7 @@ public class AngFile {
      *         false otherwise.
      */
     public boolean open(FileTypeEnum type) {
-        if (fileHandler.fileExists()) {
-            return fileHandler.open(mode, type);
-        } else if (mode != FileModeEnum.MODE_READ) {
+        if (fileHandler.fileExists() || mode != FileModeEnum.MODE_READ) {
             return fileHandler.open(mode, type);
         }
         
@@ -215,22 +224,38 @@ public class AngFile {
      * read mode or could not be opened
      */
     public Optional<Integer> readChar() {
-        if (mode != FileModeEnum.MODE_READ)
-            return Optional.empty();
-        
-        boolean open = true;
-
-        if (!fileHandler.isOpen())
-            open = fileHandler.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT);
-
-        if (open) {
-            if (fileHandler.getFileMode() == FileModeEnum.MODE_READ)
-                return Optional.of(fileHandler.readCharacter());
-        }
+        if (ensureReadable())
+            return Optional.of(fileHandler.readCharacter());
 
         return Optional.empty();
     }
 
+    /**
+     * Makes sure this file can be read, opening it for reading first if it isn't open yet. This
+     * is the lazy open shared by {@link #readChar()}, {@link #read(int)} and {@link #getLine()}.
+     * C has no counterpart, because its read functions are only ever handed an {@code ang_file}
+     * that {@code file_open} has already opened.
+     * <p>
+     * A file not created with {@link FileModeEnum#MODE_READ} is refused before anything is
+     * opened. A file that is already open is not opened again. Otherwise, the file is opened as
+     * {@link FileTypeEnum#FTYPE_TEXT}, the type making no difference to a read.
+     * <p>
+     * Function ensureReadable coded before 261204, commented in full on 261204.
+     * @return true if this file is in read mode and is now open, false if it is not in read mode
+     * or the open failed
+     */
+    private boolean ensureReadable() {
+        if (mode != FileModeEnum.MODE_READ)
+            return false;
+        
+        boolean open = true;
+        
+        if (!fileHandler.isOpen())
+            open = fileHandler.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT);
+        
+        return open;
+    }
+    
     /**
      * Determines whether this AngFile is open or not. C has no equivalent, since an {@code ang_file}
      * exists only while it is open; here it is how the write methods tell that {@link
@@ -288,15 +313,7 @@ public class AngFile {
      * is not in read mode, could not be opened, or an Exception occurred.
      */
     public byte [] read(int size) {
-        if (mode != FileModeEnum.MODE_READ)
-            return null;
-        
-        boolean open = true;
-
-        if (!isOpen())
-            open = fileHandler.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT);
-
-        if (open && fileHandler.getFileMode() == FileModeEnum.MODE_READ)
+        if (ensureReadable())
             return fileHandler.read(size);
 
         return null;
@@ -350,16 +367,8 @@ public class AngFile {
      * in read mode, if it could not be opened, or if an Exception occurred
      */
     public String getLine() {
-        if (mode != FileModeEnum.MODE_READ)
-            return null;
-        
-        boolean open = true;
-
-        if (!fileHandler.isOpen())
-            open = fileHandler.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT);
-
-        if (open && fileHandler.getFileMode() == FileModeEnum.MODE_READ)
-            return fileHandler.getLine(1024);
+        if (ensureReadable())
+            return fileHandler.getLine(BUF_SIZE);
 
         return null;
     }
@@ -420,10 +429,12 @@ public class AngFile {
         try {
             String formattedString = String.format(Locale.ROOT, line, args);
             byte[] buffer = formattedString.getBytes(StandardCharsets.UTF_8);
-            if (buffer.length <= 1023)
+            if (buffer.length <= BUF_SIZE - 1)
                 return write(buffer);
 
-            int cut = 1023;
+            int cut = BUF_SIZE - 1;
+            
+            // Don't split a UTF-8 character in half
             while ((buffer[cut] & 0xC0) == 0x80) {
                 cut--;
             }
@@ -437,15 +448,16 @@ public class AngFile {
      * Returns whether a given path exists and is a directory.
      * <p>
      * Port of {@code dir_exists} in {@code z-file.c}, which checks the {@code S_IFDIR} bit from
-     * {@code stat} rather than mere existence. Requires both {@link Files#exists} and {@link
-     * Files#isDirectory}, so a path that exists but names a plain file returns false. A symbolic
+     * {@code stat} rather than mere existence. Asks {@link Files#isDirectory} alone, which is
+     * false for a missing path, so a path that exists but names a plain file returns false. A symbolic
      * link is followed, as {@code stat} follows it. A null, empty or malformed path returns false,
      * as a failing {@code stat} does. C's {@code st_mode & S_IFDIR} is not masked with {@code
      * S_IFMT}, so it is also true for a block device or a socket; this method is false for those,
      * which no caller can reach.
      * <p>
      * Function dirExists coded before 260914, updated on 260914 to require
-     * Files.isDirectory as well as Files.exists, commented in full on 261016.
+     * Files.isDirectory as well as Files.exists, commented in full on 261016, Javadoc
+     * corrected on 261204 now that only Files.isDirectory is called.
      * @param path The directory path
      * @return true if the path exists and is a directory, false otherwise
      */
@@ -454,7 +466,7 @@ public class AngFile {
         
         try {
             Path p = Paths.get(path);
-            return Files.exists(p) && Files.isDirectory(p);
+            return Files.isDirectory(p);
         } catch (Exception e) {
             return false;
         }
@@ -484,9 +496,11 @@ public class AngFile {
         if (dirExists(path)) 
             return true;
         
+        Path p = Paths.get(path);
+        
         try {
-            if (!Files.exists(Paths.get(path))) {
-                Files.createDirectories(Paths.get(path));
+            if (!Files.exists(p)) {
+                Files.createDirectories(p);
                 return true;
             }
         } catch (Exception e) {

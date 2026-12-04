@@ -330,6 +330,29 @@ class AngFileOpenReadTest {
         assertFalse(AngFile.dirExists(""));
     }
 
+    /**
+     * C's {@code dir_exists} calls {@code stat}, which follows a symbolic link: a link to a
+     * directory has {@code S_IFDIR} set, and a link whose target is missing makes {@code stat}
+     * fail, so it is false. Skipped where the file system cannot make symbolic links.
+     * <p>
+     * Function dirExistsFollowsASymbolicLink coded on 261204, commented in full on 261204.
+     */
+    @Test
+    void dirExistsFollowsASymbolicLink(@TempDir Path root) throws IOException {
+        Path target = Files.createDirectory(root.resolve("target"));
+        Path link = root.resolve("link");
+        Path dangling = root.resolve("dangling");
+        try {
+            Files.createSymbolicLink(link, target);
+            Files.createSymbolicLink(dangling, root.resolve("missing"));
+        } catch (UnsupportedOperationException | IOException e) {
+            org.junit.jupiter.api.Assumptions.abort("symbolic links not available: " + e);
+        }
+
+        assertTrue(AngFile.dirExists(link.toString()), "stat follows the link to a directory");
+        assertFalse(AngFile.dirExists(dangling.toString()), "stat fails on a dangling link");
+    }
+
     @Test
     void dirCreateReturnsTrueForADirectoryThatAlreadyExists(@TempDir Path root) {
         assertTrue(AngFile.dirCreate(root.toString()), "dir_create starts with dir_exists");

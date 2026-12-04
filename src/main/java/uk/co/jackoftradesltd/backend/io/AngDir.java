@@ -21,10 +21,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Iterator;
 
 /**
@@ -42,7 +42,15 @@ import java.util.Iterator;
  * {@code readdir()} would otherwise contribute for the directory itself and
  * its parent.
  * <p>
- * Class AngDir coded before 260914, commented in full on 260914.
+ * The port follows the POSIX ({@code HAVE_DIRENT_H}) branch of
+ * {@code z-file.c}. Its two failure paths behave as C's do: an empty
+ * directory name gives no handle, as {@code opendir("")} fails, rather than
+ * the current working directory that {@code Path.of("")} would open; and an
+ * I/O error partway through a listing ends it, as {@code readdir()} returning
+ * {@code NULL} ends {@code my_dread()}, rather than throwing out of
+ * {@link #read()}.
+ * <p>
+ * Class AngDir coded before 260914, commented in full on 261204.
  *
  * @author Rowan Crowther
  */
@@ -50,13 +58,13 @@ public class AngDir {
     private static final Logger logger = LogManager.getLogger(AngDir.class);
 
     /**
-     * Path of the directory this handle was opened on.
-     */
-    private final Path directoryPath;
-    /**
-     * When true, iteration is intended to yield files only (not directories).
+     * When true, {@link #read()} yields files only, not directories: the
+     * counterpart of C's {@code ang_dir.only_files} ({@code z-file.c}),
+     * {@code true} from the moment the handle opens. Only
+     * {@link #alterOnlyFiles(boolean)} reads it, to hand back the old
+     * value; {@link #read()} tests its inverse, {@link #directories}.
      * <p>
-     * Field onlyFiles coded before 260914, commented in full on 260914.
+     * Field onlyFiles coded before 260914, commented in full on 261204.
      */
     private boolean onlyFiles;
 
@@ -75,14 +83,14 @@ public class AngDir {
      * <p>
      * Field stream coded before 260914, commented in full on 260914.
      */
-    private DirectoryStream<Path> stream;
+    private final DirectoryStream<Path> stream;
 
     /**
      * Live cursor over {@link #stream}'s entries.
      * <p>
      * Field iterator coded before 260914, commented in full on 260914.
      */
-    private Iterator<Path> iterator;
+    private final Iterator<Path> iterator;
 
     /**
      * True once {@link #read()} has produced (or considered and skipped) the
@@ -104,16 +112,37 @@ public class AngDir {
      * Open the directory stream for {@code directoryName} and default to
      * files-only iteration, matching {@code my_dopen()} defaulting
      * {@code only_files} to {@code true} ({@code z-file.c}).
+     * <p>
+     * An empty name is refused before {@link Path#of(String, String...)} sees
+     * it. C's {@code opendir("")} fails, so {@code my_dopen("")} returns
+     * {@code NULL}, but {@code Path.of("")} is the empty path, which
+     * {@link Files#newDirectoryStream(Path)} opens as the current working
+     * directory. For example, {@code ""} run from a folder holding
+     * {@code a.txt} would otherwise list {@code a.txt}; with the guard,
+     * {@link #angDirFactory(String)} returns {@code null}, as C does.
+     * <p>
+     * Function AngDir (constructor) coded before 260914, empty-name guard
+     * coded on 261204, commented in full on 261204.
      *
-     * @param directoryName the name of the directory we are dealing with
-     * @throws IOException if the directory cannot be opened, propagated to
-     *         {@link #angDirFactory(String)} which turns it into a
-     *         {@code null} handle
-     *
-     * <p>Function AngDir (constructor) coded before 260914, commented in full on 260914.
+     * @param directoryName the name of the directory to open
+     * @throws IOException if the name is empty or the directory cannot be
+     *         opened, propagated to {@link #angDirFactory(String)} which
+     *         turns it into a {@code null} handle
      */
     private AngDir(String directoryName) throws IOException {
-        directoryPath = Path.of(directoryName);
+        if (directoryName.isEmpty())
+            throw new IOException("Directory name cannot be empty");
+
+        /**
+         * Path of the directory this handle was opened on, the counterpart of
+         * C's {@code ang_dir.dirname} ({@code z-file.c}). C keeps the name so
+         * {@code my_dread()} can {@code path_build()} each entry's full path for
+         * {@code stat()}; Java has no need of it there, because the entries
+         * {@link #iterator} yields are already resolved against this path.
+         * <p>
+         * Field directoryPath coded before 261204, commented in full on 261204.
+         */
+        Path directoryPath = Path.of(directoryName);
         onlyFiles = true;
         directories = false;
         currentRead = false;
@@ -125,14 +154,22 @@ public class AngDir {
 
     /**
      * Open a directory handle, the Java equivalent of the C original's
-     * {@code my_dopen()}.
+     * {@code my_dopen()} ({@code z-file.c}).
+     * <p>
+     * Every way the open can fail ends in {@code null}, as every failure in
+     * {@code my_dopen()} ends in {@code NULL}: a missing directory, a plain
+     * file, an unreadable directory or an empty name (an
+     * {@link IOException} from the constructor), and a malformed or
+     * {@code null} name (a {@link RuntimeException} from
+     * {@link Path#of(String, String...)} or {@link String#isEmpty()}). C
+     * would crash on a {@code NULL} name rather than return {@code NULL}.
+     * <p>
+     * Function angDirFactory coded before 260914, commented in full on 261204.
      *
      * @param directoryName the name of the directory to open
      * @return a handle ready for {@link #read()}, or {@code null} if the
-     * directory could not be opened at all (mirroring {@code my_dopen}
-     * returning {@code NULL})
-     *
-     * <p>Function angDirFactory coded before 260914, commented in full on 260914.
+     *         directory could not be opened at all (mirroring
+     *         {@code my_dopen} returning {@code NULL})
      */
     public static AngDir angDirFactory(String directoryName) {
         try {
@@ -144,11 +181,17 @@ public class AngDir {
 
     /**
      * Close the underlying directory stream, the Java equivalent of the C
-     * original's {@code my_dclose()}. Unlike the C original, {@link #read()}
-     * also calls this itself once the directory is exhausted, so callers do
-     * not have to remember to close a fully-drained handle by hand.
-     *
-     * <p>Function close coded before 260914, commented in full on 260914.
+     * original's {@code my_dclose()} ({@code z-file.c}). Unlike the C
+     * original, {@link #read()} also calls this itself once the listing ends,
+     * whether the directory ran out or an I/O error cut it short, so callers
+     * do not have to remember to close a fully-drained handle by hand. A
+     * caller that stops reading before the end must still call it.
+     * <p>
+     * Closing twice is harmless here: {@link DirectoryStream#close()} does
+     * nothing on a closed stream, where a second {@code my_dclose()} in C
+     * would free the handle twice.
+     * <p>
+     * Function close coded before 260914, commented in full on 261204.
      */
     public void close() {
         try {
@@ -165,12 +208,13 @@ public class AngDir {
      * Flipping {@code newValue} to {@code false} also lets {@link #read()}
      * yield sub-directories and the synthetic {@code "."}/{@code ".."}
      * entries; back in C this is the same {@code only_files} flag that
-     * {@code my_dread()} tests directly ({@code z-file.c}).
+     * {@code my_dread()} tests directly ({@code z-file.c}). {@link #directories}
+     * is kept as its inverse in the same step.
+     * <p>
+     * Function alterOnlyFiles coded before 260914, commented in full on 261204.
      *
      * @param newValue the value to change onlyFiles to
      * @return the old value of onlyFiles
-     *
-     * <p>Function alterOnlyFiles coded before 260914, commented in full on 260914.
      */
     public boolean alterOnlyFiles(boolean newValue) {
         boolean oldValue = onlyFiles;
@@ -197,18 +241,33 @@ public class AngDir {
      * {@link Files#isDirectory(Path, java.nio.file.LinkOption...)} plays the
      * role of {@code S_ISDIR} for every remaining entry.
      * <p>
-     * Once the underlying stream is exhausted this closes it itself
-     * (see {@link #close()}) before returning {@code ""}, so a caller looping
-     * on this until it sees an empty string needs no explicit
-     * clean-up call, unlike a C caller of {@code my_dread()}/{@code my_dclose()}.
+     * An I/O error partway through the listing ends it, as in C:
+     * {@code my_dread()} returns {@code false} whenever {@code readdir()}
+     * returns {@code NULL}, and {@code readdir()} returns {@code NULL} on an
+     * error as well as at the end. The {@link DirectoryIteratorException} that
+     * {@link #iterator} throws in that case is logged and caught, and
+     * {@code ""} is returned. For example, if the save directory goes away
+     * while it is being listed, a caller sees the list end, not an exception.
+     * The {@code path} returned from the catch is always {@code ""} at that
+     * point, because a non-empty name is returned from inside the loop as
+     * soon as {@link #readFiles(Path)} produces one.
+     * <p>
+     * Both ways the listing can end close the stream (see {@link #close()})
+     * before returning {@code ""}, so a caller looping on this until it sees
+     * an empty string needs no explicit clean-up call, unlike a C caller of
+     * {@code my_dread()}/{@code my_dclose()}. The returns that hand back an
+     * entry leave it open, as the caller will read again. After the stream
+     * is closed, further calls keep returning {@code ""}, as further
+     * {@code readdir()} calls past the end keep returning {@code NULL}.
+     * <p>
+     * Function read coded on 260914, error path coded on 261204, commented in
+     * full on 261204.
      *
      * @return the next entry's bare file name, or {@code ""} when the
-     *         directory is exhausted
-     *
-     * <p>Function read coded on 260914, commented in full on 260914.
+     *         listing has ended
      */
     public String read() {
-        Path filePath = null;
+        Path filePath;
         String path = "";
 
         if (!currentRead) {
@@ -226,23 +285,20 @@ public class AngDir {
             }
         }
 
-        while (iterator.hasNext()) {
-            filePath = iterator.next();
-            path = readFiles(filePath);
-
-            if (!Files.exists(filePath)) {
-                continue;
+        try {
+            while (iterator.hasNext()) {
+                filePath = iterator.next();
+                path = readFiles(filePath);
+                if (path.isEmpty()) {
+                    continue;
+                }
+                
+                return path;
             }
-
-            if (!directories && Files.isDirectory(filePath)) {
-                continue;
-            }
-
-            if (path.isEmpty()) {
-                continue;
-            }
-
-            return Paths.get(path).getFileName().toString();
+        } catch (DirectoryIteratorException e) {
+            logger.warn("Directory iterator exception", e);
+            this.close();
+            return path;
         }
 
         this.close();
@@ -250,18 +306,25 @@ public class AngDir {
     }
     
     /**
-     * Resolve {@code filePath} to a bare file name, or {@code ""} if it fails
-     * the same existence/directory checks {@link #read()} applies inline
-     * just above the call site.
+     * Filter one entry from {@link #iterator}, returning its bare file name,
+     * or {@code ""} if {@link #read()} should skip it. This is the body of
+     * the loop in C's {@code my_dread()} ({@code z-file.c}), and the only
+     * place {@link #read()}'s filters run.
+     * <p>
+     * An entry that {@link Files#exists(Path, java.nio.file.LinkOption...)}
+     * cannot find is skipped, as C skips one whose {@code stat()} fails. A
+     * directory is skipped while {@link #directories} is false, as C skips an
+     * {@code S_ISDIR} entry while {@code only_files} is set. Both checks
+     * follow symbolic links, as {@code stat()} does, so a broken link is
+     * skipped and a link to a directory counts as a directory.
+     * <p>
+     * Function readFiles coded on 260914, commented in full on 260914,
+     * Javadoc updated on 261204 once read() stopped repeating its checks.
      *
      * @param filePath the candidate entry from {@link #iterator}
      * @return the entry's bare file name, or {@code ""} if it is filtered out
-     *
-     * <p>Function readFiles coded on 260914, commented in full on 260914.
      */
     private String readFiles(Path filePath) {
-        String path = filePath.toString();
-
         if (!Files.exists(filePath))
             return "";
 

@@ -21,18 +21,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link AngDir}, the port of C's {@code ang_dir}/{@code my_dopen}/
@@ -42,9 +37,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code HAVE_DIRENT_H} arm), not from {@link AngDir} itself: files-only iteration skips anything
  * {@code S_ISDIR} reports as a directory, a {@code stat()} failure (modelled here with a broken
  * symlink) is skipped silently rather than surfaced, and once {@code only_files} is cleared the two
- * synthetic {@code "."}/{@code ".."} entries appear alongside sub-directories.
+ * synthetic {@code "."}/{@code ".."} entries appear alongside sub-directories. Every way
+ * {@code opendir()} can fail, an empty name included, gives a {@code null} handle, and an error from
+ * {@code readdir()} ends the listing as its end does. The error is simulated by swapping the
+ * handle's private iterator for a failing one through reflection, as there is no portable way to
+ * make a real directory fail partway through a listing.
  * <p>
- * Class AngDirTest coded on 260914, commented in full on 260914.
+ * Class AngDirTest coded on 260914, extended on 261204, commented in full on 261204.
  *
  * @author Rowan Crowther
  */
@@ -155,5 +154,151 @@ class AngDirTest {
         AngDir dir = AngDir.angDirFactory(root.resolve("does-not-exist").toString());
 
         assertNull(dir, "my_dopen() returns NULL when opendir() fails; the factory mirrors that");
+    }
+
+    /**
+     * {@code opendir("")} fails with {@code ENOENT}, so {@code my_dopen("")} is {@code NULL}. The
+     * working directory here is the project root, which is never empty, so a handle opened on it
+     * would visibly list entries rather than look like an empty directory.
+     */
+    @Test
+    void angDirFactoryReturnsNullForAnEmptyName() {
+        assertNull(AngDir.angDirFactory(""),
+                "opendir(\"\") fails in C; Path.of(\"\") would open the working directory");
+    }
+
+    @Test
+    void angDirFactoryReturnsNullForANullName() {
+        assertNull(AngDir.angDirFactory(null));
+    }
+
+    /** {@code opendir()} on a plain file fails with {@code ENOTDIR}, so {@code my_dopen} is NULL. */
+    @Test
+    void angDirFactoryReturnsNullForAPlainFile(@TempDir Path root) throws IOException {
+        Path file = Files.createFile(root.resolve("a.txt"));
+
+        assertNull(AngDir.angDirFactory(file.toString()));
+    }
+
+    @Test
+    void angDirFactoryOpensDot() {
+        AngDir dir = AngDir.angDirFactory(".");
+
+        assertNotNull(dir, "opendir(\".\") succeeds in C");
+        dir.close();
+    }
+
+    /**
+     * {@code stat()} follows a symbolic link, so a link to a directory is {@code S_ISDIR} and is
+     * skipped while {@code only_files} is set, and returned once it is cleared.
+     */
+    @Test
+    void aSymlinkToADirectoryCountsAsADirectory(@TempDir Path root) throws IOException {
+        Path target = Files.createDirectory(root.resolve("target"));
+        Path listed = Files.createDirectory(root.resolve("listed"));
+        Files.createFile(listed.resolve("a.txt"));
+        Files.createSymbolicLink(listed.resolve("link"), target);
+
+        AngDir filesOnly = AngDir.angDirFactory(listed.toString());
+        assertNotNull(filesOnly);
+        assertEquals(List.of("a.txt"), drain(filesOnly));
+
+        AngDir withDirectories = AngDir.angDirFactory(listed.toString());
+        assertNotNull(withDirectories);
+        withDirectories.alterOnlyFiles(false);
+        assertEquals(Set.of(".", "..", "a.txt", "link"), new HashSet<>(drain(withDirectories)));
+    }
+
+    /** {@code stat()} follows a link to a file, which is not {@code S_ISDIR}, so it is returned. */
+    @Test
+    void aSymlinkToAFileIsReturnedInFilesOnlyMode(@TempDir Path root) throws IOException {
+        Path target = Files.createFile(root.resolve("target.txt"));
+        Path listed = Files.createDirectory(root.resolve("listed"));
+        Files.createSymbolicLink(listed.resolve("link"), target);
+
+        AngDir dir = AngDir.angDirFactory(listed.toString());
+        assertNotNull(dir);
+
+        assertEquals(List.of("link"), drain(dir));
+    }
+
+    /** An empty directory in files-only mode has nothing but {@code .}/{@code ..}, both skipped. */
+    @Test
+    void anEmptyDirectoryReadsAsExhaustedAtOnce(@TempDir Path root) {
+        AngDir dir = AngDir.angDirFactory(root.toString());
+        assertNotNull(dir);
+
+        assertEquals("", dir.read());
+    }
+
+    /**
+     * Replace the handle's live iterator with one whose every call fails, as
+     * {@code DirectoryStream}'s does when {@code readdir()} reports an I/O error.
+     *
+     * @param dir the handle to break
+     */
+    private static void breakIterator(AngDir dir) throws ReflectiveOperationException {
+        Field field = AngDir.class.getDeclaredField("iterator");
+        field.setAccessible(true);
+        field.set(dir, new Iterator<Path>() {
+            @Override
+            public boolean hasNext() {
+                throw new DirectoryIteratorException(new IOException("simulated readdir failure"));
+            }
+
+            @Override
+            public Path next() {
+                throw new DirectoryIteratorException(new IOException("simulated readdir failure"));
+            }
+        });
+    }
+
+    /**
+     * {@code my_dread()} returns {@code false} whenever {@code readdir()} returns {@code NULL},
+     * which it does on an error as well as at the end, so an error ends the listing rather than
+     * escaping to the caller.
+     */
+    @Test
+    void anIteratorErrorEndsTheListingInsteadOfThrowing(@TempDir Path root)
+            throws IOException, ReflectiveOperationException {
+        Files.createFile(root.resolve("a.txt"));
+
+        AngDir dir = AngDir.angDirFactory(root.toString());
+        assertNotNull(dir);
+        breakIterator(dir);
+
+        assertEquals("", assertDoesNotThrow(dir::read));
+        assertEquals("", assertDoesNotThrow(dir::read));
+    }
+
+    /**
+     * An error after some entries have already been returned still ends the listing with
+     * {@code ""}, not with the last name returned.
+     */
+    @Test
+    void anIteratorErrorAfterAnEntryStillReturnsEmpty(@TempDir Path root)
+            throws IOException, ReflectiveOperationException {
+        Files.createFile(root.resolve("a.txt"));
+
+        AngDir dir = AngDir.angDirFactory(root.toString());
+        assertNotNull(dir);
+        assertEquals("a.txt", dir.read());
+        breakIterator(dir);
+
+        assertEquals("", assertDoesNotThrow(dir::read));
+    }
+
+    /** With {@code only_files} cleared, {@code .} and {@code ..} are still returned before an error. */
+    @Test
+    void anIteratorErrorWithDirectoriesStillYieldsDotAndDotDotFirst(@TempDir Path root)
+            throws ReflectiveOperationException {
+        AngDir dir = AngDir.angDirFactory(root.toString());
+        assertNotNull(dir);
+        dir.alterOnlyFiles(false);
+        breakIterator(dir);
+
+        assertEquals(".", dir.read());
+        assertEquals("..", dir.read());
+        assertEquals("", assertDoesNotThrow(dir::read));
     }
 }

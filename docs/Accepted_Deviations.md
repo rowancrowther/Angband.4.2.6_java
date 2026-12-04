@@ -344,7 +344,7 @@ recorded here as the summary states them; fill in the detail when you next touch
   base unchanged, so the result depends on whether the `ANGBAND_DIR_*` strings end in a separator (not checked). Where
   they do, a first run in C would stop with `Cannot create` even though the directory was made; Java carries on.
 - **Revisit:** if a caller ever needs C's false, for example to detect a path it had to create.
-- **Accepted:** 2026-10-16. To be marked in the `dirCreate` Javadoc when it is written.
+- **Accepted:** 2026-10-16. Marked in the `dirCreate` Javadoc.
 
 ### `dirCreate` creates directories with the platform's default permissions, not `0755`
 
@@ -359,7 +359,7 @@ recorded here as the summary states them; fill in the detail when you next touch
   write to the user, save, panic, scores and archive directories, not whether the game runs.
 - **Revisit:** if the game is ever run as a shared or setuid install, where those directories must not be
   group-writable. The route is to apply the permissions only when the file system supports POSIX attributes.
-- **Accepted:** 2026-10-16. To be marked in the `dirCreate` Javadoc when it is written.
+- **Accepted:** 2026-10-16. Marked in the `dirCreate` Javadoc.
 
 ### `putFormattedLine` does not cut a line inside a multi-byte UTF-8 character
 
@@ -372,8 +372,8 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Reach:** only a formatted line over 1023 bytes whose cut-off falls inside a multi-byte character. Not checked
   against the `file_putf` callers.
 - **Revisit:** if a caller ever needs the line cut at exactly 1023 bytes, as C does.
-- **Accepted:** 2026-10-16. To be marked in the `putFormattedLine` Javadoc when it is written. Same shape as the
-  `FileHandler.getLine` deviation above.
+- **Accepted:** 2026-10-16. Marked in the `putFormattedLine` Javadoc. Same shape as the `FileHandler.getLine`
+  deviation above.
 
 ### `putFormattedLine` reads Java format strings, not the game's own `strnfmt` syntax
 
@@ -390,8 +390,7 @@ recorded here as the summary states them; fill in the detail when you next touch
   `wiz-spoil.c`, `wiz-stats.c`, `z-textblock.c`), so each such site needs its format string rewritten as it is ported.
 - **Revisit:** if a port wants to keep C's format strings unchanged, route `putFormattedLine` through a port of
   `vstrnfmt` instead of `String.format`.
-- **Accepted:** 2026-10-16. To be marked in the `putFormattedLine` Javadoc when it is written, alongside the UTF-8 cut
-  deviation above.
+- **Accepted:** 2026-10-16. Marked in the `putFormattedLine` Javadoc, alongside the UTF-8 cut deviation above.
 
 ## Activation
 

@@ -16,14 +16,14 @@
 
 ## Totals
 
-- 632 files, 7173 items.
-- Checked (every one of the four boxes ticked): 28 of 632 files, 635 of 7173 items.
+- 632 files, 7172 items.
+- Checked (every one of the four boxes ticked): 28 of 632 files, 637 of 7172 items.
 
 ## Packages
 
 - [x] [`(source root)`](source_root.md) — 2 files, 12 items
-- [X] [`backend`](backend.md) — 1 files, 4 items
-- [ ] [`backend/io`](backend_io.md) — 5 files, 66 items
+- [x] [`backend`](backend.md) — 1 files, 4 items
+- [ ] [`backend/io`](backend_io.md) — 5 files, 65 items
 - [ ] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
 - [ ] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [ ] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
@@ -149,13 +149,14 @@
 
 ## Last merge
 
-- 2540 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2548 ticked boxes carried over onto matching items.
+- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- backend_io.md → AngDir.java → AngDir.directoryPath#1
 
 ### Ticked but changed since
 
-- backend.md → AngbandModule.java → AngbandModule
-- backend.md → AngbandModule.java → AngbandModule.getName()
-- backend.md → AngbandModule.java → AngbandModule.init()
-- backend.md → AngbandModule.java → AngbandModule.cleanup()
+- backend_io.md → AngDir.java → AngDir

@@ -91,7 +91,7 @@
 ### **`module uk.co.jackoftradesltd`** — *module descriptor*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

@@ -25,7 +25,8 @@ package uk.co.jackoftradesltd.backend;
  * be brought up and torn down uniformly.
  * <p>
  * In C, the game's full roster of modules is a static array,
- * {@code modules[]} ({@code init.c}) - one entry per subsystem, terminated by
+ * {@code modules[]} ({@code init.c}) - one entry per subsystem (fourteen in
+ * 4.2.6, from {@code z_quark_module} to {@code ui_equip_cmp_module}), terminated by
  * a {@code NULL} sentinel instead of a length. {@code init_angband()} and
  * {@code cleanup_angband()} each walk that array in the same forward,
  * declaration order (never reversed), calling every entry's {@code init}/
@@ -51,7 +52,7 @@ package uk.co.jackoftradesltd.backend;
  * Not yet ported: the {@code modules[]} roster itself and the two loops that
  * walk it. This interface is only the per-module contract; its one
  * implementor so far is {@code Quark}.
- * <p>Class AngbandModule coded before 260914, commented in full on 261015.
+ * <p>Class AngbandModule coded before 260914, commented in full on 261204.
  *
  * @author Rowan Crowther
  */
@@ -69,7 +70,7 @@ public interface AngbandModule {
      * value to be unique across modules or stable across repeated
      * {@link #init()}/{@link #cleanup()} cycles, though implementors are free
      * to make either guarantee.
-     * <p>Function getName coded before 260914, commented in full on 261015.
+     * <p>Function getName coded before 260914, commented in full on 261204.
      *
      * @return the human-readable name of this module
      */
@@ -87,7 +88,7 @@ public interface AngbandModule {
      * Implementors whose C counterpart has nothing to allocate should still
      * provide a method with an empty body, per the class-level note on
      * optionality.
-     * <p>Function init coded before 260914, commented in full on 261015.
+     * <p>Function init coded before 260914, commented in full on 261204.
      */
     void init();
 
@@ -102,7 +103,7 @@ public interface AngbandModule {
      * been freed and before the event handlers and main cave are. Implementors
      * whose C counterpart has nothing to free should still provide a method
      * with an empty body, per the class-level note on optionality.
-     * <p>Function cleanup coded before 260914, commented in full on 261015.
+     * <p>Function cleanup coded before 260914, commented in full on 261204.
      */
     void cleanup();
 }

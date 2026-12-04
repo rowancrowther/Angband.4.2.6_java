@@ -263,19 +263,19 @@
 ## [`Datafile.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/Datafile.java)
 
 ### **`Datafile`** — *public class (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The Java home for functions ported from C's `datafile.c`.
+  - Coded: before 261204 · Commented: in full 261204
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Datafile.deactivateRandartFile()`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Archives the randart file for the current randart seed.
+  - Coded: before 261204 · Commented: in full 261204
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`FileHandler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/FileHandler.java)
 

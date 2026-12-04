@@ -17,6 +17,7 @@
 ## Totals
 
 - 632 files, 7173 items.
+- Checked (every one of the four boxes ticked): 25 of 632 files, 619 of 7173 items.
 
 ## Packages
 

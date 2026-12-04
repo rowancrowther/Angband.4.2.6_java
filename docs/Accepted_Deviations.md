@@ -1840,7 +1840,7 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 
 ### Moving the targeted monster to a new slot keeps the target, where C clears it [<span style="color:#006400">**CLOSED**</span> 26-11-28]
 
-- **Closed:** the difference is gone, so this is no longer a deviation. `Chunk.monsterIndexMove` was deleted when `Chunk.monsters` became a `MonsterRoster`. A monster's id never changes now (decision B in `scratch/rewrites/ChunkRewrites/RewriteChunk_monsters.md`), so nothing is moved to a new index and the target is never repaired or cleared. The pins `ChunkMonsterIndexMoveTargetTest` and the `monsterIndexMove` cases in `ChunkTrapsAndStubsTest` were deleted with it.
+- **Closed:** the difference is gone, so this is no longer a deviation. `Chunk.monsterIndexMove` was deleted when `Chunk.monsters` became a `MonsterRoster`. A monster's id never changes now (decision B in `Old Docs/ChunkRewrites/RewriteChunk_monsters.md`), so nothing is moved to a new index and the target is never repaired or cleared. The pins `ChunkMonsterIndexMoveTargetTest` and the `monsterIndexMove` cases in `ChunkTrapsAndStubsTest` were deleted with it.
 - **Originally accepted:** 2026-11-26. Kept as a record of the change; delete it whenever you tidy this file. The old text follows.
 
 - **Java:** `Chunk.monsterIndexMove`, which calls `Target.setTargetMonster` on the moved monster. **C:**
@@ -1910,7 +1910,7 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 - **Revisit:** when the swap effect is ported (to pick `swapPositions` or `moveToFront` on purpose), when `chunk_copy`
   is ported (the one place that still renumbers, because a template's ids clash with the level's), and when load and
   save are ported.
-- **Accepted:** 2026-11-28, decision B in `scratch/rewrites/ChunkRewrites/RewriteChunk_monsters.md`. Marked in the
+- **Accepted:** 2026-11-28, decision B in `Old Docs/ChunkRewrites/RewriteChunk_monsters.md`. Marked in the
   `MonsterRoster` class Javadoc.
 
 ### The player standing outside the level counts as being in the dark, where C asserts
@@ -1985,6 +1985,18 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   go.
 - **Accepted:** 2026-12-01, found during the `GenChunk.java` onceover. Marked in the `GenChunk.chunkListMax` and
   `GenChunk.setChunkListMax` Javadoc. Pinned by `GenChunkTest.oneAboveCsUint16RangeIsKeptRatherThanWrapped`.
+
+## Main
+
+### A `-d` path keeps everything after the first `=`, where C stops at the next `=`
+
+- **Java:** `Main.checkDirectoryOption` and `Main.main`, both splitting with `split("=", 2)`. **C:** `change_path`
+  (`main.c`), which splits with `strtok(info_copy, "=")` and then `strtok(NULL, "=")`.
+- **Differs:** C's path ends at the next `=` and skips any run of `=` before it. `-dsave=/tmp/a=b` gives C `/tmp/a`
+  and Java `/tmp/a=b`; `-dsave==/tmp` gives C `/tmp` and Java `=/tmp`.
+- **Reach:** only a hand-typed `-d` whose path contains `=`. Such a path is legal on every file system the game runs
+  on, and Java's reading is the one that keeps it whole.
+- **Accepted:** 2026-12-03. Pinned by `MainTest.aPathContainingAnEqualsSignIsAccepted`.
 
 ## Where C crashes, Java throws
 

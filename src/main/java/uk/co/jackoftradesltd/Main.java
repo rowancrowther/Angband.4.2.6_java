@@ -32,8 +32,9 @@ import uk.co.jackoftradesltd.middle.game.gameengine.Core;
 
 import javax.swing.*;
 import java.awt.*;
-import java.io.IOException;
+import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +59,7 @@ import java.util.List;
  * {@link #startSwingUI} for the UI half, the uncaught-exception handler in {@link #main} for the
  * core - and that handler posts its shutdown message and then calls {@link System#exit} itself,
  * with status 0 for a clean quit and -1 otherwise, without waiting for the other half. A
- * rejected {@code -d} also exits, with status 1, before any thread exists. The {@code debug}
+ * rejected {@code -d} also exits, with status -1, before any thread exists. The {@code debug}
  * flag switches off the two handler exits, which is what lets a test drive them.
  *
  * <p>This is also the only class that names both halves. {@link SwingUI} and {@link Core}
@@ -71,7 +72,7 @@ import java.util.List;
  * the game never starts. Those windows close the process themselves through
  * {@code EXIT_ON_CLOSE}, which is why returning is enough.
  *
- * <p>coded before 2026-10-15 / commented in full on 2026-10-15
+ * <p>Class Main coded before 261015, commented in full on 261015, {@code -d} exit status corrected on 261203.
  *
  * @author Rowan Crowther
  */
@@ -79,7 +80,7 @@ public class Main {
     /**
      * Logger for the fatal lines the two crash handlers and the {@code -d} check write.
      *
-     * <p>coded before 2026-10-15 / commented in full on 2026-10-15
+     * <p>Field logger coded before 261015, commented in full on 261015.
      */
     private static final Logger logger = LogManager.getLogger(Main.class);
 
@@ -92,7 +93,7 @@ public class Main {
      *
      * <p>The {@code -d} rejection in {@link #main} does not honour it and always exits.
      *
-     * <p>coded on 2026-10-15 / commented in full on 2026-10-15
+     * <p>Field debug coded on 261015, commented in full on 261015.
      */
     public static boolean debug = false;
 
@@ -160,7 +161,7 @@ public class Main {
      * {@code GameQuitException}, so any other {@link RuntimeException} thrown without a message
      * would be read as a clean quit - no log, exit status 0.
      *
-     * <p>coded before 2026-10-15 / commented in full on 2026-10-15
+     * <p>Function startSwingUI coded before 261015, commented in full on 261015.
      *
      * @param uiChannel     the UI thread's pair of ends - its inbox, and its way of reaching the
      *                       core
@@ -194,11 +195,16 @@ public class Main {
     /**
      * The core thread's body: build the core and hand it the thread for the rest of the session.
      *
-     * <p>Two lines where the front end used to be three, and where this method used to be. The
-     * core's set-up moved inside {@link Core#gameLoop()}, so there is no longer an ordering
-     * for a caller to get wrong - which is the difference between this lambda and the UI's. That
+     * <p>The core's set-up lives inside {@link Core#gameLoop()}, so there is no ordering here for
+     * a caller to get wrong - which is the difference between this lambda and the UI's. That
      * one coordinates two objects and an EDT hop; this one just names where the core's thread
      * begins.
+     *
+     * <p>C has no counterpart: its {@code main()} runs {@code init_angband()} and
+     * {@code play_game()} on the one thread it has. Anything this thread throws reaches the
+     * uncaught-exception handler {@link #main} installs before starting it.
+     *
+     * <p>Function startCore coded before 261203, commented in full on 261203.
      *
      * @param coreChannel    the core's pair of ends - its inbox, and its way of reaching the UI
      * @param startupOptions the parsed command line
@@ -274,19 +280,30 @@ public class Main {
      * {@code -}) to {@code "-h"} so it falls into {@code default} and prints the usage, which is
      * how C's {@code main()} treats a stray word too.
      *
+     * <p>Trailing text after a switch letter follows C's single {@code if (*arg) goto usage} after
+     * its {@code switch}: {@code -c}, {@code -n}, {@code -w} and {@code -g} accept nothing after
+     * the letter, so {@code -cx} and {@code -g3} reach usage. C's {@code -g3} does run its
+     * {@code atoi} first, but still ends in usage. {@code -l} never reaches that check in C (it
+     * exits from inside the {@code switch}), so {@code -lfoo} lists as {@code -l} does, here too.
+     * {@code -u} and {@code -d} take the rest of the argument as their value.
+     *
+     * <p>Outstanding: {@code -m}, {@code -s}, {@code -f} and {@code --} have no case and reach
+     * usage, where C accepts all four ({@code -s} only in a {@code SOUND} build).
+     *
      * <p>{@code -d} is applied here rather than being carried in {@link StartupOptions}, because
      * a directory override has to be in force before anything opens a file under it - the same
      * reason C rewrites its {@code ANGBAND_DIR_*} buffers before {@code init_angband()}. Each one
-     * is validated three ways (well-formed, a known directory name, an existing path) before it
-     * is applied. A rejected one logs the message at fatal, prints it to {@code System.err} and
-     * exits with status 1, before any thread has been created.
+     * goes through {@link #checkDirectoryOption} before it is applied: it must split into a name
+     * and a path, the path must not be empty, and the name must be a known directory; a path that
+     * does not exist yet is then created, as C's {@code change_path()} does, and only a failed
+     * create refuses it. A rejected one logs the message at fatal, prints it to
+     * {@code System.err} and exits with status -1, before any thread has been created.
      *
-     * <p>coded before 2026-10-15 / commented in full on 2026-10-15
+     * <p>Function main coded before 261015, commented in full on 261203.
      *
      * @param args the raw command line
-     * @throws IOException if {@code -l} cannot read the save directory
      */
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         // Declare the start option defaults
         boolean selectSavefile = false;
         boolean startNewCharacter = false;
@@ -344,7 +361,12 @@ public class Main {
                         System.exit(-1);
                     }
                     String[] dirs = arg.substring(2).split("=", 2);
-                    AngbandDirs.setDirectory(dirs[0], dirs[1]);
+                    String dir = dirs[1];
+                    // Every ANGBAND_DIRS path ends in a separator, as the defaults do, because
+                    // callers join file names straight onto it.
+                    if (dir.charAt(dir.length() - 1) != File.separatorChar)
+                        dir = dir + File.separator;
+                    AngbandDirs.setDirectory(dirs[0], dir);
                 }
 
                 // For future development Modules (if needed) and Sound.
@@ -406,7 +428,14 @@ public class Main {
      * the check used to live inline in {@code main} and would otherwise take the test worker down
      * with it via {@code System.exit}.
      *
-     * <p>coded on 2026-09-14 / commented in full on 2026-09-14
+     * <p>Splits on the first {@code =} only, where C's {@code strtok(info_copy, "=")} skips
+     * leading and repeated {@code =} and stops the path at the next one. The path half is
+     * accepted as it is (see {@code docs/Accepted_Deviations.md}, "Main"). Outstanding (parked
+     * 261203): {@code -d=save=/tmp} is refused here because the name half comes out empty, where C
+     * reads it as {@code save}. A leading {@code ~} in the path is not expanded, where C's
+     * {@code path_build()} ({@code z-file.c}) expands it to the home directory.
+     *
+     * <p>Function checkDirectoryOption coded on 260914, commented in full on 261203.
      *
      * @param arg the raw {@code -d<dir>=<path>} argument, unsplit
      * @return {@code null} on success, or a message describing what is wrong with {@code arg}
@@ -422,27 +451,39 @@ public class Main {
             if (!AngbandDirs.ANGBAND_DIRS.contains(dirs[0])) {
                 return "Error: unrecognized -d parameter: " + dirs[0];
             }
-            if (!Paths.get(dirs[1]).toFile().isDirectory())
+            String dir = dirs[1];
+            Path dirPath = Paths.get(dir);
+            if (!dirPath.toFile().isDirectory()) {
                 // Create the new directory
-                Files.createDirectory(Paths.get(dirs[1]));
+                Files.createDirectories(dirPath);
+            }
             // No errors - return null to signal this, as opposed to an empty string which would signal an error
             return null;
         } catch (Exception e) {
-            return "Error: failure to create directory '" + dirs[0] + "': " + e.getMessage();
+            return "Error: failure to create '" + dirs[0] + "' directory: " + dirs[1] + ": " + e.getMessage();
         }
     }
 
     /**
      * Show the {@code -} switches and stop being useful - the port of C's {@code usage()}
-     * ({@code [C] src/main.c}). Reached by {@code -h}, by any unknown switch, and by a {@code -u}
-     * with no name after it.
+     * ({@code [C] src/main.c}), where the text is printed inline at the {@code usage:} label in
+     * {@code main()} rather than from a function of its own. Reached by {@code -h}, by any
+     * unknown switch, by any argument that is not a switch at all, by {@code -c}, {@code -n},
+     * {@code -w} or {@code -g} with text after the letter, and by a {@code -u} with no name
+     * after it.
      *
      * <p>The directory lines are generated from {@code ANGBAND_DIRS} rather than typed out, so a
      * new directory appears in the usage text by existing. They print the paths <em>live</em>, so
      * an earlier {@code -d} on the same command line is reflected in what is shown.
      *
      * <p>The sound and module lines are commented out because neither option is parsed yet;
-     * they are left in place as the shape of what C prints there.
+     * they are left in place as the shape of what C prints there. C prints its {@code -m} line
+     * in every build; here it is among the commented-out lines.
+     *
+     * <p>C quits with {@code quit(NULL)}, status 0, straight after printing. Here the window's
+     * {@code EXIT_ON_CLOSE} ends the process with status 0 when it is closed.
+     *
+     * <p>Function printUsage coded before 261203, commented in full on 261203.
      */
     private static void printUsage() {
         List<String> output = new ArrayList<>();
@@ -472,22 +513,37 @@ public class Main {
     /**
      * List the savefiles the player could load - the {@code -l} switch. Reads the save directory
      * through {@link AngDir}, which yields plain files one at a time and skips sub-directories,
-     * and shows the names in a window.
+     * and shows the names in a window. If the directory cannot be opened at all, it passes
+     * {@code null} to {@link #displayText}, which shows {@code "Cannot open savefile directory."}
+     * instead - the message C's {@code list_saves()} ({@code main.c}) quits with.
      *
      * <p>Asks {@code ANGBAND_DIRS.SAVE} for its path rather than reading a constant, so a
      * {@code -d} earlier on the same command line is honoured.
+     *
+     * <p>C returns to {@code main()}, which calls {@code exit(0)}; here the window's
+     * {@code EXIT_ON_CLOSE} does the same job.
+     *
+     * <p>Outstanding (parked 261203): C walks the directory with {@code got_savefile()}
+     * ({@code ui-game.c}) and prints each entry as {@code " %-15s  %s"}: a leading space, the name
+     * padded to 15, and the description {@code savefile_get_description()} reads from the file.
+     * This reads through {@link AngDir} rather than the ported {@code SavefileGetterImpl} and shows
+     * bare names. It waits on {@code get_savefile_details()}. Also parked: when the directory
+     * cannot be opened this exits 0, where C's {@code quit_fmt} is a failure exit.
+     *
+     * <p>Function listSaves coded before 261203, commented in full on 261203.
      */
     private static void listSaves() {
         List<String> saves = new ArrayList<>();
 
         AngDir saveDirectory = AngDir.angDirFactory(AngbandDirs.ANGBAND_DIRS.SAVE.getPath());
         if (saveDirectory == null) {
-            displayText(new ArrayList<>(), true);
+            displayText(null, true);
             return;
         }
 
         String nextFile = saveDirectory.read();
         while (!nextFile.isEmpty()) {
+            // TODO: Change this to put in the name and the description of the file. Currently parked
             saves.add(nextFile);
             nextFile = saveDirectory.read();
         }
@@ -506,8 +562,10 @@ public class Main {
      * <p>{@code isSaves} switches on the framing C prints around the list itself in
      * {@code list_saves()} ({@code [C] src/main.c}) - a {@code "Savefiles you can use are:"}
      * header and a {@code "Use angband -u<name>..."} footer around a non-empty list, or
-     * {@code "There are no savefiles you can use."} alone when {@code messages} is empty.
-     * {@link #printUsage()} passes {@code false}, since C's {@code usage()} never prints any of
+     * {@code "There are no savefiles you can use."} alone when {@code messages} is empty. A
+     * {@code null} {@code messages} means the save directory could not be opened, and shows
+     * {@code "Cannot open savefile directory."} alone, the text C's {@code list_saves()} quits
+     * with. {@link #printUsage()} passes {@code false}, since C's {@code usage()} never prints any of
      * that text; {@link #listSaves()} passes {@code true}.
      *
      * <p>{@code EXIT_ON_CLOSE} is doing real work here, not just tidying up. Both callers
@@ -520,9 +578,13 @@ public class Main {
      * other thread ever touches these components, and nothing here is read again after
      * {@code setVisible}.
      *
-     * <p>coded on 2026-09-14 / commented in full on 2026-09-14
+     * <p>Each entry is written exactly as given, followed by a newline. Any column layout is the
+     * caller's job, as C's {@code printf} formats are.
      *
-     * @param messages the lines to show, in order
+     * <p>Function displayText coded on 260914, commented in full on 261203.
+     *
+     * @param messages the lines to show, in order; {@code null} only from {@link #listSaves()},
+     *                 when the save directory could not be opened
      * @param isSaves  {@code true} to frame {@code messages} as a savefile list, per C's
      *                 {@code list_saves()}; {@code false} to show them exactly as given, per C's
      *                 {@code usage()}
@@ -530,7 +592,7 @@ public class Main {
     private static void displayText(List<String> messages, boolean isSaves) {
         OutputWindow window = new OutputWindow();
 
-        // create the window stats
+        // create the window state
         window.setTitle("Angband 4.2.6 - initial details");
         window.setSize(800, 600);
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -545,7 +607,10 @@ public class Main {
         String before = "";
         String after = "";
         if (isSaves) {
-            if (messages.isEmpty()) {
+            if (messages == null) {
+                before = "Cannot open savefile directory.\n";
+                after = "";
+            } else if (messages.isEmpty()) {
                 before = "There are no savefiles you can use.\n";
                 after = "";
             } else {
@@ -554,8 +619,10 @@ public class Main {
             }
         }
         text.append(before);
-        for (String message : messages) {
-            text.append(message).append("\n");
+        if (messages != null) {
+            for (String message : messages) {
+                text.append(message).append("\n");
+            }
         }
         text.append(after);
         textArea.setText(text.toString());
@@ -575,7 +642,7 @@ public class Main {
      * would behave identically; everything about the window is set from outside by
      * {@link #displayText}.
      *
-     * <p>coded before 2026-10-14 / commented in full on 2026-10-15
+     * <p>Class OutputWindow coded before 261014, commented in full on 261015.
      *
      * @author Rowan Crowther
      */

@@ -50,9 +50,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * Unit tests for {@code Main.checkDirectoryOption}, the validation behind the {@code -d<dir>=<path>}
- * switch - C's rewriting of an {@code ANGBAND_DIR_*} buffer in {@code main()}
- * ({@code [C] src/main.c}).
+ * Unit tests for {@code Main}: mostly {@code checkDirectoryOption}, the validation behind the
+ * {@code -d<dir>=<path>} switch - C's {@code change_path()} ({@code [C] src/main.c}) - plus the
+ * switches that end in the usage window, the {@code -l} savefile list, and the UI half's crash path
+ * ({@link TheUiHalfsCrashPath}).
  *
  * <p>These exist because the three rejection branches were previously untestable. The check used to
  * live inline in {@code main}, ending each failure in {@code System.exit(1)}, so any test that
@@ -60,9 +61,12 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * a message) from the consequence ({@code main}, which logs, prints and exits) is what makes them
  * reachable, and these tests are the reason that split exists.
  *
- * <p>The method is a pure predicate over a string - it reads {@code ANGBAND_DIRS} and the file
- * system but writes nothing - so nothing here needs setup or teardown. {@link #aValidOptionChangesNothing}
- * pins that, since it is the property the separation depends on.
+ * <p>The method checks an override without applying it: it never changes an {@code ANGBAND_DIRS}
+ * path, so the {@code -d} tests need no teardown. {@link #aValidOptionChangesNothing} pins that,
+ * since it is the property the separation depends on. It does write to the file system - a missing
+ * path is created, as C's {@code dir_create()} does - which is why those tests work under a
+ * {@code @TempDir}. The crash-path tests in {@link TheUiHalfsCrashPath} have their own setup and
+ * teardown.
  *
  * <p>Several of these pin the behaviour of {@link String#split(String, int)} at the edges rather than anything
  * the port chose. That is deliberate: the arity check is the only thing standing between a
@@ -183,19 +187,18 @@ class MainTest {
     }
 
     /**
-     * A path containing an equals sign is accepted, because the split takes a limit of 2 and so
-     * stops at the first separator.
+     * A path containing an equals sign is accepted whole, because the split takes a limit of 2 and
+     * so stops at the first separator.
      *
-     * <p>This is the behaviour C has - it splits on the first {@code '='} and takes the rest of the
-     * argument as the path - and it is a reversal of what this file pinned until 2026-08-10, when
-     * the unlimited split rejected such an argument as having three parts. Such paths are legal on
-     * every file system the game runs on, so accepting them is the better answer as well as the
-     * matching one.
+     * <p>An accepted deviation (decided 261203; {@code docs/Accepted_Deviations.md}, "Main"), and
+     * this is its one pin. C's {@code change_path()} ({@code [C] src/main.c}) splits with
+     * {@code strtok(..., "=")}, so its path ends at the next {@code '='}: {@code -dsave=/tmp/a=b}
+     * gives C the path {@code /tmp/a}, and {@code -dsave==/tmp} gives it {@code /tmp}, because
+     * {@code strtok} skips the extra {@code '='}. Java keeps everything after the first
+     * {@code '='}, so it takes {@code /tmp/a=b} and {@code =/tmp}.
      *
-     * <p>Note that {@code main} itself still splits without a limit before calling
-     * {@code AngbandDirs.setDirectory}, so a path of this shape passes validation and is then
-     * truncated at the {@code '='} on the way in. That is a live bug in {@code Main}, not in the
-     * method under test, and this test does not cover it.
+     * <p>{@code main} splits again, with the same limit, before calling
+     * {@code AngbandDirs.setDirectory}, so the path it installs is the one checked here.
      *
      * @param tempDir a directory that certainly exists, supplied and removed by JUnit
      * @throws IOException if the temporary directory cannot be created
@@ -325,11 +328,29 @@ class MainTest {
                 "only the first problem found is reported: " + message);
     }
 
-    // ---- known gap --------------------------------------------------------
+    /**
+     * A path whose parents are missing as well is created, parents and all - C's
+     * {@code dir_create()} ({@code [C] src/z-file.c}) walks the path and makes each missing segment
+     * before the last one.
+     *
+     * @param tempDir a directory that certainly exists, supplied and removed by JUnit
+     */
+    @Test
+    void aPathWithMissingParentsIsCreatedWhole(@TempDir Path tempDir) {
+        Path nested = tempDir.resolve("missing-parent").resolve("missing-child");
+
+        assertNull(Main.checkDirectoryOption("-dsave=" + nested),
+                "C's dir_create makes every missing segment, so this is not an error");
+        assertTrue(Files.isDirectory(nested),
+                "the leaf and its missing parent must both now exist");
+    }
+
+    // ---- rejected: a plain file -------------------------------------------
 
     /**
-     * A plain file is rejected where a directory is required - {@code checkDirectoryOption} asks
-     * {@code File.isDirectory()}, not {@code File.exists()}.
+     * A plain file is rejected where a directory is required. {@code checkDirectoryOption} asks
+     * {@code File.isDirectory()}, not {@code File.exists()}, so a plain file goes on to the create
+     * step, and creating a directory over an existing file fails.
      *
      * <p>A regression test for a hole that was open until 2026-08-09. {@code exists()} is true of a
      * regular file, so {@code -dsave=<some file>} used to be accepted and installed, and nothing
@@ -338,8 +359,9 @@ class MainTest {
      * reported a missing data file with nothing left to connect that back to the {@code -d} that
      * caused it.
      *
-     * <p>A deliberate divergence from C, which checks the path is usable rather than that it is a
-     * directory, and so still has the hole.
+     * <p>C refuses it too. {@code dir_create()} ({@code [C] src/z-file.c}) finds no directory there
+     * and calls {@code mkdir} on the path, which fails because the file exists, so
+     * {@code change_path()} ({@code [C] src/main.c}) quits with {@code Cannot create}.
      *
      * @param tempDir a directory that certainly exists, supplied and removed by JUnit
      * @throws IOException if the temporary file cannot be created
@@ -371,19 +393,304 @@ class MainTest {
      */
     @ParameterizedTest
     @ValueSource(strings = {"-cx", "-nx", "-wx", "-gx"})
-    void aTrailingCharacterAfterASingleLetterSwitchIsRejected(String arg) throws IOException {
+    void aTrailingCharacterAfterASingleLetterSwitchIsRejected(String arg) {
         assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: usage opens a JFrame");
 
+        String shown = runMainAndReadTheTextWindow(arg);
+
+        assertTrue(shown.startsWith(USAGE_FIRST_LINE),
+                arg + " must fall through to usage, the same as an unknown switch: " + shown);
+    }
+
+    /**
+     * Everything else C sends to {@code usage}: a {@code -u} with no name ({@code if (!*arg) goto
+     * usage}), an unknown switch letter (the {@code default} case), a lone {@code -} (a switch on
+     * {@code '\0'}, which is the {@code default} too), and a word that is not a switch at all
+     * ({@code if (*arg++ != '-') goto usage}). All in {@code main()} ({@code [C] src/main.c}).
+     *
+     * @param arg an argument that asks for the usage text rather than setting anything
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"-u", "-x", "-", "word"})
+    void anArgumentCDoesNotTakeOpensTheUsageWindow(String arg) {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: usage opens a JFrame");
+
+        String shown = runMainAndReadTheTextWindow(arg);
+
+        assertTrue(shown.startsWith(USAGE_FIRST_LINE),
+                arg + " must show the usage text: " + shown);
+    }
+
+    // ---- -l: the savefile list ----------------------------------------------
+
+    /**
+     * An empty save directory gets the one line C's {@code list_saves()} ({@code [C] src/main.c})
+     * prints when {@code got_savefile} finds nothing, and no header or footer.
+     *
+     * @param tempDir an empty directory standing in for the save directory
+     * @throws Exception if {@code listSaves} cannot be reached by reflection
+     */
+    @Test
+    void anEmptySaveDirectoryListsNoSavefiles(@TempDir Path tempDir) throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: -l opens a JFrame");
+
+        String shown = listSavesFrom(tempDir.toString());
+
+        assertEquals("There are no savefiles you can use.\n", shown);
+    }
+
+    /**
+     * A save directory with one file gets C's header, the name, and C's footer. A sub-directory is
+     * not listed, since the savefile scan reads plain files only.
+     *
+     * <p>C also pads each name to 15 columns after a leading space and adds the savefile's
+     * description, which needs the savefile reader; that is later-chapter work, so this pins only
+     * the framing and the name.
+     *
+     * @param tempDir a directory standing in for the save directory
+     * @throws Exception if the files cannot be made or {@code listSaves} cannot be reached
+     */
+    @Test
+    void aSaveDirectoryWithOneFileListsItBetweenHeaderAndFooter(@TempDir Path tempDir) throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: -l opens a JFrame");
+        Files.createFile(tempDir.resolve("PLAYER"));
+        Files.createDirectory(tempDir.resolve("not-a-save"));
+
+        String shown = listSavesFrom(tempDir.toString());
+
+        assertEquals("Savefiles you can use are:\nPLAYER\n\nUse angband -u<name> to use savefile <name>.",
+                shown);
+    }
+
+    /**
+     * A save directory that cannot be opened is reported, not listed as empty. C's
+     * {@code list_saves()} ({@code [C] src/main.c}) quits with
+     * {@code Cannot open savefile directory} when {@code got_savefile_dir} is false.
+     *
+     * @param tempDir a directory under which nothing called {@code absent} exists
+     * @throws Exception if {@code listSaves} cannot be reached by reflection
+     */
+    @Test
+    void aSaveDirectoryThatCannotBeOpenedIsReported(@TempDir Path tempDir) throws Exception {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: -l opens a JFrame");
+
+        String shown = listSavesFrom(tempDir.resolve("absent").toString());
+
+        assertTrue(shown.startsWith("Cannot open savefile directory"),
+                "C reports the directory, it does not call it empty: " + shown);
+    }
+
+    /**
+     * {@code -l} with text after the letter still lists. C's {@code main()} ({@code [C]
+     * src/main.c}) calls {@code list_saves()} and {@code exit(0)} from inside the {@code switch},
+     * so the post-switch {@code if (*arg) goto usage} is never reached for it.
+     *
+     * @param tempDir an empty directory standing in for the save directory
+     */
+    @Test
+    void trailingTextAfterLStillListsTheSavefiles(@TempDir Path tempDir) {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: -l opens a JFrame");
+        String original = AngbandDirs.ANGBAND_DIRS.SAVE.getPath();
+        try {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(tempDir.toString());
+
+            String shown = runMainAndReadTheTextWindow("-lfoo");
+
+            assertEquals("There are no savefiles you can use.\n", shown);
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(original);
+        }
+    }
+
+    /**
+     * {@code -g3} reaches usage. C's {@code -g} case does read the number with {@code atoi} into
+     * {@code arg_graphics}, but it {@code break}s without advancing past it, so the post-switch
+     * {@code if (*arg) goto usage} ({@code [C] src/main.c}) still sees the {@code 3}.
+     */
+    @Test
+    void aGraphicsNumberAfterGReachesUsageAsInC() {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: usage opens a JFrame");
+
+        String shown = runMainAndReadTheTextWindow("-g3");
+
+        assertTrue(shown.startsWith(USAGE_FIRST_LINE), "-g3 must show the usage text: " + shown);
+    }
+
+    /**
+     * The usage text lists the thirteen {@code -d} names in the order of C's
+     * {@code change_path_values} table ({@code [C] src/main.c}), each on a line of its own
+     * starting with four spaces.
+     */
+    @Test
+    void theUsageListsTheDirectoriesInCsOrder() {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: usage opens a JFrame");
+
+        String shown = runMainAndReadTheTextWindow("-h");
+
+        List<String> names = shown.lines()
+                .filter(line -> line.startsWith("    ") && line.contains(" (default is "))
+                .map(line -> line.substring(4, line.indexOf(' ', 4)))
+                .toList();
+        assertEquals(List.of("scores", "gamedata", "screens", "help", "pref", "fonts", "tiles",
+                "sounds", "icons", "user", "save", "panic", "archive"), names);
+    }
+
+    /**
+     * A {@code -d} earlier on the command line is in force when a later {@code -h} prints the
+     * usage. C's usage loop prints {@code *change_path_values[i].path}, which {@code change_path()}
+     * has already replaced ({@code [C] src/main.c}). Java adds a trailing separator to the path
+     * (see {@code Main.main}), so only the path's start is pinned.
+     *
+     * @param tempDir the directory the save path is pointed at
+     */
+    @Test
+    void anEarlierDOptionShowsInTheUsageText(@TempDir Path tempDir) {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: usage opens a JFrame");
+        String original = AngbandDirs.ANGBAND_DIRS.SAVE.getPath();
+        try {
+            String shown = runMainWithArgsAndReadTheTextWindow("-dsave=" + tempDir, "-h");
+
+            assertTrue(shown.contains("    save (default is " + tempDir),
+                    "the usage text must show the overridden save path: " + shown);
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(original);
+        }
+    }
+
+    /**
+     * A {@code -d} earlier on the command line is in force when a later {@code -l} lists. C's
+     * {@code list_saves()} opens {@code ANGBAND_DIR_SAVE}, which {@code change_path()} has
+     * already replaced ({@code [C] src/main.c}).
+     *
+     * @param tempDir the directory the save path is pointed at
+     * @throws IOException if the savefile cannot be made
+     */
+    @Test
+    void anEarlierDOptionIsTheDirectoryLLists(@TempDir Path tempDir) throws IOException {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: -l opens a JFrame");
+        Files.createFile(tempDir.resolve("Rowan"));
+        String original = AngbandDirs.ANGBAND_DIRS.SAVE.getPath();
+        try {
+            String shown = runMainWithArgsAndReadTheTextWindow("-dsave=" + tempDir, "-l");
+
+            assertEquals("Savefiles you can use are:\nRowan\n\nUse angband -u<name> to use savefile <name>.",
+                    shown);
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(original);
+        }
+    }
+
+    /**
+     * Pins parked behaviour ({@code docs/Parked.md}, "Command line"): {@code -f}, {@code --} and
+     * {@code -m<sys>} reach usage here. C's {@code main()} ({@code [C] src/main.c}) takes all
+     * three: {@code -f} sets {@code arg_force_name}, {@code --} stops option processing, and
+     * {@code -m} names the display module. Flip this when they are ported.
+     *
+     * @param arg a switch C accepts and Java does not yet
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"-f", "--", "-mgcu"})
+    void aSwitchNotYetPortedReachesUsageHereWhereCTakesIt(String arg) {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a display: usage opens a JFrame");
+
+        String shown = runMainAndReadTheTextWindow(arg);
+
+        assertTrue(shown.startsWith(USAGE_FIRST_LINE), arg + " reaches usage for now: " + shown);
+    }
+
+    /**
+     * Pins parked behaviour ({@code docs/Parked.md}, "Command line"): {@code -d=save=<path>} is
+     * refused with an empty name. C's {@code change_path()} ({@code [C] src/main.c}) splits with
+     * {@code strtok(info_copy, "=")}, which skips the leading {@code =}, so C reads the name as
+     * {@code save} and accepts it. The name is checked before anything is created, so nothing
+     * is made on disk.
+     *
+     * @param tempDir a path that would be valid if the name were read as C reads it
+     */
+    @Test
+    void aLeadingEqualsBeforeTheNameIsRefusedHereWhereCSkipsIt(@TempDir Path tempDir) {
+        String error = Main.checkDirectoryOption("-d=save=" + tempDir.resolve("made"));
+
+        assertEquals("Error: unrecognized -d parameter: ", error);
+        assertFalse(Files.exists(tempDir.resolve("made")));
+    }
+
+    // ---- helpers for the text-window tests ----------------------------------
+
+    /**
+     * Run {@link Main#main} on several arguments and return the text of the window it opens, then
+     * dispose every window it opened. The same limits as {@link #runMainAndReadTheTextWindow}: the
+     * last argument must end the method inside the parsing loop.
+     *
+     * @param args the command line
+     * @return the text in the pre-game window's text area
+     */
+    private static String runMainWithArgsAndReadTheTextWindow(String... args) {
         Set<Frame> before = new HashSet<>(Arrays.asList(Frame.getFrames()));
+        Main.main(args);
+        return readAndDisposeNewTextWindow(before, String.join(" ", args));
+    }
 
+    /** The first line of C's {@code usage} text, as {@code main()} ({@code [C] src/main.c}) puts it. */
+    private static final String USAGE_FIRST_LINE = "Usage: angband [options] [-- subopts]";
+
+    /**
+     * Run {@link Main#main} on one argument and return the text of the window it opens, then
+     * dispose every window it opened.
+     *
+     * <p>Only safe for arguments that end inside the parsing loop. One that falls through starts
+     * the game in this JVM; the game window then has no text area, and this fails rather than
+     * returning.
+     *
+     * @param arg the single command-line argument
+     * @return the text in the pre-game window's text area
+     */
+    private static String runMainAndReadTheTextWindow(String arg) {
+        Set<Frame> before = new HashSet<>(Arrays.asList(Frame.getFrames()));
         Main.main(new String[]{arg});
+        return readAndDisposeNewTextWindow(before, arg);
+    }
 
+    /**
+     * Point the save directory at {@code path}, call the private {@code listSaves}, and return the
+     * text it shows. The save path is put back afterwards, since the constants are process-wide.
+     *
+     * @param path the directory to list
+     * @return the text in the window {@code listSaves} opens
+     * @throws Exception if {@code listSaves} cannot be reached, or throws
+     */
+    private static String listSavesFrom(String path) throws Exception {
+        String original = AngbandDirs.ANGBAND_DIRS.SAVE.getPath();
+        Set<Frame> before = new HashSet<>(Arrays.asList(Frame.getFrames()));
+        try {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(path);
+            Method listSaves = Main.class.getDeclaredMethod("listSaves");
+            listSaves.setAccessible(true);
+            listSaves.invoke(null);
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(original);
+        }
+        return readAndDisposeNewTextWindow(before, "-l");
+    }
+
+    /**
+     * Find the one frame not in {@code before}, read its text area, and dispose everything new.
+     *
+     * @param before the frames that existed before the call under test
+     * @param what   what was run, for the failure message
+     * @return the text area's contents
+     */
+    private static String readAndDisposeNewTextWindow(Set<Frame> before, String what) {
         List<Frame> opened = Arrays.stream(Frame.getFrames())
                 .filter(frame -> !before.contains(frame))
                 .toList();
         try {
-            assertFalse(opened.isEmpty(),
-                    arg + " must fall through to usage, the same as an unknown switch");
+            assertEquals(1, opened.size(), what + " must open exactly one window, found " + opened.size());
+            JFrame frame = assertInstanceOf(JFrame.class, opened.getFirst());
+            JScrollPane scroll = assertInstanceOf(JScrollPane.class, frame.getContentPane(),
+                    what + " opened a window that is not the pre-game text window");
+            JTextArea text = assertInstanceOf(JTextArea.class, scroll.getViewport().getView());
+            return text.getText();
         } finally {
             for (Frame frame : opened) {
                 SwingUtilities.invokeLater(frame::dispose);
@@ -405,7 +712,7 @@ class MainTest {
      *
      * <p><b>The body is reached by reflection, and that is a statement about the code rather than a
      * trick.</b> {@code startSwingUI} is {@code private static} and its {@code SwingUI} is a local
-     * of the lambda it returns, so there is no seam: nothing can hand in a front end to observe, and
+     * of the lambda it returns, so there is no boundary to test at: nothing can hand in a front end to observe, and
      * {@code main} itself blocks for the session. The alternative is
      * {@link org.jetbrains.annotations.VisibleForTesting} and package-private, which
      * {@code checkDirectoryOption} above already uses for the same reason - Rowan's call, and these

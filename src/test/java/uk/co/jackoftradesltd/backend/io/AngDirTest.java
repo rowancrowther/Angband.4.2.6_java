@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.backend.io;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.DirectoryIteratorException;
@@ -28,6 +29,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Unit tests for {@link AngDir}, the port of C's {@code ang_dir}/{@code my_dopen}/
@@ -286,6 +288,30 @@ class AngDirTest {
         breakIterator(dir);
 
         assertEquals("", assertDoesNotThrow(dir::read));
+    }
+
+    /**
+     * On Unix, {@code my_dread()} builds each entry's path with {@code path_build()}, which reads a leaf starting
+     * with {@code ~} as a home directory. For a user that does not exist the path comes out empty, {@code stat()}
+     * fails and the entry is skipped; a bare {@code ~} gives the caller's own home directory, which the files-only
+     * filter skips as a directory. Either way the entry is never returned.
+     */
+    @Test
+    void aNameStartingWithATildeIsSkippedOnUnixAsInC(@TempDir Path root) throws IOException {
+        assumeTrue(File.separatorChar == '/', "C only reads a leading ~ as a home directory under UNIX");
+        Files.createFile(root.resolve("~zz_no_such_user_xq"));
+        Files.createFile(root.resolve("~"));
+        Files.createFile(root.resolve("a.txt"));
+
+        AngDir dir = AngDir.angDirFactory(root.toString());
+        assertNotNull(dir);
+
+        Set<String> listed = new HashSet<>();
+        for (String name = dir.read(); !name.isEmpty(); name = dir.read()) {
+            listed.add(name);
+        }
+
+        assertEquals(Set.of("a.txt"), listed, "the two ~ names are skipped, leaving the ordinary file");
     }
 
     /** With {@code only_files} cleared, {@code .} and {@code ..} are still returned before an error. */

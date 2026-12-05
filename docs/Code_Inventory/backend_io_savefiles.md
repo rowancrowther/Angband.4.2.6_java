@@ -107,64 +107,64 @@
 
 ### **`SavefileGetterImpl`** — *public class (top-level)*
   - Outline: Enumerates the savefiles available to the current player, one call to `#gotSavefile()` at a time.
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileGetterImpl.logger`** → `Logger` — *private static final field*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Log for this class.
+  - Coded: before 261205 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileGetterImpl.directory`** → `AngDir` — *private field*
   - Outline: Handle to the savefile directory, opened once in the constructor and read one entry at a time by `#gotSavefile()`.
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`SavefileGetterImpl.details`** → `SavefileDetails` — *private field*
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`SavefileGetterImpl.details`** → `SavefileDetails` — *private final field*
   - Outline: The details of the savefile most recently found by `#gotSavefile()`, meaningful only while `#haveDetails` is `true`.
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileGetterImpl.haveDetails`** → `boolean` — *private field*
   - Outline: True once `#gotSavefile()` has populated `#details` for a savefile it found.
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`SavefileGetterImpl.haveSaveDir`** → `boolean` — *private field*
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`SavefileGetterImpl.haveSaveDir`** → `boolean` — *private final field*
   - Outline: True if the savefile directory was opened successfully, regardless of whether it has since been drained.
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileGetterImpl.directoryExhausted`** → `boolean` — *private field*
   - Outline: True once `#gotSavefile()` has read every entry in `#directory` and closed it.
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileGetterImpl.SavefileGetterImpl()`** — *public constructor*
-  - Outline: Opens the savefile directory and starts a fresh enumeration, the Java equivalent of the C original's `*pg == NULL` set-up branch inside `got_savefile()` (`ui-game.c:1191-1210`).
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Opens the savefile directory and starts a fresh enumeration, the Java equivalent of the C original's `*pg == NULL` set-up branch inside `got_savefile()`.
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileGetterImpl.gotSavefile()`** → `boolean` — *public method*
-  - Outline: Advances the enumeration by one savefile, the Java equivalent of the C original's `got_savefile()` (`ui-game.c:1187-1256`).
-  - Coded: on 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Advances the enumeration by one savefile, the Java equivalent of the C original's `got_savefile()`.
+  - Coded: on 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

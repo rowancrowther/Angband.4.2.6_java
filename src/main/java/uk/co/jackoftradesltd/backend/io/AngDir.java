@@ -325,6 +325,9 @@ public class AngDir {
      * @return the entry's bare file name, or {@code ""} if it is filtered out
      */
     private String readFiles(Path filePath) {
+        if (filePath.getFileName().toString().startsWith("~"))
+            return "";
+        
         if (!Files.exists(filePath))
             return "";
 

@@ -17,7 +17,7 @@
 ## Totals
 
 - 632 files, 7174 items.
-- Checked (every one of the four boxes ticked): 36 of 632 files, 721 of 7174 items.
+- Checked (every one of the four boxes ticked): 37 of 632 files, 730 of 7174 items.
 
 ## Packages
 
@@ -26,7 +26,7 @@
 - [x] [`backend/io`](backend_io.md) — 5 files, 68 items
 - [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
 - [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
-- [ ] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
+- [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
 - [ ] [`backend/parser`](backend_parser.md) — 41 files, 204 items
 - [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 5 items
 - [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
@@ -149,20 +149,6 @@
 
 ## Last merge
 
-- 2887 ticked boxes carried over onto matching items.
+- 2923 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 11 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.fileName
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.description
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.offset
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.SavefileDetails()
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.getFileName()
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.setFileName(String)
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.getDescription()
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.setDescription(String)
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.getOffset()
-- backend_io_savefiles.md → SavefileDetails.java → SavefileDetails.setOffset(int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

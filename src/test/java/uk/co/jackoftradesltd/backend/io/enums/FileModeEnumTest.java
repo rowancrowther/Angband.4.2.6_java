@@ -96,9 +96,9 @@ class FileModeEnumTest {
         assertFalse(Files.exists(p));
     }
 
-    /** {@code "rb"} on an existing file succeeds and reports read mode. */
+    /** {@code "rb"} on an existing file succeeds, reports read mode, and leaves the contents alone. */
     @Test
-    void readOnAnExistingFileSucceeds() throws IOException {
+    void readOnAnExistingFileSucceedsAndTruncatesNothing() throws IOException {
         Path p = dir.resolve("a.txt");
         Files.writeString(p, "abc");
 
@@ -107,6 +107,7 @@ class FileModeEnumTest {
         assertTrue(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
         assertEquals(FileModeEnum.MODE_READ, fh.getFileMode());
         fh.close();
+        assertEquals("abc", Files.readString(p));
     }
 
     /** {@code "wb"} on a missing file creates it, empty. */

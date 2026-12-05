@@ -25,11 +25,12 @@ package uk.co.jackoftradesltd.backend.io.enums;
  * none either.
  * <p>
  * The mode alone does not say how a file is opened: with {@link #MODE_WRITE} the {@link
- * FileTypeEnum} also matters ({@code FTYPE_SAVE} refuses to overwrite). {@code file_open()} runs
- * its open hook for every mode except {@link #MODE_READ}. The port's {@code FileHandler.open}
- * switches on this enum, and {@code AngFile} keeps one as its fixed access mode.
+ * FileTypeEnum} also matters ({@code FTYPE_SAVE} refuses to overwrite). Once an open has worked,
+ * {@code file_open()} runs its open hook for every mode except {@link #MODE_READ}; the port does
+ * not carry that hook. {@code FileHandler.open} is the only place that switches on this enum, and
+ * {@code AngFile} keeps one as its fixed access mode.
  * <p>
- * Enum FileModeEnum coded before 260914, commented in full on 261017.
+ * Enum FileModeEnum coded before 260914, commented in full on 261205.
  */
 public enum FileModeEnum {
     /**
@@ -43,9 +44,10 @@ public enum FileModeEnum {
 
     /**
      * Read access required. C opens with {@code fopen(path, "rb")}: a missing file fails, and
-     * nothing is created or truncated. This is the only mode that skips C's open hook.
+     * nothing is created or truncated. This is the only mode for which C never calls its open
+     * hook.
      * <p>
-     * Constant MODE_READ coded before 260914, commented in full on 261017.
+     * Constant MODE_READ coded before 260914, commented in full on 261205.
      */
     MODE_READ,
 

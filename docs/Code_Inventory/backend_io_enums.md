@@ -10,18 +10,18 @@
 
 ### **`FileModeEnum`** — *public enum (top-level)*
   - Outline: The kind of access required to a file, as passed to `file_open()` and recorded in the `mode` field of C's `ang_file`.
-  - Coded: before 260914 · Commented: in full 261017
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260914 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FileModeEnum constants`** — *enum constants (3)*
   - Outline: 3 of 3 documented. Names: MODE_WRITE, MODE_READ, MODE_APPEND.
-  - Coded: 260914 · Commented: 261017
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: 260914 · Commented: 261017, 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`FileTypeEnum.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/enums/FileTypeEnum.java)
 

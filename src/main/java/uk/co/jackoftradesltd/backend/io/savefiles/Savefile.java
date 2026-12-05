@@ -28,16 +28,18 @@ import java.nio.file.Path;
  * {@code description} block, {@link #savefileGetDescription(Path)}, which the savefile picker uses to label each
  * entry. Loading and saving the blocks themselves are not ported yet.
  * <p>
- * C keeps the block machinery ({@code check_header}, {@code next_blockheader}, {@code skip_block},
- * {@code load_block}, {@code rd_string}) in the same file as static functions. The port has none of them yet, so
- * {@link #savefileGetDescription(Path)} is a partial port.
+ * C keeps most of the block machinery ({@code check_header}, {@code next_blockheader}, {@code skip_block},
+ * {@code load_block}) in the same file as static functions. {@code rd_string}, which reads a string out of a loaded
+ * block and cuts it to the size of the buffer it is given, is not static: it is declared in {@code savefile.h}.
+ * The port has none of them yet, so {@link #savefileGetDescription(Path)} is a partial port.
  * <p>
- * Class Savefile coded on 261017, commented in full on 261017.
+ * Class Savefile coded on 261017, commented in full on 261205.
  */
 public class Savefile {
     /**
-     * Try to get the {@code description} block from a savefile, failing gracefully. The picker in
-     * {@link SavefileGetterImpl} passes each file name it finds to this and shows the result next to it.
+     * Try to get the {@code description} block from a savefile, failing gracefully; at present only the open step
+     * is ported, so the block is never read. The picker in {@link SavefileGetterImpl} passes the full path of each
+     * savefile it finds to this, and keeps the result as that entry's description.
      * <p>
      * Port of {@code savefile_get_description} in {@code savefile.c}. C opens the file for reading, returns
      * {@code NULL} if it cannot, then blanks its static 120-byte description buffer. It then runs
@@ -51,14 +53,16 @@ public class Savefile {
      * imposes are not done. The caller in {@link SavefileGetterImpl} passes the result straight to
      * {@code SavefileDetails.setDescription} without a null check.
      * <p>
-     * Function savefileGetDescription coded on 261017, commented in full on 261017.
+     * Function savefileGetDescription coded on 261017, commented in full on 261205.
      * @param path the savefile to read
      * @return the text of the description block, {@code null} if the file could not be opened; at present the
      * empty string for any file that opens
      */
     public static String savefileGetDescription(Path path) {
-        // Stub class
-        // TODO Implement
+        // Partial port: the open and close below are the port of file_open and file_close, and stay when the rest
+        // is written. The empty string is a placeholder, not a C result: in C a file that opens gives either
+        // "Invalid savefile" or the text of the description block.
+        // TODO check_header, the block scan with skip_block, and rd_string's 119-character cut
 
         AngFile saveFile = new AngFile(path.toString(), FileModeEnum.MODE_READ);
         

@@ -31,7 +31,7 @@
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Class javadoc created and checked
 ### **`FileTypeEnum constants`** — *enum constants (5)*
   - Outline: 5 of 5 documented. Names: FTYPE_TEXT, FTYPE_SAVE, FTYPE_RAW, FTYPE_HTML, FTYPE_NULL.
   - Coded: 260914 · Commented: 261017

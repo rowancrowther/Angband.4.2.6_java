@@ -17,7 +17,7 @@
 ## Totals
 
 - 632 files, 7174 items.
-- Checked (every one of the four boxes ticked): 33 of 632 files, 707 of 7174 items.
+- Checked (every one of the four boxes ticked): 35 of 632 files, 710 of 7174 items.
 
 ## Packages
 
@@ -149,6 +149,11 @@
 
 ## Last merge
 
-- 2834 ticked boxes carried over onto matching items.
+- 2843 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_io_savefiles.md → Savefile.java → Savefile
+- backend_io_savefiles.md → Savefile.java → Savefile.savefileGetDescription(Path)

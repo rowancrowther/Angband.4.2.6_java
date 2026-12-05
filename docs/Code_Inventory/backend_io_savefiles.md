@@ -10,18 +10,18 @@
 
 ### **`Savefile`** — *public class (top-level)*
   - Outline: Savefile-level operations, ported from `savefile.c`.
-  - Coded: on 261017 · Commented: in full 261017
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 261017 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Savefile.savefileGetDescription(Path)`** → `String` — *public static method*
-  - Outline: Try to get the `description` block from a savefile, failing gracefully.
-  - Coded: on 261017 · Commented: in full 261017
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Try to get the `description` block from a savefile, failing gracefully; at present only the open step is ported, so the block is never read.
+  - Coded: on 261017 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`SavefileDetails.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/savefiles/SavefileDetails.java)
 

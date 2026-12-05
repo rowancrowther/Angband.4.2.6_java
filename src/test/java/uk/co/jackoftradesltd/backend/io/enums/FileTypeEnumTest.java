@@ -85,6 +85,18 @@ class FileTypeEnumTest {
         assertEquals(FileTypeEnum.FTYPE_HTML, FileTypeEnum.valueOf("FTYPE_HTML"));
     }
 
+    /**
+     * C numbers the types from 1 ({@code FTYPE_TEXT = 1, FTYPE_SAVE, FTYPE_RAW, FTYPE_HTML}), so each C value is the Java
+     * {@code ordinal()} plus one. The class Javadoc warns about this shift; the test fixes its size.
+     */
+    @Test
+    void ordinalIsOneLowerThanCsValue() {
+        assertEquals(1, FileTypeEnum.FTYPE_TEXT.ordinal() + 1);
+        assertEquals(2, FileTypeEnum.FTYPE_SAVE.ordinal() + 1);
+        assertEquals(3, FileTypeEnum.FTYPE_RAW.ordinal() + 1);
+        assertEquals(4, FileTypeEnum.FTYPE_HTML.ordinal() + 1);
+    }
+
     // ---- the types C treats alike: a plain "wb" / "rb" / "a+" ----
 
     /** {@code "wb"} on a missing file creates it, empty, whichever of these types is passed. */
@@ -184,6 +196,27 @@ class FileTypeEnumTest {
 
         assertFalse(fh.open(FileModeEnum.MODE_WRITE, FileTypeEnum.FTYPE_SAVE));
         assertEquals("keep me", Files.readString(p));
+    }
+
+    /**
+     * {@code "a+"} has no owner-only mode: C's {@code file_open} gives {@code MODE_APPEND} the same {@code fopen}
+     * whatever the type, so a save append creates a missing file with the default permissions, exactly as a text append
+     * does. Comparing the two in one directory keeps the test independent of the umask.
+     */
+    @Test
+    void saveAppendCreatesTheFileWithDefaultPermissionsNotOwnerOnly() throws IOException {
+        Path save = dir.resolve("save.out");
+        Path text = dir.resolve("text.out");
+        assumeTrue(save.getFileSystem().supportedFileAttributeViews().contains("posix"));
+
+        FileHandler saveHandler = new FileHandler(save.toString());
+        FileHandler textHandler = new FileHandler(text.toString());
+
+        assertTrue(saveHandler.open(FileModeEnum.MODE_APPEND, FileTypeEnum.FTYPE_SAVE));
+        assertTrue(textHandler.open(FileModeEnum.MODE_APPEND, FileTypeEnum.FTYPE_TEXT));
+        saveHandler.close();
+        textHandler.close();
+        assertEquals(Files.getPosixFilePermissions(text), Files.getPosixFilePermissions(save));
     }
 
     /** The same existing file opens for a plain write of any other type, which is the contrast with the test above. */

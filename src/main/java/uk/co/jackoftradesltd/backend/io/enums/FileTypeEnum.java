@@ -33,10 +33,14 @@ package uk.co.jackoftradesltd.backend.io.enums;
  * read and that the port does not have. {@code FileHandler.open} follows the same rule, and records {@code FTYPE_SAVE}
  * as its {@code isSave} flag.
  * <p>
- * C's header says to pass {@code -1} as the type when reading. No {@code file_type} constant is {@code -1}, and every C
- * caller that reads passes {@code FTYPE_TEXT} instead, as the port's callers do.
+ * C's header says to pass {@code -1} as the type when reading. No {@code file_type} constant is {@code -1}. Most C
+ * callers that read pass {@code FTYPE_TEXT} instead; a few do pass {@code -1} ({@code main-spoil.c}, {@code ui-prefs.c},
+ * {@code main-sdl.c}, {@code borg-init.c}), and {@code file_exists} in {@code z-file.c}, in the build without {@code
+ * stat()}, passes {@code 0}. A read never looks at the type, so the port's read open in {@code AngFile} passes {@code
+ * FTYPE_TEXT} and nothing depends on the choice.
  * <p>
- * Enum FileTypeEnum coded before 260914, commented in full on 261017.
+ * Enum FileTypeEnum coded before 260914, commented in full on 261017, wording of the reading paragraph corrected on
+ * 261205.
  */
 public enum FileTypeEnum {
     /**
@@ -75,11 +79,11 @@ public enum FileTypeEnum {
 
     /**
      * A placeholder that sits after C's four types, in the place a {@code _MAX} would. C has no such constant, and
-     * nothing in the port returns, passes or tests for it, so it behaves as nothing in particular. In particular
-     * it is not what a failed open produces: C returns a {@code NULL} {@code ang_file}, and {@code FileHandler.open}
-     * returns {@code false}.
+     * nothing in the port's main code returns, passes or tests for it, so it behaves as nothing in particular. The only
+     * test that names it checks that it comes last. In particular it is not what a failed open produces: C returns a
+     * {@code NULL} {@code ang_file}, and {@code FileHandler.open} returns {@code false}.
      * <p>
-     * Constant FTYPE_NULL coded before 260914, commented in full on 261017.
+     * Constant FTYPE_NULL coded before 260914, commented in full on 261017, wording corrected on 261205.
      */
     FTYPE_NULL
 }

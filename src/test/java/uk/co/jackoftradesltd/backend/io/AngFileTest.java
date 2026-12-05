@@ -37,10 +37,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * Expected values are derived from the C originals: {@code fopen(buf, "rb")} fails without
  * creating anything on a missing file, while {@code "wb"}/{@code "a+"} create one ({@code
  * file_open}); {@code dir_exists} requires the {@code S_IFDIR} bit from {@code stat}, not mere
- * existence; and {@code file_skip} is a plain {@code fseek(..., SEEK_CUR)}, which allows a
- * negative offset to seek backwards.
+ * existence; and {@code file_skip} is a plain {@code fseek(..., SEEK_CUR)}. Backward skips are
+ * not allowed in the port, so the refusal of a negative count is pinned once, on the handler, by
+ * {@code negativeSkipIsFalseAndDoesNotMove} in {@link FileHandlerPathAndModeTest}.
  * <p>
- * Class AngFileTest coded on 260914, commented in full on 260914.
+ * Class AngFileTest coded on 260914, commented in full on 260914, negative-skip pin moved to
+ * FileHandlerPathAndModeTest on 261204.
  *
  * @author Rowan Crowther
  */
@@ -251,26 +253,6 @@ class AngFileTest {
         assertEquals(Optional.of((int) 'D'), reader.readChar());
     }
 
-    /**
-     * Accepted deviation (docs/Accepted_Deviations.md): C's {@code file_skip} is
-     * {@code fseek(f->fh, bytes, SEEK_CUR)} and seeks backwards for a negative count. The
-     * shared buffered stream cannot, so a negative count is refused and the position is left
-     * where it was. The only C caller (savefile.c) skips forward.
-     */
-    @Test
-    void fileSkipRefusesANegativeCountAndLeavesThePosition(@TempDir Path root) {
-        Path path = root.resolve("skip-back.bin");
-        AngFile writer = new AngFile(path.toString(), FileModeEnum.MODE_WRITE);
-        assertTrue(writer.open(FileTypeEnum.FTYPE_TEXT));
-        for (char c : "ABCDE".toCharArray()) writer.writeChar(c);
-        writer.close();
-
-        AngFile reader = new AngFile(path.toString(), FileModeEnum.MODE_READ);
-        reader.readChar();
-        reader.readChar();
-        assertFalse(reader.fileSkip(-1));
-        assertEquals(Optional.of((int) 'C'), reader.readChar());
-    }
 
     /**
      * C's {@code fseek(f->fh, 0, SEEK_CUR)} succeeds and does not move.

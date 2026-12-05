@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-04
+**Date:** 2026-12-05
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -17,14 +17,14 @@
 ## Totals
 
 - 632 files, 7174 items.
-- Checked (every one of the four boxes ticked): 31 of 632 files, 671 of 7174 items.
+- Checked (every one of the four boxes ticked): 32 of 632 files, 704 of 7174 items.
 
 ## Packages
 
 - [x] [`(source root)`](source_root.md) — 2 files, 12 items
 - [x] [`backend`](backend.md) — 1 files, 4 items
-- [ ] [`backend/io`](backend_io.md) — 5 files, 67 items
-- [ ] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
+- [x] [`backend/io`](backend_io.md) — 5 files, 68 items
+- [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
 - [ ] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [ ] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
 - [ ] [`backend/parser`](backend_parser.md) — 41 files, 204 items
@@ -116,7 +116,7 @@
 - [ ] [`middle/cave/profiles/vault`](middle_cave_profiles_vault.md) — 1 files, 32 items
 - [ ] [`middle/cave/roombuilders`](middle_cave_roombuilders.md) — 21 files, 55 items
 - [ ] [`middle/cave/store`](middle_cave_store.md) — 1 files, 3 items
-- [ ] [`middle/combat`](middle_combat.md) — 3 files, 41 items
+- [ ] [`middle/combat`](middle_combat.md) — 3 files, 40 items
 - [ ] [`middle/combat/enums`](middle_combat_enums.md) — 3 files, 6 items
 - [ ] [`middle/effect`](middle_effect.md) — 7 files, 102 items
 - [ ] [`middle/enums`](middle_enums.md) — 11 files, 52 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 2684 ticked boxes carried over onto matching items.
+- 2819 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

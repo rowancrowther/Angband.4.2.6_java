@@ -23,6 +23,9 @@ import uk.co.jackoftradesltd.backend.io.enums.FileModeEnum;
 import uk.co.jackoftradesltd.backend.io.enums.FileTypeEnum;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.PushbackInputStream;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -34,7 +37,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>
  * Expected values come from C's {@code file_read}, which is {@code fread(buf, 1, n, f->fh)}: raw
  * bytes with no interpretation, a count that is short when the file runs out, and zero at the
- * end of the file. C's -1 (a stream error) is represented here by {@code null}.
+ * end of the file. C's -1 is represented here by {@code null}, which also stands for a handler
+ * with no read side and for a negative size.
  * <p>
  * Class FileHandlerReadBytesTest coded on 261015, commented in full on 261015.
  *
@@ -128,6 +132,54 @@ class FileHandlerReadBytesTest {
 
         assertArrayEquals(new byte[]{10, 20}, fh.read(2));
         assertArrayEquals(new byte[]{30, 40}, fh.read(2));
+    }
+
+    /**
+     * A stream that fails after some bytes still returns the count read so far. C's {@code file_read} is
+     * {@code fread}, which returns the number of bytes it got, and gives -1 only when it got none and
+     * {@code ferror} is set. The stream here yields {@code 'a'} and {@code 'b'}, then throws.
+     */
+    @Test
+    void failureAfterSomeBytesReturnsTheBytesAlreadyRead() throws Exception {
+        FileHandler fh = openForRead(new byte[]{1});
+        replaceReadStreamWithOneThatFailsAfter(fh, "ab");
+
+        assertArrayEquals(new byte[]{'a', 'b'}, fh.read(5));
+    }
+
+    /**
+     * Pins a recorded difference from C. When the read fails before any byte arrives, C's {@code file_read} sees
+     * {@code fread} return 0 with {@code ferror} set and returns -1. Java returns an empty array, the same as at the
+     * end of the file, so the caller cannot tell the two apart.
+     */
+    @Test
+    void failureBeforeAnyByteReturnsAnEmptyArrayWhereCReturnsMinusOne() throws Exception {
+        FileHandler fh = openForRead(new byte[]{1});
+        replaceReadStreamWithOneThatFailsAfter(fh, "");
+
+        byte[] got = fh.read(5);
+
+        assertNotNull(got);
+        assertEquals(0, got.length);
+    }
+
+    /**
+     * Puts a read stream in the handler that yields the characters of {@code good} and then throws an
+     * {@link IOException} on every further read.
+     */
+    private static void replaceReadStreamWithOneThatFailsAfter(FileHandler fh, String good) throws Exception {
+        InputStream failing = new InputStream() {
+            private int given = 0;
+
+            @Override
+            public int read() throws IOException {
+                if (given >= good.length()) throw new IOException("disk error");
+                return good.charAt(given++);
+            }
+        };
+        Field f = FileHandler.class.getDeclaredField("inputStream");
+        f.setAccessible(true);
+        f.set(fh, new PushbackInputStream(failing, 4));
     }
 
     /**

@@ -20,157 +20,227 @@ package uk.co.jackoftradesltd.backend.io;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Tests for open issue 8 in {@code docs/FileHandler_open_issues.md}: {@link FileHandler#fileGetSavefile}
- * must build the name the way C's {@code file_get_savefile} does.
+ * Tests for {@link FileHandler#fileGetSavefile(String, String, String)}, which names a savefile by UUID.
  * <p>
- * In C the first candidate is {@code "%s%lu.%s"} (base, {@code Rand_simple(1000000)}, extension), and
- * each retry is {@code "%s%lu%u.%s"} with the retry count after the random number. {@code file_exists}
- * is called on that candidate as a full path, so the check is against the candidate itself, not
- * against anything related to the file the handler was constructed with.
+ * C's {@code file_get_savefile} joins {@code base}, a number, {@code '.'} and {@code ext} by plain concatenation,
+ * with no separator of its own. So a {@code base} of {@code /save/} puts the file in {@code /save/}, a {@code base}
+ * of {@code /save/Rowan} puts it beside {@code Rowan} in {@code /save/}, a {@code base} of {@code /save} puts it in
+ * the root as {@code /save482107.old}, and a {@code base} with no directory part puts it in the working directory.
+ * The expected directories below come from that rule. The name itself, {@code userName-UUID.ext}, is the accepted
+ * deviation recorded in {@code docs/Accepted_Deviations.md}.
  * <p>
- * Class FileHandlerSavefileNameTest coded on 261015, commented in full on 261015.
+ * The existence loop cannot be reached from a test: it runs again only if a freshly drawn UUID names a file that
+ * is already there, and the loop cannot be given a UUID. What can be pinned is that the name returned is free.
+ * <p>
+ * Class FileHandlerSavefileNameTest coded on 261015, rewritten for the UUID name and commented in full on 261205.
  *
  * @author Rowan Crowther
  */
 class FileHandlerSavefileNameTest {
+    private static final String UUID_TEXT =
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
     @TempDir
     Path dir;
 
-    /** {@code "%s%lu.%s"}: base, digits, dot, extension. */
-    @Test
-    void nameIsBaseThenNumberThenExtension() {
-        String base = dir.resolve("hero").toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
-
-        String name = assertDoesNotThrow(() -> fh.fileGetSavefile(base, "sav"));
-
-        assertNotNull(name);
-        assertTrue(Pattern.matches(Pattern.quote(base) + "\\d{1,6}\\.sav", name),
-                "unexpected name: " + name);
+    private FileHandler handler() {
+        return new FileHandler(dir.resolve("anything.txt").toString());
     }
 
-    /** The number is below 1000000, so at most six digits. */
-    @Test
-    void numberIsBelowOneMillion() {
-        String base = dir.resolve("hero").toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
+    /** The pattern for a name made in {@code directory}, which must end in a separator. */
+    private static Pattern nameIn(String directory, String user, String ext) {
+        return Pattern.compile(Pattern.quote(directory + user + "-") + UUID_TEXT + Pattern.quote("." + ext));
+    }
 
-        for (int i = 0; i < 200; i++) {
-            String name = fh.fileGetSavefile(base, "sav");
-            String digits = name.substring(base.length(), name.length() - ".sav".length());
-            assertTrue(Integer.parseInt(digits) < 1000000, name);
+    /** The ordinary case: a path to a file, so the name goes in that file's directory. */
+    @Test
+    void nameIsInTheDirectoryOfAFilePath() {
+        String name = handler().fileGetSavefile(dir.resolve("hero").toString(), "sav", "Rowan");
+
+        assertTrue(nameIn(dir + File.separator, "Rowan", "sav").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** C's concatenation: a {@code base} ending in a separator is a directory, so the name goes inside it. */
+    @Test
+    void trailingSeparatorMeansADirectory() {
+        String name = handler().fileGetSavefile(dir + File.separator, "old", "Rowan");
+
+        assertTrue(nameIn(dir + File.separator, "Rowan", "old").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** Without the separator the last component is a file name and is dropped, even if it names a directory. */
+    @Test
+    void lastComponentIsDroppedWithoutATrailingSeparator() throws IOException {
+        Path sub = Files.createDirectory(dir.resolve("save"));
+
+        String name = handler().fileGetSavefile(sub.toString(), "old", "Rowan");
+
+        assertTrue(nameIn(dir + File.separator, "Rowan", "old").matcher(name).matches(), "unexpected name: " + name);
+        assertFalse(name.startsWith(sub + File.separator), "the directory itself was used: " + name);
+    }
+
+    /** One more level of the same rule, with the trailing separator giving the deeper directory. */
+    @Test
+    void trailingSeparatorGivesTheDeeperDirectory() throws IOException {
+        Path sub = Files.createDirectory(dir.resolve("save"));
+
+        String name = handler().fileGetSavefile(sub + File.separator, "new", "Rowan");
+
+        assertTrue(nameIn(sub + File.separator, "Rowan", "new").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** C: {@code "/save" + "482107" + ".old"} is {@code /save482107.old}, a file in the root. */
+    @Test
+    void aTopLevelNameLiesInTheRoot() {
+        assumeTrue(File.separatorChar == '/');
+
+        String name = handler().fileGetSavefile("/save", "old", "Rowan");
+
+        assertTrue(nameIn("/", "Rowan", "old").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** C: {@code "/" + "482107" + ".old"}. The root ends in a separator, so it is a directory and used whole. */
+    @Test
+    void theRootIsADirectory() {
+        assumeTrue(File.separatorChar == '/');
+
+        String name = handler().fileGetSavefile("/", "old", "Rowan");
+
+        assertTrue(nameIn("/", "Rowan", "old").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** C: a {@code base} with no directory part gives a name in the working directory. */
+    @Test
+    void aBaseWithNoDirectoryUsesTheWorkingDirectory() {
+        String where = System.getProperty("user.dir") + File.separator;
+
+        for (String base : new String[]{"hero", ".", ".."}) {
+            String name = handler().fileGetSavefile(base, "sav", "Rowan");
+
+            assertTrue(nameIn(where, "Rowan", "sav").matcher(name).matches(), base + " gave: " + name);
         }
     }
 
-    /** "Resulting filename doesn't usually exist yet": the returned path is free. */
+    /** A null or empty {@code base} uses the working directory too; C has no such case. */
     @Test
-    void returnedNameDoesNotExist() {
-        String base = dir.resolve("hero").toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
+    void nullAndEmptyBaseUseTheWorkingDirectory() {
+        String where = System.getProperty("user.dir") + File.separator;
 
-        String name = fh.fileGetSavefile(base, "sav");
+        String fromNull = handler().fileGetSavefile(null, "sav", "Rowan");
+        String fromEmpty = handler().fileGetSavefile("", "sav", "Rowan");
 
-        assertFalse(Files.exists(Path.of(name)));
+        assertTrue(nameIn(where, "Rowan", "sav").matcher(fromNull).matches(), "null gave: " + fromNull);
+        assertTrue(nameIn(where, "Rowan", "sav").matcher(fromEmpty).matches(), "empty gave: " + fromEmpty);
     }
 
-    /**
-     * Fixes the handler's generator. {@code fileGetSavefile} draws from its own {@link java.util.Random},
-     * seeded from the clock on every call unless {@code debug} is true, in which case it uses the
-     * {@code seed} field. Every call after this one therefore starts from the same sequence, which
-     * is what forces a collision. The game's RNG plays no part, as in C.
-     */
-    private static void fixSeed(FileHandler fh, long seed) {
-        fh.debug = true;
-        fh.seed = seed;
+    /** A relative path with a directory part keeps that part and stays relative. */
+    @Test
+    void aRelativePathKeepsItsDirectoryPart() {
+        String name = handler().fileGetSavefile("save" + File.separator + "hero", "sav", "Rowan");
+
+        assertTrue(nameIn("save" + File.separator, "Rowan", "sav").matcher(name).matches(), "unexpected name: " + name);
     }
 
-    /**
-     * Forces a collision: with the seed fixed, the second call repeats the first draw, so once that
-     * candidate exists the second call must retry and return a different, free name.
-     */
+    /** The extension is joined with a single dot, as in C's {@code "%s%lu.%s"}. */
     @Test
-    void collisionRetriesWithADifferentName() throws Exception {
-        String base = dir.resolve("hero").toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
-        fixSeed(fh, 42);
-        String first = fh.fileGetSavefile(base, "sav");
-        Files.createFile(Path.of(first));
+    void extensionFollowsASingleDot() {
+        FileHandler fh = handler();
+        String old = fh.fileGetSavefile(dir + File.separator, "old", "Rowan");
+        String neu = fh.fileGetSavefile(dir + File.separator, "new", "Rowan");
 
-        String second = fh.fileGetSavefile(base, "sav");
-
-        assertNotNull(second);
-        assertNotEquals(first, second);
-        assertFalse(Files.exists(Path.of(second)));
+        assertTrue(old.endsWith(".old"), old);
+        assertTrue(neu.endsWith(".new"), neu);
+        assertFalse(old.endsWith("..old"), old);
     }
 
-    /**
-     * The same collision with a relative {@code base}. C's {@code file_exists} tests the candidate
-     * from the current directory, so the retry must still happen. A check made against the handler's
-     * own path can never see the existing file and returns the colliding name.
-     */
+    /** C with an empty extension gives a name ending in the dot; Java does the same. */
     @Test
-    void collisionRetriesWithARelativeBase() throws Exception {
-        String relativeBase = Path.of("").toAbsolutePath().relativize(dir.resolve("hero")).toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
-        fixSeed(fh, 42);
-        String first = fh.fileGetSavefile(relativeBase, "sav");
-        Files.createFile(Path.of(first));
+    void anEmptyExtensionLeavesTheDot() {
+        String name = handler().fileGetSavefile(dir + File.separator, "", "Rowan");
 
-        String second = fh.fileGetSavefile(relativeBase, "sav");
-
-        assertNotNull(second);
-        assertNotEquals(first, second, "the existing file was not seen");
+        assertTrue(name.endsWith("."), name);
+        assertTrue(Pattern.compile(Pattern.quote(dir + File.separator + "Rowan-") + UUID_TEXT + "\\.").matcher(name)
+                .matches(), name);
     }
 
-    /**
-     * C stops after 100 retries and leaves the last candidate in the buffer, so the caller gets a
-     * name, never nothing. Fills every candidate for one seed (the first draw plus 100 retries) one
-     * call at a time, then asks once more: the answer must be the 101st candidate, which exists.
-     * A relative base is used so the final existence check is exercised too.
-     */
+    /** The name made does not exist, and asking for it does not create it. */
     @Test
-    void exhaustedRetriesReturnLastCandidate() throws Exception {
-        String relativeBase = Path.of("").toAbsolutePath().relativize(dir.resolve("hero")).toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
+    void theNameIsFreeAndIsNotCreated() {
+        FileHandler fh = handler();
 
-        fixSeed(fh, 7);
-        String last = null;
-        for (int i = 0; i < 101; i++) {
-            String name = fh.fileGetSavefile(relativeBase, "sav");
-            assertNotNull(name, "call " + i + " returned null before the candidates ran out");
-            assertFalse(Files.exists(Path.of(name)), "call " + i + " returned a name that exists: " + name);
-            Files.createFile(Path.of(name));
-            last = name;
+        for (int i = 0; i < 20; i++) {
+            String name = fh.fileGetSavefile(dir + File.separator, "sav", "Rowan");
+
+            assertTrue(Files.notExists(Path.of(name)), "exists: " + name);
         }
-
-        String exhausted = fh.fileGetSavefile(relativeBase, "sav");
-
-        assertNotNull(exhausted, "C returns the last candidate, not nothing");
-        assertEquals(last, exhausted);
-        assertTrue(Files.exists(Path.of(exhausted)));
+        assertEquals(0, dir.toFile().list().length, "naming a file created something");
     }
 
     /**
-     * The handler's own path must play no part: the name comes from {@code base} alone, even when the
-     * handler was built for an existing file in a different directory.
+     * C's names can repeat when the random number repeats; a UUID does not. A thousand calls with the same
+     * arguments give a thousand different names. The old retry-number check does not apply any more.
      */
     @Test
-    void handlersOwnPathIsIrrelevant() throws Exception {
-        Path other = Files.createDirectory(dir.resolve("other"));
-        Path own = Files.writeString(other.resolve("own.txt"), "x");
-        String base = dir.resolve("hero").toString();
-        FileHandler fh = new FileHandler(own.toString());
+    void repeatedCallsGiveDifferentNames() {
+        FileHandler fh = handler();
+        Set<String> seen = new HashSet<>();
 
-        String name = fh.fileGetSavefile(base, "sav");
+        for (int i = 0; i < 1000; i++) {
+            assertTrue(seen.add(fh.fileGetSavefile(dir + File.separator, "sav", "Rowan")), "a name repeated");
+        }
+    }
 
-        assertNotNull(name);
-        assertTrue(name.startsWith(base), "name left the base path: " + name);
+    /**
+     * The existence test is on the candidate as a full path: files already in the directory do not change the
+     * answer, and the name still comes back free.
+     */
+    @Test
+    void existingFilesDoNotChangeTheDirectory() throws IOException {
+        Files.createFile(dir.resolve("Rowan-existing.sav"));
+        Files.createFile(dir.resolve("hero"));
+
+        String name = handler().fileGetSavefile(dir.resolve("hero").toString(), "sav", "Rowan");
+
+        assertTrue(nameIn(dir + File.separator, "Rowan", "sav").matcher(name).matches(), "unexpected name: " + name);
+        assertTrue(Files.notExists(Path.of(name)));
+    }
+
+    /** The handler's own path plays no part: two handlers built on different paths name alike. */
+    @Test
+    void theHandlersOwnPathPlaysNoPart() {
+        String name = new FileHandler("/definitely/not/here.txt")
+                .fileGetSavefile(dir.resolve("hero").toString(), "sav", "Rowan");
+
+        assertTrue(nameIn(dir + File.separator, "Rowan", "sav").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** {@code userName} is used as given, so a null gives the text {@code null}, as the Javadoc says. */
+    @Test
+    void aNullUserNameGivesTheTextNull() {
+        String name = handler().fileGetSavefile(dir + File.separator, "sav", null);
+
+        assertTrue(nameIn(dir + File.separator, "null", "sav").matcher(name).matches(), "unexpected name: " + name);
+    }
+
+    /** {@code userName} is not cleaned, so a name with {@code ..} and a separator leaves the directory. */
+    @Test
+    void aUserNameWithASeparatorLeavesTheDirectory() {
+        assumeTrue(File.separatorChar == '/');
+
+        String name = handler().fileGetSavefile(dir + File.separator, "sav", "../x");
+
+        assertTrue(name.startsWith(dir + File.separator + "../x-"), "unexpected name: " + name);
     }
 }

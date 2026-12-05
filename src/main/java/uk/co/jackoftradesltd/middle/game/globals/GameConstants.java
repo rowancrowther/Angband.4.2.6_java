@@ -708,7 +708,6 @@ public class GameConstants {
 
         if (results.length != 2) {
             String message = "Invalid number of arguments found in incoming line from constants.txt. Line was " + key + value;
-            logger.error(message);
             throw new InvalidTokenFoundDuringParse(message);
         }
 

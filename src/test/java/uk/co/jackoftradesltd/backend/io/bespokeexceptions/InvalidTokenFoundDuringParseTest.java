@@ -154,23 +154,33 @@ class InvalidTokenFoundDuringParseTest {
     }
 
     /**
-     * An unrelated {@code catch} does not intercept it: a method that only handles
+     * Declared to throw {@link IOException} so a caller can wrap it in a {@code catch} that
+     * handles only {@link IOException}; it throws the parse failure instead.
+     *
+     * <p>Method failsWithParseError coded on 261205, commented in full on 261205.
+     *
+     * @throws IOException never thrown; present so the caller's catch clause compiles
+     */
+    private static void failsWithParseError() throws IOException {
+        throw new InvalidTokenFoundDuringParse(C_STYLE_MESSAGE);
+    }
+
+    /**
+     * An unrelated {@code catch} does not intercept it: a caller that handles only
      * {@link IOException} lets the exception propagate, as a fatal error would.
      *
-     * <p>Method propagatesThroughUnrelatedCatch coded on 261016, commented in full on 261016.
+     * <p>Method propagatesThroughUnrelatedCatch coded on 261016, commented in full on 261205.
      */
     @Test
     void propagatesThroughUnrelatedCatch() {
-        assertThrows(InvalidTokenFoundDuringParse.class, () -> {
+        InvalidTokenFoundDuringParse e = assertThrows(InvalidTokenFoundDuringParse.class, () -> {
             try {
-                throw new InvalidTokenFoundDuringParse(C_STYLE_MESSAGE);
-            } catch (Exception e) {
-                if (e instanceof IOException) {
-                    fail("an IOException handler must not be the one that sees a parse failure");
-                }
-                throw e;
+                failsWithParseError();
+            } catch (IOException ioe) {
+                fail("an IOException handler must not be the one that sees a parse failure");
             }
         });
+        assertEquals(C_STYLE_MESSAGE, e.getMessage());
     }
 
     /**

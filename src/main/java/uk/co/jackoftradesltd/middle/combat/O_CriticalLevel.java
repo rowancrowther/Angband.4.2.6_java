@@ -17,8 +17,6 @@
 
 package uk.co.jackoftradesltd.middle.combat;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import uk.co.jackoftradesltd.backend.io.bespokeexceptions.InvalidTokenFoundDuringParse;
@@ -50,10 +48,6 @@ public class O_CriticalLevel {
      * The message shown to the player for this critical level.
      */
     private MessageType msgt;
-    /**
-     * Logger used to report invalid parsed values.
-     */
-    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Constructs a new critical level for non-vanilla angbands
@@ -70,8 +64,6 @@ public class O_CriticalLevel {
         if (chance <= 0) {
             String message = "Invalid value of chance in parsing of a constants.txt line. Token was: "
                     + tag + ":" + chance + ":" + addedDice + ":" + msgt.name();
-            InvalidTokenFoundDuringParse e = new InvalidTokenFoundDuringParse(message);
-            logger.error(message, e);
             throw new InvalidTokenFoundDuringParse(message);
         }
         this.chance = chance;
@@ -79,9 +71,7 @@ public class O_CriticalLevel {
         if (addedDice < 0) {
             String message = "Invalid value of added dice in parsing of a constants.txt line. Token was: "
                     + tag + ":" + chance + ":" + addedDice + ":" + msgt.name();
-            InvalidTokenFoundDuringParse e = new InvalidTokenFoundDuringParse(message);
-            logger.error(message, e);
-            throw e;
+            throw new InvalidTokenFoundDuringParse(message);
         }
         this.addedDice = addedDice;
 

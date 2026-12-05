@@ -45,7 +45,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * the argument reach the file. {@code file_put} is {@code strlen} plus {@code file_write}. The tests that pin a
  * difference from C say so in their own comment.
  * <p>
- * Class FileHandlerPathAndModeTest coded on 261016, commented in full on 261016.
+ * Class FileHandlerPathAndModeTest coded on 261016, commented in full on 261016, append-mode test after a
+ * failed read open added on 261204, lazy-write mode and savefile-permission tests added on 261204, negative-skip test made the single pin on 261204, failed-open tests for both directions added on 261204.
  *
  * @author Rowan Crowther
  */
@@ -246,16 +247,21 @@ class FileHandlerPathAndModeTest {
         assertNull(fh.getFileMode());
     }
 
-    /** Opening the read side clears the append flag, so a later write open is not reported as append. */
+    /**
+     * Opening the read side clears the append flag, so a later lazy write side is reported as write, not append.
+     * The flag is private, so it is seen through {@code getFileMode} after a close and a lazy write.
+     */
     @Test
     void openingTheReadSideAfterAppendReportsRead() throws IOException {
         FileHandler fh = new FileHandler(write("a.txt", "x").toString());
         assertTrue(fh.open(FileModeEnum.MODE_APPEND, FileTypeEnum.FTYPE_TEXT));
 
         assertTrue(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
-
         assertEquals(FileModeEnum.MODE_READ, fh.getFileMode());
-        assertFalse(fh.appendFile);
+
+        assertTrue(fh.close());
+        assertTrue(fh.writeCharacter('y'));
+        assertEquals(FileModeEnum.MODE_WRITE, fh.getFileMode());
     }
 
     /**
@@ -272,6 +278,22 @@ class FileHandlerPathAndModeTest {
         assertEquals(FileModeEnum.MODE_WRITE, fh.getFileMode());
         assertTrue(fh.close());
         assertEquals("abc", Files.readString(p));
+    }
+
+    /**
+     * A failed {@code file_open} in C returns {@code NULL} and leaves any handle already open, and its {@code mode},
+     * as they were. Here a failed read open leaves the append side open, so the mode must still say append.
+     * Onceover finding 1 (261204): {@code open} clears the append flag before the attempt.
+     */
+    @Test
+    void failedReadOpenOverAnAppendSideStillReportsAppend() throws IOException {
+        Path p = write("a.txt", "x");
+        FileHandler fh = new FileHandler(p.toString());
+        assertTrue(fh.open(FileModeEnum.MODE_APPEND, FileTypeEnum.FTYPE_TEXT));
+        Files.delete(p);
+        assertFalse(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
+        assertTrue(fh.isOpen());
+        assertEquals(FileModeEnum.MODE_APPEND, fh.getFileMode());
     }
 
     // ---- file_open edges recorded in the Javadoc ----
@@ -302,18 +324,67 @@ class FileHandlerPathAndModeTest {
         assertNull(fh.read(3));
     }
 
-    /** A failed read open leaves the write side as it was, as the Javadoc of {@code openInputStream} says. */
+    /**
+     * A failed read open leaves the write side as it was, as the Javadoc of {@code openInputStream} says: a failed
+     * {@code file_open} in C touches no other handle. The file is moved away so the read open fails; the write
+     * stream still points at the moved file, so the next byte lands after the first there. Onceover finding 4
+     * (261204): the write side used to be closed before the attempt, and reported {@code MODE_WRITE} on a dead stream.
+     */
     @Test
     void failedReadOpenLeavesTheWriteSideOpen() throws IOException {
         Path p = dir.resolve("a.txt");
+        Path moved = dir.resolve("moved.txt");
         FileHandler fh = new FileHandler(p.toString());
         assertTrue(fh.open(FileModeEnum.MODE_WRITE, FileTypeEnum.FTYPE_TEXT));
-        Files.delete(p);
+        assertTrue(fh.putLine("x"));
+        Files.move(p, moved);
 
         assertFalse(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
 
         assertTrue(fh.isOpen());
         assertEquals(FileModeEnum.MODE_WRITE, fh.getFileMode());
+        assertTrue(fh.writeCharacter('y'));
+        assertTrue(fh.close());
+        assertEquals("xy", Files.readString(moved));
+    }
+
+    /**
+     * A failed second write open leaves the first write stream open and writable, as a failed {@code file_open} in C
+     * touches no other handle. The {@code FTYPE_SAVE} open fails because the file exists ({@code O_EXCL}).
+     * Onceover finding 4 (261204).
+     */
+    @Test
+    void failedSecondWriteOpenLeavesTheFirstWriteSideWritable() throws IOException {
+        Path p = dir.resolve("hero.sav");
+        FileHandler fh = new FileHandler(p.toString());
+        assertTrue(fh.open(FileModeEnum.MODE_WRITE, FileTypeEnum.FTYPE_TEXT));
+        assertTrue(fh.putLine("a"));
+
+        assertFalse(fh.open(FileModeEnum.MODE_WRITE, FileTypeEnum.FTYPE_SAVE));
+
+        assertEquals(FileModeEnum.MODE_WRITE, fh.getFileMode());
+        assertTrue(fh.putLine("b"));
+        assertTrue(fh.close());
+        assertEquals("ab", Files.readString(p));
+    }
+
+    /**
+     * A failed second read open leaves the first read stream where it was, as a failed {@code fopen} in C touches no
+     * other handle. The file is moved away so the open fails; the open stream still reads the moved file.
+     * Onceover finding 4 (261204).
+     */
+    @Test
+    void failedSecondReadOpenLeavesTheFirstReadSideWhereItWas() throws IOException {
+        Path p = write("a.txt", "abc");
+        FileHandler fh = new FileHandler(p.toString());
+        assertTrue(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
+        assertEquals('a', fh.readCharacter());
+        Files.move(p, dir.resolve("moved.txt"));
+
+        assertFalse(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
+
+        assertEquals(FileModeEnum.MODE_READ, fh.getFileMode());
+        assertEquals('b', fh.readCharacter());
     }
 
     /**
@@ -372,6 +443,68 @@ class FileHandlerPathAndModeTest {
         Path p = dir.resolve("hero.sav");
         FileHandler fh = new FileHandler(p.toString());
         assertTrue(fh.open(FileModeEnum.MODE_WRITE, FileTypeEnum.FTYPE_SAVE));
+        assertTrue(fh.close());
+        Files.delete(p);
+
+        assertTrue(fh.writeCharacter('x'));
+        assertTrue(fh.close());
+
+        assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+                Files.getPosixFilePermissions(p));
+    }
+
+    /**
+     * A lazy write after an append open has been closed reports {@code MODE_APPEND}: the lazy open leaves the append
+     * flag as the last successful {@code open} set it. C has no lazy open; its {@code mode} comes from
+     * {@code file_open} alone, which here was {@code MODE_APPEND}. Onceover finding 9 (261204).
+     */
+    @Test
+    void lazyWriteAfterAClosedAppendOpenReportsAppend() throws IOException {
+        Path p = write("a.txt", "ab");
+        FileHandler fh = new FileHandler(p.toString());
+        assertTrue(fh.open(FileModeEnum.MODE_APPEND, FileTypeEnum.FTYPE_TEXT));
+        assertTrue(fh.close());
+
+        assertTrue(fh.writeCharacter('c'));
+
+        assertEquals(FileModeEnum.MODE_APPEND, fh.getFileMode());
+        assertTrue(fh.close());
+        assertEquals("abc", Files.readString(p));
+    }
+
+    /**
+     * A failed open leaves the savefile flag as the last successful open set it, so a lazy write after a failed read
+     * open still makes an owner-only file. The permissions are those of the {@code FTYPE_SAVE} branch of C's
+     * {@code file_open}, {@code S_IRUSR | S_IWUSR}. Onceover finding 10 (261204).
+     */
+    @Test
+    void lazyWriteAfterAFailedOpenStillCreatesAnOwnerOnlySavefile() throws IOException {
+        assumeTrue(dir.getFileSystem().supportedFileAttributeViews().contains("posix"));
+        Path p = dir.resolve("hero.sav");
+        FileHandler fh = new FileHandler(p.toString());
+        assertTrue(fh.open(FileModeEnum.MODE_WRITE, FileTypeEnum.FTYPE_SAVE));
+        assertTrue(fh.close());
+        Files.delete(p);
+        assertFalse(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
+
+        assertTrue(fh.writeCharacter('x'));
+        assertTrue(fh.close());
+
+        assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+                Files.getPosixFilePermissions(p));
+    }
+
+    /**
+     * An append open of {@code FTYPE_SAVE} gives the file ordinary permissions, as C's {@code "a+"} does, but a later
+     * lazy write that has to create the file again makes it owner-only, as the {@code FTYPE_SAVE} branch of C's
+     * {@code file_open} would. Onceover finding 10 (261204).
+     */
+    @Test
+    void lazyWriteAfterASaveAppendOpenCreatesAnOwnerOnlyFile() throws IOException {
+        assumeTrue(dir.getFileSystem().supportedFileAttributeViews().contains("posix"));
+        Path p = dir.resolve("hero.sav");
+        FileHandler fh = new FileHandler(p.toString());
+        assertTrue(fh.open(FileModeEnum.MODE_APPEND, FileTypeEnum.FTYPE_SAVE));
         assertTrue(fh.close());
         Files.delete(p);
 
@@ -446,7 +579,13 @@ class FileHandlerPathAndModeTest {
         assertFalse(fh.skipBytes(1));
     }
 
-    /** The accepted refusal: a negative count is false and the position does not move. */
+    /**
+     * The one pin for the accepted refusal of a backward skip (docs/Accepted_Deviations.md). C's {@code file_skip} is
+     * {@code fseek(f->fh, bytes, SEEK_CUR)} and would move back; backward skips are not allowed in the port, so a
+     * negative count is false and the position does not move. C's only caller, {@code skip_block} in
+     * {@code savefile.c}, never skips back on a sound savefile; a damaged block size of {@code 0x80000000} or more
+     * wraps negative in C's {@code int}, and is refused here.
+     */
     @Test
     void negativeSkipIsFalseAndDoesNotMove() throws IOException {
         FileHandler fh = new FileHandler(write("a.txt", "abc").toString());
@@ -508,15 +647,16 @@ class FileHandlerPathAndModeTest {
     }
 
     /**
-     * Pins an edge the Javadoc records. C's size is a {@code size_t}; a negative Java size is refused with an
-     * {@link IllegalArgumentException}.
+     * Pins an edge the Javadoc records. C's size is a {@code size_t}, so C has no negative size; a negative Java
+     * size is refused with {@code null}, the value that stands for C's -1, and nothing is consumed.
      */
     @Test
-    void readOfANegativeSizeThrows() throws IOException {
+    void readOfANegativeSizeReturnsNull() throws IOException {
         FileHandler fh = new FileHandler(write("a.txt", "abc").toString());
         assertTrue(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_RAW));
 
-        assertThrows(IllegalArgumentException.class, () -> fh.read(-1));
+        assertNull(fh.read(-1));
+        assertEquals('a', fh.readCharacter());
     }
 
     // ---- NUL handling, recorded as differences from C ----
@@ -580,31 +720,37 @@ class FileHandlerPathAndModeTest {
         assertEquals("c", fh.getLine(1024));
     }
 
-    // ---- file_get_savefile retry counts ----
+    // ---- path_parse ----
 
     /**
-     * C's retry name is {@code "%s%lu%u.%s"} with the count after the random number, and the count runs 1 to 100:
-     * {@code while (file_exists(filename) && (count++ < 100))} adds one before the body runs. Filling every candidate
-     * for one fixed seed in turn, the first call has no count and call {@code i} has count {@code i} in front of the
-     * extension, up to 100. The numbers themselves are Java's own generator and are not compared.
+     * Pins a difference from C that the Javadoc records. C's {@code file_open}, {@code file_delete} and {@code
+     * file_move} copy the name through {@code path_parse}, which is {@code my_strcpy} into a 1024-byte buffer, so a
+     * name of 1024 bytes or more is cut to its first 1023 and C would not find this file (the open would fail).
+     * Java uses the whole path, so the open, the existence test and the delete all work.
      */
     @Test
-    void retryCountsRunFromOneToOneHundred() throws IOException {
-        String relativeBase = Path.of("").toAbsolutePath().relativize(dir.resolve("hero")).toString();
-        FileHandler fh = new FileHandler(dir.resolve("anything.txt").toString());
-        fh.debug = true;
-        fh.seed = 7;
-
-        for (int i = 0; i <= 100; i++) {
-            String name = fh.fileGetSavefile(relativeBase, "sav");
-            if (i == 0) {
-                assertTrue(name.matches(java.util.regex.Pattern.quote(relativeBase) + "\\d{1,6}\\.sav"), name);
-            } else {
-                assertTrue(name.startsWith(relativeBase), name);
-                assertTrue(name.endsWith(i + ".sav"), "call " + i + " gave " + name);
+    void pathOver1023BytesIsUsedWholeUnlikeC() throws IOException {
+        Path deep = dir;
+        try {
+            // Six 200-byte directory names: under NAME_MAX (255) each, well over 1023 bytes together
+            for (int i = 0; i < 6; i++) {
+                deep = deep.resolve(String.valueOf((char) ('a' + i)).repeat(200));
+                Files.createDirectory(deep);
             }
-            assertFalse(Files.exists(Path.of(name)), "call " + i + " gave an existing name: " + name);
-            Files.createFile(Path.of(name));
+        } catch (IOException e) {
+            assumeTrue(false, "this file system will not make a path this long: " + e.getMessage());
         }
+        Path file = deep.resolve("long.txt");
+        Files.writeString(file, "found\n");
+        assertTrue(file.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 1023);
+
+        FileHandler fh = new FileHandler(file.toString());
+
+        assertTrue(fh.fileExists());
+        assertTrue(fh.open(FileModeEnum.MODE_READ, FileTypeEnum.FTYPE_TEXT));
+        assertEquals("found", fh.getLine(80));
+        assertTrue(fh.close());
+        assertTrue(fh.delete());
+        assertFalse(Files.exists(file));
     }
 }

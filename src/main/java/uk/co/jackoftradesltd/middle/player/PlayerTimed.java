@@ -319,7 +319,7 @@ public class PlayerTimed {
                 case TYPE_NONE -> {
                     // should never happen
                     String message = "Error: Failure.code.TYPE_NONE reached in Player.incCheck. " +
-                            "Should not have occured";
+                            "Should not have occurred";
                     logger.error(message);
                     throw new RuntimeException(message);
                 }

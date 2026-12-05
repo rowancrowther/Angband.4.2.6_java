@@ -309,7 +309,10 @@ public class Main {
         boolean startNewCharacter = false;
         boolean resurrectDeadCharacter = false;
         boolean requestGraphicsMode = false;
-        String useSpecificCharacter = "";
+        String useSpecificCharacter = System.getProperty("user.name");
+        if (useSpecificCharacter == null || useSpecificCharacter.isEmpty()) {
+            useSpecificCharacter = "PLAYER";
+        }
 
         for (String arg : args) {
             if (arg.length() < 2 || arg.charAt(0) != '-') arg = "-h";

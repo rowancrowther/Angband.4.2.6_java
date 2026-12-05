@@ -235,26 +235,47 @@ recorded here as the summary states them; fill in the detail when you next touch
   in any `.txt` or `.prf` file under `lib/` is 194 bytes (checked 2026-10-16). Hand-edited files only.
 - **Revisit:** if a caller ever needs the line split at exactly `len - 1` bytes, as C does, or needs a `len` under 5.
 - **Accepted:** 2026-10-16. Decided in 2026-10-16. The `len < 5` refusal was added the same day (option D of five
-  considered) and is pinned by `lenBelowFiveThrows` and its neighbours in `FileHandlerGetLineTest`. To be marked in
-  the `getLine` Javadoc by the stage 2 pass.
+  considered). In `FileHandlerGetLineTest` the cut is pinned by `twoByteCharacterCutByTheLimitIsPushedBack` and the
+  refusal by `lenBelowFiveThrows`; the tests beside each cover the edges (other character lengths, a whole character
+  at the limit, a handler that is not open). Marked in the `getLine` Javadoc and at the pushback in its body
+  (2026-12-04).
+
+### `getLine` keeps a NUL byte and the rest of the line after it
+
+- **Java:** `FileHandler.getLine`. **C:** `file_getl` (`z-file.c`).
+- **Differs:** C copies every byte up to the newline into `buf`, a NUL included, and consumes the whole line. But `buf`
+  is a C string, so every caller reads the line as ending at the NUL, and the bytes after it are lost. Java keeps the
+  NUL and everything after it in the returned `String`. The bytes `a`, NUL, `b`, newline are `"a"` to C's caller and
+  `"a\0b"` in Java. The next line starts in the same place in both.
+- **Reach:** none from shipped data; no `.txt` or `.prf` file under `lib/` has a NUL in it. Hand-edited or damaged
+  files only.
+- **Revisit:** if a caller ever relies on a line ending at a NUL. The route is to cut the returned line at the first
+  NUL, and flip the pin below.
+- **Accepted:** 2026-12-04, finding 4 of the `FileHandler.java` onceover (`Old Docs/FileHandler_open_findings_261204.md`).
+  Pinned by `getLineKeepsAnEmbeddedNul` in `FileHandlerPathAndModeTest`; marked in the `getLine` Javadoc.
 
 ### `skipBytes` refuses a negative count
 
 - **Java:** `FileHandler.skipBytes`, reached through `AngFile.fileSkip`. **C:** `file_skip` (`z-file.c`), which is
   `fseek(f->fh, bytes, SEEK_CUR)`.
-- **Differs:** `fseek` seeks backwards for a negative offset. Java's read side is a `PushbackInputStream` over a
-  `BufferedInputStream`, which cannot move backwards, so a negative count returns `false` and leaves the position where
-  it was. This is the only deviation. Every forward case follows C: a zero count returns `true` and does not move, a
-  skip of exactly the remaining bytes returns `true` and leaves the stream at end of file, and a skip past the end of
-  the file also returns `true`, as `fseek` does on a regular file, with the next read reporting end of file.
-- **Reach:** none. The only C caller is `savefile.c`, which skips forward over a block that exists.
-- **Revisit:** if a port ever needs a backward skip. The route is a `FileChannel` plus a running count of the bytes
-  consumed, rebuilding the stream chain after each seek.
-- **Accepted:** 2026-10-16. The refusal is pinned by `fileSkipRefusesANegativeCountAndLeavesThePosition` in
-  `AngFileTest`; the forward cases that agree with C are pinned by `fileSkipOfZeroSucceedsAndDoesNotMove` there and by
+- **Differs:** `fseek` seeks backwards for a negative offset. Backward skips are not allowed in the port, so a negative
+  count returns `false` and leaves the position where it was. This is the only deviation. Every forward case follows C:
+  a zero count returns `true` and does not move, a skip of exactly the remaining bytes returns `true` and leaves the
+  stream at end of file, and a skip past the end of the file also returns `true`, as `fseek` does on a regular file,
+  with the next read reporting end of file.
+- **Reach:** none on a sound savefile. The only C caller is `skip_block` in `savefile.c`, called from
+  `savefile_get_description` to step over every block but `description`, and it passes the block's size, a `uint32_t`
+  read from the header, to `file_skip`'s `int`. A sound size is never negative. A damaged size of `0x80000000` or more
+  wraps negative: a size field of `E4 FF FF FF` becomes -28, the length of the block header, so C seeks back to the
+  header it has just read and loops for ever. Java refuses the skip and reads on from the position the header left.
+- **Revisit:** not planned; backward skips were ruled out on 2026-12-04. When `skip_block` is ported, hold `b->size`
+  so that a damaged size is refused or caught rather than turned into a huge forward skip.
+- **Accepted:** 2026-10-16, restated on 2026-12-04 as a rule (no backward skips) rather than a limit of the stream.
+  The refusal is pinned once, by `negativeSkipIsFalseAndDoesNotMove` in `FileHandlerPathAndModeTest`; the second pin
+  in `AngFileTest` was removed on 2026-12-04. The forward cases that agree with C are pinned by
+  `fileSkipOfZeroSucceedsAndDoesNotMove` in `AngFileTest` and by
   `fileSkipOfExactlyTheRemainingBytesSucceedsAndLeavesEndOfFile` and
-  `fileSkipPastTheEndReturnsTrueOnceTheStreamHasBeenRead` in `AngFileOpenReadTest`. To be marked in the `skipBytes`
-  Javadoc when it is written.
+  `fileSkipPastTheEndReturnsTrueOnceTheStreamHasBeenRead` in `AngFileOpenReadTest`. Marked in the `skipBytes` Javadoc.
 
 ### `fileNewer` compares modified times at full precision, where C compares whole seconds
 
@@ -271,28 +292,28 @@ recorded here as the summary states them; fill in the detail when you next touch
   exactly. The route is to truncate both times to seconds (`FileTime.to(TimeUnit.SECONDS)`) before the comparison.
 - **Accepted:** 2026-10-16. Already stated in the `fileNewer` Javadoc ("at the full precision the file system reports,
   with no rounding to whole seconds"). Open issue 11 in `Old Docs/FileHandler_open_issues.md` is ticked on this basis.
+  Pinned by `fileNewerSeesAGapInsideOneSecondUnlikeC` in `FileHandlerPathAndModeTest`.
 
-### `fileGetSavefile` can repeat a name within one millisecond, and does not cut a long name
+### `fileGetSavefile` names the file by UUID, with no retry cap, and does not cut a long name
 
-- **Java:** `FileHandler.fileGetSavefile`. **C:** `file_get_savefile` (`z-file.c`), which draws from `Rand_simple`
-  (`z-rand.c`).
-- **Differs:** `Rand_simple` keeps a static seed that evolves from one call to the next, so two calls in quick
-  succession give different numbers. Java builds a new `java.util.Random` on every call and seeds it from
-  `System.currentTimeMillis()`, so two calls in the same millisecond, with no file created between them, draw the same
-  number and return the same name. The draw still comes from its own generator, so naming a file never disturbs the
-  game's RNG, as in C. When `debug` is true the seed is not read from the clock but taken from the `seed` field, so a
-  test can fix the sequence.
+- **Java:** `FileHandler.fileGetSavefile(base, ext, userName)`. **C:** `file_get_savefile` (`z-file.c`), which draws from
+  `Rand_simple` (`z-rand.c`).
+- **C does:** joins `base`, a number below 1000000, `.` and `ext` by concatenation, then, while that name exists, up to
+  100 times, joins `base`, a fresh number, the retry count and `ext`. After the 100th retry it returns the last name
+  even if it exists.
+- **Java differs:** the name is `<directory of base><userName>-<UUID>.<ext>`, for example `/save/Rowan-3f2b8c1e-....old`
+  for a `base` of `/save/Rowan`. A `base` ending in a separator is a directory and used whole (C's concatenation puts
+  the name in that directory too); any other `base` loses its last component; a `base` with no parent, or a null or
+  empty one, uses the working directory. The name does not start with `base`, so the savefile and its `.old` and
+  `.new` names no longer share text. The existence loop has no cap: a UUID has 122 random bits, so a taken name is
+  very unlikely and the loop almost always stops after its first draw.
 - **Differs, second part:** C takes a `max` (the size of the caller's buffer) and `strnfmt` cuts the name to
-  `max - 1` characters, so a very long `base` loses the end of the name, number and extension included. Java has no
-  `max` and returns the full-length name as a `String`.
-- **Reach:** none. The only C caller, `savefile.c`, asks for two names back to back, but with the extensions `old`
-  and `new`, so an identical number still gives two different names. The retry loop (up to 100 times while the
-  name exists) covers a name that is already on disk. The same caller passes a 1024-byte buffer, so the cut would
-  apply only to a `base` of about 1000 characters or more, and Java's full name is the better answer there.
-- **Revisit:** if a caller ever asks for two names with the same extension before creating either. The route is a
-  persistent `Random` field on the handler, or a `Thread.sleep(1)` after the clock read. If a name ever has to fit a
-  fixed length, add a `max` and cut as `strnfmt` does.
-- **Accepted:** 2026-10-16. Decided in 2026-10-16. To be marked in the `fileGetSavefile` Javadoc by the stage 2 pass.
+  `max - 1` characters. Java has no `max` and returns the full-length name as a `String`.
+- **Reach:** none yet; no caller in `src/main`. C's one caller, `savefile.c`, asks for two names back to back with the
+  extensions `old` and `new`. The caller must pass a safe name, since `userName` is used as given.
+- **Revisit:** if the savefile, its `.old` and its `.new` ever need to be found from one another by name. If a name ever
+  has to fit a fixed length, add a `max` and cut as `strnfmt` does.
+- **Accepted:** 2026-12-05. Marked in the `fileGetSavefile` Javadoc. Pinned by `FileHandlerSavefileNameTest`.
 
 ### `open` for read refuses a directory
 
@@ -320,16 +341,51 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Accepted:** 2026-10-16. Pinned by `appendHandlerCannotRead` in `FileHandlerPathAndModeTest`, and marked in the
   `open` Javadoc.
 
-### `read` throws on a negative size
+### `read` returns `null` on a negative size
 
 - **Java:** `FileHandler.read`, reached through `AngFile.read`. **C:** `file_read` (`z-file.c`), whose size is a
   `size_t`.
-- **Differs:** a `size_t` cannot be negative, so C has no such call. A negative Java `size` is refused by `readNBytes`
-  with an `IllegalArgumentException`, and not with the `null` that stands for C's -1.
+- **Differs:** a `size_t` cannot be negative, so C has no such call. A negative Java `size` returns `null`, the value
+  that stands for C's -1, and reads nothing, so the position does not move. The caller cannot tell it from a handler
+  with no read side, which also gives `null`.
 - **Reach:** none. The C callers (`savefile.c`, `score.c`, `main-spoil.c`) pass `sizeof` values and block sizes.
 - **Revisit:** if a size is ever computed in Java and could go below zero, in which case the caller should check it.
-- **Accepted:** 2026-10-16. Pinned by `readOfANegativeSizeThrows` in `FileHandlerPathAndModeTest`, and marked in the
-  `read` Javadoc.
+- **Accepted:** 2026-10-16 as a throw of `IllegalArgumentException`; changed on 2026-12-05 to a `null` return, when
+  `read` was rewritten to return the bytes read before a failure (as C's `fread` count does). Pinned by
+  `readOfANegativeSizeReturnsNull` in `FileHandlerPathAndModeTest`, and marked in the `read` Javadoc.
+
+### `read` returns an empty array, not -1, when the read fails before any byte arrives
+
+- **Java:** `FileHandler.read`, reached through `AngFile.read`. **C:** `file_read` (`z-file.c`), which is `fread` and
+  then `if (read == 0 && ferror(f->fh)) return -1; else return read;`.
+- **Differs:** when the stream fails after some bytes, both return the count read so far. When it fails before the
+  first byte, C returns -1, and Java logs the `IOException` and returns an empty array, which is also what it returns
+  at the end of the file. The caller cannot tell an I/O failure on the first byte from an empty remainder.
+- **Reach:** a device or disk error on the first byte of a read, never an ordinary file. C callers (`savefile.c`,
+  `score.c`, `main-spoil.c`) pass block sizes, and the error is only logged here either way.
+- **Revisit:** if a caller ever has to tell a failed read from the end of the file. The route is to remember in the
+  `catch` that the failure came first, and return `null` when no byte was read.
+- **Accepted:** 2026-12-05. Pinned by `failureBeforeAnyByteReturnsAnEmptyArrayWhereCReturnsMinusOne` in
+  `FileHandlerReadBytesTest`, and marked in the `read` Javadoc.
+
+### `delete`, `fileMove` and `open` do not cut a path to 1023 bytes
+
+- **Java:** `FileHandler.delete`, `FileHandler.fileMove` and `FileHandler.open`, which use the path the constructor
+  stored. **C:** `file_delete`, `file_move` and `file_open` (`z-file.c`), which each pass the name through the static
+  `path_parse`. `path_parse` is `my_strcpy(buf, file, max)` with no `#ifdef`, into a `char buf[1024]`.
+- **Differs:** C keeps the first 1023 bytes of the name and works on that. A path of 1024 bytes or more therefore names
+  a different file in C: a read open fails, a write open makes a file with the shortened name, and `remove` and `rename`
+  act on the shortened name. Java uses the whole path. A path of 1023 bytes or fewer behaves the same. `file_exists`,
+  `file_newer` and `file_get_savefile` do not call `path_parse` in C, so `fileExists()`, `fileNewer()` and
+  `fileGetSavefile()` already match. C's `path_parse` does no `~` expansion (that is `path_process`, on the
+  `path_build` side), so there is no operating-system difference here: the limit is the size of C's buffer, on every
+  platform.
+- **Reach:** none. Every path the game builds is a few directory names and a file name, far under 1024 bytes.
+- **Revisit:** if a caller ever passes a path of 1024 bytes or more and needs the same file C would have found. The
+  route is to cut the path to 1023 bytes where the handler stores it, and then `fileExists()` and `fileNewer()` would
+  have to keep the full path.
+- **Accepted:** 2026-12-05, at the `FileHandler.java` port pass. Pinned by `pathOver1023BytesIsUsedWholeUnlikeC` in
+  `FileHandlerPathAndModeTest`, and marked in the `FileHandler` class Javadoc and the constructor Javadoc.
 
 ## AngFile
 

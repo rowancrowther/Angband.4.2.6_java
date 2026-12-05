@@ -28,10 +28,23 @@ package uk.co.jackoftradesltd.backend.io.savefiles;
  * shape as a plain JavaBean rather than porting any control flow. Where the C
  * struct leaves its fields zero-initialized (via {@code mem_zalloc}) until
  * populated, this class starts {@link #fileName} and {@link #description} as
- * empty strings instead of {@code null}, since Java code at the boundary should
- * not need to null-check a details object it has already been handed.
+ * empty strings instead of {@code null}. The empty string holds only until the
+ * first entry is populated: {@link #description} can then be {@code null}, as C's
+ * {@code desc} can be {@code NULL}, meaning no description could be read (see
+ * {@link #description}).
  * <p>
- * Class SavefileDetails coded before 260915, commented in full on 260915.
+ * C's {@code got_savefile()} owns the strings and frees them on each refill
+ * ({@code string_free} then {@code string_make}); Java strings are immutable
+ * and garbage collected, so this class needs no equivalent. C code that
+ * displays an entry prints {@code fnam + foff}, that is the file name with the
+ * player-specific prefix skipped, followed by {@code desc} only when it is
+ * non-{@code NULL} ({@code ui-game.c}, savefile picker; {@code main.c},
+ * function {@code list_saves()}). The "no entry yet" state is not held here: C
+ * keeps it in {@code have_details} on the getter, and {@code
+ * get_savefile_details()} returns {@code NULL} while it is false, which is
+ * {@link SavefileGetterImpl}'s concern, not this class's.
+ * <p>
+ * Class SavefileDetails coded before 260915, commented in full on 261205.
  *
  * @author Rowan Crowther
  */
@@ -40,7 +53,10 @@ public class SavefileDetails {
      * The file name component of the savefile's path, without any directory
      * prefix. Corresponds to {@code fnam} in {@code struct savefile_details}.
      * <p>
-     * Field fileName coded before 260915, commented in full on 260915.
+     * Starts as the empty string where C's {@code fnam} starts {@code NULL}
+     * (accepted: Java holds no {@code NULL} until a caller passes one).
+     * <p>
+     * Field fileName coded before 260915, commented in full on 261205.
      */
     private String fileName;
     /**
@@ -48,7 +64,17 @@ public class SavefileDetails {
      * original's {@code savefile_get_description()}. Corresponds to {@code
      * desc} in {@code struct savefile_details}.
      * <p>
-     * Field description coded before 260915, commented in full on 260915.
+     * May be {@code null} once an entry has been populated, as C's {@code desc}
+     * may be {@code NULL}: C's {@code string_make(NULL)} returns {@code NULL},
+     * so {@code desc} is {@code NULL} when {@code savefile_get_description()}
+     * could not open the file, and the savefile picker in {@code ui-game.c}
+     * then shows the name with no description. {@code
+     * SavefileGetterImpl.gotSavefile()} passes that result straight to {@link
+     * #setDescription(String)}, so a caller reading {@link #getDescription()}
+     * must null-check it. The empty string is only the state before any entry
+     * has been populated.
+     * <p>
+     * Field description coded before 260915, commented in full on 261205.
      */
     private String description;
     /**
@@ -56,9 +82,11 @@ public class SavefileDetails {
      * ends, so callers can skip past it when displaying the name. Corresponds
      * to {@code foff} in {@code struct savefile_details}, which is a {@code
      * size_t} in C; this class narrows it to {@code int} since the prefix is
-     * always a short string length and never negative.
+     * always a short string length and never negative. In C the value is
+     * {@code strlen} of the {@code "<uid>."} prefix when built with {@code
+     * SETGID}, and {@code 0} otherwise, which is the case this port covers.
      * <p>
-     * Field offset coded before 260915, commented in full on 260915.
+     * Field offset coded before 260915, commented in full on 261205.
      */
     private int offset;
 
@@ -71,7 +99,7 @@ public class SavefileDetails {
      * state before its setters are called.
      * <p>
      * Function SavefileDetails coded before 260915, commented in full on
-     * 260915.
+     * 261205.
      */
     public SavefileDetails() {
         this.fileName = "";
@@ -80,9 +108,11 @@ public class SavefileDetails {
     }
 
     /**
-     * Returns the file name component of the savefile's path.
+     * Returns the file name component of the savefile's path. Reads {@code
+     * fnam} of {@code struct savefile_details}; the empty string until {@link
+     * #setFileName(String)} is called.
      * <p>
-     * Function getFileName coded before 260915, commented in full on 260915.
+     * Function getFileName coded before 260915, commented in full on 261205.
      *
      * @return the file name
      */
@@ -91,9 +121,11 @@ public class SavefileDetails {
     }
 
     /**
-     * Sets the file name component of the savefile's path.
+     * Sets the file name component of the savefile's path. Stores the value as
+     * given, with no copy or validation; C's {@code got_savefile()} does the
+     * equivalent with {@code string_make(fname)}.
      * <p>
-     * Function setFileName coded before 260915, commented in full on 260915.
+     * Function setFileName coded before 260915, commented in full on 261205.
      * @param fileName the file name
      */
     public void setFileName(String fileName) {
@@ -101,22 +133,28 @@ public class SavefileDetails {
     }
 
     /**
-     * Returns the human-readable description of the savefile.
+     * Returns the human-readable description of the savefile. Reads {@code
+     * desc} of {@code struct savefile_details}. The result can be {@code null}
+     * once an entry has been populated (C's {@code NULL} {@code desc}), so
+     * callers must null-check it before appending it to a displayed name.
      * <p>
      * Function getDescription coded before 260915, commented in full on
-     * 260915.
-     * @return the description
+     * 261205.
+     * @return the description, or {@code null} if none could be read
      */
     public String getDescription() {
         return description;
     }
 
     /**
-     * Sets the human-readable description of the savefile.
+     * Sets the human-readable description of the savefile. A {@code null}
+     * argument is stored as {@code null}, matching C's {@code
+     * string_make(NULL)}, which returns {@code NULL}; it is not turned into
+     * the empty string.
      * <p>
      * Function setDescription coded before 260915, commented in full on
-     * 260915.
-     * @param description the description
+     * 261205.
+     * @param description the description, or {@code null} if none could be read
      */
     public void setDescription(String description) {
         this.description = description;
@@ -124,9 +162,10 @@ public class SavefileDetails {
 
     /**
      * Returns the offset into {@link #fileName} at which the player-specific
-     * prefix ends.
+     * prefix ends. Reads {@code foff} of {@code struct savefile_details};
+     * {@code 0} until {@link #setOffset(int)} is called.
      * <p>
-     * Function getOffset coded before 260915, commented in full on 260915.
+     * Function getOffset coded before 260915, commented in full on 261205.
      * @return the prefix offset
      */
     public int getOffset() {
@@ -135,9 +174,11 @@ public class SavefileDetails {
 
     /**
      * Sets the offset into {@link #fileName} at which the player-specific
-     * prefix ends.
+     * prefix ends. Stores the value as given; a negative value is not
+     * rejected, as C's unsigned {@code size_t} cannot hold one, so callers
+     * must pass a non-negative value.
      * <p>
-     * Function setOffset coded before 260915, commented in full on 260915.
+     * Function setOffset coded before 260915, commented in full on 261205.
      * @param offset the prefix offset
      */
     public void setOffset(int offset) {

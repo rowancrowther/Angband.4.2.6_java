@@ -27,81 +27,81 @@
 
 ### **`SavefileDetails`** — *public class (top-level)*
   - Outline: Holds the information that can be read back from a `SavefileGetterImpl` for one savefile found while enumerating the savefile directory.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.fileName`** → `String` — *private field*
   - Outline: The file name component of the savefile's path, without any directory prefix.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.description`** → `String` — *private field*
   - Outline: The human-readable description of the savefile, as produced by the C original's `savefile_get_description()`.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.offset`** → `int` — *private field*
   - Outline: The offset into `#fileName` at which the player-specific prefix ends, so callers can skip past it when displaying the name.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.SavefileDetails()`** — *public constructor*
   - Outline: Creates an empty details holder, with `#fileName` and `#description` set to the empty string and `#offset` set to zero.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.getFileName()`** → `String` — *public method*
   - Outline: Returns the file name component of the savefile's path.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.setFileName(String)`** → `void` — *public method*
   - Outline: Sets the file name component of the savefile's path.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.getDescription()`** → `String` — *public method*
   - Outline: Returns the human-readable description of the savefile.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.setDescription(String)`** → `void` — *public method*
   - Outline: Sets the human-readable description of the savefile.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.getOffset()`** → `int` — *public method*
   - Outline: Returns the offset into `#fileName` at which the player-specific prefix ends.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SavefileDetails.setOffset(int)`** → `void` — *public method*
   - Outline: Sets the offset into `#fileName` at which the player-specific prefix ends.
-  - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261205
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`SavefileGetterImpl.java`](../../src/main/java/uk/co/jackoftradesltd/backend/io/savefiles/SavefileGetterImpl.java)
 

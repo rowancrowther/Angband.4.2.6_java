@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.backend.io.savefiles;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * Unit tests for {@link SavefileDetails}, the port of C's {@code struct
@@ -31,8 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@code fnam} and {@code desc} start as {@code NULL} and {@code foff} starts
  * as {@code 0}; the Java port uses empty strings in place of {@code NULL}. The
  * struct itself has no behaviour beyond holding whatever {@code fnam}, {@code
- * desc}, and {@code foff} are set to, so these tests cover the default state
- * and a plain round trip through each setter/getter pair.
+ * desc}, and {@code foff} are set to, so these tests cover the default state,
+ * a plain round trip through each setter/getter pair, and the one case where
+ * the Java value differs from the default: a {@code null} description, which
+ * is C's {@code NULL} {@code desc} for a file that could not be opened.
  * <p>
  * Class SavefileDetailsTest coded on 260915, commented in full on 260915.
  *
@@ -68,23 +71,80 @@ class SavefileDetailsTest {
     }
 
     @Test
-    void offsetRoundTripsThroughSetterAndGetter() {
+    void descriptionAcceptsNullAsCsNullDesc() {
         SavefileDetails details = new SavefileDetails();
 
-        details.setOffset(2);
+        // C: string_make(NULL) returns NULL, so desc is NULL when savefile_get_description() could not open the
+        // file, and the picker in ui-game.c then shows "Use %s" with no description. SavefileGetterImpl.gotSavefile
+        // passes that null straight to setDescription.
+        details.setDescription(null);
 
-        assertEquals(2, details.getOffset());
+        assertNull(details.getDescription(), "desc is NULL in C when the file could not be opened");
     }
 
     @Test
-    void offsetMatchesTheLengthOfTheSetgidUserPrefixWhenSet() {
+    void emptyDescriptionIsKeptDistinctFromNull() {
         SavefileDetails details = new SavefileDetails();
-        String fileName = "1.PlayerOne";
 
-        details.setFileName(fileName);
+        // C: savefile_get_description() returns the (possibly empty) static savefile_desc buffer when the file
+        // opened, and string_make("") returns a non-NULL empty string, so the picker prints "Use %s: %s" with an
+        // empty description. Only a NULL desc takes the "Use %s" branch.
+        details.setDescription("");
+
+        assertEquals("", details.getDescription());
+    }
+
+    @Test
+    void nullDescriptionCanBeReplacedByALaterEntry() {
+        SavefileDetails details = new SavefileDetails();
+
+        // C: got_savefile() frees and re-makes desc on every refill, so a NULL desc from one file does not stick.
+        details.setDescription(null);
+        details.setDescription("Invalid savefile");
+
+        assertEquals("Invalid savefile", details.getDescription());
+    }
+
+    @Test
+    void settersTouchOnlyTheirOwnField() {
+        SavefileDetails details = new SavefileDetails();
+
+        details.setFileName("2.Bob");
         details.setOffset(2);
 
-        assertEquals("PlayerOne", fileName.substring(details.getOffset()),
-                "foff is meant to skip past the \"<uid>.\" prefix set up under SETGID");
+        assertEquals("2.Bob", details.getFileName());
+        assertEquals(2, details.getOffset());
+        assertEquals("", details.getDescription(), "desc untouched by the other two setters");
+    }
+
+    @Test
+    void offsetSkipsThePlayerPrefixOfTheFileName() {
+        SavefileDetails details = new SavefileDetails();
+
+        // C: the picker and list_saves() print fnam + foff, the name past the "<uid>." prefix.
+        details.setFileName("1000.Bob");
+        details.setOffset(5);
+
+        assertEquals("Bob", details.getFileName().substring(details.getOffset()));
+    }
+
+    @Test
+    void zeroOffsetShowsTheWholeFileName() {
+        SavefileDetails details = new SavefileDetails();
+
+        // C: without SETGID foff is 0, so fnam + foff is the whole name.
+        details.setFileName("Bob");
+
+        assertEquals("Bob", details.getFileName().substring(details.getOffset()));
+    }
+
+    @Test
+    void offsetRoundTripsThroughSetterAndGetter() {
+        SavefileDetails details = new SavefileDetails();
+
+        // 2 is what C sets foff to under SETGID for a uid of one digit: strlen("1.") in got_savefile().
+        details.setOffset(2);
+
+        assertEquals(2, details.getOffset());
     }
 }

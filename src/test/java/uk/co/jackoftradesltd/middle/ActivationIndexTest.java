@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.ActivationReader;
 import uk.co.jackoftradesltd.backend.parser.activation.ActivationAssembler;
 import uk.co.jackoftradesltd.backend.parser.activation.ActivationParseRecord;
+import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 
 import java.io.IOException;
@@ -65,7 +66,11 @@ class ActivationIndexTest {
      * A parse record with an empty effect list, so no registry is consulted.
      */
     private static ActivationParseRecord rec(String name, String level, int line) {
-        return new ActivationParseRecord(name, "0", level, "1", "", "", List.of(), line);
+        return new ActivationParseRecord(List.of(
+                new Directive("name", List.of(name), line),
+                new Directive("aim", List.of("0"), line + 1),
+                new Directive("level", List.of(level), line + 2),
+                new Directive("power", List.of("1"), line + 3)));
     }
 
     @Test

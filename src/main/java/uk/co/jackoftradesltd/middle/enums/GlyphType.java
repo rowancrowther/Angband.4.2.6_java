@@ -17,6 +17,9 @@
 
 package uk.co.jackoftradesltd.middle.enums;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
  * The possible types of Glyph in the game
  */
@@ -34,5 +37,17 @@ public enum GlyphType {
     /**
      * A decoy glyph
      */
-    GLYPH_DECOY
+    GLYPH_DECOY;
+
+    public static GlyphType lookup(String value) {
+        if (value == null) return null;
+        
+        value = value.toUpperCase(Locale.ROOT);
+        if (!value.startsWith("GLYPH_"))
+            value = "GLYPH_" + value;
+        
+        String search = value;
+        
+        return Arrays.stream(values()).filter(g -> search.equals(g.name())).findFirst().orElse(null);
+    }
 }

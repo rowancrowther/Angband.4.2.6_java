@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.backend.parser.activation;
 
-import uk.co.jackoftradesltd.backend.parser.grammars.EffectParseRecord;
+import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 
 import java.util.List;
 
@@ -26,34 +26,26 @@ import java.util.List;
  * as produced by the grammar and handed to {@link ActivationAssembler} for
  * resolution into a domain {@link uk.co.jackoftradesltd.middle.Activation}.
  * <p>
- * Every scalar field is kept as its original {@link String} rather than being
- * parsed here. An absent {@code aim:}, {@code level:} or {@code power:} line is
- * left empty, but an absent {@code msg:} or {@code desc:} line is {@code null}, as
- * C leaves those two pointers NULL. Interpretation (integer conversion, effect
- * resolution, error reporting) is deliberately deferred to the assembler, which stops the
- * load with the file and the line this record starts on if a value cannot be used. C does
- * that work inside the {@code parse_act_*} handlers in {@code obj-init.c} as it reads each
- * line; the {@code activation} struct is only filled in once the handlers have converted
- * the text, and {@code finish_parse_act} just counts, copies and numbers the records.
+ * The record holds one thing: the block's {@link Directive}s, in the order they were written, the
+ * {@code name:} first. Each directive carries its own name ({@code "aim"}, {@code "effect-yx"}
+ * and so on), its values as the raw text the lexer cut, and the line it was written on. Nothing
+ * is converted here, and a directive the file does not have is simply not in the list, so an
+ * absent {@code aim:}, {@code level:}, {@code power:}, {@code msg:} or {@code desc:} is for the
+ * assembler to leave at C's zeroed default (false, 0 or {@code null}).
  *
- * <p>Class ActivationParseRecord coded before 260815, commented in full on 261022; absent
- * {@code msg:} and {@code desc:} documented as {@code null} on 261020.
+ * <p>A repeated directive is kept every time, not only the last. C runs its {@code parse_act_*}
+ * handlers on each line as it reads it, so a later line overwrites an earlier one but an earlier
+ * bad one has already stopped the load; keeping them all lets {@link ActivationAssembler} do the
+ * same. Interpretation (integer conversion, joining {@code msg:} and {@code desc:}, effect
+ * resolution, error reporting) is deliberately deferred to the assembler, which stops the load
+ * with the file and the line of the directive that failed. {@code finish_parse_act} in
+ * {@code obj-init.c} just counts, copies and numbers the records, and the assembler does that
+ * too.
  *
- * @param name    the activation's name (the {@code name:} line)
- * @param aim     the raw {@code aim:} text, or empty if the line is absent; any non-zero number
- *                means the power must be aimed, as C reads it
- * @param level   the raw {@code level:} integer, or empty if the line is absent
- * @param power   the raw {@code power:} integer, or empty if the line is absent
- * @param message the {@code msg:} text shown when the activation fires; repeated lines are
- *                joined with no separator, as C's {@code string_append} does, and it is
- *                {@code null} if the line is absent
- * @param desc    the {@code desc:} human-readable description; repeated lines are joined
- *                with no separator, and it is {@code null} if the line is absent
- * @param effects the parsed-but-unresolved effect blocks this activation runs
- * @param line    the source line the block begins on, for error messages
+ * <p>Class ActivationParseRecord coded before 260815, commented in full on 261022, and rewritten
+ * on 261208 for the record that holds a list of directives where it held a field per directive.
+ *
+ * @param directives the block's directives in file order, the {@code name:} first
  * @author Rowan Crowther
  */
-public record ActivationParseRecord(String name, String aim, String level,
-                                    String power, String message, String desc,
-                                    List<EffectParseRecord> effects, int line) {
-}
+public record ActivationParseRecord(List<Directive> directives) {}

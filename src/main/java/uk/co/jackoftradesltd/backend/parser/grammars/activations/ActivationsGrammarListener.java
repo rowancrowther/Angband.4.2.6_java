@@ -18,12 +18,6 @@
 // Generated from ActivationsGrammar.g4 by ANTLR 4.13.2
 package uk.co.jackoftradesltd.backend.parser.grammars.activations;
 
-    import uk.co.jackoftradesltd.backend.parser.activation.ActivationParseRecord;
-    import uk.co.jackoftradesltd.backend.parser.grammars.EffectParseRecord;
-
-    import java.util.List;
-    import java.util.ArrayList;
-
 import org.antlr.v4.runtime.tree.ParseTreeListener;
 
 /**
@@ -72,46 +66,6 @@ public interface ActivationsGrammarListener extends ParseTreeListener {
 	 */
 	void exitPower(ActivationsGrammar.PowerContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#desc}.
-	 * @param ctx the parse tree
-	 */
-	void enterDesc(ActivationsGrammar.DescContext ctx);
-	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#desc}.
-	 * @param ctx the parse tree
-	 */
-	void exitDesc(ActivationsGrammar.DescContext ctx);
-	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#msg}.
-	 * @param ctx the parse tree
-	 */
-	void enterMsg(ActivationsGrammar.MsgContext ctx);
-	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#msg}.
-	 * @param ctx the parse tree
-	 */
-	void exitMsg(ActivationsGrammar.MsgContext ctx);
-	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#activation}.
-	 * @param ctx the parse tree
-	 */
-	void enterActivation(ActivationsGrammar.ActivationContext ctx);
-	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#activation}.
-	 * @param ctx the parse tree
-	 */
-	void exitActivation(ActivationsGrammar.ActivationContext ctx);
-	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#file}.
-	 * @param ctx the parse tree
-	 */
-	void enterFile(ActivationsGrammar.FileContext ctx);
-	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#file}.
-	 * @param ctx the parse tree
-	 */
-	void exitFile(ActivationsGrammar.FileContext ctx);
-	/**
 	 * Enter a parse tree produced by {@link ActivationsGrammar#effect}.
 	 * @param ctx the parse tree
 	 */
@@ -121,16 +75,6 @@ public interface ActivationsGrammarListener extends ParseTreeListener {
 	 * @param ctx the parse tree
 	 */
 	void exitEffect(ActivationsGrammar.EffectContext ctx);
-	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#effectYX}.
-	 * @param ctx the parse tree
-	 */
-	void enterEffectYX(ActivationsGrammar.EffectYXContext ctx);
-	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#effectYX}.
-	 * @param ctx the parse tree
-	 */
-	void exitEffectYX(ActivationsGrammar.EffectYXContext ctx);
 	/**
 	 * Enter a parse tree produced by {@link ActivationsGrammar#dice}.
 	 * @param ctx the parse tree
@@ -152,43 +96,53 @@ public interface ActivationsGrammarListener extends ParseTreeListener {
 	 */
 	void exitExpr(ActivationsGrammar.ExprContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#effectMsg}.
+	 * Enter a parse tree produced by {@link ActivationsGrammar#desc}.
 	 * @param ctx the parse tree
 	 */
-	void enterEffectMsg(ActivationsGrammar.EffectMsgContext ctx);
+	void enterDesc(ActivationsGrammar.DescContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#effectMsg}.
+	 * Exit a parse tree produced by {@link ActivationsGrammar#desc}.
 	 * @param ctx the parse tree
 	 */
-	void exitEffectMsg(ActivationsGrammar.EffectMsgContext ctx);
+	void exitDesc(ActivationsGrammar.DescContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#time}.
+	 * Enter a parse tree produced by {@link ActivationsGrammar#msg}.
 	 * @param ctx the parse tree
 	 */
-	void enterTime(ActivationsGrammar.TimeContext ctx);
+	void enterMsg(ActivationsGrammar.MsgContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#time}.
+	 * Exit a parse tree produced by {@link ActivationsGrammar#msg}.
 	 * @param ctx the parse tree
 	 */
-	void exitTime(ActivationsGrammar.TimeContext ctx);
+	void exitMsg(ActivationsGrammar.MsgContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#strayEffectLine}.
+	 * Enter a parse tree produced by {@link ActivationsGrammar#effectYX}.
 	 * @param ctx the parse tree
 	 */
-	void enterStrayEffectLine(ActivationsGrammar.StrayEffectLineContext ctx);
+	void enterEffectYX(ActivationsGrammar.EffectYXContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#strayEffectLine}.
+	 * Exit a parse tree produced by {@link ActivationsGrammar#effectYX}.
 	 * @param ctx the parse tree
 	 */
-	void exitStrayEffectLine(ActivationsGrammar.StrayEffectLineContext ctx);
+	void exitEffectYX(ActivationsGrammar.EffectYXContext ctx);
 	/**
-	 * Enter a parse tree produced by {@link ActivationsGrammar#effectBlock}.
+	 * Enter a parse tree produced by {@link ActivationsGrammar#activation}.
 	 * @param ctx the parse tree
 	 */
-	void enterEffectBlock(ActivationsGrammar.EffectBlockContext ctx);
+	void enterActivation(ActivationsGrammar.ActivationContext ctx);
 	/**
-	 * Exit a parse tree produced by {@link ActivationsGrammar#effectBlock}.
+	 * Exit a parse tree produced by {@link ActivationsGrammar#activation}.
 	 * @param ctx the parse tree
 	 */
-	void exitEffectBlock(ActivationsGrammar.EffectBlockContext ctx);
+	void exitActivation(ActivationsGrammar.ActivationContext ctx);
+	/**
+	 * Enter a parse tree produced by {@link ActivationsGrammar#file}.
+	 * @param ctx the parse tree
+	 */
+	void enterFile(ActivationsGrammar.FileContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link ActivationsGrammar#file}.
+	 * @param ctx the parse tree
+	 */
+	void exitFile(ActivationsGrammar.FileContext ctx);
 }

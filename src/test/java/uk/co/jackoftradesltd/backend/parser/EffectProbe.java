@@ -48,7 +48,10 @@ final class EffectProbe {
 
     /**
      * The effect's bound expressions in order, each as {@code "letter:BASE:operations"}, joined by
-     * {@code "|"}. An effect that bound none gives the empty string.
+     * {@code "|"}. An effect that bound none gives the empty string. The effect's list holds
+     * {@link Effect.DiceExpression} records (a complex dice string and its {@link Expression});
+     * the letter, base and operations are read from the record's
+     * {@link uk.co.jackoftradesltd.middle.effect.Expression}.
      *
      * @param effect an {@link Effect}, passed as {@link Object} so callers can hand over the raw
      *               element of a reflected list
@@ -56,7 +59,8 @@ final class EffectProbe {
     static String expressions(Object effect) throws Exception {
         java.util.List<?> list = (java.util.List<?>) read((Effect) effect, "expression");
         StringBuilder sb = new StringBuilder();
-        for (Object x : list) {
+        for (Object element : list) {
+            Object x = element instanceof Effect.DiceExpression de ? de.expression() : element;
             if (!sb.isEmpty()) sb.append('|');
             sb.append(readExpr(x, "codeLetter")).append(':')
               .append(readExpr(x, "baseType")).append(':')

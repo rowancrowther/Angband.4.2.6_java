@@ -21,6 +21,9 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.utils.FlagView;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
  * The catalogue of timed player statuses — the {@code TMD_*} effects such as haste, fear,
  * poison, temporary resistances and the brand/attack buffs — each recording the screen
@@ -481,6 +484,55 @@ public enum TimedEffect {
         for (PlayerUpdateEnum upkeepFlag : upkeepFlags) {
             this.updateFlags.on(upkeepFlag);
         }
+    }
+
+    /**
+     * Finds the timed effect with the given name — the port of C's {@code timed_name_to_idx}
+     * ({@code player-timed.c}), which returns the index of the {@code timed_effects[]} row whose
+     * name matches case-insensitively, or -1. Here the constant is returned and {@code null}
+     * stands in for -1. The data files and {@code Effect2Assembler.getWrapper} (sub-type
+     * {@code EST_TMD}) are the callers.
+     *
+     * <p><b>What matches.</b> The name is upper-cased (ASCII, {@link Locale#ROOT}) and, if it does
+     * not already begin with {@code TMD_}, has that prefix added before it is compared with each
+     * constant's {@link #name()}. So {@code "FAST"}, {@code "fast"}, {@code "TMD_FAST"} and
+     * {@code "tmd_fast"} all find {@link #TMD_FAST}, and {@code "cut"} finds {@link #TMD_CUT}.
+     * Anything else, including the empty string, {@code "AB"}, {@code "TMD_"} and {@code "XYZZY"},
+     * gives {@code null}.
+     *
+     * <p><b>Accepted divergences from C</b> (decided 261206):
+     * <ul>
+     *   <li><b>Optional {@code TMD_} prefix.</b> C's rows are named without it ({@code "FAST"},
+     *       stringified from the {@code TMD()} macro argument; the prefix exists only on the C enum
+     *       identifier), so {@code timed_name_to_idx("TMD_FAST")} is -1. Here it finds
+     *       {@link #TMD_FAST}, as the element, object-flag and projection lookups do.</li>
+     *   <li><b>Sentinels are found.</b> {@code "NONE"}, {@code "MAX"}, {@code "TMD_NONE"} and
+     *       {@code "TMD_MAX"} return {@link #TMD_NONE} and {@link #TMD_MAX}; C has no row of
+     *       either name and returns -1. Every enum {@code lookup} in the port does this, so a
+     *       caller that must refuse a sentinel has to test for it itself.</li>
+     *   <li><b>Null name.</b> C would crash in {@code my_stricmp(NULL, ...)}; here it returns
+     *       {@code null}, which the caller reports as an invalid timed effect value.</li>
+     *   <li><b>Non-ASCII case folding.</b> {@code toUpperCase} folds a few non-ASCII letters that
+     *       C's {@code my_stricmp} does not; the data files are ASCII.</li>
+     * </ul>
+     *
+     * <p>Function lookup coded on 261205, commented in full on 261206.
+     *
+     * @param subtypeVal the name to find, with or without the {@code TMD_} prefix, in any case; may
+     *                   be {@code null}
+     * @return the matching constant, or {@code null} if no constant has that name
+     */
+    public static TimedEffect lookup(String subtypeVal) {
+        if (subtypeVal == null) return null;
+        
+        subtypeVal = subtypeVal.toUpperCase(Locale.ROOT);
+        if (!subtypeVal.startsWith("TMD_"))
+            subtypeVal = "TMD_" + subtypeVal;
+        
+        String index = subtypeVal;
+        
+        return Arrays.stream(TimedEffect.values()).filter(e -> index.equals(e.name()))
+                .findFirst().orElse(null);
     }
 
     /**

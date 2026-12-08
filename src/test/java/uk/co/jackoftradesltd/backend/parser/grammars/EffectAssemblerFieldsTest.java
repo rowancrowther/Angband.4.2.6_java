@@ -226,15 +226,28 @@ class EffectAssemblerFieldsTest {
     void severalExpressionsSplitInOrderAndKeepTheirOperationText() throws Exception {
         Effect e = one(record("DAMAGE", "", "", "", "$B+$S", "", "", "B^S", "PLAYER_HP^DUNGEON_LEVEL",
                 "* 4^/ 2 + 1", null, 1));
-        @SuppressWarnings("unchecked")
-        List<Expression> xs = (List<Expression>) field(e, "expression");
+        List<Effect.DiceExpression> xs = diceExpressions(e);
         assertEquals(2, xs.size());
-        assertEquals('B', field(xs.get(0), "codeLetter"));
-        assertEquals(EffectBaseType.EFB_PLAYER_HP, field(xs.get(0), "baseType"));
-        assertEquals("* 4", field(xs.get(0), "operations"));
-        assertEquals('S', field(xs.get(1), "codeLetter"));
-        assertEquals(EffectBaseType.EFB_DUNGEON_LEVEL, field(xs.get(1), "baseType"));
-        assertEquals("/ 2 + 1", field(xs.get(1), "operations"));
+        // each element pairs the effect's dice string with one Expression
+        assertEquals("$B+$S", xs.get(0).complexDiceString());
+        assertEquals("$B+$S", xs.get(1).complexDiceString());
+        Expression first = xs.get(0).expression();
+        Expression second = xs.get(1).expression();
+        assertEquals("B", field(first, "codeLetter"));
+        assertEquals(EffectBaseType.EFB_PLAYER_HP, field(first, "baseType"));
+        assertEquals("* 4", field(first, "operations"));
+        assertEquals("S", field(second, "codeLetter"));
+        assertEquals(EffectBaseType.EFB_DUNGEON_LEVEL, field(second, "baseType"));
+        assertEquals("/ 2 + 1", field(second, "operations"));
+    }
+
+    /**
+     * The effect's expression list, whose elements are {@link Effect.DiceExpression} records (the
+     * complex dice string and one {@link Expression}), not bare {@link Expression}s.
+     */
+    @SuppressWarnings("unchecked")
+    private static List<Effect.DiceExpression> diceExpressions(Effect e) throws Exception {
+        return (List<Effect.DiceExpression>) field(e, "expression");
     }
 
     @Test
@@ -248,9 +261,7 @@ class EffectAssemblerFieldsTest {
                 EffectBaseType.EFB_MONSTER_PERCENT_HP_GONE};
         for (int i = 0; i < names.length; i++) {
             Effect e = one(record("DAMAGE", "", "", "", "$B", "", "", "B", names[i], "+ 1", null, 1));
-            @SuppressWarnings("unchecked")
-            List<Expression> xs = (List<Expression>) field(e, "expression");
-            assertEquals(types[i], field(xs.get(0), "baseType"), names[i]);
+            assertEquals(types[i], field(diceExpressions(e).get(0).expression(), "baseType"), names[i]);
         }
     }
 
@@ -258,7 +269,7 @@ class EffectAssemblerFieldsTest {
     void differingNumbersOfExpressionPartsStopTheLoad() {
         DataFileParseException ex = refusedWith(record("DAMAGE", "", "", "", "$B+$S", "", "", "B^S",
                 "PLAYER_HP", "* 4^/ 2", null, 4));
-        assertTrue(ex.getMessage().contains("differing numbers of chars/bases & operation values"),
+        assertTrue(ex.getMessage().contains("a mismatched number of expressions"),
                 ex.getMessage());
         refusedWith(record("DAMAGE", "", "", "", "$B+$S", "", "", "B^S", "PLAYER_HP^MAX_SIGHT",
                 "* 4", null, 4));
@@ -268,7 +279,8 @@ class EffectAssemblerFieldsTest {
     void anExpressionCodeOfMoreThanOneCharacterStopsTheLoad() {
         DataFileParseException ex = refusedWith(record("DAMAGE", "", "", "", "$B", "", "", "BB",
                 "PLAYER_HP", "* 4", null, 4));
-        assertTrue(ex.getMessage().contains("an illegal expression value: 'BB'"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("an expression character not equal to 1 character: BB"),
+                ex.getMessage());
     }
 
     // ---- the failures: wording, line number, no partial result ----

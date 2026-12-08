@@ -348,7 +348,7 @@ class EffectAccessorsTest {
         @Test
         @DisplayName("a fresh expression has no dice string")
         void freshHasNone() throws Exception {
-            assertNull(diceStringOf(new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "* 2")));
+            assertNull(diceStringOf(new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2")));
         }
 
         /**
@@ -359,7 +359,7 @@ class EffectAccessorsTest {
         @Test
         @DisplayName("the dice string is stored")
         void diceStringStored() throws Exception {
-            Expression expression = new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
+            Expression expression = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
             expression.setDiceString("$B+2d4");
 
             assertEquals("$B+2d4", diceStringOf(expression));
@@ -373,7 +373,7 @@ class EffectAccessorsTest {
         @Test
         @DisplayName("a copy carries the dice string")
         void copyCarriesDiceString() throws Exception {
-            Expression original = new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
+            Expression original = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
             original.setDiceString("$B+2d4");
 
             Expression duplicate = original.copy();

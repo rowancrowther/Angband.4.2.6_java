@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.middle.Activation;
+import uk.co.jackoftradesltd.middle.effect.Effect;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -57,20 +58,23 @@ import static org.junit.jupiter.api.Assertions.*;
  * 48 messages, 116 records with a description); the list is in C's last-first order, which
  * {@code finish_parse_act} produces by filling {@code activations} from the head of a chain that
  * {@code parse_act_name} builds by prepending; the directives may come in any order and a repeated
- * {@code aim:}, {@code level:} or {@code power:} overwrites. The last group pins each place the
- * grammar or assembler differs from C, each named for the C behaviour it departs from, so that a fix
- * shows up here as a test to flip. The differences are written up in {@code docs/grammar_issues.md}
- * and {@code docs/Assembler_Issues.md}.
+ * {@code aim:}, {@code level:} or {@code power:} overwrites. The last group pins what the grammar and
+ * assembler now do as C does ({@code msg:} and {@code desc:} appended, an absent one {@code null},
+ * any non-zero {@code aim:} true, base 0 numbers). The differences that remain are accepted
+ * deviations, recorded in {@code docs/Accepted_Deviations.md} and pinned once each in
+ * {@code ActivationAssemblerTest}, not here.
  *
  * <p>Since 261022 a bad record stops the load: the tests that used to expect a soft error and a
  * short list now expect {@code DataFileParseException}, and the reading of {@code aim:},
  * {@code level:} and {@code power:} follows C's base 0 {@code strtol} (octal after a leading
- * {@code 0}, any non-zero {@code aim:} true, a {@code -} refused on the {@code uint} fields). A
- * number too big for an int is clamped, an accepted deviation from C's wrap.
+ * {@code 0}, any non-zero {@code aim:} true, a {@code -} refused on {@code power:}). The clamp on a
+ * number too big for an int and the sign read on {@code aim:} are accepted deviations from C, and
+ * their one pin each is in {@code ActivationAssemblerTest}.
  *
  * <p>Class ActivationReaderTest coded before 261017, extended and commented in full on 261017,
- * updated on 261022 for the stop-the-load policy, and on 261105 for the removal of the soft-error
- * path.
+ * updated on 261022 for the stop-the-load policy, on 261105 for the removal of the soft-error
+ * path, and on 261205 for stale comments and the accepted-deviation pins that duplicated
+ * {@code ActivationAssemblerTest}.
  *
  * @author Rowan Crowther
  */
@@ -97,7 +101,7 @@ class ActivationReaderTest {
     void parseWithResultLoadsAllRecordsCleanly() throws IOException {
         ParseResult<Activation> result = new ActivationReader().parseWithResults(REAL_FILE);
 
-        // No errors implies the file's declared record-count matched the records found.
+        // A clean load: no exception was thrown, and the file has records.
         assertFalse(result.items().isEmpty());
         // C's activations[] runs in reverse file order, so the last record, DRAGON_POWER, is first
         assertEquals("DRAGON_POWER", result.items().get(0).getName());
@@ -115,42 +119,29 @@ class ActivationReaderTest {
     @Test
     void unresolvableEffectStopsTheLoadAsInC() throws IOException {
         // NOTAREALEFFECT is not a known effect type. In C, parse_act_effect returns the error from
-        // grab_effect_data (grab_name finds no such effect) and print_error quits. EffectAssembler
+        // grab_effect_data (grab_name finds no such effect) and print_error quits. Effect2Assembler
         // throws the DataFileParseException itself, so nothing loads. The message names the line
-        // of the effect: line, as C's parser reports the line it was reading: record-count is
-        // line 1, name 2, aim 3, level 4, power 5, effect 6.
+        // of the effect: line, as C's parser reports the line it was reading: name is line 1,
+        // aim 2, level 3, power 4, effect 5.
         String path = tempFile("bad-data.txt",
                 "name:TEST_BAD\naim:0\nlevel:5\npower:1\neffect:NOTAREALEFFECT\ndesc:bad activation\n");
 
         DataFileParseException thrown = assertThrows(DataFileParseException.class,
                 () -> new ActivationReader().parseWithResults(path));
 
-        assertTrue(thrown.getMessage().contains("illegal element value: NOTAREALEFFECT"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("invalid effect index value: NOTAREALEFFECT"), thrown.getMessage());
         assertTrue(thrown.getMessage().contains("line: 5"), thrown.getMessage());
         assertTrue(thrown.getMessage().contains("bad-data.txt"), thrown.getMessage());
     }
 
     @Test
-    void parseErrorYieldsNoItemsAndAReportedError() throws IOException {
-        // Header is present, but a record must begin with "name:"; this one starts
-        // with "power:" — a syntax error (checkpoint 1).
+    void aSyntaxErrorThrowsAndNothingLoads() throws IOException {
+        // A record must begin with "name:"; this one starts with "power:" - a syntax error
+        // (checkpoint 1), thrown from extract before the assembler is reached.
         String path = tempFile("bad-syntax.txt", "power:5\n");
 
         assertThrows(ParseCancellationException.class, () -> new ActivationReader().parseWithResults(path));
 
-    }
-
-    @Test
-    void anOversizedLevelIsClampedThroughTheFullPipelineHereWhereCWraps() throws Exception {
-        // The lexer's INTEGER token accepts an arbitrarily long run of digits, so a value too
-        // large for an int lexes and parses cleanly and reaches the assembler as text. C keeps the
-        // low 32 bits (99999999999999 becomes 276447231); the accepted deviation clamps to the
-        // range of an int. No error is reported either way.
-        Activation big = loadOne("name:T\nlevel:99999999999999\npower:1\neffect:CURE:POISONED\n");
-        Activation small = loadOne("name:T\nlevel:-99999999999999\npower:1\neffect:CURE:POISONED\n");
-
-        assertEquals(Integer.MAX_VALUE, level(big));
-        assertEquals(Integer.MIN_VALUE, level(small));
     }
 
     // ---- fixture helpers -------------------------------------------------
@@ -169,8 +160,8 @@ class ActivationReaderTest {
     }
 
     /**
-     * Loads {@code content} as a file of {@code count} records and returns its only activation,
-     * failing if there were errors or the count of items is not 1.
+     * Loads {@code content} and returns its only activation, failing if the load throws or the
+     * number of items is not 1.
      */
     private Activation loadOne(String content) throws IOException {
         ParseResult<Activation> result = load("one.txt", content);
@@ -209,6 +200,18 @@ class ActivationReaderTest {
 
     private static int effectCount(Activation a) throws Exception {
         return ((List<?>) field(a, "effects")).size();
+    }
+
+    /**
+     * An effect's {@code y}, {@code x} and the base of its rolled dice, as {@code "y,x,base"}.
+     * A plain {@code dice:} line such as {@code dice:20} is parsed to a {@code Random} at load
+     * ({@code Effect2Assembler.parseDice}), so it shows here, where {@link EffectProbe#yxBase}
+     * reads only the raw {@code diceString} kept for a {@code $} dice string. An effect with no
+     * {@code dice:} line has the zero roll, so the base is 0.
+     */
+    private static String yxDice(Object effect) {
+        Effect e = (Effect) effect;
+        return e.getY() + "," + e.getX() + "," + e.getDice().getBase();
     }
 
     private static Activation named(List<Activation> all, String name) {
@@ -437,8 +440,7 @@ class ActivationReaderTest {
     @Test
     void aBadRecordStopsTheLoadEvenWithAGoodOneAfterIt() throws IOException {
         // C quits on the first line that fails, so the second record is never read. The first
-        // record's power is negative, which "power uint power" refuses. The header is line 1, so
-        // BAD starts on line 2.
+        // record's power is negative, which "power uint power" refuses. BAD's power: is line 2.
         String path = tempFile("partial.txt", "name:BAD\npower:-3\neffect:CURE:POISONED\n\nname:GOOD\nlevel:2\n"
                         + "effect:CURE:POISONED\n");
 
@@ -446,20 +448,11 @@ class ActivationReaderTest {
                 () -> new ActivationReader().parseWithResults(path));
 
         assertTrue(thrown.getMessage().contains("negative power"), thrown.getMessage());
-        assertTrue(thrown.getMessage().contains("line: 1"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("line: 2"), thrown.getMessage());
         assertTrue(thrown.getMessage().contains("partial.txt"), thrown.getMessage());
     }
 
-    @Test
-    void aPowerTooLargeForAnIntIsClampedHereWhereCWraps() throws Exception {
-        // C: strtoul gives 99999999999, narrowed to 32 bits it is 1215752191. The accepted
-        // deviation clamps instead, and no error is reported.
-        Activation a = loadOne("name:BAD\npower:99999999999\neffect:CURE:POISONED\n");
-
-        assertEquals(Integer.MAX_VALUE, a.getPower());
-    }
-
-    // ---- Where the grammar and assembler differ from C -------------------
+    // ---- Where the grammar and assembler once differed from C, now as in C -----
 
     @Test
     void aSecondDescLineIsAppendedToTheFirstAsCDoes() throws Exception {
@@ -523,16 +516,8 @@ class ActivationReaderTest {
             DataFileParseException thrown = assertThrows(DataFileParseException.class,
                     () -> new ActivationReader().parseWithResults(path));
 
-            assertTrue(thrown.getMessage().contains("negative power: " + power), thrown.getMessage());
+            assertTrue(thrown.getMessage().contains("negative power directive: " + power), thrown.getMessage());
         }
-    }
-
-    @Test
-    void aLeadingMinusOnAimIsReadAsASignHereWhereCStopsTheLoad() throws Exception {
-        // Accepted deviation 261107. C: "aim uint aim", and parser.c refuses a uint token that starts
-        // with '-', even -0. Here the sign is read: -1 is non-zero so true, -0 is zero so false.
-        assertTrue(aim(loadOne(record("aim:-1\n"))));
-        assertFalse(aim(loadOne(record("aim:-0\n"))));
     }
 
     @Test
@@ -589,7 +574,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\ndice:20\neffect:CURE:POISONED\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,", EffectProbe.yxBase(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,0", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     @Test
@@ -598,7 +583,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\neffect-yx:22:40\neffect:CURE:POISONED\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,", EffectProbe.yxBase(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,0", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     @Test
@@ -607,7 +592,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\nexpr:B:PLAYER_LEVEL:+ 0\neffect:CURE:POISONED\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,", EffectProbe.yxBase(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,0", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     @Test
@@ -623,7 +608,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\neffect:CURE:POISONED\neffect-yx:22:40\ndice:20\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("22,40,20", EffectProbe.yxBase(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("22,40,20", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     /**
@@ -637,7 +622,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\neffect:CURE:POISONED\ndice:20\ndice:30\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,30", EffectProbe.yxBase(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,30", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     @Test
@@ -645,7 +630,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\neffect:CURE:POISONED\ndice:20\neffect-yx:22:40\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("22,40,20", EffectProbe.yxBase(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("22,40,20", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     /**

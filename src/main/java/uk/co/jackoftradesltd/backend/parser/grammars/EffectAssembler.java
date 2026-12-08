@@ -38,6 +38,7 @@ import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import static uk.co.jackoftradesltd.middle.effect.EffectSubTypeWrapper.teleport;
 import static uk.co.jackoftradesltd.middle.effect.EffectSubTypeWrapper.teleportTo;
@@ -232,8 +233,41 @@ public class EffectAssembler {
         String expressionChars = record.expressionChars();
         String expressionBases = record.expressionBases();
         String expressionOperations = record.expressionOperations();
-        List<Expression> expressions = getExpressions(expressionChars,
-                expressionBases, expressionOperations);
+
+        List<Effect.DiceExpression> expressions = new ArrayList<>();
+        if (expressionChars != null && !expressionChars.isEmpty()) {
+            String [] chars = expressionChars.split(Pattern.quote("^"));
+            String [] bases =  expressionBases.split(Pattern.quote("^"));
+            String [] operations = expressionOperations.split(Pattern.quote("^"));
+            
+            if (chars.length != bases.length || chars.length != operations.length) {
+                String msg = "Effect at line: " + line + " of file: " + filename + " has " +
+                        "a mismatched number of expressions: " + expressionChars + " " +
+                        expressionBases + " " + expressionOperations;
+                logger.fatal(msg);
+                throw new DataFileParseException(msg);
+            }
+            
+            for (int index = 0; index < chars.length; index++) {
+                String ch = chars[index];
+                if (ch.length() != 1) {
+                    String msg = "Effect at line: " + line + " of file: " + filename + " has " +
+                            "an expression character not equal to 1 character: " + ch;
+                    logger.fatal(msg);
+                    throw new DataFileParseException(msg);
+                }
+                
+                EffectBaseType base = EffectBaseType.lookup(bases[index]);
+                if (base == null || base == EffectBaseType.EFB_MAX) {
+                    base = EffectBaseType.EFB_NONE;
+                }
+                String oper = operations[index];
+                Expression e = new Expression(ch, base, oper);
+                Effect.DiceExpression de = new Effect.DiceExpression(diceString, e);
+                expressions.add(de);
+            }
+        }
+
         String msg = record.effectMessage();
 
         // The evaluated dice value (the Random field) is intentionally left null here.
@@ -306,7 +340,7 @@ public class EffectAssembler {
                 throw throwError(errorMsgStart + line + " of file: " + filename + " has " +
                         "an illegal expression value: '" + charArray[i] + "'" );
             }
-            char ch = charArray[i].charAt(0);
+            String ch = charArray[i];
             String baseType = basesArray[i];
             EffectBaseType efb;
             try {

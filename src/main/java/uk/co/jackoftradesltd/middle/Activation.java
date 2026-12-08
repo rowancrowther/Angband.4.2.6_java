@@ -192,6 +192,17 @@ public class Activation {
         this.message = message;
         this.desc = desc;
     }
+    
+    public Activation() {
+        this.name = null;
+        this.index = 0;
+        this.aim = false;
+        this.level = 0;
+        this.power = 0;
+        this.effects = new ArrayList<>();
+        this.message = null;
+        this.desc = null;
+    }
 
     /**
      * Getter for this activation's tag - its name.
@@ -269,5 +280,57 @@ public class Activation {
      */
     public void setIndex(int index) {
         this.index = index;
+    }
+
+    public void setAim(boolean aim) {
+        this.aim = aim;
+    }
+
+    public void setDesc(String desc) {
+        this.desc = desc;
+    }
+
+    public void setEffects(List<Effect> effects) {
+        this.effects = effects;
+    }
+
+    public void setLevel(int level) {
+        this.level = level;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setPower(int power) {
+        this.power = power;
+    }
+
+    public boolean isAim() {
+        return aim;
+    }
+
+    public String getDesc() {
+        return desc;
+    }
+
+    public List<Effect> getEffects() {
+        return effects;
+    }
+
+    public int getIndex() {
+        return index;
+    }
+
+    public int getLevel() {
+        return level;
+    }
+
+    public String getMessage() {
+        return message;
     }
 }

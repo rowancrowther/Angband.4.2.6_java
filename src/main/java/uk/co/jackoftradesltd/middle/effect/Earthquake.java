@@ -17,19 +17,68 @@
 
 package uk.co.jackoftradesltd.middle.effect;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
- * Targeting mode for an earthquake effect: centred on the caster, or centred on a
- * chosen target.
+ * The sub-type of an {@code EARTHQUAKE} effect: whether the quake is centred on the caster or on a
+ * target the player chooses. It is the payload that {@link EffectSubTypeWrapper} carries for the
+ * {@link EffectSubTypeEnum#EST_EARTHQUAKE} kind.
+ *
+ * <p>C has no enum for this. {@code effect_subtype} in {@code effects.c} turns the name on an
+ * {@code effect:EARTHQUAKE:...} line into the int 0 ({@code NONE}) or 1 ({@code TARGETED}), and
+ * {@code effect_handler_EARTHQUAKE} in {@code effect-handler-attack.c} reads that int as
+ * {@code targeted = context->subtype ? true : false}, asking for a target only when it is
+ * non-zero. The constants are declared in that order, so the ordinal of each one is the int C
+ * stores.
+ *
+ * <p>Class Earthquake coded before 261207, commented in full on 261207.
  *
  * @author Rowan Crowther
  */
 public enum Earthquake {
     /**
-     * No special targeting (centred on the caster). @author Rowan Crowther
+     * The quake is centred on the caster, with no target asked for. C's sub-type 0, written
+     * {@code NONE} in the data files.
+     *
+     * <p>Constant QUAKE_NONE coded before 261207, commented in full on 261207.
      */
     QUAKE_NONE,
     /**
-     * Centred on a chosen target grid. @author Rowan Crowther
+     * The quake is centred on a target grid the player chooses, so the handler asks for an aim
+     * direction first. C's sub-type 1, written {@code TARGETED} in the data files.
+     *
+     * <p>Constant QUAKE_TARGETED coded before 261207, commented in full on 261207.
      */
-    QUAKE_TARGETED
+    QUAKE_TARGETED;
+
+    /**
+     * Find the constant for a sub-type name from an {@code effect:EARTHQUAKE:...} line, ignoring
+     * case and accepting the {@code QUAKE_} prefix as optional: {@code TARGETED},
+     * {@code targeted} and {@code QUAKE_TARGETED} all give {@link #QUAKE_TARGETED}, and
+     * {@code NONE}, {@code none} and {@code QUAKE_NONE} all give {@link #QUAKE_NONE}.
+     *
+     * <p>This stands in for the {@code EF_EARTHQUAKE} case of {@code effect_subtype} in
+     * {@code effects.c}, which compares with {@code streq} against the bare names only, so C finds
+     * neither the lower-case spelling nor the prefixed one. The case folding and the prefix are
+     * accepted deviations (261207), as for the other enum lookups. Any other name, including
+     * the empty string, gives {@code null}, where C gives -1. A {@code null} name gives
+     * {@code null}, where C would crash, as for the other lookups.
+     *
+     * <p>Function lookup coded before 261207, commented in full on 261207.
+     *
+     * @param value the sub-type name as written in the data file, or {@code null}
+     * @return the matching constant, or {@code null} if the name is not one of the two
+     */
+    public static Earthquake lookup(String value) {
+        if (value == null) return null;
+        
+        value = value.toUpperCase(Locale.ROOT);
+        if (!value.startsWith("QUAKE_"))
+            value = "QUAKE_" + value;
+        
+        String search = value;
+        
+        return Arrays.stream(values()).filter(q -> search.equals(q.name())).findFirst().orElse(null);
+    }
 }

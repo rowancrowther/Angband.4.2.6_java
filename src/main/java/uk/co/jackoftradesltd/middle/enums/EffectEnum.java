@@ -20,6 +20,9 @@ package uk.co.jackoftradesltd.middle.enums;
 import org.jetbrains.annotations.Contract;
 import uk.co.jackoftradesltd.middle.effect.EffectSubTypeEnum;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
  * The master table of every effect the game can apply (damage, heal, cure,
  * teleport, summon, detect, the various bolt/ball/beam projections, …). Each
@@ -1267,6 +1270,22 @@ public enum EffectEnum {
         this.effectInfoEnum = effectInfoEnum;
         description = text;
         menuFormat = menuText;
+    }
+
+    public static EffectEnum lookup(String index) {
+        if (index == null) return null;
+        
+        String tag;
+        index = index.toUpperCase(Locale.ROOT);
+        
+        if (!index.startsWith("EF_")) {
+            index = "EF_" + index;
+        }
+        
+        tag = index;
+        
+        return Arrays.stream(EffectEnum.values()).filter(e -> tag.equals(e.name()))
+                .findFirst().orElse(null);
     }
 
     /**

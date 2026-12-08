@@ -82,54 +82,6 @@ public class ActivationsGrammarBaseListener implements ActivationsGrammarListene
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void enterDesc(ActivationsGrammar.DescContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void exitDesc(ActivationsGrammar.DescContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void enterMsg(ActivationsGrammar.MsgContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void exitMsg(ActivationsGrammar.MsgContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void enterActivation(ActivationsGrammar.ActivationContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void exitActivation(ActivationsGrammar.ActivationContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void enterFile(ActivationsGrammar.FileContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void exitFile(ActivationsGrammar.FileContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
 	@Override public void enterEffect(ActivationsGrammar.EffectContext ctx) { }
 	/**
 	 * {@inheritDoc}
@@ -137,18 +89,6 @@ public class ActivationsGrammarBaseListener implements ActivationsGrammarListene
 	 * <p>The default implementation does nothing.</p>
 	 */
 	@Override public void exitEffect(ActivationsGrammar.EffectContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void enterEffectYX(ActivationsGrammar.EffectYXContext ctx) { }
-	/**
-	 * {@inheritDoc}
-	 *
-	 * <p>The default implementation does nothing.</p>
-	 */
-	@Override public void exitEffectYX(ActivationsGrammar.EffectYXContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
@@ -178,49 +118,61 @@ public class ActivationsGrammarBaseListener implements ActivationsGrammarListene
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void enterEffectMsg(ActivationsGrammar.EffectMsgContext ctx) { }
+	@Override public void enterDesc(ActivationsGrammar.DescContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void exitEffectMsg(ActivationsGrammar.EffectMsgContext ctx) { }
+	@Override public void exitDesc(ActivationsGrammar.DescContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void enterTime(ActivationsGrammar.TimeContext ctx) { }
+	@Override public void enterMsg(ActivationsGrammar.MsgContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void exitTime(ActivationsGrammar.TimeContext ctx) { }
+	@Override public void exitMsg(ActivationsGrammar.MsgContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void enterStrayEffectLine(ActivationsGrammar.StrayEffectLineContext ctx) { }
+	@Override public void enterEffectYX(ActivationsGrammar.EffectYXContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void exitStrayEffectLine(ActivationsGrammar.StrayEffectLineContext ctx) { }
+	@Override public void exitEffectYX(ActivationsGrammar.EffectYXContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void enterEffectBlock(ActivationsGrammar.EffectBlockContext ctx) { }
+	@Override public void enterActivation(ActivationsGrammar.ActivationContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
-	@Override public void exitEffectBlock(ActivationsGrammar.EffectBlockContext ctx) { }
+	@Override public void exitActivation(ActivationsGrammar.ActivationContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void enterFile(ActivationsGrammar.FileContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitFile(ActivationsGrammar.FileContext ctx) { }
 
 	/**
 	 * {@inheritDoc}

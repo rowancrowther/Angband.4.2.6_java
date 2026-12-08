@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.enums;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -178,6 +179,18 @@ public enum Stats {
      */
     public static String statIdxToName(Stats stat) {
         return stat.getStatString();
+    }
+
+    public static Stats lookup(String value) {
+        if (value == null) return null;
+        
+        value = value.toUpperCase(Locale.ROOT);
+        if (!value.startsWith("STAT_"))
+            value = "STAT_" + value;
+        
+        String str = value;
+        
+        return Arrays.stream(Stats.values()).filter(s -> str.equals(s.name())).findFirst().orElse(null);
     }
 
     /**

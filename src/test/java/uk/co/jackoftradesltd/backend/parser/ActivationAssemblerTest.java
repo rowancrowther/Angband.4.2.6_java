@@ -20,10 +20,12 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.activation.ActivationAssembler;
 import uk.co.jackoftradesltd.backend.parser.activation.ActivationParseRecord;
+import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.middle.Activation;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -67,20 +69,39 @@ import static org.junit.jupiter.api.Assertions.*;
 class ActivationAssemblerTest {
 
     /**
-     * Builds a parse record with the given raw directive strings and an empty effect list,
-     * mirroring what the grammar hands the assembler. {@code message} and {@code desc} are left
-     * blank as they need no conversion.
+     * Builds a parse record from the given raw directive strings, mirroring what the grammar hands
+     * the assembler: one {@link Directive} per line, in file order. The {@code name:} directive is on
+     * {@code line}, and {@code aim:}, {@code level:} and {@code power:} follow on the next three
+     * lines. A value of {@code ""} stands for an absent directive and no {@link Directive} is made
+     * for it.
      *
      * @param name  the activation code name
      * @param aim   the raw {@code aim:} value (may be "" for absent)
      * @param level the raw {@code level:} value (may be "" for absent)
      * @param power the raw {@code power:} value (may be "" for absent)
-     * @param line  the source line the record is reported against
-     * @return a fully populated {@link ActivationParseRecord} with no effects
+     * @param line  the source line of the {@code name:} directive
+     * @return a {@link ActivationParseRecord} with no effect directives
      */
     private static ActivationParseRecord rec(String name, String aim, String level,
                                              String power, int line) {
-        return new ActivationParseRecord(name, aim, level, power, "", "", List.of(), line);
+        List<Directive> directives = new ArrayList<>();
+        directives.add(new Directive("name", List.of(name), line));
+        if (!aim.isEmpty()) directives.add(new Directive("aim", List.of(aim), line + 1));
+        if (!level.isEmpty()) directives.add(new Directive("level", List.of(level), line + 2));
+        if (!power.isEmpty()) directives.add(new Directive("power", List.of(power), line + 3));
+        return new ActivationParseRecord(directives);
+    }
+
+    /**
+     * Builds a parse record holding only a {@code name:} directive and, when not null, a
+     * {@code msg:} and a {@code desc:} directive on the lines after it.
+     */
+    private static ActivationParseRecord recText(String name, String message, String desc, int line) {
+        List<Directive> directives = new ArrayList<>();
+        directives.add(new Directive("name", List.of(name), line));
+        if (message != null) directives.add(new Directive("msg", List.of(message), line + 1));
+        if (desc != null) directives.add(new Directive("desc", List.of(desc), line + 2));
+        return new ActivationParseRecord(directives);
     }
 
     /**
@@ -303,10 +324,11 @@ class ActivationAssemblerTest {
     }
 
     @Test
-    void aNegativePowerBehindWhiteSpaceStopsTheLoadHereWhereCKeepsIt() {
-        // Deviation, not reachable from a data file. C: strtoul(" -5") wraps to 4294967291 and the
-        // int power field keeps -5, so the record loads. Java refuses the negative result.
-        assertTrue(stopMessage("", "", " -5").contains("negative power"));
+    void aNegativePowerBehindWhiteSpaceLoadsAsInC() {
+        // Not reachable from a data file. C: the '-' test in parser.c looks at the first byte, which
+        // is a blank, so strtoul(" -5") wraps to 4294967291 and the int power field keeps -5, and the
+        // record loads. The assembler's first-character '-' test misses the blank too, so it loads here.
+        assertEquals(-5, one("", "", " -5").getPower());
     }
 
     @Test
@@ -329,12 +351,13 @@ class ActivationAssemblerTest {
     }
 
     @Test
-    void theStopMessageNamesTheFileAndTheLineTheRecordStartsOn() {
+    void theStopMessageNamesTheFileAndTheLineOfTheDirectiveThatFailed() {
         String message = assertThrows(DataFileParseException.class, () -> new ActivationAssembler()
                 .assemble(List.of(rec("BAD_LEVEL", "0", "high", "1", 7)), "activation.txt"))
                 .getMessage();
 
-        assertTrue(message.contains("line: 7 of file: activation.txt"), message);
+        // the record starts at line 7, so its level: directive is on line 9
+        assertTrue(message.contains("line: 9 of file: activation.txt"), message);
         assertTrue(message.contains("invalid level"), message);
         assertTrue(message.contains("high"), message);
     }
@@ -348,8 +371,9 @@ class ActivationAssemblerTest {
                         rec("WORSE", "0", "alsonot", "1", 8)),
                 "test.txt")).getMessage();
 
-        assertTrue(message.contains("line: 4 of"), message);
-        assertFalse(message.contains("line: 8"), message);
+        // BROKEN starts at line 4, so its level: directive is on line 6; WORSE's would be line 10
+        assertTrue(message.contains("line: 6 of"), message);
+        assertFalse(message.contains("line: 10"), message);
     }
 
     @Test
@@ -384,12 +408,16 @@ class ActivationAssemblerTest {
     }
 
     @Test
-    void anAimOutsideTheIntRangeStopsTheLoadHereWhereCWraps() {
-        // Accepted deviation 261027. C: strtoul gives 4294967296, narrowed to unsigned int it is 0,
-        // so false; 2147483648 stays non-zero, so true. Here both are refused.
-        assertTrue(stopMessage("4294967296", "", "").contains("invalid aim value"));
-        assertTrue(stopMessage("2147483648", "", "").contains("invalid aim value"));
-        assertTrue(stopMessage("0777777777777", "", "").contains("invalid aim value"));
+    void anAimOutsideTheIntRangeClampsToTrueHereWhereCWrapsAMultipleOfTwoToTheThirtyTwoToFalse() throws Exception {
+        // Accepted deviation 2026-12-07 (the global clamp entry in Accepted_Deviations.md, which also
+        // names aim:4294967296). C: strtoul saturates at 64 bits and the int keeps the low 32, so
+        // 4294967296 and 8589934592 are 0, so false, and 2147483648 stays non-zero, so true.
+        // Java clamps to Integer.MAX_VALUE, so every one of them is true.
+        assertTrue(aim(one("2147483648", "", "")));      // C: true as well
+        assertTrue(aim(one("0777777777777", "", "")));   // C: low 32 bits all ones, true as well
+        assertTrue(aim(one("4294967296", "", "")));      // C: false
+        assertTrue(aim(one("8589934592", "", "")));      // C: false
+        assertTrue(aim(one("-4294967296", "", "")));     // C refuses a leading '-' on a uint
     }
 
     @Test
@@ -430,8 +458,8 @@ class ActivationAssemblerTest {
     void messageAndDescPassThroughUnchangedAndNullStaysNull() throws Exception {
         // parse_act_msg and parse_act_desc string_append onto a zero-filled record: absent is NULL.
         List<Activation> out = new ActivationAssembler().assemble(
-                List.of(new ActivationParseRecord("BOTH", "", "", "", "You fire.", "fires a bolt", List.of(), 2),
-                        new ActivationParseRecord("NEITHER", "", "", "", null, null, List.of(), 6)),
+                List.of(recText("BOTH", "You fire.", "fires a bolt", 2),
+                        recText("NEITHER", null, null, 6)),
                 "test.txt");
 
         assertEquals(null, field(out.get(0), "message"));

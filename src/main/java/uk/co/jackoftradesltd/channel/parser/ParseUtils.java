@@ -148,10 +148,13 @@ public class ParseUtils {
      * the decision is made here at the prefix and not in {@code parseString}, which cannot tell the
      * two apart.
      *
-     * <p>It does not refuse a negative number: {@code ActivationAssembler.assemble} rejects a
-     * leading {@code -} on {@code power:} first (C's {@code strtoul} path refuses it as
-     * {@code PARSE_ERROR_NOT_NUMBER}), so only {@code level:} arrives here negative. {@code aim:}
-     * does not come here at all; it is read by {@link #isTrue(String)}.
+     * <p>It does not refuse a negative number. {@code ActivationAssembler.parsePower} rejects a
+     * leading {@code -} on {@code power:} first, through {@link #minusFound(String)} (C's
+     * {@code strtoul} path refuses it as {@code PARSE_ERROR_NOT_NUMBER}), so a negative figure
+     * arrives here only for {@code level:}, which is an {@code int} in C, and for {@code aim:},
+     * whose sign is read and not refused (accepted 261107). {@code aim:} comes through here like
+     * the other two, and is true when the result is not 0; it is no longer read by
+     * {@link #isTrue(String)}.
      *
      * <p>Whitespace is skipped only in front of the sign, as {@code strtol} skips it: {@code " 5"}
      * and {@code "\t-5"} read as 5 and -5, while {@code "- 5"} and {@code "+ 5"} throw, because
@@ -161,7 +164,8 @@ public class ParseUtils {
      *
      * <p>Function parseIntString coded on 261022, commented in full on 261107 (leading
      * {@code +} read 261024, prefix and whitespace rewritten 261025, lone sign made fatal
-     * 261028, whitespace and prefix examples added 261107).
+     * 261028, whitespace and prefix examples added 261107, negative-figure and {@code aim:} note
+     * corrected 261208).
      *
      * @param type     the kind of record being read, for the message ({@code "Activation"},
      *                 {@code "Artifact"})
@@ -1189,7 +1193,7 @@ public class ParseUtils {
      * is zero in C and {@code 2147483648} is non-zero). Here a figure that does not fit in an
      * {@code int} makes {@code Integer.parseInt} throw, and the answer is empty. Do not flag.
      *
-     * <p>Callers: {@code ActivationAssembler} ({@code aim:}), {@code SummonAssembler}
+     * <p>Callers: {@code SummonAssembler}
      * ({@code uniques:}), {@code BlowMethodAssembler} ({@code cut:}, {@code stun:}, {@code miss:},
      * {@code phys:}), {@code ChestTrapAssembler} ({@code destroy:}, {@code magic:}),
      * {@code ObjectProperty2Assembler} and {@code PlayerPropertyAssembler} (the {@code bindui:} aux
@@ -1198,7 +1202,8 @@ public class ParseUtils {
      * C compares {@code pit:} with 1, not with 0, so it uses {@link #parseIntString} instead.
      *
      * <p>Function isTrue coded before 261107, commented in full on 261107 (opening and caller list
-     * corrected 261107).
+     * corrected 261107; {@code ActivationAssembler} dropped from the callers 261208, as it reads
+     * {@code aim:} through {@link #parseIntString} now).
      *
      * @param string the figure as it appears in the data file, or {@code null}
      * @return {@code Optional.of(true)} if the figure reads as a non-zero number,

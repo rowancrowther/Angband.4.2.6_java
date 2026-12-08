@@ -317,4 +317,98 @@ class TimedEffectTest {
             assertEquals(first, second);
         }
     }
+
+    /**
+     * {@link TimedEffect#lookup(String)}, the port of C's {@code timed_name_to_idx}
+     * ({@code player-timed.c}).
+     *
+     * <p>C compares the whole name, ignoring case, with the {@code timed_effects[]} row names,
+     * which are the first column of the {@code TMD()} rows and carry no {@code TMD_} prefix; it
+     * returns -1 when nothing matches. The expectations below come from that, not from the Java.
+     * Three divergences are accepted (decided 261206): the {@code TMD_} prefix is optional, the
+     * sentinels {@code NONE}/{@code MAX} are found, and a {@code null} name gives {@code null}
+     * rather than a crash.
+     */
+    @Nested
+    class Lookup {
+
+        @Test
+        void everyCNameFindsItsConstantBare() {
+            for (String name : C_NAMES) {
+                TimedEffect found = TimedEffect.lookup(name);
+                assertNotNull(found, name);
+                assertEquals("TMD_" + name, found.name(), name);
+            }
+        }
+
+        @Test
+        void everyCNameFindsItsConstantInLowerCase() {
+            for (String name : C_NAMES) {
+                TimedEffect found = TimedEffect.lookup(name.toLowerCase());
+                assertNotNull(found, name);
+                assertEquals("TMD_" + name, found.name(), name);
+            }
+        }
+
+        @Test
+        void mixedCaseFindsTheConstant() {
+            assertSame(TimedEffect.TMD_FAST, TimedEffect.lookup("Fast"));
+            assertSame(TimedEffect.TMD_OPP_ACID, TimedEffect.lookup("Opp_Acid"));
+        }
+
+        /**
+         * {@code CUT} is the only name shorter than four characters, the length of the prefix.
+         * An earlier draft cut the first four characters of the name to test for the prefix and
+         * threw on it.
+         */
+        @Test
+        void theThreeLetterNameCutIsFound() {
+            assertSame(TimedEffect.TMD_CUT, TimedEffect.lookup("CUT"));
+            assertSame(TimedEffect.TMD_CUT, TimedEffect.lookup("cut"));
+        }
+
+        /** C refuses the prefixed spelling; Java accepts it, in any case. */
+        @Test
+        void thePrefixIsOptionalInAnyCaseWhereCRefusesIt() {
+            assertSame(TimedEffect.TMD_FAST, TimedEffect.lookup("TMD_FAST"));
+            assertSame(TimedEffect.TMD_FAST, TimedEffect.lookup("tmd_fast"));
+            assertSame(TimedEffect.TMD_FAST, TimedEffect.lookup("TMD_fast"));
+        }
+
+        /** C has no row named NONE or MAX and returns -1; Java returns the sentinels. */
+        @Test
+        void theSentinelsAreFoundWhereCReturnsMinusOne() {
+            assertSame(TimedEffect.TMD_NONE, TimedEffect.lookup("NONE"));
+            assertSame(TimedEffect.TMD_NONE, TimedEffect.lookup("TMD_NONE"));
+            assertSame(TimedEffect.TMD_MAX, TimedEffect.lookup("MAX"));
+            assertSame(TimedEffect.TMD_MAX, TimedEffect.lookup("TMD_MAX"));
+        }
+
+        @Test
+        void anUnknownNameGivesNull() {
+            assertNull(TimedEffect.lookup("XYZZY"));
+            assertNull(TimedEffect.lookup("FASTX"));
+            assertNull(TimedEffect.lookup("FAS"));
+        }
+
+        @Test
+        void aBlankOrShortNameGivesNullRatherThanThrowing() {
+            assertNull(TimedEffect.lookup(""));
+            assertNull(TimedEffect.lookup("AB"));
+            assertNull(TimedEffect.lookup("TMD"));
+            assertNull(TimedEffect.lookup("TMD_"));
+            assertNull(TimedEffect.lookup(" FAST"));
+            assertNull(TimedEffect.lookup("FAST "));
+        }
+
+        @Test
+        void aDoubledPrefixIsNotStripped() {
+            assertNull(TimedEffect.lookup("TMD_TMD_FAST"));
+        }
+
+        @Test
+        void aNullNameGivesNullWhereCWouldCrash() {
+            assertNull(TimedEffect.lookup(null));
+        }
+    }
 }

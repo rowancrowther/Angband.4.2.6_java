@@ -20,7 +20,8 @@ package uk.co.jackoftradesltd.backend.parser.activation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
-import uk.co.jackoftradesltd.backend.parser.grammars.EffectAssembler;
+import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
+import uk.co.jackoftradesltd.backend.parser.grammars.Effect2Assembler;
 import uk.co.jackoftradesltd.channel.parser.Assembler;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseUtils;
@@ -29,86 +30,82 @@ import uk.co.jackoftradesltd.middle.effect.Effect;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Turns the raw {@link ActivationParseRecord}s produced by the grammar into resolved
  * domain {@link Activation}s. It is the Java port of the {@code parse_act_name},
- * {@code parse_act_aim}, {@code parse_act_level} and {@code parse_act_power} handlers in
- * {@code obj-init.c}, plus the ordering and numbering that {@code finish_parse_act} does in
- * the same file. The grammar only captures text; this is where the deferred reading happens:
- * {@code aim:}, {@code level:} and {@code power:} become numbers, and the {@code effect:}
- * blocks are handed to {@link EffectAssembler}. The {@code msg:} and {@code desc:} text
- * arrives already joined by the grammar, as C's {@code string_append} joins repeated lines,
- * and passes through unchanged ({@code null} when the line is absent, as C leaves it).
+ * {@code parse_act_aim}, {@code parse_act_level}, {@code parse_act_power}, {@code parse_act_msg}
+ * and {@code parse_act_desc} handlers in {@code obj-init.c}, plus the ordering and numbering that
+ * {@code finish_parse_act} does in the same file.
  *
- * <p>The other handlers in the same {@code obj-init.c} block are not ported here:
- * {@code parse_act_msg} and {@code parse_act_desc} are done by the {@code activation} rule in
- * {@code ActivationsGrammar.g4}, and {@code parse_act_effect}, {@code parse_act_effect_yx},
- * {@code parse_act_dice} and {@code parse_act_expr} by the {@code effectBlock} rule it imports and
- * by {@link EffectAssembler}. The grammar keeps only the last {@code aim:}, {@code level:} or
- * {@code power:} line of a record, as C's handlers each overwrite their field, so this class only
- * ever sees the final value.
+ * <p>Each {@link ActivationParseRecord} is the list of one block's {@link Directive}s, in file
+ * order, each with its name, its text values and its own line. The grammar only captures text;
+ * this is where the reading happens. The directives are handled one at a time in that order,
+ * as C's handlers are run line by line:
+ * <ul>
+ *   <li>{@code name:} sets the name;</li>
+ *   <li>{@code aim:}, {@code level:} and {@code power:} become a boolean and two ints. A repeated
+ *       line is read again and overwrites the one before, as C's handlers each overwrite their
+ *       field, so every line is checked, not only the last;</li>
+ *   <li>{@code msg:} and {@code desc:} are appended to what is already there, as C's
+ *       {@code string_append} does, and stay {@code null} when the line is absent, as C leaves the
+ *       pointer;</li>
+ *   <li>{@code effect:}, {@code effect-yx:}, {@code dice:} and {@code expr:} are not read here.
+ *       They are collected, in order, and handed to {@link Effect2Assembler#assemble} once the
+ *       rest of the block is done. That class ports {@code parse_act_effect},
+ *       {@code parse_act_effect_yx}, {@code parse_act_dice} and {@code parse_act_expr} (with
+ *       {@code grab_effect_data} in {@code init.c}).</li>
+ * </ul>
+ * The grammar puts {@code name:} first and gives it at least one character, so
+ * {@link #checkForName} and the unknown-directive branch in {@link #assemble} are guards that
+ * the grammar's output does not reach.
  *
- * <p><b>Reading the numbers.</b> The three fields are read as C's {@code strtol} and
- * {@code strtoul} read them, with base 0:
+ * <p><b>Reading the numbers.</b> The three fields are read through
+ * {@link ParseUtils#parseIntString(String, String, int, String, String)}, as C's {@code strtol}
+ * and {@code strtoul} read them, with base 0:
  * <ul>
  *   <li>A leading {@code 0} means octal, digits {@code 0} to {@code 7}; anything else is decimal.
  *       Reading stops at the first character that is not a digit of that base, so {@code 08} is 0,
  *       {@code 019} is 1 and {@code 12abc} is 12. Text with no digits at all stops the load.</li>
  *   <li>{@code power:} is a {@code uint} in C, so a leading {@code -} stops the load, even for
- *       {@code -0}. {@code level:} is an {@code int} and may be negative. {@code aim:} is also a
+ *       {@code -0}; {@link ParseUtils#minusFound(String)} makes that test before the number is
+ *       read. {@code level:} is an {@code int} and may be negative. {@code aim:} is also a
  *       {@code uint} in C, but here its sign is read and not refused (see the accepted deviations
  *       below).</li>
  *   <li>{@code aim:} is true for any non-zero number, as {@code val ? true : false} makes it.
  *       An absent {@code aim:}, {@code level:} or {@code power:} is false or 0, as C's
- *       {@code mem_zalloc} leaves it. The empty text of an absent {@code aim:} is never handed to
- *       {@link ParseUtils#isTrue(String)}, which would call it not a number.</li>
+ *       {@code mem_zalloc} leaves it: the handler is simply never called.</li>
  * </ul>
  *
- * <p><b>Error policy.</b> The first bad record stops the load: a number that cannot be read, a
- * negative {@code power:}, or an effect {@link EffectAssembler} cannot resolve
+ * <p><b>Error policy.</b> The first bad directive stops the load: a number that cannot be read, a
+ * negative {@code power:}, or an effect {@link Effect2Assembler} cannot resolve
  * throws {@link DataFileParseException}, as C's {@code print_error} in {@code datafile.c} quits.
- * Nothing is skipped. Records are checked in
- * file order, and within a record {@code aim:}, then {@code level:}, then {@code power:}, then the
- * effects. A bad effect throws from inside {@link EffectAssembler#assemble}, which names the
- * effect's own line; that method never returns a partial list and never returns {@code null}.
- * Hard grammar and lexer errors are handled upstream by {@code GrammarDriver}.
+ * Nothing is skipped. Records are checked in file order, and within a record the name, numbers
+ * and text are checked in the order they are written, then the effects. Each message names the
+ * line of the directive that failed, as C does. A bad effect throws from inside
+ * {@link Effect2Assembler#assemble}, which names the effect's own line; that method never returns
+ * a partial list and never returns {@code null}. Hard grammar and lexer errors are handled
+ * upstream by {@code GrammarDriver}.
  *
- * <p><b>Outstanding.</b> Three things in this file, all checked against the code and against
- * {@code obj-init.c} and {@code parser.c}:
- * <ul>
- *   <li>The grammar keeps only the last {@code aim:} or {@code power:} line of a record, but C
- *       reads every line and stops at the first one it refuses. A record with {@code power:-3}
- *       followed by {@code power:5} stops the load in C ({@code *tok == '-'} in
- *       {@code parser_parse()} gives {@code PARSE_ERROR_NOT_NUMBER}) and loads with power 5 here,
- *       because this class never sees the first line. The fix is in {@code ActivationsGrammar.g4}
- *       and {@link ActivationParseRecord}, not here, and it is not yet in
- *       {@code docs/Accepted_Deviations.md}. None on shipped data.</li>
- *   <li>The {@code effects == null} test in {@link #assemble} cannot run: it follows an
- *       {@link EffectAssembler#assemble} that no longer returns {@code null}.</li>
- *   <li>Text with white space in front of the {@code -} ({@code " -5"}) gets past the first-character
- *       {@code -} test on {@code power:}, as it does in C, but the reading then makes it negative
- *       and the {@code power < 0} test refuses it. C's {@code strtoul} wraps it to a huge unsigned
- *       number, which the {@code int} field keeps as -5, so C loads it. The lexer never produces
- *       white space in a number, so no data file reaches this; the test is otherwise unreachable.</li>
- * </ul>
+ * <p>Because the effects are assembled after the other directives, a block with a bad effect and a
+ * bad number reports the number first, even when the effect is written nearer the top. C stops at
+ * whichever line comes first.
+ *
+ * <p>The load-time refusal of a bad {@code dice:} or {@code expr:} string is not made here. It
+ * belongs to {@link Effect2Assembler} and, for what needs the roll engine, waits for it
+ * (decided 261025, listed in {@code docs/Parked.md}).
  *
  * <p><b>Accepted deviations</b> (all in {@code docs/Accepted_Deviations.md}, section Activation):
  * <ul>
  *   <li>A {@code level:} or {@code power:} too big for its C type is clamped to
  *       {@code Integer.MIN_VALUE} or {@code Integer.MAX_VALUE}, where C keeps the low 32 bits.</li>
- *   <li>An {@code aim:} outside the {@code int} range ({@code 2147483648}, {@code 4294967296}) stops
- *       the load, where C keeps the low 32 bits and reads {@code 4294967296} as 0, so false. This is
- *       the 261027 refusal of out-of-range numbers, made by {@link ParseUtils#isTrue(String)}.</li>
+ *   <li>An {@code aim:} outside the {@code int} range is clamped in the same way, so it is true
+ *       (accepted 261207). C keeps the low 32 bits, so {@code 4294967296} and {@code 8589934592}
+ *       are 0, false, and {@code 2147483648} is true.</li>
  *   <li>A leading {@code -} on {@code aim:} is read as a sign and not refused (accepted 261107):
  *       {@code aim:-1} loads as true and {@code aim:-0} as false, where C stops the load on
  *       any {@code uint} token that starts with {@code -}. {@code aim:-} with no digit and
  *       {@code aim:-abc} are still refused.</li>
- *   <li>Every message names the line of the record's {@code name:}, where C names the line of the
- *       directive that failed.</li>
- *   <li>A record with two faults reports the first the assembler reaches, in the order above, not
- *       the one nearest the top of the block.</li>
  * </ul>
  * The list is also base 0 and holds only real records, the accepted base-0 deviation, so each
  * activation's index is one lower than C's {@code activations[]} slot. For the same reason there is
@@ -116,10 +113,11 @@ import java.util.Optional;
  * plus one for the blank slot 0, and here the count is simply the size of the returned list.
  *
  * <p>Class ActivationAssembler coded before 260915, commented in full on 261102 (error policy
- * brought into line with {@link EffectAssembler} throwing, outstanding notes added), updated on
- * 261105 for the removal of the soft-error path, updated on 261107 for the absent {@code aim:}
- * guard and the two {@code aim:} deviations, re-checked against {@code obj-init.c} and
- * {@code parser.c} on 261107 (the {@code act_max} note added).
+ * brought into line with {@link Effect2Assembler} throwing), updated on 261105 for the removal of
+ * the soft-error path, on 261107 for the {@code aim:} deviations and the {@code act_max} note, and
+ * on 261208 for the per-directive reading (the grammar no longer keeps only the last line), the
+ * {@code aim:} clamp, the effect hand-off and the removal of the outstanding notes the code had
+ * overtaken.
  *
  * @author Rowan Crowther
  */
@@ -135,38 +133,41 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
     /**
      * Assemble the parsed activation records into resolved {@link Activation}s, one per record.
      * A record that cannot be resolved stops the load with a {@link DataFileParseException} that
-     * names the file and the line the record starts on; no record is skipped.
+     * names the file and the line of the directive that failed; no record is skipped.
      *
-     * <p>For each record in file order it checks {@code aim:}, {@code level:} and {@code power:}
-     * (see the class block for how the numbers are read and which values are refused), hands the
-     * effect blocks to {@link EffectAssembler}, and builds the {@link Activation} with the
-     * {@code msg:} and {@code desc:} text as the grammar joined it.
+     * <p>For each record in file order it handles the directives in the order written: the name,
+     * {@code aim:}, {@code level:} and {@code power:} are read (see the class block for how the
+     * numbers are read and which values are refused), and {@code msg:} and {@code desc:} are
+     * appended to any earlier line of the same kind. The {@code effect:}, {@code effect-yx:},
+     * {@code dice:} and {@code expr:} directives are collected and, if there are any, handed to
+     * {@link Effect2Assembler#assemble} after the loop; a record with none keeps the empty
+     * effect list the {@link Activation} constructor gives it.
      *
      * <p>The result is in reverse file order, because C's parser prepends each activation to a list
      * and {@code finish_parse_act} ({@code obj-init.c}) copies that list into {@code activations[]}
      * from the head: the last record in {@code activation.txt} comes first, as {@code activations[1]}.
      * Each activation is then numbered by its place in that list, from 0 where C counts from 1.
-     * The {@code 0} handed to the {@link Activation} constructor is only a placeholder: the index
+     * The {@code 0} the empty {@link Activation} constructor gives is only a placeholder: the index
      * is not known until the list is complete, so the second loop sets the real one with
      * {@link Activation#setIndex(int)}, as {@code finish_parse_act} sets {@code index} when it
      * copies each node.
      *
-     * <p>An absent {@code aim:} (empty text) leaves {@code aim} false without calling
-     * {@link ParseUtils#isTrue(String)}; any other text that does not read as a number stops the
-     * load, as does a negative {@code power:}. A {@code power:} whose first character is
-     * {@code -} is refused before it is read, as C refuses a {@code uint} token that starts with
-     * {@code -}; the {@code power < 0} test after it catches only the white-space case described in
-     * the class block, so for text the lexer can produce it never fires.
+     * <p>Any number text that does not read as a number stops the load, as does a {@code power:}
+     * whose first character is {@code -}, which is refused before it is read, as C refuses a
+     * {@code uint} token that starts with {@code -}. An absent {@code aim:}, {@code level:} or
+     * {@code power:} never reaches those tests and leaves false or 0.
      *
      * <p>Function assemble coded before 260915, commented in full on 261102, updated on 261022 to
-     * stop the load on a bad record, updated on 261107 for the absent {@code aim:} guard, re-checked
-     * and expanded on 261107 (placeholder index and the two {@code power:} tests explained).
+     * stop the load on a bad record, re-checked and expanded on 261107 (placeholder index
+     * explained), and updated on 261208 for the per-directive loop, the effect hand-off and the
+     * removal of the {@code isTrue} and {@code power < 0} notes, which the code no longer has.
      *
      * @param records  the raw activation records captured by the grammar
      * @param filename the file the records came from, named in every stop-the-load message
      * @return the assembled activations, in reverse file order (C's {@code activations[]} order)
      * @throws DataFileParseException if a number cannot be read, {@code power:} is negative,
-     *                                or an effect does not resolve (thrown by {@link EffectAssembler})
+     *                                or an effect does not resolve (thrown by
+     *                                {@link Effect2Assembler})
      */
     @Override
     public List<Activation> assemble(@NotNull List<ActivationParseRecord> records, 
@@ -174,65 +175,259 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
         List<Activation> activations = new ArrayList<>();
 
         for (ActivationParseRecord record : records) {
-            int line = record.line();
-            String name = record.name();
-            boolean aim = false;
-            if (!record.aim().isEmpty()) {
-                Optional<Boolean> aimVal = ParseUtils.isTrue(record.aim());
-                if (aimVal.isEmpty()) {
-                    String message = "Activation beginning at " + "line: " + line + " of file: " + filename + " has " +
-                            "an invalid aim value: '" + record.aim() + "'";
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+            List<Directive> effectDirectives = new ArrayList<>();
+            List<Directive> directives = record.directives();
+            Activation activation = new Activation();
+            for (Directive directive : directives) {
+                switch (directive.name()) {
+                    case "name" -> {
+                        parseName(activation, directive, filename);
+                    }
+                    case "aim" -> {
+                        checkForName(activation, directive, filename);
+                        parseAim(activation, directive, filename);
+                    }
+                    case "level" -> {
+                        checkForName(activation, directive, filename);
+                        parseLevel(activation, directive, filename);
+                    }
+                    case "power" -> {
+                        checkForName(activation, directive, filename);
+                        parsePower(activation, directive, filename);
+                    }
+                    case "effect", "dice", "expr", "effect-yx" -> {
+                        checkForName(activation, directive, filename);
+                        effectDirectives.add(directive);
+                    }
+                    case "msg" -> {
+                        checkForName(activation, directive, filename);
+                        parseMsg(activation, directive, filename);
+                    }
+                    case "desc" -> {
+                        checkForName(activation, directive, filename);
+                        parseDesc(activation, directive, filename);
+                    }
+                    default -> {
+                        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                                "an unknown directive: " + directive.name();
+                        logger.fatal(msg);
+                        throw new DataFileParseException(msg);
+                    }
                 }
-                aim = aimVal.get();
             }
-            int level = 0;
-            if (!record.level().isEmpty()) {
-                level = ParseUtils.parseIntString("Activation", record.level(), line, filename, "level");
+            if (!effectDirectives.isEmpty()) {
+                List<Effect> effects = Effect2Assembler.assemble(effectDirectives, filename);
+                activation.setEffects(effects);
             }
-            int power = 0;
-            if (!record.power().isEmpty()) {
-                if (record.power().charAt(0) == '-') {
-                    String message = "Activation beginning at line: " + line +
-                            " of file: " + filename + " has " +
-                            "a negative power: " + record.power();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                power = ParseUtils.parseIntString("Activation", record.power(), line, filename, "power");
-            }
-            if (power < 0) {
-                String message = "Activation beginning at line: " + line +
-                        " of file: " + filename + " has " +
-                        "a negative power: " + power;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
-            }
-            // EffectAssembler is all-or-nothing: if any single effect in the block
-            // fails to resolve it throws (not a partial list), so one bad effect
-            // stops the load rather than silently loading the activation minus a power.
-            // The null test below is a leftover from when it returned null instead.
-            List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
-            if (effects == null) {
-                String message = "A malformed effect was found in the Activation beginning at line: " +
-                        line + " of file: " + filename;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
-            }
-            String message = record.message();
-            String desc = record.desc();
-
-            activations.addFirst(new Activation(name, 0, aim, level,
-                    power, effects, message, desc));
+            
+            activations.addFirst(activation);
         }
-
+        
         int index = 0;
-        for (Activation a : activations) {
-            a.setIndex(index);
+        for (Activation activation : activations) {
+            activation.setIndex(index);
             index++;
         }
         
         return activations;
+    }
+    
+    /**
+     * Stop the load if a directive turns up before the record has a name, as C's handlers return
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:} line has made the record.
+     * The grammar always puts {@code name:} first and gives it at least one character, so the
+     * parse records it builds never reach this; it guards a hand-built record.
+     *
+     * <p>Method checkForName commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the directive about to be read, for the line in the message
+     * @param filename   the file being read, for the message
+     * @throws DataFileParseException if the activation has no name yet
+     */
+    private void checkForName(Activation activation, Directive directive, String filename) {
+        if (activation == null || activation.getName() == null || activation.getName().isEmpty()) {
+            String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                    "a directive: " + directive.name() + " before the name directive has been found";
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+    }
+
+    /**
+     * Stop the load if a directive carries a different number of values from the one its C
+     * handler is registered for ({@code name str}, {@code aim uint} and so on, each one field).
+     * The grammar gives each of the directives read here exactly one value, so this too is a guard
+     * that grammar output does not reach.
+     *
+     * <p>Method checkValues commented in full on 261208.
+     *
+     * @param msg          the start of the message, ending where the values are listed
+     * @param directive    the directive whose values are counted
+     * @param correctValue the number of values it should have
+     * @throws DataFileParseException if the count is different; the message lists the values found
+     */
+    private void checkValues(String msg, Directive directive, int correctValue) {
+        if (directive.values().size() != correctValue) {
+            StringBuilder names = new StringBuilder();
+            for (String name : directive.values()) {
+                names.append(name);
+                names.append(", ");
+            }
+
+            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
+
+            msg = msg + names;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+    }
+    
+    /**
+     * Port of {@code parse_act_name} ({@code obj-init.c}): store the text of {@code name:} as the
+     * activation's name, whole, as C reads it as a {@code str}. Case, inner blanks and trailing
+     * blanks all stay.
+     *
+     * <p>Method parseName commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the {@code name:} directive
+     * @param filename   the file being read, for the message
+     */
+    private void parseName(Activation activation, Directive directive, String filename) {
+        String message = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                "an incorrect number of name values (should be 1): ";
+        checkValues(message, directive, 1);
+        
+        activation.setName(directive.values().getFirst());
+    }
+    
+    /**
+     * Port of {@code parse_act_aim} ({@code obj-init.c}): read {@code aim:} as a number and set
+     * the activation's aim to true if it is not 0, as {@code val ? true : false} does. A repeated
+     * line overwrites the one before. The sign is read and an out-of-range figure is clamped;
+     * both are accepted deviations (see the class block).
+     *
+     * <p>Method parseAim commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the {@code aim:} directive
+     * @param filename   the file being read, for the message
+     * @throws DataFileParseException if the text has no number in it
+     */
+    private void parseAim(Activation activation, Directive directive, String filename) {
+        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an incorrect number of aim values (should be 1): ";
+        checkValues(msg, directive, 1);
+        
+        String aim = directive.values().getFirst();
+        
+        int aimVal = ParseUtils.parseIntString("Activation", aim, directive.line(), filename, "aim");
+        
+        activation.setAim(aimVal != 0);
+    }
+    
+    /**
+     * Port of {@code parse_act_level} ({@code obj-init.c}): read {@code level:} as a signed
+     * number, base 0, and store it. {@code level:} is an {@code int} in C, so a negative figure
+     * is allowed. A repeated line overwrites the one before.
+     *
+     * <p>Method parseLevel commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the {@code level:} directive
+     * @param filename   the file being read, for the message
+     * @throws DataFileParseException if the text has no number in it
+     */
+    private void parseLevel(Activation activation, Directive directive, String filename) {
+        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an incorrect number of level values (should be 1): ";
+        checkValues(msg, directive, 1);
+
+        String level = directive.values().getFirst();
+        int levelVal = ParseUtils.parseIntString("Activation", level, directive.line(), filename, "level");
+        activation.setLevel(levelVal);
+    }
+    
+    /**
+     * Port of {@code parse_act_power} ({@code obj-init.c}): read {@code power:} as a number, base
+     * 0, and store it. {@code power:} is a {@code uint} in C, so text whose first character is
+     * {@code -} is refused before it is read, even {@code -0}. A repeated line overwrites the one
+     * before, but is checked all the same, so {@code power:-3} followed by {@code power:5} stops
+     * the load at the first line, as in C.
+     *
+     * <p>Method parsePower commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the {@code power:} directive
+     * @param filename   the file being read, for the message
+     * @throws DataFileParseException if the text starts with {@code -} or has no number in it
+     */
+    private void parsePower(Activation activation, Directive directive, String filename) {
+        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an incorrect number of level values (should be 1): ";
+        checkValues(msg, directive, 1);
+        
+        String power = directive.values().getFirst();
+        if (ParseUtils.minusFound(power)) {
+            msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                    "a negative power directive: " + power;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        int powerVal = ParseUtils.parseIntString("Activation", power, directive.line(), filename, "power");
+        activation.setPower(powerVal);
+    }
+    
+    /**
+     * Port of {@code parse_act_msg} ({@code obj-init.c}): append the text of {@code msg:} to the
+     * activation's message, as {@code string_append} does, so a second {@code msg:} line follows
+     * the first with nothing between them. The first line starts the message from {@code null}.
+     *
+     * <p>Method parseMsg commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the {@code msg:} directive
+     * @param filename   the file being read, for the message
+     */
+    private void parseMsg(Activation activation, Directive directive, String filename) {
+        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+            "an incorrect number of msg values (should be 1): ";
+        checkValues(msg, directive, 1);
+        
+        String message = directive.values().getFirst();
+        String prevMessage = activation.getMessage();
+        
+        if (prevMessage != null) {
+            message = prevMessage + message;
+        }
+        activation.setMessage(message);
+    }
+
+    /**
+     * Port of {@code parse_act_desc} ({@code obj-init.c}): append the text of {@code desc:} to the
+     * activation's description, as {@code string_append} does, so a second {@code desc:} line
+     * follows the first with nothing between them. The first line starts the description from
+     * {@code null}.
+     *
+     * <p>Method parseDesc commented in full on 261208.
+     *
+     * @param activation the activation being built
+     * @param directive  the {@code desc:} directive
+     * @param filename   the file being read, for the message
+     */
+    private void parseDesc(Activation activation, Directive directive, String filename) {
+        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
+                "an incorrect number of desc values (should be 1): ";
+        checkValues(msg, directive, 1);
+
+        String desc = directive.values().getFirst();
+        String prevDesc = activation.getDesc();
+        
+        if (prevDesc != null) {
+            desc = prevDesc + desc;
+        }
+        activation.setDesc(desc);
     }
 }

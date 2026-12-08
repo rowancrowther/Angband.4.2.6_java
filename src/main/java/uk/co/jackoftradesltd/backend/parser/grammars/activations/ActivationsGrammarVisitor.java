@@ -53,41 +53,11 @@ public interface ActivationsGrammarVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitPower(ActivationsGrammar.PowerContext ctx);
 	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#desc}.
-	 * @param ctx the parse tree
-	 * @return the visitor result
-	 */
-	T visitDesc(ActivationsGrammar.DescContext ctx);
-	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#msg}.
-	 * @param ctx the parse tree
-	 * @return the visitor result
-	 */
-	T visitMsg(ActivationsGrammar.MsgContext ctx);
-	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#activation}.
-	 * @param ctx the parse tree
-	 * @return the visitor result
-	 */
-	T visitActivation(ActivationsGrammar.ActivationContext ctx);
-	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#file}.
-	 * @param ctx the parse tree
-	 * @return the visitor result
-	 */
-	T visitFile(ActivationsGrammar.FileContext ctx);
-	/**
 	 * Visit a parse tree produced by {@link ActivationsGrammar#effect}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
 	 */
 	T visitEffect(ActivationsGrammar.EffectContext ctx);
-	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#effectYX}.
-	 * @param ctx the parse tree
-	 * @return the visitor result
-	 */
-	T visitEffectYX(ActivationsGrammar.EffectYXContext ctx);
 	/**
 	 * Visit a parse tree produced by {@link ActivationsGrammar#dice}.
 	 * @param ctx the parse tree
@@ -101,27 +71,33 @@ public interface ActivationsGrammarVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitExpr(ActivationsGrammar.ExprContext ctx);
 	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#effectMsg}.
+	 * Visit a parse tree produced by {@link ActivationsGrammar#desc}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
 	 */
-	T visitEffectMsg(ActivationsGrammar.EffectMsgContext ctx);
+	T visitDesc(ActivationsGrammar.DescContext ctx);
 	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#time}.
+	 * Visit a parse tree produced by {@link ActivationsGrammar#msg}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
 	 */
-	T visitTime(ActivationsGrammar.TimeContext ctx);
+	T visitMsg(ActivationsGrammar.MsgContext ctx);
 	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#strayEffectLine}.
+	 * Visit a parse tree produced by {@link ActivationsGrammar#effectYX}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
 	 */
-	T visitStrayEffectLine(ActivationsGrammar.StrayEffectLineContext ctx);
+	T visitEffectYX(ActivationsGrammar.EffectYXContext ctx);
 	/**
-	 * Visit a parse tree produced by {@link ActivationsGrammar#effectBlock}.
+	 * Visit a parse tree produced by {@link ActivationsGrammar#activation}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
 	 */
-	T visitEffectBlock(ActivationsGrammar.EffectBlockContext ctx);
+	T visitActivation(ActivationsGrammar.ActivationContext ctx);
+	/**
+	 * Visit a parse tree produced by {@link ActivationsGrammar#file}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitFile(ActivationsGrammar.FileContext ctx);
 }

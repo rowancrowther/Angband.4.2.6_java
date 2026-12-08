@@ -67,7 +67,7 @@ public class Effect {
      *
      * <p>Field expression coded before 261001, commented in full on 261001.
      */
-    private final List<Expression> expression;
+    private final List<DiceExpression> expression;
     /**
      * This effect's type — which row of the effect table it uses. Anything other than
      * {@code EF_NONE} and {@code EF_MAX} counts as valid; see {@link #isValid()}. C's {@code index}.
@@ -159,7 +159,7 @@ public class Effect {
      */
     public Effect(EffectEnum index, Random dice, String diceString, int y, int x, EffectSubTypeEnum subType,
                   EffectSubTypeWrapper value, int radius, int otherParameter,
-                  List<Expression> expression, String msg) {
+                  List<DiceExpression> expression, String msg) {
         this.index = index;
         this.dice = dice;
         this.diceString = diceString;
@@ -173,6 +173,20 @@ public class Effect {
         this.msg = msg;
     }
 
+    public Effect() {
+        this.index = null;
+        this.dice = Random.Zero();
+        this.diceString = null;
+        this.y = 0;
+        this.x = 0;
+        this.subType = null;
+        this.value = null;
+        this.radius = 0;
+        this.otherParameter = 0;
+        this.expression = new ArrayList<>();
+        this.msg = null;
+    }
+    
     /**
      * Determines whether this Effect has a valid Effect index. Port of {@code effect_valid} in
      * {@code effects.c}, which tests {@code index > EF_NONE && index < EF_MAX}; the enum comparison
@@ -277,11 +291,8 @@ public class Effect {
      * @return a new effect that shares no mutable state with this one
      */
     public Effect copy() {
-        List<Expression> expression = new ArrayList<>();
-
-        for (Expression e : this.expression) {
-            expression.add(e.copy());
-        }
+        List<DiceExpression> expression = new ArrayList<>();
+        expression.addAll(this.expression);
         Random newDice = this.dice == null ? null : this.dice.copy();
 
         EffectSubTypeWrapper newWrapper = this.value.copy();
@@ -350,4 +361,100 @@ public class Effect {
     public int hashCode() {
         return Objects.hash(expression, index, dice, diceString, y, x, subType, value, radius, otherParameter, msg);
     }
+
+    public Random getDice() {
+        return dice;
+    }
+
+    public String getDiceString() {
+        return diceString;
+    }
+
+    public List<DiceExpression> getExpression() {
+        return expression;
+    }
+
+    public EffectEnum getIndex() {
+        return index;
+    }
+
+    public String getMsg() {
+        return msg;
+    }
+
+    public int getOtherParameter() {
+        return otherParameter;
+    }
+
+    public int getRadius() {
+        return radius;
+    }
+
+    public EffectSubTypeEnum getSubType() {
+        return subType;
+    }
+
+    public EffectSubTypeWrapper getValue() {
+        return value;
+    }
+
+    public int getX() {
+        return x;
+    }
+
+    public int getY() {
+        return y;
+    }
+    
+    public String getLastDiceString() {
+        if (expression.isEmpty()) return null;
+        return expression.getLast().complexDiceString();
+    }
+    
+    public void addExpression(DiceExpression expr) {
+        expression.add(expr);
+    }
+
+    public void setDice(Random dice) {
+        this.dice = dice;
+    }
+
+    public void setDiceString(String diceString) {
+        this.diceString = diceString;
+    }
+
+    public void setIndex(EffectEnum index) {
+        this.index = index;
+    }
+
+    public void setMsg(String msg) {
+        this.msg = msg;
+    }
+
+    public void setOtherParameter(int otherParameter) {
+        this.otherParameter = otherParameter;
+    }
+
+    public void setRadius(int radius) {
+        this.radius = radius;
+    }
+
+    public void setSubType(EffectSubTypeEnum subType) {
+        this.subType = subType;
+    }
+
+    public void setValue(EffectSubTypeWrapper value) {
+        this.value = value;
+    }
+
+    public void setX(int x) {
+        this.x = x;
+    }
+
+    public void setY(int y) {
+        this.y = y;
+    }
+    
+    public record DiceExpression(String complexDiceString,
+                                 Expression expression) {}
 }

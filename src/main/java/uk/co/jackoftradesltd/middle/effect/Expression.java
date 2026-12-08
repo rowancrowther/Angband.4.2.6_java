@@ -35,7 +35,7 @@ public class Expression {
     /**
      * The single-letter placeholder this expression substitutes for in the dice string.
      */
-    private char codeLetter;
+    private String codeLetter;
     /**
      * The base game quantity the expression starts from.
      */
@@ -56,7 +56,7 @@ public class Expression {
      * @param baseType   the base quantity
      * @param operations the arithmetic operation chain
      */
-    public Expression(char codeLetter, EffectBaseType baseType, String operations) {
+    public Expression(String codeLetter, EffectBaseType baseType, String operations) {
         this.codeLetter = codeLetter;
         this.baseType = baseType;
         this.operations = operations;
@@ -111,7 +111,7 @@ public class Expression {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof Expression that)) return false;
-        return codeLetter == that.codeLetter && baseType == that.baseType && Objects.equals(operations, that.operations) && Objects.equals(diceString, that.diceString);
+        return codeLetter.equals(that.codeLetter) && baseType == that.baseType && Objects.equals(operations, that.operations) && Objects.equals(diceString, that.diceString);
     }
 
     /**

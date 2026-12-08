@@ -44,9 +44,11 @@ import java.util.List;
  * It stands in for {@code act_parser} in {@code obj-init.c}:
  * <ul>
  *   <li>{@code init_parse_act} and the {@code parse_act_*} handlers become the grammar plus
- *       {@link ActivationAssembler}: the grammar collects each record's raw text, and the assembler
- *       turns {@code aim:} into a boolean, {@code level:} and {@code power:} into ints, and hands
- *       the effect blocks to {@code EffectAssembler};</li>
+ *       {@link ActivationAssembler}: the grammar collects each record's directives as raw text,
+ *       each with its own line, and the assembler turns {@code aim:} into a boolean,
+ *       {@code level:} and {@code power:} into ints, joins repeated {@code msg:} and {@code desc:}
+ *       lines, and hands the {@code effect:}, {@code effect-yx:}, {@code dice:} and {@code expr:}
+ *       directives to {@code Effect2Assembler};</li>
  *   <li>{@code run_parse_act} (which calls {@code parse_file_quit_not_found}) becomes
  *       {@link GrammarDriver#run}, which opens the file; a file that cannot be read surfaces as an
  *       {@link IOException}, and the caller decides that it is fatal, as C's {@code quit()} is;</li>
@@ -69,19 +71,22 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (a
- * number too large for an int, an effect that does not resolve) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
+ * number that cannot be read, a negative {@code power:}, or an effect that does not resolve) is
+ * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
+ * caught here.
  * <p>
- * Differences from C worth knowing about:
+ * Differences from C worth knowing about (the first two are accepted deviations, recorded in
+ * {@code docs/Accepted_Deviations.md}, section Activation):
  * <ul>
- *   <li>C takes the directives in any order and a repeated {@code aim:}, {@code level:} or
- *       {@code power:} overwrites. The grammar does the same, but C <em>appends</em> a repeated
- *       {@code msg:} or {@code desc:} and the grammar overwrites, which the shipped data hits:
- *       RESIST_ALL and TELE_LONG each split their description over two {@code desc:} lines. See
- *       {@code docs/grammar_issues.md}.</li>
- *   <li>A missing {@code msg:} or {@code desc:} arrives in the {@link Activation} as an empty
- *       string where C holds {@code NULL}, and {@code aim:} is true only for exactly {@code 1}
- *       where C accepts any non-zero number; see {@code docs/Assembler_Issues.md}.</li>
+ *   <li>C keeps the low 32 bits of a {@code level:}, {@code power:} or {@code aim:} too big for its
+ *       type, and Java clamps it to the range of an {@code int}, so an out-of-range {@code aim:} is
+ *       true, where C reads a multiple of 2^32 as false.</li>
+ *   <li>C refuses an {@code aim:} token that starts with {@code -}, as it is a {@code uint}; Java
+ *       reads the sign, so {@code aim:-1} is true and {@code aim:-0} is false.</li>
+ *   <li>The effect directives are assembled after the record's other directives, so a block with a
+ *       bad effect and a bad number reports the number first, even when the effect is written
+ *       nearer the top; C stops at whichever line comes first. A stop-the-load message names the
+ *       line of the directive that failed, as C's does.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot 0. This is the accepted
  *       deviation recorded in the registry's class block, so {@code act_max} is the plain record
  *       count, one lower than C's.</li>
@@ -90,7 +95,9 @@ import java.util.List;
  * </ul>
  *
  * <p>Class ActivationReader coded before 260915, commented in full on 261017, updated on 261105 for
- * the removal of the soft-error path.
+ * the removal of the soft-error path, on 261205 for the stale "Differences from C" list and the
+ * wording of what stops the load, and on 261208 for the {@code aim:} clamp, the line named in a
+ * message and the effect hand-off to {@code Effect2Assembler}.
  *
  * @author Rowan Crowther
  */
@@ -98,10 +105,11 @@ public class ActivationReader implements Reader<Activation> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code activation.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@link ParseErrors} logs each syntax error before it
+     * throws, and {@link ActivationAssembler} logs its own fatal message before it throws.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261205 for which logger records which error.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -165,13 +173,13 @@ public class ActivationReader implements Reader<Activation> {
      * {@code obj-init.c}: it wires {@code ActivationsLexer}, {@code ActivationsGrammar},
      * {@link #extract} and {@link ActivationAssembler} into {@link GrammarDriver#run}. As C stops at
      * the first error, so does this: a syntax error throws a {@code ParseCancellationException},
-     * and a number too large for an int or an effect that does not resolve throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
-     * returned. An unreadable file is an {@link IOException}, the analogue of
+     * and a number that cannot be read, a negative {@code power:} or an effect that does not
+     * resolve throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no
+     * result is returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261205 for what stops the load.
      *
      * @param filename the activation data file to read
      * @return every activation in the file, in C's order

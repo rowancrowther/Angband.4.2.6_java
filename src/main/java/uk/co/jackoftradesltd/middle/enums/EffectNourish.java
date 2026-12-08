@@ -17,6 +17,9 @@
 
 package uk.co.jackoftradesltd.middle.enums;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
  * How a "nourish" (food) effect changes the player's food level — increase by,
  * decrease by, set to, or increase up to a value. Mirrors the nourish-mode
@@ -38,5 +41,19 @@ public enum EffectNourish {
     /** Set food to a given value. @author Rowan Crowther */
     EN_SET_TO,
     /** Increase food up to (but not beyond) a given value. @author Rowan Crowther */
-    EN_INC_TO
+    EN_INC_TO;
+
+    public static EffectNourish lookup(String value) {
+        if (value == null) return null;
+        
+        value = value.toUpperCase(Locale.ROOT);
+        if (!value.startsWith("EN_")) {
+            value = "EN_" + value;
+        }
+        
+        String search = value;
+        
+        return Arrays.stream(EffectNourish.values()).filter(e -> search.equals(e.name()))
+                .findFirst().orElse(null);
+    }
 }

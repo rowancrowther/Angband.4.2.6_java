@@ -63,7 +63,7 @@ class EffectValueEqualityTest {
         ProjectionEnum projection = ProjectionEnum.PROJ_ACID;
         int radius = 3;
         int otherParameter = 4;
-        List<Expression> expression = new ArrayList<>(List.of(expression()));
+        List<Effect.DiceExpression> expression = new ArrayList<>(List.of(diceExpression()));
         String msg = "a message";
 
         Effect build() {
@@ -72,8 +72,12 @@ class EffectValueEqualityTest {
         }
     }
 
+    private static Effect.DiceExpression diceExpression() {
+        return new Effect.DiceExpression("$B+1d4", expression());
+    }
+
     private static Expression expression() {
-        return new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "+ 5");
+        return new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "+ 5");
     }
 
     /**
@@ -137,9 +141,9 @@ class EffectValueEqualityTest {
         @DisplayName("expressions compare by value, so separate equal ones make effects equal")
         void expressionsCompareByValue() {
             Spec a = new Spec();
-            a.expression = new ArrayList<>(List.of(new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "+ 5")));
+            a.expression = new ArrayList<>(List.of(diceExpression()));
             Spec b = new Spec();
-            b.expression = new ArrayList<>(List.of(new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "+ 5")));
+            b.expression = new ArrayList<>(List.of(diceExpression()));
 
             assertEquals(a.build(), b.build());
         }
@@ -192,9 +196,9 @@ class EffectValueEqualityTest {
             otherDice.setDiceString("2d4");
 
             assertAll(
-                    () -> assertNotEquals(expression(), new Expression('C', EffectBaseType.EFB_PLAYER_LEVEL, "+ 5")),
-                    () -> assertNotEquals(expression(), new Expression('B', EffectBaseType.EFB_SPELL_POWER, "+ 5")),
-                    () -> assertNotEquals(expression(), new Expression('B', EffectBaseType.EFB_PLAYER_LEVEL, "+ 6")),
+                    () -> assertNotEquals(expression(), new Expression("C", EffectBaseType.EFB_PLAYER_LEVEL, "+ 5")),
+                    () -> assertNotEquals(expression(), new Expression("B", EffectBaseType.EFB_SPELL_POWER, "+ 5")),
+                    () -> assertNotEquals(expression(), new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "+ 6")),
                     () -> assertNotEquals(expression(), withDice),
                     () -> assertEquals(withDice, sameWithDice),
                     () -> assertEquals(withDice.hashCode(), sameWithDice.hashCode()),

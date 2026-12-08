@@ -17,6 +17,9 @@
 
 package uk.co.jackoftradesltd.middle.monsters.enums;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
  * The timed status effects a monster can carry (sleep, stun, confusion, fear, slow, haste, hold,
  * disenchantment, command and shapechange), each bundled with the rules that govern it: the
@@ -234,5 +237,17 @@ public enum MonTimed {
         this.messageBegin = begin;
         this.messageEnd = end;
         this.messageIncrease = increase;
+    }
+
+    public static MonTimed lookup(String value) {
+        if (value == null) return null;
+        
+        if (!value.startsWith("MON_TMD_"))
+            value = "MON_TMD_" + value.toUpperCase(Locale.ROOT);
+        
+        String search = value;
+        
+        return Arrays.stream(MonTimed.values()).filter(m -> search.equals(m.name()))
+                .findFirst().orElse(null);
     }
 }

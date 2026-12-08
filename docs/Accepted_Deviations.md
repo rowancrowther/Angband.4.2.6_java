@@ -450,47 +450,68 @@ recorded here as the summary states them; fill in the detail when you next touch
 
 ## Activation
 
-### A record with two faults reports the one the assembler reaches first, not the one nearest the top of the block
+### A block with a bad effect and a bad number reports the number first, not the fault nearest the top of the block
 
-- **Java:** `ActivationAssembler.assemble` (`backend/parser/activation/`). **C:** `parse_act_*` in `obj-init.c`, with
-  `print_error` in `datafile.c`.
+- **Java:** `ActivationAssembler.assemble` (`backend/parser/activation/`), which hands the `effect:`, `effect-yx:`,
+  `dice:` and `expr:` directives to `Effect2Assembler.assemble` once the rest of the block is done. **C:**
+  `parse_act_*` in `obj-init.c`, with `print_error` in `datafile.c`.
 - **Differs:** C parses `activation.txt` one line at a time and quits on the first line that fails, so within a record
-  the fault reported is the one nearest the top of the block, and a `level:` line after a bad `effect:` line is never
-  reached. Java collects the whole block first and then checks the records in file order, and within one record checks
-  `aim:`, then `level:`, then `power:`, then the effects, whatever order the lines came in. Across records the two agree: the first
-  bad record in the file stops the load.
-- **Reach:** only a record with two or more faults, which stops the load either way. The load stops at the same record,
-  and only the fault named in the message can differ. None on shipped data.
-- **Revisit:** if the parse records ever carry the line of each directive, so a message can name the line C names.
-- **Accepted:** 2026-10-22. The order is the order the records are read from the file.
+  the fault reported is the one nearest the top of the block. Java reads the name, `aim:`, `level:`, `power:`, `msg:`
+  and `desc:` directives in the order they were written, so those agree with C, but the effect directives are
+  assembled after all of them. A block with a bad `effect:` on line 2 and a bad `level:` on line 3 reports the
+  `level:`; C reports the `effect:`. A bad `level:` on line 2 and a bad `effect:` on line 3 is reported as C reports
+  it, the `level:`. Across records the two agree: the first bad record in the file stops the load.
+- **Reach:** only a record with two or more faults, one of them in an effect directive. The load stops at the same
+  record either way, and only the fault named in the message can differ. None on shipped data.
+- **Revisit:** if a message from such a block is ever judged misleading, assemble each effect directive as it arrives.
+- **Accepted:** 2026-10-22, when the order was `aim:`, `level:`, `power:`, then the effects. Reworded 2026-12-08: the
+  parse record now carries every directive in file order and the assembler reads them in that order, so only the
+  effects are out of line. Probed 2026-12-08 with the three blocks above.
 
-### A fault is reported against the line the record starts on, not the line of the bad directive
+### A fault is reported against the line the record starts on, not the line of the bad directive [<span style="color:#006400">**CLOSED**</span> 26-12-08]
 
-- **Java:** `ActivationAssembler.assemble`, `ActivationParseRecord` and the `activation` rule in `ActivationsGrammar.g4`.
-  **C:** `parse_act_*` in `obj-init.c`, with `print_error` in `datafile.c`.
-- **Differs:** C parses one line at a time, so `print_error` names the line of the directive that failed: the
-  `level:` line for a bad level. Java keeps one line number per activation parse record, the line of its `name:`, and
-  every message says "beginning at line" with that number, whichever directive was at fault. Effect faults are the
-  exception: `EffectParseRecord` carries its own line, so `EffectAssembler` names the effect's line.
-- **Reach:** only the text of a message when the load stops. Which record stops the load is the same in both. A
-  record has about five lines, so the number is at most a few lines out.
-- **Revisit:** if a stop-the-load message is ever judged too hard to act on, give the record a line per directive.
-- **Accepted:** 2026-10-22. Decided to keep one line per record. Related to the ordering entry above, which also
-  names this as its revisit trigger.
+- **Closed:** the difference is gone, so this is no longer a deviation. `ActivationParseRecord` now holds a `Directive`
+  for each line of the block, and each carries the line it was written on (`ActivationsGrammar.g4` takes it from the
+  directive's first token). `ActivationAssembler` and `Effect2Assembler` name that line, as C's `print_error` does.
+  Probed 2026-12-08: a bad `level:` on line 3 is reported at line 3, a negative `power:` on line 2 at line 2, and an
+  effect fault names the effect's own line. The text of a number fault still opens "Activation beginning at line",
+  which is wording from `ParseUtils.parseIntString` and not a different line.
+- **Originally accepted:** 2026-10-22, when the parse record kept one line per record, the line of its `name:`. Kept
+  as a record of the change; delete it whenever you tidy this file.
 
 ### A leading `-` on `aim:` is read as a sign, not refused as C refuses it
 
-- **Java:** `ActivationAssembler.assemble` (`backend/parser/activation/`), through `ParseUtils.isTrue`. **C:**
+- **Java:** `ActivationAssembler.parseAim` (`backend/parser/activation/`), through `ParseUtils.parseIntString`. **C:**
   `parse_act_aim` (`obj-init.c`), registered as `aim uint aim`, with the `PARSE_T_UINT` branch of `parser_parse()` in
   `parser.c`.
 - **Differs:** C refuses any `uint` token whose first character is `-` (`*tok == '-'`) as `PARSE_ERROR_NOT_NUMBER`, even
-  `-0`, so `aim:-1` stops the load. Java has no such test for `aim:` (it has one for `power:`), and `isTrue` reads the
-  sign and then the digits: `aim:-1` loads as aim true and `aim:-0` loads as aim false. `aim:-` with no digit, and
-  `aim:-abc`, are still refused, because `isTrue` finds no number.
+  `-0`, so `aim:-1` stops the load. Java has no such test for `aim:` (`parsePower` has one, through
+  `ParseUtils.minusFound`), and `parseIntString` reads the sign and then the digits: `aim:-1` loads as aim true and
+  `aim:-0` loads as aim false. `aim:-` with no digit is a syntax error in the grammar, and `aim:-abc` is refused by
+  `parseIntString` as an invalid aim value, so both still stop the load.
 - **Reach:** hand-edited files only. No shipped record has a `-` on `aim:`, and a negative aim has no meaning.
 - **Revisit:** if a modded file ever needs the load to stop on a negative `aim:`, add the same first-character test
   that `power:` has.
-- **Accepted:** 2026-11-07. Decided to leave it.
+- **Accepted:** 2026-11-07. Decided to leave it. Reworded 2026-12-08 for the read through `parseIntString` (it was
+  `ParseUtils.isTrue`); the four readings above were probed that day.
+
+### An `aim:` outside the `int` range is clamped, where C wraps it and a multiple of 2^32 reads false
+
+- **Java:** `ActivationAssembler.parseAim` (`backend/parser/activation/`), through `ParseUtils.parseIntString`. **C:**
+  `parse_act_aim` (`obj-init.c`), registered as `aim uint aim`, with the `PARSE_T_UINT` branch of `parser_parse()` in
+  `parser.c`.
+- **Differs:** C reads the token with `strtoul`, which saturates at 64 bits, narrows it to the `int val` and tests
+  `val ? true : false`, so only the low 32 bits count: `aim:4294967296` and `aim:8589934592` read as 0, so false, and
+  `aim:2147483648` and `aim:0777777777777` read as non-zero, so true. Java clamps to `Integer.MAX_VALUE`, so every
+  number past the `int` range is true. Only a multiple of 2^32 differs in outcome.
+- **Reach:** hand-edited files only. No shipped record has an `aim:` other than 0 or 1.
+- **Why:** this is the global clamp entry ("An integer too big for its C type is clamped, where C wraps it", above)
+  applied to `aim:`, which that entry already names. It replaces the narrower refusal of 2026-10-27, when `aim:` was
+  read through `ParseUtils.isTrue` and refused outside the `int` range; `parseAim` now reads it through
+  `parseIntString` like `level:` and `power:`.
+- **Revisit:** if a modded file ever needs a multiple of 2^32 to read false.
+- **Accepted:** 2026-12-07. Pinned by `anAimOutsideTheIntRangeClampsToTrueHereWhereCWrapsAMultipleOfTwoToTheThirtyTwoToFalse`
+  in `ActivationAssemblerTest`.
 
 ## Artifact
 

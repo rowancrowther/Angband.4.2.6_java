@@ -752,6 +752,27 @@ recorded here as the summary states them; fill in the detail when you next touch
   behaviour, which the pin does not reach, is covered by `enchantDigitsAreBitFlagsAsInC` in the same file.
 - **Accepted:** 2026-10-25, "for the time being". Written up here 2026-11-25.
 
+### `Earthquake.lookup` ignores case and takes the `QUAKE_` prefix as optional, where C finds only the bare name
+
+- **Java:** `Earthquake.lookup(String)`, called from `Effect2Assembler.getWrapper` for the `EST_EARTHQUAKE` kind.
+  **C:** the `EF_EARTHQUAKE` case of `effect_subtype` (`effects.c`), which compares with `streq` and gives 1 for
+  `TARGETED`, 0 for `NONE` and -1 otherwise.
+- **Differs:** C finds `TARGETED` and `NONE` and nothing else. Java upper-cases the name and adds `QUAKE_` when it is
+  missing, so a lower-case or prefixed spelling finds the constant too. A null name gives `null` in Java, where C
+  would crash on it.
+  - `effect:EARTHQUAKE:targeted:4`    C refuses, Java accepts
+  - `effect:EARTHQUAKE:QUAKE_NONE:10`    C refuses, Java accepts
+  - `effect:EARTHQUAKE:TARGETED:4` and `effect:EARTHQUAKE:NONE:10`    C accepts, Java accepts
+  - `effect:EARTHQUAKE:QUAKE_QUAKE_NONE:10`, `effect:EARTHQUAKE:MAX:10` and `effect:EARTHQUAKE:NONE :10`    C refuses, Java refuses
+- **Why:** the same convenience `TimedEffect`, `GlyphType`, `Stats`, `EffectBaseType` and `EffectEnum` have, for
+  port-side callers that hold a constant's name. The other enum lookups are not all alike: some match case exactly and
+  some take no prefix, so this is not a rule for every lookup.
+- **Reach:** none from shipped data. Every `effect:EARTHQUAKE:` line in `lib/gamedata` writes the bare upper-case
+  `NONE` or `TARGETED` (checked 2026-12-08). Hand-edited files only.
+- **Revisit:** if the data-file parsers are meant to be as strict as C about sub-type names.
+- **Accepted:** 2026-12-07, during the `Earthquake` port pass; written up here 2026-12-08. Pinned by `caseIsIgnored`,
+  `thePrefixIsOptional` and `nullGivesNull` in `EarthquakeTest`.
+
 ## Flavour
 
 ### A `fixed:` sval with trailing spaces or tabs is looked up as a name, where C reads it as a number

@@ -61,9 +61,12 @@ public enum Earthquake {
      * <p>This stands in for the {@code EF_EARTHQUAKE} case of {@code effect_subtype} in
      * {@code effects.c}, which compares with {@code streq} against the bare names only, so C finds
      * neither the lower-case spelling nor the prefixed one. The case folding and the prefix are
-     * accepted deviations (261207), as for the other enum lookups. Any other name, including
+     * accepted deviations (261207), shared with the {@code lookup} methods of {@code TimedEffect},
+     * {@code GlyphType}, {@code Stats}, {@code EffectBaseType} and {@code EffectEnum}; the other
+     * enum lookups differ (some match case exactly, some take no prefix). Any other name, including
      * the empty string, gives {@code null}, where C gives -1. A {@code null} name gives
-     * {@code null}, where C would crash, as for the other lookups.
+     * {@code null}, where C would crash; most of the other lookups do the same, but
+     * {@code TValue.lookup} throws.
      *
      * <p>Function lookup coded before 261207, commented in full on 261207.
      *
@@ -73,12 +76,12 @@ public enum Earthquake {
     public static Earthquake lookup(String value) {
         if (value == null) return null;
         
-        value = value.toUpperCase(Locale.ROOT);
-        if (!value.startsWith("QUAKE_"))
-            value = "QUAKE_" + value;
+        // Locale.ROOT is deliberate: under a Turkish default locale toUpperCase turns "i" into
+        // "İ" (capital I with a dot), so any constant name containing an I would stop matching.
+        // Neither current name has one, so this is a guard for later constants.
+        String name = value.toUpperCase(Locale.ROOT).startsWith("QUAKE_") ? value.toUpperCase(Locale.ROOT) 
+                                                                          : "QUAKE_" + value.toUpperCase(Locale.ROOT);
         
-        String search = value;
-        
-        return Arrays.stream(values()).filter(q -> search.equals(q.name())).findFirst().orElse(null);
+        return Arrays.stream(values()).filter(q -> name.equals(q.name())).findFirst().orElse(null);
     }
 }

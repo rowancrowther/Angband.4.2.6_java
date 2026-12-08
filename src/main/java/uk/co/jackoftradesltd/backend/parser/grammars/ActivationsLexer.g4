@@ -42,7 +42,7 @@ import CommentsAndEol;
  * @author Rowan Crowther
  *
  * NAME, literal directive keyword followed by pushing into NAME_MODE.
- * cf Activations.g4 name rule
+ * cf ActivationsGrammar.g4 name rule
  */
 NAME
         :   'name:' -> pushMode(NAME_MODE)
@@ -51,7 +51,7 @@ NAME
 /*
  * @author Rowan Crowther
  *
- * AIM, literal directive keyword - stays in same mode. cf Activations.g4
+ * AIM, literal directive keyword - stays in same mode. cf ActivationsGrammar.g4
  * aim rule
  */
 AIM
@@ -61,7 +61,7 @@ AIM
 /*
  * @author Rowan Crowther
  *
- * LEVEL, literal directive keyword - stays in same mode. cf Activations.g4
+ * LEVEL, literal directive keyword - stays in same mode. cf ActivationsGrammar.g4
  * level rule
  */
 LEVEL
@@ -72,7 +72,7 @@ LEVEL
  * @author Rowan Crowther
  *
  * POWER, literal directive keyword - stays in same mode. cf
- * Activations.g4 power rule
+ * ActivationsGrammar.g4 power rule
  */
 POWER
         :   'power:'
@@ -84,7 +84,7 @@ POWER
  * MSG, literal directive keyword followed by pushing into DESC_MODE
  * This shares DESC_MODE with DESC, as both require a free-text
  * string grabbed up to the end of the line.
- * cf Activations.g4 msg rule
+ * cf ActivationsGrammar.g4 msg rule
  */
 MSG
         :   'msg:' -> pushMode(DESC_MODE)
@@ -95,7 +95,7 @@ MSG
  *
  * DESC, literal directive keyword followed by pushing into DESC_MODE
  * This shares DESC_MODE with MSG, as both require a free-text
- * string grabbed up to the end of the line. cf Activations.g4 desc
+ * string grabbed up to the end of the line. cf ActivationsGrammar.g4 desc
  * rule
  */
 DESC
@@ -109,7 +109,7 @@ DESC
  * EFFECT_TYPE_MODE, which reads the effect name and then, after each colon, the
  * sub-type, the radius and the other number in a mode of their own. The end of
  * the line in any of those modes switches back to DEFAULT_MODE, so a line may
- * stop after any part. cf Activations.g4 effect rule
+ * stop after any part. cf ActivationsGrammar.g4 effect rule
  */
 EFFECT
         :   'effect:' -> mode(EFFECT_TYPE_MODE)
@@ -119,7 +119,7 @@ EFFECT
  * @author Rowan Crowther
  *
  * DICE, literal directive keyword followed by pushing into DESC_MODE, which
- * takes the dice text up to the end of the line. cf Activations.g4 dice rule
+ * takes the dice text up to the end of the line. cf ActivationsGrammar.g4 dice rule
  */
 DICE
         :   'dice:' -> pushMode(DESC_MODE)
@@ -130,7 +130,7 @@ DICE
  *
  * EXPR, literal directive keyword. It switches into EXPR_MODE, which reads the
  * letter, then (after a colon) the base value name in EXPR_EXPRESSION, then
- * (after another colon) the operations text in EXPR_CODE. cf Activations.g4
+ * (after another colon) the operations text in EXPR_CODE. cf ActivationsGrammar.g4
  * expr rule
  */
 EXPR
@@ -142,7 +142,7 @@ EXPR
  *
  * EFFECT_YX, literal directive keyword - stays in same mode, so the two
  * numbers that follow are INTEGER tokens with a COLON between them. cf
- * Activations.g4 effectYX rule
+ * ActivationsGrammar.g4 effectYX rule
  */
 EFFECT_YX
         :   'effect-yx:'
@@ -182,7 +182,7 @@ COLON
 mode EXPR_MODE;
 
 EXPR_LETTER
-        :   [A-Za-z]+
+        :   ~('\r' | '\n' | ':')+
         ;
 
 LETTER_COLON
@@ -322,7 +322,7 @@ mode NAME_MODE;
  * NAME_STRING, a token which consists of everything up to, but not including,
  * the end of the line: lower case, inner blanks and trailing blanks all stay in
  * the name. Once that has been pulled in the mode-stack is popped back to
- * DEFAULT_MODE. cf Activations.g4 name rule
+ * DEFAULT_MODE. cf ActivationsGrammar.g4 name rule
  */
 NAME_STRING
         :   ~('\r' | '\n')+ -> popMode
@@ -354,7 +354,7 @@ fragment ACTIVATION_FREE_STRING_FRAGMENT
  * @author Rowan Crowther
  *
  * Token wrapping ACTIVATION_FREE_STRING_FRAGMENT. cf
- * Activations.g4 desc and msg rules
+ * ActivationsGrammar.g4 desc and msg rules
  */
 DESC_STRING
         :   ACTIVATION_FREE_STRING_FRAGMENT -> popMode

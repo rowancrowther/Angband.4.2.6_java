@@ -25,6 +25,8 @@ import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.middle.Activation;
 import uk.co.jackoftradesltd.middle.effect.Effect;
+import uk.co.jackoftradesltd.middle.effect.Expression;
+import uk.co.jackoftradesltd.middle.enums.EffectBaseType;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -643,5 +645,121 @@ class ActivationReaderTest {
     @Test
     void anEffectMsgIsARefusedLineAsInC() {
         assertThrows(ParseCancellationException.class, () -> loadOne(record("effect-msg:hello\n")));
+    }
+
+    // ---- The grammar's capture of the effect-block directives ---------------
+
+    /**
+     * C registers {@code effect sym eff ?sym type ?int radius ?int other}, and
+     * {@code grab_effect_data} stores the two numbers as the effect's radius and other parameter,
+     * in that order. The grammar keeps all four parts of the line.
+     *
+     * <p>Function anEffectLineKeepsItsRadiusAndOtherNumbersInOrder coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anEffectLineKeepsItsRadiusAndOtherNumbersInOrder() throws Exception {
+        Effect both = (Effect) ((List<?>) field(
+                loadOne("name:T\neffect:CURE:POISONED:3:7\n"), "effects")).getFirst();
+        assertEquals(3, both.getRadius());
+        assertEquals(7, both.getOtherParameter());
+
+        // The other number is optional: with only a radius, the other parameter stays 0.
+        Effect radiusOnly = (Effect) ((List<?>) field(
+                loadOne("name:T\neffect:CURE:POISONED:3\n"), "effects")).getFirst();
+        assertEquals(3, radiusOnly.getRadius());
+        assertEquals(0, radiusOnly.getOtherParameter());
+    }
+
+    /**
+     * {@code expr sym name sym base str expr}: the last field is a {@code str}, so
+     * {@code parser_getstr} hands over the rest of the line, colon included. The grammar keeps
+     * it whole. Whether C then accepts that operations string is the roll engine's check, which
+     * is parked ("Load-time checks on {@code dice:} and {@code expr:} text" in
+     * {@code docs/Parked.md}), so this pins only what the grammar captures.
+     *
+     * <p>Function anExprOperationsTextKeepsAColon coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anExprOperationsTextKeepsAColon() throws Exception {
+        Activation a = loadOne("name:T\neffect:CURE:POISONED\ndice:$B\nexpr:B:PLAYER_LEVEL:+ 1:2\n");
+
+        Effect effect = (Effect) ((List<?>) field(a, "effects")).getFirst();
+        assertEquals(1, effect.getExpression().size());
+        assertEquals(new Expression("B", EffectBaseType.lookup("PLAYER_LEVEL"), "+ 1:2"),
+                effect.getExpression().getFirst().expression());
+    }
+
+    /**
+     * {@code dice str dice} is a required {@code str}, and an empty remainder is {@code NULL} from
+     * {@code strtok(sp, "")}, so {@code parser_parse} gives {@code PARSE_ERROR_MISSING_FIELD}, as
+     * for an empty {@code desc:} or {@code msg:}.
+     *
+     * <p>Function anEmptyDiceIsAHardErrorAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anEmptyDiceIsAHardErrorAsInC() throws IOException {
+        assertHardError(record("dice:\n"));
+    }
+
+    /**
+     * {@code effect-yx int y int x} needs both numbers, so {@code effect-yx:5} is
+     * {@code PARSE_ERROR_MISSING_FIELD} for {@code x}, with or without an effect before it.
+     *
+     * <p>Function anEffectYxWithOneNumberIsAHardErrorAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anEffectYxWithOneNumberIsAHardErrorAsInC() throws IOException {
+        assertHardError(record("effect-yx:5\n"));
+        assertHardError("name:T\neffect-yx:5\neffect:CURE:POISONED\n");
+    }
+
+    /**
+     * {@code expr sym name sym base str expr} reads the name as any text up to the next colon, and
+     * {@code parse_act_expr} returns {@code PARSE_ERROR_NONE} before it looks at the name when the
+     * last effect has no dice. So {@code expr:1:...}, {@code expr:A_B:...} and {@code expr: A:...}
+     * all load, with the line dropped; none is a syntax error.
+     *
+     * <p>Function anExprNameThatIsNotALetterOnAnEffectWithNoDiceIsDroppedAsInC coded on 261208,
+     * commented in full on 261208.
+     */
+    @Test
+    void anExprNameThatIsNotALetterOnAnEffectWithNoDiceIsDroppedAsInC() throws Exception {
+        for (String name : new String[] {"1", "A_B", " A", "A1"}) {
+            Activation a = loadOne("name:T\neffect:CURE:POISONED\nexpr:" + name + ":PLAYER_LEVEL:+ 0\n");
+
+            Effect effect = (Effect) ((List<?>) field(a, "effects")).getFirst();
+            assertEquals(1, effectCount(a), name);
+            assertEquals(0, effect.getExpression().size(), name);
+        }
+    }
+
+    /**
+     * {@code dice_bind_expression} compares the names with {@code my_stricmp}, so {@code expr:b:...}
+     * binds the {@code $B} of {@code dice:$B}.
+     *
+     * <p>Function anExprNameBindsWithoutRegardToCase coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anExprNameBindsWithoutRegardToCase() throws Exception {
+        Activation a = loadOne("name:T\neffect:CURE:POISONED\ndice:$B\nexpr:b:PLAYER_LEVEL:+ 1\n");
+
+        Effect effect = (Effect) ((List<?>) field(a, "effects")).getFirst();
+        assertEquals(1, effect.getExpression().size());
+    }
+
+    /**
+     * Each of these leaves a required field of {@code expr sym name sym base str expr} empty.
+     * {@code strtok} skips an empty token, so {@code expr::PLAYER_LEVEL:+ 0} and
+     * {@code expr:B::+ 0} are short of their last field too: all six are
+     * {@code PARSE_ERROR_MISSING_FIELD}.
+     *
+     * <p>Function anExprWithAMissingPartIsAHardErrorAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anExprWithAMissingPartIsAHardErrorAsInC() throws IOException {
+        for (String line : new String[] {"expr:B", "expr:B:", "expr:B:PLAYER_LEVEL", "expr:B:PLAYER_LEVEL:",
+                "expr::PLAYER_LEVEL:+ 0", "expr:B::+ 0"}) {
+            assertHardError("name:T\neffect:CURE:POISONED\ndice:$B\n" + line + "\n");
+        }
     }
 }

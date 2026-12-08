@@ -34,6 +34,8 @@
  * in the finished list (Activation.setIndex), from 0 where C counts from 1, and
  * the list is in reverse file order as C's is. Lookups elsewhere use the
  * Activation object from that List, not the index into a [] array.
+ *
+ * Grammar ActivationsGrammar coded on 261208, commented in full on 261208.
  */
 parser grammar ActivationsGrammar;
 options { tokenVocab = ActivationsLexer; }
@@ -41,7 +43,10 @@ options { tokenVocab = ActivationsLexer; }
 /*
  * @author Rowan Crowther
  *
- * Imports of List and ArrayList
+ * Imports of the parse record and the directive it holds, and of List and
+ * ArrayList
+ *
+ * Header action coded on 261208, commented in full on 261208.
  */
 @header {
     import uk.co.jackoftradesltd.backend.parser.activation.ActivationParseRecord;
@@ -59,6 +64,8 @@ options { tokenVocab = ActivationsLexer; }
  * particular activation from the list of all activations.
  *
  * cf ActivationsLexer.g4 NAME & NAME_STRING tokens
+ *
+ * Rule name coded on 261208, commented in full on 261208.
  */
 name
         returns[Directive directive]
@@ -73,10 +80,14 @@ name
 /*
  * @author Rowan Crowther
  *
- * "aim:0|1" used to create a boolean (1 = true) to determine whether
- * this activation requires aiming.
+ * "aim:<INTEGER>" used to create a boolean to determine whether this
+ * activation requires aiming. The shipped file writes 0 or 1, but C takes any
+ * unsigned number and any non-zero one is true; the text is kept as written and
+ * ActivationAssembler reads it.
  *
  * cf ActivationsLexer.g4 AIM token
+ *
+ * Rule aim coded on 261208, commented in full on 261208.
  */
 aim
         returns[Directive directive]
@@ -94,6 +105,8 @@ aim
  * "level:<INTEGER>" the difficulty of causing this activation to occur.
  *
  * cf ActivationsLexer.g4 LEVEL token
+ *
+ * Rule level coded on 261208, commented in full on 261208.
  */
 level
         returns[Directive directive]
@@ -111,6 +124,8 @@ level
  * "power:<INTEGER>" the relative power for an object-power calculation.
  *
  * cf ActivationsLexer.g4 POWER token
+ *
+ * Rule power coded on 261208, commented in full on 261208.
  */
 power
         returns[Directive directive]
@@ -133,6 +148,8 @@ power
  *
  * cf ActivationsLexer.g4 EFFECT token and the EFFECT_TYPE_MODE to
  * EFFECT_OTHER_MODE modes
+ *
+ * Rule effect coded on 261208, commented in full on 261208.
  */
 effect
         returns[Directive directive]
@@ -163,6 +180,8 @@ effect
  * line. The text is kept whole, to the end of the line, in the Directive.
  *
  * cf ActivationsLexer.g4 DICE token (which shares DESC_MODE with desc and msg)
+ *
+ * Rule dice coded on 261208, commented in full on 261208.
  */
 dice
         returns[Directive directive]
@@ -177,14 +196,26 @@ dice
 /*
  * @author Rowan Crowther
  *
- * "expr:<LETTER>:<BASE>:<OPERATIONS>" gives the value of a $ letter in the
- * dice: line before it: a base value name (such as PLAYER_LEVEL) and the
- * operations to apply to it (such as "* 3"). The three parts are kept as text,
- * in that order, in the Directive; the operations run to the end of the line
- * and may hold a colon.
+ * "expr:<NAME>:<BASE>:<OPERATIONS>" gives the value of a $ variable in the
+ * dice: line before it: the variable's name (such as B), a base value name
+ * (such as PLAYER_LEVEL) and the operations to apply to it (such as "* 3").
+ * The three parts are kept as text, in that order, in the Directive; the
+ * operations run to the end of the line and may hold a colon.
+ *
+ * C reads the name and the base as sym fields ("expr sym name sym base str
+ * expr"), each any text up to the next colon, so the name is not limited to
+ * letters here: "1", "A_B" and " A" all lex. C does not refuse such a name when
+ * it reads the line. It drops the line when the last effect has no dice, and
+ * refuses it as unbound when the effect has dice, because a $ variable in
+ * z-dice.c is upper-case letters only, matched without regard to case.
+ * Effect2Assembler does the dropping; the unbound refusal is parked ("Load-time
+ * checks on dice: and expr: text" in docs/Parked.md). A line with no name, base
+ * or operations is a syntax error, as C's missing-field refusal.
  *
  * cf ActivationsLexer.g4 EXPR token and the EXPR_MODE, EXPR_EXPRESSION and
  * EXPR_CODE modes
+ *
+ * Rule expr coded on 261208, commented in full on 261208.
  */
 expr
         returns[Directive directive]
@@ -212,6 +243,8 @@ expr
  * string later on.
  *
  * cf ActivationsLexer.g4 DESC & DESC_STRING tokens
+ *
+ * Rule desc coded on 261208, commented in full on 261208.
  */
 desc
         returns[Directive directive]
@@ -233,6 +266,8 @@ desc
  * activated.
  *
  * cf ActivationsLexer.g4 MSG & DESC_STRING tokens
+ *
+ * Rule msg coded on 261208, commented in full on 261208.
  */
 msg
         returns[Directive directive]
@@ -253,6 +288,8 @@ msg
  * Directive.
  *
  * cf ActivationsLexer.g4 EFFECT_YX token
+ *
+ * Rule effectYX coded on 261208, commented in full on 261208.
  */
 effectYX
         returns[Directive directive]
@@ -279,7 +316,13 @@ effectYX
  *
  * The grammar does not tie dice:, expr: or effect-yx: to an effect: line before
  * them. C quietly drops one that comes before any effect: line, and
- * Effect2Assembler does the same.
+ * Effect2Assembler does the same. C also drops an expr: when the last effect has
+ * no dice; Effect2Assembler drops it when that effect has no $ dice string, so a
+ * plain dice: followed by an expr: is dropped there where C refuses the unbound
+ * expression (parked, "Load-time checks on dice: and expr: text" in
+ * docs/Parked.md).
+ *
+ * Rule activation coded on 261208, commented in full on 261208.
  */
 activation
         returns[ActivationParseRecord activationRecord]
@@ -305,8 +348,11 @@ activation
 /*
  * @author Rowan Crowther
  *
- * Top level - returns a List of the string representation of the activation
- * to allow the ActivationReader to create the activations from it.
+ * Top level - returns a List of ActivationParseRecord, one per activation in
+ * file order, each holding that block's Directives, for ActivationReader to
+ * hand to ActivationAssembler.
+ *
+ * Rule file coded on 261208, commented in full on 261208.
  */
 file
         returns[List<ActivationParseRecord> records]

@@ -26,7 +26,6 @@ import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,9 +42,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * blank slot (an accepted deviation), so its indexes are C's minus one, from 0. C's list holds every
  * record, so there are no gaps; a bad record quits the load before the list is built.
  *
- * <p>{@code Activation} has no getter for the index yet, so the tests read the field by reflection.
+ * <p>The tests read the index through {@link Activation#getIndex()}.
  *
- * <p>Class ActivationIndexTest coded on 261013, commented in full on 261013.
+ * <p>Class ActivationIndexTest coded on 261013, commented in full on 261013, updated on 261208 to
+ * read the index through its getter.
  *
  * @author Rowan Crowther
  */
@@ -54,12 +54,10 @@ class ActivationIndexTest {
     private static final String REAL_FILE = "lib/gamedata/activation.txt";
 
     /**
-     * Reads an activation's private {@code index} field.
+     * Reads an activation's index through its getter.
      */
-    private static int indexOf(Activation activation) throws Exception {
-        Field f = Activation.class.getDeclaredField("index");
-        f.setAccessible(true);
-        return (int) f.get(activation);
+    private static int indexOf(Activation activation) {
+        return activation.getIndex();
     }
 
     /**

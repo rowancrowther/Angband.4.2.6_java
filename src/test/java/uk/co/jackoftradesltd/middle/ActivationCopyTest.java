@@ -42,7 +42,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>The index is pinned in {@code ActivationIndexTest}, not here.
  *
- * <p>Class ActivationCopyTest coded on 261125, commented in full on 261125.
+ * <p>Class ActivationCopyTest coded on 261125, commented in full on 261125, updated on 261208 to
+ * read the activation's fields through their getters.
  *
  * @author Rowan Crowther
  */
@@ -130,10 +131,10 @@ class ActivationCopyTest {
     void copyKeepsTheOtherFields() throws Exception {
         Activation copy = activation(new ArrayList<>()).copy();
 
-        assertEquals(true, fieldOf(copy, "aim"));
-        assertEquals(12, fieldOf(copy, "level"));
-        assertEquals("It fires.", fieldOf(copy, "message"));
-        assertEquals("fires", fieldOf(copy, "desc"));
+        assertTrue(copy.isAim());
+        assertEquals(12, copy.getLevel());
+        assertEquals("It fires.", copy.getMessage());
+        assertEquals("fires", copy.getDesc());
     }
 
     @Test
@@ -168,8 +169,8 @@ class ActivationCopyTest {
 
         Activation copy = original.copy();
 
-        assertNull(fieldOf(copy, "message"));
-        assertNull(fieldOf(copy, "desc"));
+        assertNull(copy.getMessage());
+        assertNull(copy.getDesc());
     }
 
     @Test
@@ -190,20 +191,10 @@ class ActivationCopyTest {
     }
 
     /**
-     * Reads an activation's private {@code effects} list.
+     * Reads an activation's effect list through its getter.
      */
-    @SuppressWarnings("unchecked")
-    private static List<Effect> effectsOf(Activation activation) throws Exception {
-        return (List<Effect>) fieldOf(activation, "effects");
-    }
-
-    /**
-     * Reads a private field of an activation; it has no getters for these yet.
-     */
-    private static Object fieldOf(Activation activation, String name) throws Exception {
-        java.lang.reflect.Field f = Activation.class.getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(activation);
+    private static List<Effect> effectsOf(Activation activation) {
+        return activation.getEffects();
     }
 
     /**

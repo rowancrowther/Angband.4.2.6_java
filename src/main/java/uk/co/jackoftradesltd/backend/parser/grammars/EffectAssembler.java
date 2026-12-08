@@ -234,7 +234,7 @@ public class EffectAssembler {
         String expressionBases = record.expressionBases();
         String expressionOperations = record.expressionOperations();
 
-        List<Effect.DiceExpression> expressions = new ArrayList<>();
+        List<Expression> expressions = new ArrayList<>();
         if (expressionChars != null && !expressionChars.isEmpty()) {
             String [] chars = expressionChars.split(Pattern.quote("^"));
             String [] bases =  expressionBases.split(Pattern.quote("^"));
@@ -263,8 +263,7 @@ public class EffectAssembler {
                 }
                 String oper = operations[index];
                 Expression e = new Expression(ch, base, oper);
-                Effect.DiceExpression de = new Effect.DiceExpression(diceString, e);
-                expressions.add(de);
+                expressions.add(e);
             }
         }
 

@@ -209,11 +209,22 @@ class ActivationReaderTest {
      * A plain {@code dice:} line such as {@code dice:20} is parsed to a {@code Random} at load
      * ({@code Effect2Assembler.parseDice}), so it shows here, where {@link EffectProbe#yxBase}
      * reads only the raw {@code diceString} kept for a {@code $} dice string. An effect with no
-     * {@code dice:} line has the zero roll, so the base is 0.
+     * {@code dice:} line has a null {@code dice}, as C's {@code effect->dice} is NULL until a
+     * {@code dice:} line sets it, so the base shows as {@code "null"}, which is not the same as
+     * a {@code dice:0} line (base 0).
      */
     private static String yxDice(Object effect) {
         Effect e = (Effect) effect;
-        return e.getY() + "," + e.getX() + "," + e.getDice().getBase();
+        return e.getY() + "," + e.getX() + "," + (e.getDice() == null ? "null" : e.getDice().getBase());
+    }
+
+    /**
+     * The only effect of the only activation in {@code content}, which must have exactly one.
+     */
+    private Effect loadOneEffect(String content) throws Exception {
+        Activation a = loadOne(content);
+        assertEquals(1, effectCount(a));
+        return (Effect) ((List<?>) field(a, "effects")).getFirst();
     }
 
     private static Activation named(List<Activation> all, String name) {
@@ -576,7 +587,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\ndice:20\neffect:CURE:POISONED\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,0", yxDice(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,null", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     @Test
@@ -585,7 +596,7 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\neffect-yx:22:40\neffect:CURE:POISONED\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,0", yxDice(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,null", yxDice(((List<?>) field(a, "effects")).getFirst()));
     }
 
     @Test
@@ -594,7 +605,152 @@ class ActivationReaderTest {
         Activation a = loadOne("name:T\nexpr:B:PLAYER_LEVEL:+ 0\neffect:CURE:POISONED\n");
 
         assertEquals(1, effectCount(a));
-        assertEquals("0,0,0", yxDice(((List<?>) field(a, "effects")).getFirst()));
+        assertEquals("0,0,null", yxDice(((List<?>) field(a, "effects")).getFirst()));
+    }
+
+    /**
+     * C's {@code parse_act_dice} builds a fresh {@code dice_t} for every {@code dice:} line and, once
+     * the string parses, frees the old one with {@code dice_free(effect->dice)}, which also frees
+     * every expression bound to it. So a second complex dice leaves only the second string, and the
+     * expression bound to the first is gone.
+     *
+     * <p>Function aSecondComplexDiceReplacesTheFirstAndItsExpressionsAsInC coded on 261208,
+     * commented in full on 261208.
+     */
+    @Test
+    void aSecondComplexDiceReplacesTheFirstAndItsExpressionsAsInC() throws Exception {
+        Effect e = loadOneEffect("name:T\neffect:CURE:POISONED\ndice:$B+1\nexpr:B:PLAYER_LEVEL:+ 1\n"
+                + "dice:$C+2\n");
+
+        assertEquals("$C+2", e.getDiceString());
+        assertEquals("0,0,0", yxDice(e));
+        assertEquals(0, e.getExpression().size());
+    }
+
+    /**
+     * An expression bound after the replacing dice belongs to the new dice alone: the earlier
+     * expression is gone, the later one stays.
+     *
+     * <p>Function anExprAfterTheReplacingDiceBindsToTheNewDiceAsInC coded on 261208, commented in
+     * full on 261208.
+     */
+    @Test
+    void anExprAfterTheReplacingDiceBindsToTheNewDiceAsInC() throws Exception {
+        Effect e = loadOneEffect("name:T\neffect:CURE:POISONED\ndice:$B+1\nexpr:B:PLAYER_LEVEL:+ 1\n"
+                + "dice:$C+2\nexpr:C:SPELL_POWER:* 2\n");
+
+        assertEquals("$C+2", e.getDiceString());
+        assertEquals(1, e.getExpression().size());
+        assertEquals(new Expression("C", EffectBaseType.lookup("SPELL_POWER"), "* 2"),
+                e.getExpression().getFirst());
+    }
+
+    /**
+     * A plain {@code dice:} after a complex one also replaces the whole {@code dice_t}: the complex
+     * string and its expressions go, and the plain roll is the only dice the effect has.
+     *
+     * <p>Function aPlainDiceAfterAComplexOneReplacesItAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void aPlainDiceAfterAComplexOneReplacesItAsInC() throws Exception {
+        Effect e = loadOneEffect("name:T\neffect:CURE:POISONED\ndice:$B+1\nexpr:B:PLAYER_LEVEL:+ 1\n"
+                + "dice:2d6\n");
+
+        assertNull(e.getDiceString());
+        assertEquals(2, e.getDice().getDice());
+        assertEquals(6, e.getDice().getSides());
+        assertEquals(0, e.getExpression().size());
+    }
+
+    /**
+     * A complex {@code dice:} after a plain one replaces the plain roll: C holds one {@code dice_t},
+     * which cannot be both, so the plain 2d6 is gone and the zero roll stands in for the unrolled
+     * complex string.
+     *
+     * <p>Function aComplexDiceAfterAPlainOneReplacesItAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void aComplexDiceAfterAPlainOneReplacesItAsInC() throws Exception {
+        Effect e = loadOneEffect("name:T\neffect:CURE:POISONED\ndice:2d6\ndice:$B+1\n");
+
+        assertEquals("$B+1", e.getDiceString());
+        assertEquals("0,0,0", yxDice(e));
+        assertEquals(0, e.getDice().getDice());
+        assertEquals(0, e.getDice().getSides());
+    }
+
+    /**
+     * A second plain {@code dice:} replaces the first, as in C.
+     *
+     * <p>Function aSecondPlainDiceReplacesTheFirstAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void aSecondPlainDiceReplacesTheFirstAsInC() throws Exception {
+        Effect e = loadOneEffect("name:T\neffect:CURE:POISONED\ndice:2d6\ndice:3d4\n");
+
+        assertNull(e.getDiceString());
+        assertEquals(3, e.getDice().getDice());
+        assertEquals(4, e.getDice().getSides());
+    }
+
+    /**
+     * An {@code expr:} line on an effect with no {@code dice:} line is dropped: C's
+     * {@code parse_act_expr} returns {@code PARSE_ERROR_NONE} when {@code effect->dice == NULL}. The
+     * effect keeps a null {@code dice} and no string.
+     *
+     * <p>Function anExprBeforeAnyDiceOnTheEffectIsDroppedAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void anExprBeforeAnyDiceOnTheEffectIsDroppedAsInC() throws Exception {
+        Effect e = loadOneEffect("name:T\neffect:CURE:POISONED\nexpr:B:PLAYER_LEVEL:+ 1\n");
+
+        assertNull(e.getDice());
+        assertNull(e.getDiceString());
+        assertEquals(0, e.getExpression().size());
+    }
+
+    /**
+     * An {@code expr:} line after a plain {@code dice:} is refused. C's {@code parse_act_expr} finds
+     * a dice, so it calls {@code dice_bind_expression}, which finds no variable to bind to and
+     * returns -1, giving {@code PARSE_ERROR_UNBOUND_EXPRESSION}. Java refuses it for the plain dice
+     * alone, without checking that the letter appears in a complex string.
+     *
+     * <p>Function anExprAfterAPlainDiceIsARefusedLoadAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void anExprAfterAPlainDiceIsARefusedLoadAsInC() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("plain.txt", "name:T\neffect:CURE:POISONED\ndice:2d6\nexpr:B:PLAYER_LEVEL:+ 1\n"));
+
+        assertTrue(thrown.getMessage().contains("a simple dice string before an expression"),
+                thrown.getMessage());
+    }
+
+    /**
+     * Two effects in one activation each keep their own dice: a second {@code dice:} line belongs to
+     * the last effect, not the first.
+     *
+     * <p>Function aDiceLineBelongsToTheLastEffectAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void aDiceLineBelongsToTheLastEffectAsInC() throws Exception {
+        Activation a = loadOne("name:T\neffect:CURE:POISONED\ndice:$B+1\nexpr:B:PLAYER_LEVEL:+ 1\n"
+                + "effect:CURE:POISONED\ndice:2d6\n");
+        List<?> effects = (List<?>) field(a, "effects");
+        Effect first = (Effect) effects.get(0);
+        Effect second = (Effect) effects.get(1);
+
+        assertEquals("$B+1", first.getDiceString());
+        assertEquals(1, first.getExpression().size());
+        assertNull(second.getDiceString());
+        assertEquals(2, second.getDice().getDice());
+        assertEquals(0, second.getExpression().size());
     }
 
     @Test
@@ -686,7 +842,7 @@ class ActivationReaderTest {
         Effect effect = (Effect) ((List<?>) field(a, "effects")).getFirst();
         assertEquals(1, effect.getExpression().size());
         assertEquals(new Expression("B", EffectBaseType.lookup("PLAYER_LEVEL"), "+ 1:2"),
-                effect.getExpression().getFirst().expression());
+                effect.getExpression().getFirst());
     }
 
     /**

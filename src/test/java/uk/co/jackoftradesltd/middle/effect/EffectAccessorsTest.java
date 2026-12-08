@@ -254,9 +254,9 @@ class EffectAccessorsTest {
     /**
      * The copy, which duplicates the mutable parts and shares the identity.
      *
-     * <p>{@link Effect} exposes few accessors — the fields are read by the effect handlers rather
-     * than from outside — so what a test can observe is the magnitude dice, which is reached by
-     * reflection, and the identity-backed answers, which must survive the copy unchanged.
+     * <p>What a test can observe is the magnitude dice and the expression list, both through their
+     * getters, and the identity-backed answers, which must survive the copy unchanged. The effect
+     * no longer holds recharge or duration dice, which belong to its owner.
      */
     @Nested
     @DisplayName("copy")
@@ -264,23 +264,57 @@ class EffectAccessorsTest {
 
         /**
          * The magnitude dice are copied rather than shared, so the two effects can be re-diced
-         * independently. {@link Effect} has no accessor for them, so the field is read by
-         * reflection; the effect no longer holds recharge or duration dice, which belong to its
-         * owner.
-         *
-         * @throws Exception if the field cannot be reached
+         * independently.
          */
         @Test
         @DisplayName("the magnitude dice are duplicated")
-        void diceDuplicated() throws Exception {
+        void diceDuplicated() {
             Effect original = effect(EffectEnum.EF_BOLT);
             Effect duplicate = original.copy();
-            Field dice = Effect.class.getDeclaredField("dice");
-            dice.setAccessible(true);
 
             assertNotSame(original, duplicate);
-            assertNotSame(dice.get(original), dice.get(duplicate));
-            assertEquals(((Random) dice.get(original)).getSides(), ((Random) dice.get(duplicate)).getSides());
+            assertNotSame(original.getDice(), duplicate.getDice());
+            assertEquals(original.getDice().getSides(), duplicate.getDice().getSides());
+        }
+
+        /**
+         * The expression list is a new list, so adding to the copy leaves the original alone. The
+         * entries it starts with are equal to the original's.
+         */
+        @Test
+        @DisplayName("the expression list is independent of the original's")
+        void expressionListIndependent() {
+            Effect original = effect(EffectEnum.EF_BOLT);
+            Expression first = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
+            original.addExpression(first);
+
+            Effect duplicate = original.copy();
+            duplicate.addExpression(new Expression("C", EffectBaseType.EFB_SPELL_POWER, "+ 1"));
+
+            assertAll(
+                    () -> assertNotSame(original.getExpression(), duplicate.getExpression()),
+                    () -> assertEquals(List.of(first), original.getExpression()),
+                    () -> assertEquals(2, duplicate.getExpression().size()),
+                    () -> assertEquals(first, duplicate.getExpression().getFirst()));
+        }
+
+        /**
+         * An effect with no sub-type has a null payload, as an {@code effect:} line with one field
+         * produces. Copying it must not throw, and the copy holds a payload of its own; the source
+         * is left as it was.
+         */
+        @Test
+        @DisplayName("an effect with no sub-type payload copies without throwing")
+        void nullValueCopies() {
+            Effect original = new Effect();
+            original.setIndex(EffectEnum.EF_HEAL_HP);
+
+            Effect duplicate = assertDoesNotThrow(original::copy);
+
+            assertAll(
+                    () -> assertNotNull(duplicate.getValue()),
+                    () -> assertNull(original.getValue()),
+                    () -> assertEquals(EffectEnum.EF_HEAL_HP, duplicate.getIndex()));
         }
 
         /**
@@ -310,6 +344,31 @@ class EffectAccessorsTest {
 
             assertFalse(duplicate.isValid());
             assertNull(duplicate.getInfo());
+        }
+    }
+
+    /**
+     * {@link Effect#addExpression(Expression)}, which appends to the effect's own list.
+     */
+    @Nested
+    @DisplayName("addExpression")
+    class AddExpression {
+
+        /**
+         * Entries are appended in call order, and are visible through the live list that
+         * {@link Effect#getExpression()} returns.
+         */
+        @Test
+        @DisplayName("entries are appended in order")
+        void appendsInOrder() {
+            Effect e = effect(EffectEnum.EF_BOLT);
+            Expression first = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
+            Expression second = new Expression("C", EffectBaseType.EFB_SPELL_POWER, "+ 1");
+
+            e.addExpression(first);
+            e.addExpression(second);
+
+            assertEquals(List.of(first, second), e.getExpression());
         }
     }
 

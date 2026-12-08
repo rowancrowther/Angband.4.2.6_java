@@ -181,20 +181,25 @@ public class Effect2Assembler {
         String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
                 "an invalid number of expression values (should be 3): ";
         checkValues(msg, directive, 3);
-        
-        String exprLetter = directive.values().get(0);
-        String exprName =  directive.values().get(1);
-        String exprValue = directive.values().get(2);
-        
-        String lastDiceVal = prevEffect.getDiceString();
-        if (lastDiceVal == null) {
-            return;
+
+        if (prevEffect.getDice() == null) return;
+
+        if (prevEffect.getDiceString() == null) {
+            String fullDirective = "expr:" + directive.values().getFirst() + ":" + directive.values().get(1) +
+                    ":" + directive.values().get(2);
+            msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "a simple dice string before an expression: " + fullDirective;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
         }
-        
+
+        String exprLetter = directive.values().get(0);
+        String exprName = directive.values().get(1);
+        String exprValue = directive.values().get(2);
         EffectBaseType base = EffectBaseType.lookup(exprName);
+
         Expression expr = new Expression(exprLetter, base, exprValue);
-        Effect.DiceExpression diceExpression = new Effect.DiceExpression(lastDiceVal, expr);
-        prevEffect.addExpression(diceExpression);
+        prevEffect.addExpression(expr);
     }
     
     private static boolean parseDice(Directive directive, String filename) {
@@ -204,6 +209,8 @@ public class Effect2Assembler {
         
         String diceString = directive.values().getFirst();
         if (diceString.contains("$")) {
+            prevEffect.resetExpressions();
+            prevEffect.setDice(Random.Zero());
             prevEffect.setDiceString(diceString);
             return true;
         } else {
@@ -214,6 +221,8 @@ public class Effect2Assembler {
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);    
             }
+            prevEffect.resetExpressions();
+            prevEffect.setDiceString(null);
             prevEffect.setDice(dice);
             return false;
         }

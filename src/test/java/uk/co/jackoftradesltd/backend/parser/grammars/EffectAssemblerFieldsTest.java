@@ -226,13 +226,12 @@ class EffectAssemblerFieldsTest {
     void severalExpressionsSplitInOrderAndKeepTheirOperationText() throws Exception {
         Effect e = one(record("DAMAGE", "", "", "", "$B+$S", "", "", "B^S", "PLAYER_HP^DUNGEON_LEVEL",
                 "* 4^/ 2 + 1", null, 1));
-        List<Effect.DiceExpression> xs = diceExpressions(e);
+        List<Expression> xs = expressions(e);
         assertEquals(2, xs.size());
-        // each element pairs the effect's dice string with one Expression
-        assertEquals("$B+$S", xs.get(0).complexDiceString());
-        assertEquals("$B+$S", xs.get(1).complexDiceString());
-        Expression first = xs.get(0).expression();
-        Expression second = xs.get(1).expression();
+        // the dice string is held once on the effect; each list element is one bare Expression
+        assertEquals("$B+$S", field(e, "diceString"));
+        Expression first = xs.get(0);
+        Expression second = xs.get(1);
         assertEquals("B", field(first, "codeLetter"));
         assertEquals(EffectBaseType.EFB_PLAYER_HP, field(first, "baseType"));
         assertEquals("* 4", field(first, "operations"));
@@ -242,12 +241,12 @@ class EffectAssemblerFieldsTest {
     }
 
     /**
-     * The effect's expression list, whose elements are {@link Effect.DiceExpression} records (the
-     * complex dice string and one {@link Expression}), not bare {@link Expression}s.
+     * The effect's expression list, whose elements are bare {@link Expression}s. The dice string
+     * they bind into is held once, on the effect.
      */
     @SuppressWarnings("unchecked")
-    private static List<Effect.DiceExpression> diceExpressions(Effect e) throws Exception {
-        return (List<Effect.DiceExpression>) field(e, "expression");
+    private static List<Expression> expressions(Effect e) throws Exception {
+        return (List<Expression>) field(e, "expression");
     }
 
     @Test
@@ -261,7 +260,7 @@ class EffectAssemblerFieldsTest {
                 EffectBaseType.EFB_MONSTER_PERCENT_HP_GONE};
         for (int i = 0; i < names.length; i++) {
             Effect e = one(record("DAMAGE", "", "", "", "$B", "", "", "B", names[i], "+ 1", null, 1));
-            assertEquals(types[i], field(diceExpressions(e).get(0).expression(), "baseType"), names[i]);
+            assertEquals(types[i], field(expressions(e).get(0), "baseType"), names[i]);
         }
     }
 

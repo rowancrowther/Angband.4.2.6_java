@@ -63,17 +63,13 @@ class EffectValueEqualityTest {
         ProjectionEnum projection = ProjectionEnum.PROJ_ACID;
         int radius = 3;
         int otherParameter = 4;
-        List<Effect.DiceExpression> expression = new ArrayList<>(List.of(diceExpression()));
+        List<Expression> expression = new ArrayList<>(List.of(expression()));
         String msg = "a message";
 
         Effect build() {
             return new Effect(index, Random.parseStr(dice), diceString, y, x, subType,
                     new EffectSubTypeWrapper(projection), radius, otherParameter, expression, msg);
         }
-    }
-
-    private static Effect.DiceExpression diceExpression() {
-        return new Effect.DiceExpression("$B+1d4", expression());
     }
 
     private static Expression expression() {
@@ -141,9 +137,9 @@ class EffectValueEqualityTest {
         @DisplayName("expressions compare by value, so separate equal ones make effects equal")
         void expressionsCompareByValue() {
             Spec a = new Spec();
-            a.expression = new ArrayList<>(List.of(diceExpression()));
+            a.expression = new ArrayList<>(List.of(expression()));
             Spec b = new Spec();
-            b.expression = new ArrayList<>(List.of(diceExpression()));
+            b.expression = new ArrayList<>(List.of(expression()));
 
             assertEquals(a.build(), b.build());
         }

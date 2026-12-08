@@ -153,8 +153,8 @@ class EffectAssemblerSubTypeTest {
         Effect e = assembleOne("DAMAGE", "", "B", name, "* 2");
         Field fe = Effect.class.getDeclaredField("expression");
         fe.setAccessible(true);
-        // the list holds Effect.DiceExpression records; the base is on the Expression inside one
-        Expression x = ((List<Effect.DiceExpression>) fe.get(e)).get(0).expression();
+        // the list holds bare Expressions; the base is on the first one
+        Expression x = ((List<Expression>) fe.get(e)).get(0);
         Field fb = Expression.class.getDeclaredField("baseType");
         fb.setAccessible(true);
         return (EffectBaseType) fb.get(x);

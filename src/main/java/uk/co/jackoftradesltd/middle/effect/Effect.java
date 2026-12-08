@@ -67,7 +67,7 @@ public class Effect {
      *
      * <p>Field expression coded before 261001, commented in full on 261001.
      */
-    private final List<DiceExpression> expression;
+    private final List<Expression> expression;
     /**
      * This effect's type — which row of the effect table it uses. Anything other than
      * {@code EF_NONE} and {@code EF_MAX} counts as valid; see {@link #isValid()}. C's {@code index}.
@@ -159,7 +159,7 @@ public class Effect {
      */
     public Effect(EffectEnum index, Random dice, String diceString, int y, int x, EffectSubTypeEnum subType,
                   EffectSubTypeWrapper value, int radius, int otherParameter,
-                  List<DiceExpression> expression, String msg) {
+                  List<Expression> expression, String msg) {
         this.index = index;
         this.dice = dice;
         this.diceString = diceString;
@@ -173,9 +173,20 @@ public class Effect {
         this.msg = msg;
     }
 
+    /**
+     * Build an empty effect for the effect assembler to fill in field by field. The expression list
+     * is empty, the numbers are 0, and the {@code dice}, {@code index}, {@code subType},
+     * {@code value}, {@code diceString} and {@code msg} are null.
+     *
+     * <p>{@code index} is null rather than {@code EF_NONE}, so {@link #isValid()} answers true on a
+     * fresh effect until {@link #setIndex(EffectEnum)} is called. {@code value} stays null for an
+     * {@code effect:} line with no sub-type; see {@link #copy()}.
+     *
+     * <p>Constructor Effect() coded before 261208, commented in full on 261208.
+     */
     public Effect() {
         this.index = null;
-        this.dice = Random.Zero();
+        this.dice = null;
         this.diceString = null;
         this.y = 0;
         this.x = 0;
@@ -222,11 +233,11 @@ public class Effect {
      */
     @Contract(pure = true)
     public boolean isAim(List<Effect> effects) {
-        int effectIndex;
+        int effIndex;
         boolean found = false;
         
-        for (effectIndex = 0; effectIndex < effects.size(); effectIndex++) {
-            if (effects.get(effectIndex) == this) {
+        for (effIndex = 0; effIndex < effects.size(); effIndex++) {
+            if (effects.get(effIndex) == this) {
                 found = true;
                 break;
             }
@@ -234,7 +245,7 @@ public class Effect {
         
         if (!found || !isValid()) return false;
 
-        for (int idx = effectIndex; idx < effects.size(); idx++) {
+        for (int idx = effIndex; idx < effects.size(); idx++) {
             if (effects.get(idx).isValid() && (effects.get(idx).index.getAim())) return true;
         }
 
@@ -286,22 +297,28 @@ public class Effect {
      * the port holds effects in a {@link java.util.List} owned by the object, so a copy here is one
      * effect and the caller copies the list.
      *
-     * <p>Function copy coded before 261001, commented in full on 261001 (first commented 260827), time dice dropped from the copy on 261008.
+     * <p><b>No sub-type.</b> An effect with no sub-type has a null {@code value}: the no-argument
+     * constructor leaves it null, and an {@code effect:} line with no second field never sets it.
+     * The copy then holds a fresh {@code EST_NONE} wrapper instead of null, so a copy of such an
+     * effect is not {@link #equals(Object)} to its source.
+     *
+     * <p>Function copy coded before 261001, commented in full on 261001 (first commented 260827), time dice dropped from the copy on 261008, null sub-type payload documented on 261208.
      *
      * @return a new effect that shares no mutable state with this one
      */
     public Effect copy() {
-        List<DiceExpression> expression = new ArrayList<>();
-        expression.addAll(this.expression);
+        List<Expression> exprList = new ArrayList<>(this.expression);
         Random newDice = this.dice == null ? null : this.dice.copy();
 
-        EffectSubTypeWrapper newWrapper = this.value.copy();
+        EffectSubTypeWrapper newWrapper;
+        if (this.value != null)
+            newWrapper = this.value.copy();
+        else
+            newWrapper = new EffectSubTypeWrapper(EffectSubTypeEnum.EST_NONE);
 
-        Effect copy = new Effect(this.index, newDice, this.diceString, this.y, this.x,
+        return new Effect(this.index, newDice, this.diceString, this.y, this.x,
                 this.subType, newWrapper, this.radius, this.otherParameter,
-                expression, this.msg);
-
-        return copy;
+                exprList, this.msg);
     }
 
     /**
@@ -362,99 +379,259 @@ public class Effect {
         return Objects.hash(expression, index, dice, diceString, y, x, subType, value, radius, otherParameter, msg);
     }
 
+    /**
+     * Get the dice giving the effect's primary magnitude. This is the live field, not a copy. C's
+     * {@code dice}.
+     *
+     * <p>Function getDice coded before 261208, commented in full on 261208.
+     *
+     * @return the magnitude dice
+     */
     public Random getDice() {
         return dice;
     }
 
+    /**
+     * Get the unparsed complex dice string, the one that holds a {@code $} placeholder for an
+     * {@link Expression}. It is null unless a dice line with a placeholder, or the constructor, set
+     * one.
+     *
+     * <p>Function getDiceString coded before 261208, commented in full on 261208.
+     *
+     * @return the complex dice string, or null
+     */
     public String getDiceString() {
         return diceString;
     }
 
-    public List<DiceExpression> getExpression() {
+    /**
+     * Get the effect's expressions. This is the live list, not a copy, so changing it changes the
+     * effect.
+     *
+     * <p>Function getExpression coded before 261208, commented in full on 261208.
+     *
+     * @return the expression list, empty if the effect has none
+     */
+    public List<Expression> getExpression() {
         return expression;
     }
 
+    /**
+     * Get the effect's type. C's {@code index}.
+     *
+     * <p>Function getIndex coded before 261208, commented in full on 261208.
+     *
+     * @return the effect type, or null on an effect built with the no-argument constructor that has
+     * not had one set
+     */
     public EffectEnum getIndex() {
         return index;
     }
 
+    /**
+     * Get the message shown when the effect triggers. C's {@code msg}.
+     *
+     * <p>Function getMsg coded before 261208, commented in full on 261208.
+     *
+     * @return the message, or null if there is none
+     */
     public String getMsg() {
         return msg;
     }
 
+    /**
+     * Get the free-form extra parameter passed to the effect's handler. C's {@code other}.
+     *
+     * <p>Function getOtherParameter coded before 261208, commented in full on 261208.
+     *
+     * @return the extra parameter
+     */
     public int getOtherParameter() {
         return otherParameter;
     }
 
+    /**
+     * Get the effect's radius. C's {@code radius}.
+     *
+     * <p>Function getRadius coded before 261208, commented in full on 261208.
+     *
+     * @return the radius, 0 if the effect has none
+     */
     public int getRadius() {
         return radius;
     }
 
+    /**
+     * Get the effect's sub-type category. It pairs with {@link #getValue()}, which holds the payload.
+     *
+     * <p>Function getSubType coded before 261208, commented in full on 261208.
+     *
+     * @return the sub-type category, or null if none has been set
+     */
     public EffectSubTypeEnum getSubType() {
         return subType;
     }
 
+    /**
+     * Get the sub-type payload. This is the live wrapper, not a copy.
+     *
+     * <p>Function getValue coded before 261208, commented in full on 261208.
+     *
+     * @return the payload, or null for an effect with no sub-type
+     */
     public EffectSubTypeWrapper getValue() {
         return value;
     }
 
+    /**
+     * Get the effect's horizontal offset or distance. C's {@code x}.
+     *
+     * <p>Function getX coded before 261208, commented in full on 261208.
+     *
+     * @return the x value
+     */
     public int getX() {
         return x;
     }
 
+    /**
+     * Get the effect's vertical offset or distance. C's {@code y}.
+     *
+     * <p>Function getY coded before 261208, commented in full on 261208.
+     *
+     * @return the y value
+     */
     public int getY() {
         return y;
     }
-    
-    public String getLastDiceString() {
-        if (expression.isEmpty()) return null;
-        return expression.getLast().complexDiceString();
-    }
-    
-    public void addExpression(DiceExpression expr) {
+
+    /**
+     * Add an expression to the end of the effect's expression list. The expression is stored as
+     * given, with no check and no copy.
+     *
+     * <p>Function addExpression coded before 261208, commented in full on 261208.
+     *
+     * @param expr the dice string and expression pair to add
+     */
+    public void addExpression(Expression expr) {
         expression.add(expr);
     }
 
+    /**
+     * Set the dice giving the effect's primary magnitude. The dice are stored as given, not copied.
+     *
+     * <p>Function setDice coded before 261208, commented in full on 261208.
+     *
+     * @param dice the new magnitude dice
+     */
     public void setDice(Random dice) {
         this.dice = dice;
     }
 
+    /**
+     * Set the unparsed complex dice string. It is stored as given, with no check that it is a valid
+     * dice string.
+     *
+     * <p>Function setDiceString coded before 261208, commented in full on 261208.
+     *
+     * @param diceString the new complex dice string, or null to clear it
+     */
     public void setDiceString(String diceString) {
         this.diceString = diceString;
     }
 
+    /**
+     * Set the effect's type. It is stored as given, so {@code EF_NONE}, {@code EF_MAX} and null are
+     * all accepted; {@link #isValid()} says whether the result counts as a real effect.
+     *
+     * <p>Function setIndex coded before 261208, commented in full on 261208.
+     *
+     * @param index the new effect type
+     */
     public void setIndex(EffectEnum index) {
         this.index = index;
     }
 
+    /**
+     * Set the message shown when the effect triggers.
+     *
+     * <p>Function setMsg coded before 261208, commented in full on 261208.
+     *
+     * @param msg the new message, or null for none
+     */
     public void setMsg(String msg) {
         this.msg = msg;
     }
 
+    /**
+     * Set the free-form extra parameter passed to the effect's handler.
+     *
+     * <p>Function setOtherParameter coded before 261208, commented in full on 261208.
+     *
+     * @param otherParameter the new extra parameter
+     */
     public void setOtherParameter(int otherParameter) {
         this.otherParameter = otherParameter;
     }
 
+    /**
+     * Set the effect's radius.
+     *
+     * <p>Function setRadius coded before 261208, commented in full on 261208.
+     *
+     * @param radius the new radius
+     */
     public void setRadius(int radius) {
         this.radius = radius;
     }
 
+    /**
+     * Set the effect's sub-type category. This does not touch the payload, so a caller that changes
+     * the category must also call {@link #setValue(EffectSubTypeWrapper)}.
+     *
+     * <p>Function setSubType coded before 261208, commented in full on 261208.
+     *
+     * @param subType the new sub-type category
+     */
     public void setSubType(EffectSubTypeEnum subType) {
         this.subType = subType;
     }
 
+    /**
+     * Set the sub-type payload. The wrapper is stored as given, not copied, and the category set by
+     * {@link #setSubType(EffectSubTypeEnum)} is not changed to match it.
+     *
+     * <p>Function setValue coded before 261208, commented in full on 261208.
+     *
+     * @param value the new payload, or null for no sub-type
+     */
     public void setValue(EffectSubTypeWrapper value) {
         this.value = value;
     }
 
+    /**
+     * Set the effect's horizontal offset or distance.
+     *
+     * <p>Function setX coded before 261208, commented in full on 261208.
+     *
+     * @param x the new x value
+     */
     public void setX(int x) {
         this.x = x;
     }
 
+    /**
+     * Set the effect's vertical offset or distance.
+     *
+     * <p>Function setY coded before 261208, commented in full on 261208.
+     *
+     * @param y the new y value
+     */
     public void setY(int y) {
         this.y = y;
     }
-    
-    public record DiceExpression(String complexDiceString,
-                                 Expression expression) {}
+
+    public void resetExpressions() {
+        this.expression.clear();
+    }
 }

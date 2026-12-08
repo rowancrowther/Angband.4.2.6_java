@@ -75,29 +75,35 @@ import java.util.List;
  * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
  * caught here.
  * <p>
- * Differences from C worth knowing about (the first two are accepted deviations, recorded in
- * {@code docs/Accepted_Deviations.md}, section Activation):
+ * Differences from C worth knowing about. The first five are accepted deviations; the last is
+ * parked, in {@code docs/Parked.md}:
  * <ul>
- *   <li>C keeps the low 32 bits of a {@code level:}, {@code power:} or {@code aim:} too big for its
- *       type, and Java clamps it to the range of an {@code int}, so an out-of-range {@code aim:} is
- *       true, where C reads a multiple of 2^32 as false.</li>
+ *   <li>C keeps the low 32 bits of a {@code level:} or {@code power:} too big for its type, and
+ *       Java clamps it to the range of an {@code int}. This is the global clamp deviation in
+ *       {@code docs/Accepted_Deviations.md} ("An integer too big for its C type is clamped, where
+ *       C wraps it").</li>
+ *   <li>The same clamp applies to {@code aim:}, so an out-of-range {@code aim:} is true, where C
+ *       reads a multiple of 2^32 as false. Accepted deviations, section Activation.</li>
  *   <li>C refuses an {@code aim:} token that starts with {@code -}, as it is a {@code uint}; Java
- *       reads the sign, so {@code aim:-1} is true and {@code aim:-0} is false.</li>
+ *       reads the sign, so {@code aim:-1} is true and {@code aim:-0} is false. Accepted
+ *       deviations, section Activation.</li>
  *   <li>The effect directives are assembled after the record's other directives, so a block with a
  *       bad effect and a bad number reports the number first, even when the effect is written
- *       nearer the top; C stops at whichever line comes first. A stop-the-load message names the
- *       line of the directive that failed, as C's does.</li>
+ *       nearer the top; C stops at whichever line comes first. Accepted deviations, section
+ *       Activation.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot 0. This is the accepted
  *       deviation recorded in the registry's class block, so {@code act_max} is the plain record
  *       count, one lower than C's.</li>
- *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *   <li>Parked: the file is opened at exactly the path given. C's {@code parse_file} would look for
+ *       a customised copy in the user directory first, and the port does not yet. See
+ *       {@code docs/Parked.md}, "A customised copy of a data file in the user directory".</li>
  * </ul>
  *
  * <p>Class ActivationReader coded before 260915, commented in full on 261017, updated on 261105 for
  * the removal of the soft-error path, on 261205 for the stale "Differences from C" list and the
  * wording of what stops the load, and on 261208 for the {@code aim:} clamp, the line named in a
- * message and the effect hand-off to {@code Effect2Assembler}.
+ * message and the effect hand-off to {@code Effect2Assembler}, and again on 261208 for where each
+ * "Differences from C" bullet is recorded and the parked user-directory lookup.
  *
  * @author Rowan Crowther
  */

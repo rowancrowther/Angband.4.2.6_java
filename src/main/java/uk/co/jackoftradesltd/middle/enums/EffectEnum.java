@@ -48,7 +48,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_NONE coded before 260815, commented in full on 261001.
      */
-    EF_NONE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "", ""),
+    EF_NONE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", ""),
     /**
      * Effect {@code RANDOM} from {@code list-effects.h}. Description template: {@code "randomly "}.
      * <p>
@@ -57,7 +57,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_RANDOM coded before 260815, commented in full on 261001.
      */
-    EF_RANDOM(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "randomly ", ""),
+    EF_RANDOM(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "randomly ", ""),
     /**
      * Effect {@code DAMAGE} from {@code list-effects.h}. Description template: {@code "does %s damage to
      * the player"}.
@@ -88,7 +88,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_MON_HEAL_HP coded before 260815, commented in full on 261001.
      */
-    EF_MON_HEAL_HP(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "heals monster hitpoints", ""),
+    EF_MON_HEAL_HP(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "heals monster hitpoints", ""),
     /**
      * Effect {@code MON_HEAL_KIN} from {@code list-effects.h}. Description template: {@code "heals fellow
      * monster hitpoints"}.
@@ -98,7 +98,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_MON_HEAL_KIN coded before 260815, commented in full on 261001.
      */
-    EF_MON_HEAL_KIN(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "heals fellow monster hitpoints", ""),
+    EF_MON_HEAL_KIN(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "heals fellow monster hitpoints", ""),
     /**
      * Effect {@code NOURISH} from {@code list-effects.h}. Description template: {@code "%s for %s turns
      * (%s percent)"}.
@@ -108,7 +108,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_NOURISH coded before 260815, commented in full on 261001.
      */
-    EF_NOURISH(EffectSubTypeEnum.EST_NOURISH, false, "", 3, EffectInfoEnum.EFINFO_FOOD, "%s for %s turns (%s percent)", "%s %s"),
+    EF_NOURISH(EffectSubTypeEnum.EST_NOURISH, false, null, 3, EffectInfoEnum.EFINFO_FOOD, "%s for %s turns (%s percent)", "%s %s"),
     /**
      * Effect {@code CRUNCH} from {@code list-effects.h}. Description template: {@code "crunches"}.
      * <p>
@@ -117,7 +117,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CRUNCH coded before 260815, commented in full on 261001.
      */
-    EF_CRUNCH(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "crunches", ""),
+    EF_CRUNCH(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "crunches", ""),
     /**
      * Effect {@code CURE} from {@code list-effects.h}. Description template: {@code "cures %s"}.
      * <p>
@@ -126,7 +126,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CURE coded before 260815, commented in full on 261001.
      */
-    EF_CURE(EffectSubTypeEnum.EST_TMD, false, "", 1, EffectInfoEnum.EFINFO_CURE, "cures %s", "cure %s"),
+    EF_CURE(EffectSubTypeEnum.EST_TMD, false, null, 1, EffectInfoEnum.EFINFO_CURE, "cures %s", "cure %s"),
     /**
      * Effect {@code TIMED_SET} from {@code list-effects.h}. Description template: {@code "administers %s
      * for %s turns"}.
@@ -136,7 +136,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TIMED_SET coded before 260815, commented in full on 261001.
      */
-    EF_TIMED_SET(EffectSubTypeEnum.EST_TMD, false, "", 2, EffectInfoEnum.EFINFO_TIMED, "administers %s for %s turns", "administer %s"),
+    EF_TIMED_SET(EffectSubTypeEnum.EST_TMD, false, null, 2, EffectInfoEnum.EFINFO_TIMED, "administers %s for %s turns", "administer %s"),
     /**
      * Effect {@code TIMED_INC} from {@code list-effects.h}. Description template: {@code "extends %s for
      * %s turns"}.
@@ -168,7 +168,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_MON_TIMED_INC coded before 260815, commented in full on 261001.
      */
-    EF_MON_TIMED_INC(EffectSubTypeEnum.EST_MON_TMD, false, "", 2, EffectInfoEnum.EFINFO_TIMED, "increases monster %s by %s turns", ""),
+    EF_MON_TIMED_INC(EffectSubTypeEnum.EST_MON_TMD, false, null, 2, EffectInfoEnum.EFINFO_TIMED, "increases monster %s by %s turns", ""),
     /**
      * Effect {@code TIMED_DEC} from {@code list-effects.h}. Description template: {@code "reduces length
      * of %s by %s turns"}.
@@ -178,7 +178,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TIMED_DEC coded before 260815, commented in full on 261001.
      */
-    EF_TIMED_DEC(EffectSubTypeEnum.EST_TMD, false, "", 2, EffectInfoEnum.EFINFO_TIMED, "reduces length of %s by %s turns", "reduce %s"),
+    EF_TIMED_DEC(EffectSubTypeEnum.EST_TMD, false, null, 2, EffectInfoEnum.EFINFO_TIMED, "reduces length of %s by %s turns", "reduce %s"),
     /**
      * Effect {@code GLYPH} from {@code list-effects.h}. Description template: {@code "inscribes a glyph
      * beneath you"}.
@@ -188,7 +188,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_GLYPH coded before 260815, commented in full on 261001.
      */
-    EF_GLYPH(EffectSubTypeEnum.EST_GLYPH, false, "", 1, EffectInfoEnum.EFINFO_NONE, "inscribes a glyph beneath you", "inscribe a glyph"),
+    EF_GLYPH(EffectSubTypeEnum.EST_GLYPH, false, null, 1, EffectInfoEnum.EFINFO_NONE, "inscribes a glyph beneath you", "inscribe a glyph"),
     /**
      * Effect {@code WEB} from {@code list-effects.h}. Description template: {@code "creates a web"}.
      * <p>
@@ -197,7 +197,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_WEB coded before 260815, commented in full on 261001.
      */
-    EF_WEB(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "creates a web", "create a web"),
+    EF_WEB(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "creates a web", "create a web"),
     /**
      * Effect {@code RESTORE_STAT} from {@code list-effects.h}. Description template: {@code "restores your
      * %s"}.
@@ -207,7 +207,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_RESTORE_STAT coded before 260815, commented in full on 261001.
      */
-    EF_RESTORE_STAT(EffectSubTypeEnum.EST_STAT, false, "", 1, EffectInfoEnum.EFINFO_STAT, "restores your %s", "restore %s"),
+    EF_RESTORE_STAT(EffectSubTypeEnum.EST_STAT, false, null, 1, EffectInfoEnum.EFINFO_STAT, "restores your %s", "restore %s"),
     /**
      * Effect {@code DRAIN_STAT} from {@code list-effects.h}. Description template: {@code "reduces your
      * %s"}.
@@ -217,7 +217,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DRAIN_STAT coded before 260815, commented in full on 261001.
      */
-    EF_DRAIN_STAT(EffectSubTypeEnum.EST_STAT, false, "", 1, EffectInfoEnum.EFINFO_STAT, "reduces your %s", ""),
+    EF_DRAIN_STAT(EffectSubTypeEnum.EST_STAT, false, null, 1, EffectInfoEnum.EFINFO_STAT, "reduces your %s", ""),
     /**
      * Effect {@code LOSE_RANDOM_STAT} from {@code list-effects.h}. Description template: {@code "reduces a
      * stat other than %s"}.
@@ -227,7 +227,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_LOSE_RANDOM_STAT coded before 260815, commented in full on 261001.
      */
-    EF_LOSE_RANDOM_STAT(EffectSubTypeEnum.EST_STAT, false, "", 1, EffectInfoEnum.EFINFO_STAT, "reduces a stat other than %s", ""),
+    EF_LOSE_RANDOM_STAT(EffectSubTypeEnum.EST_STAT, false, null, 1, EffectInfoEnum.EFINFO_STAT, "reduces a stat other than %s", ""),
     /**
      * Effect {@code GAIN_STAT} from {@code list-effects.h}. Description template: {@code "increases your
      * %s"}.
@@ -237,7 +237,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_GAIN_STAT coded before 260815, commented in full on 261001.
      */
-    EF_GAIN_STAT(EffectSubTypeEnum.EST_STAT, false, "", 1, EffectInfoEnum.EFINFO_STAT, "increases your %s", ""),
+    EF_GAIN_STAT(EffectSubTypeEnum.EST_STAT, false, null, 1, EffectInfoEnum.EFINFO_STAT, "increases your %s", ""),
     /**
      * Effect {@code RESTORE_EXP} from {@code list-effects.h}. Description template: {@code "restores your
      * experience"}.
@@ -247,7 +247,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_RESTORE_EXP coded before 260815, commented in full on 261001.
      */
-    EF_RESTORE_EXP(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "restores your experience", "restore experience"),
+    EF_RESTORE_EXP(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "restores your experience", "restore experience"),
     /**
      * Effect {@code GAIN_EXP} from {@code list-effects.h}. Description template: {@code "grants %d
      * experience points"}.
@@ -257,7 +257,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_GAIN_EXP coded before 260815, commented in full on 261001.
      */
-    EF_GAIN_EXP(EffectSubTypeEnum.EST_NONE, false, "", 1, EffectInfoEnum.EFINFO_CONST, "grants %d experience points", ""),
+    EF_GAIN_EXP(EffectSubTypeEnum.EST_NONE, false, null, 1, EffectInfoEnum.EFINFO_CONST, "grants %d experience points", ""),
     /**
      * Effect {@code DRAIN_LIGHT} from {@code list-effects.h}. Description template: {@code "drains your
      * light source"}.
@@ -267,7 +267,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DRAIN_LIGHT coded before 260815, commented in full on 261001.
      */
-    EF_DRAIN_LIGHT(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "drains your light source", ""),
+    EF_DRAIN_LIGHT(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "drains your light source", ""),
     /**
      * Effect {@code DRAIN_MANA} from {@code list-effects.h}. Description template: {@code "drains some
      * mana"}.
@@ -277,7 +277,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DRAIN_MANA coded before 260815, commented in full on 261001.
      */
-    EF_DRAIN_MANA(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "drains some mana", ""),
+    EF_DRAIN_MANA(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "drains some mana", ""),
     /**
      * Effect {@code RESTORE_MANA} from {@code list-effects.h}. Description template: {@code "restores some
      * mana"}.
@@ -287,7 +287,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_RESTORE_MANA coded before 260815, commented in full on 261001.
      */
-    EF_RESTORE_MANA(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "restores some mana", "restore some mana"),
+    EF_RESTORE_MANA(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "restores some mana", "restore some mana"),
     /**
      * Effect {@code REMOVE_CURSE} from {@code list-effects.h}. Description template: {@code "attempts
      * power %s removal of a single curse on an object"}.
@@ -297,7 +297,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_REMOVE_CURSE coded before 260815, commented in full on 261001.
      */
-    EF_REMOVE_CURSE(EffectSubTypeEnum.EST_NONE, false, "", 1, EffectInfoEnum.EFINFO_DICE, "attempts power %s removal of a single curse on an object", "remove curse"),
+    EF_REMOVE_CURSE(EffectSubTypeEnum.EST_NONE, false, null, 1, EffectInfoEnum.EFINFO_DICE, "attempts power %s removal of a single curse on an object", "remove curse"),
     /**
      * Effect {@code RECALL} from {@code list-effects.h}. Description template: {@code "returns you from
      * the dungeon or takes you to the dungeon after a short delay"}.
@@ -307,7 +307,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_RECALL coded before 260815, commented in full on 261001.
      */
-    EF_RECALL(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "returns you from the dungeon or takes you to the dungeon after a short delay", "recall"),
+    EF_RECALL(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "returns you from the dungeon or takes you to the dungeon after a short delay", "recall"),
     /**
      * Effect {@code DEEP_DESCENT} from {@code list-effects.h}. Description template: {@code "teleports you
      * up to five dungeon levels lower than the lowest point you have reached so far"}.
@@ -317,7 +317,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DEEP_DESCENT coded before 260815, commented in full on 261001.
      */
-    EF_DEEP_DESCENT(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "teleports you up to five dungeon levels lower than the lowest point you have reached so far", "descend to the depths"),
+    EF_DEEP_DESCENT(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "teleports you up to five dungeon levels lower than the lowest point you have reached so far", "descend to the depths"),
     /**
      * Effect {@code ALTER_REALITY} from {@code list-effects.h}. Description template: {@code "creates a
      * new dungeon level"}.
@@ -327,7 +327,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_ALTER_REALITY coded before 260815, commented in full on 261001.
      */
-    EF_ALTER_REALITY(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "creates a new dungeon level", "alter reality"),
+    EF_ALTER_REALITY(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "creates a new dungeon level", "alter reality"),
     /**
      * Effect {@code MAP_AREA} from {@code list-effects.h}. Description template: {@code "maps the area
      * around you"}.
@@ -337,7 +337,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_MAP_AREA coded before 260815, commented in full on 261001.
      */
-    EF_MAP_AREA(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "maps the area around you", "map surroundings"),
+    EF_MAP_AREA(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "maps the area around you", "map surroundings"),
     /**
      * Effect {@code READ_MINDS} from {@code list-effects.h}. Description template: {@code "maps the area
      * around recently detected monsters"}.
@@ -347,7 +347,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_READ_MINDS coded before 260815, commented in full on 261001.
      */
-    EF_READ_MINDS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "maps the area around recently detected monsters", "read minds"),
+    EF_READ_MINDS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "maps the area around recently detected monsters", "read minds"),
     /**
      * Effect {@code DETECT_TRAPS} from {@code list-effects.h}. Description template: {@code "detects traps
      * nearby"}.
@@ -357,7 +357,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_TRAPS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_TRAPS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects traps nearby", "detect traps"),
+    EF_DETECT_TRAPS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects traps nearby", "detect traps"),
     /**
      * Effect {@code DETECT_DOORS} from {@code list-effects.h}. Description template: {@code "detects doors
      * nearby"}.
@@ -367,7 +367,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_DOORS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_DOORS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects doors nearby", "detect doors"),
+    EF_DETECT_DOORS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects doors nearby", "detect doors"),
     /**
      * Effect {@code DETECT_STAIRS} from {@code list-effects.h}. Description template: {@code "detects
      * stairs nearby"}.
@@ -377,7 +377,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_STAIRS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_STAIRS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects stairs nearby", "detect stairs"),
+    EF_DETECT_STAIRS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects stairs nearby", "detect stairs"),
     /**
      * Effect {@code DETECT_ORE} from {@code list-effects.h}. Description template: {@code "detects veins
      * nearby"}.
@@ -387,7 +387,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_ORE coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_ORE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects veins nearby", "detect veins"),
+    EF_DETECT_ORE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects veins nearby", "detect veins"),
     /**
      * Effect {@code SENSE_GOLD} from {@code list-effects.h}. Description template: {@code "senses gold
      * nearby"}.
@@ -397,7 +397,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SENSE_GOLD coded before 260815, commented in full on 261001.
      */
-    EF_SENSE_GOLD(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "senses gold nearby", "sense gold"),
+    EF_SENSE_GOLD(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "senses gold nearby", "sense gold"),
     /**
      * Effect {@code DETECT_GOLD} from {@code list-effects.h}. Description template: {@code "detects gold
      * nearby"}.
@@ -407,7 +407,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_GOLD coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_GOLD(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects gold nearby", "detect gold"),
+    EF_DETECT_GOLD(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects gold nearby", "detect gold"),
     /**
      * Effect {@code SENSE_OBJECTS} from {@code list-effects.h}. Description template: {@code "senses
      * objects nearby"}.
@@ -417,7 +417,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SENSE_OBJECTS coded before 260815, commented in full on 261001.
      */
-    EF_SENSE_OBJECTS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "senses objects nearby", "sense objects"),
+    EF_SENSE_OBJECTS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "senses objects nearby", "sense objects"),
     /**
      * Effect {@code DETECT_OBJECTS} from {@code list-effects.h}. Description template: {@code "detects
      * objects nearby"}.
@@ -427,7 +427,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_OBJECTS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_OBJECTS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects objects nearby", "detect objects"),
+    EF_DETECT_OBJECTS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects objects nearby", "detect objects"),
     /**
      * Effect {@code DETECT_LIVING_MONSTERS} from {@code list-effects.h}. Description template: {@code
      * "detects living creatures nearby"}.
@@ -437,7 +437,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_LIVING_MONSTERS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_LIVING_MONSTERS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects living creatures nearby", "detect living"),
+    EF_DETECT_LIVING_MONSTERS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects living creatures nearby", "detect living"),
     /**
      * Effect {@code DETECT_VISIBLE_MONSTERS} from {@code list-effects.h}. Description template: {@code
      * "detects visible creatures nearby"}.
@@ -447,7 +447,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_VISIBLE_MONSTERS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_VISIBLE_MONSTERS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects visible creatures nearby", "detect visible"),
+    EF_DETECT_VISIBLE_MONSTERS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects visible creatures nearby", "detect visible"),
     /**
      * Effect {@code DETECT_INVISIBLE_MONSTERS} from {@code list-effects.h}. Description template: {@code
      * "detects invisible creatures nearby"}.
@@ -457,7 +457,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_INVISIBLE_MONSTERS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_INVISIBLE_MONSTERS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects invisible creatures nearby", "detect invisible"),
+    EF_DETECT_INVISIBLE_MONSTERS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects invisible creatures nearby", "detect invisible"),
     /**
      * Effect {@code DETECT_FEARFUL_MONSTERS} from {@code list-effects.h}. Description template: {@code
      * "detects creatures nearby which are susceptible to fear"}.
@@ -467,7 +467,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_FEARFUL_MONSTERS coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_FEARFUL_MONSTERS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects creatures nearby which are susceptible to fear", "detect fearful"),
+    EF_DETECT_FEARFUL_MONSTERS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects creatures nearby which are susceptible to fear", "detect fearful"),
     /**
      * Effect {@code IDENTIFY} from {@code list-effects.h}. Description template: {@code "identifies a
      * single unknown rune on a selected item"}.
@@ -477,7 +477,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_IDENTIFY coded before 260815, commented in full on 261001.
      */
-    EF_IDENTIFY(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "identifies a single unknown rune on a selected item", "identify"),
+    EF_IDENTIFY(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "identifies a single unknown rune on a selected item", "identify"),
     /**
      * Effect {@code DETECT_EVIL} from {@code list-effects.h}. Description template: {@code "detects evil
      * creatures nearby"}.
@@ -487,7 +487,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_EVIL coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_EVIL(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects evil creatures nearby", "detect evil"),
+    EF_DETECT_EVIL(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects evil creatures nearby", "detect evil"),
     /**
      * Effect {@code DETECT_SOUL} from {@code list-effects.h}. Description template: {@code "detects
      * creatures with a spirit nearby"}.
@@ -497,7 +497,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DETECT_SOUL coded before 260815, commented in full on 261001.
      */
-    EF_DETECT_SOUL(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "detects creatures with a spirit nearby", "detect souls"),
+    EF_DETECT_SOUL(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "detects creatures with a spirit nearby", "detect souls"),
     /**
      * Effect {@code CREATE_STAIRS} from {@code list-effects.h}. Description template: {@code "creates a
      * staircase beneath your feet"}.
@@ -507,7 +507,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CREATE_STAIRS coded before 260815, commented in full on 261001.
      */
-    EF_CREATE_STAIRS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "creates a staircase beneath your feet", "create stairs"),
+    EF_CREATE_STAIRS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "creates a staircase beneath your feet", "create stairs"),
     /**
      * Effect {@code DISENCHANT} from {@code list-effects.h}. Description template: {@code "disenchants one
      * of your wielded items"}.
@@ -517,7 +517,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DISENCHANT coded before 260815, commented in full on 261001.
      */
-    EF_DISENCHANT(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "disenchants one of your wielded items", "disenchant item"),
+    EF_DISENCHANT(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "disenchants one of your wielded items", "disenchant item"),
     /**
      * Effect {@code ENCHANT} from {@code list-effects.h}. Description template: {@code "attempts to
      * magically enhance an item"}.
@@ -527,7 +527,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_ENCHANT coded before 260815, commented in full on 261001.
      */
-    EF_ENCHANT(EffectSubTypeEnum.EST_ENCHANT, false, "", 0, EffectInfoEnum.EFINFO_NONE, "attempts to magically enhance an item", "enchant item"),
+    EF_ENCHANT(EffectSubTypeEnum.EST_ENCHANT, false, null, 0, EffectInfoEnum.EFINFO_NONE, "attempts to magically enhance an item", "enchant item"),
     /**
      * Effect {@code RECHARGE} from {@code list-effects.h}. Description template: {@code "tries to recharge
      * a wand or staff, destroying the wand or staff on failure"}.
@@ -570,7 +570,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_ACQUIRE coded before 260815, commented in full on 261001.
      */
-    EF_ACQUIRE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "creates good items nearby", "create good items"),
+    EF_ACQUIRE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "creates good items nearby", "create good items"),
     /**
      * Effect {@code WAKE} from {@code list-effects.h}. Description template: {@code "awakens all nearby
      * sleeping monsters"}.
@@ -580,7 +580,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_WAKE coded before 260815, commented in full on 261001.
      */
-    EF_WAKE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "awakens all nearby sleeping monsters", "awaken all"),
+    EF_WAKE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "awakens all nearby sleeping monsters", "awaken all"),
     /**
      * Effect {@code SUMMON} from {@code list-effects.h}. Description template: {@code "summons %s at the
      * current dungeon level"}.
@@ -590,7 +590,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SUMMON coded before 260815, commented in full on 261001.
      */
-    EF_SUMMON(EffectSubTypeEnum.EST_SUMMON, false, "", 1, EffectInfoEnum.EFINFO_SUMM, "summons %s at the current dungeon level", "summon %s"),
+    EF_SUMMON(EffectSubTypeEnum.EST_SUMMON, false, null, 1, EffectInfoEnum.EFINFO_SUMM, "summons %s at the current dungeon level", "summon %s"),
     /**
      * Effect {@code BANISH} from {@code list-effects.h}. Description template: {@code "removes all of a
      * given creature type from the level"}.
@@ -600,7 +600,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BANISH coded before 260815, commented in full on 261001.
      */
-    EF_BANISH(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "removes all of a given creature type from the level", "banish"),
+    EF_BANISH(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "removes all of a given creature type from the level", "banish"),
     /**
      * Effect {@code MASS_BANISH} from {@code list-effects.h}. Description template: {@code "removes all
      * nearby creatures"}.
@@ -610,7 +610,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_MASS_BANISH coded before 260815, commented in full on 261001.
      */
-    EF_MASS_BANISH(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "removes all nearby creatures", "banish all"),
+    EF_MASS_BANISH(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "removes all nearby creatures", "banish all"),
     /**
      * Effect {@code PROBE} from {@code list-effects.h}. Description template: {@code "gives you
      * information on the health and abilities of monsters you can see"}.
@@ -620,7 +620,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_PROBE coded before 260815, commented in full on 261001.
      */
-    EF_PROBE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "gives you information on the health and abilities of monsters you can see", "probe"),
+    EF_PROBE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "gives you information on the health and abilities of monsters you can see", "probe"),
     /**
      * Effect {@code TELEPORT} from {@code list-effects.h}. Description template: {@code "teleports %s
      * randomly %s"}.
@@ -641,7 +641,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TELEPORT_TO coded before 260815, commented in full on 261001.
      */
-    EF_TELEPORT_TO(EffectSubTypeEnum.EST_TELEPORT_TO, false, "", 0, EffectInfoEnum.EFINFO_NONE, "teleports toward a target", "teleport to target"),
+    EF_TELEPORT_TO(EffectSubTypeEnum.EST_TELEPORT_TO, false, null, 0, EffectInfoEnum.EFINFO_NONE, "teleports toward a target", "teleport to target"),
     /**
      * Effect {@code TELEPORT_LEVEL} from {@code list-effects.h}. Description template: {@code "teleports
      * you one level up or down"}.
@@ -651,7 +651,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TELEPORT_LEVEL coded before 260815, commented in full on 261001.
      */
-    EF_TELEPORT_LEVEL(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "teleports you one level up or down", "teleport level"),
+    EF_TELEPORT_LEVEL(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "teleports you one level up or down", "teleport level"),
     /**
      * Effect {@code RUBBLE} from {@code list-effects.h}. Description template: {@code "causes rubble to
      * fall around you"}.
@@ -661,7 +661,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_RUBBLE coded before 260815, commented in full on 261001.
      */
-    EF_RUBBLE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "causes rubble to fall around you", ""),
+    EF_RUBBLE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "causes rubble to fall around you", ""),
     /**
      * Effect {@code GRANITE} from {@code list-effects.h}. Description template: {@code "causes a granite
      * wall to fall behind you"}.
@@ -671,7 +671,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_GRANITE coded before 260815, commented in full on 261001.
      */
-    EF_GRANITE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "causes a granite wall to fall behind you", ""),
+    EF_GRANITE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "causes a granite wall to fall behind you", ""),
     /**
      * Effect {@code DESTRUCTION} from {@code list-effects.h}. Description template: {@code "destroys an
      * area around you in the shape of a circle radius %d, and blinds you for 1d10+10 turns"}.
@@ -681,7 +681,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DESTRUCTION coded before 260815, commented in full on 261001.
      */
-    EF_DESTRUCTION(EffectSubTypeEnum.EST_PROJ, false, "", 1, EffectInfoEnum.EFINFO_QUAKE, "destroys an area around you in the shape of a circle radius %d, and blinds you for 1d10+10 turns", "destroy area"),
+    EF_DESTRUCTION(EffectSubTypeEnum.EST_PROJ, false, null, 1, EffectInfoEnum.EFINFO_QUAKE, "destroys an area around you in the shape of a circle radius %d, and blinds you for 1d10+10 turns", "destroy area"),
     /**
      * Effect {@code EARTHQUAKE} from {@code list-effects.h}. Description template: {@code "causes an
      * earthquake around you of radius %d"}.
@@ -691,7 +691,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_EARTHQUAKE coded before 260815, commented in full on 261001.
      */
-    EF_EARTHQUAKE(EffectSubTypeEnum.EST_EARTHQUAKE, false, "", 1, EffectInfoEnum.EFINFO_QUAKE, "causes an earthquake around you of radius %d", "cause earthquake"),
+    EF_EARTHQUAKE(EffectSubTypeEnum.EST_EARTHQUAKE, false, null, 1, EffectInfoEnum.EFINFO_QUAKE, "causes an earthquake around you of radius %d", "cause earthquake"),
     /**
      * Effect {@code LIGHT_LEVEL} from {@code list-effects.h}. Description template: {@code "completely
      * lights up and magically maps the level"}.
@@ -701,7 +701,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_LIGHT_LEVEL coded before 260815, commented in full on 261001.
      */
-    EF_LIGHT_LEVEL(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "completely lights up and magically maps the level", "light level"),
+    EF_LIGHT_LEVEL(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "completely lights up and magically maps the level", "light level"),
     /**
      * Effect {@code DARKEN_LEVEL} from {@code list-effects.h}. Description template: {@code "completely
      * darkens up and magically maps the level"}.
@@ -711,7 +711,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DARKEN_LEVEL coded before 260815, commented in full on 261001.
      */
-    EF_DARKEN_LEVEL(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "completely darkens up and magically maps the level", "darken level"),
+    EF_DARKEN_LEVEL(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "completely darkens up and magically maps the level", "darken level"),
     /**
      * Effect {@code LIGHT_AREA} from {@code list-effects.h}. Description template: {@code "lights up the
      * surrounding area"}.
@@ -721,7 +721,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_LIGHT_AREA coded before 260815, commented in full on 261001.
      */
-    EF_LIGHT_AREA(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "lights up the surrounding area", "light area"),
+    EF_LIGHT_AREA(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "lights up the surrounding area", "light area"),
     /**
      * Effect {@code DARKEN_AREA} from {@code list-effects.h}. Description template: {@code "darkens the
      * surrounding area"}.
@@ -731,7 +731,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_DARKEN_AREA coded before 260815, commented in full on 261001.
      */
-    EF_DARKEN_AREA(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "darkens the surrounding area", "darken area"),
+    EF_DARKEN_AREA(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "darkens the surrounding area", "darken area"),
     /**
      * Effect {@code SPOT} from {@code list-effects.h}. Description template: {@code "creates a ball of %s
      * with radius %d, centred on and hitting the player, with full intensity to radius %d, dealing %s
@@ -776,7 +776,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BREATH coded before 260815, commented in full on 261001.
      */
-    EF_BREATH(EffectSubTypeEnum.EST_PROJ, true, "", 3, EffectInfoEnum.EFINFO_BREATH, "breathes a cone of %s with width %d degrees, dealing %s damage at the source", "breathe a cone of %s"),
+    EF_BREATH(EffectSubTypeEnum.EST_PROJ, true, null, 3, EffectInfoEnum.EFINFO_BREATH, "breathes a cone of %s with width %d degrees, dealing %s damage at the source", "breathe a cone of %s"),
     /**
      * Effect {@code ARC} from {@code list-effects.h}. Description template: {@code "produces a cone of %s
      * with width %d degrees, dealing %s damage at the source"}.
@@ -808,7 +808,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_LASH coded before 260815, commented in full on 261001.
      */
-    EF_LASH(EffectSubTypeEnum.EST_PROJ, true, "", 2, EffectInfoEnum.EFINFO_LASH, "fires a beam of %s length %d, dealing damage determined by blows", "lash with %s"),
+    EF_LASH(EffectSubTypeEnum.EST_PROJ, true, null, 2, EffectInfoEnum.EFINFO_LASH, "fires a beam of %s length %d, dealing damage determined by blows", "lash with %s"),
     /**
      * Effect {@code SWARM} from {@code list-effects.h}. Description template: {@code "fires a series of %s
      * balls of radius %d, dealing %s damage at the centre of each"}.
@@ -906,7 +906,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_ALTER coded before 260815, commented in full on 261001.
      */
-    EF_ALTER(EffectSubTypeEnum.EST_PROJ, true, "", 1, EffectInfoEnum.EFINFO_BOLT, "creates a line which %s", "create a line which %s"),
+    EF_ALTER(EffectSubTypeEnum.EST_PROJ, true, null, 1, EffectInfoEnum.EFINFO_BOLT, "creates a line which %s", "create a line which %s"),
     /**
      * Effect {@code BOLT_STATUS} from {@code list-effects.h}. Description template: {@code "casts a bolt
      * which %s"}.
@@ -916,7 +916,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BOLT_STATUS coded before 260815, commented in full on 261001.
      */
-    EF_BOLT_STATUS(EffectSubTypeEnum.EST_PROJ, true, "", 1, EffectInfoEnum.EFINFO_BOLT, "casts a bolt which %s", "cast a bolt which %s"),
+    EF_BOLT_STATUS(EffectSubTypeEnum.EST_PROJ, true, null, 1, EffectInfoEnum.EFINFO_BOLT, "casts a bolt which %s", "cast a bolt which %s"),
     /**
      * Effect {@code BOLT_STATUS_DAM} from {@code list-effects.h}. Description template: {@code "casts a
      * bolt which %s, dealing %s damage"}.
@@ -937,7 +937,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BOLT_AWARE coded before 260815, commented in full on 261001.
      */
-    EF_BOLT_AWARE(EffectSubTypeEnum.EST_PROJ, true, "", 1, EffectInfoEnum.EFINFO_BOLT, "creates a bolt which %s", "create a bolt which %s"),
+    EF_BOLT_AWARE(EffectSubTypeEnum.EST_PROJ, true, null, 1, EffectInfoEnum.EFINFO_BOLT, "creates a bolt which %s", "create a bolt which %s"),
     /**
      * Effect {@code TOUCH} from {@code list-effects.h}. Description template: {@code "%s on all adjacent
      * squares"}.
@@ -947,7 +947,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TOUCH coded before 260815, commented in full on 261001.
      */
-    EF_TOUCH(EffectSubTypeEnum.EST_PROJ, false, "", 1, EffectInfoEnum.EFINFO_TOUCH, "%s on all adjacent squares", "%s all adjacent"),
+    EF_TOUCH(EffectSubTypeEnum.EST_PROJ, false, null, 1, EffectInfoEnum.EFINFO_TOUCH, "%s on all adjacent squares", "%s all adjacent"),
     /**
      * Effect {@code TOUCH_AWARE} from {@code list-effects.h}. Description template: {@code "%s on all
      * adjacent squares"}.
@@ -957,7 +957,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TOUCH_AWARE coded before 260815, commented in full on 261001.
      */
-    EF_TOUCH_AWARE(EffectSubTypeEnum.EST_PROJ, false, "", 1, EffectInfoEnum.EFINFO_TOUCH, "%s on all adjacent squares", "%s all adjacent"),
+    EF_TOUCH_AWARE(EffectSubTypeEnum.EST_PROJ, false, null, 1, EffectInfoEnum.EFINFO_TOUCH, "%s on all adjacent squares", "%s all adjacent"),
     /**
      * Effect {@code CURSE_ARMOR} from {@code list-effects.h}. Description template: {@code "curses your
      * worn armour"}.
@@ -967,7 +967,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CURSE_ARMOR coded before 260815, commented in full on 261001.
      */
-    EF_CURSE_ARMOR(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "curses your worn armour", "curse armour"),
+    EF_CURSE_ARMOR(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "curses your worn armour", "curse armour"),
     /**
      * Effect {@code CURSE_WEAPON} from {@code list-effects.h}. Description template: {@code "curses your
      * wielded melee weapon"}.
@@ -977,7 +977,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CURSE_WEAPON coded before 260815, commented in full on 261001.
      */
-    EF_CURSE_WEAPON(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "curses your wielded melee weapon", "curse weapon"),
+    EF_CURSE_WEAPON(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "curses your wielded melee weapon", "curse weapon"),
     /**
      * Effect {@code BRAND_WEAPON} from {@code list-effects.h}. Description template: {@code "brands your
      * wielded melee weapon"}.
@@ -987,7 +987,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BRAND_WEAPON coded before 260815, commented in full on 261001.
      */
-    EF_BRAND_WEAPON(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "brands your wielded melee weapon", "brand weapon"),
+    EF_BRAND_WEAPON(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "brands your wielded melee weapon", "brand weapon"),
     /**
      * Effect {@code BRAND_AMMO} from {@code list-effects.h}. Description template: {@code "brands a stack
      * of ammunition"}.
@@ -997,7 +997,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BRAND_AMMO coded before 260815, commented in full on 261001.
      */
-    EF_BRAND_AMMO(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "brands a stack of ammunition", "brand ammunition"),
+    EF_BRAND_AMMO(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "brands a stack of ammunition", "brand ammunition"),
     /**
      * Effect {@code BRAND_BOLTS} from {@code list-effects.h}. Description template: {@code "brands bolts
      * with fire, in an unbalanced fashion"}.
@@ -1007,7 +1007,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BRAND_BOLTS coded before 260815, commented in full on 261001.
      */
-    EF_BRAND_BOLTS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "brands bolts with fire, in an unbalanced fashion", "brand bolts"),
+    EF_BRAND_BOLTS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "brands bolts with fire, in an unbalanced fashion", "brand bolts"),
     /**
      * Effect {@code CREATE_ARROWS} from {@code list-effects.h}. Description template: {@code "uses a staff
      * to create a stack of arrows"}.
@@ -1017,7 +1017,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CREATE_ARROWS coded before 260815, commented in full on 261001.
      */
-    EF_CREATE_ARROWS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "uses a staff to create a stack of arrows", "use staff for arrows"),
+    EF_CREATE_ARROWS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "uses a staff to create a stack of arrows", "use staff for arrows"),
     /**
      * Effect {@code TAP_DEVICE} from {@code list-effects.h}. Description template: {@code "drains magical
      * energy from a staff or wand"}.
@@ -1027,7 +1027,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_TAP_DEVICE coded before 260815, commented in full on 261001.
      */
-    EF_TAP_DEVICE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "drains magical energy from a staff or wand", "tap device"),
+    EF_TAP_DEVICE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "drains magical energy from a staff or wand", "tap device"),
     /**
      * Effect {@code TAP_UNLIFE} from {@code list-effects.h}. Description template: {@code "drains %s mana
      * from the closest undead monster, damaging it"}.
@@ -1048,7 +1048,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SHAPECHANGE coded before 260815, commented in full on 261001.
      */
-    EF_SHAPECHANGE(EffectSubTypeEnum.EST_SHAPECHANGE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "changes the player's shape", "change shape"),
+    EF_SHAPECHANGE(EffectSubTypeEnum.EST_SHAPECHANGE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "changes the player's shape", "change shape"),
     /**
      * Effect {@code CURSE} from {@code list-effects.h}. Description template: {@code "damages a monster
      * directly"}.
@@ -1069,7 +1069,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_COMMAND coded before 260815, commented in full on 261001.
      */
-    EF_COMMAND(EffectSubTypeEnum.EST_NONE, true, "", 0, EffectInfoEnum.EFINFO_NONE, "takes control of a monster", "command"),
+    EF_COMMAND(EffectSubTypeEnum.EST_NONE, true, null, 0, EffectInfoEnum.EFINFO_NONE, "takes control of a monster", "command"),
     /**
      * Effect {@code JUMP_AND_BITE} from {@code list-effects.h}. Description template: {@code "jumps the
      * player to the closest living monster and bites it"}.
@@ -1079,7 +1079,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_JUMP_AND_BITE coded before 260815, commented in full on 261001.
      */
-    EF_JUMP_AND_BITE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "jumps the player to the closest living monster and bites it", "jump and bite"),
+    EF_JUMP_AND_BITE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "jumps the player to the closest living monster and bites it", "jump and bite"),
     /**
      * Effect {@code MOVE_ATTACK} from {@code list-effects.h}. Description template: {@code "moves the
      * player up to 4 spaces and executes up to %d melee blows"}.
@@ -1100,7 +1100,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SINGLE_COMBAT coded before 260815, commented in full on 261001.
      */
-    EF_SINGLE_COMBAT(EffectSubTypeEnum.EST_NONE, true, "", 0, EffectInfoEnum.EFINFO_NONE, "engages a monster in single combat", "engage in single combat"),
+    EF_SINGLE_COMBAT(EffectSubTypeEnum.EST_NONE, true, null, 0, EffectInfoEnum.EFINFO_NONE, "engages a monster in single combat", "engage in single combat"),
     /**
      * Effect {@code MELEE_BLOWS} from {@code list-effects.h}. Description template: {@code "strikes %d
      * blows against an adjacent monster"}.
@@ -1132,7 +1132,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_BIZARRE coded before 260815, commented in full on 261001.
      */
-    EF_BIZARRE(EffectSubTypeEnum.EST_NONE, true, "", 0, EffectInfoEnum.EFINFO_NONE, "does bizarre things", "do bizarre things"),
+    EF_BIZARRE(EffectSubTypeEnum.EST_NONE, true, null, 0, EffectInfoEnum.EFINFO_NONE, "does bizarre things", "do bizarre things"),
     /**
      * Effect {@code WONDER} from {@code list-effects.h}. Description template: {@code "creates random and
      * unpredictable effects"}.
@@ -1142,7 +1142,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_WONDER coded before 260815, commented in full on 261001.
      */
-    EF_WONDER(EffectSubTypeEnum.EST_NONE, true, "", 0, EffectInfoEnum.EFINFO_NONE, "creates random and unpredictable effects", "create random effects"),
+    EF_WONDER(EffectSubTypeEnum.EST_NONE, true, null, 0, EffectInfoEnum.EFINFO_NONE, "creates random and unpredictable effects", "create random effects"),
     /**
      * Effect {@code SELECT} from {@code list-effects.h}. Description template: {@code "selects one of "}.
      * <p>
@@ -1151,7 +1151,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SELECT coded before 260815, commented in full on 261001.
      */
-    EF_SELECT(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "selects one of ", ""),
+    EF_SELECT(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "selects one of ", ""),
     /**
      * Effect {@code SET_VALUE} from {@code list-effects.h}. Description template: none.
      * <p>
@@ -1160,7 +1160,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SET_VALUE coded before 260815, commented in full on 261001.
      */
-    EF_SET_VALUE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "", ""),
+    EF_SET_VALUE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", ""),
     /**
      * Effect {@code CLEAR_VALUE} from {@code list-effects.h}. Description template: none.
      * <p>
@@ -1169,7 +1169,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_CLEAR_VALUE coded before 260815, commented in full on 261001.
      */
-    EF_CLEAR_VALUE(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "", ""),
+    EF_CLEAR_VALUE(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", ""),
     /**
      * Effect {@code SCRAMBLE_STATS} from {@code list-effects.h}. Description template: none.
      * <p>
@@ -1178,7 +1178,7 @@ public enum EffectEnum {
      * <p>
      * Constant EF_SCRAMBLE_STATS coded before 260815, commented in full on 261001.
      */
-    EF_SCRAMBLE_STATS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "", ""),
+    EF_SCRAMBLE_STATS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", ""),
     /**
      * Effect {@code UNSCRAMBLE_STATS} from {@code list-effects.h}. Description template: none.
      * <p>
@@ -1187,14 +1187,14 @@ public enum EffectEnum {
      * <p>
      * Constant EF_UNSCRAMBLE_STATS coded before 260815, commented in full on 261001.
      */
-    EF_UNSCRAMBLE_STATS(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "", ""),
+    EF_UNSCRAMBLE_STATS(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", ""),
     /**
      * Count sentinel, one past the last real effect. Like the C {@code EF_MAX} in {@code effects.h} it has
      * no row in {@code list-effects.h} and is never a valid effect.
      * <p>
      * Constant EF_MAX coded before 260815, commented in full on 261001.
      */
-    EF_MAX(EffectSubTypeEnum.EST_NONE, false, "", 0, EffectInfoEnum.EFINFO_NONE, "", "");
+    EF_MAX(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", "");
 
     /**
      * The effect's sub-type, selecting the family of behaviour it belongs to.
@@ -1209,10 +1209,13 @@ public enum EffectEnum {
      */
     private final boolean requiresAiming;
     /**
-     * Short label naming the effect's primary numeric parameter (e.g. "dam", "dur"). The empty string
-     * stands for the {@code NULL} the C table uses when there is no label.
+     * Short label naming the effect's primary numeric parameter (e.g. "dam", "dur"). {@code null}
+     * stands for the {@code NULL} the C table uses when there is no label, as {@code effect_info} in
+     * {@code effects.c} returns it and {@code player-spell.c} tests it. 85 of the 112 real effects
+     * have none, as do {@code EF_NONE} and {@code EF_MAX}. The empty string is never used here.
      * <p>
-     * Field infoLabel coded before 260815, commented in full on 261001.
+     * Field infoLabel coded before 260815, commented in full on 261001, empty string replaced by
+     * {@code null} on 261208.
      */
     private final String infoLabel;
     /**
@@ -1315,9 +1318,12 @@ public enum EffectEnum {
     /**
      * Read accessor for the field of the same name.
      * <p>
-     * Function getInfoLabel coded before 260815, commented in full on 261001.
+     * Function getInfoLabel coded before 260815, commented in full on 261001, null return documented
+     * on 261208.
      *
-     * @return the label for the effect's primary parameter
+     * @return the label for the effect's primary parameter, or {@code null} if the effect has none
+     * (C's {@code NULL} info column), which is the case for {@code EF_NONE}, {@code EF_MAX} and 85
+     * real effects
      */
     @Contract(pure = true)
     public String getInfoLabel() {

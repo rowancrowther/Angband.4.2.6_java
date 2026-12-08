@@ -33,7 +33,7 @@ import java.util.Objects;
 /**
  * One configured effect instance — the runtime pairing of an {@link EffectEnum}
  * with the concrete parameters it needs: dice for its magnitude, a sub-type
- * payload ({@link EffectSubTypeWrapper}), radius, target offset, timing and any
+ * payload ({@link EffectSubTypeWrapper}), radius, target offset and any
  * {@link Expression}s that scale values at evaluation time. Effects are chained
  * to build spells, traps, activations, etc. This is the Java port of the C
  * original's {@code struct effect} ({@code object.h}), together with the utility functions that
@@ -52,7 +52,7 @@ import java.util.Objects;
  * was removed on 261008.
  *
  * <p>Class Effect coded before 261001, commented in full on 261001, {@code time} field removed on
- * 261008.
+ * 261008, stale "timing" dropped from the summary on 261208.
  *
  * @author Rowan Crowther
  */
@@ -145,7 +145,7 @@ public class Effect {
      *
      * <p>Constructor Effect coded before 261001, commented in full on 261001.
      *
-     * @param index         the effect kind
+     * @param index          the effect kind
      * @param dice           magnitude dice
      * @param diceString     unparsed complex dice string
      * @param y              target row offset
@@ -178,9 +178,11 @@ public class Effect {
      * is empty, the numbers are 0, and the {@code dice}, {@code index}, {@code subType},
      * {@code value}, {@code diceString} and {@code msg} are null.
      *
-     * <p>{@code index} is null rather than {@code EF_NONE}, so {@link #isValid()} answers true on a
-     * fresh effect until {@link #setIndex(EffectEnum)} is called. {@code value} stays null for an
-     * {@code effect:} line with no sub-type; see {@link #copy()}.
+     * <p>{@code index} is null rather than {@code EF_NONE}, but {@link #isValid()} treats a null
+     * index as invalid, so a fresh effect answers like C's zeroed {@code struct effect} (index 0,
+     * {@code EF_NONE}): {@code isValid} is false, {@code getInfo} and {@code getDescription} return
+     * null and {@code isAim} is false, until {@link #setIndex(EffectEnum)} is called.
+     * {@code value} stays null for an {@code effect:} line with no sub-type; see {@link #copy()}.
      *
      * <p>Constructor Effect() coded before 261208, commented in full on 261208.
      */
@@ -204,13 +206,18 @@ public class Effect {
      * here is equivalent. C's leading NULL check has no counterpart because a Java instance is never
      * null.
      *
-     * <p>Function isValid coded before 261001, commented in full on 261001.
+     * <p>A null {@code index}, as on an effect built with the no-argument constructor before
+     * {@link #setIndex(EffectEnum)} is called, is invalid. C reaches the same answer, as its zeroed
+     * {@code struct effect} has index 0, which is {@code EF_NONE}.
      *
-     * @return true if the index is not EF_NONE or EF_MAX, false otherwise
+     * <p>Function isValid coded before 261001, commented in full on 261001, null index made invalid on
+     * 261208.
+     *
+     * @return true if the index is set and is not EF_NONE or EF_MAX, false otherwise
      */
     @Contract(pure = true)
     public boolean isValid() {
-        return index != EffectEnum.EF_NONE && index != EffectEnum.EF_MAX;
+        return index != null && index != EffectEnum.EF_NONE && index != EffectEnum.EF_MAX;
     }
 
 
@@ -237,6 +244,8 @@ public class Effect {
         boolean found = false;
         
         for (effIndex = 0; effIndex < effects.size(); effIndex++) {
+            // Identity, not equals(): C starts the walk at this node, and two effects with the same
+            // contents are still two nodes. equals() here would start at the first equal effect.
             if (effects.get(effIndex) == this) {
                 found = true;
                 break;
@@ -253,12 +262,20 @@ public class Effect {
     }
 
     /**
-     * Get the information label for this effect. Port of {@code effect_info} in {@code effects.c}:
-     * null for an invalid effect, otherwise the label from the effect table row.
+     * Get the information label for this effect, the short word ({@code "dam"}, {@code "heal"},
+     * {@code "dur"}) that spell tips print beside the rolled value. Port of {@code effect_info} in
+     * {@code effects.c}: null for an invalid effect, otherwise the label from the effect table row.
      *
-     * <p>Function getInfo coded before 261001, commented in full on 261001.
+     * <p>That row's label is itself null for 85 of the 112 real effects ({@code EF_RANDOM} and
+     * {@code EF_NOURISH} among them), as the info column of {@code list-effects.h} is {@code NULL}
+     * there. {@code player-spell.c} returns early on that null, so it is passed through here rather
+     * than turned into an empty string. A caller therefore cannot tell an invalid effect from a valid
+     * one with no label by this method alone; {@link #isValid()} separates them.
      *
-     * @return the information label for this, or null if no label exists
+     * <p>Function getInfo coded before 261001, commented in full on 261208 (first commented 261001).
+     *
+     * @return the information label for this, or null if the effect is invalid or its table row has
+     * no label
      */
     @Contract(pure = true)
     public String getInfo() {
@@ -269,12 +286,18 @@ public class Effect {
     }
 
     /**
-     * Get the description label for this effect. Port of {@code effect_desc} in {@code effects.c}:
-     * null for an invalid effect, otherwise the description from the effect table row.
+     * Get the description template for this effect, a format string such as
+     * {@code "casts a bolt of %s dealing %s damage"} that the effect-description code fills in. Port
+     * of {@code effect_desc} in {@code effects.c}: null for an invalid effect, otherwise the
+     * description from the effect table row.
      *
-     * <p>Function getDescription coded before 261001, commented in full on 261001.
+     * <p>Every real row of {@code list-effects.h} has a description, so a valid effect never answers
+     * null here; the text is Oxford-spelled ({@code "armour"}) where C's is US.
      *
-     * @return the description label for this effect, or null if none exists
+     * <p>Function getDescription coded before 261001, commented in full on 261208 (first commented
+     * 261001).
+     *
+     * @return the description template for this effect, or null if the effect is invalid
      */
     @Contract(pure = true)
     public String getDescription() {
@@ -287,8 +310,9 @@ public class Effect {
      * Returns an independent copy of this effect.
      *
      * <p>Deep-copied because their contents are mutable: the expression list (each
-     * {@link Expression} copied in turn), the magnitude dice and the sub-type payload. Everything else is a primitive, an immutable {@link String} or an enum constant and goes
-     * through the constructor unchanged.
+     * {@link Expression} copied in turn), the magnitude dice and the sub-type payload. Everything
+     * else is a primitive, an immutable {@link String} or an enum constant and goes through the
+     * constructor unchanged.
      *
      * <p>Note that {@code index} is shared rather than copied. It identifies which effect this is,
      * and two copies of the same effect are meant to point at the same one.
@@ -302,12 +326,18 @@ public class Effect {
      * The copy then holds a fresh {@code EST_NONE} wrapper instead of null, so a copy of such an
      * effect is not {@link #equals(Object)} to its source.
      *
-     * <p>Function copy coded before 261001, commented in full on 261001 (first commented 260827), time dice dropped from the copy on 261008, null sub-type payload documented on 261208.
+     * <p>Function copy coded before 261001, commented in full on 261001 (first commented 260827),
+     * time dice dropped from the copy on 261008, null sub-type payload documented on 261208.
      *
      * @return a new effect that shares no mutable state with this one
      */
     public Effect copy() {
-        List<Expression> exprList = new ArrayList<>(this.expression);
+        List<Expression> exprList = new ArrayList<>();
+        
+        for (Expression expr : expression) {
+            exprList.add(expr.copy());
+        }
+        
         Random newDice = this.dice == null ? null : this.dice.copy();
 
         EffectSubTypeWrapper newWrapper;
@@ -362,7 +392,17 @@ public class Effect {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof Effect effect)) return false;
-        return y == effect.y && x == effect.x && radius == effect.radius && otherParameter == effect.otherParameter && Objects.equals(expression, effect.expression) && index == effect.index && Objects.equals(dice, effect.dice) && Objects.equals(diceString, effect.diceString) && subType == effect.subType && Objects.equals(value, effect.value) && Objects.equals(msg, effect.msg);
+        return y == effect.y 
+                && x == effect.x
+                && radius == effect.radius
+                && otherParameter == effect.otherParameter 
+                && Objects.equals(expression, effect.expression) 
+                && index == effect.index 
+                && Objects.equals(dice, effect.dice)
+                && Objects.equals(diceString, effect.diceString) 
+                && subType == effect.subType 
+                && Objects.equals(value, effect.value) 
+                && Objects.equals(msg, effect.msg);
     }
 
     /**
@@ -631,6 +671,14 @@ public class Effect {
         this.y = y;
     }
 
+    /**
+     * Remove every expression from the effect's expression list, leaving it empty. The effect
+     * assembler calls this on each {@code dice:} line, so the expressions of an earlier dice line
+     * are dropped before the new line is read and the {@code expr:} lines that follow it start from
+     * an empty list. Java-only: C's {@code struct effect} has no expression list.
+     *
+     * <p>Function resetExpressions coded before 261208, commented in full on 261208.
+     */
     public void resetExpressions() {
         this.expression.clear();
     }

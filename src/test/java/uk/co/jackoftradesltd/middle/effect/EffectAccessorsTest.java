@@ -105,6 +105,79 @@ class EffectAccessorsTest {
         }
 
         /**
+         * A valid effect whose {@code list-effects.h} info column is {@code NULL} has no label, so
+         * {@code effect_info} returns {@code NULL} and callers such as {@code player-spell.c} return
+         * early on it. The port must answer null, not an empty string, while still being valid.
+         */
+        @Test
+        @DisplayName("a valid effect with no info label answers null")
+        void validEffectWithNoLabel() {
+            Effect random = effect(EffectEnum.EF_RANDOM);
+            Effect nourish = effect(EffectEnum.EF_NOURISH);
+
+            assertAll(
+                    () -> assertTrue(random.isValid()),
+                    () -> assertNull(random.getInfo()),
+                    () -> assertTrue(nourish.isValid()),
+                    () -> assertNull(nourish.getInfo()));
+        }
+
+        /**
+         * Info labels, taken from the info column of {@code list-effects.h}, for effects whose row has
+         * one: {@code EF_DAMAGE} "hurt", {@code EF_HEAL_HP} "heal", {@code EF_TIMED_INC} "dur".
+         */
+        @Test
+        @DisplayName("labelled effects return the info column of their row")
+        void labelledEffectsReturnTheirLabel() {
+            assertAll(
+                    () -> assertEquals("hurt", effect(EffectEnum.EF_DAMAGE).getInfo()),
+                    () -> assertEquals("heal", effect(EffectEnum.EF_HEAL_HP).getInfo()),
+                    () -> assertEquals("dur", effect(EffectEnum.EF_TIMED_INC).getInfo()),
+                    () -> assertEquals("dam", effect(EffectEnum.EF_BOLT).getInfo()));
+        }
+
+        /**
+         * Descriptions, taken from the description column of {@code list-effects.h}. A valid effect
+         * answers its template, including an effect with no info label such as {@code EF_NOURISH}.
+         */
+        @Test
+        @DisplayName("a real effect returns the description column of its row")
+        void descriptionComesFromTheRow() {
+            assertAll(
+                    () -> assertEquals("does %s damage to the player",
+                            effect(EffectEnum.EF_DAMAGE).getDescription()),
+                    () -> assertEquals("heals %s hitpoints%s", effect(EffectEnum.EF_HEAL_HP).getDescription()),
+                    () -> assertEquals("casts a bolt of %s dealing %s damage",
+                            effect(EffectEnum.EF_BOLT).getDescription()),
+                    () -> assertEquals("%s for %s turns (%s percent)",
+                            effect(EffectEnum.EF_NOURISH).getDescription()));
+        }
+
+        /**
+         * {@code effect_valid} is {@code index > EF_NONE && index < EF_MAX}, so every constant of
+         * the enum is valid except those two ends. A valid effect's description is never null,
+         * because no row of {@code list-effects.h} has a {@code NULL} description, and it answers
+         * the same aim test as its table row when it is alone in its list.
+         */
+        @Test
+        @DisplayName("every constant is valid except EF_NONE and EF_MAX")
+        void validityAcrossTheWholeEnum() {
+            for (EffectEnum e : EffectEnum.values()) {
+                Effect eff = effect(e);
+                boolean ends = e == EffectEnum.EF_NONE || e == EffectEnum.EF_MAX;
+
+                assertEquals(!ends, eff.isValid(), e + " validity");
+                if (ends) {
+                    assertNull(eff.getDescription(), e + " description");
+                    assertFalse(aimAlone(eff), e + " aim");
+                } else {
+                    assertNotNull(eff.getDescription(), e + " description");
+                    assertEquals(e.getAim(), aimAlone(eff), e + " aim");
+                }
+            }
+        }
+
+        /**
          * The placeholder identity is not a real effect. Both accessors take their guarded exit —
          * {@code false} and {@code null} — rather than reading a row that describes nothing.
          */
@@ -299,6 +372,27 @@ class EffectAccessorsTest {
         }
 
         /**
+         * Each entry in the copy's expression list is a copy of the original's entry, not the same
+         * object, so changing an entry's dice string on the copy leaves the original's entry alone.
+         */
+        @Test
+        @DisplayName("the expression entries are copied, not shared")
+        void expressionEntriesAreCopies() {
+            Effect original = effect(EffectEnum.EF_BOLT);
+            Expression first = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
+            original.addExpression(first);
+
+            Effect duplicate = original.copy();
+            Expression copied = duplicate.getExpression().getFirst();
+            copied.setDiceString("$B+1");
+
+            assertAll(
+                    () -> assertNotSame(first, copied),
+                    () -> assertNotEquals(first, copied),
+                    () -> assertEquals(new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2"), first));
+        }
+
+        /**
          * An effect with no sub-type has a null payload, as an {@code effect:} line with one field
          * produces. Copying it must not throw, and the copy holds a payload of its own; the source
          * is left as it was.
@@ -344,6 +438,138 @@ class EffectAccessorsTest {
 
             assertFalse(duplicate.isValid());
             assertNull(duplicate.getInfo());
+        }
+    }
+
+    /**
+     * An effect built with the no-argument constructor, before any index is set. C's effect is
+     * zeroed on allocation, so its index is 0, {@code EF_NONE}, and {@code effect_valid} is false.
+     * The port holds null instead, and every guard must treat it as invalid rather than reach
+     * through it.
+     */
+    @Nested
+    @DisplayName("an effect with no index yet")
+    class NoIndexYet {
+
+        /**
+         * The guard itself: null is invalid, as C's zero index is.
+         */
+        @Test
+        @DisplayName("is invalid")
+        void freshEffectIsInvalid() {
+            assertFalse(new Effect().isValid());
+        }
+
+        /**
+         * The two table readers return null, as they do for {@code EF_NONE}, rather than throwing.
+         */
+        @Test
+        @DisplayName("has no info label or description")
+        void labelsAreNull() {
+            Effect fresh = new Effect();
+
+            assertAll(
+                    () -> assertNull(fresh.getInfo()),
+                    () -> assertNull(fresh.getDescription()));
+        }
+
+        /**
+         * As the head of a chain it is false at once, as an invalid head is in C.
+         */
+        @Test
+        @DisplayName("as the head of a chain is not aimed")
+        void freshHeadIsNotAimed() {
+            Effect fresh = new Effect();
+            Effect bolt = effect(EffectEnum.EF_BOLT);
+
+            assertFalse(fresh.isAim(List.of(fresh, bolt)));
+        }
+
+        /**
+         * Later in a chain it is passed over like any invalid effect: it does not throw, and an
+         * aimed effect behind it is still found.
+         */
+        @Test
+        @DisplayName("later in a chain is skipped")
+        void freshLaterEffectIsSkipped() {
+            Effect heal = effect(EffectEnum.EF_HEAL_HP);
+            Effect fresh = new Effect();
+            Effect bolt = effect(EffectEnum.EF_BOLT);
+
+            assertAll(
+                    () -> assertFalse(heal.isAim(List.of(heal, fresh))),
+                    () -> assertTrue(heal.isAim(List.of(heal, fresh, bolt))));
+        }
+
+        /**
+         * Once an index is set it answers from the table row like any other effect.
+         */
+        @Test
+        @DisplayName("becomes valid when an index is set")
+        void settingIndexMakesItValid() {
+            Effect fresh = new Effect();
+            fresh.setIndex(EffectEnum.EF_BOLT);
+
+            assertAll(
+                    () -> assertTrue(fresh.isValid()),
+                    () -> assertEquals("dam", fresh.getInfo()));
+        }
+    }
+
+    /**
+     * {@link Effect#resetExpressions()}, which the effect assembler calls on every {@code dice:}
+     * line.
+     */
+    @Nested
+    @DisplayName("resetExpressions")
+    class ResetExpressions {
+
+        /**
+         * Every entry is removed, and the live list that {@link Effect#getExpression()} returns is
+         * the one that was emptied.
+         */
+        @Test
+        @DisplayName("empties the expression list")
+        void emptiesTheList() {
+            Effect e = effect(EffectEnum.EF_BOLT);
+            List<Expression> live = e.getExpression();
+            e.addExpression(new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2"));
+            e.addExpression(new Expression("C", EffectBaseType.EFB_SPELL_POWER, "+ 1"));
+
+            e.resetExpressions();
+
+            assertAll(
+                    () -> assertTrue(e.getExpression().isEmpty()),
+                    () -> assertSame(live, e.getExpression()));
+        }
+
+        /**
+         * Expressions added after a reset are the only ones in the list.
+         */
+        @Test
+        @DisplayName("later additions start from an empty list")
+        void additionsAfterResetStartFresh() {
+            Effect e = effect(EffectEnum.EF_BOLT);
+            Expression stale = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
+            Expression fresh = new Expression("C", EffectBaseType.EFB_SPELL_POWER, "+ 1");
+            e.addExpression(stale);
+
+            e.resetExpressions();
+            e.addExpression(fresh);
+
+            assertEquals(List.of(fresh), e.getExpression());
+        }
+
+        /**
+         * Resetting an effect with no expressions does nothing and does not throw.
+         */
+        @Test
+        @DisplayName("on an empty list is harmless")
+        void emptyListStaysEmpty() {
+            Effect e = new Effect();
+
+            assertDoesNotThrow(e::resetExpressions);
+            assertTrue(e.getExpression().isEmpty());
         }
     }
 

@@ -30,6 +30,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -80,7 +81,7 @@ class EffectEnumTest {
         while (m.find()) {
             rows++;
             EffectEnum e = EffectEnum.valueOf("EF_" + m.group(1));
-            String label = m.group(3).equals("NULL") ? "" : m.group(3).substring(1, m.group(3).length() - 1);
+            String label = m.group(3).equals("NULL") ? null : m.group(3).substring(1, m.group(3).length() - 1);
             assertEquals(Boolean.parseBoolean(m.group(2)), e.getAim(), e + " aim");
             assertEquals(label, e.getInfoLabel(), e + " info label");
             assertEquals(Integer.parseInt(m.group(4)), e.getNumberOfArguments(), e + " args");
@@ -114,7 +115,7 @@ class EffectEnumTest {
     void sentinels() {
         for (EffectEnum e : new EffectEnum[]{EffectEnum.EF_NONE, EffectEnum.EF_MAX}) {
             assertEquals(false, e.getAim());
-            assertEquals("", e.getInfoLabel());
+            assertNull(e.getInfoLabel());
             assertEquals(0, e.getNumberOfArguments());
             assertEquals(EffectInfoEnum.EFINFO_NONE, e.getEffectInfo());
             assertEquals("", e.getDescription());

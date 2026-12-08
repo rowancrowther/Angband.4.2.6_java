@@ -762,4 +762,164 @@ class ActivationReaderTest {
             assertHardError("name:T\neffect:CURE:POISONED\ndice:$B\n" + line + "\n");
         }
     }
+
+    /**
+     * {@code parser_parse} ({@code parser.c}) cuts each {@code int}, {@code uint} and {@code sym}
+     * field with {@code strtok(sp, ":")}, which skips empty tokens, so in C a doubled or leading
+     * colon on {@code aim:}, {@code level:}, {@code power:}, {@code effect-yx:}, {@code expr:} or
+     * an {@code effect:} line leaves the fields as if it were not there: {@code aim::1} is 1,
+     * {@code effect-yx:1::2} is y 1 and x 2, {@code expr:B::PLAYER_LEVEL:+ 1} binds B to
+     * {@code PLAYER_LEVEL}, and {@code effect:CURE:POISONED:} is {@code CURE:POISONED} with no
+     * radius. Java needs a value after every colon, so each line is a syntax error. Parked
+     * 2026-12-08 ("An empty part after a colon" in {@code docs/Parked.md}); no shipped line is
+     * written that way. This is the one pin for the parked entry.
+     *
+     * <p>Function anEmptyPartAfterAColonIsRefusedHereWhereCSkipsIt coded on 261208, commented in
+     * full on 261208.
+     */
+    @Test
+    void anEmptyPartAfterAColonIsRefusedHereWhereCSkipsIt() throws IOException {
+        for (String line : new String[] {"aim::1", "level::5", "power::5", "effect-yx:1::2",
+                "effect:CURE:", "effect:CURE:POISONED:", "effect:CURE::POISONED",
+                "expr:B::PLAYER_LEVEL:+ 1", "expr::B:PLAYER_LEVEL:+ 1"}) {
+            assertHardError("name:T\neffect:CURE:POISONED\ndice:$B\n" + line + "\n");
+        }
+    }
+
+    /**
+     * {@code level:abc} has no digit, so C's {@code strtol} in base 0 converts nothing and
+     * {@code parser_parse} gives {@code PARSE_ERROR_NOT_NUMBER}. The lexer takes {@code abc} as a
+     * number token because {@code a} to {@code f} are hex digits, and the refusal comes when the
+     * assembler reads it, so this is a {@code DataFileParseException}, not a syntax error.
+     *
+     * <p>Function aValueOfHexLettersWithNoDigitIsRefusedWhenReadAsInC coded on 261208, commented in
+     * full on 261208.
+     */
+    @Test
+    void aValueOfHexLettersWithNoDigitIsRefusedWhenReadAsInC() throws IOException {
+        for (String line : new String[] {"level:abc", "power:ff", "aim:dead"}) {
+            String path = tempFile("hexletters.txt", record(line + "\n"));
+
+            assertThrows(DataFileParseException.class, () -> new ActivationReader().parseWithResults(path));
+        }
+    }
+
+    /**
+     * {@code effect sym eff} is cut at a colon only, so blanks stay in the name. {@code NO SUCH
+     * EFFECT} reaches the assembler whole and is refused there as an unknown effect, where a lexer
+     * that stopped at a blank would give a syntax error instead.
+     *
+     * <p>Function anEffectNameKeepsItsBlanksAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anEffectNameKeepsItsBlanksAsInC() throws IOException {
+        String path = tempFile("blankeffect.txt", "name:T\neffect:NO SUCH EFFECT\n");
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> new ActivationReader().parseWithResults(path));
+
+        assertTrue(thrown.getMessage().contains("NO SUCH EFFECT"), thrown.getMessage());
+    }
+
+    /**
+     * {@code name str name} and {@code effect sym eff} are required, and an empty remainder is
+     * {@code NULL} from {@code strtok}, so {@code parser_parse} gives
+     * {@code PARSE_ERROR_MISSING_FIELD}.
+     *
+     * <p>Function aBareNameOrEffectIsAHardErrorAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void aBareNameOrEffectIsAHardErrorAsInC() throws IOException {
+        assertHardError("name:\neffect:CURE:POISONED\n");
+        assertHardError("name:T\neffect:\n");
+    }
+
+    /**
+     * A last line with no newline ends the file in whichever mode the directive left the lexer in,
+     * and C reads it as it reads any other line. Each of these loads one activation.
+     *
+     * <p>Function aLastLineWithNoNewlineLoadsInEveryModeAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void aLastLineWithNoNewlineLoadsInEveryModeAsInC() throws Exception {
+        assertEquals("T", loadOne("name:T").getName());
+        for (String last : new String[] {"effect:CURE", "effect:CURE:POISONED",
+                "effect:CURE:POISONED:3", "effect:CURE:POISONED:3:7", "effect-yx:1:2", "dice:20",
+                "desc:text", "msg:text", "level:5"}) {
+            Activation a = loadOne("name:T\neffect:CURE:POISONED\n" + last);
+
+            assertEquals("T", a.getName(), last);
+        }
+        Activation withExpr = loadOne("name:T\neffect:CURE:POISONED\ndice:$B\nexpr:B:PLAYER_LEVEL:+ 1");
+        Effect effect = (Effect) ((List<?>) field(withExpr, "effects")).getFirst();
+        assertEquals(1, effect.getExpression().size());
+    }
+
+    /**
+     * {@code parser_parse} ({@code parser.c}) takes the text up to the first colon as the directive
+     * and {@code findhook} matches it exactly, so a directive that {@code init_parse_act} did not
+     * register gives {@code PARSE_ERROR_UNDEFINED_DIRECTIVE} and the load stops. That includes a
+     * known name in the wrong case and a known name with no colon.
+     *
+     * <p>Function anUnknownDirectiveIsAHardErrorAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void anUnknownDirectiveIsAHardErrorAsInC() throws IOException {
+        for (String line : new String[] {"bad:1", "AIM:1", "Name:X", "effect-msg:hello", "aim"}) {
+            assertHardError(record(line + "\n"));
+        }
+    }
+
+    /**
+     * {@code strtol} and {@code strtoul} in base 0 read {@code 0x} with no digit after it as the
+     * number 0 and stop at the {@code x}, so C loads {@code level:0x} as level 0, {@code power:0x}
+     * as power 0 and {@code aim:0x} as false. The lexer takes {@code 0x} as a number token, so the
+     * line is not a syntax error.
+     *
+     * <p>Function aBareHexPrefixIsReadAsZeroAsInC coded on 261208, commented in full on 261208.
+     */
+    @Test
+    void aBareHexPrefixIsReadAsZeroAsInC() throws Exception {
+        Activation a = loadOne("name:T\naim:0x\nlevel:0x\npower:0x\neffect:CURE:POISONED\n");
+
+        assertFalse(aim(a));
+        assertEquals(0, level(a));
+        assertEquals(0, a.getPower());
+    }
+
+    /**
+     * A value with no digit and no hex letter ({@code xyz}) is not a number to C's {@code strtol},
+     * so {@code parser_parse} gives {@code PARSE_ERROR_NOT_NUMBER}. In Java the lexer cannot make a
+     * number token of it, so the refusal is a syntax error, not the assembler's data error that
+     * {@code level:abc} gets; both stop the load.
+     *
+     * <p>Function aValueThatIsNotANumberIsAHardErrorAsInC coded on 261208, commented in full on
+     * 261208.
+     */
+    @Test
+    void aValueThatIsNotANumberIsAHardErrorAsInC() throws IOException {
+        for (String line : new String[] {"level:xyz", "power:-", "aim:g", "effect-yx:x:1",
+                "effect:BALL:ACID:xyz"}) {
+            assertHardError(record(line + "\n"));
+        }
+    }
+
+    /**
+     * {@code strtol} skips a leading blank, {@code strtok(sp, ":")} keeps a trailing one with the
+     * token, and a field past the last one {@code init_parse_act} registers is ignored, so in C
+     * {@code aim: 1} is 1, {@code aim:1:} is 1 and {@code effect-yx:1:2:3} is y 1 and x 2. Java
+     * refuses all three: a blank before a number and a colon after one are lexer errors. Accepted
+     * for every data file (see {@code Accepted_Deviations.md}); no shipped line is written that
+     * way. This is the one pin of these shapes for the activation lexer.
+     *
+     * <p>Function aBlankBeforeOrColonAfterANumberIsRefusedHereWhereCReadsIt coded on 261208,
+     * commented in full on 261208.
+     */
+    @Test
+    void aBlankBeforeOrColonAfterANumberIsRefusedHereWhereCReadsIt() throws IOException {
+        for (String line : new String[] {"aim: 1", "level: 5", "aim:1:", "effect-yx:1:2:3"}) {
+            assertHardError(record(line + "\n"));
+        }
+    }
 }

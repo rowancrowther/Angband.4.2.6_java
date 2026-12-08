@@ -52,7 +52,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>the refusals - no digits, or a {@code -} on {@code aim:} or {@code power:}, stop the load;</li>
  *   <li>the stop-the-load policy - the first bad record in file order throws
  *       {@link DataFileParseException} naming the file and the line, and within a record the
- *       fault reported is the first of {@code aim:}, {@code level:}, {@code power:};</li>
+ *       fault reported is the one on the first line written, as C's line-by-line parser reports
+ *       it; a repeated line is checked as well as read. The one exception is an effect, which is
+ *       assembled after the other directives (an accepted deviation);</li>
+ *   <li>the guards the grammar's output never reaches - an unknown directive, a directive ahead of
+ *       the name and a directive with other than one value. They are Java-only checks, standing in
+ *       for C's {@code PARSE_ERROR_MISSING_RECORD_HEADER} and the field count of {@code parser_reg};</li>
  *   <li>the accepted deviation from C's wrap to 32 bits - an out of range number clamps (see
  *       {@code docs/Accepted_Deviations.md}).</li>
  * </ul>
@@ -102,6 +107,22 @@ class ActivationAssemblerTest {
         if (message != null) directives.add(new Directive("msg", List.of(message), line + 1));
         if (desc != null) directives.add(new Directive("desc", List.of(desc), line + 2));
         return new ActivationParseRecord(directives);
+    }
+
+    /**
+     * Builds a parse record from directives written out in full, for the tests that need an order,
+     * a line number, a repeat or a value count that {@link #rec} cannot give.
+     */
+    private static ActivationParseRecord record(Directive... directives) {
+        return new ActivationParseRecord(new ArrayList<>(List.of(directives)));
+    }
+
+    /**
+     * Assembles one hand-built record that must stop the load, and returns the exception's message.
+     */
+    private static String stopMessage(ActivationParseRecord record) {
+        return assertThrows(DataFileParseException.class,
+                () -> new ActivationAssembler().assemble(List.of(record), "test.txt")).getMessage();
     }
 
     /**
@@ -377,12 +398,124 @@ class ActivationAssemblerTest {
     }
 
     @Test
-    void aRecordWithSeveralFaultsReportsAimThenLevelThenPower() {
-        // Accepted deviation: C reports the fault nearest the top of the block; the assembler
-        // checks aim:, then level:, then power:, whatever order the lines came in.
+    void aRecordWithSeveralFaultsReportsTheFirstLineWrittenAsInC() {
+        // rec() writes aim:, level:, power: in that order, so the first fault in the block is the
+        // first of them that is bad. C stops at the first line that fails.
         assertTrue(stopMessage("abc", "high", "-3").contains("aim"));
         assertTrue(stopMessage("0", "high", "-3").contains("invalid level"));
         assertTrue(stopMessage("0", "5", "-3").contains("negative power"));
+    }
+
+    @Test
+    void aFaultIsReportedInTheOrderTheLinesAreWrittenNotInAimLevelPowerOrderAsInC() {
+        // power: on line 2 and aim: on line 3 are both bad. C quits at the power: line.
+        String power = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("power", List.of("-3"), 2),
+                new Directive("aim", List.of("abc"), 3)));
+        assertTrue(power.contains("line: 2 of file: test.txt"), power);
+        assertTrue(power.contains("negative power"), power);
+
+        // level: on line 2 and aim: on line 3: C quits at the level: line.
+        String level = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("level", List.of("high"), 2),
+                new Directive("aim", List.of("abc"), 3)));
+        assertTrue(level.contains("line: 2 of file: test.txt"), level);
+        assertTrue(level.contains("invalid level"), level);
+    }
+
+    @Test
+    void aRepeatedLineIsCheckedAsWellAsReadAsInC() throws Exception {
+        // Each handler runs for every line, so the earlier of two power: lines is refused even
+        // though the later one would have overwritten it.
+        String first = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("power", List.of("-3"), 2),
+                new Directive("power", List.of("5"), 3)));
+        assertTrue(first.contains("line: 2 of file: test.txt"), first);
+        assertTrue(first.contains("negative power"), first);
+
+        // And the later of two is refused when the earlier was fine.
+        String second = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("power", List.of("5"), 2),
+                new Directive("power", List.of("-3"), 3)));
+        assertTrue(second.contains("line: 3 of file: test.txt"), second);
+
+        String level = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("level", List.of("high"), 2),
+                new Directive("level", List.of("5"), 3)));
+        assertTrue(level.contains("line: 2 of file: test.txt"), level);
+        assertTrue(level.contains("invalid level"), level);
+
+        // Two good lines: the last one wins.
+        List<Activation> out = new ActivationAssembler().assemble(List.of(record(
+                new Directive("name", List.of("T"), 1),
+                new Directive("power", List.of("4"), 2),
+                new Directive("power", List.of("7"), 3))), "test.txt");
+        assertEquals(7, out.get(0).getPower());
+    }
+
+    @Test
+    void aBadEffectAndABadNumberReportTheNumberHereWhereCReportsTheEffectNearestTheTop() {
+        // Accepted deviation (Accepted_Deviations.md, Activation): the effect directives are
+        // assembled after the numbers, so the level: on line 3 is reported. C quits on the
+        // effect: on line 2. Effect2Assembler is never reached, so no effect registry is needed.
+        String message = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("effect", List.of("NOTAREALEFFECT"), 2),
+                new Directive("level", List.of("high"), 3)));
+        assertTrue(message.contains("line: 3 of file: test.txt"), message);
+        assertTrue(message.contains("invalid level"), message);
+    }
+
+    @Test
+    void anUnknownDirectiveStopsTheLoadAndNamesItsLine() {
+        // The grammar only builds the ten directives C registers; this is a hand-built record.
+        String message = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("bogus", List.of("x"), 7)));
+        assertEquals("Activation at line: 7 of file: test.txt has an unknown directive: bogus", message);
+
+        // The unknown name is refused whether or not a name: came first.
+        assertEquals("Activation at line: 4 of file: test.txt has an unknown directive: bogus",
+                stopMessage(record(new Directive("bogus", List.of(), 4))));
+    }
+
+    @Test
+    void aDirectiveAheadOfTheNameStopsTheLoadAsInC() {
+        // C: parser_priv is NULL until a name: line makes the record, so every other handler
+        // returns PARSE_ERROR_MISSING_RECORD_HEADER.
+        for (String name : List.of("aim", "level", "power", "effect", "effect-yx", "dice", "expr", "msg", "desc")) {
+            String message = stopMessage(record(new Directive(name, List.of("1"), 5)));
+            assertEquals("Activation at line: 5 of file: test.txt has a directive: " + name
+                    + " before the name directive has been found", message);
+        }
+    }
+
+    @Test
+    void aDirectiveWithOtherThanOneValueStopsTheLoadAndListsTheValues() {
+        // Each of these is registered in C with a single field ("name str name", "aim uint aim", ...).
+        for (String name : List.of("name", "aim", "level", "power", "msg", "desc")) {
+            String two = stopMessage(record(new Directive("name", List.of("T"), 1),
+                    new Directive(name, List.of("1", "2"), 6)));
+            assertEquals("Activation at line: 6 of file: test.txt has an incorrect number of " + name
+                    + " values (should be 1): 1, 2", two);
+
+            String none = stopMessage(record(new Directive("name", List.of("T"), 1),
+                    new Directive(name, List.of(), 6)));
+            assertEquals("Activation at line: 6 of file: test.txt has an incorrect number of " + name
+                    + " values (should be 1): ", none);
+        }
+    }
+
+    @Test
+    void aSecondMsgOrDescLineIsAppendedToTheFirstAsCDoes() {
+        // string_append: no separator between the lines.
+        List<Activation> out = new ActivationAssembler().assemble(List.of(record(
+                new Directive("name", List.of("T"), 1),
+                new Directive("msg", List.of("You fire"), 2),
+                new Directive("desc", List.of("fires"), 3),
+                new Directive("msg", List.of(" a bolt."), 4),
+                new Directive("desc", List.of(" a bolt"), 5))), "test.txt");
+
+        assertEquals("You fire a bolt.", out.get(0).getMessage());
+        assertEquals("fires a bolt", out.get(0).getDesc());
     }
 
     @Test
@@ -479,5 +612,57 @@ class ActivationAssemblerTest {
     @Test
     void anEmptyRecordListAssemblesToAnEmptyList() {
         assertTrue(new ActivationAssembler().assemble(List.of(), "test.txt").isEmpty());
+    }
+
+    @Test
+    void theNameIsKeptWholeWithItsCaseAndBlanksAsCReadsAStr() {
+        // parse_act_name: string_make(parser_getstr(p, "name")) - the str is not trimmed or folded.
+        List<Activation> out = new ActivationAssembler().assemble(
+                List.of(rec("Cure Light  Wounds ", "", "", "", 2)), "test.txt");
+
+        assertEquals("Cure Light  Wounds ", out.get(0).getName());
+    }
+
+    @Test
+    void aDiceExprOrEffectYxLineWithNoEffectBeforeItIsDroppedAsInC() {
+        // parse_act_dice, parse_act_expr and parse_act_effect_yx all return PARSE_ERROR_NONE when
+        // act->effect is NULL. The record loads and holds no effects, so no effect registry is
+        // reached and nothing is thrown, even for a dice string C would have refused.
+        List<Activation> out = new ActivationAssembler().assemble(List.of(record(
+                new Directive("name", List.of("T"), 1),
+                new Directive("dice", List.of("not dice"), 2),
+                new Directive("expr", List.of("B", "PLAYER_LEVEL", "* 2"), 3),
+                new Directive("effect-yx", List.of("2", "3"), 4),
+                new Directive("level", List.of("5"), 5))), "test.txt");
+
+        assertEquals(1, out.size());
+        assertTrue(out.get(0).getEffects().isEmpty());
+        assertEquals(5, out.get(0).getLevel());
+    }
+
+    @Test
+    void twoRecordsWithTheSameNameAreBothKeptAsInC() {
+        // parse_act_name allocates a new activation for every name: line and never looks for a
+        // duplicate, so the file's two records both reach activations[].
+        List<Activation> out = new ActivationAssembler().assemble(
+                List.of(rec("SAME", "0", "1", "1", 2), rec("SAME", "1", "9", "9", 6)), "test.txt");
+
+        assertEquals(2, out.size());
+        assertEquals(9, out.get(0).getPower());
+        assertEquals(1, out.get(1).getPower());
+    }
+
+    @Test
+    void msgAndDescDoNotCarryFromOneRecordIntoTheNext() {
+        // Each name: line zero-fills a new record, so the second record's msg: and desc: start
+        // from NULL and do not append to the first's.
+        List<Activation> out = new ActivationAssembler().assemble(
+                List.of(recText("FIRST", "One.", "first", 2), recText("SECOND", "Two.", "second", 6)),
+                "test.txt");
+
+        assertEquals("Two.", out.get(0).getMessage());
+        assertEquals("second", out.get(0).getDesc());
+        assertEquals("One.", out.get(1).getMessage());
+        assertEquals("first", out.get(1).getDesc());
     }
 }

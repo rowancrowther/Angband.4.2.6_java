@@ -60,6 +60,19 @@ import java.util.List;
  * {@link #checkForName} and the unknown-directive branch in {@link #assemble} are guards that
  * the grammar's output does not reach.
  *
+ * <p><b>One name, one record.</b> In C every {@code name:} line allocates a new activation
+ * ({@code parse_act_name} makes it and chains it on), so a second {@code name:} starts another
+ * record and never renames the first. The grammar does the same: its {@code activation} rule is
+ * one {@code name:} followed by the other directives, and the file is a run of those rules, so a
+ * second {@code name:} closes the record and opens the next. No {@link ActivationParseRecord}
+ * holds two names, and {@link #parseName} never meets a second one. Two records with the same
+ * name are both kept, as in C; nothing here looks for a duplicate.
+ *
+ * <p>C quietly drops a {@code dice:}, {@code expr:} or {@code effect-yx:} line that comes before
+ * any {@code effect:} line in the record, because there is no effect to apply it to. This class
+ * hands every effect directive on without looking, and {@link Effect2Assembler#assemble} drops
+ * those lines in the same way, so such a record keeps the empty effect list.
+ *
  * <p><b>Reading the numbers.</b> The three fields are read through
  * {@link ParseUtils#parseIntString(String, String, int, String, String)}, as C's {@code strtol}
  * and {@code strtoul} read them, with base 0:
@@ -117,7 +130,8 @@ import java.util.List;
  * the soft-error path, on 261107 for the {@code aim:} deviations and the {@code act_max} note, and
  * on 261208 for the per-directive reading (the grammar no longer keeps only the last line), the
  * {@code aim:} clamp, the effect hand-off and the removal of the outstanding notes the code had
- * overtaken.
+ * overtaken. Re-checked against {@code obj-init.c} on 261208, when the one-name-per-record and
+ * dropped-effect-line paragraphs were added.
  *
  * @author Rowan Crowther
  */
@@ -238,7 +252,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * The grammar always puts {@code name:} first and gives it at least one character, so the
      * parse records it builds never reach this; it guards a hand-built record.
      *
-     * <p>Method checkForName commented in full on 261208.
+     * <p>Method checkForName coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the directive about to be read, for the line in the message
@@ -246,7 +260,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @throws DataFileParseException if the activation has no name yet
      */
     private void checkForName(Activation activation, Directive directive, String filename) {
-        if (activation == null || activation.getName() == null || activation.getName().isEmpty()) {
+        if (activation.getName() == null || activation.getName().isEmpty()) {
             String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
                     "a directive: " + directive.name() + " before the name directive has been found";
             logger.fatal(msg);
@@ -260,7 +274,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * The grammar gives each of the directives read here exactly one value, so this too is a guard
      * that grammar output does not reach.
      *
-     * <p>Method checkValues commented in full on 261208.
+     * <p>Method checkValues coded before 261208, commented in full on 261208.
      *
      * @param msg          the start of the message, ending where the values are listed
      * @param directive    the directive whose values are counted
@@ -288,7 +302,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * activation's name, whole, as C reads it as a {@code str}. Case, inner blanks and trailing
      * blanks all stay.
      *
-     * <p>Method parseName commented in full on 261208.
+     * <p>Method parseName coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the {@code name:} directive
@@ -308,7 +322,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * line overwrites the one before. The sign is read and an out-of-range figure is clamped;
      * both are accepted deviations (see the class block).
      *
-     * <p>Method parseAim commented in full on 261208.
+     * <p>Method parseAim coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the {@code aim:} directive
@@ -332,7 +346,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * number, base 0, and store it. {@code level:} is an {@code int} in C, so a negative figure
      * is allowed. A repeated line overwrites the one before.
      *
-     * <p>Method parseLevel commented in full on 261208.
+     * <p>Method parseLevel coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the {@code level:} directive
@@ -356,7 +370,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * before, but is checked all the same, so {@code power:-3} followed by {@code power:5} stops
      * the load at the first line, as in C.
      *
-     * <p>Method parsePower commented in full on 261208.
+     * <p>Method parsePower coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the {@code power:} directive
@@ -365,7 +379,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      */
     private void parsePower(Activation activation, Directive directive, String filename) {
         String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of level values (should be 1): ";
+                    "an incorrect number of power values (should be 1): ";
         checkValues(msg, directive, 1);
         
         String power = directive.values().getFirst();
@@ -385,7 +399,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * activation's message, as {@code string_append} does, so a second {@code msg:} line follows
      * the first with nothing between them. The first line starts the message from {@code null}.
      *
-     * <p>Method parseMsg commented in full on 261208.
+     * <p>Method parseMsg coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the {@code msg:} directive
@@ -411,7 +425,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * follows the first with nothing between them. The first line starts the description from
      * {@code null}.
      *
-     * <p>Method parseDesc commented in full on 261208.
+     * <p>Method parseDesc coded before 261208, commented in full on 261208.
      *
      * @param activation the activation being built
      * @param directive  the {@code desc:} directive

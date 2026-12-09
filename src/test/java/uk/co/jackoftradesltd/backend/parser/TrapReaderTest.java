@@ -973,7 +973,8 @@ class TrapReaderTest {
      * C: {@code dice_bind_expression} returns -1 for a dice string with no variable to bind, so
      * {@code parse_trap_expr} gives {@code PARSE_ERROR_UNBOUND_EXPRESSION} and the load stops.
      * Java loads the line and keeps the expression: the check that a letter is bound by a
-     * {@code $} in the dice string waits for the roll engine ({@code EffectAssembler.getExpressions}).
+     * {@code $} in the dice string waits for the roll engine ({@code EffectAssembler.assembleOne},
+     * which splits the expressions and does not look at the dice string).
      */
     @Test
     void anExprLineOnASimpleDiceStringLoadsHereWhereCRefusesTheUnboundExpression() throws Exception {

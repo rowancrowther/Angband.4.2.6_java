@@ -823,6 +823,26 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Accepted:** 2026-10-25, "for the time being". Written up here 2026-11-25. Expanded 2026-12-09, from the
   `/onceover Effect2Assembler.java` report, to cover the activation path, where the digits now reach the assembler.
 
+### An expression name on an effect line is one letter, where C takes any name that the dice string binds
+
+- **Java:** `EffectAssembler.assembleOne`, which refuses an `expr:` name that is not exactly one character. **C:**
+  `parse_curse_expr` and its siblings (`obj-init.c`, `init.c`, `mon-init.c`), which read the name with `parser_getsym`
+  and pass it to `dice_bind_expression` (`z-dice.c`).
+- **Differs:** the dice parser takes a `$` variable of up to 16 upper-case letters and `dice_bind_expression` matches
+  the `expr:` name to it with `my_stricmp`, so `dice:$BB` with `expr:BB:PLAYER_HP:* 4` binds in C. Java throws "an
+  expression character not equal to 1 character: BB". The letter set is B, D, M and S, as the shipped data uses it;
+  `assembleOne` checks the length only, so another single letter is not refused.
+  - `dice:$B+1d8`, `expr:B:PLAYER_HP:* 4`    C accepts, Java accepts
+  - `dice:$BB`, `expr:BB:PLAYER_HP:* 4`    C accepts, Java refuses
+  - `dice:$B`, `expr:BB:PLAYER_HP:* 4`    C refuses (unbound), Java refuses (wrong reason and time)
+- **Why:** the shipped data only ever binds B, D, M and S, one letter each, so a longer name has no user. The check
+  that each name is bound by a `$` in the dice string waits for the roll engine (accepted 2026-10-25).
+- **Reach:** none from shipped data. A hand-edited or modded file only.
+- **Revisit:** if a modded file is ever expected to bind a multi-letter variable, or when the roll engine is written
+  and called from the assembler.
+- **Pinned by:** `anExpressionCodeOfMoreThanOneCharacterStopsTheLoad` in `EffectAssemblerFieldsTest`.
+- **Accepted:** 2026-12-09, from the `/port EffectAssembler.java` report.
+
 ### `Earthquake.lookup` ignores case and takes the `QUAKE_` prefix as optional, where C finds only the bare name
 
 - **Java:** `Earthquake.lookup(String)`, called from `Effect2Assembler.getWrapper` for the `EST_EARTHQUAKE` kind.

@@ -46,7 +46,7 @@ import static uk.co.jackoftradesltd.middle.effect.EffectSubTypeWrapper.teleportT
 /**
  * Resolves the raw {@link EffectParseRecord}s captured from an {@code effect:} block into
  * domain {@link Effect}s. Effects are shared across many data files (objects, curses, shapes,
- * activations, …), so this assembler is a static helper the owning assemblers delegate to
+ * …), so this assembler is a static helper the owning assemblers delegate to
  * rather than a stand-alone {@code Assembler} keyed to one grammar.
  *
  * <p>It ports the reading done by {@code grab_effect_data} in {@code init.c}, which every C
@@ -58,7 +58,9 @@ import static uk.co.jackoftradesltd.middle.effect.EffectSubTypeWrapper.teleportT
  * {@link #getWrapperSubType} into whichever payload that effect expects (a projection, timed
  * effect, summon, shape, stat, …) wrapped in an {@link EffectSubTypeWrapper}, and parses the
  * numbers with {@code ParseUtils}. The {@code effect-yx:} pair and the {@code dice:} and
- * {@code expr:} lines are read by the sibling C handlers and are carried across here too.
+ * {@code expr:} lines are read by the sibling C handlers and are carried across here too. An
+ * {@code expr:} name is one letter only, where C takes any name the dice string binds (accepted
+ * deviation 261209, see {@link #assembleOne}).
  *
  * <p>Every failure stops the load with a {@link DataFileParseException}, as a C parse error does.
  *
@@ -92,7 +94,8 @@ import static uk.co.jackoftradesltd.middle.effect.EffectSubTypeWrapper.teleportT
  *
  * <p>Class EffectAssembler coded before 260915, commented in full on 261029 (first on 261026),
  * updated on 261105 for the removal of the soft-error path and on 261125 for the numeric
- * sub-type note and for the split of {@code getWrapperSubType} into one helper per kind.
+ * sub-type note and for the split of {@code getWrapperSubType} into one helper per kind, and on
+ * 261209 for the one-letter expression name.
  *
  * @author Rowan Crowther
  */
@@ -185,16 +188,31 @@ public class EffectAssembler {
      * holds when the field is not given. The effect's message is passed through unchanged, and is
      * {@code null} when the block has none, as in C.
      *
-     * <p>The checks run in C's order: the name, then the sub-type, then the numbers. C's
-     * {@code grab_effect_data} reads the radius and the other parameter, and the sibling
-     * {@code effect-yx} handler the {@code y} and {@code x}; a number that is not a number ends the
-     * load in both ({@code PARSE_ERROR_NOT_NUMBER}).
+     * <p>The checks run in this order: the name, then the sub-type, then the radius, the other
+     * parameter, {@code y} and {@code x}. C's name and sub-type checks run in that order too
+     * ({@code grab_name}, then {@code effect_subtype}, both in {@code grab_effect_data}), but C
+     * reads the numbers earlier: {@code parser_parse} ({@code parser.c}) converts every
+     * {@code int} field of a line before it calls the handler, so a radius or other parameter that
+     * is not a number ends the load ({@code PARSE_ERROR_NOT_NUMBER}) before the name or the
+     * sub-type is looked at. {@code grab_effect_data} then reads them with {@code parser_getint},
+     * which cannot fail. The {@code y} and {@code x} belong to the later {@code effect-yx} line,
+     * which C converts when it reaches that line. The load stops in both versions, so only which
+     * error is reported differs.
      *
      * <p>The record's line is stored in the shared {@link #line} field first, so that the
      * per-kind helpers behind {@link #getWrapperSubType} can name it in their errors.
      *
+     * <p>An expression name must be exactly one character (accepted deviation 261209, "An expression
+     * name on an effect line is one letter ..." in {@code docs/Accepted_Deviations.md}). C reads the
+     * name with {@code parser_getsym} and {@code dice_bind_expression} ({@code z-dice.c}) matches it,
+     * case-insensitively, against any {@code $} variable of up to 16 letters in the dice string, so
+     * {@code expr:BB:...} binds in C and is refused here. The shipped data binds only {@code B},
+     * {@code D}, {@code M} and {@code S}; only the length is checked, so another single letter is
+     * not refused.
+     *
      * <p>Function assembleOne coded before 260915, commented in full on 261029, updated on 261125
-     * for the shared {@code line} field.
+     * for the shared {@code line} field, on 261209 for the order of the number checks and on 261209
+     * for the one-letter expression name.
      *
      * @param record the raw effect record to resolve
      * @return the resolved effect; never {@code null}
@@ -215,6 +233,7 @@ public class EffectAssembler {
             throw throwError(errorMsgStart + line + " of file: " + filename + " has " +
                     "an illegal element value: " + record.typeInit());
         }
+        
         // The sub-type token is resolved for every effect, an empty one included, because [C]
         // effect_subtype (effects.c) is skipped for a missing token and leaves effect->subtype at
         // zero. Each kind in getWrapperSubType turns the empty value into its own index 0: the
@@ -222,9 +241,8 @@ public class EffectAssembler {
         // handlers read as "a monster may not cast this at the player"), and so on. So every
         // effect of a kind comes out the same shape whether or not the data file gave it a
         // sub-type.
-        EffectSubTypeWrapper wrapper;
         EffectSubTypeEnum kind = effectEnum.getSubType();
-        wrapper = getWrapperSubType(kind, record.subTypeWrapper());
+        EffectSubTypeWrapper wrapper = getWrapperSubType(kind, record.subTypeWrapper());
         int radius = ParseUtils.parseIntString("Effect", record.radius(), line, filename, "radius");
         int otherParameter = ParseUtils.parseIntString("Effect", record.other(), line, filename, "other parameter");
         int yVal = ParseUtils.parseIntString("Effect", record.yVal(), line, filename, "y-val");
@@ -234,6 +252,13 @@ public class EffectAssembler {
         String expressionBases = record.expressionBases();
         String expressionOperations = record.expressionOperations();
 
+        // The expressions are only split and paired here. [C] effect_value_base_by_name
+        // (effects.c) hands back a NULL function for a name outside its seven bases and C accepts
+        // that without an error, so an unknown name, and MAX, become EFB_NONE. C matches the name
+        // with my_stricmp, so folding case, as EffectBaseType.lookup does, agrees with it; the
+        // optional EFB_ prefix that lookup also takes is the deviation (accepted 261209). The check
+        // that each letter is bound by a $ in the dice string, and that the operation string is
+        // valid, waits for the roll engine (accepted 261025).
         List<Expression> expressions = new ArrayList<>();
         if (expressionChars != null && !expressionChars.isEmpty()) {
             String [] chars = expressionChars.split(Pattern.quote("^"));
@@ -277,84 +302,8 @@ public class EffectAssembler {
         // dice_t skeleton at load and dice_roll/dice_evaluate produce the value at fire time.
         // We therefore retain only the lossless raw diceString plus the parsed expressions,
         // to be parsed and evaluated together by the future runtime roll engine.
-        return new Effect(effectEnum, null, diceString, yVal, xVal, effectEnum.getSubType(),
+        return new Effect(effectEnum, null, diceString, yVal, xVal, kind,
                 wrapper, radius, otherParameter, expressions, msg);
-    }
-
-    /**
-     * Splits the {@code ^}-delimited {@code chars}/{@code bases}/{@code operations} strings from
-     * an {@link EffectParseRecord} back into their positionally-paired {@link Expression}s,
-     * resolving each base-type token against {@code EffectBaseType} with an {@code EFB_} prefix.
-     * An empty {@code chars} string is not an error — it means the dice string bound no
-     * expressions — and returns an empty list.
-     *
-     * <p>The base name stands in for C's {@code effect_value_base_by_name} ({@code effects.c}),
-     * which matches the name against its seven bases (case-insensitively) and returns a
-     * {@code NULL} function for any other name, which C accepts without an error. The port
-     * does the same: a name that is not an {@link EffectBaseType}, and the name {@code MAX}
-     * itself, give {@code EFB_NONE}. The operation string is kept raw; C's refusal of a bad one
-     * waits for the roll engine, as does the check that the character is bound by a {@code $}
-     * in the dice string.
-     *
-     * <p>C matches the base name without regard to case ({@code my_stricmp}), where this method
-     * matches it exactly. The two cannot differ from a data file, because the lexer's
-     * {@code EXPR_UCASE} passes only upper-case letters and {@code _}.
-     *
-     * <p>The character is one letter {@code A} to {@code Z}, because the lexer's
-     * {@code EXPR_CHAR} is, so the "not one character" refusal cannot be reached from a data
-     * file. An operation string containing a {@code ^} would be split in two, since {@code ^} is
-     * the delimiter, but no shipped operation holds one.
-     *
-     * <p>Function getExpressions coded before 260915, commented in full on 261029.
-     *
-     * @param chars      the {@code ^}-delimited single-character expression codes
-     * @param bases      the {@code ^}-delimited base-type names, paired positionally with
-     *                   {@code chars}
-     * @param operations the {@code ^}-delimited raw operation strings, paired positionally with
-     *                   {@code chars}
-     * @return the resolved expressions in order; empty if {@code chars} is empty
-     * @throws DataFileParseException if the three strings split into different numbers of parts,
-     *                                or a code is not exactly one character
-     */
-    private static List<Expression> getExpressions(
-            @NotNull String chars,
-            @NotNull String bases,
-            @NotNull String operations) {
-        List<Expression> results = new ArrayList<>();
-
-        if (chars.isEmpty()) return results;
-
-        String delimiter = "^";
-        String[] charArray = chars.split(java.util.regex.Pattern.quote(delimiter));
-        String[] basesArray = bases.split(java.util.regex.Pattern.quote(delimiter));
-        String[] operationsArray = operations.split(java.util.regex.Pattern.quote(delimiter));
-
-        if (charArray.length != basesArray.length || charArray.length != operationsArray.length) {
-            throw throwError(errorMsgStart + line + " of file: " + filename + " has " +
-                    "differing numbers of chars/bases & operation values.");
-        }
-
-        for (int i = 0; i < charArray.length; i++) {
-            if (charArray[i].length() != 1) {
-                throw throwError(errorMsgStart + line + " of file: " + filename + " has " +
-                        "an illegal expression value: '" + charArray[i] + "'" );
-            }
-            String ch = charArray[i];
-            String baseType = basesArray[i];
-            EffectBaseType efb;
-            try {
-                efb = EffectBaseType.valueOf("EFB_" + baseType);
-                if (efb == EffectBaseType.EFB_MAX)
-                    efb = EffectBaseType.EFB_NONE;
-            } catch (IllegalArgumentException e) {
-                efb = EffectBaseType.EFB_NONE;
-            }
-            String operation = operationsArray[i];
-
-            results.add(new Expression(ch, efb, operation));
-        }
-
-        return results;
     }
 
     /**
@@ -721,13 +670,14 @@ public class EffectAssembler {
             if (sp == null) {
                 throw throwError(errorMsgStart + line + " of file: " + filename + " has " +
                         "an empty shape name value and the global player shapes array is empty");
-            } else
+            } else {
                 return new EffectSubTypeWrapper(sp);
+            }
         }
         sp = PlayerRegistry.lookupPlayerShape(value);
-        if (sp != null)
+        if (sp != null) {
             return new EffectSubTypeWrapper(sp);
-        else {
+        } else {
             throw throwError(errorMsgStart + line + " of file: " + filename + " either has " +
                     "an illegal shape name value: " + value + " or the global player shapes array is empty");
         }
@@ -754,9 +704,9 @@ public class EffectAssembler {
     @CheckReturnValue
     private static EffectSubTypeWrapper buildSummon(@NotNull String value) {
         Summon sum = MonsterRegistry.lookupSummon(value);
-        if (sum != null)
+        if (sum != null) {
             return new EffectSubTypeWrapper(sum);
-        else if (value.isEmpty()) {
+        } else if (value.isEmpty()) {
             sum = MonsterRegistry.lookupSummon(0);
             return new EffectSubTypeWrapper(sum);
         } else {
@@ -855,11 +805,11 @@ public class EffectAssembler {
                 case 4 ->   ee.on(EffectEnchant.EE_TOAC);
                 case 5 -> { ee.on(EffectEnchant.EE_TOAC);
                     ee.on(EffectEnchant.EE_TOHIT); }
-                case 6 -> { ee.on(EffectEnchant.EE_TODAM);
-                    ee.on(EffectEnchant.EE_TOAC); }
-                case 7 -> { ee.on(EffectEnchant.EE_TODAM);
-                    ee.on(EffectEnchant.EE_TOAC);
-                    ee.on(EffectEnchant.EE_TOHIT); }
+                case 6 -> { ee.on(EffectEnchant.EE_TOAC);
+                    ee.on(EffectEnchant.EE_TODAM); }
+                case 7 -> { ee.on(EffectEnchant.EE_TOAC);
+                    ee.on(EffectEnchant.EE_TOHIT);
+                    ee.on(EffectEnchant.EE_TODAM); }
             }
         } else {
             switch (value) {

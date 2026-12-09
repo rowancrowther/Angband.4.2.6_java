@@ -372,6 +372,36 @@ class EffectAssemblerSubTypeTest {
         }
     }
 
+    // ---- the bare name only: C's lists hold no prefix ----
+
+    @Test
+    void theEnumPrefixedSpellingIsRefusedAsInC() {
+        // proj_name_to_idx, timed_name_to_idx, stat_name_to_idx, mon_timed_name_to_idx and the
+        // streq comparisons in effect_subtype all hold the bare name (FIRE, SLOW, STR, SLEEP,
+        // INC_BY, NONE, WARDING), so the Java enum constant's own name finds nothing in C.
+        // Other Java lookups in this port take such a prefix as optional (accepted); these
+        // helpers must not.
+        refused(EffectSubTypeEnum.EST_PROJ, "PROJ_FIRE");
+        refused(EffectSubTypeEnum.EST_TMD, "TMD_SLOW");
+        refused(EffectSubTypeEnum.EST_STAT, "STAT_STR");
+        refused(EffectSubTypeEnum.EST_MON_TMD, "MON_TMD_SLEEP");
+        refused(EffectSubTypeEnum.EST_NOURISH, "EN_INC_BY");
+        refused(EffectSubTypeEnum.EST_EARTHQUAKE, "QUAKE_NONE");
+        refused(EffectSubTypeEnum.EST_GLYPH, "GLYPH_WARDING");
+    }
+
+    // ---- a kind no effect uses ----
+
+    @Test
+    void aKindNoEffectUsesStopsTheLoadInsteadOfReturningNull() {
+        // C has no such kind, so this is a Java-only guard: EST_SUMMON_SPEC is built at run time
+        // and EST_MAX is the count sentinel, and no EffectEnum row carries either. A kind added to
+        // EffectSubTypeEnum without a case in getWrapperSubType must stop the load, not give null.
+        refused(EffectSubTypeEnum.EST_SUMMON_SPEC, "");
+        refused(EffectSubTypeEnum.EST_SUMMON_SPEC, "ANY");
+        refused(EffectSubTypeEnum.EST_MAX, "");
+    }
+
     // ---- accepted deviation 261025: a numeric sub-type is refused, where C reads it with strtol ----
 
     @TempDir

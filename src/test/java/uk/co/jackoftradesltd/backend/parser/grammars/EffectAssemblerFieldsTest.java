@@ -282,6 +282,35 @@ class EffectAssemblerFieldsTest {
                 ex.getMessage());
     }
 
+    /**
+     * The four letters the shipped data binds (B, D, M and S) each load, as in C, where
+     * {@code dice_bind_expression} ({@code z-dice.c}) binds the name to the {@code $} variable. A
+     * lower-case or other single letter loads too: only the length is checked (accepted deviation
+     * 261209), and C also matches the name case-insensitively.
+     */
+    @Test
+    void anyOneLetterExpressionCodeLoadsAndOnlyTheLengthIsChecked() throws Exception {
+        for (String letter : new String[]{"B", "D", "M", "S", "Q", "b"}) {
+            Effect e = one(record("DAMAGE", "", "", "", "$" + letter.toUpperCase(), "", "", letter,
+                    "PLAYER_LEVEL", "+ 1", null, 1));
+            assertEquals(letter, field(expressions(e).get(0), "codeLetter"), letter);
+        }
+    }
+
+    /**
+     * The one-letter rule applies to every pair, not just the first: {@code B^SS} is refused on the
+     * second code, where C would bind {@code $SS} if the dice string held it (accepted deviation
+     * 261209).
+     */
+    @Test
+    void aTwoLetterCodeAfterAGoodOneStillStopsTheLoad() {
+        DataFileParseException ex = refusedWith(record("DAMAGE", "", "", "", "$B+$SS", "", "", "B^SS",
+                "PLAYER_HP^PLAYER_LEVEL", "* 4^+ 1", null, 7));
+        assertTrue(ex.getMessage().contains("an expression character not equal to 1 character: SS"),
+                ex.getMessage());
+        assertTrue(ex.getMessage().contains("line: 7"), ex.getMessage());
+    }
+
     // ---- the failures: wording, line number, no partial result ----
 
     @Test

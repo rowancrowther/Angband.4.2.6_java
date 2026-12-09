@@ -20,7 +20,6 @@ package uk.co.jackoftradesltd.middle.enums;
 import org.jetbrains.annotations.Contract;
 import uk.co.jackoftradesltd.middle.effect.EffectSubTypeEnum;
 
-import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -33,11 +32,17 @@ import java.util.Locale;
  * {@code EF_NONE} and {@code EF_MAX} entries that {@code effects.h} wraps around
  * it. The sub-type column is not in {@code list-effects.h}; it records which
  * kind of name {@code effect_subtype()} in {@code effects.c} resolves for that
- * effect. The C {@code effect_kind} table in {@code effects.c} keeps only the
- * aim, info label, description and menu format, so the argument count and info
- * category are Java-side data taken straight from {@code list-effects.h}.
+ * effect. C spreads the other columns over two tables built from the same header: the {@code
+ * effect_kind} table in {@code effects.c} keeps the aim, info label, handler, description and menu
+ * format, and the table in {@code effects-info.c} keeps the argument count, info category,
+ * description and menu format. Java holds all of them on the constant and has no handler column,
+ * since a handler is a function and lives with the effect code.
  * <p>
- * Class EffectEnum coded before 260815, commented in full on 261001.
+ * Order is the C {@code effect_index}: {@link #EF_NONE}, the 112 header rows in file order, then
+ * {@link #EF_MAX}, so {@code ordinal()} is the C index. {@link #lookup(String)} turns a name into a
+ * constant. Every constant carries its own block recording the header row it came from.
+ * <p>
+ * Class EffectEnum coded before 260815, commented in full on 261001, expanded on 261209.
  *
  * @author Rowan Crowther
  */
@@ -1197,9 +1202,13 @@ public enum EffectEnum {
     EF_MAX(EffectSubTypeEnum.EST_NONE, false, null, 0, EffectInfoEnum.EFINFO_NONE, "", "");
 
     /**
-     * The effect's sub-type, selecting the family of behaviour it belongs to.
+     * The kind of name that the {@code type:} part of an {@code effect:} line is read as for this
+     * effect (a projection, a timed effect, a stat, a summon and so on), following the {@code switch}
+     * in {@code effect_subtype()} in {@code effects.c}. {@link EffectSubTypeEnum#EST_NONE} stands for
+     * the {@code default} arm, where only the dummy name {@code NONE} is accepted. Not a column of
+     * {@code list-effects.h}.
      * <p>
-     * Field subType coded before 260815, commented in full on 261001.
+     * Field subType coded before 260815, commented in full on 261001, expanded on 261209.
      */
     private final EffectSubTypeEnum subType;
     /**
@@ -1223,7 +1232,7 @@ public enum EffectEnum {
      * <p>
      * Field numberOfArguments coded before 260815, commented in full on 261001.
      */
-    private final int numberOfArguments; // May need to change this
+    private final int numberOfArguments;
     /**
      * The formatting category used when building the effect's description (the {@code info flags}
      * column of {@code list-effects.h}).
@@ -1232,31 +1241,41 @@ public enum EffectEnum {
      */
     private final EffectInfoEnum effectInfoEnum;
     /**
-     * Description-string template (with {@code %s}/{@code %d} placeholders).
+     * Description-string template (with {@code %s}/{@code %d} placeholders), the {@code description}
+     * column of {@code list-effects.h} with C's US spelling replaced by Oxford spelling ({@code
+     * EF_CURSE_ARMOR} says "armour"). The empty string means the row has no description. How many
+     * placeholders it holds is {@link #numberOfArguments}.
      * <p>
-     * Field description coded before 260815, commented in full on 261001.
+     * Field description coded before 260815, commented in full on 261001, expanded on 261209.
      */
     private final String description;
     /**
      * Menu-format template used when the effect is shown in a selection menu. The empty string means
-     * the effect is not meant to be used from a menu, as in {@code list-effects.h}.
+     * the effect is not meant to be used from a menu, as in {@code list-effects.h}. Spelled in Oxford
+     * English like {@link #description} ({@code EF_CURSE_ARMOR} says "curse armour").
      * <p>
-     * Field menuFormat coded before 260815, commented in full on 261001.
+     * Field menuFormat coded before 260815, commented in full on 261001, spelling noted on 261209.
      */
     private final String menuFormat;
 
     /**
-     * Build an effect descriptor from its data fields.
+     * Build an effect descriptor from its data fields, in the column order of {@code list-effects.h}
+     * (aim, info label, argument count, info category, description, menu format) with the sub-type
+     * put first. It only stores them: nothing is checked, so a constant that disagreed with the
+     * header would load without complaint, and {@code EffectEnumTest} compares every row to the
+     * header for that reason.
      * <p>
-     * Constructor EffectEnum coded before 260815, commented in full on 261001.
+     * Constructor EffectEnum coded before 260815, commented in full on 261001, expanded on 261209.
      *
-     * @param subType        the effect's sub-type
-     * @param aim            whether it must be aimed
-     * @param infoLabel      label for its primary parameter
-     * @param arguments      number of arguments consumed
+     * @param subType        the kind of name the effect's {@code type:} is read as
+     * @param aim            whether the effect must be aimed
+     * @param infoLabel      label for its primary numeric parameter, or {@code null} for none (C's
+     *                       {@code NULL}; never the empty string)
+     * @param arguments      how many arguments its description takes
      * @param effectInfoEnum description formatting category
-     * @param text           description template
-     * @param menuText       menu-format template
+     * @param text           description template; the empty string for none
+     * @param menuText       menu-format template; the empty string when the effect is not offered in
+     *                       a menu
      */
     @Contract(mutates = "this")
     EffectEnum(EffectSubTypeEnum subType,
@@ -1275,26 +1294,52 @@ public enum EffectEnum {
         menuFormat = menuText;
     }
 
+    /**
+     * Finds the effect constant for a name. The name is upper-cased (with {@link Locale#ROOT}, so a
+     * Turkish default locale does not turn {@code i} into a dotted capital) and {@code EF_} is added
+     * when it is missing, so {@code cure}, {@code CURE} and {@code EF_CURE} all find {@link
+     * #EF_CURE}. A name that matches no constant gives {@code null}, as does a {@code null} name.
+     * {@code NONE} and {@code MAX} find {@link #EF_NONE} and {@link #EF_MAX}.
+     * <p>
+     * C has two ways in, and both compare the exact bare name. {@code effect_lookup()} in {@code
+     * effects.c}, used by {@code obj-curse.c} and {@code cmd-wizard.c}, searches the names of the
+     * {@code list-effects.h} rows only (slot 0 is {@code NULL}, so {@code NONE} and {@code MAX} are
+     * not names there) and gives {@code EF_MAX} on a miss. {@code grab_name()} in {@code datafile.c},
+     * called from {@code grab_effect_data()} in {@code init.c} for data files, searches {@code
+     * effect_list}, which is the rows with {@code "NONE"} added in front and {@code "MAX"} at the end,
+     * so there {@code NONE} and {@code MAX} do find an index, and a miss quits the load with
+     * "Unknown effect". This method follows the data-file path for the sentinels and returns {@code
+     * null} for a miss where C returns {@code EF_MAX} or an error; callers must test for {@code null}.
+     * The case and prefix leniency is an accepted deviation, recorded in {@code
+     * docs/Accepted_Deviations.md}.
+     * <p>
+     * Function lookup coded before 261209, commented in full on 261209, C paths corrected on 261209.
+     *
+     * @param index the effect name, with or without the {@code EF_} prefix, in any case; may be {@code
+     *              null}
+     * @return the matching constant, or {@code null} if there is none
+     */
     public static EffectEnum lookup(String index) {
         if (index == null) return null;
         
-        String tag;
         index = index.toUpperCase(Locale.ROOT);
         
         if (!index.startsWith("EF_")) {
             index = "EF_" + index;
         }
         
-        tag = index;
-        
-        return Arrays.stream(EffectEnum.values()).filter(e -> tag.equals(e.name()))
-                .findFirst().orElse(null);
+        for (EffectEnum effectEnum : values()) {
+            if (effectEnum.name().equals(index))
+                return effectEnum;
+        }
+        return null;
     }
 
     /**
-     * Read accessor for the field of the same name.
+     * Returns the kind of name this effect's {@code type:} is read as, held in {@link #subType}.
+     * {@link EffectSubTypeEnum#EST_NONE} when only the dummy name {@code NONE} is accepted.
      * <p>
-     * Function getSubType coded before 260815, commented in full on 261001.
+     * Function getSubType coded before 260815, commented in full on 261001, expanded on 261209.
      *
      * @return the effect's sub-type
      */
@@ -1304,9 +1349,11 @@ public enum EffectEnum {
     }
 
     /**
-     * Read accessor for the field of the same name.
+     * Returns the {@code aim} column of {@code list-effects.h}, held in {@link #requiresAiming}. C's
+     * {@code effect_aim()} asks the same of an effect chain by testing every link's row; this answers
+     * for one constant only.
      * <p>
-     * Function getAim coded before 260815, commented in full on 261001.
+     * Function getAim coded before 260815, commented in full on 261001, expanded on 261209.
      *
      * @return whether the effect must be aimed
      */
@@ -1331,11 +1378,13 @@ public enum EffectEnum {
     }
 
     /**
-     * Read accessor for the field of the same name.
+     * Returns the {@code args} column of {@code list-effects.h}, held in {@link #numberOfArguments}:
+     * how many arguments the effect's description takes.
      * <p>
-     * Function getNumberOfArguments coded before 260815, commented in full on 261001.
+     * Function getNumberOfArguments coded before 260815, commented in full on 261001, expanded on
+     * 261209.
      *
-     * @return the number of arguments the effect consumes
+     * @return the number of arguments the effect's description takes
      */
     @Contract(pure = true)
     public int getNumberOfArguments() {
@@ -1343,9 +1392,10 @@ public enum EffectEnum {
     }
 
     /**
-     * Read accessor for the field of the same name.
+     * Returns the {@code info flags} column of {@code list-effects.h}, held in {@link
+     * #effectInfoEnum}: the category that tells the description builder how to word the effect.
      * <p>
-     * Function getEffectInfo coded before 260815, commented in full on 261001.
+     * Function getEffectInfo coded before 260815, commented in full on 261001, expanded on 261209.
      *
      * @return the description formatting category
      */
@@ -1355,9 +1405,12 @@ public enum EffectEnum {
     }
 
     /**
-     * Read accessor for the field of the same name.
+     * Returns the {@code description} column of {@code list-effects.h} in Oxford spelling, held in
+     * {@link #description}. C's {@code effect_desc()} returns the same text for a valid effect and
+     * {@code NULL} otherwise; this returns the constant's text as it stands, {@code ""} for
+     * {@link #EF_NONE} and {@link #EF_MAX}.
      * <p>
-     * Function getDescription coded before 260815, commented in full on 261001.
+     * Function getDescription coded before 260815, commented in full on 261001, expanded on 261209.
      *
      * @return the description-string template
      */
@@ -1367,9 +1420,10 @@ public enum EffectEnum {
     }
 
     /**
-     * Read accessor for the field of the same name.
+     * Returns the {@code menu_name} column of {@code list-effects.h} in Oxford spelling, held in
+     * {@link #menuFormat}. The empty string means the effect is not offered from a menu.
      * <p>
-     * Function getMenuFormat coded before 260815, commented in full on 261001.
+     * Function getMenuFormat coded before 260815, commented in full on 261001, expanded on 261209.
      *
      * @return the menu-format template
      */

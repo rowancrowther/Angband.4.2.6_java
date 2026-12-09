@@ -25,12 +25,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -43,7 +43,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * tree is not on this machine; the hand-written cases below it always run. The description and
  * menu-format columns are compared after normalizing C's US spelling to the port's Oxford spelling.
  *
- * <p>Class EffectEnumTest coded on 261001, commented in full on 261008.
+ * <p>Class EffectEnumTest coded on 261001, commented in full on 261008, lookup and label-count tests
+ * added on 261209.
  */
 class EffectEnumTest {
 
@@ -101,6 +102,45 @@ class EffectEnumTest {
         assertEquals(EffectEnum.EF_RANDOM, all[1]);
         assertEquals(EffectEnum.EF_UNSCRAMBLE_STATS, all[112]);
         assertEquals(EffectEnum.EF_MAX, all[113]);
+    }
+
+    /**
+     * C's effect index is the row position in {@code list-effects.h}, with {@code EF_NONE} ahead of
+     * the rows and {@code EF_MAX} after them. Here every header row is looked up by name and must sit
+     * at ordinal row number + 1, so two constants swapped anywhere in the middle fail.
+     *
+     * <p>Function headerOrderIsTheOrdinalOrder coded on 261209, commented in full on 261209.
+     *
+     * @throws IOException if the header cannot be read
+     */
+    @Test
+    @DisplayName("every list-effects.h row sits at its row position + 1 in the enum")
+    void headerOrderIsTheOrdinalOrder() throws IOException {
+        assumeTrue(Files.exists(C_HEADER), "C source tree not present");
+        String text = Files.readString(C_HEADER).replaceAll("NULL,\\s*\\n\\s*0", "NULL, 0");
+        Matcher m = ROW.matcher(text);
+        int position = 0;
+        while (m.find()) {
+            position++;
+            assertEquals(position, EffectEnum.valueOf("EF_" + m.group(1)).ordinal(), "EF_" + m.group(1) + " ordinal");
+        }
+        assertEquals(112, position, "rows parsed from list-effects.h");
+        assertEquals(position + 1, EffectEnum.EF_MAX.ordinal(), "EF_MAX follows the last row");
+    }
+
+    /**
+     * Pins the two {@code lookup} paths the reader test does not reach: a null name gives null, and the
+     * sentinels are found by name (accepted, see {@code docs/Accepted_Deviations.md}, "Enum lookups").
+     * The case and prefix leniency has its one pin in {@code ActivationReaderTest}.
+     *
+     * <p>Function lookupNullAndSentinels coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup: null gives null; NONE and MAX find the sentinels")
+    void lookupNullAndSentinels() {
+        assertNull(EffectEnum.lookup(null));
+        assertEquals(EffectEnum.EF_NONE, EffectEnum.lookup("NONE"));
+        assertEquals(EffectEnum.EF_MAX, EffectEnum.lookup("MAX"));
     }
 
     @Test
@@ -176,5 +216,124 @@ class EffectEnumTest {
         // C rows with aim == true: BALL..STRIKE (7), BOLT..BOLT_AWARE (8), CURSE, COMMAND,
         // MOVE_ATTACK, SINGLE_COMBAT, MELEE_BLOWS, BIZARRE, WONDER (7) = 22
         assertEquals(22, aimed);
+    }
+
+    /**
+     * Every header row's name must be found by {@code lookup} in its bare form (as the data files write
+     * it, and as C's {@code grab_name} and {@code effect_lookup} take it), with the {@code EF_} prefix,
+     * and in lower case, and each spelling must give the constant at the row's position + 1. The names
+     * come from the C header, not from the enum.
+     *
+     * <p>Function lookupFindsEveryHeaderRow coded on 261209, commented in full on 261209.
+     *
+     * @throws IOException if the header cannot be read
+     */
+    @Test
+    @DisplayName("lookup finds every list-effects.h name bare, EF_-prefixed and lower-case")
+    void lookupFindsEveryHeaderRow() throws IOException {
+        assumeTrue(Files.exists(C_HEADER), "C source tree not present");
+        String text = Files.readString(C_HEADER).replaceAll("NULL,\\s*\\n\\s*0", "NULL, 0");
+        Matcher m = ROW.matcher(text);
+        int position = 0;
+        while (m.find()) {
+            position++;
+            String name = m.group(1);
+            EffectEnum expected = EffectEnum.values()[position];
+            assertEquals(expected, EffectEnum.lookup(name), name + " bare");
+            assertEquals(expected, EffectEnum.lookup("EF_" + name), name + " prefixed");
+            assertEquals(expected, EffectEnum.lookup(name.toLowerCase(Locale.ROOT)), name + " lower case");
+        }
+        assertEquals(112, position, "rows parsed from list-effects.h");
+    }
+
+    /**
+     * {@code grab_name} in C searches {@code effect_list} in {@code init.c}: "NONE", the 112 rows, then
+     * "MAX", so the index it returns for the two sentinels is the C {@code effect_index} of {@code
+     * EF_NONE} (0) and {@code EF_MAX} (113). {@code lookup} must land on the same ordinals, in either
+     * spelling.
+     *
+     * <p>Function lookupSentinelsLandOnTheCIndexes coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup: NONE and MAX sit at the indexes grab_name gives them, 0 and 113")
+    void lookupSentinelsLandOnTheCIndexes() {
+        assertEquals(0, EffectEnum.lookup("NONE").ordinal());
+        assertEquals(0, EffectEnum.lookup("EF_NONE").ordinal());
+        assertEquals(113, EffectEnum.lookup("MAX").ordinal());
+        assertEquals(113, EffectEnum.lookup("EF_MAX").ordinal());
+    }
+
+    /**
+     * Names that C refuses by any route and Java must refuse too: a truncated name, a doubled prefix,
+     * the prefix alone, the empty string, and names with a stray blank. None is rescued by the case
+     * or prefix leniency.
+     *
+     * <p>Function lookupMissesGiveNull coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup: truncated, doubled-prefix, empty and padded names give null")
+    void lookupMissesGiveNull() {
+        assertNull(EffectEnum.lookup("CUR"));
+        assertNull(EffectEnum.lookup("CURES"));
+        assertNull(EffectEnum.lookup("EF_EF_CURE"));
+        assertNull(EffectEnum.lookup("EF_"));
+        assertNull(EffectEnum.lookup(""));
+        assertNull(EffectEnum.lookup(" CURE"));
+        assertNull(EffectEnum.lookup("CURE "));
+        assertNull(EffectEnum.lookup("TIMED INC"));
+        assertNull(EffectEnum.lookup("NOT_AN_EFFECT"));
+    }
+
+    /**
+     * {@code lookup} upper-cases with {@code Locale.ROOT}. Under a Turkish default locale {@code
+     * "i".toUpperCase()} is the dotted capital {@code İ}, which would make {@code timed_inc} miss
+     * {@code EF_TIMED_INC}; the C table is plain ASCII and has no such effect.
+     *
+     * <p>Function lookupIgnoresTheDefaultLocale coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup: a Turkish default locale does not break lower-case names containing i")
+    void lookupIgnoresTheDefaultLocale() {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertEquals(EffectEnum.EF_TIMED_INC, EffectEnum.lookup("timed_inc"));
+            assertEquals(EffectEnum.EF_DETECT_INVISIBLE_MONSTERS, EffectEnum.lookup("detect_invisible_monsters"));
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    /**
+     * Counts the header rows whose info column is {@code NULL} and checks the enum against the count:
+     * 85 of the 112 rows, the figure the field and accessor Javadoc quote. No constant may hold the
+     * empty string as a label, since {@code null} is the one stand-in for C's {@code NULL} and callers
+     * test for it.
+     *
+     * <p>Function infoLabelsAreNullNeverEmpty coded on 261209, commented in full on 261209.
+     *
+     * @throws IOException if the header cannot be read
+     */
+    @Test
+    @DisplayName("85 header rows have a NULL info label; the enum holds null for them and never \"\"")
+    void infoLabelsAreNullNeverEmpty() throws IOException {
+        assumeTrue(Files.exists(C_HEADER), "C source tree not present");
+        String text = Files.readString(C_HEADER).replaceAll("NULL,\\s*\\n\\s*0", "NULL, 0");
+        Matcher m = ROW.matcher(text);
+        int headerNulls = 0;
+        while (m.find()) {
+            if (m.group(3).equals("NULL")) headerNulls++;
+        }
+        int enumNulls = 0;
+        for (EffectEnum e : EffectEnum.values()) {
+            String label = e.getInfoLabel();
+            if (label == null) {
+                if (e != EffectEnum.EF_NONE && e != EffectEnum.EF_MAX) enumNulls++;
+            } else {
+                assertTrue(!label.isEmpty(), e + " has an empty-string label");
+            }
+        }
+        assertEquals(85, headerNulls, "NULL info columns in list-effects.h");
+        assertEquals(headerNulls, enumNulls, "constants with a null label, sentinels excluded");
     }
 }

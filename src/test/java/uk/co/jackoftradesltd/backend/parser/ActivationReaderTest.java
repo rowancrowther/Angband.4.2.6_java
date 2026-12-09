@@ -1292,18 +1292,19 @@ class ActivationReaderTest {
     /**
      * {@code effect_value_base_by_name} gives {@code NULL} for a base name it does not know, and
      * {@code parse_act_expr} stores that {@code NULL}, which {@code expression_evaluate} treats as a
-     * base of zero. So {@code expr:B:XYZZY:+ 1} loads in C, and Java keeps the expression with a
-     * {@code null} base type.
+     * base of zero. So {@code expr:B:XYZZY:+ 1} loads in C, and Java keeps the expression with
+     * {@code EFB_NONE} as its base type (changed from {@code null} on 261209, so both assemblers
+     * agree and no expression holds a {@code null} base).
      *
-     * <p>Function anExprWithAnUnknownBaseIsKeptWithANullBaseAsInC coded on 261209, commented in full
-     * on 261209.
+     * <p>Function anExprWithAnUnknownBaseIsKeptWithEfbNoneWhereCKeepsNull coded on 261209, commented in full
+     * on 261209; expected base changed to {@code EFB_NONE} on 261209.
      */
     @Test
-    void anExprWithAnUnknownBaseIsKeptWithANullBaseAsInC() throws Exception {
+    void anExprWithAnUnknownBaseIsKeptWithEfbNoneWhereCKeepsNull() throws Exception {
         Effect e = effectOf("effect:CURE:POISONED\ndice:$B\nexpr:B:XYZZY:+ 1");
 
         assertEquals(1, e.getExpression().size());
-        assertEquals(new Expression("B", null, "+ 1"), e.getExpression().getFirst());
+        assertEquals(new Expression("B", EffectBaseType.EFB_NONE, "+ 1"), e.getExpression().getFirst());
     }
 
     /**

@@ -17,7 +17,6 @@
 
 package uk.co.jackoftradesltd.middle.enums;
 
-import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -36,28 +35,83 @@ import java.util.Locale;
  * names below follow the C table with the {@code EFB_} prefix added; the data files spell them
  * without it ({@code expr:B:SPELL_POWER:+ 1}).
  *
- * <p>Enum coded before 261207, commented in full on 261207.
+ * <p>The constant is what an {@code Expression} keeps in place of C's function pointer: both
+ * assemblers store the result of {@link #lookup(String)} on the expression, and the roll
+ * engine, when it exists, is what turns each constant into a number.
+ *
+ * <p>Enum coded before 261207, commented in full on 261209.
  *
  * @author Rowan Crowther
  */
 public enum EffectBaseType {
-    /** Sentinel: no base. Not a C row; C has no function for it. */
+    /**
+     * Sentinel: no base. Not a C row; C has no function for it. It is what {@code EffectAssembler}
+     * stores for a name that finds no row, standing in for C's {@code NULL} function.
+     *
+     * <p>Constant EFB_NONE coded before 261209, commented in full on 261209.
+     */
     EFB_NONE,
-    /** C {@code "SPELL_POWER"}: the reference race's spell power, else the current monster's. */
+    /**
+     * C row {@code "SPELL_POWER"}, function {@code effect_value_base_spell_power()}: the reference
+     * race's spell power if there is a reference race, else the current monster's race's spell
+     * power if a monster is acting, else 0.
+     *
+     * <p>Constant EFB_SPELL_POWER coded before 261209, commented in full on 261209.
+     */
     EFB_SPELL_POWER,
-    /** C {@code "PLAYER_LEVEL"}: the player's level. */
+    /**
+     * C row {@code "PLAYER_LEVEL"}, function {@code effect_value_base_player_level()}: the
+     * player's current level ({@code player->lev}).
+     *
+     * <p>Constant EFB_PLAYER_LEVEL coded before 261209, commented in full on 261209.
+     */
     EFB_PLAYER_LEVEL,
-    /** C {@code "DUNGEON_LEVEL"}: the current dungeon depth. */
+    /**
+     * C row {@code "DUNGEON_LEVEL"}, function {@code effect_value_base_dungeon_level()}: the
+     * depth of the current level ({@code cave->depth}), in dungeon levels, not feet.
+     *
+     * <p>Constant EFB_DUNGEON_LEVEL coded before 261209, commented in full on 261209.
+     */
     EFB_DUNGEON_LEVEL,
-    /** C {@code "MAX_SIGHT"}: the {@code max_sight} game constant. */
+    /**
+     * C row {@code "MAX_SIGHT"}, function {@code effect_value_base_max_sight()}: the
+     * {@code max_sight} game constant ({@code z_info->max_sight}, from {@code constants.txt}).
+     * Not the same name as {@link #EFB_MAX}, which is the count of bases.
+     *
+     * <p>Constant EFB_MAX_SIGHT coded before 261209, commented in full on 261209.
+     */
     EFB_MAX_SIGHT,
-    /** C {@code "WEAPON_DAMAGE"}: a roll of the wielded weapon's dice plus its to-dam, or 0 with no weapon. */
+    /**
+     * C row {@code "WEAPON_DAMAGE"}, function {@code effect_value_base_weapon_damage()}: a fresh
+     * roll of the wielded weapon's dice ({@code damroll(dd, ds)}) plus its to-dam, or 0 with
+     * nothing in the {@code "weapon"} slot. Unlike the other bases it is random, so two
+     * evaluations of the same expression can differ.
+     *
+     * <p>Constant EFB_WEAPON_DAMAGE coded before 261209, commented in full on 261209.
+     */
     EFB_WEAPON_DAMAGE,
-    /** C {@code "PLAYER_HP"}: the player's current hit points. */
+    /**
+     * C row {@code "PLAYER_HP"}, function {@code effect_value_base_player_hp()}: the player's
+     * current hit points ({@code player->chp}), not the maximum.
+     *
+     * <p>Constant EFB_PLAYER_HP coded before 261209, commented in full on 261209.
+     */
     EFB_PLAYER_HP,
-    /** C {@code "MONSTER_PERCENT_HP_GONE"}: the targeted monster's lost hit points as a whole percentage, or 0 with no target. */
+    /**
+     * C row {@code "MONSTER_PERCENT_HP_GONE"}, function
+     * {@code effect_value_base_monster_percent_hp_gone()}: for the targeted monster,
+     * {@code ((maxhp - hp) * 100) / maxhp} in integer division (so the percentage truncates
+     * towards zero), or 0 when there is no target.
+     *
+     * <p>Constant EFB_MONSTER_PERCENT_HP_GONE coded before 261209, commented in full on 261209.
+     */
     EFB_MONSTER_PERCENT_HP_GONE,
-    /** Sentinel: the number of bases. Not a C row. */
+    /**
+     * Sentinel: the number of bases. Not a C row. {@code EffectAssembler} folds a found
+     * {@code EFB_MAX} back to {@link #EFB_NONE} rather than keep it on an expression.
+     *
+     * <p>Constant EFB_MAX coded before 261209, commented in full on 261209.
+     */
     EFB_MAX;
 
     /**
@@ -76,7 +130,8 @@ public enum EffectBaseType {
      * including the empty string, {@code "EFB_"}, {@code "PLAYER_HP "} (trailing blank) and
      * {@code "XYZZY"}, gives {@code null}.
      *
-     * <p><b>Accepted divergences from C</b> (decided 261206 for sentinels, 261207 for the prefix):
+     * <p><b>Accepted divergences from C</b> (decided 261206 for sentinels, 261207 for the prefix,
+     * 261209 for case and prefix leniency across every enum lookup):
      * <ul>
      *   <li><b>Optional {@code EFB_} prefix.</b> C's rows are named without it, so
      *       {@code "EFB_SPELL_POWER"} gives {@code NULL} there. Here it finds
@@ -96,7 +151,7 @@ public enum EffectBaseType {
      * on, so the expression's base evaluates as 0; what to do with a {@code null} is up to the
      * caller.
      *
-     * <p>Function lookup coded before 261207, commented in full on 261207.
+     * <p>Function lookup coded before 261207, commented in full on 261209.
      *
      * @param exprName the name to find, with or without the {@code EFB_} prefix, in any case; may
      *                 be {@code null}
@@ -104,15 +159,17 @@ public enum EffectBaseType {
      */
     public static EffectBaseType lookup(String exprName) {
         if (exprName == null) return null;
-        
+
+        // Locale.ROOT, not the default locale: in a Turkish locale toUpperCase turns 'i' into a
+        // dotted capital I, so "max_sight" and "player_hp" would stop matching their constants.
         exprName = exprName.toUpperCase(Locale.ROOT);
         if (!exprName.startsWith("EFB_"))
             exprName = "EFB_" + exprName;
-        
-        String val = exprName;
-        
-        return Arrays.stream(values()).filter(e -> val.equals(e.name()))
-                .findFirst().orElse(null);
-            
+
+        for (EffectBaseType type : values()) {
+            if (type.name().equals(exprName))
+                return type;
+        }
+        return null;
     }
 }

@@ -215,10 +215,17 @@ public class Effect2Assembler {
      * <p>C drops the line, with no error, when the effect has no dice, and so does this method.
      * C also refuses it when the dice have no {@code $} variable of that name
      * ({@code dice_bind_expression} fails). Java refuses it when the dice are plain, and does not
-     * check the letter against a complex dice string (parked, see the class Javadoc). A base name
-     * that {@code EffectBaseType.lookup} does not know gives a {@code null} base type, which is
-     * how C stores a base function it cannot find: {@code effect_value_base_by_name} returns
-     * {@code NULL}, and an expression with a {@code NULL} base is evaluated from zero.
+     * check the letter against a complex dice string (parked, see the class Javadoc).
+     *
+     * <p>A base name that {@code EffectBaseType.lookup} does not know is not an error, as in C:
+     * {@code effect_value_base_by_name} returns {@code NULL} and the expression is kept with that
+     * {@code NULL} base, which evaluates from zero. Java stores {@link EffectBaseType#EFB_NONE} in
+     * its place, so an expression never holds a {@code null} base. {@code lookup} also finds the
+     * port's {@code MAX} sentinel ({@code MAX}, {@code EFB_MAX}, in any case), which C has no row
+     * for; that is stored as {@code EFB_NONE} too. {@code EffectAssembler} folds the same two
+     * cases, so an expression from either assembler holds one of the seven real bases or
+     * {@code EFB_NONE}, and the roll engine has one value to read as zero. The name {@code NONE}
+     * finds {@code EFB_NONE} directly.
      *
      * <p>C also replaces the expression already bound to the same letter ({@code dice_bind_expression}
      * compares with {@code my_stricmp}, so {@code b} and {@code B} are one variable), where this
@@ -259,8 +266,11 @@ public class Effect2Assembler {
         String exprValue = directive.values().get(2);
         // C's effect_value_base_by_name returns NULL for a base name it does not know, and an expression
         // with a NULL base is evaluated from zero, so an unknown name is not an error. The null that
-        // lookup returns is kept as the expression's base type, and the roll engine must read it as zero.
+        // lookup returns, and the EFB_MAX sentinel it can also return, are stored as EFB_NONE, as
+        // EffectAssembler does, and the roll engine must read EFB_NONE as zero.
         EffectBaseType base = EffectBaseType.lookup(exprName);
+        if (base == null || base == EffectBaseType.EFB_MAX) 
+            base = EffectBaseType.EFB_NONE;
 
         Expression expr = new Expression(exprLetter, base, exprValue);
         prevEffect.addExpression(expr);

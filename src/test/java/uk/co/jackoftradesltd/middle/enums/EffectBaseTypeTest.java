@@ -40,10 +40,12 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * present, and {@link #C_ROWS} restates them by hand for the tests that must run without it; one
  * test checks the two agree. Neither is derived from {@code EffectBaseType.java}.
  *
- * <p>The accepted deviations (optional {@code EFB_} prefix, sentinels found, null name) are
- * pinned as such, so a later change to any of them has to be deliberate.
+ * <p>The accepted deviations (optional {@code EFB_} prefix, sentinels found, null name, and
+ * non-ASCII letters folded to ASCII by {@code toUpperCase}) are pinned as such, so a later change
+ * to any of them has to be deliberate.
  *
- * <p>Class EffectBaseTypeTest coded and commented in full on 261207.
+ * <p>Class EffectBaseTypeTest coded and commented in full on 261207, updated on 261209 with the
+ * non-ASCII folding pin, the MAX/MAX_SIGHT test and the mixed-case prefix test.
  *
  * @author Rowan Crowther
  */
@@ -153,6 +155,23 @@ class EffectBaseTypeTest {
     }
 
     @Test
+    @DisplayName("MAX_SIGHT is a row of its own: MAX finds the sentinel, MAX_ and MAX_SIGHT_ find nothing")
+    void maxSightIsNotConfusedWithMax() {
+        assertSame(EffectBaseType.EFB_MAX_SIGHT, EffectBaseType.lookup("MAX_SIGHT"));
+        assertSame(EffectBaseType.EFB_MAX, EffectBaseType.lookup("MAX"));
+        assertNull(EffectBaseType.lookup("MAX_"));
+        assertNull(EffectBaseType.lookup("MAX_SIGHT_"));
+        assertNull(EffectBaseType.lookup("SIGHT"));
+    }
+
+    @Test
+    @DisplayName("accepted deviation 261209: case and prefix leniency combine, a mixed-case prefix finds")
+    void mixedCasePrefixFinds() {
+        assertSame(EffectBaseType.EFB_PLAYER_HP, EffectBaseType.lookup("Efb_Player_Hp"));
+        assertSame(EffectBaseType.EFB_WEAPON_DAMAGE, EffectBaseType.lookup("eFb_WEAPON_damage"));
+    }
+
+    @Test
     @DisplayName("accepted deviation 261206: the sentinels are found, C has no row for them")
     void sentinelsAreFound() {
         assertSame(EffectBaseType.EFB_NONE, EffectBaseType.lookup("NONE"));
@@ -165,6 +184,16 @@ class EffectBaseTypeTest {
     @DisplayName("accepted deviation: a null name returns null where C crashes in my_stricmp")
     void nullNameReturnsNull() {
         assertNull(EffectBaseType.lookup(null));
+    }
+
+    @Test
+    @DisplayName("accepted deviation (non-ASCII case folding): a dotless i finds in Java, C finds nothing")
+    void nonAsciiLettersFoldInJavaWhereCFindsNothing() {
+        // C's my_stricmp folds ASCII letters only, so "max_sıght" (dotless i, U+0131) is not
+        // "MAX_SIGHT" there. Java's toUpperCase turns U+0131 into 'I', so the name finds.
+        assertSame(EffectBaseType.EFB_MAX_SIGHT, EffectBaseType.lookup("max_sıght"));
+        // U+017F (long s) upper-cases to 'S' in the same way.
+        assertSame(EffectBaseType.EFB_SPELL_POWER, EffectBaseType.lookup("ſpell_power"));
     }
 
     @Test

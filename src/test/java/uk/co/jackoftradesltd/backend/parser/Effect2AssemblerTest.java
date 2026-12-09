@@ -356,6 +356,40 @@ class Effect2AssemblerTest {
     }
 
     /**
+     * An {@code expr:} base name that is not one of C's seven rows is kept, not refused, and its
+     * base is {@code EFB_NONE} ({@code effect_value_base_by_name} in {@code effects.c} returns
+     * {@code NULL} for it, and the expression is stored with that {@code NULL} base). The names
+     * tried are an unknown name, the empty name, the port's {@code NONE} and {@code MAX} sentinels
+     * with and without the {@code EFB_} prefix and in any case. {@code MAX} is the one that
+     * needs the fold: {@code lookup} finds {@code EFB_MAX}, which C has no row for. {@code MAX_SIGHT}
+     * and {@code MONSTER_PERCENT_HP_GONE} keep their own constants.
+     *
+     * <p>Function anUnknownOrSentinelBaseNameIsStoredAsEfbNone coded on 261209, commented in full on 261209.
+     */
+    @Test
+    void anUnknownOrSentinelBaseNameIsStoredAsEfbNone() {
+        for (String name : new String[]{"XYZZY", "", "NONE", "EFB_NONE", "MAX", "EFB_MAX", "efb_max", "max"}) {
+            Effect e = assemble(d("effect", 1, "DAMAGE"),
+                    d("dice", 2, "$B"),
+                    d("expr", 3, "B", name, "+ 1")).getFirst();
+
+            assertEquals(1, e.getExpression().size(), name);
+            assertEquals(new Expression("B", EffectBaseType.EFB_NONE, "+ 1"),
+                    e.getExpression().getFirst(), "base for [" + name + "]");
+        }
+
+        for (String name : new String[]{"MAX_SIGHT", "MONSTER_PERCENT_HP_GONE", "player_level", "EFB_PLAYER_HP"}) {
+            Effect e = assemble(d("effect", 1, "DAMAGE"),
+                    d("dice", 2, "$B"),
+                    d("expr", 3, "B", name, "+ 1")).getFirst();
+
+            assertEquals(new Expression("B", EffectBaseType.lookup(name), "+ 1"),
+                    e.getExpression().getFirst(), "base for [" + name + "]");
+            assertNotEquals(EffectBaseType.EFB_NONE, EffectBaseType.lookup(name), name);
+        }
+    }
+
+    /**
      * Control for the pin above: expressions for different letters are all kept, in file order, as C
      * keeps one per variable slot.
      *

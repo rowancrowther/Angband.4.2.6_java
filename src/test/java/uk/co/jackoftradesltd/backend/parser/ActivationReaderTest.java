@@ -1121,7 +1121,7 @@ class ActivationReaderTest {
      * {@code GLYPH_DECOY} (2) ({@code trap.h}), and {@code effect_subtype} stores a number
      * unchanged, so {@code effect:GLYPH:0} is no glyph, {@code effect:GLYPH:1} is warding and
      * {@code effect:GLYPH:2} is the decoy. Java's {@link GlyphType} has the same three constants in
-     * the same order, so the digit branch of {@code Effect2Assembler.buildNumbericGlyphType} uses the
+     * the same order, so the digit branch of {@code Effect2Assembler.buildNumericGlyphType} uses the
      * number as the enum's own index, with no allowance for a sentinel.
      *
      * <p>Function aGlyphIndexIsCsIndexNotTheJavaEnumsIndex coded on 261209, commented in full on 261209,

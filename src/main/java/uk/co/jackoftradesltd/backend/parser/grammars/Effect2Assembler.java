@@ -40,55 +40,69 @@ import java.util.List;
 
 
 /**
- * Resolves the raw {@link EffectParseRecord}s captured from an {@code effect:} block into
- * domain {@link Effect}s. Effects are shared across many data files (objects, curses, shapes,
- * activations, …), so this assembler is a static helper the owning assemblers delegate to
- * rather than a stand-alone {@code Assembler} keyed to one grammar.
+ * Resolves the {@code effect:}, {@code effect-yx:}, {@code dice:} and {@code expr:}
+ * {@link Directive}s of one record into domain {@link Effect}s. It holds no state of its own, so
+ * one instance can be reused. Today {@code ActivationAssembler} is the only caller; the other
+ * assemblers that read effects still go through {@code EffectAssembler}.
  *
- * <p>It ports the reading done by {@code grab_effect_data} in {@code init.c}, which every C
- * {@code parse_*_effect} handler calls. C matches the effect name against its effect list
- * with {@code grab_name} ({@code datafile.c}), case-exactly, with {@code NONE} and {@code MAX}
- * in the list; reads the optional second token through {@code effect_subtype}
- * ({@code effects.c}); and reads the optional radius and other parameter as plain integers. The
- * port maps the name to an {@link EffectEnum}, resolves the second token through
- *  whichever payload that effect expects (a projection, timed
- * effect, summon, shape, stat, …) wrapped in an {@link EffectSubTypeWrapper}, and parses the
- * numbers with {@code ParseUtils}. The {@code effect-yx:} pair and the {@code dice:} and
- * {@code expr:} lines are read by the sibling C handlers and are carried across here too.
+ * <p>It ports {@code grab_effect_data} ({@code init.c}), with {@code effect_subtype}
+ * ({@code effects.c}), and the {@code parse_act_effect}, {@code parse_act_effect_yx},
+ * {@code parse_act_dice} and {@code parse_act_expr} handlers ({@code obj-init.c}). A directive
+ * is applied to the effect started by the last {@code effect:} before it. In C, and here, an {@code effect-yx:},
+ * {@code dice:} or {@code expr:} with no effect before it is dropped without an error.
  *
- * <p>Every failure stops the load with a {@link DataFileParseException}, as a C parse error does.
+ * <p><b>The name.</b> C matches the effect name against its effect list with {@code grab_name}
+ * ({@code datafile.c}), exactly, and the list holds {@code NONE} and {@code MAX}. Java finds the
+ * name with {@code EffectEnum.lookup}, which ignores case and takes an {@code EF_} prefix as
+ * optional (accepted deviation 261209, "The effect name on an {@code effect:} line ignores case
+ * ..." in {@code docs/Accepted_Deviations.md}); it finds {@code NONE} and {@code MAX} as C does.
  *
- * <p>Two things C does at load are deliberately not done here. Dice and expressions are kept
- * as raw text and not evaluated - see the note in - and the load-time
- * refusal of a bad {@code dice:} or {@code expr:} string (C's {@code dice_parse_string},
- * {@code expression_add_operations_string} and {@code dice_bind_expression}) waits for the roll
- * engine, which will be called from this class when it exists (accepted 261025). A sub-type
- * written as a number, which C's {@code effect_subtype} reads with {@code strtol} first and
- * stores as it is, is also not accepted (accepted deviation 261025, "for the time being", entry
- * "A sub-type written as a number ..." in {@code docs/Accepted_Deviations.md}). No grammar
- * delivers an all-digit sub-type: the effect-block and trap lexers' sub-type tokens hold no
- * digits, and the player-timed lexer sends an all-digit field to its integer token, which its
- * parser refuses. So the {@code onlyDigits} branches in the per-kind {@code build...} helpers
- * that 
- * reached from a data file. They are kept for when the lexers take digits, and only the enchant
- * one has a test that calls it directly.
+ * <p><b>The sub-type.</b> The second token is read as the kind of sub-type the effect takes
+ * ({@code EffectEnum.getSubType}): a projection, timed effect, monster timed effect, summon,
+ * shape, earthquake, nourish mode, stat, enchant set, glyph, or a teleport flag. The payload is
+ * wrapped in an {@link EffectSubTypeWrapper}. A line with no second token leaves the effect's
+ * payload {@code null} and its sub-type kind {@code EST_NONE}, where C leaves the sub-type 0 (see
+ * {@code Effect()}).
  *
- * <p>The radius, other parameter, {@code y} and {@code x} are read by {@code ParseUtils} as
- * {@code strtol} base 0 reads them, so {@code 010} is 8 and {@code 0x10} is 16. A number outside
- * the {@code int} range is clamped by {@code ParseUtils} where C wraps it into its 32-bit field
- * (accepted deviation 261027, "An integer too big for its C type is clamped, where C wraps it" in
- * {@code docs/Accepted_Deviations.md}).
+ * <p>C reads a numeric token with {@code strtol} before it tries any name and stores the number as
+ * it is. Java reads a token made only of digits as an index for the nourish, stat and glyph kinds
+ * and as bits for the enchant kind; every other kind looks the text up by name, so a number there
+ * is refused. A number past the end of a list is refused where C stores any {@code int} (accepted
+ * deviation 261025, "for the time being", entry "A sub-type written as a number on an effect line
+ * is refused, where C stores the number" in {@code docs/Accepted_Deviations.md}).
  *
- * <p>Shapes and summons are resolved against {@link PlayerRegistry} and {@link MonsterRegistry}
- * as the effect is assembled, so both must already be loaded; an unloaded registry, or an empty
- * summon list when a summon effect gives no sub-type, throws {@link IllegalStateException} and
- * not a {@link DataFileParseException}. The timed-effect, projection, stat and monster
- * timed-effect names come from Java enums, not from a loaded file, so C's need to load
- * {@code player_timed.txt} first does not arise.
+ * <p><b>The numbers.</b> The radius, other parameter, {@code y} and {@code x} are read by
+ * {@code ParseUtils} as {@code strtol} base 0 reads them, so {@code 010} is 8 and {@code 0x10} is
+ * 16. A number outside the {@code int} range is clamped where C wraps it into its 32-bit field
+ * (accepted deviation 261027, "An integer too big for its C type is clamped, where C wraps it"
+ * in {@code docs/Accepted_Deviations.md}).
  *
- * <p>Class EffectAssembler coded before 260915, commented in full on 261029 (first on 261026),
- * updated on 261105 for the removal of the soft-error path and on 261125 for the numeric
- * sub-type note and for the split of {@code getWrapperSubType} into one helper per kind.
+ * <p><b>Dice and expressions.</b> A plain {@code dice:} string is read at once with
+ * {@code Random.parseStr} and a string it cannot read stops the load, as
+ * {@code dice_parse_string} does. A string with a {@code $} variable is kept as the raw text, with
+ * a zero roll standing in until the roll engine exists; the load-time refusal of a bad complex
+ * dice string, of a bad {@code expr:} operations string, and of an {@code expr:} letter that no
+ * {@code $} binds, waits for that engine ("Load-time checks on {@code dice:} and {@code expr:}
+ * text" and "{@code dice_parse_string} for a complex dice string" in {@code docs/Parked.md}). So
+ * does the binding by letter: C's {@code dice_bind_expression} replaces the expression held for a
+ * letter, while here each {@code expr:} is added, so a repeated letter leaves two expressions
+ * (parked 261209, "A repeated {@code expr:} letter adds a second expression ..." in
+ * {@code docs/Parked.md}). A
+ * new {@code dice:} replaces the effect's old dice and every expression bound to them. An
+ * {@code expr:} is dropped when the effect has no dice and refused when its dice are plain, as
+ * C's unbound-expression refusal does. A base name that is not one of C's seven is kept as a
+ * {@code null} base type, which C's {@code expression_evaluate} reads as zero.
+ *
+ * <p><b>Failures.</b> Every bad directive stops the load with a {@link DataFileParseException}
+ * naming the line, as a C parse error does. The shape and summon kinds are resolved against
+ * {@link PlayerRegistry} and {@link MonsterRegistry} as the effect is assembled, so both must
+ * already be loaded; an unloaded registry throws {@link IllegalStateException}, not a
+ * {@link DataFileParseException}. The timed-effect, projection, stat and monster timed-effect names
+ * come from Java enums, not from a loaded file, so C's need to load {@code player_timed.txt}
+ * first does not arise.
+ *
+ * <p>Class Effect2Assembler coded before 261209 (adapted from {@code EffectAssembler}, coded
+ * before 260915, to read directives), commented in full on 261209.
  *
  * @author Rowan Crowther
  */
@@ -101,56 +115,60 @@ public class Effect2Assembler {
      */
     private static final Logger logger = LogManager.getLogger(Effect2Assembler.class);
     
-    public static String filename;
-    
-    public static Effect prevEffect = null;
-    
     /**
-     * Assemble every effect in one block into resolved {@link Effect}s, in the order given.
+     * Assemble the effect directives of one record into resolved {@link Effect}s, in file order.
+     * Each {@code effect:} directive starts a new effect; {@code effect-yx:}, {@code dice:} and
+     * {@code expr:} are applied to the effect started last, and are dropped when no {@code effect:}
+     * has come before them, as C drops them. A directive with any other name is ignored.
      *
-     * <p>A block is only meaningful as a whole, so the first effect that fails to resolve stops
-     * the load: {@link } throws a {@link DataFileParseException} naming the file and
-     * the line the effect starts on, and this method lets it through. It never returns a partial
-     * list and never returns {@code null}, so a caller does not need to test the result.
+     * <p>A record is only meaningful as a whole, so the first directive that fails to resolve stops
+     * the load: its helper throws a {@link DataFileParseException} naming the file and the line of
+     * the directive, and this method lets it through. It never returns a partial list and never
+     * returns {@code null}, so a caller does not need to test the result.
      *
-     * <p>{@code filename} is stored in a static field for the helpers to put in their error
-     * messages.
+     * <p>{@code filename} is passed down to each helper for its error messages. This method keeps
+     * no state between calls.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261029, updated on 261105 for
-     * the removal of the soft-error path.
-     * 
-     * @return the resolved effects in order; empty if {@code records} is empty
-     * @throws DataFileParseException if any effect fails to resolve
+     * <p>Function assemble coded before 261209 (adapted from {@code EffectAssembler.assemble},
+     * coded before 260915), commented in full on 261209.
+     *
+     * @param directives the record's directives in file order; those named {@code effect},
+     *                   {@code effect-yx}, {@code dice} and {@code expr} are read
+     * @param filename   the data file the directives came from, for error messages
+     * @return the resolved effects in order; empty if no {@code effect:} directive is given
+     * @throws DataFileParseException if any directive fails to resolve
+     * @throws IllegalStateException  if a shape or summon sub-type is named and its registry has not
+     *                                been loaded
      * @author Rowan Crowther
      */
     @NotNull
     @CheckReturnValue
-    public static List<Effect> assemble(@NotNull List<Directive> directives, String filename) {
-        Effect2Assembler.filename = filename;
-        
+    public List<Effect> assemble(@NotNull List<Directive> directives, String filename) {
         List<Effect> effects = new ArrayList<>();
-        prevEffect = null;
-        boolean complexDiceFound = false;
+        Effect prevEffect = null;
         for (Directive directive : directives) {
+            // C's parse_act_effect_yx, parse_act_dice and parse_act_expr return PARSE_ERROR_NONE when the
+            // record has no effect yet ("assume that this is human and not parser error"), so one of those
+            // three before any effect: is dropped, not refused. The prevEffect != null tests do that.
             switch (directive.name()) {
                 case "effect" -> {
                     if (prevEffect != null) {
                         effects.add(prevEffect);
                     }
                     prevEffect = new Effect();
-                    parseName(directive, filename);
+                    parseName(directive, filename, prevEffect);
                 }
                 case "effect-yx" -> {
                     if (prevEffect != null) 
-                        parseEffectYX(directive, filename);
+                        parseEffectYX(directive, filename, prevEffect);
                 }
                 case "dice" -> {
                     if (prevEffect != null) 
-                        complexDiceFound = parseDice(directive, filename);
+                        parseDice(directive, filename, prevEffect);
                 }
                 case "expr" -> {
                     if (prevEffect != null) {
-                        parseExpr(directive, filename);
+                        parseExpr(directive, filename, prevEffect);
                     }
                 }
             }
@@ -161,6 +179,18 @@ public class Effect2Assembler {
         return effects;
     }
     
+    /**
+     * Stops the load unless the directive has exactly {@code correctValue} values, listing the
+     * values it has after {@code msg}. The grammar always gives the right count ({@code effect-yx}
+     * two, {@code dice} one, {@code expr} three), so this guards a hand-built {@link Directive}.
+     *
+     * <p>Method checkValues coded before 261209, commented in full on 261209.
+     *
+     * @param msg          the start of the message, which the values are added to
+     * @param directive    the directive to count
+     * @param correctValue the number of values it must have
+     * @throws DataFileParseException if the count is different
+     */
     private static void checkValues(String msg, Directive directive, int correctValue) {
         if (directive.values().size() != correctValue) {
             StringBuilder names = new StringBuilder();
@@ -177,13 +207,44 @@ public class Effect2Assembler {
         }
     }
     
-    private static void parseExpr(@NotNull Directive directive, @NotNull String filename) {
+    /**
+     * Binds one {@code expr:} directive to the effect's dice, as {@code parse_act_expr}
+     * ({@code obj-init.c}) does: the letter, the base name and the operations text are kept as an
+     * {@link Expression} on the effect.
+     *
+     * <p>C drops the line, with no error, when the effect has no dice, and so does this method.
+     * C also refuses it when the dice have no {@code $} variable of that name
+     * ({@code dice_bind_expression} fails). Java refuses it when the dice are plain, and does not
+     * check the letter against a complex dice string (parked, see the class Javadoc). A base name
+     * that {@code EffectBaseType.lookup} does not know gives a {@code null} base type, which is
+     * how C stores a base function it cannot find: {@code effect_value_base_by_name} returns
+     * {@code NULL}, and an expression with a {@code NULL} base is evaluated from zero.
+     *
+     * <p>C also replaces the expression already bound to the same letter ({@code dice_bind_expression}
+     * compares with {@code my_stricmp}, so {@code b} and {@code B} are one variable), where this
+     * method adds a new one to the effect's list; a repeated letter therefore leaves two expressions
+     * (parked 261209, see the class Javadoc).
+     *
+     * <p>Method parseExpr coded before 261209, commented in full on 261209.
+     *
+     * @param directive  the {@code expr:} directive: letter, base name and operations
+     * @param filename   the data file, for error messages
+     * @param prevEffect the effect the expression belongs to
+     * @throws DataFileParseException if the directive has not three values, or the effect's dice are
+     *                                a plain string
+     */
+    private static void parseExpr(@NotNull Directive directive, @NotNull String filename, Effect prevEffect) {
         String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
                 "an invalid number of expression values (should be 3): ";
         checkValues(msg, directive, 3);
 
+        // C's parse_act_expr returns PARSE_ERROR_NONE when the effect has no dice, so the line is dropped,
+        // not refused.
         if (prevEffect.getDice() == null) return;
 
+        // Plain dice (no $ variable) leave nothing for an expression to bind to. C's dice_bind_expression
+        // fails for that and parse_act_expr gives PARSE_ERROR_UNBOUND_EXPRESSION, so the load stops here.
+        // A $ dice string is not checked for the letter yet (parked until the roll engine exists).
         if (prevEffect.getDiceString() == null) {
             String fullDirective = "expr:" + directive.values().getFirst() + ":" + directive.values().get(1) +
                     ":" + directive.values().get(2);
@@ -196,23 +257,47 @@ public class Effect2Assembler {
         String exprLetter = directive.values().get(0);
         String exprName = directive.values().get(1);
         String exprValue = directive.values().get(2);
+        // C's effect_value_base_by_name returns NULL for a base name it does not know, and an expression
+        // with a NULL base is evaluated from zero, so an unknown name is not an error. The null that
+        // lookup returns is kept as the expression's base type, and the roll engine must read it as zero.
         EffectBaseType base = EffectBaseType.lookup(exprName);
 
         Expression expr = new Expression(exprLetter, base, exprValue);
         prevEffect.addExpression(expr);
     }
     
-    private static boolean parseDice(Directive directive, String filename) {
+    /**
+     * Sets the effect's dice from one {@code dice:} directive, as {@code parse_act_dice}
+     * ({@code obj-init.c}) does. C builds a new dice object and, once the string reads, frees the
+     * old one with every expression bound to it; here the effect's expressions are cleared and the
+     * old dice and dice string are replaced.
+     *
+     * <p>A string with a {@code $} is kept whole as the effect's dice string, with a zero roll
+     * standing in for the unrolled dice. Any other string is read by {@code Random.parseStr}, which
+     * gives the effect's roll and leaves its dice string {@code null}; a string it cannot read stops
+     * the load, as {@code dice_parse_string} failing does.
+     *
+     * <p>Method parseDice coded before 261209, commented in full on 261209.
+     *
+     * @param directive  the {@code dice:} directive, with one value
+     * @param filename   the data file, for error messages
+     * @param prevEffect the effect the dice belong to
+     * @throws DataFileParseException if the directive has not one value, or a plain dice string
+     *                                cannot be read
+     */
+    private static void parseDice(Directive directive, String filename, Effect prevEffect) {
         String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
                 "an invalid number of dice values (should be 1): ";
         checkValues(msg, directive, 1);
         
         String diceString = directive.values().getFirst();
+        // A string with a $ variable cannot be rolled until its expr: lines are bound and the roll engine
+        // exists, so it is kept whole as the dice string and a zero roll stands in for it. Any other
+        // string is read now.
         if (diceString.contains("$")) {
             prevEffect.resetExpressions();
             prevEffect.setDice(Random.Zero());
             prevEffect.setDiceString(diceString);
-            return true;
         } else {
             Random dice = Random.parseStr(diceString);
             if (dice == null) {
@@ -224,11 +309,31 @@ public class Effect2Assembler {
             prevEffect.resetExpressions();
             prevEffect.setDiceString(null);
             prevEffect.setDice(dice);
-            return false;
         }
     }
     
-    private static void parseName(@NotNull Directive directive, @NotNull String filename) {
+    /**
+     * Fills a new effect from one {@code effect:} directive, as {@code grab_effect_data}
+     * ({@code init.c}) does, in C's order: the name, then the sub-type, then the radius, then the
+     * other parameter. The values are the name, and optionally a sub-type token, a radius and an
+     * other parameter.
+     *
+     * <p>The name is found with {@code EffectEnum.lookup} and sets the effect's index. With a
+     * second value, the effect's sub-type kind is the kind that index takes and its payload is
+     * built by {@link #getWrapper}; with none, the kind is {@code EST_NONE} and the payload stays
+     * {@code null}. The radius and other parameter are read as {@code strtol} base 0 reads them,
+     * and an absent one stays 0.
+     *
+     * <p>Method parseName coded before 261209, commented in full on 261209.
+     *
+     * @param directive  the {@code effect:} directive
+     * @param filename   the data file, for error messages
+     * @param prevEffect the new, empty effect to fill
+     * @throws DataFileParseException if the name is not an effect, the sub-type does not resolve,
+     *                                a number is not a number, or there are more than four values
+     *                                (the grammar never gives more)
+     */
+    private static void parseName(@NotNull Directive directive, @NotNull String filename, Effect prevEffect) {
         if (directive.values().size() > 4) {
             StringBuilder values = new StringBuilder();
             for (String value : directive.values()) {
@@ -252,28 +357,30 @@ public class Effect2Assembler {
             throw new DataFileParseException(msg);
         }
         
+        // Deal with a null subtype (only 1 value in the directive.values list)
         EffectSubTypeEnum subtype = EffectSubTypeEnum.EST_NONE;
-        
         prevEffect.setIndex(indexEnum);
         prevEffect.setSubType(subtype);
         
+        // Has a subtype
         if (directive.values().size() > 1) {
-            subtype = indexEnum.getSubType();
-            prevEffect.setSubType(subtype);
-            String subtypeVal = directive.values().get(1);            
+            EffectSubTypeEnum subtypeVal = indexEnum.getSubType();
+            prevEffect.setSubType(subtypeVal);
+            String subtypeStr = directive.values().get(1);            
 
-            EffectSubTypeWrapper wrapper = getWrapper(subtype, subtypeVal, directive);
+            EffectSubTypeWrapper wrapper = getWrapper(subtypeVal, subtypeStr, directive, filename);
             
             prevEffect.setValue(wrapper);
-            prevEffect.setSubType(subtype);
         }
         
+        // Has a radius
         if (directive.values().size() > 2) {
             String radius = directive.values().get(2);
             int radiusVal = ParseUtils.parseIntString("Effect", radius, directive.line(), filename, "radius");
             prevEffect.setRadius(radiusVal);
         }
         
+        // Has an other parameter
         if (directive.values().size() > 3) {
             String parameter = directive.values().get(3);
             int paramVal = ParseUtils.parseIntString("Effect", parameter, directive.line(), filename, "parameter");
@@ -281,7 +388,19 @@ public class Effect2Assembler {
         }
     }
     
-    private static void parseEffectYX(@NotNull Directive directive, @NotNull String filename) {
+    /**
+     * Sets the effect's {@code y} and {@code x} from one {@code effect-yx:} directive, as
+     * {@code parse_act_effect_yx} ({@code obj-init.c}) does. Both numbers are read as
+     * {@code strtol} base 0 reads them.
+     *
+     * <p>Method parseEffectYX coded before 261209, commented in full on 261209.
+     *
+     * @param directive  the {@code effect-yx:} directive, with two values: {@code y} then {@code x}
+     * @param filename   the data file, for error messages
+     * @param prevEffect the effect the offsets belong to
+     * @throws DataFileParseException if the directive has not two values, or a value is not a number
+     */
+    private static void parseEffectYX(@NotNull Directive directive, @NotNull String filename, Effect prevEffect) {
         String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
                 "an invalid number of effect-yx values (should be 2): ";
         checkValues(msg, directive, 2);
@@ -296,188 +415,104 @@ public class Effect2Assembler {
         prevEffect.setX(x);
     }
     
-    private static EffectSubTypeWrapper getWrapper(EffectSubTypeEnum subType, String value, Directive directive) {
+    /**
+     * Turns an effect's sub-type token into the payload for its kind, as {@code effect_subtype}
+     * ({@code effects.c}) does: a projection, timed effect, monster timed effect, summon, shape or
+     * earthquake by name; a nourish mode by its four names; a stat, glyph or enchant set by name;
+     * the {@code AWAY} flag for a teleport and the {@code SELF} flag for a teleport-to; and only
+     * {@code NONE} for an effect that takes no sub-type. The payload is wrapped in an
+     * {@link EffectSubTypeWrapper} of the given kind.
+     *
+     * <p>A token of digits is read as an index by the nourish, stat and glyph kinds and as bits by
+     * the enchant kind (see the class Javadoc for the accepted deviation from C). The enum lookups
+     * also find their {@code NONE} and {@code MAX} constants, where C refuses them (decided 261206).
+     * An empty token, which the grammar never gives, resolves to a default for the kind (the first
+     * nourish mode, the first shape, {@code STR}, no glyph, no enchantment, or a teleport flag that
+     * is off); only a hand-built {@link Directive} reaches that. A kind with no case here is
+     * refused.
+     *
+     * <p>Method getWrapper coded before 261209, commented in full on 261209.
+     *
+     * @param subType   the kind of sub-type the effect takes
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the payload wrapped with its kind; never {@code null}
+     * @throws DataFileParseException if the token does not resolve for the kind
+     * @throws IllegalStateException  if the kind is shape or summon and its registry has not been
+     *                                loaded
+     */
+    private static EffectSubTypeWrapper getWrapper(EffectSubTypeEnum subType, String value, Directive directive, String filename) {
         EffectSubTypeWrapper wrapper = new EffectSubTypeWrapper(subType);
         switch (subType) {
             case EST_PROJ -> {
-                ProjectionEnum proj = ProjectionEnum.lookup(value);
-                if (proj == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid projection effect value: " + directive.values().get(1);
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
-                
+                ProjectionEnum proj = buildProjection(value, directive, filename);
+                                
                 wrapper.setValue(proj);
                 return wrapper;
             }
             case EST_TMD -> {
-                TimedEffect timedEffect = TimedEffect.lookup(value);
-                if (timedEffect == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid timed effect value: " + directive.values().get(1);
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
+                TimedEffect timedEffect = buildTimedEffect(value, directive, filename);
                 
                 wrapper.setValue(timedEffect);
                 return wrapper;
             }
             case EST_NOURISH -> {
-                if (value.isEmpty()) {
-                    wrapper.setValue(EffectNourish.EN_INC_BY);
-                    return wrapper;
-                }
+                EffectNourish nourish = buildNourish(value, directive, filename);
                 
-                if (ParseUtils.onlyDigits(value)) {
-                    int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "nourish effect");
-                    // increment to deal with Java sentinels
-                    val++;
-                    if (val < 1 || val >= EffectNourish.values().length) {
-                        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                                "an out of bounds integer nourish effect value: " + directive.values().get(1);
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                }
-                EffectNourish nourish = EffectNourish.lookup(value);
                 wrapper.setValue(nourish);
                 return wrapper;
             }
             case EST_MON_TMD -> {
-                MonTimed monTimedEffect = MonTimed.lookup(value);
-                if (monTimedEffect == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid mon timed effect value: " + directive.values().get(1);
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
+                MonTimed monTimedEffect = buildMonTimedEffect(value, directive, filename);
                 
                 wrapper.setValue(monTimedEffect);
                 return wrapper;
             }
             case EST_SHAPECHANGE -> {
-                PlayerShape shape;
-                if (value.isEmpty()) {
-                    shape = PlayerRegistry.lookupPlayerShape(0);
-                    if (shape == null) {
-                        String msg = "Effect at line: " + directive.line() + " of file: " + filename +
-                                " is null and has " +
-                                "caused a null player shape violation: " + directive.values().get(1);
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    wrapper.setValue(shape);
-                    return wrapper;
-                }
-                shape = PlayerRegistry.lookupPlayerShape(value);
-                if (shape == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "caused a null player shape violation: " + directive.values().get(1);
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);                    
-                }
+                PlayerShape shape = buildPlayerShape(value, directive, filename);
+                
                 wrapper.setValue(shape);
                 return wrapper;
             }
             case EST_SUMMON -> {
-                Summon summon = MonsterRegistry.lookupSummon(value);
-                if (summon == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid summon effect value: " + directive.values().get(1);
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
+                Summon summon = buildSummon(value, directive, filename);
                 
                 wrapper.setValue(summon);
                 return wrapper;
             }
             case EST_STAT -> {
-                Stats stat = buildStat(value, directive.line());
+                Stats stat = buildStat(value, directive, filename);
                 
                 wrapper.setValue(stat);
                 return wrapper;
             }
             case EST_ENCHANT -> {
-                Flag<EffectEnchant> ee = buildEnchant(value, directive.line());
+                Flag<EffectEnchant> ee = buildEnchant(value, directive, filename);
                 
                 wrapper.setValue(ee);
                 return wrapper;
             }
             case EST_EARTHQUAKE -> {
-                Earthquake earthquake = Earthquake.lookup(value);
-                if (earthquake == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid earthquake effect value: " + directive.values().get(1);
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
+                Earthquake earthquake = buildEarthquake(value, directive, filename);
                 
                 wrapper.setValue(earthquake);
                 return wrapper;
             }
             case EST_GLYPH -> {
-                GlyphType glyphType;
-                if (value == null || value.isEmpty()) {
-                    wrapper.setValue(GlyphType.GLYPH_NONE);
-                    return wrapper;
-                }
+                GlyphType glyphType = buildGlyphType(value, directive, filename);
                 
-                if (ParseUtils.onlyDigits(value)) {
-                    int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "glyph effect");
-                    if (val < 0 || val >= GlyphType.values().length) {
-                        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                                "an out of bounds glyph effect value: " + value;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    
-                    glyphType = GlyphType.values()[val];
-                    wrapper.setValue(glyphType);
-                    return wrapper;
-                }
-                
-                glyphType = GlyphType.lookup(value);
-                if (glyphType == null) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid glyph effect value: " + value;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
                 wrapper.setValue(glyphType);
                 return wrapper;
             }
             case EST_TELEPORT -> {
-                if (value == null || value.isEmpty()) {
-                    return EffectSubTypeWrapper.teleport(false);
-                }
-                if ("AWAY".equals(value)) return EffectSubTypeWrapper.teleport(true);
-
-                String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an invalid teleport effect value: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                return buildTeleport(value, directive, filename);
             }
             case EST_TELEPORT_TO -> {
-                if (value == null || value.isEmpty()) {
-                    return EffectSubTypeWrapper.teleportTo(false);
-                }
-                if ("SELF".equals(value)) return EffectSubTypeWrapper.teleportTo(true);
-
-                String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an invalid teleport to effect value: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                return buildTeleportTo(value, directive, filename);
             }
             case EST_NONE -> {
-                if (value != null && !value.equals("NONE") && !value.isEmpty()) {
-                    String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an invalid teleport to effect value: " + value;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
-                
-                return new EffectSubTypeWrapper(EffectSubTypeEnum.EST_NONE);
+                return new EffectSubTypeWrapper(buildNone(value, directive, filename));
             }
             default -> {
                 String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
@@ -488,17 +523,395 @@ public class Effect2Assembler {
         }
     }
     
-    private static Stats buildStat(String value, int line) {
-        Stats stat;
+    /**
+     * Checks the sub-type token of an effect that takes no sub-type of its own. The {@code default}
+     * case of {@code effect_subtype} ({@code effects.c}) accepts only {@code NONE}, which it gives
+     * as 0, and refuses anything else; so does this method. An empty token, which the grammar never
+     * gives, is accepted as no token at all.
+     *
+     * <p>Method buildNone coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return {@code EST_NONE}, the kind such an effect carries
+     * @throws DataFileParseException if the token is anything but {@code NONE}
+     */
+    private static EffectSubTypeEnum buildNone(String value, Directive directive, String filename) {
+        if (value != null && !value.equals("NONE") && !value.isEmpty()) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
         
+        return EffectSubTypeEnum.EST_NONE;
+    }
+    
+    /**
+     * Resolves the sub-type token of a teleport-to effect: the {@code EF_TELEPORT_TO} case of
+     * {@code effect_subtype} ({@code effects.c}) accepts only {@code SELF}, which it gives as 1, and
+     * refuses anything else, {@code AWAY} included. The flag says whether a monster may cast the
+     * effect at itself. An empty token, which the grammar never gives, leaves the flag off, as a
+     * line with no token leaves the sub-type 0 in C.
+     *
+     * <p>Method buildTeleportTo coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the wrapper with the flag set for {@code SELF} and clear for an empty token
+     * @throws DataFileParseException if the token is anything but {@code SELF}
+     */
+    private static EffectSubTypeWrapper buildTeleportTo(String value, Directive directive, String filename) {
+        if (value == null || value.isEmpty()) {
+            return EffectSubTypeWrapper.teleportTo(false);
+        }
+        if ("SELF".equals(value)) return EffectSubTypeWrapper.teleportTo(true);
+
+        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                "an invalid teleport to effect value: " + value;
+        logger.fatal(msg);
+        throw new DataFileParseException(msg);
+    }
+    
+    /**
+     * Resolves the sub-type token of a teleport effect: the {@code EF_TELEPORT} case of
+     * {@code effect_subtype} ({@code effects.c}) accepts only {@code AWAY}, which it gives as 1, and
+     * refuses anything else, {@code SELF} included. The flag says whether a monster may cast the
+     * effect at the player. An empty token, which the grammar never gives, leaves the flag off, as a
+     * line with no token leaves the sub-type 0 in C.
+     *
+     * <p>Method buildTeleport coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the wrapper with the flag set for {@code AWAY} and clear for an empty token
+     * @throws DataFileParseException if the token is anything but {@code AWAY}
+     */
+    private static EffectSubTypeWrapper buildTeleport(String value, Directive directive, String filename) {
+        if (value == null || value.isEmpty()) {
+            return EffectSubTypeWrapper.teleport(false);
+        }
+        if ("AWAY".equals(value)) 
+            return EffectSubTypeWrapper.teleport(true);
+
+        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                "an invalid teleport effect value: " + value;
+        logger.fatal(msg);
+        throw new DataFileParseException(msg);
+    }
+
+    /**
+     * Resolves the sub-type token of a glyph effect: the {@code EF_GLYPH} case of
+     * {@code effect_subtype} ({@code effects.c}), which knows {@code WARDING}, as 1, and
+     * {@code DECOY}, as 2 ({@code GLYPH_NONE} is 0 in {@code trap.h}). A name is found with
+     * {@code GlyphType.lookup}. A token of digits is read by {@link #buildNumericGlyphType} as C's
+     * value, which is the ordinal of the matching {@code GlyphType} constant. An empty token, which
+     * the grammar never gives, is {@code GLYPH_NONE}.
+     *
+     * <p>Method buildGlyphType coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the glyph; never {@code null}
+     * @throws DataFileParseException if the token is neither a glyph name nor a usable index
+     */
+    private static GlyphType buildGlyphType(String value, Directive directive, String filename) {
+        GlyphType glyphType;
+        if (value == null || value.isEmpty()) {
+            return GlyphType.GLYPH_NONE;
+        }
+
+        if (ParseUtils.onlyDigits(value)) {
+            return buildNumericGlyphType(value, directive, filename);
+        }
+
+        glyphType = GlyphType.lookup(value);
+        if (glyphType == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid glyph effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return glyphType;
+    }
+    
+    /**
+     * Resolves a glyph sub-type written as digits. {@code effect_subtype} ({@code effects.c}) stores
+     * the number unchanged, and C's glyph constants ({@code trap.h}) run {@code GLYPH_NONE} 0,
+     * {@code GLYPH_WARDING} 1, {@code GLYPH_DECOY} 2. {@code GlyphType} has the same constants in the
+     * same order, so the number is the enum's own ordinal and is used as it is: {@code 0} gives
+     * {@code GLYPH_NONE}, {@code 1} {@code GLYPH_WARDING} and {@code 2} {@code GLYPH_DECOY}. A number
+     * past {@code GLYPH_DECOY} is refused where C stores it (accepted deviation, see the class
+     * Javadoc). A leading minus never reaches this method, because the caller sends only all-digit
+     * tokens here; {@code -1} is read as a name and refused, as C refuses a negative sub-type.
+     *
+     * <p>Method buildNumericGlyphType coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token, digits only
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the glyph whose C value is the number
+     * @throws DataFileParseException if the number is not a glyph's value
+     */
+    private static GlyphType buildNumericGlyphType(String value, Directive directive, String filename) {
+        int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "glyph effect");
+        if (val < 0 || val >= GlyphType.values().length) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an out of bounds glyph effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+
+        return GlyphType.values()[val];
+    }
+
+    /**
+     * Resolves the sub-type token of an earthquake effect: the {@code EF_EARTHQUAKE} case of
+     * {@code effect_subtype} ({@code effects.c}) knows {@code TARGETED}, as 1, and {@code NONE}, as
+     * 0. {@code Earthquake.lookup} also ignores case and takes a {@code QUAKE_} prefix as optional,
+     * which C does not (accepted deviation, entry "{@code Earthquake.lookup} ignores case ..." in
+     * {@code docs/Accepted_Deviations.md}).
+     *
+     * <p>Method buildEarthquake coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the earthquake mode; never {@code null}
+     * @throws DataFileParseException if the token names neither mode
+     */
+    private static Earthquake buildEarthquake(String value, Directive directive, String filename) {
+        Earthquake earthquake = Earthquake.lookup(value);
+        if (earthquake == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid earthquake effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return earthquake;
+    }
+
+    /**
+     * Resolves the sub-type token of a summon effect: {@code effect_subtype} ({@code effects.c})
+     * calls {@code summon_name_to_idx}, which finds a summon by its name in {@code summon.txt}. The
+     * name is looked up in {@code MonsterRegistry}, so the summons must already be loaded. A number
+     * is looked up as a name too, and finds nothing.
+     *
+     * <p>Method buildSummon coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the summon; never {@code null}
+     * @throws DataFileParseException if no summon has that name
+     * @throws IllegalStateException  if the summons have not been loaded
+     */
+    private static Summon buildSummon(String value, Directive directive, String filename) {
+        Summon summon = MonsterRegistry.lookupSummon(value);
+        if (summon == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid summon effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return summon;
+    }
+
+    /**
+     * Resolves the sub-type token of a shapechange effect: {@code effect_subtype}
+     * ({@code effects.c}) calls {@code shape_name_to_idx}, which finds a shape by its name in
+     * {@code shape.txt}. The name is looked up in {@code PlayerRegistry}, so the shapes must already
+     * be loaded. An empty token, which the grammar never gives, is the first shape in the list.
+     *
+     * <p>Method buildPlayerShape coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the shape; never {@code null}
+     * @throws DataFileParseException if no shape has that name, or an empty token finds no first shape
+     * @throws IllegalStateException  if the shapes have not been loaded
+     */
+    private static PlayerShape buildPlayerShape(String value, Directive directive, String filename) {
+        PlayerShape shape;
+        if (value.isEmpty()) {
+            shape = PlayerRegistry.lookupPlayerShape(0);
+            if (shape == null) {
+                String msg = "Effect at line: " + directive.line() + " of file: " + filename +
+                        " is null and has " +
+                        "caused a null player shape violation: " + value;
+                logger.fatal(msg);
+                throw new DataFileParseException(msg);
+            }
+            return shape;
+        }
+        
+        shape = PlayerRegistry.lookupPlayerShape(value);
+        if (shape == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "caused an unknown player shape violation: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        return shape;
+    }
+
+    /**
+     * Resolves the sub-type token of a monster timed effect: {@code effect_subtype}
+     * ({@code effects.c}) calls {@code mon_timed_name_to_idx}, which finds the effect by the name in
+     * {@code list-mon-timed.h}. The name is looked up with {@code MonTimed.lookup}, from the Java
+     * enum, so no file needs to be loaded first.
+     *
+     * <p>Method buildMonTimedEffect coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the monster timed effect; never {@code null}
+     * @throws DataFileParseException if no effect has that name
+     */
+    private static MonTimed buildMonTimedEffect(String value, Directive directive, String filename) {
+        MonTimed monTimedEffect = MonTimed.lookup(value);
+        if (monTimedEffect == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid mon timed effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return monTimedEffect;
+    }
+
+    /**
+     * Resolves the sub-type token of a player timed effect: {@code effect_subtype}
+     * ({@code effects.c}) calls {@code timed_name_to_idx} ({@code player-timed.c}), which finds the
+     * effect by name. The name is looked up with {@code TimedEffect.lookup}, from the Java enum, so
+     * {@code player_timed.txt} does not need to be loaded first.
+     *
+     * <p>Method buildTimedEffect coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the timed effect; never {@code null}
+     * @throws DataFileParseException if no effect has that name
+     */
+    private static TimedEffect buildTimedEffect(String value, Directive directive, String filename) {
+        TimedEffect timedEffect = TimedEffect.lookup(value);
+        if (timedEffect == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid timed effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return timedEffect;
+    }
+
+    /**
+     * Resolves the sub-type token of an effect that takes a projection: {@code effect_subtype}
+     * ({@code effects.c}) calls {@code proj_name_to_idx} ({@code project.c}), which finds the
+     * projection by name. The name is looked up with {@code ProjectionEnum.lookup}, from the Java
+     * enum, so no file needs to be loaded first.
+     *
+     * <p>Method buildProjection coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the projection; never {@code null}
+     * @throws DataFileParseException if no projection has that name
+     */
+    private static ProjectionEnum buildProjection(String value, Directive directive, String filename) {
+        ProjectionEnum proj = ProjectionEnum.lookup(value);
+        if (proj == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an invalid projection effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return proj;
+    }
+    
+    /**
+     * Resolves the sub-type token of a nourish effect: the {@code EF_NOURISH} case of
+     * {@code effect_subtype} ({@code effects.c}) knows {@code INC_BY} (0), {@code DEC_BY} (1),
+     * {@code SET_TO} (2) and {@code INC_TO} (3). A name is found with {@code EffectNourish.lookup}.
+     * A token of digits is read as an index in that order, allowing for the {@code EN_NONE} constant
+     * that Java puts before {@code INC_BY}, and an index past {@code INC_TO} is refused. An empty
+     * token, which the grammar never gives, is {@code INC_BY}.
+     *
+     * <p>Method buildNourish coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the {@code effect:} directive, for the line in error messages
+     * @param filename  the data file, for error messages
+     * @return the nourish mode; never {@code null}
+     * @throws DataFileParseException if the token is neither a nourish name nor a usable index
+     */
+    private static EffectNourish buildNourish(String value, Directive directive, String filename) {
+        if (value.isEmpty()) {
+            return EffectNourish.EN_INC_BY;
+        }
+
+        if (ParseUtils.onlyDigits(value)) {
+            int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "nourish effect");
+            // increment to deal with Java sentinels
+            val++;
+            if (val < 1 || val >= EffectNourish.values().length) {
+                String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                        "an out of bounds integer nourish effect value: " + value;
+                logger.fatal(msg);
+                throw new DataFileParseException(msg);
+            }
+            return EffectNourish.values()[val];
+        }
+        
+        EffectNourish nourish = EffectNourish.lookup(value);
+        if (nourish == null) {
+            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an unknown nourish effect value: " + value;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+        
+        return nourish;
+    }
+    
+    /**
+     * Resolves a stat effect's sub-type token, as {@code stat_name_to_idx} does for the
+     * {@code effect_subtype} cases of the stat effects ({@code effects.c}). A name is found with
+     * {@code Stats.lookup}; a token of digits is read as an index into the stats in C's order,
+     * {@code STR} first, allowing for the {@code STAT_NONE} constant that Java puts before
+     * {@code STR}; an empty token gives {@code STR}.
+     *
+     * <p>Method buildStat coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the directive, for error messages
+     * @param filename  the data file, for error messages
+     * @return the stat; never {@code null}
+     * @throws DataFileParseException if the token is neither a stat name nor a usable index
+     */
+    private static Stats buildStat(String value, Directive directive, String filename) {
+        Stats stat;
         if (value.isEmpty()) return Stats.STAT_STR;
         
+        int line = directive.line();
         if (ParseUtils.onlyDigits(value)) {
             int statVal = ParseUtils.parseIntString("Effect", value, line, filename, "stat effect");
             // ensure NONE sentinel value is removed
             statVal++;
             
-            if (statVal < 1 || statVal > Stats.values().length - 1) {
+            if (statVal < 1 || statVal >= Stats.values().length - 1) {
                 String msg = "Effect at line: " + line + " of file: " + filename + " has " +
                         "an out of bounds stat effect value: " + value;
                 logger.fatal(msg);
@@ -520,10 +933,26 @@ public class Effect2Assembler {
         return stat;
     }
     
-    private static Flag<EffectEnchant> buildEnchant(String value, int line) {
+    /**
+     * Resolves an enchant effect's sub-type token into the set of things it enchants, as the
+     * {@code EF_ENCHANT} case of {@code effect_subtype} ({@code effects.c}) does. The names are
+     * {@code TOHIT}, {@code TODAM}, {@code TOAC} and {@code TOBOTH} (to-hit and to-damage), matched
+     * exactly. A token of digits is read as bits, as C's enchant handler tests them: {@code 1}
+     * to-hit, {@code 2} to-damage, {@code 4} armour, and only the bottom three bits count, so
+     * {@code 8} is an empty set. An empty token gives an empty set.
+     *
+     * <p>Method buildEnchant coded before 261209, commented in full on 261209.
+     *
+     * @param value     the sub-type token as written
+     * @param directive the directive, for error messages
+     * @param filename  the data file, for error messages
+     * @return the set of enchantments; never {@code null}
+     * @throws DataFileParseException if the token is not one of the four names or a number
+     */
+    private static Flag<EffectEnchant> buildEnchant(String value, Directive directive, String filename) {
         Flag<EffectEnchant> enchant = new Flag<>(EffectEnchant.class);
-        
         if (value == null || value.isEmpty()) return enchant;
+        int line = directive.line();
         
         if (ParseUtils.onlyDigits(value)) {
             int valInt = ParseUtils.parseIntString("Effect", value, line, filename, "enchant effect");

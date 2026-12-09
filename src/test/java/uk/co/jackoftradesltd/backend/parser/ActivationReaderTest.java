@@ -19,14 +19,20 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
-
+import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
+import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.Activation;
+import uk.co.jackoftradesltd.middle.effect.Earthquake;
 import uk.co.jackoftradesltd.middle.effect.Effect;
+import uk.co.jackoftradesltd.middle.effect.EffectSubTypeEnum;
 import uk.co.jackoftradesltd.middle.effect.Expression;
-import uk.co.jackoftradesltd.middle.enums.EffectBaseType;
+import uk.co.jackoftradesltd.middle.enums.*;
+import uk.co.jackoftradesltd.middle.monsters.enums.MonTimed;
+import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -975,6 +981,329 @@ class ActivationReaderTest {
                 () -> new ActivationReader().parseWithResults(path));
 
         assertTrue(thrown.getMessage().contains("NO SUCH EFFECT"), thrown.getMessage());
+    }
+
+    /**
+     * {@code grab_name} ({@code datafile.c}) compares the effect name with {@code streq} against a list
+     * of bare upper-case names, so in C {@code effect:cure:POISONED} and {@code effect:EF_CURE:POISONED}
+     * are both "Unknown effect" and the load quits. {@code EffectEnum.lookup} upper-cases the name and
+     * adds {@code EF_} when it is missing, so Java loads both as {@code EF_CURE}. This is the one pin
+     * for the accepted deviation "The effect name on an {@code effect:} line ignores case and takes the
+     * {@code EF_} prefix as optional" in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Function anEffectNameIgnoresCaseAndTakesTheEfPrefixHereWhereCFindsOnlyTheExactName coded on
+     * 261209, commented in full on 261209.
+     */
+    @Test
+    void anEffectNameIgnoresCaseAndTakesTheEfPrefixHereWhereCFindsOnlyTheExactName() throws Exception {
+        for (String name : new String[] {"cure", "EF_CURE"}) {
+            Effect effect = loadOneEffect("name:T\neffect:" + name + ":POISONED\n");
+
+            assertEquals(EffectEnum.EF_CURE, effect.getIndex(), name);
+        }
+    }
+
+    // ---- The effect line's sub-type, radius and other parameter ---------------
+
+    /**
+     * The one effect of a record whose only line after {@code name:} is {@code effectLine}.
+     */
+    private Effect effectOf(String effectLine) throws Exception {
+        return loadOneEffect("name:T\n" + effectLine + "\n");
+    }
+
+    /**
+     * Asserts that {@code effectLine} stops the load with a {@link DataFileParseException} whose
+     * message contains {@code fragment}.
+     */
+    private void assertRefused(String effectLine, String fragment) {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("refused.txt", "name:T\n" + effectLine + "\n"), effectLine);
+
+        assertTrue(thrown.getMessage().contains(fragment), effectLine + " -> " + thrown.getMessage());
+    }
+
+    /**
+     * {@code effect_subtype} ({@code effects.c}) turns the second token into the effect's sub-type
+     * by the kind of effect: a projection for {@code BOLT}, a timed effect for {@code CURE}, a
+     * monster timed effect for {@code MON_TIMED_INC}, a stat for {@code GAIN_STAT}, the two
+     * earthquake names, the two glyph names, the four enchant names, {@code AWAY} for
+     * {@code TELEPORT}, {@code SELF} for {@code TELEPORT_TO}, and only {@code NONE} for an effect
+     * that takes no sub-type. Each of these loads, and the payload is the constant the name stands
+     * for.
+     *
+     * <p>Function aSubTypeNameResolvesToItsKindsConstantAsInC coded on 261209, commented in full on
+     * 261209.
+     */
+    @Test
+    void aSubTypeNameResolvesToItsKindsConstantAsInC() throws Exception {
+        assertEquals(TimedEffect.TMD_POISONED, effectOf("effect:CURE:POISONED").getValue().getTimedWrapper());
+        assertEquals(ProjectionEnum.PROJ_FIRE, effectOf("effect:BOLT:FIRE").getValue().getProjectionWrapper());
+        assertEquals(MonTimed.MON_TMD_SLEEP, effectOf("effect:MON_TIMED_INC:SLEEP").getValue().getMonTimedWrapper());
+        assertEquals(Stats.STAT_INT, effectOf("effect:GAIN_STAT:INT").getValue().getStatsWrapper());
+        assertEquals(Earthquake.QUAKE_TARGETED, effectOf("effect:EARTHQUAKE:TARGETED").getValue().getQuakeWrapper());
+        assertEquals(Earthquake.QUAKE_NONE, effectOf("effect:EARTHQUAKE:NONE").getValue().getQuakeWrapper());
+        assertEquals(GlyphType.GLYPH_WARDING, effectOf("effect:GLYPH:WARDING").getValue().getGlyphType());
+        assertEquals(GlyphType.GLYPH_DECOY, effectOf("effect:GLYPH:DECOY").getValue().getGlyphType());
+        assertTrue(effectOf("effect:TELEPORT:AWAY").getValue().getTeleportMonsterMayCast());
+        assertTrue(effectOf("effect:TELEPORT_TO:SELF").getValue().getTeleportToMonsterMayCast());
+        assertEquals(EffectSubTypeEnum.EST_NONE, effectOf("effect:DETECT_GOLD:NONE").getSubType());
+
+        Flag<EffectEnchant> both = effectOf("effect:ENCHANT:TOBOTH").getValue().getEnchantWrapper();
+        assertTrue(both.has(EffectEnchant.EE_TOHIT));
+        assertTrue(both.has(EffectEnchant.EE_TODAM));
+        assertFalse(both.has(EffectEnchant.EE_TOAC));
+        assertTrue(effectOf("effect:ENCHANT:TOAC").getValue().getEnchantWrapper().has(EffectEnchant.EE_TOAC));
+    }
+
+    /**
+     * Where {@code effect_subtype} cannot match the token it returns -1, and {@code grab_effect_data}
+     * gives {@code PARSE_ERROR_INVALID_VALUE}, so the load stops. That covers a name no constant has
+     * and a name that belongs to another kind of effect: {@code SELF} is not a {@code TELEPORT}
+     * sub-type and {@code AWAY} is not a {@code TELEPORT_TO} one, and only {@code NONE} is accepted
+     * by an effect with no sub-type of its own.
+     *
+     * <p>Function anUnknownSubTypeStopsTheLoadAsInC coded on 261209, commented in full on 261209.
+     */
+    @Test
+    void anUnknownSubTypeStopsTheLoadAsInC() {
+        assertRefused("effect:CURE:NOPE", "NOPE");
+        assertRefused("effect:BOLT:NOPE", "NOPE");
+        assertRefused("effect:MON_TIMED_INC:NOPE", "NOPE");
+        assertRefused("effect:GAIN_STAT:NOPE", "NOPE");
+        assertRefused("effect:NOURISH:NOPE", "NOPE");
+        assertRefused("effect:GLYPH:NOPE", "NOPE");
+        assertRefused("effect:ENCHANT:NOPE", "NOPE");
+        assertRefused("effect:EARTHQUAKE:NOPE", "NOPE");
+        assertRefused("effect:TELEPORT:SELF", "SELF");
+        assertRefused("effect:TELEPORT_TO:AWAY", "AWAY");
+        assertRefused("effect:DETECT_GOLD:NOPE", "NOPE");
+    }
+
+    /**
+     * {@code effect_subtype} reads a numeric token with {@code strtol} before it tries any name, and
+     * stores the number as the sub-type. For a nourish effect the four names {@code INC_BY},
+     * {@code DEC_BY}, {@code SET_TO} and {@code INC_TO} are 0 to 3, and for a stat effect the order
+     * of {@code list-stats.h} is {@code STR}, {@code INT}, {@code WIS}, {@code DEX}, {@code CON}. So
+     * {@code effect:NOURISH:1} is {@code DEC_BY} and {@code effect:GAIN_STAT:1} is {@code INT}.
+     * Enchant reads its number as bits: {@code 0x01} to-hit, {@code 0x02} to-damage, {@code 0x04}
+     * armour, and any higher bit is ignored.
+     *
+     * <p>Function aNumericSubTypeIsReadAsCsIndexForNourishStatAndEnchant coded on 261209, commented
+     * in full on 261209.
+     */
+    @Test
+    void aNumericSubTypeIsReadAsCsIndexForNourishStatAndEnchant() throws Exception {
+        EffectNourish[] nourish = {EffectNourish.EN_INC_BY, EffectNourish.EN_DEC_BY, EffectNourish.EN_SET_TO,
+                EffectNourish.EN_INC_TO};
+        String[] names = {"INC_BY", "DEC_BY", "SET_TO", "INC_TO"};
+        for (int i = 0; i < 4; i++) {
+            assertEquals(nourish[i], effectOf("effect:NOURISH:" + names[i]).getValue().getNourishWrapper(), names[i]);
+            assertEquals(nourish[i], effectOf("effect:NOURISH:" + i).getValue().getNourishWrapper(), "" + i);
+        }
+
+        Stats[] stats = {Stats.STAT_STR, Stats.STAT_INT, Stats.STAT_WIS, Stats.STAT_DEX, Stats.STAT_CON};
+        for (int i = 0; i < stats.length; i++) {
+            assertEquals(stats[i], effectOf("effect:GAIN_STAT:" + i).getValue().getStatsWrapper(), "" + i);
+        }
+
+        Flag<EffectEnchant> five = effectOf("effect:ENCHANT:5").getValue().getEnchantWrapper();
+        assertTrue(five.has(EffectEnchant.EE_TOHIT));
+        assertFalse(five.has(EffectEnchant.EE_TODAM));
+        assertTrue(five.has(EffectEnchant.EE_TOAC));
+        Flag<EffectEnchant> eight = effectOf("effect:ENCHANT:8").getValue().getEnchantWrapper();
+        assertFalse(eight.has(EffectEnchant.EE_TOHIT) || eight.has(EffectEnchant.EE_TODAM)
+                || eight.has(EffectEnchant.EE_TOAC));
+    }
+
+    /**
+     * In C a glyph effect's sub-type is {@code GLYPH_NONE} (0), {@code GLYPH_WARDING} (1) or
+     * {@code GLYPH_DECOY} (2) ({@code trap.h}), and {@code effect_subtype} stores a number
+     * unchanged, so {@code effect:GLYPH:0} is no glyph, {@code effect:GLYPH:1} is warding and
+     * {@code effect:GLYPH:2} is the decoy. Java's {@link GlyphType} has the same three constants in
+     * the same order, so the digit branch of {@code Effect2Assembler.buildNumbericGlyphType} uses the
+     * number as the enum's own index, with no allowance for a sentinel.
+     *
+     * <p>Function aGlyphIndexIsCsIndexNotTheJavaEnumsIndex coded on 261209, commented in full on 261209,
+     * corrected on 261209 (the first version read 0 as warding and 1 as the decoy).
+     */
+    @Test
+    void aGlyphIndexIsCsIndexNotTheJavaEnumsIndex() throws Exception {
+        assertEquals(GlyphType.GLYPH_NONE, effectOf("effect:GLYPH:0").getValue().getGlyphType());
+        assertEquals(GlyphType.GLYPH_WARDING, effectOf("effect:GLYPH:1").getValue().getGlyphType());
+        assertEquals(GlyphType.GLYPH_DECOY, effectOf("effect:GLYPH:2").getValue().getGlyphType());
+    }
+
+    /**
+     * Accepted deviation: C stores any number that fits an {@code int} as the sub-type, so
+     * {@code effect:BOLT:5} is projection 5 and {@code effect:NOURISH:4} is a nourish mode past the
+     * end. Java refuses a number for a kind it looks up by name (projection, timed effect, monster
+     * timed effect, earthquake, summon, shape) and a number past the end of the nourish, stat and
+     * glyph lists. This is the pin for the entry "A sub-type written as a number on an effect line
+     * is refused, where C stores the number" in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Function aNumericSubTypeOnANamedKindOrPastTheEndIsRefusedHereWhereCStoresIt coded on 261209,
+     * commented in full on 261209.
+     */
+    @Test
+    void aNumericSubTypeOnANamedKindOrPastTheEndIsRefusedHereWhereCStoresIt() {
+        assertRefused("effect:BOLT:5", "5");
+        assertRefused("effect:CURE:5", "5");
+        assertRefused("effect:MON_TIMED_INC:5", "5");
+        assertRefused("effect:EARTHQUAKE:5", "5");
+        assertRefused("effect:NOURISH:4", "4");
+        assertRefused("effect:GAIN_STAT:6", "6");
+    }
+
+    /**
+     * C stores any glyph number, so {@code effect:GLYPH:3} is a glyph past the end of
+     * {@code GLYPH_DECOY} (2), which nothing in C can use. Java refuses a number past the end of its
+     * glyph list (the accepted deviation for numeric sub-types), and the refusal must be a
+     * {@link DataFileParseException} that names the line, as for every other bad sub-type, not an
+     * array bounds failure. A negative number is refused by C and by Java, which reads it as a name.
+     *
+     * <p>Function aGlyphIndexPastTheEndIsRefusedWithADataFileError coded on 261209, commented in
+     * full on 261209, corrected on 261209 (the first version refused 2, which is the decoy).
+     */
+    @Test
+    void aGlyphIndexPastTheEndIsRefusedWithADataFileError() {
+        assertRefused("effect:GLYPH:3", "3");
+        assertRefused("effect:GLYPH:4", "4");
+        assertRefused("effect:GLYPH:-1", "-1");
+    }
+
+    /**
+     * Runs {@code body} with the monster pain, monster base, summon and player shape registries
+     * seeded from the shipped files, and puts back whatever they held, so no global state leaks to
+     * other suites. A summon or shape sub-type is looked up by name in its registry, so a test of
+     * one needs them loaded.
+     */
+    private static void withSummonsAndShapes(Executable body) throws Throwable {
+        String[] names = {"monsterPains", "monsterBases", "summons", "playerShapes"};
+        Object[] saved = new Object[names.length];
+        try {
+            // Each file is read after the one before it is seeded: the monster bases look their
+            // pain table up while they assemble.
+            for (int i = 0; i < names.length; i++) {
+                Object seed = switch (i) {
+                    case 0 -> new PainReader().parse("lib/gamedata/pain.txt");
+                    case 1 -> new MonsterBaseReader().parse("lib/gamedata/monster_base.txt");
+                    case 2 -> new SummonReader().parse("lib/gamedata/summon.txt");
+                    default -> new ShapeReader().parse("lib/gamedata/shape.txt");
+                };
+                Field f = RegistrySeeding.resolve(names[i]);
+                f.setAccessible(true);
+                saved[i] = f.get(null);
+                f.set(null, seed);
+            }
+            body.execute();
+        } finally {
+            for (int i = 0; i < names.length; i++) {
+                Field f = RegistrySeeding.resolve(names[i]);
+                f.setAccessible(true);
+                f.set(null, saved[i]);
+            }
+        }
+    }
+
+    /**
+     * {@code effect_subtype} ({@code effects.c}) reads the second token with {@code strtol}
+     * first, so in C {@code effect:SUMMON:1} is summon 1 and {@code effect:SHAPECHANGE:1} is shape
+     * 1, and 0 loads too. A summon or shape is found only by name here, so a number finds nothing
+     * and stops the load (the accepted deviation for numeric sub-types). The same lines with a
+     * name, {@code KIN} and {@code fox}, load.
+     *
+     * <p>Function aNumericSubTypeOnASummonOrShapeIsRefusedHereWhereCStoresIt coded on 261209,
+     * commented in full on 261209.
+     */
+    @Test
+    void aNumericSubTypeOnASummonOrShapeIsRefusedHereWhereCStoresIt() throws Throwable {
+        withSummonsAndShapes(() -> {
+            assertNotNull(effectOf("effect:SUMMON:KIN").getValue());
+            assertNotNull(effectOf("effect:SHAPECHANGE:fox").getValue());
+
+            assertRefused("effect:SUMMON:0", "an invalid summon effect value: 0");
+            assertRefused("effect:SUMMON:1", "an invalid summon effect value: 1");
+            assertRefused("effect:SHAPECHANGE:0", "an unknown player shape violation: 0");
+            assertRefused("effect:SHAPECHANGE:1", "an unknown player shape violation: 1");
+        });
+    }
+
+    /**
+     * C's stats are {@code STR} to {@code CON}, 0 to 4, and a stat effect with 5 has no stat. Java's
+     * {@link Stats} holds {@code STAT_NONE} before {@code STR} and {@code STAT_MAX} after
+     * {@code CON}, and the bound in {@code Effect2Assembler.buildStat} lets the index that lands on
+     * {@code STAT_MAX} through, so {@code effect:GAIN_STAT:5} loads as the sentinel where the same
+     * line with 6 is refused. Index 5 is past the end of the list as much as 6 is, and the accepted
+     * deviation refuses both.
+     *
+     * <p>Function aStatIndexEqualToTheNumberOfStatsIsRefused coded on 261209, commented in full on
+     * 261209. Red until the bound in {@code buildStat} leaves out {@code STAT_MAX}.
+     */
+    @Test
+    void aStatIndexEqualToTheNumberOfStatsIsRefused() {
+        assertRefused("effect:GAIN_STAT:5", "5");
+    }
+
+    /**
+     * {@code grab_effect_data} reads the sub-type only when the token is there, so an effect line
+     * with just a name leaves {@code effect->subtype} at 0. Java leaves the effect's payload
+     * {@code null} and its sub-type kind {@code EST_NONE} for such a line (documented on
+     * {@code Effect()}), where a line with a sub-type gets the effect's kind and a payload.
+     *
+     * <p>Function anEffectWithNoSubTypeHasNoPayload coded on 261209, commented in full on 261209.
+     */
+    @Test
+    void anEffectWithNoSubTypeHasNoPayload() throws Exception {
+        Effect bare = effectOf("effect:BOLT");
+
+        assertEquals(EffectEnum.EF_BOLT, bare.getIndex());
+        assertEquals(EffectSubTypeEnum.EST_NONE, bare.getSubType());
+        assertNull(bare.getValue());
+        assertEquals(EffectSubTypeEnum.EST_PROJ, effectOf("effect:BOLT:FIRE").getSubType());
+    }
+
+    /**
+     * {@code radius} and {@code other} are {@code int} fields, so {@code parser_getint} gives
+     * {@code PARSE_ERROR_NOT_NUMBER} for text that is not a number, and the load stops.
+     *
+     * <p>Function aRadiusOrOtherThatIsNotANumberStopsTheLoadAsInC coded on 261209, commented in full
+     * on 261209.
+     */
+    @Test
+    void aRadiusOrOtherThatIsNotANumberStopsTheLoadAsInC() {
+        assertRefused("effect:CURE:POISONED:abc", "abc");
+        assertRefused("effect:CURE:POISONED:3:abc", "abc");
+    }
+
+    /**
+     * {@code parse_act_dice} calls {@code dice_parse_string}, and a string it cannot read is
+     * {@code PARSE_ERROR_INVALID_DICE}, so the load stops. Java refuses a plain dice string that
+     * {@code Random.parseStr} cannot read.
+     *
+     * <p>Function aDiceStringThatCannotBeReadStopsTheLoadAsInC coded on 261209, commented in full on
+     * 261209.
+     */
+    @Test
+    void aDiceStringThatCannotBeReadStopsTheLoadAsInC() {
+        assertRefused("effect:CURE:POISONED\ndice:garbage!", "garbage!");
+    }
+
+    /**
+     * {@code effect_value_base_by_name} gives {@code NULL} for a base name it does not know, and
+     * {@code parse_act_expr} stores that {@code NULL}, which {@code expression_evaluate} treats as a
+     * base of zero. So {@code expr:B:XYZZY:+ 1} loads in C, and Java keeps the expression with a
+     * {@code null} base type.
+     *
+     * <p>Function anExprWithAnUnknownBaseIsKeptWithANullBaseAsInC coded on 261209, commented in full
+     * on 261209.
+     */
+    @Test
+    void anExprWithAnUnknownBaseIsKeptWithANullBaseAsInC() throws Exception {
+        Effect e = effectOf("effect:CURE:POISONED\ndice:$B\nexpr:B:XYZZY:+ 1");
+
+        assertEquals(1, e.getExpression().size());
+        assertEquals(new Expression("B", null, "+ 1"), e.getExpression().getFirst());
     }
 
     /**

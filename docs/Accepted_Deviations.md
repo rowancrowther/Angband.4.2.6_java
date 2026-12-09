@@ -10,6 +10,43 @@ Seeded 2026-10-07 from `docs/ItemObject_round2/summary.md` (the "What was accept
 batch lists in `docs/ItemObject_port_batches.md` are not in the repo, so entries that only the summary names are
 recorded here as the summary states them; fill in the detail when you next touch the symbol.
 
+## Enum lookups
+
+### Every enum's `lookup(String)` ignores case and takes the constant's prefix as optional, where C compares exactly
+
+- **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
+  `lookupFromSubtype`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
+  `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
+  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType` and `ObjectFlagType`. The rule covers any enum
+  `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
+  `grab_name` functions, which compare the whole name with `streq` (exact) in some places and `my_stricmp` (case
+  ignored) in others, and never with a prefix.
+- **Differs:** C finds a name only as the table spells it, bare. Java upper-cases the name and adds the constant's
+  prefix (`EF_`, `QUAKE_`, `EN_`, `MON_TMD_`, `GLYPH_`, `STAT_`, `TMD_` and so on) when it is missing, so a lower-case,
+  mixed-case or prefixed spelling finds the constant too. Where C is itself case-blind (`my_stricmp`: projections,
+  stats, timed effects) only the prefix differs. A `null` name gives `null`, where C would crash.
+  - `effect:NOURISH:inc_by`    C refuses, Java accepts
+  - `effect:MON_TIMED_INC:slow`    C refuses, Java accepts
+  - `effect:EARTHQUAKE:targeted:4`    C refuses, Java accepts
+  - `effect:CURE:poisoned`    C accepts, Java accepts (`timed_name_to_idx` uses `my_stricmp`)
+  - `effect:CURE:TMD_POISONED`    C refuses, Java accepts
+- **Not every lookup is lenient today.** Some methods already match case exactly or take no prefix, and a method
+  that is stricter than this entry is not a defect: the decision is that leniency is allowed everywhere, not that
+  every method must be lenient. The sentinel finds (`X_NONE`, `X_MAX`) are a separate decision, 2026-12-06, and the
+  per-enum entries below and elsewhere (`Earthquake.lookup`, the effect name, `ObjectModifier.lookup`,
+  `ObjectFlag.lookup`, `ElementEnum.lookup`, the `PROJ_` prefix) stay as the worked examples. `MessageType`'s ASCII-only
+  case folding is also separate.
+- **Why:** the lookups serve port-side callers that hold a constant's name as well as the data-file parsers, and one
+  rule is easier to hold than seventeen. The data files write the bare upper-case name everywhere.
+- **Reach:** none from shipped data (checked for the effect names, 2026-12-09: none has a lower-case letter in the
+  name or starts with the prefix). Hand-edited and modded files only.
+- **Revisit:** "for the time being". Rowan is not yet sure it will stay: if the data-file parsers are meant to be as
+  strict as C about names, the lookups the parsers call split into a strict one for data files and a lenient one for
+  port-side callers, and this entry is taken out.
+- **Accepted:** 2026-12-09, from the `/port Effect2Assembler.java` report (the `EffectNourish.lookup` and
+  `MonTimed.lookup` observations), widened to every enum lookup at Rowan's direction. The list above was found by
+  searching `src/main` for `lookup` methods taking a `String`; no method was audited individually for this entry.
+
 ## ItemObject
 
 ### `copyCurses` with a non-null all-power-0 source
@@ -727,30 +764,64 @@ recorded here as the summary states them; fill in the detail when you next touch
 
 ### A sub-type written as a number on an effect line is refused, where C stores the number
 
-- **Java:** the `SUBTYPE` token of `imports/EffectBlockLexer.g4` and the `EFFECT_XTRA_SUBTYPE` token of
-  `TrapLexer.g4`, then `EffectAssembler.getWrapperSubType`. The player-timed grammar reads its effect sub-type as
-  `DELIM_BETWEEN_COLONS`. **C:** `effect_subtype` (`effects.c`), called from `grab_effect_data` (`init.c`).
+- **Java:** two paths. `Effect2Assembler.getWrapper` and its per-kind helpers (`buildProjection`, `buildTimedEffect`,
+  `buildNourish`, `buildMonTimedEffect`, `buildPlayerShape`, `buildSummon`, `buildStat`, `buildEnchant`,
+  `buildEarthquake` and `buildGlyphType`), which `ActivationAssembler` calls for `activation.txt`, fed by the
+  `SUBTYPE` token of `ActivationsLexer.g4`. And `EffectAssembler.getWrapperSubType`, which the other effect-reading
+  assemblers still use, fed by the `SUBTYPE` token of `imports/EffectBlockLexer.g4` and the `EFFECT_XTRA_SUBTYPE`
+  token of `TrapLexer.g4`. The player-timed grammar reads its effect sub-type as `DELIM_BETWEEN_COLONS`.
+  **C:** `effect_subtype` (`effects.c`), called from `grab_effect_data` (`init.c`).
 - **Differs:** `effect_subtype` reads the second token with `strtol` before it tries any name, and a number that fits
-  an `int` (and is not `INT_MIN` or `INT_MAX`) is stored as the effect's sub-type unchanged. So `effect:BOLT:5` is
-  projection 5, and `effect:ENCHANT:5` is to-hit and armour together, because the enchant handler tests `0x01`, `0x02`
-  and `0x04` bit by bit; `0` and `8` load and enchant nothing. In Java the lexer tokens above hold no digits, and the
-  player-timed lexer sends an all-digit field to its integer token, which its parser refuses, so each of these lines
-  stops the load.
-- **Left in place:** the `onlyDigits` branches of the per-kind `build...` helpers that `getWrapperSubType` calls stay,
-  for when the lexers take digits. They read
-  a number as C's index into the kind's list, and refuse an index past the end where C stores any `int`. The enchant
-  branch reads the number as bits, as C's handler does: the bottom three bits give to-hit, to-damage and armour, and
-  `0`, `8` and `16` give an empty set. They cannot be reached from a data file; a test calls the enchant branch
-  directly.
-- **Why:** no shipped file writes a sub-type as a number, and every sub-type has a name. Accepting digits means
-  widening three lexers and settling what a number past the end of a kind's list should do.
-- **Reach:** none from shipped data. A search of `lib/gamedata` on 2026-11-25 found no `effect:`,
-  `on-begin-effect:` or `on-end-effect:` line whose second field starts with a digit or a sign.
-- **Revisit:** if a modded file is ever expected to write a sub-type as a number. Then the lexers change, and the pin
-  below goes red, which is the prompt to take this entry out.
-- **Pinned by:** `numericSubTypeIsRefusedFromADataFile` in `EffectAssemblerSubTypeTest`. The enchant branch's C
-  behaviour, which the pin does not reach, is covered by `enchantDigitsAreBitFlagsAsInC` in the same file.
-- **Accepted:** 2026-10-25, "for the time being". Written up here 2026-11-25.
+  an `int` (and is not `INT_MIN` or `INT_MAX`) is stored as the effect's sub-type unchanged. `grab_effect_data` then
+  refuses a negative result, so in C every number from 0 up loads and a negative one does not. The number means
+  whatever the effect's kind makes of it: the index of a projection, timed effect, summon or shape; a nourish mode
+  (0 to 3, `INC_BY` first); a stat (0 to 4, `STR` first); a glyph (0 `GLYPH_NONE`, 1 `WARDING`, 2 `DECOY`, from `trap.h`); or, for enchant, bits
+  (`0x01` to-hit, `0x02` to-damage, `0x04` armour, so `5` is to-hit and armour together, and `0` and `8` load and
+  enchant nothing). A number past the end of a kind's list loads too, and nothing can use it. Java differs by path.
+  - Activation path. `SUBTYPE` in `ActivationsLexer.g4` takes any text up to a colon, so a number reaches the
+    assembler. The nourish, stat, glyph and enchant kinds read it as C does, and the rest look the text up as a name
+    and find nothing:
+    - `effect:NOURISH:1`, `effect:GAIN_STAT:1`, `effect:GLYPH:1`, `effect:GLYPH:2` and `effect:ENCHANT:5`    C accepts,
+      Java accepts, same result (`DEC_BY`, `INT`, warding, the decoy, to-hit and armour)
+    - `effect:GLYPH:0`    C accepts, Java accepts, `GLYPH_NONE` in both
+    - `effect:ENCHANT:8`    C accepts, Java accepts, nothing enchanted in both
+    - `effect:BOLT:5`, `effect:CURE:5`, `effect:MON_TIMED_INC:5` and `effect:EARTHQUAKE:5`    C accepts, Java refuses
+    - `effect:NOURISH:4`, `effect:GAIN_STAT:5`, `effect:GAIN_STAT:6` and `effect:GLYPH:3`    C accepts, Java refuses
+      (past the end)
+    - `effect:BOLT:-1`    C refuses, Java refuses
+    - `effect:SUMMON:0`, `effect:SUMMON:1`, `effect:SHAPECHANGE:0` and `effect:SHAPECHANGE:1`    C accepts, Java refuses.
+      The two kinds look the text up as a name in their registry, so a number finds nothing. Run on 2026-12-09 with
+      `summon.txt` and `shape.txt` loaded: each throws a `DataFileParseException`, while `effect:SUMMON:KIN` and
+      `effect:SHAPECHANGE:fox` load.
+  - Old path. The lexer tokens hold no digits (`SUBTYPE` takes letters, `_` and `-`; `EFFECT_XTRA_SUBTYPE` takes
+    capitals and `_`), and the player-timed lexer sends an all-digit field to its integer token, which its parser
+    refuses, so each of these lines stops the load at the parser, whatever the kind. Run on 2026-12-09 for the
+    player-timed grammar: `on-end-effect:TIMED_INC_NO_RES:5` in a copy of `player_timed.txt` throws a
+    `ParseCancellationException` from the parser, where the same file with `SLOW` gets past the parser. The
+    `EffectBlockLexer` and trap paths are read from the lexer rules, not run.
+- **Left in place:** the `onlyDigits` branches of the helpers above, and of `EffectAssembler.getWrapperSubType`'s
+  helpers on the old path. Through `activation.txt` they can be reached (the 2026-11-25 text of this entry said none
+  could, which was true of the lexers then). They read a number as C's index into the kind's list, and refuse an index
+  past the end where C stores any `int`. The enchant branch reads the number as bits, as C's handler does: the bottom
+  three bits give to-hit, to-damage and armour, so `0`, `8` and `16` give an empty set.
+- **Why:** no shipped file writes a sub-type as a number, and every sub-type has a name. The kinds that look a name up
+  in a Java enum or a registry have no index to read a number as, and accepting a number there means settling what one
+  past the end of a list should do.
+- **Reach:** none from shipped data. A search of `lib/gamedata` on 2026-12-09, for an `effect:`, `effect-xtra:`,
+  `on-begin-effect:` or `on-end-effect:` line whose second field starts with a digit or a sign, found none (the
+  2026-11-25 search of the first three found none either). Hand-edited and modded files only.
+- **Revisit:** if a modded file is ever expected to write a sub-type as a number. Then the named kinds change and the
+  lexers for the old path widen, and the pins below go red, which is the prompt to take this entry out.
+- **Pinned by:** for the activation path, `aNumericSubTypeOnANamedKindOrPastTheEndIsRefusedHereWhereCStoresIt` in
+  `ActivationReaderTest` (the refusals), with `aGlyphIndexPastTheEndIsRefusedWithADataFileError` in the same file for
+  `GLYPH:3` and above, and `aNumericSubTypeIsReadAsCsIndexForNourishStatAndEnchant` and
+  `aGlyphIndexIsCsIndexNotTheJavaEnumsIndex` for the reads that agree with C, and
+  `aNumericSubTypeOnASummonOrShapeIsRefusedHereWhereCStoresIt` for the summon and shape refusals. The player-timed
+  parser's refusal is pinned by `aNumericEffectSubTypeStopsTheParserHereWhereCStoresIt` in `PlayerTimedReaderTest`. For the old path, `numericSubTypeIsRefusedFromADataFile` in
+  `EffectAssemblerSubTypeTest`; the enchant branch's C behaviour, which that pin does not reach, is covered by
+  `enchantDigitsAreBitFlagsAsInC` in the same file.
+- **Accepted:** 2026-10-25, "for the time being". Written up here 2026-11-25. Expanded 2026-12-09, from the
+  `/onceover Effect2Assembler.java` report, to cover the activation path, where the digits now reach the assembler.
 
 ### `Earthquake.lookup` ignores case and takes the `QUAKE_` prefix as optional, where C finds only the bare name
 
@@ -765,13 +836,39 @@ recorded here as the summary states them; fill in the detail when you next touch
   - `effect:EARTHQUAKE:TARGETED:4` and `effect:EARTHQUAKE:NONE:10`    C accepts, Java accepts
   - `effect:EARTHQUAKE:QUAKE_QUAKE_NONE:10`, `effect:EARTHQUAKE:MAX:10` and `effect:EARTHQUAKE:NONE :10`    C refuses, Java refuses
 - **Why:** the same convenience `TimedEffect`, `GlyphType`, `Stats`, `EffectBaseType` and `EffectEnum` have, for
-  port-side callers that hold a constant's name. The other enum lookups are not all alike: some match case exactly and
-  some take no prefix, so this is not a rule for every lookup.
+  port-side callers that hold a constant's name. Since 2026-12-09 this is the rule for every enum lookup, for the time
+  being (see "Every enum's `lookup(String)` ignores case ..." under "Enum lookups"); some methods are still stricter.
 - **Reach:** none from shipped data. Every `effect:EARTHQUAKE:` line in `lib/gamedata` writes the bare upper-case
   `NONE` or `TARGETED` (checked 2026-12-08). Hand-edited files only.
 - **Revisit:** if the data-file parsers are meant to be as strict as C about sub-type names.
 - **Accepted:** 2026-12-07, during the `Earthquake` port pass; written up here 2026-12-08. Pinned by `caseIsIgnored`,
   `thePrefixIsOptional` and `nullGivesNull` in `EarthquakeTest`.
+
+### The effect name on an `effect:` line ignores case and takes the `EF_` prefix as optional, where C finds only the exact name
+
+- **Java:** `EffectEnum.lookup(String)` (`middle/enums/`), called from `Effect2Assembler.parseName`, which
+  `ActivationAssembler` uses for `activation.txt`. **C:** `grab_name` (`datafile.c`), called from `grab_effect_data`
+  (`init.c`), which compares the name against its effect list with `streq`.
+- **Differs:** C finds a name only when every letter matches in case and no prefix is written, so a lower-case or
+  `EF_` spelling is "Unknown effect" and the load quits. Java upper-cases the name and adds `EF_` when it is missing,
+  so both spellings find the constant. A null name gives `null` in Java, where C would crash on it.
+  - `effect:cure:POISONED`    C refuses, Java accepts
+  - `effect:EF_CURE:POISONED`    C refuses, Java accepts
+  - `effect:CURE:POISONED`    C accepts, Java accepts
+  - `effect:EF_EF_CURE:POISONED` and `effect:CUR:POISONED`    C refuses, Java refuses
+- **Why:** the same convenience `TimedEffect`, `GlyphType`, `Stats`, `EffectBaseType` and `Earthquake` have (see the
+  entry above), for port-side callers that hold a constant's name. The readers still on `EffectAssembler` (the curse,
+  shape, trap, chest trap, class spell, monster spell, player timed and item object assemblers) match the name with
+  `EffectEnum.valueOf("EF_" + name)` and stay case-exact, so this applies to `activation.txt` only until they move
+  over.
+- **Reach:** none from shipped data. All 1,569 `effect:`, `effect-xtra:`, `on-begin-effect:` and `on-end-effect:` lines
+  in `lib/gamedata` write the bare upper-case name (checked 2026-12-09: none has a lower-case letter in the name, none
+  starts `EF_`). Hand-edited files only.
+- **Revisit:** if the data-file parsers are meant to be as strict as C about effect names, or when the other readers
+  move to `Effect2Assembler`, so that they take on the same leniency.
+- **Accepted:** 2026-12-09, from the `/onceover Effect2Assembler.java` report (finding 2). Pinned by
+  `anEffectNameIgnoresCaseAndTakesTheEfPrefixHereWhereCFindsOnlyTheExactName` in `ActivationReaderTest`, which loads
+  `effect:cure:POISONED` and `effect:EF_CURE:POISONED`.
 
 ## Flavour
 

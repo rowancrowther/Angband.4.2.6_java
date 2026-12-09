@@ -230,7 +230,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
                 }
             }
             if (!effectDirectives.isEmpty()) {
-                List<Effect> effects = Effect2Assembler.assemble(effectDirectives, filename);
+                List<Effect> effects = new Effect2Assembler().assemble(effectDirectives, filename);
                 activation.setEffects(effects);
             }
             

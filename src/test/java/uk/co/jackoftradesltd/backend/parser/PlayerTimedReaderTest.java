@@ -1103,4 +1103,26 @@ class PlayerTimedReaderTest {
         assertEquals(1, result.items().size());
         assertEquals(1, result.items().get(0).getGrade().size());
     }
+
+    /**
+     * {@code effect_subtype} ({@code effects.c}) reads the second token with {@code strtol} first,
+     * so in C {@code on-end-effect:TIMED_INC_NO_RES:5} is timed effect 5 and loads. The player-timed
+     * grammar sends an all-digit field to its integer token, which the effect rule does not take,
+     * so the parser stops the load with a {@link ParseCancellationException} (the accepted
+     * deviation for numeric sub-types). The shipped file, with the name {@code SLOW} that the line
+     * has, loads.
+     *
+     * <p>Function aNumericEffectSubTypeStopsTheParserHereWhereCStoresIt coded on 261209, commented
+     * in full on 261209.
+     */
+    @Test
+    void aNumericEffectSubTypeStopsTheParserHereWhereCStoresIt() throws IOException {
+        String line = "on-end-effect:TIMED_INC_NO_RES:SLOW";
+        String real = Files.readString(Path.of(REAL_FILE));
+        assertTrue(real.contains(line), "the shipped file no longer has the line this test changes");
+
+        assertFalse(load("named.txt", real).items().isEmpty());
+        assertThrows(ParseCancellationException.class,
+                () -> load("numbered.txt", real.replace(line, "on-end-effect:TIMED_INC_NO_RES:5")));
+    }
 }

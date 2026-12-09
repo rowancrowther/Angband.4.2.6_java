@@ -48,7 +48,9 @@ recorded here as the summary states them; fill in the detail when you next touch
   searching `src/main` for `lookup` methods taking a `String`; no method was audited individually for this entry.
 - **Pinned by:** for `EffectNourish`, `caseIsIgnoredAndThePrefixIsOptionalHereWhereCIsExact` and
   `theAssemblerAcceptsLowerCasePrefixAndNoneHereWhereCRefusesThem` in `EffectNourishTest` (added 2026-12-09); for
-  `GlyphType`, the same two names in `GlyphTypeTest` (added 2026-12-09). The other lookups on the list above have no
+  `GlyphType`, the same two names in `GlyphTypeTest` (added 2026-12-09); for `MonTimed`,
+  `lookupIgnoresCaseAndTakesThePrefixAsOptional` (case and prefix) and `lookupFindsTheSentinelsAndRefusesTheRest`
+  (`NONE`, `MAX` and `null`) in `MonTimedTest` (added 2026-12-09). The other lookups on the list above have no
   pin recorded here yet.
 
 ## ItemObject

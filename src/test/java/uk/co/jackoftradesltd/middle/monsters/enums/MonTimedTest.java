@@ -24,6 +24,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -336,5 +337,119 @@ class MonTimedTest {
         assertSame(MonTimedStack.MTS_INCR, column(MonTimed.MON_TMD_MAX, "stackStyle"));
         assertSame(MonsterRaceFlag.RF_NONE, column(MonTimed.MON_TMD_MAX, "resistFlag"));
         assertEquals(0, column(MonTimed.MON_TMD_MAX, "time"));
+    }
+
+    /**
+     * C's {@code mon_timed_name_to_idx} finds each of the ten bare names of
+     * {@code list-mon-timed.h} with {@code streq}; every one of them finds its own constant here.
+     *
+     * <p>Function lookupFindsEveryHeaderName coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup finds each of the ten header names, bare and with the MON_TMD_ prefix")
+    void lookupFindsEveryHeaderName() {
+        for (Row row : C_ROWS) {
+            MonTimed expected = MonTimed.valueOf("MON_TMD_" + row.name());
+            assertSame(expected, MonTimed.lookup(row.name()), row.name());
+            assertSame(expected, MonTimed.lookup("MON_TMD_" + row.name()), "MON_TMD_" + row.name());
+        }
+    }
+
+    /**
+     * Accepted deviation, "Enum lookups": C matches case exactly and has no prefix, so
+     * {@code sleep}, {@code Sleep} and {@code MON_TMD_SLEEP} are all refused by C, and all find
+     * {@code MON_TMD_SLEEP} here. The folding is pinned to {@link Locale#ROOT}: under the Turkish
+     * locale the default folding would turn the {@code i} of {@code disen} into a dotted capital.
+     *
+     * <p>Function lookupIgnoresCaseAndTakesThePrefixAsOptional coded on 261209, commented in full
+     * on 261209.
+     */
+    @Test
+    @DisplayName("lookup ignores case and takes MON_TMD_ as optional, where C is exact")
+    void lookupIgnoresCaseAndTakesThePrefixAsOptional() {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertSame(MonTimed.MON_TMD_SLEEP, MonTimed.lookup("sleep"));
+            assertSame(MonTimed.MON_TMD_SLEEP, MonTimed.lookup("Sleep"));
+            assertSame(MonTimed.MON_TMD_DISEN, MonTimed.lookup("disen"));
+            assertSame(MonTimed.MON_TMD_COMMAND, MonTimed.lookup("command"));
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    /**
+     * The prefix test is case-sensitive, so a lower-case or mixed-case prefix is prefixed a
+     * second time and finds nothing, and an upper-case prefix with a lower-case name is not
+     * folded. C refuses all of these too; they pin where Java is stricter than the accepted entry.
+     *
+     * <p>Function lookupRecognisesOnlyTheExactUpperCasePrefix coded on 261209, commented in full
+     * on 261209.
+     */
+    @Test
+    @DisplayName("lookup does not recognise a lower-case prefix or fold a name after the prefix")
+    void lookupRecognisesOnlyTheExactUpperCasePrefix() {
+        assertNull(MonTimed.lookup("mon_tmd_slow"));
+        assertNull(MonTimed.lookup("Mon_Tmd_Slow"));
+        assertNull(MonTimed.lookup("MON_TMD_slow"));
+    }
+
+    /**
+     * Sentinel decision 261206: {@code NONE} and {@code MAX} find the sentinels, where C's loop
+     * stops below {@code MON_TMD_MAX} and finds nothing. A {@code null} name gives {@code null},
+     * where C would crash in {@code streq}; a name that is no effect, an empty name and a blank
+     * name find nothing, as in C.
+     *
+     * <p>Function lookupFindsTheSentinelsAndRefusesTheRest coded on 261209, commented in full on
+     * 261209.
+     */
+    @Test
+    @DisplayName("lookup: NONE and MAX find the sentinels; null, empty, blank and unknown find nothing")
+    void lookupFindsTheSentinelsAndRefusesTheRest() {
+        assertSame(MonTimed.MON_TMD_NONE, MonTimed.lookup("NONE"));
+        assertSame(MonTimed.MON_TMD_NONE, MonTimed.lookup("MON_TMD_NONE"));
+        assertSame(MonTimed.MON_TMD_MAX, MonTimed.lookup("MAX"));
+        assertSame(MonTimed.MON_TMD_MAX, MonTimed.lookup("MON_TMD_MAX"));
+        assertNull(MonTimed.lookup(null));
+        assertNull(MonTimed.lookup(""));
+        assertNull(MonTimed.lookup(" "));
+        assertNull(MonTimed.lookup("SLEEP "));
+        assertNull(MonTimed.lookup("NOPE"));
+        assertNull(MonTimed.lookup("5"));
+    }
+
+    /**
+     * C's {@code mon_timed_name_to_idx} returns the position of the name in {@code effects[]}:
+     * {@code SLEEP} 0, {@code STUN} 1, {@code CONF} 2, {@code FEAR} 3, {@code SLOW} 4,
+     * {@code FAST} 5, {@code HOLD} 6, {@code DISEN} 7, {@code COMMAND} 8 and {@code CHANGED} 9,
+     * the last one inside the loop's {@code i < MON_TMD_MAX} bound. Java's ordinal is one higher
+     * because of the leading {@code MON_TMD_NONE}.
+     *
+     * <p>Function lookupOrdinalIsCIndexPlusOne coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup: each header name's ordinal is C's index plus one (SLEEP 0 ... CHANGED 9)")
+    void lookupOrdinalIsCIndexPlusOne() {
+        String[] cNames = {"SLEEP", "STUN", "CONF", "FEAR", "SLOW", "FAST", "HOLD", "DISEN",
+                "COMMAND", "CHANGED"};
+        for (int cIndex = 0; cIndex < cNames.length; cIndex++) {
+            MonTimed found = MonTimed.lookup(cNames[cIndex]);
+            assertNotNull(found, cNames[cIndex]);
+            assertEquals(cIndex + 1, found.ordinal(), cNames[cIndex]);
+        }
+    }
+
+    /**
+     * A name that is only the prefix, or the prefix with a trailing blank, is not an effect: C's
+     * {@code streq} against the ten names fails for both.
+     *
+     * <p>Function lookupRefusesThePrefixAlone coded on 261209, commented in full on 261209.
+     */
+    @Test
+    @DisplayName("lookup: the bare prefix and a prefixed name with a trailing blank find nothing")
+    void lookupRefusesThePrefixAlone() {
+        assertNull(MonTimed.lookup("MON_TMD_"));
+        assertNull(MonTimed.lookup("MON_TMD_SLEEP "));
     }
 }

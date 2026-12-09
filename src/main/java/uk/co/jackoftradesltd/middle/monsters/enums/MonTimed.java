@@ -30,7 +30,8 @@ import java.util.Locale;
  * header's order: whether the monster gets a saving throw, how a second application stacks, the
  * race flag that makes the monster immune, the longest the timer may run, and the begin, end and
  * increase messages. All eleven rows of the header (the ten effects and the {@code MAX} row)
- * were compared with their constants this pass and agree.
+ * were compared with their constants on 261209 and agree, in the same order, so the constants
+ * follow C's effect indices apart from the leading {@link #MON_TMD_NONE}.
  *
  * <p>Where this differs from C:
  * <ul>
@@ -46,7 +47,7 @@ import java.util.Locale;
  *   {@code EffectAssembler} adds that prefix before calling {@code valueOf}.</li>
  *   <li>C writes {@code 0} for "no race flag" and "no message", and {@code MON_MSG_NONE} and
  *   {@code RF_NONE} are the zero entries of their own enums. {@link MonsterMessage#MON_MSG_NONE}
- *   still carries the text "is hurt.", so a reader of a message column must test for the constant
+ *   still carries the text "[is|are] hurt.", so a reader of a message column must test for the constant
  *   as C's {@code mon_set_timed} tests {@code m_note} for zero, not print it.</li>
  *   <li>The stacking column uses {@link MonTimedStack}, whose {@code MTS_MAX} stands for C's
  *   {@code STACK_MAX}, a real stacking rule, not a count.</li>
@@ -57,7 +58,7 @@ import java.util.Locale;
  * message), {@code mon_inc_timed} (stacking), {@code does_resist} (the race flag and the save)
  * and {@code monster_effect_level} (the cap divided by five).
  *
- * <p>Enum MonTimed coded before 261014, commented in full on 261014.
+ * <p>Enum MonTimed coded before 261014, commented in full on 261209.
  *
  * @author Rowan Crowther
  */
@@ -73,9 +74,11 @@ public enum MonTimed {
     /**
      * C's {@code SLEEP} row: a saving throw, no stacking, immunity from {@code RF_NO_SLEEP}, a cap
      * of 10000 turns, "falls asleep" on starting and "wakes up" on ending. The increase column is
-     * {@code MON_MSG_NONE}, which is never reached because a non-stacking effect never increases.
+     * {@code MON_MSG_NONE}: {@code mon_inc_timed} keeps the running timer of a non-stacking effect,
+     * so the new value equals the old one and {@code mon_set_timed} returns at "no change" before
+     * any increase message is chosen.
      *
-     * <p>Constant MON_TMD_SLEEP coded before 261014, commented in full on 261014.
+     * <p>Constant MON_TMD_SLEEP coded before 261014, commented in full on 261209.
      */
     MON_TMD_SLEEP(true, MonTimedStack.MTS_NO, MonsterRaceFlag.RF_NO_SLEEP, 10000, MonsterMessage.MON_MSG_FALL_ASLEEP, MonsterMessage.MON_MSG_WAKES_UP, MonsterMessage.MON_MSG_NONE),
     /**
@@ -158,11 +161,12 @@ public enum MonTimed {
     MON_TMD_MAX(true, MonTimedStack.MTS_INCR, MonsterRaceFlag.RF_NONE, 0, MonsterMessage.MON_MSG_NONE, MonsterMessage.MON_MSG_NONE, MonsterMessage.MON_MSG_NONE);
 
     /**
-     * Whether the monster gets a saving throw against this effect: C's {@code gets_save}. Only
-     * sleep and fear have one. {@code does_resist} reaches it only after the race flag has failed
-     * to make the monster immune, and the {@code MON_TMD_FLG_NOFAIL} flag skips both.
+     * Whether the monster gets a saving throw against this effect: C's {@code gets_save}. Of the
+     * real effects only sleep and fear have one ({@link #MON_TMD_MAX} carries {@code true} for
+     * parity and is never applied). {@code does_resist} reaches it only after the race flag has
+     * failed to make the monster immune, and the {@code MON_TMD_FLG_NOFAIL} flag skips both.
      *
-     * <p>Field saveThrow coded before 261014, commented in full on 261014.
+     * <p>Field saveThrow coded before 261014, commented in full on 261209.
      */
     private boolean saveThrow;
     /**
@@ -239,6 +243,35 @@ public enum MonTimed {
         this.messageIncrease = increase;
     }
 
+    /**
+     * Finds the effect a name stands for: the Java form of {@code mon_timed_name_to_idx} in
+     * {@code mon-timed.c}, which {@code Effect2Assembler} calls to resolve the sub-type of a
+     * {@code MON_TIMED_INC}-style {@code effect:} line.
+     *
+     * <p>C compares the whole bare name with {@code streq}, so only {@code SLEEP}, {@code STUN} and
+     * the other eight names of {@code list-mon-timed.h} are found, and its loop stops below
+     * {@code MON_TMD_MAX}, so a miss (including {@code NONE} and {@code MAX}) is -1. Java differs
+     * in four ways, all accepted (the "Enum lookups" entries of {@code docs/Accepted_Deviations.md}):
+     * <ul>
+     *   <li>a name with no {@code MON_TMD_} prefix is upper-cased (with {@link Locale#ROOT}) and
+     *   given the prefix, so {@code sleep} and {@code Sleep} find {@link #MON_TMD_SLEEP};</li>
+     *   <li>a name that already starts with the exact upper-case prefix is used as it stands, so
+     *   {@code MON_TMD_SLEEP} finds it too;</li>
+     *   <li>{@code NONE} and {@code MAX} find {@link #MON_TMD_NONE} and {@link #MON_TMD_MAX}, the
+     *   sentinels, where C finds nothing;</li>
+     *   <li>a {@code null} name gives {@code null}, where C would crash in {@code streq}.</li>
+     * </ul>
+     *
+     * <p>The prefix test is case-sensitive, so a lower-case or mixed-case prefix is not recognised
+     * and is prefixed again: {@code mon_tmd_slow} becomes {@code MON_TMD_MON_TMD_SLOW} and finds
+     * nothing, and {@code MON_TMD_slow} is not upper-cased and finds nothing. This is stricter
+     * than the accepted entry allows, not a defect.
+     *
+     * <p>Function lookup coded before 261209, commented in full on 261209.
+     *
+     * @param value the effect's name, bare or with the {@code MON_TMD_} prefix; may be {@code null}
+     * @return the matching constant, or {@code null} if none matches or {@code value} is {@code null}
+     */
     public static MonTimed lookup(String value) {
         if (value == null) return null;
         

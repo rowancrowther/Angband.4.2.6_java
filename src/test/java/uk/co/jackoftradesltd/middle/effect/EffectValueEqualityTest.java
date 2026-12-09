@@ -156,7 +156,7 @@ class EffectValueEqualityTest {
     }
 
     /**
-     * Value equality over the four fields of an expression.
+     * Value equality over the three fields of an expression.
      */
     @Nested
     @DisplayName("Expression")
@@ -182,23 +182,38 @@ class EffectValueEqualityTest {
         }
 
         @Test
-        @DisplayName("the letter, the base, the operations and the dice string each matter")
+        @DisplayName("the letter, the base and the operations each matter")
         void everyFieldMatters() {
-            Expression withDice = expression();
-            withDice.setDiceString("1d4");
-            Expression sameWithDice = expression();
-            sameWithDice.setDiceString("1d4");
-            Expression otherDice = expression();
-            otherDice.setDiceString("2d4");
-
             assertAll(
                     () -> assertNotEquals(expression(), new Expression("C", EffectBaseType.EFB_PLAYER_LEVEL, "+ 5")),
                     () -> assertNotEquals(expression(), new Expression("B", EffectBaseType.EFB_SPELL_POWER, "+ 5")),
-                    () -> assertNotEquals(expression(), new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "+ 6")),
-                    () -> assertNotEquals(expression(), withDice),
-                    () -> assertEquals(withDice, sameWithDice),
-                    () -> assertEquals(withDice.hashCode(), sameWithDice.hashCode()),
-                    () -> assertNotEquals(withDice, otherDice));
+                    () -> assertNotEquals(expression(), new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "+ 6")));
+        }
+
+        /**
+         * A null letter, base or operation chain is compared as a value, not dereferenced: it equals
+         * another null in the same place, differs from a real value in either direction, and hashes
+         * alike when equal. The constructor accepts null, so a hand-built expression can hold one.
+         */
+        @Test
+        @DisplayName("a null letter, base or operations is compared without throwing")
+        void nullFieldsAreComparedAsValues() {
+            Expression noLetter = new Expression(null, EffectBaseType.EFB_PLAYER_LEVEL, "+ 5");
+            Expression noBase = new Expression("B", null, "+ 5");
+            Expression noOperations = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, null);
+
+            assertAll(
+                    () -> assertEquals(noLetter, new Expression(null, EffectBaseType.EFB_PLAYER_LEVEL, "+ 5")),
+                    () -> assertEquals(noLetter.hashCode(),
+                            new Expression(null, EffectBaseType.EFB_PLAYER_LEVEL, "+ 5").hashCode()),
+                    () -> assertNotEquals(noLetter, expression()),
+                    () -> assertNotEquals(expression(), noLetter),
+                    () -> assertEquals(noBase, new Expression("B", null, "+ 5")),
+                    () -> assertNotEquals(noBase, expression()),
+                    () -> assertNotEquals(expression(), noBase),
+                    () -> assertEquals(noOperations, new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, null)),
+                    () -> assertNotEquals(noOperations, expression()),
+                    () -> assertNotEquals(expression(), noOperations));
         }
     }
 }

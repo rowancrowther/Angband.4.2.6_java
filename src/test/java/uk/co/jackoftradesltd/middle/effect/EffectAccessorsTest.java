@@ -25,15 +25,13 @@ import uk.co.jackoftradesltd.middle.enums.EffectBaseType;
 import uk.co.jackoftradesltd.middle.enums.EffectEnum;
 import uk.co.jackoftradesltd.middle.numerics.Random;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link Effect}'s delegating accessors and its copy, along with {@link Expression}'s dice
- * string.
+ * Tests {@link Effect}'s delegating accessors and its copy, along with {@link Expression#copy()}.
  *
  * <p>{@code isAim}, {@code getInfo} and {@code getDescription} all read from the effect's identity
  * rather than from the effect itself — C keeps the same information in its {@code effect_kind}
@@ -373,7 +371,7 @@ class EffectAccessorsTest {
 
         /**
          * Each entry in the copy's expression list is a copy of the original's entry, not the same
-         * object, so changing an entry's dice string on the copy leaves the original's entry alone.
+         * object, and is equal to it in value.
          */
         @Test
         @DisplayName("the expression entries are copied, not shared")
@@ -384,12 +382,10 @@ class EffectAccessorsTest {
 
             Effect duplicate = original.copy();
             Expression copied = duplicate.getExpression().getFirst();
-            copied.setDiceString("$B+1");
 
             assertAll(
                     () -> assertNotSame(first, copied),
-                    () -> assertNotEquals(first, copied),
-                    () -> assertEquals(new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2"), first));
+                    () -> assertEquals(first, copied));
         }
 
         /**
@@ -599,72 +595,44 @@ class EffectAccessorsTest {
     }
 
     /**
-     * {@link Expression}'s dice string, which the constructor does not take.
-     *
-     * <p>There is no accessor for it — the field is written by the parser and read by the effect
-     * evaluation, neither of which goes through a getter — so these tests reach it by reflection.
-     * That is the only way to show that {@link Expression#copy()} carries it, which matters because
-     * the copy assigns it after construction rather than passing it through, and an omission there
-     * would leave a copied expression pointing at no dice at all.
+     * {@link Expression#copy()} on its own, the port of {@code expression_copy} in {@code z-expression.c}.
+     * What C checks of a copy in {@code expression_test_copy} is that it matches its source in value and
+     * is a different object, and these tests check the same of the letter, base and operations.
      */
     @Nested
-    @DisplayName("Expression dice string")
-    class ExpressionDiceString {
+    @DisplayName("Expression copy")
+    class ExpressionCopy {
 
         /**
-         * Reads an expression's dice string, which has no accessor.
-         *
-         * @param expression the expression to read
-         * @return its dice string, or {@code null} if it has none
-         * @throws Exception if the field cannot be reached
-         */
-        private String diceStringOf(Expression expression) throws Exception {
-            Field field = Expression.class.getDeclaredField("diceString");
-            field.setAccessible(true);
-            return (String) field.get(expression);
-        }
-
-        /**
-         * A fresh expression has none, because the constructor takes the three fields that identify
-         * it and not the dice it feeds.
-         *
-         * @throws Exception if the field cannot be reached
+         * The copy is a different object, equal to its source and hashing as it does.
          */
         @Test
-        @DisplayName("a fresh expression has no dice string")
-        void freshHasNone() throws Exception {
-            assertNull(diceStringOf(new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2")));
-        }
-
-        /**
-         * Setting it stores it.
-         *
-         * @throws Exception if the field cannot be reached
-         */
-        @Test
-        @DisplayName("the dice string is stored")
-        void diceStringStored() throws Exception {
-            Expression expression = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
-            expression.setDiceString("$B+2d4");
-
-            assertEquals("$B+2d4", diceStringOf(expression));
-        }
-
-        /**
-         * And the copy carries it across, along with the three identifying fields.
-         *
-         * @throws Exception if the field cannot be reached
-         */
-        @Test
-        @DisplayName("a copy carries the dice string")
-        void copyCarriesDiceString() throws Exception {
+        @DisplayName("a copy is a different object equal in value")
+        void copyIsDistinctAndEqual() {
             Expression original = new Expression("B", EffectBaseType.EFB_PLAYER_LEVEL, "* 2");
-            original.setDiceString("$B+2d4");
 
             Expression duplicate = original.copy();
 
-            assertNotSame(original, duplicate);
-            assertEquals("$B+2d4", diceStringOf(duplicate));
+            assertAll(
+                    () -> assertNotSame(original, duplicate),
+                    () -> assertEquals(original, duplicate),
+                    () -> assertEquals(original.hashCode(), duplicate.hashCode()));
+        }
+
+        /**
+         * Copying does not check or replace a null field: the copy of an expression with a null
+         * letter, base and operations has all three null too.
+         */
+        @Test
+        @DisplayName("a copy of an expression with null fields keeps them null")
+        void copyKeepsNullFields() {
+            Expression original = new Expression(null, null, null);
+
+            Expression duplicate = original.copy();
+
+            assertAll(
+                    () -> assertNotSame(original, duplicate),
+                    () -> assertEquals(original, duplicate));
         }
     }
 }

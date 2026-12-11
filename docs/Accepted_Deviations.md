@@ -683,6 +683,31 @@ recorded here as the summary states them; fill in the detail when you next touch
   `ArtifactNumericSvalTest`, with `aSecondParseOfANameFindsItsDummyKindAsInC` for the agreeing case.
 - **Accepted:** 2026-11-21, raised while checking whether Java ever uses the dummy kind it makes.
 
+## Brand
+
+### A blank after a `resist-flag:` or `vuln-flag:` name is dropped, where C keeps it and refuses the line
+
+- **Java:** `BrandLexer.g4`, where `FLAG` leaves `FLAG_MODE` after one flag name and the default-mode `EOL` rule from
+  `CommentsAndEol.g4` skips the blanks before the line end. **C:** `parse_brand_resist_flag` and
+  `parse_brand_vuln_flag` (`obj-init.c`), through `parser_parse` (`parser.c`) and `lookup_flag` (`datafile.c`).
+- **Differs:** C reads the flag as a `sym`, which `parser_parse` splits on `:` only, so a trailing blank stays in the
+  name, and `file_getl` (`z-file.c`) has already turned a tab into spaces. `lookup_flag` compares the whole name with
+  `streq`, finds no match, and the handler returns `PARSE_ERROR_INVALID_FLAG`, which ends the load. Java drops the
+  blank, so the flag resolves and the record loads.
+  - `resist-flag:IM_FIRE ` (trailing space)    C refuses, Java accepts
+  - `vuln-flag:HURT_FIRE` then a tab    C refuses, Java accepts
+- **Why:** the Stage 6 decision of 2026-11-09, item 6 ("Trailing blanks are invisible") in
+  `docs/Old Docs/Issue_Approach_Order.md`: a trailing blank is invisible wherever a flag, symbol or number ends a line.
+  Free text keeps its trailing blank, as in C.
+- **Reach:** none from shipped data. `brand.txt` has no line ending in a blank or a tab (checked 2026-12-11).
+- **Revisit:** if C's refusal is wanted. `FLAG_MODE` in `BrandLexer.g4` would then have to keep a trailing blank in the
+  token so that `BrandAssembler` meets it and refuses the name.
+- **Accepted:** 2026-11-09, recorded here 2026-12-11, when the open entry in `docs/grammar_issues.md` was closed. Not
+  yet listed among the differences from C in the `BrandReader` class Javadoc.
+- **Pinned by:** `aBlankOrTabAfterABrandFlagIsInvisibleHereWhereCKeepsItInTheName` in `BrandReaderTest`, which tries a
+  space, a tab and a mixed run after both flags. The second pin, `spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace`,
+  was removed on 2026-12-11.
+
 ## Chest trap
 
 ### `chest_trap.txt` must match `ChestTrapCode` record for record, with levels that never descend

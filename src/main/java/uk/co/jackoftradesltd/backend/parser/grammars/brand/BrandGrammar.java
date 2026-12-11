@@ -15,6 +15,7 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 // Generated from BrandGrammar.g4 by ANTLR 4.13.2
+// Generated from BrandGrammar.g4 by ANTLR 4.13.2
 package uk.co.jackoftradesltd.backend.parser.grammars.brand;
 
 import org.antlr.v4.runtime.*;
@@ -40,7 +41,8 @@ public class BrandGrammar extends Parser {
 		new PredictionContextCache();
 	public static final int
 		CODE=1, NAME=2, MULTIPLIER=3, O_MULTIPLIER=4, POWER=5, VERB=6, RESIST_FLAG=7, 
-		VULN_FLAG=8, UINT=9, COMMENT=10, INDENT=11, EOL=12, FLAG=13, STRING=14;
+		VULN_FLAG=8, UINT=9, COMMENT=10, INDENT=11, EOL=12, NUM=13, NUM_EOL=14, 
+		FLAG=15, STRING=16;
 	public static final int
 		RULE_code = 0, RULE_name = 1, RULE_multiplier = 2, RULE_oMultiplier = 3, 
 		RULE_power = 4, RULE_verb = 5, RULE_resistFlag = 6, RULE_vulnFlag = 7, 
@@ -63,8 +65,8 @@ public class BrandGrammar extends Parser {
 	private static String[] makeSymbolicNames() {
 		return new String[] {
 			null, "CODE", "NAME", "MULTIPLIER", "O_MULTIPLIER", "POWER", "VERB", 
-			"RESIST_FLAG", "VULN_FLAG", "UINT", "COMMENT", "INDENT", "EOL", "FLAG", 
-			"STRING"
+			"RESIST_FLAG", "VULN_FLAG", "UINT", "COMMENT", "INDENT", "EOL", "NUM", 
+			"NUM_EOL", "FLAG", "STRING"
 		};
 	}
 	private static final String[] _SYMBOLIC_NAMES = makeSymbolicNames();
@@ -221,9 +223,9 @@ public class BrandGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class MultiplierContext extends ParserRuleContext {
 		public String mult;
-		public Token UINT;
+		public Token NUM;
 		public TerminalNode MULTIPLIER() { return getToken(BrandGrammar.MULTIPLIER, 0); }
-		public TerminalNode UINT() { return getToken(BrandGrammar.UINT, 0); }
+		public TerminalNode NUM() { return getToken(BrandGrammar.NUM, 0); }
 		public MultiplierContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -252,8 +254,8 @@ public class BrandGrammar extends Parser {
 			setState(28);
 			match(MULTIPLIER);
 			setState(29);
-			((MultiplierContext)_localctx).UINT = match(UINT);
-			 ((MultiplierContext)_localctx).mult =  ((MultiplierContext)_localctx).UINT.getText(); 
+			((MultiplierContext)_localctx).NUM = match(NUM);
+			 ((MultiplierContext)_localctx).mult =  ((MultiplierContext)_localctx).NUM.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -270,9 +272,9 @@ public class BrandGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class OMultiplierContext extends ParserRuleContext {
 		public String oMult;
-		public Token UINT;
+		public Token NUM;
 		public TerminalNode O_MULTIPLIER() { return getToken(BrandGrammar.O_MULTIPLIER, 0); }
-		public TerminalNode UINT() { return getToken(BrandGrammar.UINT, 0); }
+		public TerminalNode NUM() { return getToken(BrandGrammar.NUM, 0); }
 		public OMultiplierContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -301,8 +303,8 @@ public class BrandGrammar extends Parser {
 			setState(32);
 			match(O_MULTIPLIER);
 			setState(33);
-			((OMultiplierContext)_localctx).UINT = match(UINT);
-			 ((OMultiplierContext)_localctx).oMult =  ((OMultiplierContext)_localctx).UINT.getText(); 
+			((OMultiplierContext)_localctx).NUM = match(NUM);
+			 ((OMultiplierContext)_localctx).oMult =  ((OMultiplierContext)_localctx).NUM.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -319,9 +321,9 @@ public class BrandGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class PowerContext extends ParserRuleContext {
 		public String powerStr;
-		public Token UINT;
+		public Token NUM;
 		public TerminalNode POWER() { return getToken(BrandGrammar.POWER, 0); }
-		public TerminalNode UINT() { return getToken(BrandGrammar.UINT, 0); }
+		public TerminalNode NUM() { return getToken(BrandGrammar.NUM, 0); }
 		public PowerContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -350,8 +352,8 @@ public class BrandGrammar extends Parser {
 			setState(36);
 			match(POWER);
 			setState(37);
-			((PowerContext)_localctx).UINT = match(UINT);
-			 ((PowerContext)_localctx).powerStr =  ((PowerContext)_localctx).UINT.getText(); 
+			((PowerContext)_localctx).NUM = match(NUM);
+			 ((PowerContext)_localctx).powerStr =  ((PowerContext)_localctx).NUM.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -764,7 +766,7 @@ public class BrandGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u0001\u000e[\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u0001\u0010[\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0002\u0006\u0007\u0006\u0002\u0007\u0007\u0007\u0002"+
 		"\b\u0007\b\u0002\t\u0007\t\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0000"+
@@ -782,38 +784,38 @@ public class BrandGrammar extends Parser {
 		"\u0000\u0000\u0006 \u0001\u0000\u0000\u0000\b$\u0001\u0000\u0000\u0000"+
 		"\n(\u0001\u0000\u0000\u0000\f,\u0001\u0000\u0000\u0000\u000e0\u0001\u0000"+
 		"\u0000\u0000\u00104\u0001\u0000\u0000\u0000\u0012U\u0001\u0000\u0000\u0000"+
-		"\u0014\u0015\u0005\u0001\u0000\u0000\u0015\u0016\u0005\u000e\u0000\u0000"+
+		"\u0014\u0015\u0005\u0001\u0000\u0000\u0015\u0016\u0005\u0010\u0000\u0000"+
 		"\u0016\u0017\u0006\u0000\uffff\uffff\u0000\u0017\u0001\u0001\u0000\u0000"+
-		"\u0000\u0018\u0019\u0005\u0002\u0000\u0000\u0019\u001a\u0005\u000e\u0000"+
+		"\u0000\u0018\u0019\u0005\u0002\u0000\u0000\u0019\u001a\u0005\u0010\u0000"+
 		"\u0000\u001a\u001b\u0006\u0001\uffff\uffff\u0000\u001b\u0003\u0001\u0000"+
-		"\u0000\u0000\u001c\u001d\u0005\u0003\u0000\u0000\u001d\u001e\u0005\t\u0000"+
+		"\u0000\u0000\u001c\u001d\u0005\u0003\u0000\u0000\u001d\u001e\u0005\r\u0000"+
 		"\u0000\u001e\u001f\u0006\u0002\uffff\uffff\u0000\u001f\u0005\u0001\u0000"+
-		"\u0000\u0000 !\u0005\u0004\u0000\u0000!\"\u0005\t\u0000\u0000\"#\u0006"+
+		"\u0000\u0000 !\u0005\u0004\u0000\u0000!\"\u0005\r\u0000\u0000\"#\u0006"+
 		"\u0003\uffff\uffff\u0000#\u0007\u0001\u0000\u0000\u0000$%\u0005\u0005"+
-		"\u0000\u0000%&\u0005\t\u0000\u0000&\'\u0006\u0004\uffff\uffff\u0000\'"+
-		"\t\u0001\u0000\u0000\u0000()\u0005\u0006\u0000\u0000)*\u0005\u000e\u0000"+
+		"\u0000\u0000%&\u0005\r\u0000\u0000&\'\u0006\u0004\uffff\uffff\u0000\'"+
+		"\t\u0001\u0000\u0000\u0000()\u0005\u0006\u0000\u0000)*\u0005\u0010\u0000"+
 		"\u0000*+\u0006\u0005\uffff\uffff\u0000+\u000b\u0001\u0000\u0000\u0000"+
-		",-\u0005\u0007\u0000\u0000-.\u0005\r\u0000\u0000./\u0006\u0006\uffff\uffff"+
-		"\u0000/\r\u0001\u0000\u0000\u000001\u0005\b\u0000\u000012\u0005\r\u0000"+
-		"\u000023\u0006\u0007\uffff\uffff\u00003\u000f\u0001\u0000\u0000\u0000"+
-		"45\u0003\u0000\u0000\u00005M\u0006\b\uffff\uffff\u000067\u0003\u0002\u0001"+
-		"\u000078\u0006\b\uffff\uffff\u00008L\u0001\u0000\u0000\u00009:\u0003\n"+
-		"\u0005\u0000:;\u0006\b\uffff\uffff\u0000;L\u0001\u0000\u0000\u0000<=\u0003"+
-		"\u0004\u0002\u0000=>\u0006\b\uffff\uffff\u0000>L\u0001\u0000\u0000\u0000"+
-		"?@\u0003\u0006\u0003\u0000@A\u0006\b\uffff\uffff\u0000AL\u0001\u0000\u0000"+
-		"\u0000BC\u0003\b\u0004\u0000CD\u0006\b\uffff\uffff\u0000DL\u0001\u0000"+
-		"\u0000\u0000EF\u0003\f\u0006\u0000FG\u0006\b\uffff\uffff\u0000GL\u0001"+
-		"\u0000\u0000\u0000HI\u0003\u000e\u0007\u0000IJ\u0006\b\uffff\uffff\u0000"+
-		"JL\u0001\u0000\u0000\u0000K6\u0001\u0000\u0000\u0000K9\u0001\u0000\u0000"+
-		"\u0000K<\u0001\u0000\u0000\u0000K?\u0001\u0000\u0000\u0000KB\u0001\u0000"+
-		"\u0000\u0000KE\u0001\u0000\u0000\u0000KH\u0001\u0000\u0000\u0000LO\u0001"+
-		"\u0000\u0000\u0000MK\u0001\u0000\u0000\u0000MN\u0001\u0000\u0000\u0000"+
-		"N\u0011\u0001\u0000\u0000\u0000OM\u0001\u0000\u0000\u0000PQ\u0003\u0010"+
-		"\b\u0000QR\u0006\t\uffff\uffff\u0000RT\u0001\u0000\u0000\u0000SP\u0001"+
-		"\u0000\u0000\u0000TW\u0001\u0000\u0000\u0000US\u0001\u0000\u0000\u0000"+
-		"UV\u0001\u0000\u0000\u0000VX\u0001\u0000\u0000\u0000WU\u0001\u0000\u0000"+
-		"\u0000XY\u0005\u0000\u0000\u0001Y\u0013\u0001\u0000\u0000\u0000\u0003"+
-		"KMU";
+		",-\u0005\u0007\u0000\u0000-.\u0005\u000f\u0000\u0000./\u0006\u0006\uffff"+
+		"\uffff\u0000/\r\u0001\u0000\u0000\u000001\u0005\b\u0000\u000012\u0005"+
+		"\u000f\u0000\u000023\u0006\u0007\uffff\uffff\u00003\u000f\u0001\u0000"+
+		"\u0000\u000045\u0003\u0000\u0000\u00005M\u0006\b\uffff\uffff\u000067\u0003"+
+		"\u0002\u0001\u000078\u0006\b\uffff\uffff\u00008L\u0001\u0000\u0000\u0000"+
+		"9:\u0003\n\u0005\u0000:;\u0006\b\uffff\uffff\u0000;L\u0001\u0000\u0000"+
+		"\u0000<=\u0003\u0004\u0002\u0000=>\u0006\b\uffff\uffff\u0000>L\u0001\u0000"+
+		"\u0000\u0000?@\u0003\u0006\u0003\u0000@A\u0006\b\uffff\uffff\u0000AL\u0001"+
+		"\u0000\u0000\u0000BC\u0003\b\u0004\u0000CD\u0006\b\uffff\uffff\u0000D"+
+		"L\u0001\u0000\u0000\u0000EF\u0003\f\u0006\u0000FG\u0006\b\uffff\uffff"+
+		"\u0000GL\u0001\u0000\u0000\u0000HI\u0003\u000e\u0007\u0000IJ\u0006\b\uffff"+
+		"\uffff\u0000JL\u0001\u0000\u0000\u0000K6\u0001\u0000\u0000\u0000K9\u0001"+
+		"\u0000\u0000\u0000K<\u0001\u0000\u0000\u0000K?\u0001\u0000\u0000\u0000"+
+		"KB\u0001\u0000\u0000\u0000KE\u0001\u0000\u0000\u0000KH\u0001\u0000\u0000"+
+		"\u0000LO\u0001\u0000\u0000\u0000MK\u0001\u0000\u0000\u0000MN\u0001\u0000"+
+		"\u0000\u0000N\u0011\u0001\u0000\u0000\u0000OM\u0001\u0000\u0000\u0000"+
+		"PQ\u0003\u0010\b\u0000QR\u0006\t\uffff\uffff\u0000RT\u0001\u0000\u0000"+
+		"\u0000SP\u0001\u0000\u0000\u0000TW\u0001\u0000\u0000\u0000US\u0001\u0000"+
+		"\u0000\u0000UV\u0001\u0000\u0000\u0000VX\u0001\u0000\u0000\u0000WU\u0001"+
+		"\u0000\u0000\u0000XY\u0005\u0000\u0000\u0001Y\u0013\u0001\u0000\u0000"+
+		"\u0000\u0003KMU";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

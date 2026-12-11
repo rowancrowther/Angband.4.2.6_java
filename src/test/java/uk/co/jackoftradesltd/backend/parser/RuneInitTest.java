@@ -21,14 +21,11 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
-import uk.co.jackoftradesltd.frontend.ui.entry.reader.UIEntryReader;
-import uk.co.jackoftradesltd.frontend.ui.entrybase.reader.UIEntryBaseReader;
-import uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader.UIEntryRendererReader;
-import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 import uk.co.jackoftradesltd.middle.game.event.projection.Projection;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 import uk.co.jackoftradesltd.middle.objects.*;
 import uk.co.jackoftradesltd.middle.objects.enums.*;
+import uk.co.jackoftradesltd.testsupport.UIRegistryFixture;
 
 import java.lang.reflect.Field;
 import java.util.*;
@@ -48,10 +45,16 @@ import static org.junit.jupiter.api.Assertions.*;
  * eleven slays collapse to eight by {@link Slay#sameMonsterSlain}.
  *
  * <p>{@code initRunes} reads five registries, and the readers that fill them have their own
- * dependencies (object properties resolve UI entries; slays resolve monster bases, which resolve
- * pains; curses resolve summons and object bases). {@link #seed()} loads that whole chain in
- * dependency order through the real readers, exactly as the reader suites do, and {@link #restore()}
- * puts the previous contents back so nothing leaks to another suite.
+ * dependencies (object properties check their {@code bindui:} names against the UI entries; slays
+ * resolve monster bases, which resolve pains; curses resolve summons and object bases).
+ * {@link #seed()} loads that whole chain in dependency order through the real readers, exactly as
+ * the reader suites do, and {@link #restore()} puts the previous contents back so nothing leaks to
+ * another suite. The UI entries go through {@code UIRegistryFixture}, which also fills
+ * {@code GameConstants.entries}, the list {@code GameConstants.uiEntryExists} searches.
+ *
+ * <p>Class RuneInitTest coded before 261211, updated on 261211 to load the UI entries through
+ * {@code UIRegistryFixture}: {@code GameConstants.entries} was never set, so {@link #seed()}
+ * failed on the first {@code bindui:} line of {@code object_property.txt}.
  *
  * <p>The list is read back through {@link #loadedRunes()} by reflection rather than through
  * {@link ObjectRegistry#getRunes()}, so that the tests below check what {@code initRunes} stored
@@ -62,9 +65,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class RuneInitTest {
 
-    private static final String UI_RENDERER_FILE = "lib/gamedata/ui_entry_renderer.txt";
-    private static final String UI_BASE_FILE = "lib/gamedata/ui_entry_base.txt";
-    private static final String UI_ENTRY_FILE = "lib/gamedata/ui_entry.txt";
     private static final String PROPERTY_FILE = "lib/gamedata/object_property.txt";
     private static final String PROJECTION_FILE = "lib/gamedata/projection.txt";
     private static final String BRAND_FILE = "lib/gamedata/brand.txt";
@@ -94,8 +94,7 @@ class RuneInitTest {
                 "annoyance", "slowness", "clumsiness", "weakness", "irritation", "enveloping",
                 "sickliness", "dullness", "teleportation", "vulnerability");
 
-    private static Object savedRenderers;
-    private static Object savedUiEntries;
+    private static UIRegistryFixture.Saved savedUi;
     private static Object savedProperties;
     private static Object savedProjections;
     private static Object savedBrands;
@@ -113,13 +112,10 @@ class RuneInitTest {
         runesField.setAccessible(true);
         savedRunes = runesField.get(null);
 
-        // UI entries first: the object-property assembler resolves its bindui targets against them.
-        savedRenderers = setStatic("uiEntryRenderers",
-                new UIEntryRendererReader().parseWithResults(UI_RENDERER_FILE).items());
-        // The base entries must be registered for UIEntryReader below to seed from.
-        UIRegistry.setUIEntries(new UIEntryBaseReader().parseWithResults(UI_BASE_FILE).items());
-        savedUiEntries = setStatic("uiEntries",
-                new UIEntryReader().parseWithResults(UI_ENTRY_FILE).items());
+        // UI entries first: the object-property assembler checks each bindui: name with
+        // GameConstants.uiEntryExists, which throws while GameConstants.entries is unset. The
+        // fixture loads the shipped UI entries and fills that list from them.
+        savedUi = UIRegistryFixture.loadReal();
 
         // Monsters next: summons resolve bases, bases resolve pains, slays resolve bases.
         savedPains = setStatic("monsterPains",
@@ -146,8 +142,7 @@ class RuneInitTest {
 
     @AfterAll
     static void restore() throws Exception {
-        setStatic("uiEntryRenderers", savedRenderers);
-        setStatic("uiEntries", savedUiEntries);
+        UIRegistryFixture.restore(savedUi);
         setStatic("monsterPains", savedPains);
         setStatic("monsterBases", savedMonsterBases);
         setStatic("summons", savedSummons);

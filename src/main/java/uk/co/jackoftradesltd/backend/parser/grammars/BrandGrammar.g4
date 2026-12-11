@@ -50,19 +50,19 @@ name
 // "multiplier:<n>" - standard-combat damage multiplier.
 multiplier
         returns[String mult]
-        :   MULTIPLIER UINT { $mult = $UINT.getText(); }
+        :   MULTIPLIER NUM { $mult = $NUM.getText(); }
         ;
 
 // "o-multiplier:<n>" - O-combat damage multiplier.
 oMultiplier
         returns[String oMult]
-        :   O_MULTIPLIER UINT { $oMult = $UINT.getText(); }
+        :   O_MULTIPLIER NUM { $oMult = $NUM.getText(); }
         ;
 
 // "power:<n>" - object-power weighting.
 power
         returns[String powerStr]
-        :   POWER UINT { $powerStr = $UINT.getText(); }
+        :   POWER NUM { $powerStr = $NUM.getText(); }
         ;
 
 // "verb:<text>" - verb shown on a susceptible hit.

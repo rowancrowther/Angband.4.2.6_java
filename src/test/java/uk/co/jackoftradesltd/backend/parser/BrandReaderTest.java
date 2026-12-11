@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
@@ -58,7 +59,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * on 261023 once the assembler's errors ended the load and it read octal and refused {@code NONE}
  * and a leading {@code -} as C does, and updated on 261113 once the grammar took the directives in
  * any order, left out or repeated, and an empty file, so the six pins that said otherwise now
- * agree with C.
+ * agree with C. Updated on 261211 for the two empty number directive pins (the second once the
+ * lexer's NUMBER mode stopped an empty value taking the next line), two out-of-date comments, and
+ * the removal of the second blank-after-a-flag pin.
  *
  * @author Rowan Crowther
  */
@@ -346,7 +349,7 @@ class BrandReaderTest {
 
     @Test
     void theErrorNamesTheLineOfTheRecordsCodeDirective() {
-        // Header on line 1, the good record (with a vuln-flag) on lines 2-9, the bad one starts on line 10.
+        // The good record (with a vuln-flag) is on lines 1-8, so the bad one starts on line 9.
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> load("lines.txt", validBrand("FIRE_3")
                         + brand("ELEC_3", "lightning", "shock", "3", "25", "116", "NOTAFLAG", "")));
@@ -521,6 +524,64 @@ class BrandReaderTest {
         assertThrows(ParseCancellationException.class, () -> load("no-header.txt", "power:113\n" + validBrand("FIRE_3")));
     }
 
+    /**
+     * A number directive with nothing after its colon stops the load. C registers all three as a
+     * {@code uint}, which is not optional, so {@code parser_parse} in {@code parser.c} finds no
+     * token after the colon and returns {@code PARSE_ERROR_MISSING_FIELD}. Here the grammar meets
+     * the next directive, or the end of the file, where it needs a number, and throws a syntax
+     * error from {@code BrandReader.extract}. Each directive is tried ahead of the record's
+     * {@code name:} line, as the last line with a newline, and as the last line without one.
+     *
+     * <p>Function aNumberDirectiveWithNothingAfterTheColonIsAHardErrorAsInC coded on 261211,
+     * commented in full on 261211.
+     *
+     * @param directive the number directive written with no value
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"multiplier", "o-multiplier", "power"})
+    void aNumberDirectiveWithNothingAfterTheColonIsAHardErrorAsInC(String directive) {
+        String bare = directive + ":";
+
+        assertThrows(ParseCancellationException.class,
+                () -> load("bare-first.txt", withAnExtraLine(bare, true)));
+        assertThrows(ParseCancellationException.class,
+                () -> load("bare-last.txt", withAnExtraLine(bare, false)));
+        assertThrows(ParseCancellationException.class,
+                () -> load("bare-no-newline.txt", validBrand("FIRE_3") + bare));
+    }
+
+    /**
+     * A number directive with nothing after its colon does not take its number from the line
+     * below. C reads one line at a time, so {@code parser_parse} in {@code parser.c} refuses
+     * {@code multiplier:} on its own with {@code PARSE_ERROR_MISSING_FIELD} (or
+     * {@code PARSE_ERROR_NOT_NUMBER} when only blanks follow the colon) before it sees the next
+     * line, and a line of only {@code 3} would be {@code PARSE_ERROR_UNDEFINED_DIRECTIVE} in any
+     * case. Before the {@code NUMBER} mode in {@code BrandLexer.g4}, the line end after the colon
+     * was skipped and {@code multiplier:} then {@code 3} loaded as a multiplier of 3. Now the mode
+     * closes at the line end, the {@code 3} lexes as a stray {@code UINT}, and the grammar
+     * refuses the file.
+     *
+     * <p>Function aNumberDirectiveWithNothingAfterTheColonDoesNotTakeTheNextLineAsInC coded on
+     * 261211, commented in full on 261211.
+     *
+     * @param directive the number directive written with no value, or with only a blank
+     * @param next      the line written under it, which C would never read as its value
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "multiplier:    | 3",
+            "o-multiplier:  | 25",
+            "power:         | 113",
+            "multiplier:    | 0x10",
+            "power:         | +5",
+            "'multiplier: ' | 3"
+    })
+    void aNumberDirectiveWithNothingAfterTheColonDoesNotTakeTheNextLineAsInC(String directive, String next) {
+        String body = validBrand("FIRE_3") + directive + "\n" + next + "\n";
+
+        assertThrows(ParseCancellationException.class, () -> load("next-line.txt", body));
+    }
+
     @Test
     void negativeMultiplierEndsTheLoadAsCParserGetUintDoes() {
         // parser_parse refuses a uint token that starts with '-' (PARSE_ERROR_NOT_NUMBER).
@@ -577,19 +638,9 @@ class BrandReaderTest {
     }
 
     @Test
-    void spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace() throws IOException {
-        // C's sym token is "IM_FIRE " (strtok splits on ':' only), which lookup_flag cannot match,
-        // so parse_brand_resist_flag returns PARSE_ERROR_INVALID_FLAG. Here the lexer's end-of-line
-        // rule swallows the spaces and the flag resolves.
-        ParseResult<Brand> result = load("flag-space.txt", brand("FIRE_3", "fire", "burn", "3", "25", "113", "IM_FIRE ", ""));
-
-        assertEquals(1, result.items().size());
-    }
-
-    @Test
     void lowerCaseFlagIsAHardLexerErrorWhereCReportsAnInvalidFlag() throws IOException {
-        // Both reject it; this pins that here it is a syntax error that costs the whole file, not
-        // the soft "illegal resist flag" that skips one record.
+        // Both reject it and the load stops. This pins that the refusal here is a syntax error from
+        // the lexer, where C's is the PARSE_ERROR_INVALID_FLAG that lookup_flag's miss gives.
         assertThrows(ParseCancellationException.class, () -> load("lower.txt", validBrand("FIRE_3")
                 + brand("COLD_3", "cold", "freeze", "3", "25", "119", "im_cold", "")));
 
@@ -737,10 +788,11 @@ class BrandReaderTest {
      * Blanks after the last flag of a {@code resist-flag:} or {@code vuln-flag:} line, a space or a
      * tab, are invisible: the flag still resolves and the record still loads. C does not do this
      * (it keeps the blank in the flag text and fails the lookup), so this is the accepted
-     * leniency recorded for Stage 6 item 1, not C's behaviour.
+     * leniency decided for Stage 6 item 1 and recorded under "Brand" in
+     * {@code docs/Accepted_Deviations.md}, not C's behaviour. It is the one pin for that entry.
      *
      * <p>Function aBlankOrTabAfterABrandFlagIsInvisibleHereWhereCKeepsItInTheName coded on 261109,
-     * commented in full on 261109.
+     * commented in full on 261109, updated on 261211 when it became the entry's only pin.
      */
     @Test
     void aBlankOrTabAfterABrandFlagIsInvisibleHereWhereCKeepsItInTheName() throws IOException {

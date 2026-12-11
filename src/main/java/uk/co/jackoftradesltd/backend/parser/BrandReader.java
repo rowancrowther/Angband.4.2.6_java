@@ -51,10 +51,11 @@ import java.util.List;
  *       {@link GrammarDriver#run}, which opens the file; a file that cannot be read surfaces as an
  *       {@link IOException}, and the caller decides that it is fatal, as C's {@code quit()} is;</li>
  *   <li>{@code finish_parse_brand} becomes the list handed back, one {@link Brand} per
- *       {@code code:} block. Copying the chain into the {@code brands} array, setting
- *       {@code z_info->brand_max} and the 254-entry limit are not done here;
- *       {@code ObjectDataLoader.loadBrands} hands the list to {@code ObjectRegistry}, and its
- *       Javadoc records that the limit is not applied.</li>
+ *       {@code code:} block. Its 254-entry limit is applied by {@link BrandAssembler}, which
+ *       refuses a 255th record as C returns {@code PARSE_ERROR_TOO_MANY_ENTRIES}, which
+ *       {@code run_parser} in {@code datafile.c} turns into a {@code quit_fmt}. Copying the
+ *       chain into the {@code brands} array and setting {@code z_info->brand_max} are not done
+ *       here; {@code ObjectDataLoader.loadBrands} hands the list to {@code ObjectRegistry}.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
  * constructors, the {@link #extract} step and the assembler - and owns the logger.
@@ -97,7 +98,9 @@ import java.util.List;
  * </ul>
  *
  * <p>Class BrandReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path, and on 261119 for the unordered and repeatable directives.
+ * removal of the soft-error path, on 261119 for the unordered and repeatable directives, and on
+ * 261211 to say that the assembler applies the 254-brand limit, and re-checked against
+ * {@code obj-init.c} and {@code datafile.c} the same day.
  *
  * @author Rowan Crowther
  */
@@ -108,10 +111,9 @@ public class BrandReader implements Reader<Brand> {
      * assembler errors do not go through it; they are thrown unlogged to the caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, re-checked on 261211.
      */
     private static final Logger logger = LogManager.getLogger();
-
 
     /**
      * Parse the given file and return just the assembled brands, in C's order (the reverse of the
@@ -122,7 +124,7 @@ public class BrandReader implements Reader<Brand> {
      * empty list only ever means a clean file with no records.
      *
      * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, re-checked on 261211.
      *
      * @param filename the brand data file to read
      * @return every {@link Brand} in the file, in C's order
@@ -148,9 +150,9 @@ public class BrandReader implements Reader<Brand> {
      * {@link BrandAssembler}. The copy at the end detaches the result from the parse tree, so the
      * returned list is the caller's to keep.
      *
-     * <p>Function extract commented in full before 260915, provenance stamp added on 260915,
-     * commented in full again on 261017, updated on 261105 for the removal of the soft-error path
-     * and the {@code record-count:} header.
+     * <p>Function extract coded before 260915, commented in full before 260915, provenance stamp
+     * added on 260915, commented in full again on 261017, updated on 261105 for the removal of the
+     * soft-error path and the {@code record-count:} header, re-checked on 261211.
      *
      * @param parser       the generated Brand parser
      * @param errorCatcher the live hard-error collector installed by the driver
@@ -173,14 +175,19 @@ public class BrandReader implements Reader<Brand> {
      * This is the Java counterpart of {@code run_parse_brand} and the {@code parse_brand_*}
      * handlers in {@code obj-init.c}: it wires {@code BrandLexer}, {@code BrandGrammar},
      * {@link #extract} and {@link BrandAssembler} into {@link GrammarDriver#run}. As C stops at the
-     * first error, so does this: a syntax error throws a {@code ParseCancellationException}, an
-     * unresolved flag or a number too large for an int throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
-     * returned. An unreadable file is an {@link IOException}, the analogue of
+     * first error, so does this: a syntax error throws a {@code ParseCancellationException}; an
+     * unknown, {@code NONE} or {@code MAX} resist or vulnerability flag, a number with a leading
+     * {@code -} or a 255th record throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}; and no result is
+     * returned. A number too large for an int is not an error: it is clamped to
+     * {@link Integer#MAX_VALUE} where C wraps it, the accepted deviation recorded in
+     * {@code ParseUtils}. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
-     * <p>Function parseWithResults commented in full before 260915, provenance stamp added on 260915,
-     * commented in full again on 261017, updated on 261105 for the removal of the soft-error path.
+     * <p>Function parseWithResults coded before 260915, commented in full before 260915,
+     * provenance stamp added on 260915, commented in full again on 261017, updated on 261105 for
+     * the removal of the soft-error path, and on 261211 for the full list of refusals and the
+     * clamp, re-checked against {@code run_parse_brand} the same day.
      *
      * @param filename the brand data file to read
      * @return every brand in the file, in C's order

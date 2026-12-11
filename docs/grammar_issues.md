@@ -55,20 +55,6 @@ Found 2026-10-17 during `/port backend/parser/MonsterReader.java`. Partly fixed.
 - None on the shipped data, which writes every list as `CODE | CODE` and never leaves a value empty. Same shape as the
   `MonsterBaseLexer.g4` and `PitLexer.g4` flag-list entries above, whose fix sections apply here too.
 
-## `BrandLexer.g4`: spaces after a flag are swallowed, C keeps them and fails the lookup
-
-Found 2026-10-17 during `/port backend/parser/BrandReader.java`. Partly fixed.
-
-**Status 2026-11-25.** Unchanged and live. `spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace` and `aBlankOrTabAfterABrandFlagIsInvisibleHereWhereCKeepsItInTheName` in `BrandReaderTest` both pass, so a blank after `resist-flag:` or `vuln-flag:` is still dropped where C keeps it and refuses the lookup. No entry in `Accepted_Deviations.md` or `Parked.md` records it.
-
-- `parse_brand_resist_flag` and `parse_brand_vuln_flag` take a `sym`, which `parser_parse` splits on `:` only, so
-  `resist-flag:IM_FIRE ` reaches `lookup_flag` as `"IM_FIRE "`, which matches nothing, and the load stops with
-  `PARSE_ERROR_INVALID_FLAG`.
-- `BrandLexer.g4`: `FLAG` pops its mode, and the default-mode `EOL` rule (`' '* '\r'? '\n'`) then eats the trailing
-  spaces, so the same line loads.
-- `BrandReaderTest.spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace` pins it. Lenient rather than harmful.
-- None on the shipped data.
-
 ## `ProjectionLexer.g4`: a blank after the `code:` or `msgt:` value is dropped, C keeps it and rejects the line
 
 Found 2026-10-18 during `/port backend/parser/ProjectionReader.java`. Not fixed for `code:`. [<span style="color:#006400">**CLOSED**</span> 26-11-20: the `msgt:` half only. `msgt:BR_ACID `, ` BR_ACID`, `BR_ACID :x` and `: BR_ACID` are now refused as C refuses them, because `MSGT_FREE_TEXT` keeps the blank in the value; see `aBlankInsideAMsgtNameIsKeptAndRefusedAsInC`. `code:ACID ` still loads, because `code:` still reads through `FLAG_MODE`, and is pinned by `aBlankAfterTheCodeValueIsDroppedWhereCKeepsItAndRejectsTheLine` (the old `aBlankAfterCodeOrMsgtIsDroppedWhereCKeepsItAndRejectsTheLine` is split into the two). The bullets below describe both halves as they stood before the fix.]
@@ -2396,3 +2382,27 @@ Found 2026-12-11 during `/onceover BlowMethodReader.java` (its Finding 1), not l
 - Before the fix, `CUT`, `STUN`, `MISS` and `PHYS` stayed in the default mode, where `EOL` from `CommentsAndEol.g4` is skipped. A following line that started with a number lexed as the flag's `UINT`, so `name:POKE` / `cut:` / `5` loaded one method with cut true.
 - A directive or the end of the file after the empty flag line was already refused, because the parser met that instead of a `UINT`.
 - None on the shipped data, where every flag line carries its digit.
+
+## `BrandLexer.g4`: spaces after a flag are swallowed, C keeps them and fails the lookup
+
+Found 2026-10-17 during `/port backend/parser/BrandReader.java`. [<span style="color:#006400">**CLOSED**</span> 26-12-11: accepted, not fixed. The Stage 6 decision of 2026-11-09 made a trailing blank invisible wherever a flag ends a line, and the entry is now recorded under "Brand" in `Accepted_Deviations.md`. The two pins were one too many: `spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace` was removed, and `aBlankOrTabAfterABrandFlagIsInvisibleHereWhereCKeepsItInTheName` in `BrandReaderTest` is the one pin. The Status paragraph and bullets below describe the state before it was accepted.]
+
+**Status 2026-11-25.** Unchanged and live. `spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace` and `aBlankOrTabAfterABrandFlagIsInvisibleHereWhereCKeepsItInTheName` in `BrandReaderTest` both pass, so a blank after `resist-flag:` or `vuln-flag:` is still dropped where C keeps it and refuses the lookup. No entry in `Accepted_Deviations.md` or `Parked.md` records it.
+
+- `parse_brand_resist_flag` and `parse_brand_vuln_flag` take a `sym`, which `parser_parse` splits on `:` only, so
+  `resist-flag:IM_FIRE ` reaches `lookup_flag` as `"IM_FIRE "`, which matches nothing, and the load stops with
+  `PARSE_ERROR_INVALID_FLAG`.
+- `BrandLexer.g4`: `FLAG` pops its mode, and the default-mode `EOL` rule (`' '* '\r'? '\n'`) then eats the trailing
+  spaces, so the same line loads.
+- `BrandReaderTest.spaceAfterAFlagIsIgnoredHereWhereCLooksUpTheTextWithTheSpace` pins it. Lenient rather than harmful.
+- None on the shipped data.
+
+## `BrandLexer.g4`: a number directive with no value takes its number from the next line
+
+Found 2026-12-11 during `/onceover BrandReader.java`, by a probe run after its Finding 3, not listed before. [<span style="color:#006400">**CLOSED**</span> 26-12-11: `multiplier:`, `o-multiplier:` and `power:` now push a `NUMBER` mode in `BrandLexer.g4`. Its value rule, `NUM`, has the `UINT` shape with a tail to the end of the line, and `NUM_EOL` (`NL -> skip, popMode`) ends the mode at the line end, trailing blanks included. The three number rules in `BrandGrammar.g4` read `NUM`. The default-mode `UINT` rule stays, though no grammar rule names it: it makes a stray line that starts with a number, or a mistyped keyword such as `extra`, one token that the grammar refuses, as C refuses both with `PARSE_ERROR_UNDEFINED_DIRECTIVE`. A number directive with no value now meets its own line end where the number should be, and the load ends as in C. Regenerated and probed through `BrandReader` on 26-12-11 with 19 cases, each as C gives it. Refused: `multiplier:` then `3`, `power:` then `113`, `o-multiplier:` then `-2`, `multiplier:` then `abc` or `name:fire`, `multiplier:` as the last line with no newline, `multiplier:` with only a tab or a blank after the colon, an empty `multiplier:` after a good one, a line of only `3`, and the CRLF form of the first case. Loaded: `multiplier:3` with no final newline, CRLF and bare-`\r` line ends, a trailing blank or tab, a blank line and a comment straight after the number, `3 # x` as 3, `0x10` as 16, and a full record. The shipped file loads all ten brands. Pinned by `aNumberDirectiveWithNothingAfterTheColonDoesNotTakeTheNextLineAsInC` in `BrandReaderTest` (six cases, all three directives, a hex and a signed next line, and a blank-only value), which fails on all six cases against the old generated lexer, and by `aNumberDirectiveWithNothingAfterTheColonIsAHardErrorAsInC` for the next-line-a-directive and end-of-file cases, which were refused before too. The bullets below describe the state before the fix.]
+
+- C registers `multiplier`, `o-multiplier` and `power` as `uint` in `init_parse_brand` (`obj-init.c`), which is not optional. `parser_parse` (`parser.c`) reads one line at a time, so for `multiplier:` alone `strtok` finds no token after the colon and it returns `PARSE_ERROR_MISSING_FIELD`, and the load ends. With only blanks after the colon the token is the blanks, `strtoul` reads no digit, and it returns `PARSE_ERROR_NOT_NUMBER`. A line of only `3` names no directive, so it would be `PARSE_ERROR_UNDEFINED_DIRECTIVE` in any case.
+- Before the fix, `MULTIPLIER`, `O_MULTIPLIER` and `POWER` stayed in the default mode, where `EOL` from `CommentsAndEol.g4` is skipped. A following line that started with a sign, a digit or a hex letter lexed as the directive's `UINT`, so `code:A` / `multiplier:` / `3` loaded one brand with multiplier 3, and `power:` / `113` gave power 113.
+- A directive or the end of the file after the empty line was already refused, because the parser met that instead of a `UINT`.
+- Same shape as the `BlowMethodLexer.g4` entry above, fixed the same day in the same way.
+- None on the shipped data, where every number line carries its value.

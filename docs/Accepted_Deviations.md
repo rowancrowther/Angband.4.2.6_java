@@ -239,11 +239,12 @@ recorded here as the summary states them; fill in the detail when you next touch
   through them. **C:** the `int` and `uint` parsing in `parser.c`, read into each `parse_*` handler's field.
 - **Scope:** every integer field in every data file, unless a field is listed under **Excluded** below. A field is
   covered without being named here; only an exclusion needs an entry.
-- **Excluded:** none.
+- **Excluded:** the flag figures read through `ParseUtils.isTrue`. Java refuses those outside the `int` range
+  instead of clamping them; see the next entry.
 - **Differs:** C reads the number with `strtol` (or `strtoul` for a `uint` field), which saturates at 64 bits, and
   stores it in a 32-bit field with no range check, so the low 32 bits are kept: `level:3000000000` becomes
-  -1294967296 with no error, and `aim:4294967296` or `destroy:4294967296` becomes 0, so false. Java clamps to
-  `Integer.MIN_VALUE` and `Integer.MAX_VALUE`, so the first becomes 2147483647 and the other two are true. A wrapped
+  -1294967296 with no error, and `aim:4294967296` becomes 0, so false. Java clamps to
+  `Integer.MIN_VALUE` and `Integer.MAX_VALUE`, so the first becomes 2147483647 and the second is true. A wrapped
   C value can be negative or tiny, and nothing downstream checks it. Examples from the activation fields:
   `get_use_device_chance` (`obj-util.c`) overflows its own arithmetic on a large `level`, `effects_power`
   (`obj-power.c`) adds a wrapped negative `power` to the item's power rating, and the random-artifact picker
@@ -254,7 +255,36 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Accepted:** 2026-10-22 for `activation.txt` (`aim:`, `level:`, `power:`), extended that day to every integer the
   activation assembler reads. Extended 2026-10-23 to every data file, by exclusion rather than inclusion, after the
   `ChestTrapAssembler` port pass found the same clamping on `level:`, `destroy:` and `magic:`. Marked in the
-  `ParseUtils` class Javadoc.
+  `ParseUtils` class Javadoc. Corrected 2026-12-11: `destroy:` and `magic:` are read through `ParseUtils.isTrue`,
+  which refuses rather than clamps, so they belong to the exclusion above and not to this entry. Pinned by
+  `aValueTooBigForAnIntClampsWhereCWraps` in `ParseUtilsTest` (`channel/parser/`) for the base 0 reading; the other
+  forms carry their own clamp rows (`theFixedBaseFormClampsAValueTooBigForAnInt` and
+  `theDefaultFormClampsWhereCWraps` in `ParseUtilsTest`, `decimalClampsWhereCWraps` in `ParseUtilsRadixTest`), and
+  `clampsWhereCWrapsToThirtyTwoBits` in `ParseUtilsStrtolTest` checks the reading in bases 0 and 10.
+
+### A flag figure outside the `int` range is refused, where C wraps it
+
+- **Java:** `ParseUtils.isTrue`, and the assemblers that read a flag figure through it: `SummonAssembler`
+  (`uniques:`), `BlowMethodAssembler` (`cut:`, `stun:`, `miss:`, `phys:`), `ChestTrapAssembler` (`destroy:`,
+  `magic:`), `ObjectProperty2Assembler` and `PlayerPropertyAssembler` (the `bindui` aux figure) and
+  `PlayerTimedAssembler` (the `flag-synonym:` exactness). **C:** the `PARSE_T_UINT` branch of `parser_parse()` in
+  `parser.c`, which keeps the result of `strtoul` in an `unsigned int`, and the handler that tests it for non-zero.
+- **Differs:** C reads the token with `strtoul`, which saturates at 64 bits, and stores it in the 32-bit `uval`, so only
+  the low 32 bits count: `destroy:4294967296` reads as 0, so false, and `destroy:2147483648` reads as non-zero, so
+  true, with no error either time. `isTrue` reads the digits with `Integer.parseInt`, which throws for anything outside
+  the `int` range, and answers empty, which the assembler turns into a thrown `DataFileParseException`. So both of
+  those loads end in Java.
+- **Reach:** hand-edited files only. In the shipped `blow_methods.txt`, `chest_trap.txt` and `summon.txt` every one of
+  these figures is 0 or 1 (checked 2026-12-11); the `bindui` aux figure and the `flag-synonym:` exactness were not
+  checked.
+- **Why:** the refusal was accepted on 2026-10-27, after the clamp entry above had been extended to every data file
+  (2026-10-23), and the `isTrue` Javadoc and `ParseUtilsIsTrueTest` record it. Why these fields were not clamped like
+  the rest is not written down. `aim:` was moved out of this entry in 2026-12 (see "An `aim:` outside the `int` range
+  is clamped").
+- **Revisit:** if a modded file ever needs `isTrue` to accept a figure between `INT_MAX` and `UINT_MAX`, or a multiple
+  of 2^32 to read false.
+- **Accepted:** 2026-10-27. Pinned by `aFigureOutsideTheIntRangeIsRefusedWhereCWraps` in `ParseUtilsIsTrueTest`
+  (`channel/parser/`).
 
 ## FileHandler
 

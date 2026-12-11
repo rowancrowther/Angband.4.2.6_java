@@ -15,12 +15,12 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.backend.parser;
+package uk.co.jackoftradesltd.channel.parser;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -28,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@link ParseUtils#isTextNumber(String)} against {@code lookup_sval} in {@code obj-util.c}.
  * C reads the sval with {@code strtoul} in base 10. If any digits were read, the text is a number
  * only when the rest is spaces and tabs and the value is below {@code INT_MAX}; otherwise it is
- * refused with no name lookup. With no digits it is a name. {@code strtoul} wraps a minus past
+ * refused with no name lookup. {@code strtoul} skips all of {@code isspace} in front of the digits.
+ * With no digits it is a name. {@code strtoul} wraps a minus past
  * {@code INT_MAX}, so only {@code -0} survives a minus. Expected values come from that rule, not
  * from the Java: the answer is the number, or -1 where C does not read a number.
  */
@@ -46,10 +47,53 @@ class ParseUtilsTextNumberTest {
         assertEquals(expected, ParseUtils.isTextNumber(text));
     }
 
-    /** A minus passes only on zero, because strtoul wraps it past INT_MAX. */
+    /**
+     * strtoul skips all of C's isspace before the digits, not only space and tab: newline,
+     * vertical tab, form feed and carriage return too. Only space and tab are allowed after them,
+     * because the check there is contains_only_spaces, so "99\n" stays refused (below).
+     */
+    @Test
+    void anyCWhitespaceBeforeTheDigitsIsSkipped() {
+        assertEquals(99, ParseUtils.isTextNumber("\n99"));
+        assertEquals(99, ParseUtils.isTextNumber("\f99"));
+        assertEquals(99, ParseUtils.isTextNumber("\u000b99"));
+        assertEquals(99, ParseUtils.isTextNumber("\r99"));
+        assertEquals(7, ParseUtils.isTextNumber(" \t\n\r\f\u000b+7"));
+        assertEquals(0, ParseUtils.isTextNumber("\n-0"));
+    }
+
+    /** Whitespace skipped in front does not make a missing figure a number. */
+    @Test
+    void textOfOnlyCWhitespaceIsNotANumber() {
+        assertEquals(NOT_A_NUMBER, ParseUtils.isTextNumber("\n"));
+        assertEquals(NOT_A_NUMBER, ParseUtils.isTextNumber("\f"));
+        assertEquals(NOT_A_NUMBER, ParseUtils.isTextNumber(" \t\n\r\f\u000b"));
+    }
+
+    /** A minus on an ordinary magnitude wraps past INT_MAX in strtoul, so it is refused. */
     @ParameterizedTest
     @ValueSource(strings = {"-1", "-5", "-9", "-2147483646", "--5", "- 5"})
     void aNegativeNumberIsNotANumber(String text) {
+        assertEquals(NOT_A_NUMBER, ParseUtils.isTextNumber(text));
+    }
+
+    /**
+     * strtoul negates in unsigned 64-bit arithmetic, so a minus on a magnitude near 2^64 wraps
+     * back below INT_MAX and lookup_sval accepts it. Expected values from glibc strtoul.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "-18446744073709551615 | 1",
+            "-18446744073709551614 | 2",
+            "-18446744071562067970 | 2147483646"})
+    void aMinusThatWrapsBelowIntMaxIsANumber(String text, int expected) {
+        assertEquals(expected, ParseUtils.isTextNumber(text));
+    }
+
+    /** A wrap that lands on INT_MAX, or an overflow past 2^64 (ULONG_MAX), is refused. */
+    @ParameterizedTest
+    @ValueSource(strings = {"-18446744071562067969", "-18446744073709551616", "-99999999999999999999999"})
+    void aMinusThatWrapsToIntMaxOrOverflowsIsNotANumber(String text) {
         assertEquals(NOT_A_NUMBER, ParseUtils.isTextNumber(text));
     }
 

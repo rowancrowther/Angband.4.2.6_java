@@ -15,20 +15,19 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.backend.parser;
+package uk.co.jackoftradesltd.channel.parser;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
-import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Unit tests for all three forms of {@link ParseUtils#parseIntString}: the base 0 reading, the
- * fixed-base reading and the base 0 reading with a default for empty text, and for
+ * Unit tests for three of the four forms of {@link ParseUtils#parseIntString}: the base 0
+ * reading, the fixed-base reading and the base 0 reading with a default for empty text (the
+ * {@link ParseUtils.Radix} form is in {@code ParseUtilsRadixTest}), and for
  * {@link ParseUtils#minusFound}, the leading-{@code -} test that {@code parser_parse} in
  * {@code parser.c} applies to a {@code uint} token, and for the leading-{@code +} reading and the
  * {@code signFound}, {@code nonDigitFound}, {@code signOnly} and {@code onlyDigits} tests.
@@ -51,9 +50,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * numbers of an {@code alloc:} range: {@code strtol} in base 10. Its rows were worked out with
  * {@code strtol(text, &end, 10)}, and the base 8 rows with {@code strtol(text, &end, 8)}.
  *
- * <p>The lexer's {@code INTEGER} token only produces an optional {@code -} and ASCII digits, so
- * the octal digit-limit rows ({@code 08}, {@code 019}) are reachable from a data file while the
- * {@code 12abc} and {@code abc} rows have to be injected by hand.
+ * <p>The rows test the reader itself, whatever a data file's lexer lets through: the octal
+ * digit-limit rows ({@code 08}, {@code 019}) are plain digits that any integer token passes on,
+ * while rows such as {@code 12abc} and {@code abc} are handed to the reader directly.
+ *
+ * <p>Class ParseUtilsTest coded before 261211 (opening and lexer note corrected 261211).
  */
 class ParseUtilsTest {
 
@@ -454,6 +455,44 @@ class ParseUtilsTest {
         // strtol skips leading whitespace, so C reads "[ 5]" as 5. The ego lexer never produces it,
         // and the stricter Java answer is the one the assembler wants.
         assertEquals(true, ParseUtils.nonDigitFound(" 5", ParseUtils.Radix.DECIMAL));
+    }
+
+    // The other three bases are a Java extension: find_value_arg() reads base 10 only and no caller in
+    // src/main passes them. The rule is the DECIMAL one with that base's digits: an optional sign, then
+    // nothing but digits of the base, and no 0x prefix (the x is not a digit). Each row is worked out
+    // from that rule, not from what the method returns.
+    @ParameterizedTest(name = "nonDigitFound OCTAL \"{0}\" -> {1}")
+    @CsvSource({
+            "0, false", "17, false", "-17, false", "+7, false",
+            "8, true", "19, true", "1a, true", "0x1, true", "-, true", "+-1, true"
+    })
+    void nonDigitFoundInOctalAllowsOnlyOctalDigitsAfterTheOptionalSign(String text, boolean expected) {
+        assertEquals(expected, ParseUtils.nonDigitFound(text, ParseUtils.Radix.OCTAL));
+    }
+
+    @ParameterizedTest(name = "nonDigitFound BINARY \"{0}\" -> {1}")
+    @CsvSource({
+            "0, false", "101, false", "-1, false", "+10, false",
+            "2, true", "1x, true", "0b1, true", "+, true", "--1, true"
+    })
+    void nonDigitFoundInBinaryAllowsOnlyZeroAndOneAfterTheOptionalSign(String text, boolean expected) {
+        assertEquals(expected, ParseUtils.nonDigitFound(text, ParseUtils.Radix.BINARY));
+    }
+
+    @ParameterizedTest(name = "nonDigitFound HEX \"{0}\" -> {1}")
+    @CsvSource({
+            "0, false", "1aF, false", "-ff, false", "+A0, false", "9, false",
+            "g, true", "1g, true", "0x1, true", "-, true", "+-1, true"
+    })
+    void nonDigitFoundInHexAllowsDigitsAndLettersAToFOfEitherCase(String text, boolean expected) {
+        assertEquals(expected, ParseUtils.nonDigitFound(text, ParseUtils.Radix.HEX));
+    }
+
+    @Test
+    void nonDigitFoundAcceptsEmptyTextInEveryBase() {
+        for (ParseUtils.Radix radix : ParseUtils.Radix.values()) {
+            assertEquals(false, ParseUtils.nonDigitFound("", radix), radix.name());
+        }
     }
 
     // ---- signOnly -------------------------------------------------------------------

@@ -15,14 +15,12 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.backend.parser;
+package uk.co.jackoftradesltd.channel.parser;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
-import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 import uk.co.jackoftradesltd.channel.parser.ParseUtils.Radix;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * documented exception: it does not skip leading whitespace, so the rows for it record the
  * Java behaviour (a throw) where {@code strtol} would read the number. Binary is not a base C
  * reads, so its rows pin the documented Java behaviour.
+ *
+ * <p>Class ParseUtilsParseIntStringEdgesTest coded on or before 261107, commented in full on
+ * 261107 (lone sign after whitespace added 261211).
  */
 class ParseUtilsParseIntStringEdgesTest {
 
@@ -63,6 +64,23 @@ class ParseUtilsParseIntStringEdgesTest {
     @ParameterizedTest
     @ValueSource(strings = {"- 5", "+ 5", "-\t5", "- ", "+\n"})
     void baseZeroRefusesWhitespaceAfterTheSign(String text) {
+        assertThrows(DataFileParseException.class, () -> base0(text));
+    }
+
+    /**
+     * {@code strtol} skips the whitespace in front of the sign and takes the sign, then finds no
+     * digit, so {@code z == tok} and {@code parser_parse()} ({@code parser.c}) refuses the field
+     * as {@code PARSE_ERROR_NOT_NUMBER}. The leading whitespace must not turn a lone sign into a
+     * number or into empty text.
+     *
+     * <p>Function baseZeroRefusesALoneSignAfterWhitespace coded on 261211, commented in full on
+     * 261211.
+     *
+     * @param text a lone sign with whitespace in front of it
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {" -", "\t+", "\n-", " \t+"})
+    void baseZeroRefusesALoneSignAfterWhitespace(String text) {
         assertThrows(DataFileParseException.class, () -> base0(text));
     }
 

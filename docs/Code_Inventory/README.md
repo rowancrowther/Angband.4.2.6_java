@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7253 items.
-- Checked (every one of the four boxes ticked): 36 of 633 files, 729 of 7253 items.
+- Checked (every one of the four boxes ticked): 38 of 633 files, 739 of 7253 items.
 
 ## Packages
 
@@ -149,27 +149,13 @@
 
 ## Last merge
 
-- 2919 ticked boxes carried over onto matching items.
-- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 14 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- backend_parser_grammars.md → EffectAssembler.java → EffectAssembler.getExpressions(String, String, String)#1
+- 2959 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_grammars.md → EffectAssembler.java → EffectAssembler
-- backend_parser_grammars.md → EffectAssembler.java → EffectAssembler.assembleOne(EffectParseRecord)
-- middle.md → Activation.java → Activation
-- middle.md → Activation.java → Activation.name
-- middle.md → Activation.java → Activation.aim
-- middle.md → Activation.java → Activation.level
-- middle.md → Activation.java → Activation.power
-- middle.md → Activation.java → Activation.effects
-- middle.md → Activation.java → Activation.message
-- middle.md → Activation.java → Activation.desc
-- middle.md → Activation.java → Activation.Activation(String, int, boolean, int, int, List\<Effect\>, String, String)
-- middle.md → Activation.java → Activation.getName()
-- middle.md → Activation.java → Activation.copy()
-- middle.md → Activation.java → Activation.getPower()
+- backend_parser.md → ArtifactReader.java → ArtifactReader
+- backend_parser.md → ArtifactReader.java → ArtifactReader.parse(String)
+- backend_parser.md → ArtifactReader.java → ArtifactReader.extract(ArtifactGrammar, ParseErrors)
+- backend_parser.md → ArtifactReader.java → ArtifactReader.parseWithResults(String)

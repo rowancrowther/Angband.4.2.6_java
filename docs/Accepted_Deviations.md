@@ -616,6 +616,10 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Revisit:** if a modded `artifact.txt` is expected to omit `base-object:`. Loading it as tval 0 needs a null-safe
   path through the kind lookup, the special-kind test and the glyph handling that follow it in `assemble`.
 - **Accepted:** 2026-11-06. Marked in the `assemble` Javadoc.
+- **Pinned by:** `aRecordWithNoBaseObjectStopsTheLoadHereWhereCKeepsItWithTvalZero` in `ArtifactReaderTest`, which
+  checks the "no assigned bases" message. The `name:X` assertion in
+  `aFileOfNoRecordsLoadsNothingAndANameWithNoBaseObjectIsRefusedByTheAssembler` also throws here, but it is the grammar
+  pin: it checks only that the exception is a `DataFileParseException` and not a syntax error.
 
 ### A numeric `base-object:` sval that names no kind would fail on a `NullPointerException`, but the grammar never passes one [<span style="color:#006400">**CLOSED**</span> 26-11-21]
 

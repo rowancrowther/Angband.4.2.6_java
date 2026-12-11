@@ -11,76 +11,76 @@
 ### **`ActivationReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/activation.txt` into `Activation` objects - the catalogue of named powers (CURE_POISON, FIRE_BOLT, DRAGON_POWER and so on) that artifacts and some objects activate.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261205, 261208
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `activation.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261205
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationReader.parse(String)`** → `List<Activation>` — *public method*
   - Outline: Parse the given file and return just the assembled activations, in C's order (the reverse of the file's, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationReader.extract(ActivationsGrammar, ParseErrors)`** → `List<ActivationParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `ActivationParseRecord`s, still holding unresolved text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationReader.parseWithResults(String)`** → `ParseResult<Activation>` — *public method*
   - Outline: Parse the given file, returning the assembled `Activation` list (in C's order, the reverse of the file's) wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261205
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ArtifactReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/ArtifactReader.java)
 
 ### **`ArtifactReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/artifact.txt` into `Artifact` objects - the table of named artifacts ("of Galadriel", 'Narthanc', "of Morgoth") that `a_info` holds in C.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `artifact.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactReader.parse(String)`** → `List<Artifact>` — *public method*
   - Outline: Parses `filename` and returns just the assembled artifacts, in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactReader.extract(ArtifactGrammar, ParseErrors)`** → `List<ArtifactParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: runs the parser's `file` entry rule, fails closed on any hard lexer/parser error, and hands back the raw `ArtifactParseRecord`s, still holding unresolved text.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactReader.parseWithResults(String)`** → `ParseResult<Artifact>` — *public method*
   - Outline: Parses `filename` and returns the assembled `Artifact` list (in file order) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`BlowEffectReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/BlowEffectReader.java)
 

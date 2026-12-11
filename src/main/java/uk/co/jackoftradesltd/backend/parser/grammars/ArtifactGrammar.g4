@@ -123,13 +123,15 @@ armour
               $toa    = $a.getText(); }
         ;
 
-// "flags:<flag> | <flag> ..." - the flag names in file order, with a bar between each pair and
-// one allowed after the last. The list needs a first flag, so a bare "flags:" is a syntax error
-// here, where C registers the value as optional and takes a bare line as no flags. The names are
+// "flags:<flag> | <flag> ..." - the flag names in file order. Any run of blanks and bars (one
+// or more FLAG_OR tokens) separates two names, and a run before the first name or after the last is
+// allowed, as C's strtok(s, " |") skips it. The list itself is optional, as C registers it, so a
+// bare "flags:", a lone blank or a line of only bars and blanks loads with no flags. The names are
 // not told apart here: the assembler splits the object flags from the IGNORE_ and HATES_
 // element flags.
 //
-// Rule flags coded before 261112, commented in full on 261112.
+// Rule flags coded before 261112, commented in full on 261112, updated on 261211 for the optional
+// list and the leading run.
 flags
         returns[List<String> flagList]
         @init {
@@ -241,10 +243,12 @@ desc
 // keeps for the assembler, as C copies the artifact's level at the moment it reads base-object:.
 // The record's line is the line of its name: directive.
 //
-// A record with a name: and nothing else is a syntax error, because the loop needs at least one
-// directive.
+// A record with a name: and nothing else parses, as in C, because the loop takes zero or more
+// directives. The assembler then refuses it for want of a base-object: line, where C loads it
+// with tval 0 (an accepted deviation).
 //
-// Rule artifact coded before 261112, commented in full on 261112.
+// Rule artifact coded before 261112, commented in full on 261112, updated on 261211 for the
+// name-only record.
 artifact
         returns[ArtifactParseRecord artifactRecord]
         @init {

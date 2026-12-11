@@ -467,7 +467,7 @@ class ArtifactReaderTest {
     @Test
     void everyReachableErrorSiteStopsTheLoadAndNamesTheOffendingValue() {
         // One record per place the assembler can stop the load. Each stops at once, so each needs its
-        // own file; the header count is right in every one so the stop is the assembler's.
+        // own file; every file is valid to the grammar, so the stop is the assembler's.
         assertStops("bad-tval.txt", "name:BadTval\nbase-object:notatval:Thing\n",
                 "unknown base-obj tvalue: notatval");
         assertStops("bad-flag.txt", "name:BadFlag\nflags:NOTAFLAG\n",

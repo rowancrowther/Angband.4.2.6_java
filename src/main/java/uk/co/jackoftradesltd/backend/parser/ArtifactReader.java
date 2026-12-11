@@ -38,7 +38,7 @@ import java.util.List;
  * artifacts ("of Galadriel", 'Narthanc', "of Morgoth") that {@code a_info} holds in C. It is the
  * thin hand-written bridge between the generated {@code ArtifactLexer} / {@code ArtifactGrammar}
  * pair and the game, plugged into the shared {@link GrammarDriver} pipeline and implementing the
- * common {@link Reader} contract.
+ * common {@link Reader} contract as {@code Reader<Artifact>}.
  * <p>
  * It stands in for {@code artifact_parser} in {@code obj-init.c}:
  * <ul>
@@ -83,10 +83,14 @@ import java.util.List;
  * registers none; see {@code ObjectDataLoader.loadArtifacts} for why that matters at birth.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown tval, flag, value name, element, brand, slay or curse, or a number or dice string that
- * does not parse) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
+ * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses is
+ * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The assembler
+ * refuses an unknown tval, base object, flag, value name, element, brand, slay or curse; a number
+ * or dice string that does not parse; a {@code values:} figure of {@code INT_MAX} or
+ * {@code INT_MIN} or beyond, as C's {@code find_value_arg} does; an {@code alloc:} figure outside
+ * 0 to 255, as C's {@code parse_artifact_alloc} does; a {@code graphics:} line on an ordinary
+ * kind, as C's {@code parse_artifact_graphics} does; and a record with no {@code base-object:}
+ * line, which C loads with tval 0 (an accepted deviation). Neither exception is caught here. An
  * unknown {@code act:} name is only a warning, as {@code findact} returning {@code NULL} is not an
  * error in C.
  * <p>
@@ -95,8 +99,9 @@ import java.util.List;
  *   <li>C takes the directives in any order and lets a repeated scalar one overwrite while
  *       {@code flags:}, {@code values:}, {@code slay:}, {@code brand:}, {@code msg:} and
  *       {@code desc:} accumulate (the message and description lines are joined with no separator).
- *       The grammar does the same, but a record with nothing after its {@code name:} line is a
- *       syntax error here, and the grammar and assembler differ from C in several smaller ways; see
+ *       The grammar does the same. A record with nothing after its {@code name:} line parses, as in
+ *       C, and is then refused by the assembler for want of a {@code base-object:} line. The
+ *       grammar and assembler differ from C in several smaller ways; see
  *       {@code docs/grammar_issues.md} and {@code docs/Assembler_Issues.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot at the front, which is where
  *       C keeps it. This is the accepted deviation recorded in the registry's class block, so the
@@ -106,11 +111,12 @@ import java.util.List;
  * </ul>
  *
  * <p>Class ArtifactReader coded before 260915, commented in full on 261017, updated on 261105 for
- * the removal of the soft-error path.
+ * the removal of the soft-error path, and on 261211 for the name-only record, the full list of
+ * refused records and the move from the raw {@code Reader} type to {@code Reader<Artifact>}.
  *
  * @author Rowan Crowther
  */
-public class ArtifactReader implements Reader {
+public class ArtifactReader implements Reader<Artifact> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code artifact.txt} is logged under this reader's name before it is rethrown. Syntax and
@@ -124,13 +130,14 @@ public class ArtifactReader implements Reader {
     /**
      * Parses {@code filename} and returns just the assembled artifacts, in file order, unwrapped
      * from the {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the
-     * {@link Reader} contract.
+     * {@code Reader<Artifact>} contract, so the list is typed and a caller holding the reader as a
+     * {@link Reader} needs no cast.
      * <p>
      * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
      * empty list only ever means a clean file with no records.
      *
      * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261211 for the {@code Reader<Artifact>} type.
      *
      * @param filename the data file to read
      * @return every artifact in the file, in file order
@@ -151,14 +158,18 @@ public class ArtifactReader implements Reader {
      * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
      * cases where C returns a parser error too: a directive before any {@code name:} line (C's
      * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an unknown directive
-     * ({@code PARSE_ERROR_UNDEFINED_DIRECTIVE}) and a directive with nothing after its colon, such as
-     * an empty {@code desc:}.
+     * ({@code PARSE_ERROR_UNDEFINED_DIRECTIVE}) and a required field with nothing after its colon,
+     * such as an empty {@code desc:} or {@code msg:} ({@code PARSE_ERROR_MISSING_FIELD}). An empty
+     * {@code flags:} is not one of them: its field is optional in C, and it loads with no flags.
      * <p>
      * The records stay in file order, which is the order the artifacts are returned in. The list is
-     * the grammar's own, not a copy.
+     * the grammar's own, not a copy. The grammar's {@code file} rule takes zero or more records and
+     * then the end of the file, so an empty file gives an empty list, as in C, where an empty
+     * {@code artifact.txt} leaves {@code a_max} at 1 (the blank slot alone).
      *
      * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
+     * the optional {@code flags:} field and the empty file.
      *
      * @param parser       the generated {@code ArtifactGrammar} parser, positioned at the start of the file
      * @param errorCatcher the live hard-error collector installed by the driver
@@ -182,16 +193,18 @@ public class ArtifactReader implements Reader {
      * handlers in {@code obj-init.c}: it wires {@code ArtifactLexer}, {@code ArtifactGrammar},
      * {@link #extract} and {@link ArtifactAssembler} into {@link GrammarDriver#run}. As C stops at
      * the first error, so does this: a syntax error throws a {@code ParseCancellationException},
-     * and an unresolved tval, flag, value name, brand, slay or curse throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
-     * returned. An unknown {@code act:} name is only a warning, as in C. An unreadable file is an
+     * and a record the assembler refuses throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} (the class description
+     * lists what it refuses), and no result is returned. An unknown {@code act:} name is only a
+     * warning, as in C. An unreadable file is an
      * {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s {@code quit()}.
      * <p>
      * The first call also registers the object kinds of the special artifacts in
      * {@code ObjectRegistry} (see the class description); a repeat call finds them and adds none.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261211 to point to the full list of
+     * refused records.
      *
      * @param filename the artifact data file to read
      * @return every artifact in the file, in file order

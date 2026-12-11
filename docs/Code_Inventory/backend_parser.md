@@ -628,39 +628,39 @@
 
 ### **`MonsterReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/monster.txt` into `MonsterRace` objects - every monster in the game, from the `<player>` placeholder that opens the file to the last unique - each with its base template, stats, flags, spells, blows, drops, companions, mimic kinds, shapes and description.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `monster.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterReader.parse(String)`** → `List<MonsterRace>` — *public method*
   - Outline: Parse the given file and return just the assembled monster races, in file order (which is C's `r_info` order too, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterReader.extract(MonsterGrammar, ParseErrors)`** → `List<MonsterParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `MonsterParseRecord`s, still holding unresolved text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterReader.parseWithResults(String)`** → `ParseResult<MonsterRace>` — *public method*
   - Outline: Parse the given file, returning the assembled `MonsterRace` list (in file order) wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterSpellReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/MonsterSpellReader.java)
 

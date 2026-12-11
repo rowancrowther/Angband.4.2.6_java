@@ -83,7 +83,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Three more sections pin the reader's own contract against {@code mon-init.c} (file order with
  * {@code <player>} first, every real race's stats and entry counts read independently from the text of the
- * file, the entry points, the Java-only header, directives in any order) and the places where the grammar
+ * file, the entry points, directives in any order) and the places where the grammar
  * ({@code docs/grammar_issues.md}) or the assembler ({@code docs/Assembler_Issues.md}) differs from C. A
  * test in those last two sections asserts what Java does today, and its name says what C does instead, so
  * fixing the difference turns that test red on purpose.
@@ -110,8 +110,11 @@ class MonsterReaderTest {
     private static final String MONSTER_FILE = "lib/gamedata/monster.txt";
 
     /**
-     * monster.txt's {@code record-count:} header, and the number of {@code name:} records in it,
-     * including the {@code <player>} placeholder race (C's {@code r_info[0]}).
+     * The number of {@code name:} records in monster.txt, including the {@code <player>}
+     * placeholder race (C's {@code r_info[0]}).
+     *
+     * <p>Field EXPECTED_RACES coded before 261105, updated on 261211 for the removal of the
+     * {@code record-count:} header.
      */
     private static final int EXPECTED_RACES = 624;
 
@@ -197,8 +200,10 @@ class MonsterReaderTest {
     }
 
     /**
-     * Loads the one record {@code body} (header count 1) and checks the load ends with a message holding
-     * {@code fragment}.
+     * Loads {@code body} and checks the load ends with a message holding {@code fragment}.
+     *
+     * <p>Function assertRefusedWith coded before 261105, updated on 261211 for the removal of the
+     * {@code record-count:} header.
      */
     private void assertRefusedWith(String fileName, String body, String fragment) {
         DataFileParseException e = refused(fileName, body);
@@ -797,7 +802,7 @@ class MonsterReaderTest {
         List<ExpectedRace> out = new ArrayList<>();
         ExpectedRace current = null;
         for (String line : lines) {
-            if (line.isEmpty() || line.startsWith("#") || line.startsWith("record-count:")) continue;
+            if (line.isEmpty() || line.startsWith("#")) continue;
             int colon = line.indexOf(':');
             String key = line.substring(0, colon);
             String value = line.substring(colon + 1);
@@ -904,6 +909,42 @@ class MonsterReaderTest {
 
         assertThrows(ParseCancellationException.class, () -> new MonsterReader().parse(file.toString()));
         assertThrows(ParseCancellationException.class, () -> new MonsterReader().parseWithResults(file.toString()));
+    }
+
+    /**
+     * A record the assembler refuses ends the load through {@code parse} as well as through
+     * {@code parseWithResults}, as C ends it on the first parser error. {@code parse} unwraps the
+     * result and so must not swallow the throw, and the good record before the bad one is lost with
+     * it. An unresolved {@code base:} is refused by {@code parse_monster_base}.
+     *
+     * <p>Function aRefusedRecordEndsTheLoadThroughBothEntryPoints coded on 261211, commented in full
+     * on 261211.
+     */
+    @Test
+    void aRefusedRecordEndsTheLoadThroughBothEntryPoints() throws IOException {
+        Path file = tempDir.resolve("refused.txt");
+        Files.writeString(file, rec("Good") + "name:Bad\nbase:notabase\ncolor:w\nglyph:t\n");
+
+        assertThrows(DataFileParseException.class, () -> new MonsterReader().parse(file.toString()));
+        assertThrows(DataFileParseException.class, () -> new MonsterReader().parseWithResults(file.toString()));
+    }
+
+    /**
+     * {@code speed} is a required {@code int} field in C's monster parser, so for a bare
+     * {@code speed:} line {@code parser_parse} ({@code parser.c}) finds no token and returns
+     * {@code PARSE_ERROR_MISSING_FIELD}, which stops the load. The {@code speed} rule needs an
+     * {@code INTEGER} after {@code SPEED}, so the same line is a syntax error here, in the middle of
+     * a file and on its last line.
+     *
+     * <p>Function aSpeedLineWithNoNumberIsAHardErrorAsInC coded on 261211, commented in full on
+     * 261211.
+     */
+    @Test
+    void aSpeedLineWithNoNumberIsAHardErrorAsInC() {
+        assertThrows(ParseCancellationException.class,
+                () -> load("speed-bare.txt", rec("Solo", "speed:", "hit-points:5")));
+        assertThrows(ParseCancellationException.class,
+                () -> load("speed-bare-last.txt", rec("Solo") + "speed:"));
     }
 
     @Test

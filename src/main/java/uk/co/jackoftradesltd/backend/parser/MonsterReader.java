@@ -57,9 +57,10 @@ import java.util.List;
  *   <li>{@code finish_parse_monster} is shared out. The list handed back, one {@link MonsterRace}
  *       per {@code name:} block, is the copy into {@code r_info}.
  *       {@code MonsterDataLoader.loadMonsters} gives it to {@code MonsterRegistry.setMonsterRaces},
- *       which also does the scan for {@code r_max} and {@code mon_blows_max}, and then runs the
- *       second pass: resolving the {@code friends:} and {@code shape:} names to races and giving
- *       every race a blank {@code MonsterLore}, which stands in for the {@code l_list} allocation.
+ *       which does the scan for {@code r_max} and {@code mon_blows_max}. {@code loadMonsters} then
+ *       runs the second pass itself: resolving the {@code friends:} and {@code shape:} names to
+ *       races and giving every race a blank {@code MonsterLore}, which stands in for the
+ *       {@code l_list} allocation.
  *       Copying each race's blows into an array of {@code mon_blows_max} entries, and numbering
  *       each race with {@code ridx}, are not done: a race's blow list is not padded, and its index
  *       is its position in the list;</li>
@@ -84,11 +85,11 @@ import java.util.List;
  * <p>
  * Differences from C worth knowing about:
  * <ul>
- *   <li>C takes the directives in any order and leaves any but {@code name:} out. The grammar takes
- *       them in any order too, but wants at least one after each {@code name:} and at least one
- *       record in the file. The shapes it accepts for numbers, flag lists, colours and messages
- *       are narrower than C's; see {@code docs/grammar_issues.md}. The assembler's reading of
- *       several directives differs as well; see {@code docs/Assembler_Issues.md}.</li>
+ *   <li>C takes the directives in any order and leaves any but {@code name:} out, and so does the
+ *       grammar: a record with only a {@code name:} line, or a file with no records, loads as in
+ *       C. The shapes the grammar accepts for numbers, flag lists, colours and messages are
+ *       narrower than C's; see {@code docs/grammar_issues.md}. The assembler's reading of several
+ *       directives differs as well; see {@code docs/Assembler_Issues.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot at the end. This is the
  *       accepted deviation recorded in the registry's class block, so C's {@code r_max}, one higher
  *       than the record count, has no counterpart: {@code MonsterRegistry.monsterRaceMax} is the
@@ -97,10 +98,11 @@ import java.util.List;
  *       customized copy in the user directory first.</li>
  * </ul>
  *
- * @author Rowan Crowther
+ * <p>Class MonsterReader coded before 260915, commented in full on 261211, updated on 261105 for
+ * the removal of the soft-error path, and on 261211 now that a name-only record and an empty file
+ * load.
  *
- * <p>Class MonsterReader coded before 260915, commented in full on 261017, updated on 261105 for
- * the removal of the soft-error path.
+ * @author Rowan Crowther
  */
 public class MonsterReader implements Reader<MonsterRace> {
     /**
@@ -111,7 +113,7 @@ public class MonsterReader implements Reader<MonsterRace> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private final static Logger logger = LogManager.getLogger();
+    private final static Logger logger = LogManager.getLogger(MonsterReader.class);
 
     /**
      * Parse the given file and return just the assembled monster races, in file order (which is

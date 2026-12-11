@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 53 of 633 files, 810 of 7252 items.
+- Checked (every one of the four boxes ticked): 54 of 633 files, 815 of 7252 items.
 
 ## Packages
 
@@ -149,13 +149,10 @@
 
 ## Last merge
 
-- 3243 ticked boxes carried over onto matching items.
+- 3263 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader.parse(String)
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader.extract(MonsterBaseGrammar, ParseErrors)
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader.parseWithResults(String)
+- backend_parser.md → MonsterReader.java → MonsterReader

@@ -38,12 +38,15 @@ import java.util.List;
  */
 public class HintAssembler implements Assembler<HintParseRecord, List<Hint>> {
     /**
-     * Copy every parsed record straight into a {@link Hint}, preserving file order.
+     * Copy every parsed record straight into a {@link Hint}, keeping the order the records come
+     * in. {@code HintGrammar} builds them in C's order, the reverse of the file's, so the hints
+     * come out that way too.
      *
-     * <p>Function assemble coded before 260915, commented in full on 260915.
+     * <p>Function assemble coded before 260915, commented in full on 260915, updated on 261211 for
+     * C's reverse order.
      *
-     * @param records the raw hint records in file order
-     * @return the hints, one per record, in file order
+     * @param records the raw hint records, last line of the file first
+     * @return the hints, one per record, in the same order as {@code records}
      */
     @Override
     public List<Hint> assemble(@NotNull List<HintParseRecord> records,

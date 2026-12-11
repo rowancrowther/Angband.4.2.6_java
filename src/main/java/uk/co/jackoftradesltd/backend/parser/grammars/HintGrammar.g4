@@ -21,5 +21,5 @@ hintRecord
 file
         returns[List<HintParseRecord> hints]
         @init { $hints = new ArrayList<>(); }
-        :   ( hintRecord { $hints.add($hintRecord.record); })* EOF
+        :   ( hintRecord { $hints.addFirst($hintRecord.record); })* EOF
         ;

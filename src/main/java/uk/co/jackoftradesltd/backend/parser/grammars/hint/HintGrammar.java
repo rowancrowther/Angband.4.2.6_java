@@ -258,7 +258,7 @@ public class HintGrammar extends Parser {
 				{
 				setState(13);
 				((FileContext)_localctx).hintRecord = hintRecord();
-				 _localctx.hints.add(((FileContext)_localctx).hintRecord.record); 
+				 _localctx.hints.addFirst(((FileContext)_localctx).hintRecord.record); 
 				}
 				}
 				setState(20);

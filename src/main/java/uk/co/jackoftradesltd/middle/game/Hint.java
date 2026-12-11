@@ -23,10 +23,11 @@ package uk.co.jackoftradesltd.middle.game;
  * <p>Ports the C {@code struct hint} ({@code hint.h}), which is one line of text plus a {@code next}
  * pointer. The port drops the pointer and holds the collection as a {@code List<Hint>} in
  * {@link uk.co.jackoftradesltd.middle.game.globals.registry.MiscRegistry}, filled by
- * {@code MiscDataLoader.loadHints()}. Because the C list is built by prepending each parsed
- * {@code H:} line, it ends up in reverse file order; the port keeps file order. Nothing depends on
- * the difference, since C {@code random_hint} ({@code ui-store.c}) picks uniformly with a
- * reservoir sample and so treats every position alike.
+ * {@code MiscDataLoader.loadHints()}. The C list is built by prepending each parsed {@code H:}
+ * line, so it ends up in reverse file order, and the port's list is in the same order:
+ * {@code HintGrammar} puts each new record at the front. C {@code random_hint}
+ * ({@code ui-store.c}) picks uniformly with a reservoir sample, so the order does not change any
+ * hint's chance of being shown, only which hint a given random draw lands on.
  *
  * <p>In the original game these are the shopkeeper's remarks. When you enter a store other than the
  * Home, {@code prt_welcome} ({@code ui-store.c}) returns silently half the time; otherwise, if any
@@ -34,7 +35,8 @@ package uk.co.jackoftradesltd.middle.game;
  * through one of the {@code comment_hint} templates - about one entry in six overall. Hints are
  * not shown when merely browsing stock.
  *
- * <p>Class coded before 261001, commented in full on 261001.
+ * <p>Class coded before 261001, commented in full on 261001, order sentence updated on 261211 for
+ * C's reverse order.
  *
  * @author Rowan Crowther
  */

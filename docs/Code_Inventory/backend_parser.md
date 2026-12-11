@@ -429,62 +429,62 @@
 ### **`GameConstantsReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/constants.txt` into a single `GameConstantsData` by driving `GameConstantsLexer` and `GameConstantsGrammar`, and hands it back to `GameConstants.loadGameConstants`.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261104, 261211
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GameConstantsReader.parse(String)`** → `GameConstantsData` — *public method*
   - Outline: Alias for `#parseWithResults`: the two methods are identical.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261104, 261211
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GameConstantsReader.parseWithResults(String)`** → `GameConstantsData` — *public method*
   - Outline: Parses `constants.txt` and returns the assembled `GameConstantsData`.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261104, 261211
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`HintReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/HintReader.java)
 
 ### **`HintReader`** — *public class (top-level)*
   - Outline: Reads `hints.txt` into `Hint`s by driving `HintLexer` and `HintGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HintReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name before rethrowing it.
-  - Coded: before 260915 · Commented: in full 261018
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HintReader.parse(String)`** → `List<Hint>` — *public method*
-  - Outline: Reads `filename` and returns the assembled hints in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reads `filename` and returns the assembled hints in C's order, the reverse of the file's, unwrapped from the `ParseResult` that `#parseWithResults` gives.
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HintReader.extract(HintGrammar, ParseErrors)`** → `List<HintParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HintReader.parseWithResults(String)`** → `ParseResult<Hint>` — *public method*
-  - Outline: Reads `filename` and returns the assembled `Hint`s, in file order, wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reads `filename` and returns the assembled `Hint`s, in C's order (the reverse of the file's), wrapped in a `ParseResult`.
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`HistoryReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/HistoryReader.java)
 

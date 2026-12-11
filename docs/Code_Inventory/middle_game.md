@@ -181,7 +181,7 @@
 
 ### **`Hint`** — *public class (top-level)*
   - Outline: A single piece of gameplay advice, loaded from `hints.txt`.
-  - Coded: before 261001 · Commented: in full 261001
+  - Coded: before 261001 · Commented: in full 261001 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

@@ -46,20 +46,33 @@ import java.util.List;
  * {@code hints} list has no counterpart in this class: the list this reader returns is installed
  * in {@code MiscRegistry} by {@code MiscDataLoader.loadHints()}. {@code cleanup_hints} has no
  * counterpart at all, as the garbage collector frees the hints. C pushes each new hint onto the
- * head of its list, so it holds them in reverse file order; this reader hands them over in file
- * order, which nothing can tell apart because {@code random_hint} in {@code ui-store.c} treats
- * every position alike.
+ * head of its list, so it holds them in reverse file order, and this reader hands them over in
+ * the same order: the grammar's {@code file} rule puts each new record at the front of its list.
  *
  * <p>The text of a hint is everything after {@code H:} to the end of the line, as it is in C, so
- * leading and trailing spaces and any {@code :} or {@code #} in it are kept.
+ * leading and trailing spaces and any {@code :} or {@code #} in it are kept. C's {@code file_getl}
+ * ({@code z-file.c}) also expands a tab inside a line to spaces at 4-column stops, which this
+ * reader does not (an accepted deviation, decided 261109 for every data file); no shipped hint
+ * holds a tab. An {@code H:} with nothing after the colon is refused in both, as C's
+ * {@code parser_parse} ({@code parser.c}) reports a missing {@code text} field.
  *
- * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, which nothing here catches, and
- * no hints are returned. Hints cannot fail assembly, so that is the only error a readable file can
- * give. A file that cannot be opened is an {@link IOException}, where C quits.
+ * <p>The reader opens exactly the path it is given. C's {@code parse_file} ({@code datafile.c})
+ * tries a customised {@code hints.txt} in the user directory before the {@code gamedata} one; that
+ * is parked for every reader (see {@code docs/Parked.md}), and {@code MiscDataLoader.loadHints()}
+ * passes only the {@code gamedata} path.
  *
- * <p>Class HintReader coded before 260915, commented in full on 261018, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header.
+ * <p>A bad line stops the load, as it does in C, but by a different route. C's {@code parse_file}
+ * ({@code datafile.c}) stops reading at the first line {@code parser_parse} rejects. This reader
+ * parses the whole file first, and {@link ParseErrors} collects every lexer or grammar error on
+ * the way. {@link #extract} then calls {@link ParseErrors#throwIfAny()}, which logs them all and
+ * throws a {@code ParseCancellationException}. Nothing here catches it, so no hints are returned.
+ * Hints cannot fail assembly, so that is the only error a readable file can give. A file that
+ * cannot be opened is an {@link IOException}, where C quits.
+ *
+ * <p>Class HintReader coded before 260915, commented in full on 261211, updated on 261105 for the
+ * removal of the soft-error path and the {@code record-count:} header, error paragraph reworded and
+ * order sentence updated on 261211 once the grammar reversed the hints, tab, empty-text and
+ * user-directory notes added on 261211.
  *
  * @author Rowan Crowther
  */
@@ -68,20 +81,21 @@ public class HintReader implements Reader<Hint> {
      * Logger handed to {@link GrammarDriver#run}, which logs an {@link IOException} under this
      * reader's name before rethrowing it. The reader itself never logs.
      *
-     * <p>Field logger coded before 260915, commented in full on 261018.
+     * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(HintReader.class);
 
     /**
-     * Reads {@code filename} and returns the assembled hints in file order, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. A grammar error throws exactly as
-     * it does there, so an empty list only ever means a file with no hints.
+     * Reads {@code filename} and returns the assembled hints in C's order, the reverse of the
+     * file's, unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. A
+     * grammar error throws exactly as it does there, so an empty list only ever means a file with
+     * no hints.
      *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
+     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261105 for
+     * the removal of the soft-error path, updated on 261211 for C's reverse order.
      *
      * @param filename the hint data file to read
-     * @return every hint in the file, in file order
+     * @return every hint in the file, last line first
      * @throws IOException if the file cannot be opened or read
      */
     @Override
@@ -97,16 +111,17 @@ public class HintReader implements Reader<Hint> {
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
      * grammar error (an {@code H:} line with no text, a line the lexer does not know) fails closed
-     * before any row is used. The grammar builds each {@link HintParseRecord} itself, so the rows
-     * are only copied into a new list. The rule takes zero or more hints, as C accepts a file with
-     * none.
+     * before any row is used. The grammar builds each {@link HintParseRecord} itself and puts it at
+     * the front of its list, so the rows are already in C's reverse file order and are only copied
+     * into a new list. The rule takes zero or more hints, as C accepts a file with none.
      *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * <p>Function extract coded before 260915, commented in full on 261211, updated on 261105 for
+     * the removal of the soft-error path and the {@code record-count:} header, updated on 261211
+     * for C's reverse order.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parsed hint records, one per {@code H:} line, in file order
+     * @return the parsed hint records, one per {@code H:} line, last line first
      */
     private static List<HintParseRecord> extract(
             @NotNull HintGrammar parser,
@@ -120,19 +135,20 @@ public class HintReader implements Reader<Hint> {
     }
 
     /**
-     * Reads {@code filename} and returns the assembled {@link Hint}s, in file order, wrapped in a
-     * {@link ParseResult}. This is the Java form of C's {@code run_parse_hints} followed by
-     * {@code finish_parse_hints}, and the entry point {@code MiscDataLoader.loadHints()} uses.
+     * Reads {@code filename} and returns the assembled {@link Hint}s, in C's order (the reverse of
+     * the file's), wrapped in a {@link ParseResult}. This is the Java form of C's
+     * {@code run_parse_hints} followed by {@code finish_parse_hints}, and the entry point
+     * {@code MiscDataLoader.loadHints()} uses.
      *
      * <p>There are three outcomes. A clean file gives the hints; the shipped file gives 99. A lexer
      * or grammar error throws a {@code ParseCancellationException} and gives no result. A file that
      * cannot be opened is an {@link IOException}.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
+     * 261105 for the removal of the soft-error path, updated on 261211 for C's reverse order.
      *
      * @param filename the hint data file to read
-     * @return every hint in the file, in file order
+     * @return every hint in the file, last line first
      * @throws IOException if the file cannot be opened or read
      */
     public ParseResult<Hint> parseWithResults(@NotNull String filename) throws IOException {

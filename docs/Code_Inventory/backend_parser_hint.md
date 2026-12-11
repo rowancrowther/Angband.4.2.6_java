@@ -16,8 +16,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`HintAssembler.assemble(List<HintParseRecord>, String)`** → `List<Hint>` — *public method*
-  - Outline: Copy every parsed record straight into a `Hint`, preserving file order.
-  - Coded: before 260915 · Commented: in full 260915
+  - Outline: Copy every parsed record straight into a `Hint`, keeping the order the records come in.
+  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

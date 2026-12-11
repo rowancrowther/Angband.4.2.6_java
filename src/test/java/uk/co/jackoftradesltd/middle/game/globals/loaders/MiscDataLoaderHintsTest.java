@@ -96,16 +96,22 @@ class MiscDataLoaderHintsTest {
         Files.writeString(tempDir.resolve("hints.txt"), text);
     }
 
+    /**
+     * Every {@code H:} line is registered, last line first: C's {@code parse_hint} ({@code init.c})
+     * pushes each new hint onto the head of its list.
+     *
+     * <p>Function goodFileLoads coded before 261104, updated on 261211 for C's reverse order.
+     */
     @Test
-    @DisplayName("a good file registers every H: line, in file order")
+    @DisplayName("a good file registers every H: line, in C's reverse file order")
     void goodFileLoads() throws IOException {
         writeHints("H:Staves can be used even when confused and blinded.\n"
                 + "H:Resistances cut damage to 1/3rd for the four basic elements.\n");
 
         MiscDataLoader.loadHints();
 
-        assertEquals(List.of("Staves can be used even when confused and blinded.",
-                        "Resistances cut damage to 1/3rd for the four basic elements."),
+        assertEquals(List.of("Resistances cut damage to 1/3rd for the four basic elements.",
+                        "Staves can be used even when confused and blinded."),
                 texts(MiscRegistry.getHints()));
     }
 
@@ -154,6 +160,13 @@ class MiscDataLoaderHintsTest {
         assertEquals(List.of("Old hint."), texts(MiscRegistry.getHints()));
     }
 
+    /**
+     * The shipped file gives 99 hints in C's order: entry 0 is the file's last {@code H:} line and
+     * the final entry is its first.
+     *
+     * <p>Function shippedFileLoads coded before 261104, updated on 261211 for C's reverse order and
+     * to check the last entry its display name promises.
+     */
     @Test
     @DisplayName("the shipped hints.txt loads all 99 H: lines, the first and last as C has them")
     void shippedFileLoads() {
@@ -163,7 +176,9 @@ class MiscDataLoaderHintsTest {
 
         List<String> loaded = texts(MiscRegistry.getHints());
         assertEquals(99, loaded.size());
-        assertEquals("Cure Critical Wounds potions will cure blindness and confusion; carry lots.",
+        assertEquals("When shapechanged inspect items with I. Resume your shape with m or p.",
                 loaded.get(0));
+        assertEquals("Cure Critical Wounds potions will cure blindness and confusion; carry lots.",
+                loaded.get(loaded.size() - 1));
     }
 }

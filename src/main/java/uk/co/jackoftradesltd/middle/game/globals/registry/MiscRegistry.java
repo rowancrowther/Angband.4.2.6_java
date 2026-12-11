@@ -86,12 +86,13 @@ public class MiscRegistry {
     private static final Map<RandnameType, List<String>> nameSections = new HashMap<>();
 
     /**
-     * The loaded loading hints, in file order — C's {@code hints} ({@code store.c}), which holds the
-     * same lines in reverse file order. Held by reference, not copied. {@code null} until
-     * {@link #setHints} runs; C's {@code hints} is {@code NULL} until then, and also when the hint
-     * file has no {@code H:} line, which here is an empty list instead.
+     * The loaded loading hints — C's {@code hints} ({@code store.c}), in the same order, the
+     * reverse of the file's. Held by reference, not copied. {@code null} until {@link #setHints}
+     * runs; C's {@code hints} is {@code NULL} until then, and also when the hint file has no
+     * {@code H:} line, which here is an empty list instead.
      *
-     * <p>Field hints coded before 261009, commented in full on 261009.
+     * <p>Field hints coded before 261009, commented in full on 261009, updated on 261211 for C's
+     * reverse order.
      */
     private static List<Hint> hints;
     /**
@@ -118,13 +119,13 @@ public class MiscRegistry {
      * The loading hints — the list C's {@code random_hint} ({@code ui-store.c}) draws from when a
      * shopkeeper offers a remark.
      *
-     * <p>The view is of the list {@link #setHints} stored, in file order where C's is reversed; the
-     * only reader, {@code random_hint}, treats every position alike, so the order makes no
-     * difference. An empty hint file gives an empty list, where C would hold {@code NULL} and
+     * <p>The view is of the list {@link #setHints} stored, in C's order, the reverse of the
+     * file's. An empty hint file gives an empty list, where C would hold {@code NULL} and
      * {@code prt_welcome} would skip the remark. Asking before the loader has run throws a
      * {@link NullPointerException}.
      *
-     * <p>Method getHints coded before 261009, commented in full on 261009.
+     * <p>Method getHints coded before 261009, commented in full on 261009, updated on 261211 for
+     * C's reverse order.
      *
      * @return an unmodifiable view of the loaded loading hints
      */
@@ -183,12 +184,13 @@ public class MiscRegistry {
      *
      * <p>The list is kept by reference, not copied, so a later change to it shows through
      * {@link #getHints}, and a second call replaces the first list outright. C's list is built by
-     * prepending each {@code H:} line, so it holds them in reverse file order; this one keeps file
-     * order, which {@code random_hint} ({@code ui-store.c}) cannot tell apart.
+     * prepending each {@code H:} line, so it holds them in reverse file order, and the list
+     * {@code HintReader} hands over is in the same order.
      *
-     * <p>Method setHints coded before 261009, commented in full on 261009.
+     * <p>Method setHints coded before 261009, commented in full on 261009, updated on 261211 for
+     * C's reverse order.
      *
-     * @param hints the assembled hints, in file order
+     * @param hints the assembled hints, last line of the file first
      */
     public static void setHints(@NotNull List<Hint> hints) {
         MiscRegistry.hints = hints;

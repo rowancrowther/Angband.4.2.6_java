@@ -118,7 +118,7 @@
 
 ### **`BlowEffect2ParseRecord`** — *public record (top-level)*
   - Outline: The raw, unresolved contents of one `blow_effects.txt` record: one `Directive` per line, in the order the lines appeared, and nothing else.
-  - Coded: on 261116 · Commented: in full 261116
+  - Coded: on 261116 · Commented: in full 261116 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

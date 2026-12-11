@@ -18,7 +18,6 @@
 package uk.co.jackoftradesltd.backend.parser.bloweffect;
 
 import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
-import uk.co.jackoftradesltd.unused.BlowEffectParseRecord;
 
 import java.util.List;
 
@@ -44,7 +43,9 @@ import java.util.List;
  * all. An absent directive is simply not in the list, so there is no empty string to test for. The
  * record has no line of its own: it starts at the line of its first entry, and each
  * {@link Directive} carries the line it was read from, which is the line the assembler's error
- * messages name. The record does not enforce any of this; it holds whatever list it is given.
+ * messages name. The record does not enforce any of this; it holds whatever list it is given. The
+ * {@code blowEffect} rule of {@code BlowEffect2Grammar} always gives it that shape, because the
+ * rule matches {@code name:} first and builds a fresh list for every record.
  *
  * <p><b>Values.</b> Each {@link Directive} carries a name and its one value as raw text. The data
  * file's keywords are C's ({@code init_parse_eff}): {@code name:}, {@code power:}, {@code eval:},
@@ -57,14 +58,14 @@ import java.util.List;
  * {@code BlowEffect2Assembler} reads it. The figures of {@code power} and {@code eval} are
  * unparsed, and the colours are unresolved.
  *
- * <p>This is the parse-time counterpart to C's {@code struct blow_effect}. It is the ordered
- * counterpart of {@link BlowEffectParseRecord}, which keeps one final value per field, as
- * {@code ObjectProperty2ParseRecord} is to {@code ObjectPropertyParseRecord}. The
- * {@code blowEffect} rule of {@code BlowEffect2Grammar} builds it and
- * {@code BlowEffect2Assembler} reads it.
+ * <p>This is the parse-time counterpart to C's {@code struct blow_effect}. It replaced
+ * {@code BlowEffectParseRecord}, which kept one final value per field and is now retired to the
+ * {@code unused} package with the old grammar and assembler, as {@code ObjectProperty2ParseRecord}
+ * replaced {@code ObjectPropertyParseRecord}. The {@code blowEffect} rule of
+ * {@code BlowEffect2Grammar} builds it and {@code BlowEffect2Assembler} reads it.
  *
  * <p>Record BlowEffect2ParseRecord coded on 261116, commented in full on 261116, directive names
- * reworded on 261116.
+ * reworded on 261116, checked in full and the retired record's link reworded on 261211.
  *
  * @param directives the record's directive lines in file order, starting with its
  *                   {@code name:} line

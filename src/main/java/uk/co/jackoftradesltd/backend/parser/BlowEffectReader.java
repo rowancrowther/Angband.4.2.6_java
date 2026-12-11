@@ -68,13 +68,16 @@ import java.util.List;
  *   <li>The whole file is parsed before any record is assembled ({@link GrammarDriver#run}), where
  *       C acts on each line as it is read. A file with a refused record early and a syntax error
  *       later is therefore reported as the syntax error, where C reports the earlier line. Either
- *       way the load stops and nothing is returned.</li>
+ *       way the load stops and nothing is returned. This is an accepted deviation for every data
+ *       file, recorded in {@code docs/Accepted_Deviations.md} under "Load order in every data
+ *       file".</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
  *       customised copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class BlowEffectReader coded before 260915, commented in full on 261116, updated on 261116
- * for the move to {@code BlowEffect2Lexer} / {@code BlowEffect2Grammar}.
+ * for the move to {@code BlowEffect2Lexer} / {@code BlowEffect2Grammar}, updated on 261211 to
+ * point the load-order difference at its accepted-deviation entry.
  *
  * @author Rowan Crowther
  */

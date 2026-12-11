@@ -86,7 +86,7 @@
 
 ### **`BlowEffectReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/blow_effects.txt` into `BlowEffect` objects by driving the ANTLR-generated `BlowEffect2Lexer` / `BlowEffect2Grammar`, which turn each record into a `BlowEffect2ParseRecord`.
-  - Coded: before 260915 · Commented: in full 261116
+  - Coded: before 260915 · Commented: in full 261116 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -94,10 +94,10 @@
 ### **`BlowEffectReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `blow_effects.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowEffectReader.parse(String)`** → `List<BlowEffect>` — *public method*
   - Outline: Parses `filename` and returns just the assembled blow effects, in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105

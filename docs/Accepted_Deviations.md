@@ -1938,6 +1938,37 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 - **Pinned by:** `anEmptyColonFieldOnAnEffectLineIsRefusedWhereCSkipsIt` in `MonsterSpellReaderTest`.
 - **Accepted:** 2026-11-12, raised while checking `EFFECT_INTEGER` and `HIT_UINT` in `MonsterSpellLexer.g4`.
 
+## Load order in every data file
+
+This entry covers every data file reader, not one: it is about when the syntax check runs relative to the value checks.
+
+### A syntax error later in a file is reported ahead of a refused value earlier in it, where C reports the earlier line
+
+- **Java:** `GrammarDriver.run` (`channel/parser/`), and so every reader that calls it, plus `GameConstantsReader`,
+  which runs the same two steps itself. The grammar reads the whole file first, and the extractor's
+  `ParseErrors.throwIfAny()` throws on any syntax or lexer error; only a clean file reaches the assembler, which then
+  checks the values. **C:** `parse_file` (`datafile.c`), which reads one line, hands it to `parser_parse` and the
+  directive's handler, and stops at the first line that fails, whether the fault is in the line's shape or its value.
+- **Differs:** with two faults in a file, a refused value above a syntax error, C names the value's line and Java names
+  the syntax error's line. Worked example, from `blow_effects.txt`:
+  - `name:A` / `effect-type:theft` / `resist:POIS` / blank / `bogus:1`    C reports line 3 (`resist:` on a type that
+    is neither `element` nor `flag`), Java reports line 5 (`bogus:` is no directive)
+  - The same file with `bogus:1` removed    C reports line 3, Java reports line 3
+  - The same file with `bogus:1` moved above `name:A`    C reports line 1, Java reports line 1
+- **Same either way:** the load stops, and nothing from the file is kept. Only the line named in the message differs.
+- **Not this entry:** the order of faults inside one `activation.txt` record, where the effect directives are assembled
+  after the rest ("A block with a bad effect and a bad number reports the number first", under "Activation"). That one
+  is about the assembler's own order; this one is about the grammar running before any assembler.
+- **Why:** parsing the whole file before assembling is what lets one `GrammarDriver` serve every list-shaped reader, and
+  changing it would mean assembling inside the grammar's actions for every file. The difference is only in which of two
+  faults a modder is told about first; fixing the first and reloading shows the second.
+- **Reach:** none from shipped data, which loads cleanly. It takes a hand-edited file with at least two faults, a value
+  fault above a syntax fault.
+- **Revisit:** if the error messages are ever expected to match C's line for line, for example in a modding guide.
+- **Pinned by:** `aSyntaxErrorBeyondARefusedRecordIsTheOneReported` in `BlowEffectReaderBoundaryTest`, for one reader;
+  the driver is shared, so the other readers are not pinned one by one.
+- **Accepted:** 2026-12-11, raised as Finding 1 of the `/onceover BlowEffectReader.java` report.
+
 ## Names
 
 ### A section written twice gives two records from the reader, where C keeps one list

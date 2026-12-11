@@ -162,7 +162,7 @@
 
 ### **`BodyReader`** — *public class (top-level)*
   - Outline: Reads `body.txt` into `PlayerBody`s by driving `BodyLexer` and `BodyGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -175,22 +175,22 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`BodyReader.parse(String)`** → `List<PlayerBody>` — *public method*
-  - Outline: Reads `filename` and returns the assembled bodies in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
+  - Outline: Reads `filename` and returns the assembled bodies newest first, as C lists them, unwrapped from the `ParseResult` that `#parseWithResults` gives.
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`BodyReader.extract(BodyGrammar, ParseErrors)`** → `List<BodyParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`BodyReader.parseWithResults(String)`** → `ParseResult<PlayerBody>` — *public method*
   - Outline: Reads `filename` and returns the assembled `PlayerBody`s wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

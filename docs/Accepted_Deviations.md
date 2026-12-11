@@ -1991,6 +1991,24 @@ This entry covers every data file reader, not one: it is about when the syntax c
   the driver is shared, so the other readers are not pinned one by one.
 - **Accepted:** 2026-12-11, raised as Finding 1 of the `/onceover BlowEffectReader.java` report.
 
+## Body
+
+### A colon in a slot name is kept with the text after it, where C cuts the name at the colon
+
+- **Java:** `BodyLexer.g4` (`COLON` switches to `FREE_TEXT_MODE`, whose `STRING` takes the rest of the line), read
+  through `BodyReader`. **C:** `parse_body_slot` (`init.c`), registered as `slot sym slot sym name`, and `parser_parse`
+  (`parser.c`).
+- **Differs:** C cuts a `sym` field at the next `:` with `strtok` and ignores text after the last field. Java keeps the
+  whole rest of the line as the slot name.
+  - `slot:RING:on the left: hand`    C names it `on the left`, Java names it `on the left: hand`
+- The body name is a `str` in C (`body str name`), which takes the rest of the line, so C and Java agree on a colon
+  there.
+- **Why:** a slot name is display text, and shipped `body.txt` has no colon in one.
+- **Reach:** none from shipped data. A modded `body.txt` only, and the result is a longer label, not a lost slot.
+- **Revisit:** if a modded file is found that relies on the cut.
+- **Accepted:** 2026-12-11, from the `/onceover BodyReader.java` report (Finding 3). Marked in the `BodyReader` class
+  Javadoc. Pinned by `BodyReaderTest.aColonInASlotNameIsKeptHereWhereCCutsTheNameThere`.
+
 ## Names
 
 ### A section written twice gives two records from the reader, where C keeps one list

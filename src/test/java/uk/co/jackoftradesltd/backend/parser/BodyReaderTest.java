@@ -44,14 +44,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * index-addressed) and duplicate slot types are legal (the two {@code RING} fingers), so both are
  * asserted directly. The suite also covers the load-ending {@code DataFileParseException} on a bad
  * slot type (C's {@code parse_body_slot} returns {@code PARSE_ERROR_INVALID_FLAG}, which ends the
- * whole file), C's newest-first body order, and both error channels {@code GrammarDriver} threads
- * through {@link ParseResult}.
- *
- * <p>Class BodyReaderTest coded before 261023, updated on 261023 for the load-ending slot errors and
- * C's body order.
+ * whole file), C's newest-first body order, a body with no slots and a file with no bodies (both
+ * load, as in C), the {@code ParseCancellationException} a lexer or grammar error throws, the
+ * {@link IOException} for a missing file, and the one pin for the accepted colon in a slot name.
  *
  * <p>No registry seeding is required — a body resolves entirely against a compile-time enum, with no
  * cross-file references, so nothing needs {@code GameConstants} loaded first.
+ *
+ * <p>Class BodyReaderTest coded before 261023, updated on 261023 for the load-ending slot errors and
+ * C's body order, and on 261211 for the removed soft-error channel, the accepted colon in a slot
+ * name, the slot-to-body binding after the reversal, the full slot-type table and a repeated body name.
  *
  * @author Rowan Crowther
  */
@@ -128,6 +130,22 @@ class BodyReaderTest {
         assertEquals(2, byName(result.items(), "Second").getCount());
     }
 
+    @Test
+    void aBodyWithNoSlotsLoadsWithACountOfZeroAsInC() throws IOException {
+        // The grammar takes a body: line alone, and PlayerBody.setSlots accepts the empty slot
+        // list, so the body loads with a count of 0 as in C.
+        List<PlayerBody> bodies = load("no-slots.txt", "body:Empty\n").items();
+
+        assertEquals(1, bodies.size());
+        assertEquals("Empty", bodies.get(0).getName());
+        assertEquals(0, bodies.get(0).getCount());
+    }
+
+    @Test
+    void aFileWithNoBodiesLoadsNothingAsInC() throws IOException {
+        assertEquals(0, load("empty.txt", "").items().size());
+    }
+
     // ---- Load-ending slot errors: C's parse_body_slot returns PARSE_ERROR_INVALID_FLAG ----
 
     @Test
@@ -143,17 +161,6 @@ class BodyReaderTest {
     }
 
     // ---- Hard errors: fail closed, nothing loads -------------------------
-
-    @Test
-    void aBodyWithNoSlotsLoadsWithACountOfZeroAsInC() throws IOException {
-        // The grammar takes a body: line alone, and PlayerBody.setSlots accepts the empty slot
-        // list, so the body loads with a count of 0 as in C.
-        List<PlayerBody> bodies = load("no-slots.txt", "body:Empty\n").items();
-
-        assertEquals(1, bodies.size());
-        assertEquals("Empty", bodies.get(0).getName());
-        assertEquals(0, bodies.get(0).getCount());
-    }
 
     @Test
     void slotWithoutAPrecedingBodyIsAHardError() throws IOException {
@@ -215,7 +222,52 @@ class BodyReaderTest {
     }
 
     @Test
-    void aBodyAndSlotNameKeepTheirSpacesAndColonsWhole() throws IOException {
+    void eachSlotStaysWithTheBodyItFollowsWhenTheOrderIsReversed() throws IOException {
+        // C's parse_body_slot appends to the body most recently pushed, so reversing the list
+        // does not move a slot: Third holds LIGHT:c, Second holds BOW:b then CLOAK:d, First holds WEAPON:a.
+        List<PlayerBody> bodies = load("binding.txt", "body:First\nslot:WEAPON:a\n"
+                + "body:Second\nslot:BOW:b\nslot:CLOAK:d\nbody:Third\nslot:LIGHT:c\n").items();
+
+        assertEquals("Third", bodies.get(0).getName());
+        assertEquals(1, bodies.get(0).getCount());
+        assertEquals(EquipmentSlotsEnum.EQUIP_LIGHT, bodies.get(0).getSlot(0).getType());
+        assertEquals(2, bodies.get(1).getCount());
+        assertEquals(EquipmentSlotsEnum.EQUIP_BOW, bodies.get(1).getSlot(0).getType());
+        assertEquals(EquipmentSlotsEnum.EQUIP_CLOAK, bodies.get(1).getSlot(1).getType());
+        assertEquals(EquipmentSlotsEnum.EQUIP_WEAPON, bodies.get(2).getSlot(0).getType());
+    }
+
+    @Test
+    void everySlotTypeInCsTableOtherThanNoneResolves() throws IOException {
+        // list-equip-slots.h, after NONE: WEAPON BOW RING AMULET LIGHT BODY_ARMOR CLOAK SHIELD HAT
+        // GLOVES BOOTS. lookup_flag starts at FLAG_START (1), so each of these is found.
+        String[] types = {"WEAPON", "BOW", "RING", "AMULET", "LIGHT", "BODY_ARMOR", "CLOAK",
+                "SHIELD", "HAT", "GLOVES", "BOOTS"};
+        StringBuilder text = new StringBuilder("body:All\n");
+        for (String type : types)
+            text.append("slot:").append(type).append(":n").append(type).append('\n');
+
+        PlayerBody body = load("all-types.txt", text.toString()).items().get(0);
+
+        assertEquals(types.length, body.getCount());
+        for (int i = 0; i < types.length; i++)
+            assertEquals(EquipmentSlotsEnum.valueOf("EQUIP_" + types[i]), body.getSlot(i).getType(), types[i]);
+    }
+
+    @Test
+    void twoBodiesMayShareANameAsInC() throws IOException {
+        // parse_body_body does no duplicate check; both bodies load, newest first.
+        List<PlayerBody> bodies = load("dup.txt", "body:Same\nslot:WEAPON:a\nbody:Same\nslot:BOW:b\n").items();
+
+        assertEquals(2, bodies.size());
+        assertEquals(EquipmentSlotsEnum.EQUIP_BOW, bodies.get(0).getSlot(0).getType());
+        assertEquals(EquipmentSlotsEnum.EQUIP_WEAPON, bodies.get(1).getSlot(0).getType());
+    }
+
+    @Test
+    void aBodyNameKeepsItsColonsAndASlotNameItsSpaces() throws IOException {
+        // C registers the body name as a str, which takes the rest of the line, colons included.
+        // The slot name is a sym, which keeps its spaces; its colons are the pin further down.
         ParseResult<PlayerBody> result = load("names.txt", "body:Two Words: more\nslot:RING:on the left hand\n");
 
         assertEquals("Two Words: more", result.items().get(0).getName());
@@ -246,7 +298,12 @@ class BodyReaderTest {
     }
 
     @Test
-    void aFileWithNoBodiesLoadsNothingAsInC() throws IOException {
-        assertEquals(0, load("header-only.txt", "").items().size());
+    void aColonInASlotNameIsKeptHereWhereCCutsTheNameThere() throws IOException {
+        // Accepted deviation, 2026-12-11. C registers the slot name as a sym, which parser_parse
+        // cuts at the next ':' with strtok, so C names this slot "on the left". BodyLexer's COLON
+        // switches to FREE_TEXT_MODE, whose STRING takes the rest of the line.
+        ParseResult<PlayerBody> result = load("slot-colon.txt", "body:Odd\nslot:RING:on the left: hand\n");
+
+        assertEquals("on the left: hand", result.items().get(0).getSlot(0).getName());
     }
 }

@@ -460,9 +460,15 @@ public class PlayerRegistry {
      * second half of the C function, which copies each body's linked slot list into an array of
      * that length, has no counterpart here: the port's bodies already hold their slots in a list.
      *
-     * <p>Function setPlayerBodies commented in full on 261008.
+     * <p>The bodies arrive newest first, as C's {@code bodies} list holds them:
+     * {@code parse_body_body} pushes each new body on the front, and {@code BodyReader} keeps that
+     * order. So index {@code 0} is the last body in {@code body.txt}, which is the body a race's
+     * index {@code 0} names in both C and the port.
      *
-     * @param playerBodies the assembled body layouts, in file order
+     * <p>Function setPlayerBodies commented in full on 261008, updated on 261211 for the
+     * newest-first order.
+     *
+     * @param playerBodies the assembled body layouts, newest first
      */
     public static void setPlayerBodies(@NotNull List<PlayerBody> playerBodies) {
         PlayerRegistry.playerBodies = playerBodies;

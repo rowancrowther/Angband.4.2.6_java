@@ -53,10 +53,10 @@ import java.util.List;
  * the garbage collector frees the bodies. The caller is {@code PlayerDataLoader.loadBodies()},
  * which runs before the races because each race names its body by index.
  *
- * <p>The bodies come back in file order where C's list is newest first, because
- * {@code parse_body_body} pushes each new body on the front. Nothing can tell them apart while
- * {@code body.txt} holds the one {@code Humanoid} body. A second body would be first in C's list,
- * so C and the port would disagree on which one a race's index {@code 0} names.
+ * <p>The bodies come back newest first, as C's list does. {@code parse_body_body} pushes each new
+ * body on the front of its list, and the grammar's {@code file} rule does the same with
+ * {@code addFirst}. So a race's index {@code 0} names the same body in C and the port: the last one
+ * in the file.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
  * from {@link #extract} as a {@code ParseCancellationException}, and a slot type the assembler
@@ -64,14 +64,20 @@ import java.util.List;
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no bodies are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
- * <p>The grammar is stricter than C in one place: a {@code body:} line with no {@code slot:} line
- * after it is a grammar error, where C accepts a body with no slots. It is written up in
- * {@code docs/grammar_issues.md}. The assembler's own differences, including its acceptance of the
- * slot types {@code NONE} and {@code MAX} where C rejects them, are in
- * {@code docs/Assembler_Issues.md}.
+ * <p>A {@code body:} line with no {@code slot:} line after it loads as a body with no slots, and a
+ * file with no {@code body:} line loads no bodies, both as in C. The assembler refuses the slot
+ * types {@code NONE} and {@code MAX}, as C's {@code parse_body_slot} does.
+ *
+ * <p>One accepted deviation comes from the lexer: a slot name keeps a colon and the text after it.
+ * C registers the name as a {@code sym}, which {@code parser_parse} in {@code parser.c} cuts at
+ * the next {@code :}, so {@code slot:RING:on the left: hand} is named {@code on the left} in C and
+ * {@code on the left: hand} here. The body name is a {@code str} in C, which takes the rest of the
+ * line, so the two agree on a colon there. The deviation is recorded in
+ * {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class BodyReader coded before 260915, commented in full on 261018, updated on 261105 for the
- * removal of the soft-error path.
+ * removal of the soft-error path, and on 261211 for the newest-first order, the body with no
+ * slots, the empty file and the accepted colon in a slot name.
  *
  * @author Rowan Crowther
  */
@@ -85,15 +91,15 @@ public class BodyReader implements Reader<PlayerBody> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled bodies in file order, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it
-     * does there.
+     * Reads {@code filename} and returns the assembled bodies newest first, as C lists them,
+     * unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any error throws
+     * exactly as it does there.
      *
      * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261211 for the newest-first order.
      *
      * @param filename the body data file to read
-     * @return every body in the file, in file order
+     * @return every body in the file, newest first
      * @throws IOException if the file cannot be opened or read
      */
     @Override
@@ -108,17 +114,18 @@ public class BodyReader implements Reader<PlayerBody> {
      * resolved to an enum by the assembler, and the body and slot names are copied through.
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a {@code slot:} line before any {@code body:}, a {@code body:} with no
-     * {@code slot:}, a line the lexer does not know) fails closed before any row is used. The
-     * grammar builds each {@link BodyParseRecord} itself, so the rows are only copied into a new
-     * list. The rule needs at least one body, where C accepts a file with none.
+     * grammar error (a {@code slot:} line before any {@code body:}, a line the lexer does not know)
+     * fails closed before any row is used. The grammar builds each {@link BodyParseRecord} itself
+     * and puts each new one at the front of the list, as C does, so the rows are only copied into
+     * a new list. A file with no {@code body:} line gives an empty list, as in C.
      *
      * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
+     * the newest-first order and the empty file.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code body:} block, in file order
+     * @return the parse records, one per {@code body:} block, newest first
      */
     private static List<BodyParseRecord> extract(
             @NotNull BodyGrammar parser,
@@ -143,10 +150,10 @@ public class BodyReader implements Reader<PlayerBody> {
      * {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261211 for the newest-first order.
      *
      * @param filename the body data file to load
-     * @return every body in the file, in file order
+     * @return every body in the file, newest first
      * @throws IOException if the file cannot be opened or read
      */
     public ParseResult<PlayerBody> parseWithResults(@NotNull String filename) throws IOException {

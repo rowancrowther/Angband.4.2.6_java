@@ -1509,7 +1509,7 @@
   - [ ] Class javadoc created and checked
 ### **`PlayerRegistry.setPlayerBodies(List<PlayerBody>)`** → `void` — *public static method*
   - Outline: Stores the loaded body layouts and records the largest slot count among them in `#playerEquipmentSlotsMax`.
-  - Coded: unstamped · Commented: in full 261008
+  - Coded: unstamped · Commented: in full 261008 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

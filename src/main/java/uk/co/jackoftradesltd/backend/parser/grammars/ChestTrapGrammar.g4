@@ -26,12 +26,13 @@
  *
  * === What this grammar checks, and what it deliberately leaves alone ===
  *
- * Only two things are structural here: a record starts with name:, and
- * code: follows it. Everything after that is an order-free repetition, which
- * mirrors how the C parser works - parser_reg registers each directive
- * independently and the file is walked line by line, so C accepts the
- * directives of one record in any order and would accept a record missing
- * any of them.
+ * Only one thing is structural here: a record starts with name:. Everything
+ * after that, code: included, is an order-free repetition, which mirrors how
+ * the C parser works - parser_reg registers each directive independently and
+ * the file is walked line by line, so C accepts the directives of one record
+ * in any order and would accept a record missing any of them. A record with
+ * no code: parses here too; ChestTrapAssembler then ends the load, because
+ * this port identifies a trap by its code.
  *
  * That leaves the rules the data file states in prose - the first record is
  * the "no trap", levels ascend, no more than fourteen traps - unenforced by
@@ -158,16 +159,17 @@ msgDeath
  *
  * One whole trap record, gathered into a ChestTrapParseRecord.
  *
- * The shape is "name:, then code:, then any number of the rest in any
- * order". name: has to lead because it is what tells one record from the
- * next - it is the directive C allocates on (parse_chest_trap_name) - and code:
- * is required immediately after it because this port cannot identify a trap
- * without it, where C could carry on regardless.
+ * The shape is "name:, then any number of the rest in any order". name: has
+ * to lead because it is what tells one record from the next - it is the
+ * directive C allocates on (parse_chest_trap_name).
  *
- * Everything else is a repetition rather than a sequence, so a record may
- * omit any of them: "locked" has no effect and no messages, only one trap
- * sets destroy:, only one sets magic:. Repeating level:, destroy: or magic:
- * overwrites the previous value, as in C. effectBlock accumulates, and so do
+ * Everything else is a repetition rather than a sequence, so the grammar lets
+ * a record omit any of them: "locked" has no effect and no messages, only one
+ * trap sets destroy:, only one sets magic:. code: is the exception in effect
+ * but not in the grammar: an absent one arrives as "" and ChestTrapAssembler
+ * ends the load, because this port cannot identify a trap without it, where
+ * C stores the string and never reads it. Repeating code:, level:, destroy:
+ * or magic: overwrites the previous value, as in C. effectBlock accumulates, and so do
  * msg: and msg-death: - C's parse_chest_trap_msg and _msg_death use
  * string_append, so a repeated line is joined onto the text so far with no
  * separator ("a" then "b" leaves "ab"). No current data file repeats any of
@@ -200,8 +202,8 @@ chestTrap
         }
         :   name { nameInit = $name.nameStr; 
                    lineInit = $name.start.getLine(); }
-            code { codeInit = $code.codeStr; }
-        (   level { levelInit = $level.levelStr; }
+        (   code { codeInit = $code.codeStr; }
+        |   level { levelInit = $level.levelStr; }
         |   effectBlock { effectInit.add(new EffectParseRecord($effectBlock.typeInit,
                 $effectBlock.subtypeWrapperInit, $effectBlock.radius, $effectBlock.other,
                 $effectBlock.diceString, $effectBlock.yVal, $effectBlock.xVal,

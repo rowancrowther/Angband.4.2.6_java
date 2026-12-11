@@ -238,39 +238,39 @@
 
 ### **`ChestTrapReader`** — *public class (top-level)*
   - Outline: Reader for `lib/gamedata/chest_trap.txt`, producing one `ChestTrap` per record (the "locked" no-trap entry, gas traps, poison needles, summoning runes, the explosion device).
-  - Coded: unstamped · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261211 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChestTrapReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, explicitly scoped to `ChestTrapReader.class` rather than inferred, so an I/O failure opening the data file is reported under this reader's name.
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChestTrapReader.extract(ChestTrapGrammar, ParseErrors)`** → `List<ChestTrapParseRecord>` — *private static method*
   - Outline: `GrammarDriver` extraction hook: runs the `file` rule and surfaces any hard parse errors via `errorCatcher`, whose `throwIfAny` throws a `ParseCancellationException` before any record is used.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChestTrapReader.parse(String)`** → `List<ChestTrap>` — *public method*
   - Outline: Parses `filename` and returns just the assembled chest traps, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChestTrapReader.parseWithResults(String)`** → `ParseResult<ChestTrap>` — *public method*
   - Outline: Parse `filename`, returning the assembled `ChestTrap`s wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`CurseReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/CurseReader.java)
 

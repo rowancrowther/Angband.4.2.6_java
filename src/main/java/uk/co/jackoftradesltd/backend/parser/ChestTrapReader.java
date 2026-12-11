@@ -47,7 +47,8 @@ import java.util.List;
  * the parser. The ten {@code parse_chest_trap_*} handlers are split between the grammar (which
  * directive is legal where) and {@link ChestTrapAssembler} (what each value means). C's pval doubling
  * in {@code parse_chest_trap_name} is not done here either; {@code ChestTrapCode} derives each bit
- * from its position.
+ * from its position. {@code cleanup_chest_trap}, which frees the trap list at shutdown, has no
+ * counterpart: the garbage collector does that.
  *
  * <p><b>Load order.</b> The {@code SUMMON} trap's effect resolves a summon name, so
  * {@code summon.txt} must already be loaded when this runs - as in C's {@code init_arrays}, where
@@ -60,13 +61,15 @@ import java.util.List;
  * assembler refuses is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  *
- * <p><b>Where it differs from C.</b> A record needs {@code code:} straight after {@code name:}, a
- * grammar choice written up in {@code docs/grammar_issues.md}. The assembler also checks the
- * structural rules {@code chest_trap.txt} states in prose and ends the load if one fails, which C
- * cannot do (see {@code docs/Assembler_Issues.md}).
+ * <p><b>Where it differs from C.</b> A record with no {@code code:} line parses, but
+ * {@link ChestTrapAssembler} ends the load, where C stores the string and never reads it. The
+ * assembler also checks the structural rules {@code chest_trap.txt} states in prose and ends the
+ * load if one fails, which C cannot do. An effect takes {@code effect-yx:}, which C does not
+ * register for chest traps. All of these are recorded under "Chest trap" in
+ * {@code docs/Accepted_Deviations.md}.
  *
- * <p>Class commented in full on 261019, updated on 261105 for the removal of the soft-error path
- * and the {@code record-count:} header.
+ * <p>Class ChestTrapReader coded before 261211, commented in full on 261211, updated on 261105 for
+ * the removal of the soft-error path and the {@code record-count:} header.
  *
  * @author Rowan Crowther
  */
@@ -77,7 +80,7 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      * name. C has no counterpart: {@code run_parse_chest_trap} calls {@code parse_file_quit_not_found},
      * which quits on a missing file, where this reader logs and throws an {@code IOException}.
      *
-     * <p>Field logger coded before 260915, commented in full on 261019.
+     * <p>Field logger coded before 260915, commented in full on 261211.
      */
     private static final Logger logger = LogManager.getLogger(ChestTrapReader.class);
 
@@ -88,7 +91,12 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      *
      * <p>The returned list is a copy, so the assembler cannot disturb the parse tree.
      *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
+     * <p>C has no counterpart: its parser hands each line to the {@code parse_chest_trap_*} handler
+     * as the line is read and stops at the first bad one, where here the whole file is parsed
+     * before {@code throwIfAny} looks at the errors, so a later syntax error is reported ahead of an
+     * earlier value the assembler would refuse.
+     *
+     * <p>Function extract coded before 260915, commented in full on 261211, updated on 261105 for
      * the removal of the soft-error path and the {@code record-count:} header.
      *
      * @param parser       the grammar positioned at the start of the file
@@ -110,7 +118,7 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      * {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it
      * does there.
      *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
+     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261105 for
      * the removal of the soft-error path.
      *
      * @param filename the data file to read
@@ -131,9 +139,11 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      * the structural rules {@code chest_trap.txt} states in prose, and throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} on the first that fails.
      * A missing file is an {@code IOException}, where C quits. This is the port of
-     * {@code run_parse_chest_trap}; C's {@code finish_parse_chest_trap} has nothing to port.
+     * {@code run_parse_chest_trap}; C's {@code finish_parse_chest_trap} has nothing to port. The
+     * lexer and grammar factories passed to {@link GrammarDriver#run} stand in for
+     * {@code init_parse_chest_trap}, which builds the parser and registers the ten directives.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
+     * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
      * 261105 for the removal of the soft-error path.
      *
      * @param filename path to the chest trap data file

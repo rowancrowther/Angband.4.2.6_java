@@ -35,7 +35,7 @@ import java.util.List;
  * because ANTLR's error recovery leaves the sub-rule's return unset.
  *
  * <p>There is no {@code pval} component. C synthesizes that field while parsing, one bit per record
- * in file order ({@code obj-chest.c:64-72}); here it belongs to
+ * in file order ({@code parse_chest_trap_name} in {@code obj-chest.c}); here it belongs to
  * {@link uk.co.jackoftradesltd.middle.objects.enums.ChestTrapCode}, so nothing at parse time needs it.
  *
  * @param name     the trap's display name; not unique across records

@@ -48,8 +48,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>These pin both halves. On the grammar side: that {@code code:}, {@code msg:} and
  * {@code msg-death:} take the rest of the line whole (so punctuation and embedded colons survive),
  * that a record may repeat {@code effect:} and that the following {@code dice:} binds to the block
- * above it, and that {@code code:} is required where every other directive is optional. On the
- * assembler side: the pval bits, and the four structural rules {@code chest_trap.txt} states only in
+ * above it, and that every directive after {@code name:}, {@code code:} included, may come in any
+ * order. On the assembler side: a record with no {@code code:}, the pval bits, and the four
+ * structural rules {@code chest_trap.txt} states only in
  * prose - first record is the no-trap, codes match {@link ChestTrapCode} positionally, levels
  * ascend, and the file must be complete.
  *
@@ -326,7 +327,7 @@ class ChestTrapReaderTest {
 
     @Test
     void directivesMayAppearInAnyOrderWithinARecord() throws IOException {
-        // Everything after code: is an order-free repetition, matching C's per-directive parser.
+        // Everything after name: is an order-free repetition, matching C's per-directive parser.
         String path = tempFile("reordered.txt", FULL_FILE.replace("""
                 level:25
                 effect:DAMAGE
@@ -345,12 +346,43 @@ class ChestTrapReaderTest {
         assertEquals(1, explode.getEffect().size());
     }
 
+    /**
+     * {@code parse_chest_trap_code} in {@code obj-chest.c} is the only writer of {@code t->code},
+     * and nothing reads it, so C loads a record with no {@code code:} line. The grammar parses it
+     * too, giving {@code ""}, and {@code ChestTrapAssembler} ends the load because the empty code
+     * is not the {@link ChestTrapCode} constant at the record's position. This is part of the
+     * accepted deviation "{@code chest_trap.txt} must match {@code ChestTrapCode} record for record"
+     * in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Function aMissingCodeLineEndsTheLoadInTheAssemblerWhereCLoadsIt coded on 261211, commented
+     * in full on 261211; replaces the older pin that expected a syntax error.
+     */
     @Test
-    void aMissingCodeLineIsAHardParseErrorAndRejectsTheFile() throws IOException {
-        // code: is the one directive the grammar requires after name:, because this port cannot
-        // identify a trap without it - where C would carry on with a null code string.
-        assertThrows(ParseCancellationException.class, () -> parse("no-code.txt",
+    void aMissingCodeLineEndsTheLoadInTheAssemblerWhereCLoadsIt() {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> parse("no-code.txt",
                 FULL_FILE.replace("code:POISON\n", "")));
+
+        assertTrue(e.getMessage().contains("line: 5") && e.getMessage().contains("should be POISON"),
+                e::getMessage);
+    }
+
+    /**
+     * C registers {@code code} as one more independent directive in {@code init_parse_chest_trap}
+     * ({@code obj-chest.c}), so it may come anywhere in the record. Here {@code code:} after
+     * {@code level:} loads the same trap.
+     *
+     * <p>Function aCodeLineAfterOtherDirectivesLoadsAsInC coded on 261211, commented in full on
+     * 261211.
+     */
+    @Test
+    void aCodeLineAfterOtherDirectivesLoadsAsInC() throws IOException {
+        ParseResult<ChestTrap> result = parse("late-code.txt",
+                FULL_FILE.replace("code:EXPLODE\nlevel:25", "level:25\ncode:EXPLODE"));
+
+        ChestTrap explode = result.items().getLast();
+        assertEquals(ChestTrapCode.EXPLODE, explode.getCode());
+        assertEquals(25, explode.getLevel());
+        assertEquals("explosion device", explode.getName());
     }
 
     /**
@@ -448,8 +480,8 @@ class ChestTrapReaderTest {
     @Test
     void anUnresolvableEffectEndsTheLoad() throws IOException {
         // EffectAssembler throws for the block, naming the effect's own line, which ends the load
-        // as an error from grab_effect_data ends it in C. effect:TIMED_INC:POISONED is line 9 of
-        // FULL_FILE: record-count is 1, then name, code, level, a blank line, name, code, level.
+        // as an error from grab_effect_data ends it in C. effect:TIMED_INC:POISONED is line 8 of
+        // FULL_FILE: name, code, level, a blank line, then name, code, level.
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> parse("bad-effect.txt",
                 FULL_FILE.replace("effect:TIMED_INC:POISONED", "effect:NOT_A_REAL_EFFECT")));
 
@@ -556,6 +588,26 @@ class ChestTrapReaderTest {
 
         assertEquals("a poison needlenow",
                 byCode(result.items(), ChestTrapCode.LOSE_STR).getMessageDeath());
+    }
+
+    /**
+     * {@code init_parse_chest_trap} in {@code obj-chest.c} registers no {@code effect-yx}
+     * directive, so C answers {@code PARSE_ERROR_UNDEFINED_DIRECTIVE} and the load stops. The
+     * grammar shares the effect block that takes it, so here the line loads and sets the effect's
+     * y and x. This is the accepted deviation "a chest trap effect takes {@code effect-yx:}" in
+     * {@code docs/Accepted_Deviations.md}, and this is its one pin.
+     *
+     * <p>Function anEffectYxLineLoadsHereWhereCRefusesIt coded on 261211, commented in full on
+     * 261211.
+     */
+    @Test
+    void anEffectYxLineLoadsHereWhereCRefusesIt() throws Exception {
+        ParseResult<ChestTrap> result = parse("effect-yx.txt",
+                FULL_FILE.replace("effect:DAMAGE\ndice:5d8", "effect:DAMAGE\neffect-yx:1:2\ndice:5d8"));
+
+        ChestTrap explode = byCode(result.items(), ChestTrapCode.EXPLODE);
+        assertEquals(1, explode.getEffect().size());
+        assertEquals("1,2,5d8", EffectProbe.yxBase(explode.getEffect().getFirst()));
     }
 
     @Test
@@ -684,8 +736,7 @@ class ChestTrapReaderTest {
     void aDirectiveBeforeAnyNameIsRefusedAsInC() throws IOException {
         // C answers PARSE_ERROR_MISSING_RECORD_HEADER for every directive but name:.
         assertThrows(ParseCancellationException.class, () -> parse("no-name.txt",
-                "level:1\n" + FULL_FILE.replace("", "")));
-
+                "level:1\n" + FULL_FILE));
     }
 
     // ---- The shipped file against the upstream table ------------------------
@@ -742,6 +793,52 @@ class ChestTrapReaderTest {
         // run_parse_chest_trap uses parse_file_quit_not_found.
         assertThrows(IOException.class, () ->
                 new ChestTrapReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
+    }
+
+    /**
+     * C declares {@code level int level}, so {@code level:abc} fails {@code parser_getint} with
+     * {@code PARSE_ERROR_NOT_NUMBER} and the load stops. Here the grammar takes the text and
+     * {@code ChestTrapAssembler} refuses it, so the same file ends the load as a
+     * {@code DataFileParseException} naming the level, not as a syntax error.
+     *
+     * <p>Function aNonNumericLevelEndsTheLoadAsInC coded on 261211, commented in full on 261211.
+     */
+    @Test
+    void aNonNumericLevelEndsTheLoadAsInC() {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> parse("level-abc.txt",
+                FULL_FILE.replace("level:25", "level:abc")));
+
+        assertTrue(e.getMessage().contains("level"), e.getMessage());
+    }
+
+    /**
+     * {@code code:BOGUS} loads in C, which stores the string and never reads it, but the assembler
+     * here refuses it. The file also ends with an {@code effect-msg:} line, which C refuses at that
+     * line. Both versions therefore stop on the later line: {@code extract} throws the syntax error
+     * as a {@code ParseCancellationException} before the assembler runs, so the earlier bad code is
+     * never reported as a {@code DataFileParseException}.
+     *
+     * <p>Function aLaterSyntaxErrorIsReportedAheadOfAnEarlierRefusedCode coded on 261211, commented
+     * in full on 261211.
+     */
+    @Test
+    void aLaterSyntaxErrorIsReportedAheadOfAnEarlierRefusedCode() {
+        assertThrows(ParseCancellationException.class, () -> parse("late-syntax.txt",
+                FULL_FILE.replace("code:LOSE_STR", "code:BOGUS") + "effect-msg:hi\n"));
+    }
+
+    /**
+     * {@code parse} only unwraps {@code parseWithResults}, so a syntax error must come out of it
+     * the same way, not as an empty list.
+     *
+     * <p>Function parseThrowsTheSameSyntaxErrorAsParseWithResults coded on 261211, commented in
+     * full on 261211.
+     */
+    @Test
+    void parseThrowsTheSameSyntaxErrorAsParseWithResults() throws IOException {
+        String file = tempFile("parse-syntax.txt", FULL_FILE + "effect-msg:hi\n");
+
+        assertThrows(ParseCancellationException.class, () -> new ChestTrapReader().parse(file));
     }
 
     @Test

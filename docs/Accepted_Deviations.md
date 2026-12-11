@@ -715,8 +715,8 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Java:** `ChestTrapAssembler.assemble`. **C:** the `parse_chest_trap_*` handlers in `obj-chest.c`.
 - **Differs:** C stores the `code:` string and never reads it again, gives each trap its pval bit from its position in
   the file (the doubling in `parse_chest_trap_name`), and checks neither order, count nor level, so it loads any
-  number of traps in any order. Java takes the pval bit from `ChestTrapCode.ordinal()`, so it ends the load on a code
-  that is not a `ChestTrapCode` constant, a code out of declaration order, more or fewer records than there are
+  number of traps in any order. Java takes the pval bit from `ChestTrapCode.ordinal()`, so it ends the load on a record
+  with no `code:` line, a code that is not a `ChestTrapCode` constant, a code out of declaration order, more or fewer records than there are
   constants, or a level lower than the record before it (equal levels pass, and the first record's level is checked
   against 0, so a negative one is refused).
 - **Why:** the rules at the top of `chest_trap.txt` (the first entry is the no-trap, levels ascend, at most 14 traps)
@@ -729,6 +729,20 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Revisit:** if chest traps are to be moddable from data alone. Then `ChestTrap` stores its pval from its position,
   as C's struct does, and `code` becomes a label.
 - **Accepted:** 2026-10-23, during the `ChestTrapAssembler` port pass.
+
+### A chest trap effect takes `effect-yx:`, where C has no such directive for chest traps
+
+- **Java:** `ChestTrapGrammar.g4`, through the shared `effectBlock` rule in `imports/EffectBlock.g4` and the record's
+  own `effectYX` alternative. **C:** `init_parse_chest_trap` in `obj-chest.c`.
+- **Differs:** C registers `effect`, `dice` and `expr` for a chest trap's effects, but not `effect-yx`, so an
+  `effect-yx:` line is `PARSE_ERROR_UNDEFINED_DIRECTIVE` and the load stops. Java loads it and sets the last effect's
+  y and x.
+- **Why:** an effect can have a radius with a y/x centre, and the effect block is shared by every grammar that loads
+  effects. Removing `effect-yx:` for this one grammar is not worth the cost.
+- **Reach:** none from shipped data, since `chest_trap.txt` has no `effect-yx:` line. Pinned by
+  `ChestTrapReaderTest.anEffectYxLineLoadsHereWhereCRefusesIt`.
+- **Revisit:** if the effect block is ever split per grammar.
+- **Accepted:** 2026-12-11, during the `ChestTrapReader` onceover.
 
 ## Curse
 

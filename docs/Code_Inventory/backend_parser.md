@@ -276,39 +276,39 @@
 
 ### **`CurseReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/curse.txt` into `Curse` objects - the catalogue of curses (vulnerability, teleportation, siren and so on) that can be rolled onto a piece of equipment, each with the object kinds it may afflict, the modifiers, flags and random effect it carries and the curses it cannot share an item …
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CurseReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `curse.txt` is logged under this reader's name before it is rethrown.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CurseReader.parse(String)`** → `List<Curse>` — *public method*
   - Outline: Parse the given file and return just the assembled curses, in C's order (the reverse of the file's, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CurseReader.extract(CurseGrammar, ParseErrors)`** → `List<CurseParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `CurseParseRecord`s, still holding unresolved text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CurseReader.parseWithResults(String)`** → `ParseResult<Curse>` — *public method*
   - Outline: Parse the given file, returning the assembled `Curse` list (in C's order, the reverse of the file's) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`DungeonProfileReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/DungeonProfileReader.java)
 

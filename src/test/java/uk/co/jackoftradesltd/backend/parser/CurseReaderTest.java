@@ -73,7 +73,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code docs/Assembler_Issues.md}.
  *
  * <p>Class CurseReaderTest coded before 261017, reader-contract tests added and commented in full on
- * 261017, updated on 261105 for the removal of the soft-error path.
+ * 261017, updated on 261105 for the removal of the soft-error path, and on 261211 with the
+ * load-order pins.
  *
  * @author Rowan Crowther
  */
@@ -337,18 +338,6 @@ class CurseReaderTest {
                 curse("weird", "type:cloak\nflags:HATES_NOTREAL\ndesc:test\n")));
 
         assertTrue(e.getMessage().contains("HATES_NOTREAL"), e::getMessage);
-    }
-
-    // ---- Conflict names (accepted deviation) -------------------------------
-
-    @Test
-    void unresolvableConflictEndsTheLoadNamingTheCurseAndTheName() {
-        // Accepted deviation (docs/Accepted_Deviations.md): C never checks a conflict: name.
-        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("bad-conflict.txt",
-                curse("lonely", "type:cloak\nconflict:no such curse\ndesc:test\n")));
-
-        assertTrue(e.getMessage().contains("lonely"), e::getMessage);
-        assertTrue(e.getMessage().contains("no such curse"), e::getMessage);
     }
 
     // ---- record-count + hard (fail-closed) errors ------------------------
@@ -826,6 +815,28 @@ class CurseReaderTest {
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> load("over.txt", body.toString()));
         assertTrue(e.getMessage().contains("Too many"), e::getMessage);
+    }
+
+    // ---- Load order -----------------------------------------------------------
+
+    @Test
+    void aSyntaxErrorLaterInTheFileIsTheOneReportedHereWhereCStopsAtTheEarlierRefusedValue() {
+        // C hands each line to the parser as it is read, so parse_curse_type refuses the unknown
+        // type on line 2 and the load stops there. Java parses the whole file before assembling,
+        // so the unknown directive on line 4 is thrown first, as a syntax error. The load fails
+        // either way and nothing is returned; only the exception named differs.
+        String content = curse("first", "type:notAType\n") + curse("second", "bogus:1\n");
+
+        assertThrows(ParseCancellationException.class, () -> load("late-syntax.txt", content));
+    }
+
+    @Test
+    void theSameRefusedValueWithoutALaterSyntaxErrorIsTheAssemblersRefusal() {
+        // Control for the test above: with line 4 made valid, the unknown type is what is thrown,
+        // as a DataFileParseException from the assembler.
+        String content = curse("first", "type:notAType\n") + curse("second", "desc:x\n");
+
+        assertThrows(DataFileParseException.class, () -> load("early-refusal.txt", content));
     }
 
     // ---- Where the grammar is stricter than C ---------------------------------
@@ -1365,12 +1376,24 @@ class CurseReaderTest {
 
     // ---- Where the assembler differs from C ------------------------------------
 
+    /**
+     * {@code parse_curse_conflict} in {@code obj-init.c} appends the name to the curse's
+     * {@code conflict} string as {@code |name|} and never checks it, and {@code curses_conflict} in
+     * {@code obj-curse.c} only searches that string, so in C an unmatched name loads and never
+     * matches. Here it ends the load, naming the curse and the unknown name. This is the one pin
+     * for the accepted deviation in {@code docs/Accepted_Deviations.md}, under "Curse".
+     *
+     * <p>Function aConflictNameNoCurseHasEndsTheLoadHereWhereCNeverChecksIt coded before 261211,
+     * commented in full on 261211, merged on 261211 with the former
+     * unresolvableConflictEndsTheLoadNamingTheCurseAndTheName, whose message checks it took over.
+     */
     @Test
     void aConflictNameNoCurseHasEndsTheLoadHereWhereCNeverChecksIt() {
-        // C keeps "|name|" in curse->conflict and only ever searches it, so an unmatched name is
-        // harmless. Accepted deviation, recorded in docs/Accepted_Deviations.md.
-        assertThrows(DataFileParseException.class, () -> load("conflict-unknown.txt",
-                curse("lonely", "type:cloak\nconflict:nobody\ndesc:x\n")));
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("conflict-unknown.txt",
+                curse("lonely", "type:cloak\nconflict:no such curse\ndesc:x\n")));
+
+        assertTrue(e.getMessage().contains("lonely"), e::getMessage);
+        assertTrue(e.getMessage().contains("no such curse"), e::getMessage);
     }
 
     @Test

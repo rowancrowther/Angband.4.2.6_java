@@ -74,44 +74,62 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown type, flag, modifier or element, a weight outside 16 bits, an unknown effect, more than
- * 254 curses) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here.
+ * unknown type, flag, modifier or element, a weight outside 16 bits, a negative weight on a
+ * {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
+ * {@code conflict-flags:} name, a {@code time:} value that is not a valid random value, an
+ * unmatched {@code conflict:} name, more than 254 curses) is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
- *   <li>C takes the directives after {@code name:} in any order and accepts a record that is only a
- *       name. The grammar accepts any order for {@code type:}, {@code weight:}, {@code combat:},
- *       {@code flags:}, {@code values:}, {@code msg:}, {@code desc:}, {@code conflict:},
- *       {@code conflict-flags:} and {@code time:}, but needs one directive after {@code name:}, and
- *       takes the effect lines as a block: {@code effect:} first, then {@code effect-yx:} or
- *       {@code dice:} (not both, and only one {@code dice:}), then an optional
- *       {@code effect-msg:}, which C has no directive for. A second {@code msg:} replaces the first
- *       where C appends it, and {@code flags:} lists need a pipe between names where C also splits
- *       on spaces; see {@code docs/grammar_issues.md}.</li>
- *   <li>A curse with no {@code msg:} line carries an empty message where C's is {@code NULL}, and a
- *       {@code conflict:} name no curse has ends the load where C never checks it; see
- *       {@code docs/Assembler_Issues.md}.</li>
+ *   <li>A {@code conflict:} name that no curse has ends the load. C stores it as {@code |name|} and
+ *       never checks it, so it simply never matches. This is an accepted deviation; see "Curse" in
+ *       {@code docs/Accepted_Deviations.md}.</li>
+ *   <li>Four {@code values:} entries load differently from C, all accepted deviations in the same
+ *       section: {@code STR[]} (C reads 0), {@code STR[ 5]} (C skips the blank) and
+ *       {@code STR[5]x} (C ignores the text after {@code ]}) are syntax errors here, and a number at
+ *       or beyond the int range, such as {@code STR[2147483648]}, is clamped or kept where C refuses
+ *       it.</li>
+ *   <li>A bare {@code flags:}, {@code values:} or {@code conflict-flags:} with nothing after the
+ *       colon loads with no entries. C refuses it with {@code PARSE_ERROR_MISSING_FIELD}, though it
+ *       loads the same line with a blank after the colon. This is parked; see
+ *       {@code docs/Parked.md}.</li>
+ *   <li>A second {@code expr:} line for the same letter on one {@code dice:} adds a second
+ *       expression, where C's {@code dice_bind_expression} replaces the first. This is parked too;
+ *       see {@code docs/Parked.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot 0. This is the accepted
  *       deviation recorded in the registry's class block, so {@code curse_max} is the plain record
  *       count, one lower than C's.</li>
- *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *   <li>The file is opened at exactly the path given. C's {@code parse_file} (in
+ *       {@code datafile.c}) would look for a customised copy in the user directory first.</li>
+ *   <li>Load order. C's {@code parse_file} hands each line to the parser as it is read, so the
+ *       first fault in file order stops the load, whether it is a syntax fault or a refused
+ *       value. Here {@link GrammarDriver#run} parses the whole file, through {@link #extract},
+ *       before {@link CurseAssembler} sees any record, so a syntax error late in the file is the
+ *       one reported even when an earlier record holds a refused value. The load fails either
+ *       way and nothing is returned; only the error named differs. This is an accepted deviation;
+ *       see "Load order in every data file" in {@code docs/Accepted_Deviations.md}.</li>
  * </ul>
  *
  * <p>Class CurseReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path.
+ * removal of the soft-error path, and on 261211 to bring the differences from C and the list of
+ * refusals up to date and to add the load-order note, re-checked against {@code obj-init.c} and
+ * {@code datafile.c} the same day.
  *
  * @author Rowan Crowther
  */
 public class CurseReader implements Reader<Curse> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
-     * {@code curse.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * {@code curse.txt} is logged under this reader's name before it is rethrown. It is the only
+     * thing this logger records. Syntax errors are logged by {@link ParseErrors} when
+     * {@link ParseErrors#throwIfAny()} collects them, and a record the assembler refuses is logged
+     * at fatal level by {@link CurseAssembler} under its own logger; both are then thrown to the
+     * caller without passing back through here.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261211 to say where syntax and assembler errors are
+     * logged, re-checked against {@code GrammarDriver} and {@code CurseAssembler} the same day.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -177,15 +195,18 @@ public class CurseReader implements Reader<Curse> {
      * handlers in {@code obj-init.c}: it wires {@code CurseLexer}, {@code CurseGrammar},
      * {@link #extract} and {@link CurseAssembler} into {@link GrammarDriver#run}. As C stops at the
      * first error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
-     * unresolved type, flag or modifier, a weight outside 16 bits, a negative weight on a
-     * {@code MULTIPLY_WEIGHT} curse, an unknown effect, an unmatched {@code conflict:} name or a
-     * file of more than 254 curses throws a
+     * unknown type, flag, modifier or element, a weight outside 16 bits, a negative weight on a
+     * {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
+     * {@code conflict-flags:} name, a {@code time:} value that is not a valid random value, an
+     * unmatched {@code conflict:} name (which C never checks; see the class block) or a file of
+     * more than 254 curses throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261211 for the full list of refusals,
+     * re-checked against {@code run_parse_curse} the same day.
      *
      * @param filename the curse data file to read
      * @return every curse in the file, in C's order

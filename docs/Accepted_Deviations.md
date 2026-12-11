@@ -760,7 +760,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   `teleportation`, `chilled to the bone` and `burning up`, and all four are curses in the file.
 - **Revisit:** if curses are to load modded files that name curses from elsewhere, or if conflicts go back to being
   matched by name.
-- **Accepted:** 2026-10-23, during the `CurseAssembler` port pass. Marked in the `CurseAssembler` class Javadoc.
+- **Pinned by:** `aConflictNameNoCurseHasEndsTheLoadHereWhereCNeverChecksIt` in `CurseReaderTest`. `CurseAssemblerTest`
+  has a second pin, `unknownConflictNameStopsHereWhereCNeverChecksIt`, left for the `CurseAssembler` pass.
+- **Accepted:** 2026-10-23, during the `CurseAssembler` port pass. Marked in the `CurseAssembler` and `CurseReader`
+  class Javadoc.
 
 ### An empty `values:` bracket, such as `STR[]`, is a lexer error, where C reads it as 0
 

@@ -615,7 +615,7 @@ class ItemObjectReaderTest {
         assertFalse(thrown.getMessage().contains("NOTAMOD"), thrown.getMessage());
     }
 
-    // ---- record-count + hard (fail-closed) errors ------------------------
+    // ---- hard (fail-closed) errors ------------------------
 
     @Test
     void recordNotOpeningWithNameIsAHardError() throws IOException {
@@ -2181,5 +2181,55 @@ class ItemObjectReaderTest {
                 plain, "[flags: last line]");
         assertNoListEntries(load("values-bare-last.txt", obj("sep", HEAD + "weight:5\nvalues:")).items().get(0),
                 plain, "[values: last line]");
+    }
+
+    /**
+     * {@link ItemObjectReader#parse} is only the unwrapped {@code items()} of
+     * {@link ItemObjectReader#parseWithResults}. Both walk the same file, so they hand back the same
+     * kinds in the same order. In C there is one run of {@code run_parse_object}, and
+     * {@code finish_parse_object} numbers the kinds from the first record in the file at index 0,
+     * so the first {@code name:} line is the first kind.
+     *
+     * <p>Function parseGivesTheSameKindsAsParseWithResultsInFileOrder coded on 261211, commented in
+     * full on 261211.
+     */
+    @Test
+    void parseGivesTheSameKindsAsParseWithResultsInFileOrder() throws IOException {
+        Path file = tempDir.resolve("order.txt");
+        Files.writeString(file, obj("third-last", HEAD) + obj("alpha", HEAD) + obj("middle", HEAD));
+
+        List<ObjectKind> viaParse = new ItemObjectReader().parse(file.toString());
+        List<ObjectKind> viaResults = new ItemObjectReader().parseWithResults(file.toString()).items();
+
+        List<String> expected = List.of("third-last", "alpha", "middle");
+        assertEquals(expected, viaParse.stream().map(ObjectKind::getName).collect(Collectors.toList()));
+        assertEquals(expected, viaResults.stream().map(ObjectKind::getName).collect(Collectors.toList()));
+    }
+
+    /**
+     * Each run of the reader builds new kinds and the list it returns is the caller's own: C's
+     * {@code parse_object_name} {@code mem_zalloc}s a record per {@code name:} line on every run of
+     * the parser, so nothing is shared between runs. A second load of the same file gives equal but
+     * distinct kinds, and emptying the first list leaves the second alone.
+     *
+     * <p>Function aSecondLoadGivesFreshKindsAndAListTheCallerOwns coded on 261211, commented in full
+     * on 261211.
+     */
+    @Test
+    void aSecondLoadGivesFreshKindsAndAListTheCallerOwns() throws IOException {
+        Path file = tempDir.resolve("fresh.txt");
+        Files.writeString(file, obj("one", HEAD) + obj("two", HEAD));
+
+        List<ObjectKind> first = new ItemObjectReader().parse(file.toString());
+        List<ObjectKind> second = new ItemObjectReader().parse(file.toString());
+
+        assertEquals(2, first.size());
+        assertEquals(2, second.size());
+        assertNotSame(first.get(0), second.get(0));
+        assertNotSame(first.get(1), second.get(1));
+        assertEquals(first.get(1).getName(), second.get(1).getName());
+
+        first.clear();
+        assertEquals(2, second.size());
     }
 }

@@ -528,39 +528,39 @@
 
 ### **`ItemObjectReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/object.txt` into `ObjectKind` objects - the table of item kinds (a Wooden Torch, a Potion of Cure Light Wounds, a Dagger) that every object in the game is made from.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ItemObjectReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `object.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ItemObjectReader.parse(String)`** → `List<ObjectKind>` — *public method*
   - Outline: Parse the given file and return just the assembled kinds, in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ItemObjectReader.extract(ItemObjectGrammar, ParseErrors)`** → `List<ItemObjectParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `ItemObjectParseRecord`s, still holding unresolved text.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: unstamped · Later edits: 261017, 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ItemObjectReader.parseWithResults(String)`** → `ParseResult<ObjectKind>` — *public method*
   - Outline: Parse the given file, returning the assembled `ObjectKind` list (in file order) wrapped in a `ParseResult`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: unstamped · Later edits: 261017, 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LoreReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/LoreReader.java)
 

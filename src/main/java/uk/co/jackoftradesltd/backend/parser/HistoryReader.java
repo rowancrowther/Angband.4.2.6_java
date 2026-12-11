@@ -43,9 +43,10 @@ import java.util.List;
  * {@code parse_file_quit_not_found}) and the reading half of {@code finish_parse_history}.
  *
  * <p>The rest of C's work is done elsewhere. {@code parse_history_chart} and
- * {@code parse_history_phrase} are the grammar and {@link HistoryAssembler}: the grammar pairs each
- * {@code chart:} line with the {@code phrase:} line after it into a {@link HistoryParseRecord}, and
- * the assembler folds the records that share a chart number into one {@link PlayerHistoryChart}.
+ * {@code parse_history_phrase} are the grammar and {@link HistoryAssembler}: the grammar makes one
+ * {@link HistoryParseRecord} per {@code chart:} line, joining every {@code phrase:} line that follows
+ * it as {@code string_append} does (none gives empty text, where C's is {@code NULL}), and the
+ * assembler folds the records that share a chart number into one {@link PlayerHistoryChart}.
  * The second half of {@code finish_parse_history}, resolving each successor number to a chart with
  * {@code findchart}, is the assembler's second pass. The reversal of each chart's entry list that
  * {@code finish_parse_history} does is not needed, as the assembler appends in file order.
@@ -53,24 +54,29 @@ import java.util.List;
  * caller is {@code PlayerDataLoader.loadPlayerHistories()}, which registers the result in
  * {@code PlayerRegistry} before the races, each of which starts at a named chart.
  *
- * <p>The charts come back in first-appearance order where C's list is newest first, which
- * nothing can tell apart because the one later lookup goes by chart number. Each chart's entries
- * are in file order, as in C once reversed, and that order is what the roll depends on.
+ * <p>The charts come back newest first, as C's list does: C pushes each new chart on the front of
+ * {@code histories}, and the assembler reverses its first-appearance list to match. A chart that
+ * appears again later keeps the place its first line gave it. Each chart's entries are in file
+ * order, as in C once reversed, and that order is what the roll depends on.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
  * from {@link #extract} as a {@code ParseCancellationException}, and a record the assembler
  * refuses (a bad chart number, a successor that names no chart or disagrees with an earlier one)
  * is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
  * caught here, and no charts are returned. A file that cannot be opened is an
- * {@link IOException}, where C quits.
+ * {@link IOException}, where C quits. One accepted difference: the whole file is parsed before any
+ * record is assembled, so a grammar error below a refused value is the one reported, where C names
+ * the earlier line ({@code docs/Accepted_Deviations.md}, "Load order in every data file").
  *
- * <p>The grammar is stricter than C in several places: a {@code chart:} line with no {@code phrase:}
- * after it, a second {@code phrase:} for the same entry, a negative chart number and anything after
- * the roll on a {@code chart:} line all differ, and are written up in {@code docs/grammar_issues.md}.
- * The assembler's own differences are in {@code docs/Assembler_Issues.md}.
+ * <p>The grammar is stricter than C in two places: anything after the roll on a {@code chart:} line
+ * ({@code :extra}, {@code abc}), which C drops, and a hexadecimal number such as {@code 0x10}, which
+ * C reads in base sixteen, are both hard errors here. They are written up in
+ * {@code docs/grammar_issues.md}. The assembler's own differences are in
+ * {@code docs/Assembler_Issues.md}.
  *
- * <p>Class HistoryReader coded before 260915, commented in full on 261018, updated on 261105 for
- * the removal of the soft-error path and the {@code record-count:} header.
+ * <p>Class HistoryReader coded before 260915, commented in full on 261211, updated on 261105 for
+ * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for the
+ * newest-first chart order and the zero-or-more {@code phrase:} grammar.
  *
  * @author Rowan Crowther
  */
@@ -79,20 +85,20 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
      * Logger handed to {@link GrammarDriver#run}, which logs an {@link IOException} under this
      * reader's name before rethrowing it. The reader itself never logs.
      *
-     * <p>Field logger coded before 260915, commented in full on 261018.
+     * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(HistoryReader.class);
 
     /**
-     * Reads {@code filename} and returns the assembled charts, one per distinct chart number in
-     * first-appearance order, unwrapped from the {@link ParseResult} that
+     * Reads {@code filename} and returns the assembled charts, one per distinct chart number,
+     * newest first as in C, unwrapped from the {@link ParseResult} that
      * {@link #parseWithResults} gives. Any error throws exactly as it does there.
      *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
+     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261105 for
+     * the removal of the soft-error path, and on 261211 for the newest-first chart order.
      *
      * @param filename the history data file to read
-     * @return every chart in the file, in first-appearance order
+     * @return every chart in the file, newest first
      * @throws IOException if the file cannot be opened or read
      */
     @Override
@@ -107,17 +113,19 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
      * is parsed to {@code int}s by the assembler, and the phrase is copied through.
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a {@code phrase:} line before any {@code chart:}, a {@code chart:} with no
-     * {@code phrase:}, a line the lexer does not know) fails closed before any row is used. The
+     * grammar error (a {@code phrase:} line before any {@code chart:}, which C refuses as a missing
+     * record header, or a line the lexer does not know) fails closed before any row is used. The
      * grammar builds each {@link HistoryParseRecord} itself, so the rows are only copied into a new
-     * list. The rule needs at least one pair, where C accepts a file with none.
+     * list. As in C, a {@code chart:} line with no {@code phrase:} after it is a record, and a file
+     * with no {@code chart:} lines gives an empty list.
      *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * <p>Function extract coded before 260915, commented in full on 261211, updated on 261105 for
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
+     * the zero-or-more {@code phrase:} and record rules.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code chart:}/{@code phrase:} pair, in file order
+     * @return the parse records, one per {@code chart:} line, in file order
      */
     private static @NotNull List<HistoryParseRecord> extract(
             @NotNull HistoryGrammar parser,
@@ -144,11 +152,11 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
      * returned for a file that fails. A file that cannot be opened is an {@link IOException}, where
      * C's {@code parse_file_quit_not_found} quits.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
+     * 261105 for the removal of the soft-error path, and on 261211 for the newest-first chart order.
      *
      * @param filename the history data file to load
-     * @return every chart in the file, in first-appearance order
+     * @return every chart in the file, newest first
      * @throws IOException if the file cannot be opened or read
      */
     public ParseResult<PlayerHistoryChart> parseWithResults(@NotNull String filename) throws IOException {

@@ -2968,7 +2968,7 @@
 
 ### **`PlayerHistoryEntry`** — *public class (top-level)*
   - Outline: One option in the player's background-history generation — a single weighted line of backstory rolled at a `PlayerHistoryChart`.
-  - Coded: on 260902 · Commented: in full 261012
+  - Coded: on 260902 · Commented: in full 261012 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -2989,7 +2989,7 @@
   - [ ] Class javadoc created and checked
 ### **`PlayerHistoryEntry.text`** → `String` — *private field*
   - Outline: The biography text contributed by this entry — C's `text`.
-  - Coded: on 260902 · Commented: in full 261012
+  - Coded: on 260902 · Commented: in full 261012 · Later edits: 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

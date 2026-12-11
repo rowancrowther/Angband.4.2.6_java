@@ -45,22 +45,26 @@ import static org.junit.jupiter.api.Assertions.*;
  * into a direct successor reference (or {@code null} for the terminal {@code 0}). The suite also
  * covers the failures that stop the load — a negative chart number, a chart repeated with a
  * different successor (the one invariant the assembler enforces beyond C) and a non-zero successor
- * that names no chart — each thrown as a {@link DataFileParseException}, plus the hard fail-closed
- * channel {@code GrammarDriver} threads through {@link ParseResult} for grammar errors and the soft
- * {@code record-count:} mismatch.
+ * that names no chart — each thrown as a {@link DataFileParseException}, plus the lexer and grammar
+ * errors, which {@code ParseErrors.throwIfAny} throws as a {@link ParseCancellationException} before
+ * the assembler runs, so no {@link ParseResult} is built.
  *
  * <p>Two notes on the fixtures:
  * <ul>
  *   <li>No registry seeding is required — History resolves entirely against its own file, with no
  *       cross-file references, so nothing needs {@code GameConstants} loaded first.</li>
  *   <li>The {@code HistoryLexer} guarantees {@code INTEGER} is an optional {@code -} and a run of
- *       digits, so a <em>non-numeric</em> chart/next/percent value is a hard lexer error. The only
- *       way to make the number reader work hard is integer <em>overflow</em>, which it clamps
- *       ({@link #integerOverflowInPercentIsClampedWhereCWrapsIt()}).</li>
+ *       digits, so a <em>non-numeric</em> chart/next/percent value is a hard lexer error. The number
+ *       reader is worked by a zero-padded value, read in octal as in C
+ *       ({@link #zeroPaddedNumbersAreReadInOctalAsInC()}), and by integer <em>overflow</em>, which it
+ *       clamps ({@link #integerOverflowInPercentIsClampedWhereCWrapsIt()}).</li>
  * </ul>
  *
  * <p>{@link PlayerHistoryChart} exposes no accessor for its entry list, so {@link #entriesOf} reads
  * the private field reflectively (as {@code EgoItemReaderTest} does for {@code EgoItem}).
+ *
+ * <p>Class HistoryReaderTest coded before 261211, updated on 261211 for the removal of the
+ * {@code record-count:} header from its description.
  *
  * @author Rowan Crowther
  */
@@ -69,7 +73,11 @@ class HistoryReaderTest {
     private static final String REAL_FILE = "lib/gamedata/history.txt";
 
     /**
-     * The real file's declared record-count header: one per chart+phrase pair.
+     * The number of {@code chart:} lines in the real file, each followed by one {@code phrase:} line,
+     * and so the number of entries summed across every chart.
+     *
+     * <p>Field REAL_RECORD_COUNT coded before 261211, updated on 261211 once the
+     * {@code record-count:} header it described was gone.
      */
     private static final int REAL_RECORD_COUNT = 165;
     /**
@@ -258,7 +266,8 @@ class HistoryReaderTest {
 
     @Test
     void phraseWithoutAChartIsAHardError() throws IOException {
-        // A record is 'chart' then 'phrase'; a bare phrase has no chart to attach to.
+        // parse_history_phrase returns PARSE_ERROR_MISSING_RECORD_HEADER when no chart has been read;
+        // the record rule starts at a chart line, so a phrase line first is a syntax error here.
         assertThrows(ParseCancellationException.class, () -> load("orphan-phrase.txt", "phrase:orphaned\n"));
 
     }
@@ -269,6 +278,31 @@ class HistoryReaderTest {
         ParseResult<PlayerHistoryChart> result = load("chart-no-phrase.txt", "chart:1:0:50\n");
 
         assertEquals(1, entriesOf(byNumber(result.items(), 1)).size());
+    }
+
+    @Test
+    void aChartWithNoPhraseHasEmptyTextHereWhereCHasNull() throws IOException {
+        // parse_history_chart zero-allocates the entry, so its text stays NULL until a phrase: line
+        // string_appends to it. Java has no NULL phrase to hand on, so the entry holds "".
+        ParseResult<PlayerHistoryChart> result = load("chart-no-phrase-text.txt", "chart:1:0:50\n");
+
+        assertEquals("", entriesOf(byNumber(result.items(), 1)).get(0).getText());
+        assertEquals(50, entriesOf(byNumber(result.items(), 1)).get(0).getRoll());
+    }
+
+    @Test
+    void parseReturnsTheChartsOfParseWithResultsInTheSameOrder() throws IOException {
+        // parse() is the Reader contract and parseWithResults() the loader's entry point; both read
+        // the same file, so they must give the same charts, newest first as C's list does.
+        Path file = tempDir.resolve("both.txt");
+        Files.writeString(file, record(7, 0, 100, "a") + record(3, 0, 100, "b") + record(5, 0, 100, "c"));
+
+        List<PlayerHistoryChart> viaParse = new HistoryReader().parse(file.toString());
+
+        assertEquals(List.of(5, 3, 7), viaParse.stream().map(PlayerHistoryChart::getChartNumber).toList());
+        assertEquals(new HistoryReader().parseWithResults(file.toString()).items()
+                        .stream().map(PlayerHistoryChart::getChartNumber).toList(),
+                viaParse.stream().map(PlayerHistoryChart::getChartNumber).toList());
     }
 
     // ---- Against the upstream file and C's parser ------------------------

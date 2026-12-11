@@ -48,10 +48,13 @@ import org.apache.logging.log4j.Logger;
  * entries in the data (see {@link PlayerHistoryChart} for that decision). An entry is therefore
  * just a weight and a phrase.
  *
- * <p><b>One phrase per entry.</b> C builds {@code text} with {@code string_append}, so a second
- * {@code phrase:} line after a {@code chart:} line would be added on to the same entry. The port's
- * grammar takes exactly one {@code phrase:} line per {@code chart:} line, so {@link #text} is that
- * single line, kept exactly as written. The spacing is part of the data: 149 of the 165 phrases in
+ * <p><b>Phrases per entry.</b> C builds {@code text} with {@code string_append}, so every
+ * {@code phrase:} line after a {@code chart:} line is added on to the same entry, and a
+ * {@code chart:} line with none leaves {@code text} {@code NULL}. The port's grammar does the same
+ * joining: it takes zero or more {@code phrase:} lines per {@code chart:} line and joins them with no
+ * separator, so {@link #text} is those lines run together exactly as written, or the empty string
+ * where C has {@code NULL}. The biography is the same either way, as {@code string_append} adds
+ * nothing for a {@code NULL}. The spacing is part of the data: 149 of the 165 phrases in
  * Angband 4.2.6's own {@code history.txt} end in a space (the 16 that do not end a chain), which is
  * what lets {@link PlayerBirth#getHistory(PlayerHistoryChart)} join them with no separator, so a
  * copy of the file that loses its trailing spaces gives a biography with the words run together.
@@ -61,7 +64,8 @@ import org.apache.logging.log4j.Logger;
  * ascending order. Both are properties of the data file, relied on by
  * {@link PlayerHistoryChart#getEntries()}.
  *
- * <p>Class PlayerHistoryEntry coded on 260902, commented in full on 261012.
+ * <p>Class PlayerHistoryEntry coded on 260902, commented in full on 261012, updated on 261211 for
+ * the zero-or-more {@code phrase:} grammar.
  *
  * @author Rowan Crowther
  */
@@ -89,12 +93,14 @@ public class PlayerHistoryEntry {
 
     /**
      * The biography text contributed by this entry — C's {@code text}. It is the {@code phrase:}
-     * line that follows the entry's {@code chart:} line, exactly as the file gives it, trailing
-     * space included (see the class comment for why that space matters). C leaves {@code text} as
-     * {@code NULL} for a {@code chart:} line with no phrase after it; the port's grammar rejects
-     * such a record instead, so an entry built by the loader always has text. Set at construction and never changed afterwards.
+     * lines that follow the entry's {@code chart:} line, joined with no separator and exactly as
+     * the file gives them, trailing space included (see the class comment for why that space
+     * matters). C leaves {@code text} as {@code NULL} for a {@code chart:} line with no phrase
+     * after it; the loader gives the empty string instead, which adds the same nothing to the
+     * biography. Set at construction and never changed afterwards.
      *
-     * <p>Field text coded on 260902, commented in full on 261012.
+     * <p>Field text coded on 260902, commented in full on 261012, updated on 261211 for the
+     * zero-or-more {@code phrase:} grammar.
      */
     private String text;
 

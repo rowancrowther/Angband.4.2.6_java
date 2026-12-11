@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 49 of 633 files, 792 of 7252 items.
+- Checked (every one of the four boxes ticked): 50 of 633 files, 797 of 7252 items.
 
 ## Packages
 
@@ -149,14 +149,14 @@
 
 ## Last merge
 
-- 3171 ticked boxes carried over onto matching items.
+- 3191 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → HintReader.java → HintReader
-- backend_parser.md → HintReader.java → HintReader.logger
-- backend_parser.md → HintReader.java → HintReader.parse(String)
-- backend_parser.md → HintReader.java → HintReader.extract(HintGrammar, ParseErrors)
-- backend_parser.md → HintReader.java → HintReader.parseWithResults(String)
+- backend_parser.md → HistoryReader.java → HistoryReader
+- backend_parser.md → HistoryReader.java → HistoryReader.logger
+- backend_parser.md → HistoryReader.java → HistoryReader.parse(String)
+- backend_parser.md → HistoryReader.java → HistoryReader.extract(HistoryGrammar, ParseErrors)
+- backend_parser.md → HistoryReader.java → HistoryReader.parseWithResults(String)

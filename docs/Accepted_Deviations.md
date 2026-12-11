@@ -2030,7 +2030,9 @@ This entry covers every data file reader, not one: it is about when the syntax c
   fault above a syntax fault.
 - **Revisit:** if the error messages are ever expected to match C's line for line, for example in a modding guide.
 - **Pinned by:** `aSyntaxErrorBeyondARefusedRecordIsTheOneReported` in `BlowEffectReaderBoundaryTest`, for one reader;
-  the driver is shared, so the other readers are not pinned one by one.
+  the driver is shared, so the other readers are not pinned one by one. `GameConstantsReader` runs the two steps
+  itself, not through the driver, so it has its own pin: `aGrammarErrorStopsTheLoadBeforeTheAssemblerRuns` in
+  `GameConstantsReaderTest` (`nonsense:foo:1` then `LEVEL-MAX:monsters:1`: C reports line 1, Java reports line 2).
 - **Accepted:** 2026-12-11, raised as Finding 1 of the `/onceover BlowEffectReader.java` report.
 
 ## Body

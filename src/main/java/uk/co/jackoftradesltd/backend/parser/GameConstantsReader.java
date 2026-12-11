@@ -20,8 +20,6 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.gameconstants.GameConstantsAssembler;
@@ -47,7 +45,8 @@ import java.util.List;
  * cutoffs do not strictly increase, here {@code GameConstantsData.GameConstantsBuilder}'s
  * {@code checkCriticalLevelDataLists}).
  *
- * <p>Unlike the list readers in this package it does not implement {@code Reader} or delegate to
+ * <p>Unlike the list readers in this package it does not implement {@code Reader}, and unlike most of
+ * them it does not delegate to
  * {@link uk.co.jackoftradesltd.channel.parser.GrammarDriver}: the assembler yields one aggregate, not
  * a {@code List}, so the lex/parse/assemble steps are written out in {@link #parseWithResults}.
  *
@@ -56,37 +55,41 @@ import java.util.List;
  *   <li>There is no {@code record-count:} header, as in C, so there is no count check.</li>
  *   <li>Any error means no constants, and the load stops, as C's {@code quit_fmt} does. A grammar
  *   or lexer error is thrown by {@link ParseErrors#throwIfAny()}, after every such error in the file
- *   has been logged; C stops at the first. A bad line or a bad cutoff order is thrown by the
- *   assembler or the builder at the first one found, as in C.</li>
+ *   has been logged; C stops at the first. Only a file with no such error reaches the assembler,
+ *   which throws at the first bad line. The builder throws too: from inside the assembler's loop at
+ *   an O-combat level row whose {@code chance} is 0, and after the last line at the first melee or
+ *   ranged cutoff list that does not strictly increase.</li>
+ *   <li>Because the grammar reads the whole file first, a syntax error later in the file is
+ *   reported ahead of a refused line earlier in it. C's {@code parse_file} stops at whichever
+ *   comes first. With {@code nonsense:foo:1} on line 1 and {@code LEVEL-MAX:monsters:1} on line 2,
+ *   C names line 1 (no {@code nonsense} directive) and Java names line 2 (no upper-case category).
+ *   Accepted: see "Load order in every data file" in {@code docs/Accepted_Deviations.md}.</li>
  *   <li>The grammar is stricter than C's line parser about the shape of a line. See
  *   {@code docs/grammar_issues.md}.</li>
  *   <li>A file that cannot be read throws, where C quits.</li>
+ *   <li>The reader opens exactly the path it is given. C's {@code parse_file} ({@code datafile.c})
+ *   tries a customised {@code constants.txt} in the user directory first and falls back to the
+ *   game-data one, so a user-directory copy is never read here. Parked: see {@code docs/Parked.md},
+ *   "A customised copy of a data file in the user directory".</li>
  * </ul>
  *
  * <p>Class GameConstantsReader coded before 260915, commented in full on 261019, updated on 261104
- * for the removal of the soft-error path.
+ * for the removal of the soft-error path, and on 261211 for the load-order deviation, the wording
+ * about the other list readers, the builder's two throws and the parked user-directory copy.
  *
  * @author Rowan Crowther
  */
 public class GameConstantsReader {
     /**
-     * Logger used to report an unreadable file, which is logged here before the {@link IOException}
-     * is rethrown. Grammar and assembler errors are not logged here: {@link ParseErrors} and the
-     * assembler log their own. C has no counterpart: it reports through {@code quit()}.
-     *
-     * <p>Field logger coded before 260915, commented in full on 261019, updated on 261104 for the
-     * removal of the soft-error path.
-     */
-    private static final Logger logger = LogManager.getLogger();
-
-    /**
-     * Alias for {@link #parseWithResults}: the two methods are identical. Every other reader in this
-     * package has a {@code parse} that unwraps a {@code ParseResult} to its items; this reader returns
-     * one {@link GameConstantsData} with no wrapper, so there is nothing to unwrap. This method exists
-     * only so the class carries the conventional {@code parse} entry point other readers expose.
+     * Alias for {@link #parseWithResults}: the two methods are identical. Most of the list readers in
+     * this package have a {@code parse} that unwraps the {@code ParseResult} from their
+     * {@code parseWithResults} to its items; this reader returns one {@link GameConstantsData} with no
+     * wrapper, so there is nothing to unwrap. This method exists only so the class keeps the
+     * {@code parse} entry point that every list reader has.
      *
      * <p>Function parse coded before 260915, commented in full on 261019, updated on 261104 once the
-     * {@code GameConstantsParseResult} wrapper was deleted.
+     * {@code GameConstantsParseResult} wrapper was deleted, and on 261211 once the sentence about the
+     * other readers was corrected.
      *
      * @param filename the name of the file to parse
      * @return the assembled game constants, never {@code null}
@@ -97,8 +100,8 @@ public class GameConstantsReader {
     }
 
     /**
-     * Parses {@code constants.txt} and returns the assembled {@link GameConstantsData}. Unlike the
-     * other readers in this package, this does not delegate to
+     * Parses {@code constants.txt} and returns the assembled {@link GameConstantsData}. Unlike most
+     * readers in this package, this does not delegate to
      * {@link uk.co.jackoftradesltd.channel.parser.GrammarDriver} -
      * {@code GameConstantsAssembler} produces a single aggregate rather than a {@code List}, so the
      * lex/parse/assemble ritual is inlined here instead.
@@ -118,14 +121,17 @@ public class GameConstantsReader {
      * constant as {@code 0} and empty critical-level lists, as C's {@code mem_zalloc}ed
      * {@code struct angband_constants} would.
      *
-     * <p>The second {@code throwIfAny} after assembling cannot fire: the assembler throws its own
-     * exceptions and adds nothing to the {@link ParseErrors} listener.
+     * <p>{@code throwIfAny} is called once, before assembling. The assembler throws its own
+     * exceptions and adds nothing to the {@link ParseErrors} listener, so there is nothing to check
+     * after it.
      *
-     * <p>An {@link IOException} is logged and rethrown rather than wrapped. {@link #parse} is an alias
-     * for this.
+     * <p>An {@link IOException} from opening the file is neither logged nor wrapped here: it passes
+     * straight to the caller, and {@code GameConstants.loadGameConstants} logs it once before
+     * rethrowing. {@link #parse} is an alias for this.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on 261104
-     * for the removal of the soft-error path.
+     * for the removal of the soft-error path, and on 261211 once the second {@code throwIfAny}, the
+     * {@code IOException} logging and the {@code logger} field were removed.
      *
      * @param filename the name of the file to parse
      * @return the assembled game constants, never {@code null}
@@ -133,30 +139,19 @@ public class GameConstantsReader {
      */
     @CheckReturnValue
     public GameConstantsData parseWithResults(@NotNull String filename) throws IOException {
-        ParseErrors errorCatcher = null;
+        CharStream input = CharStreams.fromFileName(filename);
+        GameConstantsLexer lexer = new GameConstantsLexer(input);
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        GameConstantsGrammar parser = new GameConstantsGrammar(tokens);
 
-        try {
-            CharStream input = CharStreams.fromFileName(filename);
-            GameConstantsLexer lexer = new GameConstantsLexer(input);
-            CommonTokenStream tokens = new CommonTokenStream(lexer);
-            GameConstantsGrammar parser = new GameConstantsGrammar(tokens);
+        ParseErrors errorCatcher = ParseErrors.install(lexer, parser, filename);
 
-            errorCatcher = ParseErrors.install(lexer, parser, filename);
+        GameConstantsGrammar.FileContext output = parser.file();
 
-            GameConstantsGrammar.FileContext output = parser.file();
+        errorCatcher.throwIfAny();
 
-            errorCatcher.throwIfAny();
+        List<GameConstantsParseRecord> records = output.results;
 
-            List<GameConstantsParseRecord> records = output.results;
-
-            GameConstantsData data = new GameConstantsAssembler().assemble(records, filename);
-
-            errorCatcher.throwIfAny();
-            
-            return data;
-        } catch (IOException e) {
-            logger.error("Error while loading file {}", filename, e);
-            throw e;
-        }
+        return new GameConstantsAssembler().assemble(records, filename);
     }
 }

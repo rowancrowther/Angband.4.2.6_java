@@ -353,8 +353,15 @@ class GameConstantsReaderTest {
      * earlier line, which the assembler would refuse, is never reached: the exception is the
      * grammar's, not the assembler's.
      *
+     * <p>C's {@code parse_file} stops at line 1 instead: {@code parser_parse} finds no
+     * {@code nonsense} directive and returns {@code PARSE_ERROR_UNDEFINED_DIRECTIVE}, so line 2 is
+     * never read. This is the accepted deviation "Load order in every data file" in
+     * {@code docs/Accepted_Deviations.md}, and this test is its pin for this reader, which runs the
+     * grammar and the assembler itself rather than through {@code GrammarDriver}.
+     *
      * <p>Function aGrammarErrorStopsTheLoadBeforeTheAssemblerRuns coded on 261019, commented in full on
-     * 261019, renamed and updated on 261104 for the removal of the soft-error path.
+     * 261019, renamed and updated on 261104 for the removal of the soft-error path, and on 261211 to
+     * name the C behaviour and the accepted deviation it pins.
      */
     @Test
     void aGrammarErrorStopsTheLoadBeforeTheAssemblerRuns() throws IOException {
@@ -893,11 +900,11 @@ class GameConstantsReaderTest {
     /**
      * A name is matched without regard to case, as C's {@code my_stricmp()} does, so {@code hit}
      * finds {@code MSG_HIT}, and {@code MAX} and {@code max} find the end marker as C's table does.
-     * A name with an underscore cannot be lower case here because the lexer's {@code GC_NAME} has no
-     * underscore, which {@link #aLowerCaseMessageNameIsRefusedHereWhereCIsCaseBlind} pins.
+     * The same on all four level lines. Names with an underscore or a digit, in any case, are
+     * pinned by {@link #aMessageNameOfAnyCaseLoadsAsInC} and {@link #aMessageNameWithADigitLoadsAsInC}.
      *
      * <p>Function aMessageNameIsMatchedWithoutRegardToCase coded on 261025, commented in full on
-     * 261025.
+     * 261025, updated on 261211 once the stale note on underscores and its dead link were removed.
      */
     @ParameterizedTest
     @ValueSource(strings = {"melee-critical-level:10:2:5", "ranged-critical-level:10:2:5",

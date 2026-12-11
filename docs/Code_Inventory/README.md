@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-05
+**Date:** 2026-12-11
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 632 files, 7174 items.
-- Checked (every one of the four boxes ticked): 37 of 632 files, 730 of 7174 items.
+- 633 files, 7253 items.
+- Checked (every one of the four boxes ticked): 36 of 633 files, 729 of 7253 items.
 
 ## Packages
 
@@ -28,7 +28,7 @@
 - [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
 - [ ] [`backend/parser`](backend_parser.md) — 41 files, 204 items
-- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 5 items
+- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 13 items
 - [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
 - [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 17 items
 - [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 5 items
@@ -40,7 +40,7 @@
 - [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 7 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
 - [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
-- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 4 files, 37 items
+- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
 - [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
 - [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
 - [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 5 items
@@ -76,7 +76,7 @@
 - [ ] [`channel/globals`](channel_globals.md) — 2 files, 12 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
-- [ ] [`channel/parser`](channel_parser.md) — 7 files, 61 items
+- [ ] [`channel/parser`](channel_parser.md) — 7 files, 66 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
 - [ ] [`channel/utils`](channel_utils.md) — 6 files, 119 items
@@ -107,7 +107,7 @@
 - [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 22 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
-- [x] [`middle`](middle.md) — 3 files, 51 items
+- [x] [`middle`](middle.md) — 3 files, 65 items
 - [x] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
@@ -118,8 +118,8 @@
 - [ ] [`middle/cave/store`](middle_cave_store.md) — 1 files, 3 items
 - [ ] [`middle/combat`](middle_combat.md) — 3 files, 40 items
 - [ ] [`middle/combat/enums`](middle_combat_enums.md) — 3 files, 6 items
-- [ ] [`middle/effect`](middle_effect.md) — 7 files, 102 items
-- [ ] [`middle/enums`](middle_enums.md) — 11 files, 52 items
+- [ ] [`middle/effect`](middle_effect.md) — 7 files, 125 items
+- [ ] [`middle/enums`](middle_enums.md) — 11 files, 57 items
 - [ ] [`middle/game`](middle_game.md) — 4 files, 42 items
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
 - [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 51 items
@@ -136,12 +136,12 @@
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
 - [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 366 items
-- [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 58 items
+- [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 59 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1051 items
 - [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 181 items
 - [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
-- [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 65 items
+- [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 66 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
 - [ ] [`middle/utils/quit`](middle_utils_quit.md) — 2 files, 7 items
@@ -149,6 +149,27 @@
 
 ## Last merge
 
-- 2923 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2919 ticked boxes carried over onto matching items.
+- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 14 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- backend_parser_grammars.md → EffectAssembler.java → EffectAssembler.getExpressions(String, String, String)#1
+
+### Ticked but changed since
+
+- backend_parser_grammars.md → EffectAssembler.java → EffectAssembler
+- backend_parser_grammars.md → EffectAssembler.java → EffectAssembler.assembleOne(EffectParseRecord)
+- middle.md → Activation.java → Activation
+- middle.md → Activation.java → Activation.name
+- middle.md → Activation.java → Activation.aim
+- middle.md → Activation.java → Activation.level
+- middle.md → Activation.java → Activation.power
+- middle.md → Activation.java → Activation.effects
+- middle.md → Activation.java → Activation.message
+- middle.md → Activation.java → Activation.desc
+- middle.md → Activation.java → Activation.Activation(String, int, boolean, int, int, List\<Effect\>, String, String)
+- middle.md → Activation.java → Activation.getName()
+- middle.md → Activation.java → Activation.copy()
+- middle.md → Activation.java → Activation.getPower()

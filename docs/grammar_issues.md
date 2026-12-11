@@ -350,48 +350,6 @@ the required `name:`, the repeats, the split `desc:`, the record count and the h
 - Indentation is the shared `CommentsAndEol.g4` gap;
   `PlayerPropertyReaderTest.anIndentedDirectiveIsAHardErrorHereWhereCSkipsTheIndent` pins it for `PlayerPropertyLexer`.
 
-## `DungeonProfileGrammar.g4`: no empty list, a bare `name:` is refused, and the shared indent, base-zero and trailing-field cases
-
-Found 2026-10-19 during `/port DungeonProfileReader.java`. Partly fixed.
-
-**Status 2026-11-25.** Closed: a file with no profiles and a bare `name:` (`aFileWithNoProfilesLoadsAnEmptyListAsInC`, `aProfileWithNoDirectivesLoadsAsInC` in `DungeonProfileReaderTest`), and an indented directive (`anIndentedAllocLineLoadsAsInC`). The question under "Question for Rowan" is moot: a bare `name:` loads. One difference is open: a hexadecimal value, which `hexAndTrailingFieldValuesAreRefusedHereWhereCAcceptsThem` pins; its trailing-field half is the accepted "Numbers in every data file" deviation.
-
-### What C does
-
-- `init_parse_profile` in `generate.c` registers seven independent directives. Only `name:` creates a record
-  (`parse_profile_name`); the other six fill in the current one, so they can come in any order after a `name:`, can repeat (the last
-  wins), and can be left out. A directive before any `name:` is `PARSE_ERROR_MISSING_RECORD_HEADER`.
-- A `name:` with nothing after it is a valid record, zeroed apart from its name.
-- `run_parse_profile` accepts a file with no records, and `finish_parse_profile` then sets `z_info->profile_max` to 0.
-- `parser_parse` in `parser.c` skips leading whitespace, reads an `int` with `strtol` in base zero (so `0x10` is 16 and `010` is 8),
-  and ignores anything after the value up to the next `:`. A missing field is `PARSE_ERROR_MISSING_FIELD`.
-
-### What Java does
-
-- `DungeonProfileGrammar.g4`: `file` is `recordCount (profile)+ EOF`, so a file with the header and no profile is a syntax error and
-  `GrammarDriver.run` returns no profiles at all. The `record-count:` header is a Java-only addition that the upstream
-  `dungeon_profile.txt` does not carry.
-- `DungeonProfileGrammar.g4`: `profile` is a `name` followed by `( ... )+`, so a `name:` with no directive after it is a syntax error
-  and the whole file is lost.
-- `DungeonProfileLexer.g4`: `INTEGER` is `'-'? ('0'..'9')+`, so `alloc:0x10` and a field after the value (`alloc:5:junk`) are errors, and an
-  indented directive (`  alloc:5`) is a lexer error.
-- A directive before any `name:` and a `params:` line with a field missing are refused, as in C.
-- `DungeonProfileReaderTest.aFileWithNoProfilesIsRefusedHereWhereCLoadsAnEmptyList`, `aProfileWithNoDirectivesFailsClosed`,
-  `hexIndentedAndTrailingFieldValuesAreRefusedHereWhereCAcceptsThem`, `aDirectiveBeforeAnyNameFailsClosedAsInC` and
-  `aParamsLineWithAFieldMissingFailsClosedAsInC` pin them.
-
-### Impact
-
-- None on the shipped data: `lib/gamedata/dungeon_profile.txt` has 9 profiles, each with `params:` and `alloc:`, no indents, no hex values and
-  nothing after a value.
-- A modded file that empties the list, leaves a `name:` bare, indents a line or writes a value in hex loses the whole file in Java, and the
-  loader then stops start-up, where C would load it.
-
-### Question for Rowan
-
-- Is requiring at least one directive after each `name:` deliberate? C allows it, but a profile with no `params:` has a block size of 0 and
-  no use, so it may be worth refusing on purpose; if so the grammar comment should say so.
-
 ## `PlayerTimedGrammar.g4` and `PlayerTimedLexer.g4`: the file needs a `record-count:` header and a record, several lines C reads are refused, and repeated text lines overwrite where C appends
 
 Found 2026-10-19 during `/port PlayerTimedReader.java`. Partly fixed.
@@ -2406,3 +2364,43 @@ Found 2026-12-11 during `/onceover BrandReader.java`, by a probe run after its F
 - A directive or the end of the file after the empty line was already refused, because the parser met that instead of a `UINT`.
 - Same shape as the `BlowMethodLexer.g4` entry above, fixed the same day in the same way.
 - None on the shipped data, where every number line carries its value.
+
+## `DungeonProfileGrammar.g4`: no empty list, a bare `name:` is refused, and the shared indent, base-zero and trailing-field cases
+
+Found 2026-10-19 during `/port DungeonProfileReader.java`. [<span style="color:#006400">**CLOSED**</span> 26-12-11: a file with no profiles and a bare `name:` load (`aFileWithNoProfilesLoadsAnEmptyListAsInC`, `aProfileWithNoDirectivesLoadsAsInC` in `DungeonProfileReaderTest`), and an indented directive loads (`anIndentedAllocLineLoadsAsInC`), all fixed 26-11-25. On 26-12-11 `INTEGER` in `DungeonProfileLexer.g4` became an optional sign, an optional `0x`, a hexadecimal digit and any text up to the next `:`, and `ParseUtils` reads it as `strtol` in base 0, so `alloc:+5`, `alloc:0x10` and `alloc:5junk` load as 5, 16 and 5 (`aLeadingPlusSignLoadsAsInC`, `hexOctalAndTrailingTextLoadAsInC`, `hexAndTrailingTextReachEveryNumericField`); `alloc:abc` ends the load from `ParseUtils` (`aValueWithNoDigitEndsTheLoadAsInC`). A further `:` field after a value (`alloc:5:junk`, `aFurtherFieldAfterTheValueIsRefusedHereWhereCIgnoresIt`) and a blank before one (`aBlankBeforeAValueIsRefusedHereWhereCSkipsIt`) stay refused, the accepted "Numbers in every data file" deviation. The question under "Question for Rowan" is moot: a bare `name:` loads. The bullets below describe the state before the fixes.]
+
+### What C does
+
+- `init_parse_profile` in `generate.c` registers seven independent directives. Only `name:` creates a record
+  (`parse_profile_name`); the other six fill in the current one, so they can come in any order after a `name:`, can repeat (the last
+  wins), and can be left out. A directive before any `name:` is `PARSE_ERROR_MISSING_RECORD_HEADER`.
+- A `name:` with nothing after it is a valid record, zeroed apart from its name.
+- `run_parse_profile` accepts a file with no records, and `finish_parse_profile` then sets `z_info->profile_max` to 0.
+- `parser_parse` in `parser.c` skips leading whitespace, reads an `int` with `strtol` in base zero (so `0x10` is 16 and `010` is 8),
+  and ignores anything after the value up to the next `:`. A missing field is `PARSE_ERROR_MISSING_FIELD`.
+
+### What Java does
+
+- `DungeonProfileGrammar.g4`: `file` is `recordCount (profile)+ EOF`, so a file with the header and no profile is a syntax error and
+  `GrammarDriver.run` returns no profiles at all. The `record-count:` header is a Java-only addition that the upstream
+  `dungeon_profile.txt` does not carry.
+- `DungeonProfileGrammar.g4`: `profile` is a `name` followed by `( ... )+`, so a `name:` with no directive after it is a syntax error
+  and the whole file is lost.
+- `DungeonProfileLexer.g4`: `INTEGER` is `'-'? ('0'..'9')+`, so `alloc:0x10` and a field after the value (`alloc:5:junk`) are errors, and an
+  indented directive (`  alloc:5`) is a lexer error.
+- A directive before any `name:` and a `params:` line with a field missing are refused, as in C.
+- `DungeonProfileReaderTest.aFileWithNoProfilesIsRefusedHereWhereCLoadsAnEmptyList`, `aProfileWithNoDirectivesFailsClosed`,
+  `hexIndentedAndTrailingFieldValuesAreRefusedHereWhereCAcceptsThem`, `aDirectiveBeforeAnyNameFailsClosedAsInC` and
+  `aParamsLineWithAFieldMissingFailsClosedAsInC` pin them.
+
+### Impact
+
+- None on the shipped data: `lib/gamedata/dungeon_profile.txt` has 9 profiles, each with `params:` and `alloc:`, no indents, no hex values and
+  nothing after a value.
+- A modded file that empties the list, leaves a `name:` bare, indents a line or writes a value in hex loses the whole file in Java, and the
+  loader then stops start-up, where C would load it.
+
+### Question for Rowan
+
+- Is requiring at least one directive after each `name:` deliberate? C allows it, but a profile with no `params:` has a block size of 0 and
+  no use, so it may be worth refusing on purpose; if so the grammar comment should say so.

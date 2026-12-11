@@ -139,11 +139,27 @@ ALLOC
 /*
  * @author Rowan Crowther
  *
- * A signed integer. Every numeric field in the file is one; the sign is needed
- * only by "alloc:", which carries -1 for town, labyrinth and moria.
+ * The text of one numeric field. Every numeric field in the file is one. C
+ * reads each with parser_getint, which is strtol in base 0, so this takes what
+ * strtol can start on: one optional '+' or '-', an optional "0x"/"0X", at least
+ * one hexadecimal digit, then anything up to the next ':' or line end, which
+ * strtol stops before and C ignores ("5junk" and "5 # note" are 5, "0x1g" is
+ * 1). The shipped data uses only '-', on "alloc:", which carries -1 for town,
+ * labyrinth and moria.
+ *
+ * The token is handed on as text, and ParseUtils reads it as strtol does:
+ * "0x10" is 16, "010" is octal 8, "08" and "0x" are 0. Text that starts with a
+ * hex letter ("abc", "ff") lexes here but has no digit for strtol, so
+ * ParseUtils ends the load as C's PARSE_ERROR_NOT_NUMBER does. A sign with no
+ * digit after it ("+", "++5", "+-5") or text starting with any other
+ * character ("x5") is a lexer error, and the load ends there too.
+ *
+ * Still narrower than C: no blank before the sign ("alloc: 5"), and no further
+ * ':' field after the value ("alloc:5:7"), which C ignores. Both are the
+ * accepted "numbers in every data file" deviation.
  */
 INTEGER
-        :   '-'? ('0'..'9')+
+        :   ('-' | '+')? ('0x' | '0X')? ('0'..'9' | 'a'..'f' | 'A'..'F')+ ~('\r' | '\n' | ':')*
         ;
 
 /*

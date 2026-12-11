@@ -314,35 +314,35 @@
 
 ### **`DungeonProfileReader`** — *public class (top-level)*
   - Outline: Reads `lib/gamedata/dungeon_profile.txt` into `CaveProfile`s.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`DungeonProfileReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, explicitly scoped to `DungeonProfileReader.class` rather than inferred, so an I/O failure opening the data file is reported under this reader's name.
-  - Coded: before 260915 · Commented: in full 261019
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`DungeonProfileReader.parse(String)`** → `List<CaveProfile>` — *public method*
   - Outline: Parses `filename` and returns just the assembled cave profiles, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`DungeonProfileReader.extract(DungeonProfileGrammar, ParseErrors)`** → `List<DungeonProfileParseRecord>` — *private static method*
   - Outline: The one grammar-specific step `GrammarDriver` cannot perform for itself: run the parser's `file` rule and hand back the parse records.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`DungeonProfileReader.parseWithResults(String)`** → `ParseResult<CaveProfile>` — *public method*
   - Outline: Parses `filename` and returns the assembled profiles, in file order, wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

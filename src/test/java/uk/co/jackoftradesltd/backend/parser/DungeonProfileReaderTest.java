@@ -21,6 +21,7 @@ import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
@@ -49,8 +50,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * port's stand-in for C's {@code room_builder} function pointer).
  *
  * <p>The happy path runs against the real shipped file. The error paths build one-defect fixtures in
- * a temp dir. Note which channel each defect lands on: the lexer's {@code INTEGER} token is
- * {@code '-'? digit+}, so a non-numeric field is a <em>grammar</em> error, not an assembly one.
+ * a temp dir. Note which channel each defect lands on: the lexer's {@code INTEGER} token is an
+ * optional sign, an optional {@code 0x}, a hexadecimal digit and any text up to the next {@code :},
+ * so a field that cannot start a number ({@code x5}) is a <em>grammar</em> error, while one that
+ * lexes but has no digit for {@code strtol} ({@code abc}) is an assembly one from {@code ParseUtils}.
  * {@code params:}, {@code tunnel:}, {@code streamer:}, {@code room:}, {@code min-level:} and
  * {@code alloc:} are read by {@code ParseUtils} in base 0, as {@code parser_getint} reads them, so a
  * value too big for {@code int} is clamped (the accepted deviation from C's wrap) and loads. The
@@ -117,9 +120,8 @@ class DungeonProfileReaderTest {
     // ---- Happy path: the real file ---------------------------------------
 
     @Test
-    void cleanLoadOfTheRealFileReportsNoErrorsAndAllProfiles() throws IOException {
+    void theRealFileLoadsAllNineProfilesInFileOrder() throws IOException {
         ParseResult<CaveProfile> result = new DungeonProfileReader().parseWithResults(REAL_FILE);
-
 
         List<CaveProfile> profiles = result.items();
         assertEquals(EXPECTED_PROFILES, profiles.size());
@@ -535,8 +537,8 @@ class DungeonProfileReaderTest {
     }
 
     /**
-     * {@link Reader#parse} is {@link DungeonProfileReader#parseWithResults} with the messages
-     * dropped: same items, no way to see what went wrong.
+     * {@link Reader#parse} is {@link DungeonProfileReader#parseWithResults} unwrapped from its
+     * {@link ParseResult}: the same items, in the same order.
      */
     @Test
     void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
@@ -675,7 +677,7 @@ class DungeonProfileReaderTest {
         DataFileParseException e = loadAndStop(path);
 
         assertTrue(e.getMessage().contains("no such profile"), e.getMessage());
-        assertTrue(e.getMessage().contains("line 2") || e.getMessage().contains("line: 1"), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 1"), e.getMessage());
         assertTrue(e.getMessage().contains(path), e.getMessage());
     }
 
@@ -768,21 +770,102 @@ class DungeonProfileReaderTest {
     }
 
     /**
-     * C: {@code parser_getint} reads in base 0 and ignores anything after the value up to the
-     * next {@code :}, so {@code alloc:0x10} and {@code alloc:5:junk} are both accepted. Each is a
-     * lexer or syntax error here and costs the whole file.
+     * C: {@code parser_getint} is {@code strtol} in base 0, which reads a {@code 0x} prefix as
+     * hexadecimal after an optional sign, a leading {@code 0} as octal, a {@code 0} or {@code 0x}
+     * with no digit of its base after it as 0, and stops at the first character it cannot use,
+     * the rest of the field being ignored. Each loads here with the value C gives.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "alloc:0x10     | 16",
+            "alloc:0X1f     | 31",
+            "alloc:-0x10    | -16",
+            "alloc:+0x10    | 16",
+            "alloc:0x       | 0",
+            "alloc:0xg      | 0",
+            "alloc:0x1g     | 1",
+            "alloc:010      | 8",
+            "alloc:08       | 0",
+            "alloc:5junk    | 5",
+            "alloc:1e5      | 1",
+            "alloc:5 # note | 5",
+            "alloc:5 6      | 5"})
+    void hexOctalAndTrailingTextLoadAsInC(String line, int expected) throws IOException {
+        String path = tempFile("strtol.txt", String.join("\n",
+                "name:town",
+                line,
+                ""));
+
+        assertEquals(expected, new DungeonProfileReader().parseWithResults(path).items().getFirst().getAlloc(), line);
+    }
+
+    /**
+     * C: every numeric field of every directive goes through {@code parser_getint}, so the
+     * {@code strtol} reading reaches {@code params:}, {@code tunnel:}, {@code streamer:},
+     * {@code room:} and {@code min-level:} too: {@code 0x10} is 16, {@code 5abc} is 5, {@code 010}
+     * is 8, and a {@code room:} pit of {@code 0x1} or {@code 1z} is 1, so a pit.
      */
     @Test
-    void hexAndTrailingFieldValuesAreRefusedHereWhereCAcceptsThem() throws IOException {
-        for (String line : List.of("alloc:0x10", "alloc:5:junk")) {
-            String path = tempFile("odd.txt", String.join("\n",
-                    "name:town",
-                    line,
-                    ""));
+    void hexAndTrailingTextReachEveryNumericField() throws IOException {
+        String path = tempFile("strtol-fields.txt", String.join("\n",
+                "name:classic",
+                "params:0x10:5abc:010:+2",
+                "tunnel:0x10:30:15:25:50",
+                "streamer:5:2:3:90:2:0x28",
+                "room:simple room:0x1:11:33:1:1z:1:100",
+                "room:simple room:1:11:33:1:0x1:1:100",
+                "min-level:0xA",
+                ""));
 
-            assertThrows(ParseCancellationException.class, () -> new DungeonProfileReader().parseWithResults(path), line);
+        CaveProfile p = new DungeonProfileReader().parseWithResults(path).items().getFirst();
 
+        assertAll(
+                () -> assertEquals(16, p.getBlockSize()),
+                () -> assertEquals(5, p.getDunRooms()),
+                () -> assertEquals(8, p.getDunUnusual()),
+                () -> assertEquals(2, p.getMaxRarity()),
+                () -> assertEquals(16, p.getTun().getRnd()),
+                () -> assertEquals(40, p.getStr().getQc()),
+                () -> assertEquals(1, p.getRoomProfiles().get(0).getRating()),
+                () -> assertTrue(p.getRoomProfiles().get(0).isPit(), "1z is 1"),
+                () -> assertTrue(p.getRoomProfiles().get(1).isPit(), "0x1 is 1"),
+                () -> assertEquals(10, p.getMinLevel()));
+    }
+
+    /**
+     * C: a value with no digit for {@code strtol} to read is {@code PARSE_ERROR_NOT_NUMBER}, which
+     * ends the load. Text starting with a hexadecimal letter lexes as an {@code INTEGER} here, so it
+     * reaches {@code ParseUtils}, which ends the load with a {@link DataFileParseException}; text
+     * starting with any other character is a lexer error. Both end the load as C does.
+     */
+    @Test
+    void aValueWithNoDigitEndsTheLoadAsInC() throws IOException {
+        for (String line : List.of("alloc:abc", "alloc:ff")) {
+            String path = tempFile("hex-letters.txt", String.join("\n", "name:town", line, ""));
+            assertThrows(DataFileParseException.class,
+                    () -> new DungeonProfileReader().parseWithResults(path), line);
         }
+        String path = tempFile("x5.txt", String.join("\n", "name:town", "alloc:x5", ""));
+        assertThrows(ParseCancellationException.class,
+                () -> new DungeonProfileReader().parseWithResults(path));
+    }
+
+    /**
+     * C: {@code parser_parse} reads one {@code :} field for {@code alloc:} and ignores anything
+     * after it, so {@code alloc:5:junk} and {@code alloc:5:7} give 5. A further field is a lexer or
+     * syntax error here and costs the whole file: the accepted "numbers in every data file"
+     * deviation.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"alloc:5:junk", "alloc:5:7"})
+    void aFurtherFieldAfterTheValueIsRefusedHereWhereCIgnoresIt(String line) throws IOException {
+        String path = tempFile("further-field.txt", String.join("\n",
+                "name:town",
+                line,
+                ""));
+
+        assertThrows(ParseCancellationException.class,
+                () -> new DungeonProfileReader().parseWithResults(path), line);
     }
 
     /**
@@ -836,5 +919,174 @@ class DungeonProfileReaderTest {
 
         assertEquals(List.of("cavern", "town", "classic"),
                 result.items().stream().map(CaveProfile::getName).toList());
+    }
+
+    /**
+     * C: {@code parse_profile_params}, {@code _tunnel}, {@code _streamer}, {@code _min_level} and
+     * {@code _alloc} each return {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:}
+     * has opened a record, and {@code parse_profile_room} reads {@code c->room_profiles} before it
+     * tests {@code c}, so it crashes on the NULL record. Every one ends the load; here the
+     * {@code profile} rule opens with {@code name}, so each is a syntax error and the whole file is
+     * lost, a good profile after it included.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "params:1:0:200:0",
+            "tunnel:10:30:15:25:50",
+            "streamer:5:2:3:90:2:40",
+            "room:monster pit:0:11:33:5:1:2:12",
+            "min-level:5",
+            "alloc:10"})
+    void everyDirectiveAheadOfTheFirstNameLosesTheFile(String directive) throws IOException {
+        String path = tempFile("headless-each.txt", String.join("\n",
+                directive,
+                "name:town",
+                "alloc:-1",
+                ""));
+
+        assertThrows(ParseCancellationException.class,
+                () -> new DungeonProfileReader().parseWithResults(path), directive);
+    }
+
+    /**
+     * C: {@code strtol} base 0 takes one leading {@code +} and then reads the digits by their
+     * prefix, so {@code +5} is 5 and {@code +010} is octal 8, on every numeric field of every
+     * directive. {@code parse_profile_room} sets {@code pit} when the value {@code == 1}, so
+     * {@code +1} is a pit. The lexer's {@code INTEGER} takes an optional {@code +}, and
+     * {@code ParseUtils} reads it as {@code strtol} does, so each loads as in C.
+     */
+    @Test
+    void aLeadingPlusSignLoadsAsInC() throws IOException {
+        String path = tempFile("plus.txt", String.join("\n",
+                "name:classic",
+                "params:+11:+50:+200:+2",
+                "tunnel:+10:+30:+15:+25:+50",
+                "streamer:+5:+2:+3:+90:+2:+40",
+                "room:simple room:+1:+11:+33:+1:+1:+1:+100",
+                "min-level:+3",
+                "alloc:+010",
+                ""));
+
+        CaveProfile p = new DungeonProfileReader().parseWithResults(path).items().getFirst();
+        RoomProfile room = p.getRoomProfiles().getFirst();
+
+        assertAll(
+                () -> assertEquals(11, p.getBlockSize()),
+                () -> assertEquals(50, p.getDunRooms()),
+                () -> assertEquals(200, p.getDunUnusual()),
+                () -> assertEquals(2, p.getMaxRarity()),
+                () -> assertEquals(10, p.getTun().getRnd()),
+                () -> assertEquals(50, p.getTun().getJct()),
+                () -> assertEquals(5, p.getStr().getDen()),
+                () -> assertEquals(40, p.getStr().getQc()),
+                () -> assertEquals(1, room.getRating()),
+                () -> assertEquals(11, room.getHeight()),
+                () -> assertEquals(33, room.getWidth()),
+                () -> assertEquals(1, room.getLevel()),
+                () -> assertTrue(room.isPit(), "+1 == 1, so a pit"),
+                () -> assertEquals(1, room.getRarity()),
+                () -> assertEquals(100, room.getCutoff()),
+                () -> assertEquals(3, p.getMinLevel()),
+                () -> assertEquals(8, p.getAlloc(), "+010 is octal after the sign"));
+    }
+
+    /**
+     * C: {@code strtol} takes one sign and then needs a digit, so {@code +} alone, {@code ++5},
+     * {@code +-5} and {@code -+5} convert nothing and end the load with
+     * {@code PARSE_ERROR_NOT_NUMBER}. The lexer's {@code INTEGER} takes one sign then digits, so
+     * each is a syntax error here and the load ends too.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"alloc:+", "alloc:++5", "alloc:+-5", "alloc:-+5"})
+    void aSignWithNoDigitAfterItEndsTheLoadAsInC(String line) throws IOException {
+        String path = tempFile("bad-sign.txt", String.join("\n",
+                "name:town",
+                line,
+                ""));
+
+        assertThrows(ParseCancellationException.class,
+                () -> new DungeonProfileReader().parseWithResults(path), line);
+    }
+
+    /**
+     * C: {@code strtol} skips leading blanks, so {@code alloc: 5} gives 5. A blank after the
+     * directive is a lexer error here and costs the file: the accepted "numbers in every data
+     * file" deviation.
+     */
+    @Test
+    void aBlankBeforeAValueIsRefusedHereWhereCSkipsIt() throws IOException {
+        String path = tempFile("blank.txt", String.join("\n",
+                "name:town",
+                "alloc: 5",
+                ""));
+
+        assertThrows(ParseCancellationException.class,
+                () -> new DungeonProfileReader().parseWithResults(path));
+    }
+
+    /**
+     * C: {@code strtol} reads a leading {@code -} on every numeric field, and nothing after
+     * {@code parser_getint} range-checks {@code params:} or {@code min-level:}, so a negative value
+     * is stored as it stands. The lexer takes {@code -} on any {@code INTEGER}, so the four
+     * {@code params:} fields and {@code min-level:} load as negatives here too.
+     */
+    @Test
+    void negativeParamsAndMinLevelLoadAsInC() throws IOException {
+        String path = tempFile("negatives.txt", String.join("\n",
+                "name:classic",
+                "params:-1:-2:-3:-4",
+                "min-level:-5",
+                "alloc:-6",
+                ""));
+
+        CaveProfile profile = new DungeonProfileReader().parseWithResults(path).items().getFirst();
+
+        assertAll(
+                () -> assertEquals(-1, profile.getBlockSize()),
+                () -> assertEquals(-2, profile.getDunRooms()),
+                () -> assertEquals(-3, profile.getDunUnusual()),
+                () -> assertEquals(-4, profile.getMaxRarity()),
+                () -> assertEquals(-5, profile.getMinLevel()),
+                () -> assertEquals(-6, profile.getAlloc()));
+    }
+
+    /**
+     * C: a {@code room:} line is appended to the record opened by the latest {@code name:}, so the
+     * rooms of two profiles never mix, and the same room name repeated within a profile keeps its
+     * file order. The list is read profile by profile here, not pooled.
+     */
+    @Test
+    void roomsStayWithTheProfileThatOpenedThemAndKeepFileOrder() throws IOException {
+        String path = tempFile("two-profiles-rooms.txt", String.join("\n",
+                "name:classic",
+                "room:simple room:1:11:33:1:0:1:100",
+                "room:simple room:2:11:33:1:0:1:100",
+                "name:modified",
+                "room:simple room:3:11:33:1:0:1:100",
+                ""));
+
+        List<CaveProfile> profiles = new DungeonProfileReader().parseWithResults(path).items();
+
+        assertEquals(List.of(1, 2), profiles.get(0).getRoomProfiles().stream()
+                .map(RoomProfile::getRating).toList());
+        assertEquals(List.of(3), profiles.get(1).getRoomProfiles().stream()
+                .map(RoomProfile::getRating).toList());
+    }
+
+    /**
+     * C stops at the first bad line in file order, so an unknown {@code name:} on line 1 is the
+     * error there even when a short {@code params:} follows. Here the whole file is parsed before
+     * any record is assembled, so the later syntax error is the one that surfaces (the accepted
+     * "syntax errors reported first" deviation). Either way the load ends with no result.
+     */
+    @Test
+    void aLaterSyntaxErrorIsReportedBeforeAnEarlierUnknownProfileName() throws IOException {
+        String path = tempFile("two-faults.txt", String.join("\n",
+                "name:nosuchprofile",
+                "params:1:0:200",
+                ""));
+
+        assertThrows(ParseCancellationException.class,
+                () -> new DungeonProfileReader().parseWithResults(path));
     }
 }

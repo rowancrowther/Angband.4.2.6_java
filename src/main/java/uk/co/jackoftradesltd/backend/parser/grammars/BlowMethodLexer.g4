@@ -1,6 +1,8 @@
 // Lexer for lib/gamedata/blow_methods.txt (see BlowMethodGrammar for the full file
-// description). Directive keywords are matched in the default mode; a single
-// FREE_TEXT_MODE handles the four values that are arbitrary text to end-of-line.
+// description). Directive keywords are matched in the default mode, and each keyword
+// pushes the mode its value is read in: BOOL for the four flags (cut:/stun:/miss:/phys:),
+// whose value is a number, and FREE_TEXT_MODE for the four values that are arbitrary text
+// to end-of-line (name:/msg:/act:/desc:). Both modes pop at the end of the line.
 //
 // name:/msg: carry a bare code (HIT, MON_HIT) that the default mode could match on
 // its own, but act:/desc: carry prose with spaces, braces and punctuation
@@ -12,7 +14,10 @@
 // "msg:" therefore lexes cleanly rather than erroring, which is exactly what C's
 // optional "msg ?str msg" registration allows - see the msg rule in BlowMethodGrammar.
 //
-// CommentsAndEol supplies the comment/EOL skipping used in the default mode.
+// CommentsAndEol supplies the comment/EOL skipping used in the default mode. It applies
+// in the default mode only, so a line end inside a value is matched by that mode's own
+// end-of-line rule. That is what keeps a value on its own line, as C reads one line at a
+// time: "cut:" alone is refused, and the next line is never read as its number.
 lexer grammar BlowMethodLexer;
 
 import CommentsAndEol;
@@ -22,19 +27,19 @@ NAME
         ;
 
 CUT
-        :   'cut:'
+        :   'cut:' -> pushMode(BOOL)
         ;
 
 STUN
-        :   'stun:'
+        :   'stun:' -> pushMode(BOOL)
         ;
 
 MISS
-        :   'miss:'
+        :   'miss:' -> pushMode(BOOL)
         ;
 
 PHYS
-        :   'phys:'
+        :   'phys:' -> pushMode(BOOL)
         ;
 
 MSG
@@ -49,20 +54,35 @@ DESC
         :   'desc:' -> pushMode(FREE_TEXT_MODE)
         ;
 
-// The value of "cut:<n>", "stun:<n>", "miss:<n>" and "phys:<n>" - C registers each
-// as a "uint" field ("cut uint cut" and so on), read by parser_parse in
-// parser.c with strtoul in base 0. The token follows that reading:
-//  - an optional '-' or '+' sign. A '-' is kept so the assembler can refuse it,
-//    "-0" included, as C does for a uint.
-//  - an optional 0x or 0X prefix, then one or more digits. a-f are allowed with
-//    or without the prefix, so "ff" lexes here; the assembler refuses it
-//    because strtoul finds no digit in it.
-//  - any tail up to the colon or the end of the line, because strtoul stops at
-//    the first character it cannot use and ignores the rest ("5abc" is 5, and a
-//    trailing blank or tab is part of the tail). A decimal digit run is the
-//    same token, so 010 is read as octal by the assembler, not here.
-UINT
-        :   ('-' | '+')? ('0x' | '0X')? ('0'..'9' | 'a'..'f' | 'A'..'F')+ ~('\r' | '\n' | ':')*
+// The value of a flag directive, entered from cut:/stun:/miss:/phys: and left at end-of-line.
+// C registers each flag as a "uint" field ("cut uint cut" and so on), and parser_parse in
+// parser.c reads it with strtoul in base 0; the assembler stores it as val ? true : false.
+mode BOOL;
+
+// The flag's value, as raw text for the assembler. The token follows C's reading:
+//  - an optional '-' or '+' sign. A '-' is kept so the assembler can refuse it, "-0"
+//    included, as parser_parse refuses a uint that starts with '-'.
+//  - an optional 0x or 0X prefix, then one or more digits. a-f are allowed with or without
+//    the prefix, so "ff" lexes here; the assembler refuses it because strtoul finds no
+//    digit in it. A decimal digit run is the same token, so 010 is read as octal by the
+//    assembler, not here.
+//  - any tail to the end of the line, ':' included. strtoul stops at the first character
+//    it cannot use ("5xyz" is 5), and parser_parse cuts the field at the next ':' and drops
+//    any field after it ("1:x" is 1). The assembler's reading stops at the same places, and
+//    a trailing blank or tab before the line end is part of the tail.
+// The token cannot start with ':', so "cut::5" is a lexer error where C's strtok skips the
+// empty field and reads 5. That is an accepted deviation (Accepted_Deviations.md, "An empty
+// ':' field before a blow-method flag's number").
+BOOL_INT
+        :   ('-' | '+')? ('0x' | '0X')? ('0'..'9' | 'a'..'f' | 'A'..'F')+ ~('\r' | '\n')*
+        ;
+
+// Ends the flag's value and returns to the default mode. NL takes any blanks before the
+// line end, as CommentsAndEol's EOL does. A flag with no value meets this rule where
+// BOOL_INT should be, so the parser reports the missing number, as C reports
+// PARSE_ERROR_MISSING_FIELD.
+BOOL_EOL
+        :   NL -> skip, popMode
         ;
 
 // Free-form value text, entered from name:/msg:/act:/desc: and left at end-of-line.

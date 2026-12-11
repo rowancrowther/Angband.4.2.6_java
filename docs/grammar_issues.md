@@ -2387,3 +2387,12 @@ Found 2026-11-25 during the check of this file, not listed before. [<span style=
 - `finish_parse_meth` in `mon-init.c` counts the chain, so an empty chain gives `blow_methods_max` 0 and loads without error.
 - Before the edit `file` needed at least one `blow`, so an empty `blow_methods.txt` was a syntax error.
 - None on the shipped data, which has 19 methods.
+
+## `BlowMethodLexer.g4`: a flag line with no value takes its number from the next line
+
+Found 2026-12-11 during `/onceover BlowMethodReader.java` (its Finding 1), not listed before. [<span style="color:#006400">**CLOSED**</span> 26-12-11: `cut:`, `stun:`, `miss:` and `phys:` now push a `BOOL` mode in `BlowMethodLexer.g4`. Its value rule, `BOOL_INT`, has the `UINT` shape with a tail to the end of the line, and `BOOL_EOL` (`NL -> skip, popMode`) ends the mode at the newline, trailing blanks included. The four flag rules in `BlowMethodGrammar.g4` read `BOOL_INT`, and the default-mode `UINT` rule, which nothing used any more, was removed. A flag line with no value now meets the newline where the number should be, and the load ends as in C. Regenerated and probed through `BlowMethodReader` on 26-12-11: the shipped file loads all 19 methods, and `0x10`, `5abc`, `5xyz`, `0x`, `1:x`, a trailing blank or tab, CRLF line ends and no final newline all load as in C. Pinned by `aFlagLineWithNoValueIsRefusedAsInC` in `BlowMethodReaderTest` (next line a directive, a bare number, or the end of the file, for all four flags), added 26-12-11. The change also made BlowMethod agree with C on an extra `:` field (`textOrAnExtraColonFieldAfterAFlagIsIgnoredAsInC`). An empty field, `cut::5`, is refused where C reads 5, and that is accepted ("An empty `:` field before a blow-method flag's number", `Accepted_Deviations.md`). The bullets below describe the state before the fix.]
+
+- C registers each flag as `uint`, which is not optional. `parser_parse` (`parser.c`) reads one line at a time, so for `cut:` alone it finds no token after the colon and returns `PARSE_ERROR_MISSING_FIELD`, and the load ends.
+- Before the fix, `CUT`, `STUN`, `MISS` and `PHYS` stayed in the default mode, where `EOL` from `CommentsAndEol.g4` is skipped. A following line that started with a number lexed as the flag's `UINT`, so `name:POKE` / `cut:` / `5` loaded one method with cut true.
+- A directive or the end of the file after the empty flag line was already refused, because the parser met that instead of a `UINT`.
+- None on the shipped data, where every flag line carries its digit.

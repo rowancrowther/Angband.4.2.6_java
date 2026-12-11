@@ -67,9 +67,11 @@ import java.util.List;
  * where {@code findmeth} (and so {@code MonsterRegistry.lookupBlowMethod}) finds the later one.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unresolved {@code msg:} name) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
+ * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses is
+ * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The assembler
+ * refuses a {@code msg:} name that resolves to no message type, and a {@code cut:}, {@code stun:},
+ * {@code miss:} or {@code phys:} value with a leading {@code -}, with no digit {@code strtoul} can
+ * read, or outside the range of an {@code int}. Neither exception is caught here.
  * <p>
  * <strong>Directive order.</strong> As in C, each record is a {@code name:} followed by any
  * directives in any order. Any of them may be left out, a repeated {@code cut:}, {@code stun:},
@@ -86,10 +88,11 @@ import java.util.List;
  *       customised copy in the user directory first.</li>
  * </ul>
  *
- * @author Rowan Crowther
- *
  * <p>Class BlowMethodReader coded before 260915, commented in full on 261017, updated on 261105 for
- * the removal of the soft-error path and on 261119 for the free directive order.
+ * the removal of the soft-error path and on 261119 for the free directive order, and on 261211 for
+ * the flag values the assembler refuses.
+ *
+ * @author Rowan Crowther
  */
 public class BlowMethodReader implements Reader<BlowMethod> {
     /**
@@ -162,13 +165,14 @@ public class BlowMethodReader implements Reader<BlowMethod> {
      * in {@code mon-init.c}: it wires {@code BlowMethodLexer}, {@code BlowMethodGrammar},
      * {@link #extract} and {@link BlowMethodAssembler} into {@link GrammarDriver#run}. As C stops
      * at the first error, so does this: a syntax error throws a
-     * {@code ParseCancellationException} and an unresolved {@code msg:} name throws a
+     * {@code ParseCancellationException}, and an unresolved {@code msg:} name or a refused flag
+     * value (a leading {@code -}, no digit, or outside the range of an {@code int}) throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path and on 261211 for the refused flag values.
      *
      * @param filename the data file to parse
      * @return every blow method in the file, in C's order

@@ -91,9 +91,12 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      *       stored as {@code val ? true : false}. So any non-zero value is true, and
      *       {@code cut:00} is false, as octal 0. A leading {@code -} ends the load, as
      *       {@code parser_parse} refuses one with {@code PARSE_ERROR_NOT_NUMBER}; the
-     *       grammar's {@code UINT} token lets one through, so
+     *       lexer's {@code BOOL_INT} token lets one through, so
      *       {@link ParseUtils#minusFound(String)} makes the check here, on the raw text, which
-     *       is why {@code -0} is refused although its value is 0. A figure outside the range of
+     *       is why {@code -0} is refused although its value is 0. The raw text runs to the end
+     *       of the line, so it can carry text or a further {@code :} field after the number;
+     *       the reading stops where C's does, so {@code cut:5xyz} and {@code cut:1:x} are true
+     *       and {@code cut:0:5} is false. A figure outside the range of
      *       an {@code int} ends the load too, where C wraps it into its 32-bit
      *       {@code unsigned int}: {@code cut:4294967296} is 0, and so false, in C, and
      *       {@code cut:4294967295} is non-zero, and so true. This is the accepted deviation
@@ -141,7 +144,8 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      * <p>Function assemble coded before 260915, commented in full on 261107, rewritten for
      * the load-ending errors, base 0 flags and C's message lookup on 261023, absent flags,
      * the leading {@code -} check, out-of-range refusal and the {@code act:} reversal on 261107, error order noted 261107,
-     * token name corrected from {@code INTEGER} to {@code UINT} on 261112.
+     * token name corrected from {@code INTEGER} to {@code UINT} on 261112, and from {@code UINT}
+     * to {@code BOOL_INT}, with the text after the number noted, on 261211.
      *
      * @param records  the raw parse records, in file order
      * @param filename the name of the data file, used in the error messages

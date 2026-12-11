@@ -40,8 +40,8 @@ public class BlowMethodGrammar extends Parser {
 	protected static final PredictionContextCache _sharedContextCache =
 		new PredictionContextCache();
 	public static final int
-		NAME=1, CUT=2, STUN=3, MISS=4, PHYS=5, MSG=6, ACT=7, DESC=8, UINT=9, COMMENT=10, 
-		INDENT=11, EOL=12, STRING=13, FREE_TEXT_EOL=14;
+		NAME=1, CUT=2, STUN=3, MISS=4, PHYS=5, MSG=6, ACT=7, DESC=8, COMMENT=9, 
+		INDENT=10, EOL=11, BOOL_INT=12, BOOL_EOL=13, STRING=14, FREE_TEXT_EOL=15;
 	public static final int
 		RULE_name = 0, RULE_cut = 1, RULE_stun = 2, RULE_miss = 3, RULE_phys = 4, 
 		RULE_msg = 5, RULE_act = 6, RULE_desc = 7, RULE_blow = 8, RULE_file = 9;
@@ -62,8 +62,8 @@ public class BlowMethodGrammar extends Parser {
 	private static final String[] _LITERAL_NAMES = makeLiteralNames();
 	private static String[] makeSymbolicNames() {
 		return new String[] {
-			null, "NAME", "CUT", "STUN", "MISS", "PHYS", "MSG", "ACT", "DESC", "UINT", 
-			"COMMENT", "INDENT", "EOL", "STRING", "FREE_TEXT_EOL"
+			null, "NAME", "CUT", "STUN", "MISS", "PHYS", "MSG", "ACT", "DESC", "COMMENT", 
+			"INDENT", "EOL", "BOOL_INT", "BOOL_EOL", "STRING", "FREE_TEXT_EOL"
 		};
 	}
 	private static final String[] _SYMBOLIC_NAMES = makeSymbolicNames();
@@ -170,9 +170,9 @@ public class BlowMethodGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class CutContext extends ParserRuleContext {
 		public String cutVal;
-		public Token UINT;
+		public Token BOOL_INT;
 		public TerminalNode CUT() { return getToken(BlowMethodGrammar.CUT, 0); }
-		public TerminalNode UINT() { return getToken(BlowMethodGrammar.UINT, 0); }
+		public TerminalNode BOOL_INT() { return getToken(BlowMethodGrammar.BOOL_INT, 0); }
 		public CutContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -201,8 +201,8 @@ public class BlowMethodGrammar extends Parser {
 			setState(24);
 			match(CUT);
 			setState(25);
-			((CutContext)_localctx).UINT = match(UINT);
-			 ((CutContext)_localctx).cutVal =  ((CutContext)_localctx).UINT.getText(); 
+			((CutContext)_localctx).BOOL_INT = match(BOOL_INT);
+			 ((CutContext)_localctx).cutVal =  ((CutContext)_localctx).BOOL_INT.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -219,9 +219,9 @@ public class BlowMethodGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class StunContext extends ParserRuleContext {
 		public String stunVal;
-		public Token UINT;
+		public Token BOOL_INT;
 		public TerminalNode STUN() { return getToken(BlowMethodGrammar.STUN, 0); }
-		public TerminalNode UINT() { return getToken(BlowMethodGrammar.UINT, 0); }
+		public TerminalNode BOOL_INT() { return getToken(BlowMethodGrammar.BOOL_INT, 0); }
 		public StunContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -250,8 +250,8 @@ public class BlowMethodGrammar extends Parser {
 			setState(28);
 			match(STUN);
 			setState(29);
-			((StunContext)_localctx).UINT = match(UINT);
-			 ((StunContext)_localctx).stunVal =  ((StunContext)_localctx).UINT.getText(); 
+			((StunContext)_localctx).BOOL_INT = match(BOOL_INT);
+			 ((StunContext)_localctx).stunVal =  ((StunContext)_localctx).BOOL_INT.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -268,9 +268,9 @@ public class BlowMethodGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class MissContext extends ParserRuleContext {
 		public String missVal;
-		public Token UINT;
+		public Token BOOL_INT;
 		public TerminalNode MISS() { return getToken(BlowMethodGrammar.MISS, 0); }
-		public TerminalNode UINT() { return getToken(BlowMethodGrammar.UINT, 0); }
+		public TerminalNode BOOL_INT() { return getToken(BlowMethodGrammar.BOOL_INT, 0); }
 		public MissContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -299,8 +299,8 @@ public class BlowMethodGrammar extends Parser {
 			setState(32);
 			match(MISS);
 			setState(33);
-			((MissContext)_localctx).UINT = match(UINT);
-			 ((MissContext)_localctx).missVal =  ((MissContext)_localctx).UINT.getText(); 
+			((MissContext)_localctx).BOOL_INT = match(BOOL_INT);
+			 ((MissContext)_localctx).missVal =  ((MissContext)_localctx).BOOL_INT.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -317,9 +317,9 @@ public class BlowMethodGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class PhysContext extends ParserRuleContext {
 		public String physVal;
-		public Token UINT;
+		public Token BOOL_INT;
 		public TerminalNode PHYS() { return getToken(BlowMethodGrammar.PHYS, 0); }
-		public TerminalNode UINT() { return getToken(BlowMethodGrammar.UINT, 0); }
+		public TerminalNode BOOL_INT() { return getToken(BlowMethodGrammar.BOOL_INT, 0); }
 		public PhysContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
 		}
@@ -348,8 +348,8 @@ public class BlowMethodGrammar extends Parser {
 			setState(36);
 			match(PHYS);
 			setState(37);
-			((PhysContext)_localctx).UINT = match(UINT);
-			 ((PhysContext)_localctx).physVal =  ((PhysContext)_localctx).UINT.getText(); 
+			((PhysContext)_localctx).BOOL_INT = match(BOOL_INT);
+			 ((PhysContext)_localctx).physVal =  ((PhysContext)_localctx).BOOL_INT.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -770,7 +770,7 @@ public class BlowMethodGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u0001\u000e\\\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u0001\u000f\\\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0002\u0006\u0007\u0006\u0002\u0007\u0007\u0007\u0002"+
 		"\b\u0007\b\u0002\t\u0007\t\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0000"+
@@ -788,38 +788,38 @@ public class BlowMethodGrammar extends Parser {
 		"\u0000\u0000\u0000\u0006 \u0001\u0000\u0000\u0000\b$\u0001\u0000\u0000"+
 		"\u0000\n(\u0001\u0000\u0000\u0000\f-\u0001\u0000\u0000\u0000\u000e1\u0001"+
 		"\u0000\u0000\u0000\u00105\u0001\u0000\u0000\u0000\u0012V\u0001\u0000\u0000"+
-		"\u0000\u0014\u0015\u0005\u0001\u0000\u0000\u0015\u0016\u0005\r\u0000\u0000"+
-		"\u0016\u0017\u0006\u0000\uffff\uffff\u0000\u0017\u0001\u0001\u0000\u0000"+
-		"\u0000\u0018\u0019\u0005\u0002\u0000\u0000\u0019\u001a\u0005\t\u0000\u0000"+
-		"\u001a\u001b\u0006\u0001\uffff\uffff\u0000\u001b\u0003\u0001\u0000\u0000"+
-		"\u0000\u001c\u001d\u0005\u0003\u0000\u0000\u001d\u001e\u0005\t\u0000\u0000"+
-		"\u001e\u001f\u0006\u0002\uffff\uffff\u0000\u001f\u0005\u0001\u0000\u0000"+
-		"\u0000 !\u0005\u0004\u0000\u0000!\"\u0005\t\u0000\u0000\"#\u0006\u0003"+
-		"\uffff\uffff\u0000#\u0007\u0001\u0000\u0000\u0000$%\u0005\u0005\u0000"+
-		"\u0000%&\u0005\t\u0000\u0000&\'\u0006\u0004\uffff\uffff\u0000\'\t\u0001"+
-		"\u0000\u0000\u0000(+\u0005\u0006\u0000\u0000)*\u0005\r\u0000\u0000*,\u0006"+
-		"\u0005\uffff\uffff\u0000+)\u0001\u0000\u0000\u0000+,\u0001\u0000\u0000"+
-		"\u0000,\u000b\u0001\u0000\u0000\u0000-.\u0005\u0007\u0000\u0000./\u0005"+
-		"\r\u0000\u0000/0\u0006\u0006\uffff\uffff\u00000\r\u0001\u0000\u0000\u0000"+
-		"12\u0005\b\u0000\u000023\u0005\r\u0000\u000034\u0006\u0007\uffff\uffff"+
-		"\u00004\u000f\u0001\u0000\u0000\u000056\u0003\u0000\u0000\u00006N\u0006"+
-		"\b\uffff\uffff\u000078\u0003\u0002\u0001\u000089\u0006\b\uffff\uffff\u0000"+
-		"9M\u0001\u0000\u0000\u0000:;\u0003\u0004\u0002\u0000;<\u0006\b\uffff\uffff"+
-		"\u0000<M\u0001\u0000\u0000\u0000=>\u0003\u0006\u0003\u0000>?\u0006\b\uffff"+
-		"\uffff\u0000?M\u0001\u0000\u0000\u0000@A\u0003\b\u0004\u0000AB\u0006\b"+
-		"\uffff\uffff\u0000BM\u0001\u0000\u0000\u0000CD\u0003\n\u0005\u0000DE\u0006"+
-		"\b\uffff\uffff\u0000EM\u0001\u0000\u0000\u0000FG\u0003\f\u0006\u0000G"+
-		"H\u0006\b\uffff\uffff\u0000HM\u0001\u0000\u0000\u0000IJ\u0003\u000e\u0007"+
-		"\u0000JK\u0006\b\uffff\uffff\u0000KM\u0001\u0000\u0000\u0000L7\u0001\u0000"+
-		"\u0000\u0000L:\u0001\u0000\u0000\u0000L=\u0001\u0000\u0000\u0000L@\u0001"+
-		"\u0000\u0000\u0000LC\u0001\u0000\u0000\u0000LF\u0001\u0000\u0000\u0000"+
-		"LI\u0001\u0000\u0000\u0000MP\u0001\u0000\u0000\u0000NL\u0001\u0000\u0000"+
-		"\u0000NO\u0001\u0000\u0000\u0000O\u0011\u0001\u0000\u0000\u0000PN\u0001"+
-		"\u0000\u0000\u0000QR\u0003\u0010\b\u0000RS\u0006\t\uffff\uffff\u0000S"+
-		"U\u0001\u0000\u0000\u0000TQ\u0001\u0000\u0000\u0000UX\u0001\u0000\u0000"+
-		"\u0000VT\u0001\u0000\u0000\u0000VW\u0001\u0000\u0000\u0000WY\u0001\u0000"+
-		"\u0000\u0000XV\u0001\u0000\u0000\u0000YZ\u0005\u0000\u0000\u0001Z\u0013"+
-		"\u0001\u0000\u0000\u0000\u0004+LNV";
+		"\u0000\u0014\u0015\u0005\u0001\u0000\u0000\u0015\u0016\u0005\u000e\u0000"+
+		"\u0000\u0016\u0017\u0006\u0000\uffff\uffff\u0000\u0017\u0001\u0001\u0000"+
+		"\u0000\u0000\u0018\u0019\u0005\u0002\u0000\u0000\u0019\u001a\u0005\f\u0000"+
+		"\u0000\u001a\u001b\u0006\u0001\uffff\uffff\u0000\u001b\u0003\u0001\u0000"+
+		"\u0000\u0000\u001c\u001d\u0005\u0003\u0000\u0000\u001d\u001e\u0005\f\u0000"+
+		"\u0000\u001e\u001f\u0006\u0002\uffff\uffff\u0000\u001f\u0005\u0001\u0000"+
+		"\u0000\u0000 !\u0005\u0004\u0000\u0000!\"\u0005\f\u0000\u0000\"#\u0006"+
+		"\u0003\uffff\uffff\u0000#\u0007\u0001\u0000\u0000\u0000$%\u0005\u0005"+
+		"\u0000\u0000%&\u0005\f\u0000\u0000&\'\u0006\u0004\uffff\uffff\u0000\'"+
+		"\t\u0001\u0000\u0000\u0000(+\u0005\u0006\u0000\u0000)*\u0005\u000e\u0000"+
+		"\u0000*,\u0006\u0005\uffff\uffff\u0000+)\u0001\u0000\u0000\u0000+,\u0001"+
+		"\u0000\u0000\u0000,\u000b\u0001\u0000\u0000\u0000-.\u0005\u0007\u0000"+
+		"\u0000./\u0005\u000e\u0000\u0000/0\u0006\u0006\uffff\uffff\u00000\r\u0001"+
+		"\u0000\u0000\u000012\u0005\b\u0000\u000023\u0005\u000e\u0000\u000034\u0006"+
+		"\u0007\uffff\uffff\u00004\u000f\u0001\u0000\u0000\u000056\u0003\u0000"+
+		"\u0000\u00006N\u0006\b\uffff\uffff\u000078\u0003\u0002\u0001\u000089\u0006"+
+		"\b\uffff\uffff\u00009M\u0001\u0000\u0000\u0000:;\u0003\u0004\u0002\u0000"+
+		";<\u0006\b\uffff\uffff\u0000<M\u0001\u0000\u0000\u0000=>\u0003\u0006\u0003"+
+		"\u0000>?\u0006\b\uffff\uffff\u0000?M\u0001\u0000\u0000\u0000@A\u0003\b"+
+		"\u0004\u0000AB\u0006\b\uffff\uffff\u0000BM\u0001\u0000\u0000\u0000CD\u0003"+
+		"\n\u0005\u0000DE\u0006\b\uffff\uffff\u0000EM\u0001\u0000\u0000\u0000F"+
+		"G\u0003\f\u0006\u0000GH\u0006\b\uffff\uffff\u0000HM\u0001\u0000\u0000"+
+		"\u0000IJ\u0003\u000e\u0007\u0000JK\u0006\b\uffff\uffff\u0000KM\u0001\u0000"+
+		"\u0000\u0000L7\u0001\u0000\u0000\u0000L:\u0001\u0000\u0000\u0000L=\u0001"+
+		"\u0000\u0000\u0000L@\u0001\u0000\u0000\u0000LC\u0001\u0000\u0000\u0000"+
+		"LF\u0001\u0000\u0000\u0000LI\u0001\u0000\u0000\u0000MP\u0001\u0000\u0000"+
+		"\u0000NL\u0001\u0000\u0000\u0000NO\u0001\u0000\u0000\u0000O\u0011\u0001"+
+		"\u0000\u0000\u0000PN\u0001\u0000\u0000\u0000QR\u0003\u0010\b\u0000RS\u0006"+
+		"\t\uffff\uffff\u0000SU\u0001\u0000\u0000\u0000TQ\u0001\u0000\u0000\u0000"+
+		"UX\u0001\u0000\u0000\u0000VT\u0001\u0000\u0000\u0000VW\u0001\u0000\u0000"+
+		"\u0000WY\u0001\u0000\u0000\u0000XV\u0001\u0000\u0000\u0000YZ\u0005\u0000"+
+		"\u0000\u0001Z\u0013\u0001\u0000\u0000\u0000\u0004+LNV";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

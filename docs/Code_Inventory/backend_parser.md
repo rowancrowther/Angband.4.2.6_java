@@ -87,10 +87,10 @@
 ### **`BlowEffectReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/blow_effects.txt` into `BlowEffect` objects by driving the ANTLR-generated `BlowEffect2Lexer` / `BlowEffect2Grammar`, which turn each record into a `BlowEffect2ParseRecord`.
   - Coded: before 260915 · Commented: in full 261116 · Later edits: 261211
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowEffectReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `blow_effects.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
@@ -101,62 +101,62 @@
 ### **`BlowEffectReader.parse(String)`** → `List<BlowEffect>` — *public method*
   - Outline: Parses `filename` and returns just the assembled blow effects, in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowEffectReader.extract(BlowEffect2Grammar, ParseErrors)`** → `List<BlowEffect2ParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: drive the `file` rule and hand back its records as `BlowEffect2ParseRecord`s, still holding raw text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowEffectReader.parseWithResults(String)`** → `ParseResult<BlowEffect>` — *public method*
   - Outline: Run the parser and return the assembled effects wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261116
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`BlowMethodReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/BlowMethodReader.java)
 
 ### **`BlowMethodReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/blow_methods.txt` into `BlowMethod` objects - the ways a monster can deliver a blow (HIT, BITE, GAZE, INSULT and so on) that a `blow:` line in `monster.txt` names.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261119
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261119, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowMethodReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `blow_methods.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowMethodReader.parse(String)`** → `List<BlowMethod>` — *public method*
   - Outline: Parse the given file and return just the assembled blow methods, in C's order (the reverse of the file's, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowMethodReader.extract(BlowMethodGrammar, ParseErrors)`** → `List<BlowMethodParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `BlowMethodParseRecord`s, still holding unconverted text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BlowMethodReader.parseWithResults(String)`** → `ParseResult<BlowMethod>` — *public method*
   - Outline: Parse the given file, returning the assembled `BlowMethod` list (in C's order, the reverse of the file's) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`BodyReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/BodyReader.java)
 

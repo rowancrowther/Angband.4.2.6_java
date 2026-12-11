@@ -1856,7 +1856,7 @@ The four entries below are the `shape.txt` `values:` bracket, the same four case
 
 ## Numbers in every data file
 
-These three entries cover every game data file and its lexer, not one. They are about the text of a number field, which
+These four entries cover every game data file and its lexer, not one (the fourth is one file's case of the third's shape). They are about the text of a number field, which
 C reads with `strtol` or `strtoul` and the lexers read with a token rule, and about the `:` that separates fields.
 
 ### A blank between a directive's colon and its number is a lexer error, where C skips it
@@ -1883,13 +1883,15 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
 
 ### Text after a number, or an extra `:` field, is an error, where C ignores it
 
-- **Java:** the numeric token rules, and in the four lexers that have a `UINT` tail (`PitLexer.g4`,
-  `PainLexer.g4`, `BlowMethodLexer.g4`, `MonsterSpellLexer.g4`) the `:` that ends that tail. **C:** `parser_parse`
+- **Java:** the numeric token rules, and in the three lexers whose number has a `UINT` tail (`PitLexer.g4`,
+  `PainLexer.g4`, `MonsterSpellLexer.g4`) the `:` that ends that tail. `BlowMethodLexer.g4` is no longer one of them:
+  since 2026-12-11 its flag value (`BOOL_INT`, in the `BOOL` mode) takes the rest of the line, `:` included, and agrees
+  with C on both shapes below. **C:** `parser_parse`
   (`parser.c`). It cuts each `int` or `uint` field at a `:`, `strtol` and `strtoul` stop at the first character they
   cannot use, and once the last registered field is read, anything left on the line is dropped without an error.
 - **Differs:** two shapes.
-  - **Text on the number itself:** `5xyz` is 5 in C. The four `UINT` rules take the whole field up to a `:` or the end
-    of the line, so they agree, as does `ProjectionLexer.g4`'s `INTEGER` (2026-11-12). A rule with no tail (`PIT_INTEGER`, and any `'-'? ('0'..'9')+` rule that remains) leaves the
+  - **Text on the number itself:** `5xyz` is 5 in C. The three `UINT` rules take the whole field up to a `:` or the end
+    of the line, and `BlowMethodLexer.g4`'s `BOOL_INT` the whole line, so they agree, as does `ProjectionLexer.g4`'s `INTEGER` (2026-11-12). A rule with no tail (`PIT_INTEGER`, and any `'-'? ('0'..'9')+` rule that remains) leaves the
     `xyz` to the next rule, which has none for it, and the load stops.
   - **A `:` after the last field:** `room:3:x`, `obj-rarity:5:x` and `alloc:1:2:3` read as 3, 5 and 1 and 2 in C. In
     Java the tail stops at the `:`, which has no rule in that mode (or, after `alloc:`, is read as one more field), so
@@ -1910,8 +1912,9 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   blank is not part of the deviation. MonsterSpell is pinned (2026-11-12) by `aBlankBeforeAHitOrAColonFieldAfterItIsRefusedWhereCAcceptsIt`,
   `aPowerCutoffWithNoDigitIsRefusedAsInC`, `anEffectYxWithABadOrMissingFieldIsRefusedAsInC` and
   `anEffectRadiusWithNoDigitOrAnExtraFieldIsRefused` in `MonsterSpellReaderTest`, with
-  `aTrailingBlankAfterAHitLoadsAsInC` as its boundary. The other two `UINT`-tail lexers (Pain, BlowMethod) are not
-  pinned. Added 2026-11-24, for the same two shapes in other files: `aFieldAfterTheValueIsRefusedHereWhereCIgnoresIt`
+  `aTrailingBlankAfterAHitLoadsAsInC` as its boundary. `PainLexer.g4`'s `UINT` is not pinned. BlowMethod
+  agrees with C on both shapes (`5xyz` is 5, `1:x` is 1, `0:5` is 0), pinned by
+  `textOrAnExtraColonFieldAfterAFlagIsIgnoredAsInC` in `BlowMethodReaderTest` (2026-12-11). Added 2026-11-24, for the same two shapes in other files: `aFieldAfterTheValueIsRefusedHereWhereCIgnoresIt`
   (`level:99:7`) in `QuestReaderTest`, and `textAfterThePriorityNumberIsAHardErrorHereWhereCIgnoresIt` (`priority:3x`) and
   `aSecondFieldAfterTheDiggingNumberIsAHardErrorHereWhereCIgnoresIt` (`digging:2:junk`) in `TerrainReaderTest`. The same
   `:` after a last field that is a `sym`, not a number (`resist-flag:RAND_50:x` in `terrain.txt`, the down name of a
@@ -1937,6 +1940,25 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   every file that imports `EffectBlock.g4`.
 - **Pinned by:** `anEmptyColonFieldOnAnEffectLineIsRefusedWhereCSkipsIt` in `MonsterSpellReaderTest`.
 - **Accepted:** 2026-11-12, raised while checking `EFFECT_INTEGER` and `HIT_UINT` in `MonsterSpellLexer.g4`.
+
+### An empty `:` field before a blow-method flag's number is an error, where C skips it
+
+- **Java:** the `BOOL` mode of `BlowMethodLexer.g4`, entered after `cut:`, `stun:`, `miss:` and `phys:`. Its value
+  rule, `BOOL_INT`, must start with a sign, a `0x` or a digit, and nothing in the mode matches a `:` there. **C:**
+  `parser_parse` (`parser.c`), which reads a `uint` field with `strtok(sp, ":")`. `strtok` skips a run of delimiters,
+  so a doubled `:` before the number produces no empty field.
+- **Differs:**
+  - `cut::5`    C loads it as true, Java refuses (token recognition error, the file loads as nothing)
+  - `stun::0`    C loads it as false, Java refuses
+  - `cut:5`    C loads it as true, Java loads it as true
+- **Why:** an empty field is a typing slip in a hand-edited file. It is the same shape as the effect-line entry above,
+  decided the same way.
+- **Reach:** none from shipped data. Every flag line in `blow_methods.txt` is a single digit straight after the colon.
+- **Revisit:** if the effect-line entry above is ever reversed. The two should change together.
+- **Pinned by:** `anEmptyColonFieldBeforeAFlagValueIsRefusedHereWhereCSkipsIt` in `BlowMethodReaderTest`, for all four
+  flags.
+- **Accepted:** 2026-12-11, raised as Finding 9 of the `/onceover BlowMethodReader.java` report, after the flag
+  values moved into the `BOOL` mode.
 
 ## Load order in every data file
 

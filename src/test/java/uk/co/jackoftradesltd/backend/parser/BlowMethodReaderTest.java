@@ -564,4 +564,70 @@ class BlowMethodReaderTest {
         assertThrows(ParseCancellationException.class,
                 () -> load("double-sign.txt", withFlag("cut", "+-5")));
     }
+
+    /**
+     * A flag line with no value ends the load, whatever follows it. C registers each flag as
+     * {@code uint}, which is not optional, so {@code parser_parse} ({@code parser.c}) finds no
+     * token after the colon and returns {@code PARSE_ERROR_MISSING_FIELD}. A bare number on the
+     * next line is not read as the value: C parses one line at a time, so {@code 5} on its own is a
+     * line with no directive. The three cases are a directive on the next line, a bare number on
+     * the next line, and the end of the file.
+     *
+     * <p>Test aFlagLineWithNoValueIsRefusedAsInC coded on 261211, commented in full on 261211.
+     *
+     * @param next the text that follows the empty flag line
+     */
+    @ParameterizedTest(name = "[{0}] after an empty flag line ends the load")
+    @ValueSource(strings = {"desc:poke\n", "5\n", ""})
+    void aFlagLineWithNoValueIsRefusedAsInC(String next) {
+        for (String directive : List.of("cut", "stun", "miss", "phys")) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("empty-flag.txt", withFlag(directive, "") + next),
+                    directive + ": then " + next.replace("\n", "\\n"));
+        }
+    }
+
+    /**
+     * Text after the number, or an extra {@code :} field, is ignored, as C ignores it. C's
+     * {@code parser_parse} cuts a {@code uint} field at the next {@code :} with {@code strtok}, so
+     * {@code 1:x} gives the field {@code 1} and {@code 0:5} gives {@code 0}; the rest of the line is
+     * never read, because a flag has only the one field. Within the field, {@code strtoul} stops at
+     * the first character it cannot use, so {@code 5xyz} is 5. The truth of each value is C's
+     * {@code val ? true : false}.
+     *
+     * <p>Test textOrAnExtraColonFieldAfterAFlagIsIgnoredAsInC coded on 261211, commented in full on
+     * 261211.
+     *
+     * @param text     the flag's value, as written after the colon
+     * @param expected the flag C stores for it
+     */
+    @ParameterizedTest(name = "[{0}] is {1}")
+    @CsvSource({"1:x,true", "0:5,false", "5xyz,true"})
+    void textOrAnExtraColonFieldAfterAFlagIsIgnoredAsInC(String text, boolean expected)
+            throws IOException {
+        for (String directive : List.of("cut", "stun", "miss", "phys")) {
+            BlowMethod method = load("flag-tail.txt", withFlag(directive, text)).items().get(0);
+
+            assertEquals(expected, flag(method, directive), directive + ":" + text);
+        }
+    }
+
+    /**
+     * Accepted deviation (261211): an empty {@code :} field before a flag's number ends the load,
+     * where C skips it. C's {@code parser_parse} reads the field with {@code strtok(sp, ":")}, and
+     * {@code strtok} skips a run of delimiters, so {@code cut::5} reads the field {@code 5} and
+     * stores true. The lexer has no rule for a {@code :} where the number should start. See
+     * "An empty {@code :} field before a blow-method flag's number" in
+     * {@code docs/Accepted_Deviations.md}; this is its one pin.
+     *
+     * <p>Test anEmptyColonFieldBeforeAFlagValueIsRefusedHereWhereCSkipsIt coded on 261211,
+     * commented in full on 261211.
+     */
+    @Test
+    void anEmptyColonFieldBeforeAFlagValueIsRefusedHereWhereCSkipsIt() {
+        for (String directive : List.of("cut", "stun", "miss", "phys")) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("empty-field.txt", withFlag(directive, ":5")), directive + "::5");
+        }
+    }
 }

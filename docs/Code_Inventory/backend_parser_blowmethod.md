@@ -24,7 +24,7 @@
   - [ ] Class javadoc created and checked
 ### **`BlowMethodAssembler.assemble(List<BlowMethodParseRecord>, String)`** → `List<BlowMethod>` — *public method*
   - Outline: Resolves every raw `BlowMethodParseRecord` into a `BlowMethod`, and returns them in reverse file order, as C does.
-  - Coded: before 260915 · Commented: in full 261107 · Later edits: 261023, 261112
+  - Coded: before 260915 · Commented: in full 261107 · Later edits: 261023, 261112, 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

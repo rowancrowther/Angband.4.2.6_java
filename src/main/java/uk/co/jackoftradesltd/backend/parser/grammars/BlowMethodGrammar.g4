@@ -41,22 +41,22 @@ name
 // as C truthiness (`val ? true : false`), so ANY non-zero is true - see BlowMethodAssembler.
 cut
         returns[String cutVal]
-        :   CUT UINT { $cutVal = $UINT.getText(); }
+        :   CUT BOOL_INT { $cutVal = $BOOL_INT.getText(); }
         ;
 
 stun
         returns[String stunVal]
-        :   STUN UINT { $stunVal = $UINT.getText(); }
+        :   STUN BOOL_INT { $stunVal = $BOOL_INT.getText(); }
         ;
 
 miss
         returns[String missVal]
-        :   MISS UINT { $missVal = $UINT.getText(); }
+        :   MISS BOOL_INT { $missVal = $BOOL_INT.getText(); }
         ;
 
 phys
         returns[String physVal]
-        :   PHYS UINT { $physVal = $UINT.getText(); }
+        :   PHYS BOOL_INT { $physVal = $BOOL_INT.getText(); }
         ;
 
 // msg: names the message channel the blow is reported on, resolved against MessageType

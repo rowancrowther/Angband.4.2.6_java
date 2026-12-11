@@ -82,7 +82,10 @@ class MonsterSpellReaderTest {
     private static final String REAL_FILE = "lib/gamedata/monster_spell.txt";
 
     /**
-     * The shipped file's record-count header, and the number of {@code name:} blocks in it.
+     * The number of {@code name:} blocks in the shipped file.
+     *
+     * <p>Field REAL_FILE_RECORDS coded before 261017, updated on 261211 once the record-count
+     * header had gone.
      */
     private static final int REAL_FILE_RECORDS = 91;
 
@@ -262,18 +265,24 @@ class MonsterSpellReaderTest {
 
     @Test
     void cleanLoadOfTheRealFileYieldsAllNinetyOneSpells() throws IOException {
+        // The assembler stops the load on a name that fails MonsterSpell.valueOf("RSF_" + name), so
+        // a full count with no errors is also proof that all 91 names matched list-mon-spells.h.
         ParseResult<MonsterSpellType> result = new MonsterSpellReader().parseWithResults(REAL_FILE);
 
         assertEquals(REAL_FILE_RECORDS, result.items().size());
     }
 
+    /**
+     * C's {@code parse_file} on a file with no lines calls no handler, so the parser's private
+     * pointer stays NULL and {@code finish_parse_mon_spell} sets {@code monster_spells} to NULL with
+     * no error. The Java load gives an empty list and does not throw.
+     *
+     * <p>Function anEmptyFileLoadsNoSpellsWithoutAnError coded on 261211, commented in full on
+     * 261211.
+     */
     @Test
-    void everySpellNameInTheRealFileResolvesToTheRsfEnum() throws IOException {
-        // The assembler stops the load on a name that fails MonsterSpell.valueOf("RSF_" + name), so
-        // a full count with no errors is proof that all 91 names matched list-mon-spells.h.
-        ParseResult<MonsterSpellType> result = new MonsterSpellReader().parseWithResults(REAL_FILE);
-
-        assertEquals(REAL_FILE_RECORDS, result.items().size());
+    void anEmptyFileLoadsNoSpellsWithoutAnError() throws IOException {
+        assertEquals(0, load("empty.txt", "").items().size());
     }
 
     // ---- The optional msgt: directive ------------------------------------
@@ -421,9 +430,9 @@ class MonsterSpellReaderTest {
 
     @Test
     void repeatedLoreAndMessageLinesDoNotBreakTheRecord() throws IOException {
-        // [C] string_appends each successive line rather than overwriting. Without accessors the
-        // best this can prove is that the grammar's (...)+ loop accepts the repetition; the
-        // concatenation itself is asserted in the TODO block below.
+        // [C] string_appends each successive line rather than overwriting. This proves only that
+        // the grammar accepts the repetition; the concatenation itself is asserted by
+        // repeatedLoreAndMessageLinesAreConcatenatedWithoutASeparator.
         String body = "name:BLINK\nmsgt:TELEPORT\nhit:100\n"
                 + "lore:do something\nlore: and then something else\n"
                 + "lore-color-base:Orange\n"

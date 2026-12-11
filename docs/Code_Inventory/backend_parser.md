@@ -666,39 +666,39 @@
 
 ### **`MonsterSpellReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/monster_spell.txt` into `MonsterSpellType` objects - what each monster spell does: its message type, hit chance, effects, and the lore text and cast messages for each tier of spell power.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `monster_spell.txt` is logged under this reader's name before it is rethrown.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellReader.parse(String)`** → `List<MonsterSpellType>` — *public method*
-  - Outline: Parse the given file and return just the assembled monster spells, in file order (see the class block for how that differs from C's chain), unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Parse the given file and return just the assembled monster spells, last record first as in C's chain (see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellReader.extract(MonsterSpellGrammar, ParseErrors)`** → `List<MonsterSpellParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `MonsterSpellParseRecord`s, still holding unconverted text.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellReader.parseWithResults(String)`** → `ParseResult<MonsterSpellType>` — *public method*
-  - Outline: Parse the given file, returning the assembled `MonsterSpellType` list (in file order, see the class block) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Parse the given file, returning the assembled `MonsterSpellType` list (last record first as in C's chain, see the class block) wrapped in a `ParseResult`.
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`NamesReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/NamesReader.java)
 

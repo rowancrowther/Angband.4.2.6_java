@@ -56,19 +56,22 @@ import java.util.List;
  *   <li>{@code finish_parse_mon_spell} becomes the list handed back, one {@link MonsterSpellType}
  *       per {@code name:} block. C does nothing more than point the global {@code monster_spells} at
  *       the chain; here {@code MonsterDataLoader.loadMonsterSpellTypes} hands the list to
- *       {@code MonsterRegistry}, which keeps it and has no lookup over it yet.</li>
+ *       {@code MonsterRegistry}, which keeps it and has no lookup over it yet. C's parser starts
+ *       with its private pointer NULL ({@code init_parse_mon_spell}), so a file with no records
+ *       leaves {@code monster_spells} NULL with no error; here that is an empty list;</li>
+ *   <li>{@code cleanup_mon_spell}, which frees the chain, has no counterpart: the garbage
+ *       collector reclaims the list and its levels and effects.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
  * constructors, the {@link #extract} step and the assembler - and owns the logger.
  * <p>
- * <strong>List order.</strong> The spells come back in file order. C's order is the reverse:
- * {@code parse_mon_spell_name} pushes each new record on the head of a chain, and
+ * <strong>List order.</strong> The spells come back last record first, as C's chain does:
+ * {@code parse_mon_spell_name} pushes each new record on the head of the chain and
  * {@code finish_parse_mon_spell} keeps it as it is, so {@code monster_spells} starts with the last
- * record in the file. Nothing can tell the two apart with the shipped data, because
- * {@code monster_spell_by_index} in {@code mon-spell.c} walks the chain for a matching spell index
- * and every spell appears once. They differ only for a spell named twice: C finds the later record,
- * and a Java lookup over this list has to take the last match to agree; see
- * {@code docs/Assembler_Issues.md}.
+ * record in the file. {@link MonsterSpellAssembler} matches it by putting each spell at the head of
+ * its list. The order shows only for a spell named twice: {@code monster_spell_by_index} in
+ * {@code mon-spell.c} returns the first match down the chain, which is the later record, and a
+ * first-match lookup over this list finds the same one.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
@@ -78,22 +81,21 @@ import java.util.List;
  * <p>
  * Differences from C worth knowing about:
  * <ul>
- *   <li>C takes the directives in any order and attaches each to the last record, effect or level.
- *       The grammar is stricter and in places looser: it wants a directive after every
- *       {@code name:}, closes a level when another kind of directive interrupts the lore and
- *       message lines, and takes {@code effect-msg:}, which C does not register. See
- *       {@code docs/grammar_issues.md}.</li>
- *   <li>The assembler differs from C over an absent {@code hit:}, an unknown lore colour, a
- *       {@code msgt:} written in lower case or as a number, and a record with no lore or message
- *       lines at all. See {@code docs/Assembler_Issues.md}.</li>
+ *   <li>The grammar refuses some number fields that C reads. These are a blank before the number,
+ *       a {@code :} field after it ({@code hit:5:6}, {@code effect-yx:1:2:3},
+ *       {@code effect:BOLT:ARROW:5:3:9}), and a doubled {@code :} between an effect's name and its
+ *       sub-type ({@code effect:BOLT::ARROW:5}). C skips or drops each of them. They are accepted
+ *       deviations, listed under "Numbers in every data file" in
+ *       {@code docs/Accepted_Deviations.md}.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
  *       customised copy in the user directory first.</li>
  * </ul>
  *
- * @author Rowan Crowther
- *
  * <p>Class MonsterSpellReader coded before 260915, commented in full on 261017, updated on 261105
- * for the removal of the soft-error path.
+ * for the removal of the soft-error path, and on 261211 for the reversed list order, the closed
+ * grammar and assembler differences, the empty-file case and {@code cleanup_mon_spell}.
+ *
+ * @author Rowan Crowther
  */
 public class MonsterSpellReader implements Reader<MonsterSpellType> {
     /**
@@ -102,23 +104,23 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
      * assembler errors do not go through it; they are thrown unlogged to the caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and rechecked on 261211.
      */
-    private final static Logger logger = LogManager.getLogger();
+    private final static Logger logger = LogManager.getLogger(MonsterSpellReader.class);
 
     /**
-     * Parse the given file and return just the assembled monster spells, in file order (see the
-     * class block for how that differs from C's chain), unwrapped from the {@link ParseResult}
-     * that {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
+     * Parse the given file and return just the assembled monster spells, last record first as in
+     * C's chain (see the class block), unwrapped from the {@link ParseResult} that
+     * {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
      * <p>
      * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
      * empty list only ever means a clean file with no records.
      *
      * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261211 for the reversed list order.
      *
      * @param filename the data file to read
-     * @return every {@link MonsterSpellType} in the file, in file order
+     * @return every {@link MonsterSpellType} in the file, last record first
      * @throws IOException if the file cannot be read
      */
     @Override
@@ -142,7 +144,8 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
      * so the returned list is the caller's to keep.
      *
      * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and rechecked on
+     * 261211.
      *
      * @param parser       the generated parser for this file
      * @param errorCatcher the live hard-error collector installed by the driver
@@ -159,8 +162,8 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
     }
 
     /**
-     * Parse the given file, returning the assembled {@link MonsterSpellType} list (in file order,
-     * see the class block) wrapped in a {@link ParseResult}.
+     * Parse the given file, returning the assembled {@link MonsterSpellType} list (last record
+     * first as in C's chain, see the class block) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_mon_spell} and the
      * {@code parse_mon_spell_*} handlers in {@code mon-init.c}: it wires {@code MonsterSpellLexer},
@@ -173,10 +176,10 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261211 for the reversed list order.
      *
      * @param filename the monster-spell data file to read
-     * @return every monster spell in the file, in file order
+     * @return every monster spell in the file, last record first
      * @throws IOException if the file cannot be read
      */
     public ParseResult<MonsterSpellType> parseWithResults(@NotNull String filename) throws IOException {

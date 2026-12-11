@@ -463,7 +463,7 @@ public enum TimedEffect {
     private final Flag<PlayerUpdateEnum> updateFlags;
 
     /**
-     * Folds the per-effect redraw/upkeep arrays into queryable bitsets.
+     * Folds the per-effect redraw/update arrays into queryable bitsets.
      *
      * <p>The constants declare their flags as readable arrays; this constructor turns each
      * into a {@link Flag} so the runtime can test and combine them cheaply.
@@ -471,9 +471,9 @@ public enum TimedEffect {
      * <p>Constructor coded on 260817, commented in full on 261029.
      *
      * @param redrawFlags the {@link PlayerRedraw} regions this effect dirties
-     * @param upkeepFlags the {@link PlayerUpdateEnum} recalculations this effect triggers
+     * @param updateFlags the {@link PlayerUpdateEnum} recalculations this effect triggers
      */
-    TimedEffect(PlayerRedraw @NotNull [] redrawFlags, PlayerUpdateEnum @NotNull [] upkeepFlags) {
+    TimedEffect(PlayerRedraw @NotNull [] redrawFlags, PlayerUpdateEnum @NotNull [] updateFlags) {
         this.redrawFlags = new Flag<>(PlayerRedraw.class);
         this.updateFlags = new Flag<>(PlayerUpdateEnum.class);
 
@@ -481,8 +481,8 @@ public enum TimedEffect {
             this.redrawFlags.on(redrawFlag);
         }
 
-        for (PlayerUpdateEnum upkeepFlag : upkeepFlags) {
-            this.updateFlags.on(upkeepFlag);
+        for (PlayerUpdateEnum updateFlag : updateFlags) {
+            this.updateFlags.on(updateFlag);
         }
     }
 
@@ -490,8 +490,8 @@ public enum TimedEffect {
      * Finds the timed effect with the given name — the port of C's {@code timed_name_to_idx}
      * ({@code player-timed.c}), which returns the index of the {@code timed_effects[]} row whose
      * name matches case-insensitively, or -1. Here the constant is returned and {@code null}
-     * stands in for -1. The data files and {@code Effect2Assembler.getWrapper} (sub-type
-     * {@code EST_TMD}) are the callers.
+     * stands in for -1. The only caller is {@code Effect2Assembler.buildTimedEffect}, which resolves
+     * the sub-type token of an {@code effect:} line whose effect takes a timed effect.
      *
      * <p><b>What matches.</b> The name is upper-cased (ASCII, {@link Locale#ROOT}) and, if it does
      * not already begin with {@code TMD_}, has that prefix added before it is compared with each
@@ -529,9 +529,9 @@ public enum TimedEffect {
         if (!subtypeVal.startsWith("TMD_"))
             subtypeVal = "TMD_" + subtypeVal;
         
-        String index = subtypeVal;
+        String name = subtypeVal;
         
-        return Arrays.stream(TimedEffect.values()).filter(e -> index.equals(e.name()))
+        return Arrays.stream(TimedEffect.values()).filter(e -> name.equals(e.name()))
                 .findFirst().orElse(null);
     }
 

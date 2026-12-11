@@ -26,28 +26,66 @@ import java.util.Locale;
  * {@code STAT_MAX} bracket the five real stats; the names live in {@code stat_name_list[]} in
  * {@code player.c}.
  *
- * <p>Enum Stats coded on 260831, commented in full on 261001.
+ * <p>Enum Stats coded on 260831, commented in full on 261211.
  *
  * @author Rowan Crowther
  */
 public enum Stats {
     /**
-     * No/unset stat. @author Rowan Crowther
+     * No/unset stat.
+     *
+     * <p>Enum constant STAT_NONE coded before 261211.
+     *
+     * @author Rowan Crowther
      */
     STAT_NONE(-1, ""),
     /**
-     * Strength. @author Rowan Crowther
+     * Strength.
+     *
+     * <p>Enum constant STAT_STR coded before 261211.
+     *
+     * @author Rowan Crowther
      */
     STAT_STR(0, "STR"),
-    /** Intelligence. @author Rowan Crowther */
+    /**
+     * Intelligence.
+     *
+     * <p>Enum constant STAT_INT coded before 261211.
+     *
+     * @author Rowan Crowther
+     */
     STAT_INT(1, "INT"),
-    /** Wisdom. @author Rowan Crowther */
+    /**
+     * Wisdom.
+     *
+     * <p>Enum constant STAT_WIS coded before 261211.
+     *
+     * @author Rowan Crowther
+     */
     STAT_WIS(2, "WIS"),
-    /** Dexterity. @author Rowan Crowther */
+    /**
+     * Dexterity.
+     *
+     * <p>Enum constant STAT_DEX coded before 261211.
+     *
+     * @author Rowan Crowther
+     */
     STAT_DEX(3, "DEX"),
-    /** Constitution. @author Rowan Crowther */
+    /**
+     * Constitution.
+     *
+     * <p>Enum constant STAT_CON coded before 261211.
+     *
+     * @author Rowan Crowther
+     */
     STAT_CON(4, "CON"),
-    /** Count sentinel. @author Rowan Crowther */
+    /**
+     * Count sentinel.
+     *
+     * <p>Enum constant STAT_MAX coded before 261211.
+     *
+     * @author Rowan Crowther
+     */
     STAT_MAX(5, "");
 
     /**
@@ -55,7 +93,7 @@ public enum Stats {
      * for {@code STAT_MAX}). Written out rather than taken from {@link #ordinal()} because the
      * order is part of the savefile format.
      *
-     * <p>Field value coded on 260831, commented in full on 261001.
+     * <p>Field value coded on 260831, commented in full on 261211.
      */
     private final int value;
 
@@ -63,14 +101,14 @@ public enum Stats {
      * The bare name C's {@code stat_name_list[]} holds for the stat ({@code "STR"}, not
      * {@code "STAT_STR"}), or the empty string for the two sentinels.
      *
-     * <p>Field statString coded on 260831, commented in full on 261001.
+     * <p>Field statString coded on 260831, commented in full on 261211.
      */
     private final String statString;
 
     /**
      * Binds each constant to its index and bare name.
      *
-     * <p>Constructor Stats coded on 260831, commented in full on 261001.
+     * <p>Constructor Stats coded on 260831, commented in full on 261211.
      *
      * @param value      the index C's stat enum gives the stat
      * @param statString the bare name used in the game data
@@ -82,10 +120,13 @@ public enum Stats {
 
     /**
      * Looks a stat up by the name the game data writes it under, the port of C's
-     * {@code stat_name_to_idx} ({@code player.c}). This is the route the parsers take: the
-     * {@code stat:} line of a magic realm ({@code init.c}) and the sub-type of the four
-     * stat effects - {@code RESTORE_STAT}, {@code DRAIN_STAT}, {@code LOSE_RANDOM_STAT} and
-     * {@code GAIN_STAT} ({@code effects.c}).
+     * {@code stat_name_to_idx} ({@code player.c}). In C three places call it: the {@code stat:}
+     * line of a magic realm ({@code init.c}), the sub-type of the four stat effects -
+     * {@code RESTORE_STAT}, {@code DRAIN_STAT}, {@code LOSE_RANDOM_STAT} and {@code GAIN_STAT}
+     * ({@code effects.c}) - and the wizard's stat editor ({@code cmd-wizard.c}). In the port only
+     * {@code RealmAssembler} calls it. {@code Effect2Assembler} reads the effect sub-type
+     * through {@link #lookup(String)} instead, which also takes the {@code STAT_} prefix and finds
+     * {@code STAT_NONE} for {@code NONE}.
      *
      * <p>The names are the bare ones C's {@code stat_name_list[]} holds - {@code STR}, {@code INT},
      * {@code WIS}, {@code DEX}, {@code CON} and {@code MAX} - not the {@code STAT_} prefixed
@@ -109,7 +150,8 @@ public enum Stats {
      * not-found answer for it. That answer is {@code -1} in C and {@code null} here, and it is also
      * what an empty or unrecognized name gives.
      *
-     * <p>Method statNameToIdx coded on 260831, commented in full on 260831.
+     * <p>Method statNameToIdx coded on 260831, commented in full on 261211 (callers corrected
+     * 261211, re-read against C 261211).
      *
      * @param name the bare stat name from the game data, in any case
      * @return the stat that name identifies, or {@code null} where C would answer {@code -1}
@@ -118,6 +160,8 @@ public enum Stats {
         String tag = "STAT_" + name.toUpperCase(Locale.ROOT);
         try {
             Stats stat = Stats.valueOf(tag);
+            // STAT_NONE is the port's own: C's stat_name_list[] has no "NONE", so finding it
+            // must give C's -1 (null here), not the sentinel.
             if (stat != STAT_NONE)
                 return stat;
             return null;
@@ -140,7 +184,7 @@ public enum Stats {
      * to fail here - it would simply read past the end of the array - so the {@code null} is a
      * boundary the port adds, and callers that build an index by arithmetic should test it.
      *
-     * <p>Method getStats coded on 260831, commented in full on 260831.
+     * <p>Method getStats coded on 260831, commented in full on 261211.
      *
      * @param value the index to look up
      * @return the stat carrying that index, or {@code null} if none does
@@ -171,7 +215,7 @@ public enum Stats {
      * behaviour: no input C accepts is answered differently. A {@code null} stat throws rather
      * than failing an assertion, for the same reason.
      *
-     * <p>Method statIdxToName coded on 260831, commented in full on 260831.
+     * <p>Method statIdxToName coded on 260831, commented in full on 261211.
      *
      * @param stat one of the five real stats
      * @return the bare name C's {@code stat_name_list[]} holds for it, or the empty string for
@@ -181,6 +225,28 @@ public enum Stats {
         return stat.getStatString();
     }
 
+    /**
+     * Looks a stat up by name, leniently: the name is upper-cased with {@link Locale#ROOT} and
+     * {@code STAT_} is added when it is missing, so {@code "str"}, {@code "STR"} and
+     * {@code "STAT_STR"} all find {@code STAT_STR}. {@code Effect2Assembler} reads the sub-type of a
+     * stat effect through it.
+     *
+     * <p>C has no such function: the stat-effect sub-type goes through {@code stat_name_to_idx}
+     * ({@code player.c}), which compares the bare name with {@code my_stricmp}. Two answers differ
+     * from {@link #statNameToIdx(String)}, the faithful port: the prefixed spelling is found, and
+     * {@code NONE} finds {@code STAT_NONE} where C answers -1. Both are accepted deviations
+     * ("Enum lookups" in {@code docs/Accepted_Deviations.md}), and a caller that wants a real stat
+     * must test for the two sentinels. {@code MAX} finds {@code STAT_MAX} in both methods, as in C.
+     *
+     * <p>A {@code null} name gives {@code null}, where C would crash. Any other unknown name gives
+     * {@code null}, C's -1.
+     *
+     * <p>Function lookup coded before 261211, commented in full on 261211.
+     *
+     * @param value the stat name, in any case, with or without the {@code STAT_} prefix, or
+     *              {@code null}
+     * @return the matching stat, sentinels included, or {@code null} if none matches
+     */
     public static Stats lookup(String value) {
         if (value == null) return null;
         
@@ -197,7 +263,7 @@ public enum Stats {
      * The bare name of the stat, the string {@link #statIdxToName(Stats)} hands back. See that
      * method for how it relates to C's {@code stat_name_list[]}.
      *
-     * <p>Method getStatString coded on 260831, commented in full on 261001.
+     * <p>Method getStatString coded on 260831, commented in full on 261211.
      *
      * @return {@code "STR"}, {@code "INT"}, {@code "WIS"}, {@code "DEX"} or {@code "CON"}, or the
      * empty string for either sentinel
@@ -222,7 +288,7 @@ public enum Stats {
      * has no {@code STAT_NONE} in the stat enum at all, and -1 is instead what its
      * {@code stat_name_to_idx} returns for a name it does not recognize.
      *
-     * <p>Method getValue coded on 260831, commented in full on 260831.
+     * <p>Method getValue coded on 260831, commented in full on 261211.
      *
      * @return the stat's index, {@code -1} for {@code STAT_NONE} and {@code 5} for
      * {@code STAT_MAX}

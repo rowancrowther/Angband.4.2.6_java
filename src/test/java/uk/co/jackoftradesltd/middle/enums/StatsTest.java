@@ -24,9 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Stats}' index and name lookups against C's originals.
@@ -266,6 +264,70 @@ class StatsTest {
             assertNull(Stats.statNameToIdx(""));
             assertNull(Stats.statNameToIdx("STAT_STR"), "the prefixed form is not a data name");
             assertNull(Stats.statNameToIdx(Stats.statIdxToName(Stats.STAT_MAX)));
+        }
+    }
+
+    /**
+     * The lenient {@link Stats#lookup(String)}, an accepted deviation ("Enum lookups" in
+     * {@code docs/Accepted_Deviations.md}). C's {@code stat_name_to_idx} takes only the bare name,
+     * case ignored, and answers -1 for {@code NONE}; this pins where the lenient form departs.
+     */
+    @Nested
+    @DisplayName("lookup")
+    class Lookup {
+
+        /**
+         * The bare names in any case find their stat, as {@code my_stricmp} does in C.
+         */
+        @Test
+        @DisplayName("bare names resolve in any case")
+        void bareNamesResolve() {
+            for (int i = 0; i < REAL_NAMES.length; i++) {
+                assertSame(REAL_STATS[i], Stats.lookup(REAL_NAMES[i]));
+                assertSame(REAL_STATS[i], Stats.lookup(REAL_NAMES[i].toLowerCase(Locale.ROOT)));
+            }
+            assertSame(Stats.STAT_MAX, Stats.lookup("MAX"), "C's stat_name_list[5]");
+        }
+
+        /**
+         * The accepted deviation: the prefixed form and {@code NONE} both resolve, where C
+         * answers -1 for each.
+         */
+        @Test
+        @DisplayName("STAT_ prefix and NONE resolve, where C gives -1")
+        void prefixAndNoneResolve() {
+            assertSame(Stats.STAT_STR, Stats.lookup("STAT_STR"));
+            assertSame(Stats.STAT_STR, Stats.lookup("stat_str"));
+            assertSame(Stats.STAT_NONE, Stats.lookup("NONE"));
+        }
+
+        /**
+         * Unknown names give C's -1, spelled {@code null}; a {@code null} name, which would crash
+         * C, gives {@code null} too.
+         */
+        @Test
+        @DisplayName("unknown and null names give null")
+        void unknownAndNullAreNull() {
+            assertNull(Stats.lookup("XYZ"));
+            assertNull(Stats.lookup(""));
+            assertNull(Stats.lookup(null));
+        }
+
+        /**
+         * The case folding is pinned to {@link Locale#ROOT}, so {@code int} still resolves under a
+         * Turkish default locale.
+         */
+        @Test
+        @DisplayName("lowercase names resolve under a Turkish default locale")
+        void turkishLocale() {
+            Locale original = Locale.getDefault();
+            try {
+                Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+                assertSame(Stats.STAT_INT, Stats.lookup("int"));
+                assertSame(Stats.STAT_WIS, Stats.lookup("wis"));
+            } finally {
+                Locale.setDefault(original);
+            }
         }
     }
 

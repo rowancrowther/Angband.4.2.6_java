@@ -113,7 +113,7 @@ public class BrandReader implements Reader<Brand> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path, re-checked on 261211.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(BrandReader.class);
 
     /**
      * Parse the given file and return just the assembled brands, in C's order (the reverse of the

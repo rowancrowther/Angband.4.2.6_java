@@ -62,7 +62,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * state leaks into other suites.
  *
  * <p>Test class FlavourReaderTest coded before 261105, updated on 261105 for the removal of the
- * soft-error path and the {@code record-count:} header.
+ * soft-error path and the {@code record-count:} header, updated on 261211 for the
+ * {@code FlavourReader} onceover (one unknown-colour pin, an empty section dropped, two pins
+ * tightened).
  *
  * @author Rowan Crowther
  */
@@ -297,16 +299,6 @@ class FlavourReaderTest {
     }
 
     /**
-     * An unknown colour on a flavour is not an error: {@code color_text_to_attr} answers
-     * {@code COLOUR_WHITE} for a name it does not know, so the flavour is kept and painted white.
-     */
-    @Test
-    void anUnknownColourIsKeptAsWhite() throws IOException {
-        ParseResult<FlavourKind> r = load("badcolour.txt", "kind:ring:=\nflavor:2:Notacolour:Foo\n");
-        assertEquals(ColourEnum.COLOUR_WHITE, r.items().getFirst().getFlavours().getFirst().getColour());
-    }
-
-    /**
      * A non-numeric flavour index ends the load, as {@code PARSE_ERROR_NOT_NUMBER} does in C when
      * {@code strtoul} reads no digits. (The index lexes as a plain string, so a non-digit value
      * reaches {@code ParseUtils} rather than being a syntax error.)
@@ -333,11 +325,7 @@ class FlavourReaderTest {
     }
 
     // =====================================================================
-    // (3) HEADER / STRUCTURE
-    // =====================================================================
-
-    // =====================================================================
-    // (4) READER CONTRACT  (init_parse_flavor / run_parse_flavor / finish_parse_flavor)
+    // (3) READER CONTRACT  (init_parse_flavor / run_parse_flavor / finish_parse_flavor)
     // =====================================================================
 
     /**
@@ -433,17 +421,27 @@ class FlavourReaderTest {
 
     /**
      * C keeps one flat {@code flavors} list, so two {@code kind:} lines for one tval simply add
-     * flavours to it; the port makes two {@code FlavourKind} blocks, and the record-count header
-     * counts both.
+     * flavours to it: both {@code Foo} and {@code Bar} load as ring flavours. The port makes two
+     * {@code FlavourKind} blocks, each a ring block holding one of them, and neither flavour is
+     * lost.
+     *
+     * <p>Function twoBlocksForOneTvalStayTwoBlocks coded before 261211, updated on 261211 to drop
+     * the record-count header and check that both flavours are kept.
      */
     @Test
     void twoBlocksForOneTvalStayTwoBlocks() throws IOException {
         ParseResult<FlavourKind> r = load("twice.txt", "kind:ring:=\nflavor:2:Green:Foo\nkind:ring:=\nflavor:3:Violet:Bar\n");
         assertEquals(2, r.items().size());
+        for (FlavourKind block : r.items()) {
+            assertEquals(TValue.TV_RING, block.getValue());
+            assertEquals(1, block.getFlavours().size());
+        }
+        assertNotNull(byText(r.items().get(0), "Foo"), "Foo is kept");
+        assertNotNull(byText(r.items().get(1), "Bar"), "Bar is kept");
     }
 
     // =====================================================================
-    // (5) WHERE THE GRAMMAR DIFFERS FROM C  (docs/grammar_issues.md)
+    // (4) WHERE THE GRAMMAR DIFFERS FROM C  (docs/grammar_issues.md)
     // =====================================================================
 
     private void assertHardError(String name, String body) throws IOException {
@@ -457,10 +455,16 @@ class FlavourReaderTest {
      * block loop, so a bare {@code kind:} gives a record with no flavours rather than {@code null}.
      * Fixed on 26-11-19; before that the record was built only inside the block loop and the
      * reader threw a {@link NullPointerException}.
+     *
+     * <p>Function aKindWithNoFlavoursLoadsAsInC coded before 261211, updated on 261211 to check
+     * that no flavour is loaded, not only that nothing is thrown.
      */
     @Test
-    void aKindWithNoFlavoursLoadsAsInC() {
-        assertDoesNotThrow(() -> load("emptykind.txt", "kind:ring:=\n"));
+    void aKindWithNoFlavoursLoadsAsInC() throws IOException {
+        ParseResult<FlavourKind> r = load("emptykind.txt", "kind:ring:=\n");
+
+        int flavours = r.items().stream().mapToInt(k -> k.getFlavours().size()).sum();
+        assertEquals(0, flavours, "C loads no flavour for a bare kind:");
     }
 
     /**
@@ -543,13 +547,17 @@ class FlavourReaderTest {
     }
 
     // =====================================================================
-    // (6) WHERE THE ASSEMBLERS DIFFER FROM C  (docs/Assembler_Issues.md)
+    // (5) ASSEMBLER VALUES THAT ONCE DIFFERED FROM C  (docs/Assembler_Issues.md,
+    //     closed 26-11-08; both now match C)
     // =====================================================================
 
     /**
      * {@code color_text_to_attr} falls back to {@code COLOUR_WHITE} for a name it does not know, so
      * C paints {@code flavor:2:Notacolour:Foo} white, and so does the port: both flavours are kept
-     * and no error is raised.
+     * and no error is raised. This is the one unknown-colour pin in this class.
+     *
+     * <p>Function anUnknownColourNameIsPaintedWhiteAsCDoes coded before 261211, updated on 261211
+     * when the duplicate anUnknownColourIsKeptAsWhite was removed.
      */
     @Test
     void anUnknownColourNameIsPaintedWhiteAsCDoes() throws IOException {
@@ -571,5 +579,55 @@ class FlavourReaderTest {
 
         ParseResult<FlavourKind> hex = load("hexindex.txt", "kind:ring:=\nflavor:0x10:Green:Foo\n");
         assertEquals(16, hex.items().getFirst().getFlavours().getFirst().getIndex());
+    }
+
+    // =====================================================================
+    // (6) COLOUR AND INDEX VALUES, FROM z-color.c AND parse_flavor_flavor
+    // =====================================================================
+
+    private static ColourEnum colourOf(ParseResult<FlavourKind> r, int index) {
+        return r.items().getFirst().getFlavours().stream()
+                .filter(f -> f.getIndex() == index).findFirst().orElseThrow().getColour();
+    }
+
+    /**
+     * {@code parse_flavor_flavor} sends a one-character colour to {@code color_char_to_attr}, which
+     * matches {@code index_char} in {@code color_table}: {@code g} is Green and {@code z} is Blue
+     * Slate. A letter no entry owns ({@code x}) is white.
+     */
+    @Test
+    void aOneCharacterColourIsLookedUpByItsIndexCharacterAsInC() throws IOException {
+        ParseResult<FlavourKind> r = load("onechar.txt",
+                "kind:ring:=\nflavor:2:g:Foo\nflavor:3:z:Bar\nflavor:4:x:Baz\n");
+
+        assertEquals(ColourEnum.COLOUR_GREEN, colourOf(r, 2));
+        assertEquals(ColourEnum.COLOUR_BLUE_SLATE, colourOf(r, 3));
+        assertEquals(ColourEnum.COLOUR_WHITE, colourOf(r, 4));
+    }
+
+    /**
+     * {@code color_text_to_attr} compares with {@code my_stricmp}, so a colour name matches in any
+     * case, and a name with a space ({@code Blue Slate}) matches whole.
+     */
+    @Test
+    void aColourNameIsMatchedWithoutRegardToCaseAsInC() throws IOException {
+        ParseResult<FlavourKind> r = load("namecase.txt",
+                "kind:ring:=\nflavor:2:green:Foo\nflavor:3:BLUE SLATE:Bar\n");
+
+        assertEquals(ColourEnum.COLOUR_GREEN, colourOf(r, 2));
+        assertEquals(ColourEnum.COLOUR_BLUE_SLATE, colourOf(r, 3));
+    }
+
+    /**
+     * {@code parse_flavor_flavor} stores {@code fidx} and does no uniqueness check, so two
+     * {@code flavor:} lines with the same index are both kept; index 0 is an ordinary {@code uint}.
+     */
+    @Test
+    void aRepeatedIndexAndIndexZeroAreBothKeptAsInC() throws IOException {
+        ParseResult<FlavourKind> r = load("repeat.txt",
+                "kind:ring:=\nflavor:0:Green:Foo\nflavor:5:Red:Bar\nflavor:5:Blue:Baz\n");
+
+        assertEquals(3, r.items().getFirst().getFlavours().size());
+        assertTrue(r.items().getFirst().getFlavours().stream().anyMatch(f -> f.getIndex() == 0));
     }
 }

@@ -90,7 +90,7 @@ public class BlowEffectReader implements Reader<BlowEffect> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(BlowEffectReader.class);
 
     /**
      * Parses {@code filename} and returns just the assembled blow effects, in file order,

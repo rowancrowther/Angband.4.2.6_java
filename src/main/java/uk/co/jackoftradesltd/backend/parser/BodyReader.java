@@ -88,7 +88,7 @@ public class BodyReader implements Reader<PlayerBody> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(BodyReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled bodies newest first, as C lists them,

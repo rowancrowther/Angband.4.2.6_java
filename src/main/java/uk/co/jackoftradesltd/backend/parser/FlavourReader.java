@@ -56,10 +56,19 @@ import java.util.List;
  *       {@code kind:} line and the lines under it make one {@link FlavourKind}, so two
  *       {@code kind:} lines for one tval are two blocks. {@link FlavourKind} stores a block last
  *       file line first, as C's head-insertion leaves its list.</li>
- *   <li>The grammar is stricter than {@code parser_parse}: a {@code kind:} with no flavours, a
- *       flavour before any {@code kind:}, a colon in a description, a trailing colon after the
- *       colour, an indented line and text after the glyph are hard errors where C accepts them,
- *       and an empty file is one too. They are written up in {@code docs/grammar_issues.md}.</li>
+ *   <li>A {@code flavor:} or {@code fixed:} line before any {@code kind:} is a syntax error,
+ *       where C accepts it with a zero tval and glyph. This one is open in
+ *       {@code docs/grammar_issues.md}. A {@code kind:} with no flavours, a colon in a
+ *       description, a trailing colon after the colour, an indented line and an empty file all
+ *       load as in C.</li>
+ *   <li>Text after the glyph's colon ({@code kind:ring:=:extra}) is refused by
+ *       {@link FlavourKindAssembler}, where C ignores it. This is accepted, under "Flavour" in
+ *       {@code docs/Accepted_Deviations.md}.</li>
+ *   <li>{@code parse_file} in {@code datafile.c} opens {@code flavor.txt} from the user directory
+ *       first and falls back to the game-data directory. {@link GrammarDriver#run} opens exactly the
+ *       path it is given, and {@code MiscDataLoader.loadFlavours} gives it the game-data path, so a
+ *       customised copy in the user directory is never read. This is parked, for every reader, in
+ *       {@code docs/Parked.md}.</li>
  * </ul>
  *
  * <p>Every error is fatal, as C quits on the first: a syntax error is thrown from
@@ -67,10 +76,11 @@ import java.util.List;
  * not one character or a bad index is thrown by the assemblers as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * nothing is returned. An unknown colour is not an error; it becomes white, as in C. The
- * assembler differences are in {@code docs/Assembler_Issues.md}.
+ * assembler differences still in force are under "Flavour" in {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class FlavourReader coded before 260915, commented in full on 261018, updated on 261105 for
- * the removal of the soft-error path and the {@code record-count:} header.
+ * the removal of the soft-error path and the {@code record-count:} header, updated on 261211 for
+ * the grammar fixes of 261119 to 261122, updated again on 261211 for the user-directory note.
  *
  * @author Rowan Crowther
  */
@@ -81,7 +91,7 @@ public class FlavourReader implements Reader<FlavourKind> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(FlavourReader.class);
 
     /**
      * Parses {@code filename} and returns just the assembled flavours, unwrapped from the

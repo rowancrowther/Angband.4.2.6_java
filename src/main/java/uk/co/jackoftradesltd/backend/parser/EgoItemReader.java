@@ -119,7 +119,7 @@ public class EgoItemReader implements Reader<EgoItem> {
      * <p>Field logger coded before 260915, commented in full on 261211, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(EgoItemReader.class);
 
     /**
      * Parse the given file and return just the assembled ego items, in file order, unwrapped from

@@ -103,7 +103,7 @@ public class BlowMethodReader implements Reader<BlowMethod> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(BlowMethodReader.class);
 
     /**
      * Parse the given file and return just the assembled blow methods, in C's order (the reverse of

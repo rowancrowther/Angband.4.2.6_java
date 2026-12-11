@@ -390,39 +390,39 @@
 
 ### **`FlavourReader`** — *public class (top-level)*
   - Outline: Reads `flavor.txt` into a list of `FlavourKind`s, wiring the `FlavourLexer`/`FlavourGrammar` to the `FlavourKindAssembler` through the shared `GrammarDriver`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261211, 261119, 261122
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlavourReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, which reports a file that cannot be read through it before rethrowing the `IOException`.
   - Coded: before 260915 · Commented: in full 261018
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlavourReader.parse(String)`** → `List<FlavourKind>` — *public method*
   - Outline: Parses `filename` and returns just the assembled flavours, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlavourReader.extract(FlavourGrammar, ParseErrors)`** → `List<FlavourKindParseRecord>` — *private static method*
   - Outline: Drives the parse and pulls the raw kind blocks off the tree: runs the `file` rule and surfaces any syntax errors.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlavourReader.parseWithResults(String)`** → `ParseResult<FlavourKind>` — *public method*
   - Outline: Parses the file and returns the assembled flavour kinds wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`GameConstantsReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/GameConstantsReader.java)
 

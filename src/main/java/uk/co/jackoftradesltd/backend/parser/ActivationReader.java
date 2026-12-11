@@ -117,7 +117,7 @@ public class ActivationReader implements Reader<Activation> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path, and on 261205 for which logger records which error.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(ActivationReader.class);
 
     /**
      * Parse the given file and return just the assembled activations, in C's order (the reverse of

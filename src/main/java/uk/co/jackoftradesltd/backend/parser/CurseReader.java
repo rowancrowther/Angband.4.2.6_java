@@ -131,7 +131,7 @@ public class CurseReader implements Reader<Curse> {
      * removal of the soft-error path, and on 261211 to say where syntax and assembler errors are
      * logged, re-checked against {@code GrammarDriver} and {@code CurseAssembler} the same day.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(CurseReader.class);
 
     /**
      * Parse the given file and return just the assembled curses, in C's order (the reverse of the

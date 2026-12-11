@@ -79,7 +79,7 @@ public class EgoItem {
      * <p>Read by {@link #egoHasIgnoreType(IgnoreType)} to decide which ignore categories are valid for
      * this ego.
      *
-     * <p>Field possItems commented in full on 261008.
+     * <p>Field possItems coded on or before 261008, commented in full on 261008.
      */
     private List<ObjectKind> possItems;
 
@@ -125,9 +125,9 @@ public class EgoItem {
      * the {@code flags:} line takes object flags and kind flags alike, and C sorts each token into
      * whichever set knows it; this is the kind-flag half.
      *
-     * <p>Field kindFLags coded before 260816, commented in full on 261014.
+     * <p>Field kindFlags coded before 260816, commented in full on 261014.
      */
-    private Flag<ObjectKindFlag> kindFLags;
+    private Flag<ObjectKindFlag> kindFlags;
 
     /**
      * The ranges this ego rolls for the object modifiers it grants, the port of C's
@@ -340,7 +340,7 @@ public class EgoItem {
      * @param cost         the ego's added value; a plain integer
      * @param flags        object flags this ego adds
      * @param flagsOff     object flags this ego removes
-     * @param kindFLags    kind flags this ego adds
+     * @param kindFlags    kind flags this ego adds
      * @param modifiers    the ranges rolled for the modifiers this ego grants
      * @param minModifiers the floors for those modifiers
      * @param elInfo       per-element resistances and vulnerabilities this ego adds
@@ -365,7 +365,7 @@ public class EgoItem {
     public EgoItem(String name, String desc, int egoIndex,
                    int cost, Flag<ObjectFlag> flags,
                    Flag<ObjectFlag> flagsOff,
-                   Flag<ObjectKindFlag> kindFLags,
+                   Flag<ObjectKindFlag> kindFlags,
                    Map<ObjectModifier, Random> modifiers,
                    Map<ObjectModifier, Integer> minModifiers,
                    Map<ElementEnum, ElementInfo> elInfo,
@@ -383,7 +383,7 @@ public class EgoItem {
         this.cost = cost;
         this.flags = flags;
         this.flagsOff = flagsOff;
-        this.kindFLags = kindFLags;
+        this.kindFlags = kindFlags;
         this.modifiers = modifiers;
         this.minModifiers = minModifiers;
         this.elInfo = elInfo;
@@ -418,7 +418,7 @@ public class EgoItem {
      * Extra Attacks for the first time is worth a message; the tenth is not, and this flag is how
      * {@link PlayerKnowledge#knowObject} tells the two apart.
      *
-     * <p>Function isEverSeen commented in full on 260816.
+     * <p>Function isEverSeen coded on or before 260816, commented in full on 260816.
      *
      * @return {@code true} if an ego of this type has been seen before
      */
@@ -451,7 +451,7 @@ public class EgoItem {
      * usable as a recognition test: the player can identify an ego by its properties only if every
      * flag in this set is one they can read.
      *
-     * <p>Function getFlags commented in full on 260816.
+     * <p>Function getFlags coded on or before 260816, commented in full on 260816.
      *
      * @return this ego's flags, shared with this instance
      */
@@ -471,7 +471,7 @@ public class EgoItem {
      * <p>Answers {@code null} for a modifier this ego does not touch, where C reads a zeroed
      * {@code random_value} out of a full-length array. Callers should treat the null as that zero.
      *
-     * <p>Function getModifier commented in full on 260816.
+     * <p>Function getModifier coded on or before 260816, commented in full on 260816.
      *
      * @param modifier the modifier to look up
      * @return the range this ego rolls for that modifier, or {@code null} if it does not affect it
@@ -594,7 +594,7 @@ public class EgoItem {
      * <p>Unboxes the map's value directly, which is safe because the constructor fills the map for
      * every category; see the note on {@link #ignoreTypes}.
      *
-     * <p>Function getIgnoreType commented in full on 260827.
+     * <p>Function getIgnoreType coded on or before 260827, commented in full on 260827.
      *
      * @param type the ignore category to test
      * @return {@code true} if this ego is marked ignorable under that category
@@ -654,7 +654,8 @@ public class EgoItem {
      * a {@code Brand} and a {@code Slay} are immutable registry entries every carrier points at; the
      * possible-items list is likewise rebuilt around shared {@code ObjectKind} templates, as C
      * shares its {@code kind} pointers. A {@code null} brand or slay set becomes an immutable empty
-     * set in the copy.
+     * set in the copy. A {@code null} curse map stays {@code null} in the copy, and
+     * {@link #getCurses()} answers it as an empty map, as it does for the original.
      *
      * <p>The ignore-category map is assigned after construction because the constructor does not
      * take it.
@@ -663,23 +664,23 @@ public class EgoItem {
      * {@code null}, so for an ego from the data file the guards on the dice never fire; they remain
      * for an ego built by hand with a {@code null} die.
      *
-     * <p>Function copy commented in full on 260827, null brand and slay sets noted on 261017, dice
-     * guard noted on 261020.
+     * <p>Function copy coded on or before 260827, commented in full on 260827, null brand and slay sets noted on 261017, dice
+     * guard noted on 261020, null curse map noted on 261211.
      *
      * @return a new ego template that shares no mutable state with this one, bar the noted exception
      */
     public EgoItem copy() {
         String newName = this.name;
         String newText = this.text;
-        List<ObjectKind> possItems = new ArrayList<>(this.possItems);
-        int egoIndex = this.egoIndex;
-        int cost = this.cost;
+        List<ObjectKind> newPossItems = new ArrayList<>(this.possItems);
+        int newEgoIndex = this.egoIndex;
+        int newCost = this.cost;
         Flag<ObjectFlag> oFlagOn = new Flag<>(ObjectFlag.class);
         oFlagOn.copyFrom(flags);
         Flag<ObjectFlag> oFlagOff = new Flag<>(ObjectFlag.class);
         oFlagOff.copyFrom(flagsOff);
         Flag<ObjectKindFlag> kFlag = new Flag<>(ObjectKindFlag.class);
-        kFlag.copyFrom(kindFLags);
+        kFlag.copyFrom(kindFlags);
         Map<ObjectModifier, Random> newModifiers = new HashMap<>();
         for (ObjectModifier om : this.modifiers.keySet()) {
             newModifiers.put(om, this.modifiers.get(om).copy());
@@ -704,33 +705,38 @@ public class EgoItem {
         } else {
             newSlays = Set.of();
         }
-        TreeMap<Curse, CurseData> newCurses = new TreeMap<>(Curse.CURSE_ORDER);
-        for (Curse c : this.curses.keySet()) {
-            newCurses.put(c, new CurseData(this.curses.get(c)));
+        TreeMap<Curse, CurseData> newCurses;
+        if (this.curses == null) {
+            newCurses = null;
+        } else {
+            newCurses = new TreeMap<>(Curse.CURSE_ORDER);
+            for (Curse c : this.curses.keySet()) {
+                newCurses.put(c, new CurseData(this.curses.get(c)));
+            }
         }
         int newRating = this.rating;
         int newAllocProb = this.allocProb;
         int newAllocMin = this.allocMin;
         int newAllocMax = this.allocMax;
-        Random toHit = this.toHit == null ? null : this.toHit.copy();
-        Random toDam = this.toDam == null ? null : this.toDam.copy();
-        Random toAC = this.toAC == null ? null : this.toAC.copy();
+        Random newToHit = this.toHit == null ? null : this.toHit.copy();
+        Random newToDam = this.toDam == null ? null : this.toDam.copy();
+        Random newToAC = this.toAC == null ? null : this.toAC.copy();
         int newMinToHit = this.minToHit;
         int newMinToDam = this.minToDam;
         int newMinToAC = this.minToAC;
         Activation newActivation = this.activation == null ? null : this.activation.copy();
-        Random time = this.time == null ? null : this.time.copy();
+        Random newTime = this.time == null ? null : this.time.copy();
         boolean newEverSeen = this.everSeen;
         Map<IgnoreType, Boolean> newIgnoreTypes = new HashMap<>();
         for (IgnoreType type : this.ignoreTypes.keySet()) {
             newIgnoreTypes.put(type, this.ignoreTypes.get(type));
         }
 
-        EgoItem copy = new EgoItem(newName, newText, egoIndex, cost, oFlagOn, oFlagOff, kFlag,
+        EgoItem copy = new EgoItem(newName, newText, newEgoIndex, newCost, oFlagOn, oFlagOff, kFlag,
                 newModifiers, newMinModifiers, newElInfo, newBrands, newSlays, newCurses,
-                newRating, newAllocProb, newAllocMin, newAllocMax, possItems, toHit,
-                toDam, toAC, newMinToHit, newMinToDam, newMinToAC, newActivation,
-                time, newEverSeen);
+                newRating, newAllocProb, newAllocMin, newAllocMax, newPossItems, newToHit,
+                newToDam, newToAC, newMinToHit, newMinToDam, newMinToAC, newActivation,
+                newTime, newEverSeen);
         copy.ignoreTypes = newIgnoreTypes;
         return copy;
     }
@@ -754,7 +760,7 @@ public class EgoItem {
      * <p>Used to decide which ignore categories the options menu offers for an ego; it does not read
      * {@link #ignoreTypes}, which records what the player has chosen rather than what is valid.
      *
-     * <p>Function egoHasIgnoreType commented in full on 261008.
+     * <p>Function egoHasIgnoreType coded on or before 261008, commented in full on 261008.
      *
      * @param ignoreType the ignore category to test
      * @return {@code true} if some possible kind of this ego falls under that category

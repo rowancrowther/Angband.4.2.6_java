@@ -48,7 +48,9 @@ import java.util.List;
  *       resolves the {@code type:} and {@code item:} lines into object kinds, the flags into object,
  *       kind and element flags, the {@code values:} entries into modifiers and resistances, and the
  *       brands, slays, curses and activation into their registry entries, and turns the numbers and
- *       dice into ints and {@code Random}s;</li>
+ *       dice into ints and {@code Random}s. A {@code combat:} or {@code time:} line the record
+ *       leaves out gives a zero {@code Random}, as C's zeroed record holds a zero
+ *       {@code struct random};</li>
  *   <li>{@code run_parse_ego} (which calls {@code parse_file_quit_not_found}) becomes
  *       {@link GrammarDriver#run}, which opens the file; a file that cannot be read surfaces as an
  *       {@link IOException}, and the caller decides that it is fatal, as C's {@code quit()} is;</li>
@@ -70,7 +72,7 @@ import java.util.List;
  * parsing, and the assembler does the same while assembling, so {@code object.txt} must already be
  * loaded; the brands, slays, curses and activations likewise.
  * <p>
- * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
+ * As in C, an error stops the load and nothing is returned: a syntax error is thrown from
  * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
  * unknown tval, sval, flag, value name, element, brand, slay or curse, or a number or dice string
  * that does not parse) is thrown as a
@@ -80,22 +82,26 @@ import java.util.List;
  * <p>
  * Differences from C worth knowing about:
  * <ul>
+ *   <li>C's {@code parse_file} runs each line's handler as it reads, so the first bad line in the
+ *       file is the one reported. Here the whole file is parsed before any value is checked, so a
+ *       syntax error further down is reported ahead of a refused value above it. The load stops
+ *       either way. This is the accepted "Load order in every data file" deviation in
+ *       {@code docs/Accepted_Deviations.md}.</li>
  *   <li>C takes the directives in any order and lets a repeated scalar one overwrite while
- *       {@code type:}, {@code item:}, {@code flags:}, {@code values:}, {@code slay:},
- *       {@code brand:} and {@code desc:} accumulate (the description lines are joined with no
- *       separator). The grammar does the same, but a record with nothing after its {@code name:}
- *       line is a syntax error here, and the grammar and assembler differ from C in several smaller
- *       ways; see {@code docs/grammar_issues.md} and {@code docs/Assembler_Issues.md}.</li>
- *   <li>A {@code combat:} or {@code time:} line the record leaves out is {@code null} on the ego,
- *       where C's zeroed record holds a zero {@code struct random}.</li>
+ *       {@code type:}, {@code item:}, {@code flags:}, {@code flags-off:}, {@code values:},
+ *       {@code min-values:}, {@code slay:}, {@code brand:}, {@code curse:} and {@code desc:}
+ *       accumulate (the description lines are joined with no separator). The grammar does the
+ *       same, and a record of only a {@code name:} line loads, as {@code parse_ego_name} builds a
+ *       complete record from the name alone. The grammar and assembler differ from C in several
+ *       smaller ways; see {@code docs/grammar_issues.md} and {@code docs/Assembler_Issues.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot at the end, which is where
  *       C keeps it. This is the accepted deviation recorded in the registry's class block, so the
  *       count is the plain record count, one lower than C's {@code e_max}.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
- * <p>Class EgoItemReader coded before 260915, commented in full on 261017, updated on 261105 for
+ * <p>Class EgoItemReader coded before 260915, commented in full on 261211, updated on 261105 for
  * the removal of the soft-error path.
  *
  * @author Rowan Crowther
@@ -104,9 +110,13 @@ public class EgoItemReader implements Reader<EgoItem> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code ego_item.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it, but they are logged elsewhere before they are thrown:
+     * {@link ParseErrors#throwIfAny()} logs each syntax error at {@code ERROR} level, and
+     * {@link EgoItemAssembler}, with the {@code ParseUtils} helpers it calls, logs each refused
+     * record, the assembler at {@code FATAL} level. That matches C, where {@code print_error} in
+     * {@code datafile.c} shows the message before it quits.
      *
-     * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
+     * <p>Field logger coded before 260915, commented in full on 261211, updated on 261105 for the
      * removal of the soft-error path.
      */
     private static final Logger logger = LogManager.getLogger();
@@ -170,22 +180,23 @@ public class EgoItemReader implements Reader<EgoItem> {
      * <p>
      * This is the Java counterpart of {@code run_parse_ego} and the {@code parse_ego_*} handlers in
      * {@code obj-init.c}: it wires {@code EgoItemsLexer}, {@code EgoItemsGrammar}, {@link #extract}
-     * and {@link EgoItemAssembler} into {@link GrammarDriver#run}. As C stops at the first error,
-     * so does this: a syntax error throws a {@code ParseCancellationException}, and an unresolved
-     * tval, sval, flag, value name, brand, slay or curse, or a number or dice string that does not
-     * parse, throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no
-     * result is returned. An unknown {@code act:} name is not an error, as in C. An unreadable file
+     * and {@link EgoItemAssembler} into {@link GrammarDriver#run}. As in C, an error stops the
+     * load, though a later syntax error is reported ahead of an earlier refused value (see the
+     * class description): a syntax error throws a {@code ParseCancellationException}, and an
+     * unresolved tval, sval, flag, value name, brand, slay or curse, or a number or dice string that
+     * does not parse, throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException},
+     * and no result is returned. An unknown {@code act:} name is not an error, as in C. An unreadable file
      * is an {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s
      * {@code quit()}.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
+     * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
      * 261105 for the removal of the soft-error path.
      *
      * @param filename the ego-item data file to read
      * @return every ego item in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<EgoItem> parseWithResults(String filename) throws IOException {
+    public ParseResult<EgoItem> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 EgoItemsLexer::new,
                 EgoItemsGrammar::new,

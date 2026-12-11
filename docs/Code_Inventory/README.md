@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7253 items.
-- Checked (every one of the four boxes ticked): 44 of 633 files, 769 of 7253 items.
+- Checked (every one of the four boxes ticked): 46 of 633 files, 779 of 7253 items.
 
 ## Packages
 
@@ -149,6 +149,12 @@
 
 ## Last merge
 
-- 3079 ticked boxes carried over onto matching items.
+- 3119 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser.md → EgoItemReader.java → EgoItemReader
+- backend_parser.md → EgoItemReader.java → EgoItemReader.logger
+- backend_parser.md → EgoItemReader.java → EgoItemReader.parseWithResults(String)

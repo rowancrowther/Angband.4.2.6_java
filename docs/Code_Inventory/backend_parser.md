@@ -315,76 +315,76 @@
 ### **`DungeonProfileReader`** — *public class (top-level)*
   - Outline: Reads `lib/gamedata/dungeon_profile.txt` into `CaveProfile`s.
   - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`DungeonProfileReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, explicitly scoped to `DungeonProfileReader.class` rather than inferred, so an I/O failure opening the data file is reported under this reader's name.
   - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`DungeonProfileReader.parse(String)`** → `List<CaveProfile>` — *public method*
   - Outline: Parses `filename` and returns just the assembled cave profiles, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`DungeonProfileReader.extract(DungeonProfileGrammar, ParseErrors)`** → `List<DungeonProfileParseRecord>` — *private static method*
   - Outline: The one grammar-specific step `GrammarDriver` cannot perform for itself: run the parser's `file` rule and hand back the parse records.
   - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`DungeonProfileReader.parseWithResults(String)`** → `ParseResult<CaveProfile>` — *public method*
   - Outline: Parses `filename` and returns the assembled profiles, in file order, wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261211 · Later edits: 261019, 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EgoItemReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/EgoItemReader.java)
 
 ### **`EgoItemReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/ego_item.txt` into `EgoItem` objects - the table of ego templates ("of Speed", "(Defender)", "of Slay Evil") that `ego_apply_magic` stamps onto a base item.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EgoItemReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `ego_item.txt` is logged under this reader's name before it is rethrown.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EgoItemReader.parse(String)`** → `List<EgoItem>` — *public method*
   - Outline: Parse the given file and return just the assembled ego items, in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EgoItemReader.extract(EgoItemsGrammar, ParseErrors)`** → `List<EgoItemParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `EgoItemParseRecord`s, still holding unresolved text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EgoItemReader.parseWithResults(String)`** → `ParseResult<EgoItem>` — *public method*
   - Outline: Parse the given file, returning the assembled `EgoItem` list (in file order) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`FlavourReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/FlavourReader.java)
 

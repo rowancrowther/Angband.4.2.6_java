@@ -2061,7 +2061,7 @@
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`EgoItem.kindFLags`** → `Flag<ObjectKindFlag>` — *private field*
+### **`EgoItem.kindFlags`** → `Flag<ObjectKindFlag>` — *private field*
   - Outline: The kind flags this ego adds, the port of C's `ego->kind_flags`.
   - Coded: before 260816 · Commented: in full 261014
   - [ ] Onceover by Claude
@@ -2301,7 +2301,7 @@
   - [ ] Class javadoc created and checked
 ### **`EgoItem.copy()`** → `EgoItem` — *public method*
   - Outline: Returns an independent copy of this ego template.
-  - Coded: unstamped · Commented: in full 260827 · Later edits: 261017, 261020
+  - Coded: unstamped · Commented: in full 260827 · Later edits: 261017, 261020, 261211
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

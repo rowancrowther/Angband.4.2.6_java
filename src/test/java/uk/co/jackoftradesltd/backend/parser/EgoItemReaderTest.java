@@ -270,7 +270,7 @@ class EgoItemReaderTest {
                 "type:sword\nflags:FREE_ACT | DIG_1 | RAND_POWER | IGNORE_FIRE\n");
 
         Flag<ObjectFlag> of = field(e, "flags");
-        Flag<ObjectKindFlag> kf = field(e, "kindFLags");
+        Flag<ObjectKindFlag> kf = field(e, "kindFlags");
         Map<ElementEnum, ElementInfo> elInfo = field(e, "elInfo");
 
         assertTrue(of.has(ObjectFlag.OF_FREE_ACT));
@@ -286,7 +286,7 @@ class EgoItemReaderTest {
         // the .trim() in the flags/flagsOff grammar actions strips it.
         EgoItem e = loadOne("flag-space.txt", "type:sword\nflags: RAND_RES_POWER\n");
 
-        Flag<ObjectKindFlag> kf = field(e, "kindFLags");
+        Flag<ObjectKindFlag> kf = field(e, "kindFlags");
         assertTrue(kf.has(ObjectKindFlag.KF_RAND_RES_POWER));
     }
 
@@ -606,7 +606,7 @@ class EgoItemReaderTest {
 
         Flag<ObjectFlag> of = field(e, "flags");
         Flag<ObjectFlag> off = field(e, "flagsOff");
-        Flag<ObjectKindFlag> kf = field(e, "kindFLags");
+        Flag<ObjectKindFlag> kf = field(e, "kindFlags");
         return String.join("|",
                 (String) field(e, "name"),
                 String.valueOf((int) field(e, "cost")),

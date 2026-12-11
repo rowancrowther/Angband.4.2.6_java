@@ -30,13 +30,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Reader for {@code lib/user/lore.txt}, the player's per-save record of what they have learned about
+ * Reader for {@code lore.txt}, the player's per-save record of what they have learned about
  * each monster. It stands in for C's {@code lore_parser} in {@code mon-init.c}
  * ({@code init_parse_lore}, {@code run_parse_lore}, {@code finish_parse_lore} and
  * {@code cleanup_lore}), but today it is a parked stub: {@link #parse} returns an empty list and
  * reads nothing.
  *
  * <ul>
+ *   <li>Where the file lives: C's {@code parse_file} in {@code datafile.c} looks for
+ *       {@code lore.txt} in the user directory first and falls back to the gamedata directory, as
+ *       it does for every parser. The game writes the file under {@code lib/user}, and none ships
+ *       under {@code lib/gamedata}, so in practice the user copy is the only one. Both directories
+ *       missing the file is the "no file found" outcome below.</li>
  *   <li>The parking is deliberate. Lore files are written by playing, so there is no real data to
  *       check a parser against yet, and the lore reader is the last item in
  *       {@code docs/ReaderPort.md}. It is not a port in progress.</li>
@@ -46,12 +51,22 @@ import java.util.List;
  *       this class.</li>
  *   <li>Where the stub follows C: a missing lore file is not an error. {@code run_parse_lore}
  *       signals "No monster lore file found" and returns success, and the game carries on with the
- *       zeroed {@code l_list} that {@code init_parse_monster} allocated. An empty list for any
- *       filename is the same outcome for a missing file.</li>
+ *       zeroed {@code l_list} that {@code finish_parse_monster} allocated (one blank record per
+ *       race, each with its blow arrays zeroed). An empty list for any filename is the same outcome
+ *       for a missing file.</li>
  *   <li>Where it would stop following C if the commented body were restored: that body rethrows the
  *       {@code IOException}. Every other reader does the same because C quits on a missing data
- *       file, but lore is the exception, so a missing file would have to return an empty list
- *       instead.</li>
+ *       file, but lore is the exception. {@code run_parse_lore} ignores any failure from
+ *       {@code parse_file}, not only a missing file: a line that fails to parse ends the read
+ *       there, the same "No monster lore file found" message is signalled, and the records read
+ *       before that line stay loaded ({@code run_parse_lore} still returns success, so
+ *       {@code finish_parse_lore} runs over whatever was read). So a restored reader would have to
+ *       return an empty list for a missing file, and keep the earlier records without throwing for
+ *       a malformed one.</li>
+ *   <li>A {@code name:} that matches no monster race is not an error in C: {@code parse_lore_name}
+ *       leaves the working record {@code NULL} "to allow for non-existent monsters", for example a
+ *       race dropped from {@code monster.txt} since the lore was saved. A restored reader would
+ *       need to accept such a record without failing the load.</li>
  *   <li>Work in C with no Java counterpart yet: the {@code parse_lore_*} handlers (the grammar's
  *       job), and everything in {@code finish_parse_lore}. That is merging each race's base flags
  *       into its lore flags, clearing the seen-count of any blow the race does not have, resolving
@@ -62,7 +77,8 @@ import java.util.List;
  *       {@link MonsterLore} per record and hands it to the race instead.</li>
  * </ul>
  *
- * <p>Class LoreReader coded before 260915, commented in full on 261019.
+ * <p>Class LoreReader coded before 260915, commented in full on 261211, updated on 261211 for
+ * C's handling of a malformed lore file, the file's search path and a name: with no race.
  *
  * @author Rowan Crowther
  */
@@ -71,9 +87,9 @@ public class LoreReader implements Reader<MonsterLore> {
      * Logger the commented-out body of {@link #parse} would use to report a file that could not be
      * read. Nothing logs through it while the stub is in place.
      *
-     * <p>Field logger coded before 260915, commented in full on 261019.
+     * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(LoreReader.class);
 
     /**
      * Stub for C's {@code lore_parser} in {@code mon-init.c}: the lexer and grammar are not wired up
@@ -88,10 +104,12 @@ public class LoreReader implements Reader<MonsterLore> {
      *   <li>For a file that does hold records C fills {@code l_list} and the stub does not. Nothing
      *       reaches {@code MonsterRace.setLore} from here.</li>
      *   <li>Nothing is thrown. The commented-out body would rethrow an {@code IOException}, which is
-     *       what the other readers do for a missing file but not what C does for this one.</li>
+     *       what the other readers do for a missing file but not what C does for this one. C also
+     *       carries on past a line that fails to parse, keeping the records read before it.</li>
      * </ul>
      *
-     * <p>Function parse coded before 260915, commented in full on 261019.
+     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261211 for
+     * C's handling of a malformed lore file.
      *
      * @param filename the name of the file (never read - see above)
      * @return always a new empty list, never {@code null}, until the grammar is wired up

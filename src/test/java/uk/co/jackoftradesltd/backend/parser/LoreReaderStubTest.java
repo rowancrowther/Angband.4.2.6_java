@@ -40,7 +40,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * stub and C part company on purpose, a file that does hold records, is pinned here as the stub's
  * result so that restoring the parser shows up as a failing test to replace, not a silent change.
  *
- * <p>Class LoreReaderStubTest coded on 261019, commented in full on 261019.
+ * <p>Class LoreReaderStubTest coded on 261019, commented in full on 261019, updated on 261211 for
+ * a malformed file and a name: with no race.
  *
  * @author Rowan Crowther
  */
@@ -102,6 +103,41 @@ class LoreReaderStubTest {
                 ""));
 
         assertTrue(new LoreReader().parse(file.toString()).isEmpty());
+    }
+
+    /**
+     * C's {@code parse_file} stops at the first line that fails to parse and {@code run_parse_lore}
+     * ignores the failure and returns success, so a malformed lore file is never a thrown error.
+     * The stub reads nothing, so it gives an empty list here as for any other content. This pins
+     * the no-throw half, which any restored parser must keep.
+     */
+    @Test
+    void aMalformedFileIsNotAnError() throws IOException {
+        Path file = tempDir.resolve("malformed.txt");
+        Files.writeString(file, String.join("\n",
+                "name:large white snake",
+                "counts:1:0:1:0:0:0:0",
+                "no-such-directive:1",
+                "counts:9:9:9:9:9:9:9",
+                ""));
+
+        assertTrue(new LoreReader().parse(file.toString()).isEmpty());
+    }
+
+    /**
+     * C's {@code parse_lore_name} leaves the working record {@code NULL} for a name that matches no
+     * monster race, "to allow for non-existent monsters", and returns no error, so such a record
+     * is skipped rather than failing the load.
+     */
+    @Test
+    void aNameWithNoMatchingRaceIsNotAnError() throws IOException {
+        Path file = tempDir.resolve("ghost.txt");
+        Files.writeString(file, String.join("\n",
+                "name:a monster that is not in monster.txt",
+                "counts:1:0:1:0:0:0:0",
+                ""));
+
+        assertDoesNotThrow(() -> new LoreReader().parse(file.toString()));
     }
 
     /**

@@ -53,7 +53,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Test class MonsterBaseReaderTest coded before 261105, updated on 261105 for the removal of the
  * soft-error path, and on 261113 for the unordered directives (Stage 7a) and the blank-and-bar flag
- * separators (Stage 7d).
+ * separators (Stage 7d), and on 261211 for the missing-record-header pin and the removed-header
+ * comments.
  *
  * @author Rowan Crowther
  */
@@ -113,8 +114,8 @@ class MonsterBaseReaderTest {
     void cleanLoadOfTheRealFileYieldsAll56Bases() throws IOException {
         ParseResult<MonsterBase> result = new MonsterBaseReader().parseWithResults(REAL_FILE);
 
-        // Every one of the 56 bases resolves (all pain indices are 1..12) and the header declares
-        // the real count, so the load is completely error-free.
+        // Every one of the 56 bases resolves (all pain indices are 1..12), so the load is
+        // completely error-free.
         assertEquals(56, result.items().size());
         // The list is in C's chain order, so the first record in the file is the last in the list.
         assertEquals("ancient dragon", result.items().get(55).getCodeName());
@@ -332,7 +333,7 @@ class MonsterBaseReaderTest {
     @Test
     void aBadRecordStopsTheWholeLoadAsInC() {
         // C stops at the first bad record and returns no table. The exception names the second
-        // record's starting line: line 1 is the header and each entry here takes five lines.
+        // record's starting line: each entry here takes five lines, so the second starts on line 6.
         String body = entry("first", 'a', 1, "A", "ANIMAL")
                 + entry("second", 'b', 1, "B", "NOTAFLAG")
                 + entry("third", 'c', 1, "C", "EVIL");
@@ -421,6 +422,25 @@ class MonsterBaseReaderTest {
         String body = "name:orc\nglyph:oo\npain:1\ndesc:Orc\n";
         assertThrows(ParseCancellationException.class, () -> load("glyph2.txt", body));
 
+    }
+
+    /**
+     * Each of {@code parse_mon_base_glyph}, {@code parse_mon_base_pain}, {@code parse_mon_base_flags}
+     * and {@code parse_mon_base_desc} in {@code mon-init.c} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:} line has opened a record yet,
+     * and C's load stops. The grammar has no record to put the directive in, so each one is a syntax
+     * error, thrown from {@code MonsterBaseReader.extract} before the assembler runs.
+     *
+     * <p>Function aDirectiveBeforeAnyNameIsAHardErrorAsInCsMissingRecordHeader coded on 261211,
+     * commented in full on 261211.
+     */
+    @Test
+    void aDirectiveBeforeAnyNameIsAHardErrorAsInCsMissingRecordHeader() {
+        for (String directive : List.of("glyph:o", "pain:1", "flags:ANIMAL", "desc:Orc")) {
+            String body = directive + "\nname:orc\nglyph:o\npain:1\ndesc:Orc\n";
+            assertThrows(ParseCancellationException.class, () -> load("no-header.txt", body),
+                    "C refuses " + directive + " before any name: but the port loaded it");
+        }
     }
 
     /**
@@ -878,5 +898,27 @@ class MonsterBaseReaderTest {
         assertEquals('c', c.getDefaultMonsterChar());
         assertTrue(c.getFlags().isEmpty());
         assertNull(descOf(c));
+    }
+
+    /**
+     * {@code name}, {@code glyph}, {@code pain} and {@code desc} are all required fields in C
+     * ({@code name str}, {@code glyph char}, {@code pain uint}, {@code desc str}; only {@code flags}
+     * is {@code ?str}), so {@code parser_parse} finds no token for a directive with nothing after the
+     * colon and returns {@code PARSE_ERROR_MISSING_FIELD}; the load stops. Only the bare form is
+     * pinned: a lone blank after the colon is a value in C, and that direction is parked (see the
+     * bare-vs-blank list line entry in {@code docs/Parked.md}).
+     *
+     * <p>Function aBareRequiredDirectiveIsAHardErrorAsInCsMissingField coded on 261211, commented in
+     * full on 261211.
+     */
+    @Test
+    void aBareRequiredDirectiveIsAHardErrorAsInCsMissingField() {
+        for (String directive : List.of("name:", "glyph:", "pain:", "desc:")) {
+            String body = "name:orc\nglyph:o\npain:1\ndesc:Orc\n"
+                    .replace(directive.equals("name:") ? "name:orc" : directive.equals("glyph:") ? "glyph:o"
+                            : directive.equals("pain:") ? "pain:1" : "desc:Orc", directive);
+            assertThrows(RuntimeException.class, () -> load("bare.txt", body),
+                    "C refuses a bare " + directive + " but the port loaded it");
+        }
     }
 }

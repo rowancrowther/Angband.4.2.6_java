@@ -565,64 +565,64 @@
 ## [`LoreReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/LoreReader.java)
 
 ### **`LoreReader`** — *public class (top-level)*
-  - Outline: Reader for `lib/user/lore.txt`, the player's per-save record of what they have learned about each monster.
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reader for `lore.txt`, the player's per-save record of what they have learned about each monster.
+  - Coded: before 260915 · Commented: in full 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LoreReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger the commented-out body of `#parse` would use to report a file that could not be read.
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LoreReader.parse(String)`** → `List<MonsterLore>` — *public method*
   - Outline: Stub for C's `lore_parser` in `mon-init.c`: the lexer and grammar are not wired up (see the commented-out body below), so this never opens `filename` and always returns a new, empty, modifiable list.
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterBaseReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/MonsterBaseReader.java)
 
 ### **`MonsterBaseReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/monster_base.txt` into `MonsterBase` objects - the templates that groups of monsters share: a default display glyph, the race flags every member inherits, a pain-message set and a lore description.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterBaseReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `monster_base.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterBaseReader.parse(String)`** → `List<MonsterBase>` — *public method*
-  - Outline: Parse the given file and return just the assembled monster bases, in file order (see the class block for how that differs from C's chain), unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Parse the given file and return just the assembled monster bases, in C's chain order (the reverse of file order; see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterBaseReader.extract(MonsterBaseGrammar, ParseErrors)`** → `List<MonsterBaseParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `MonsterBaseParseRecord`s, still holding unconverted text.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterBaseReader.parseWithResults(String)`** → `ParseResult<MonsterBase>` — *public method*
-  - Outline: Parse the given file, returning the assembled `MonsterBase` list (in file order) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Parse the given file, returning the assembled `MonsterBase` list (in C's chain order, the reverse of file order) wrapped in a `ParseResult`.
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/MonsterReader.java)
 

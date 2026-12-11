@@ -40,14 +40,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * monster-knowledge record, not a {@code lib/gamedata} file. The port of C's
  * {@code lore_parser} ({@code mon-init.c}).
  *
- * <p>{@code LoreGrammar.g4}'s {@code monsterLore} rule used to write {@code race.setLore($Lore)}
- * with a capital L against a {@code $lore} return value, which ANTLR rejected outright
- * ({@code error(63): unknown attribute reference Lore in $Lore}), so the grammar never generated
- * and the committed {@code backend/parser/lore/LoreGrammar.java} predated it — its {@code file}
- * rule declared {@code loreEntries} but never built it, so {@link LoreReader#parse} always handed
- * back {@code null}. Both are fixed now: the typo is gone, {@code file} collects each
- * {@code monsterLore} match, and the {@code @after} block guards {@code race.setLore(...)} against
- * an unresolved monster name — so the specs below run for real.
+ * <p>These are the specs for the real parser, and the class is disabled as a whole because the
+ * parser is parked: {@link LoreReader#parse} is a stub that returns an empty list, its parsing
+ * body is commented out, and no parser is generated under {@code backend/parser/lore}. What the
+ * stub does today is pinned in {@link LoreReaderStubTest}. The grammar itself has moved on:
+ * {@code LoreGrammar.g4}'s {@code monsterLore} rule no longer has the {@code $Lore} typo that
+ * stopped ANTLR generating it, {@code file} collects each {@code monsterLore} match, and the
+ * {@code @after} block guards {@code race.setLore(...)} against an unresolved monster name.
  *
  * <p>Two things still want attention, both flagged in the grammar's own comments:
  * {@link LoreReader} still hand-rolls the ANTLR plumbing instead of delegating to
@@ -71,10 +70,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The tests seed {@link uk.co.jackoftradesltd.middle.game.globals.registry.MonsterRegistry}
  * themselves rather than running
  * {@link uk.co.jackoftradesltd.middle.game.globals.GameConstants#init()}, so they stay hermetic and
- * order-independent — bar the two still-disabled ones below, which need the real registries.
+ * order-independent — bar the two marked as waiting on further work below, which need the real
+ * registries.
  *
  * <p>Test class LoreReaderTest coded before 261105, updated on 261105 for the removal of the
- * soft-error path.
+ * soft-error path, updated on 261211 to describe the park and to expect C's empty result for a
+ * missing file.
  *
  * @author Rowan Crowther
  */
@@ -178,7 +179,7 @@ class LoreReaderTest {
         return file.toString();
     }
 
-    // ---- Active: what holds today ----------------------------------------
+    // ---- Load order and missing file: specs for the parked parser ---------
 
     /**
      * The real file goes further than the fixture and needs more than the monster races: its
@@ -211,13 +212,21 @@ class LoreReaderTest {
         assertThrows(IllegalStateException.class, () -> new LoreReader().parse(path));
     }
 
+    /**
+     * C's {@code run_parse_lore} ({@code mon-init.c}) signals "No monster lore file found" and
+     * returns success when {@code parse_file} fails, so a missing lore file leaves the lore blank
+     * rather than stopping start-up. The restored parser must return an empty list here, not throw
+     * as the other readers do.
+     */
     @Test
-    void aMissingFileThrows() {
-        assertThrows(IOException.class,
-                () -> new LoreReader().parse(tempDir.resolve("absent.txt").toString()));
+    void aMissingFileGivesNoRecords() throws Exception {
+        List<MonsterLore> lore = new LoreReader().parse(tempDir.resolve("absent.txt").toString());
+
+        assertNotNull(lore);
+        assertTrue(lore.isEmpty());
     }
 
-    // ---- The spec, now the grammar generates --------------------------
+    // ---- Record contents: specs for the parked parser --------------------
 
     @Test
     void theRealFileLoadsEveryRecord() throws Exception {

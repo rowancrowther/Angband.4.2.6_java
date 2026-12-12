@@ -74,7 +74,7 @@ public class ShapeReader implements Reader<PlayerShape> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(ShapeReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled shapes in file order, unwrapped from the

@@ -38,7 +38,8 @@ import java.util.List;
  * Reads {@code room_template.txt} into a list of {@link RoomTemplate}s. The four
  * {@code room_template}-specific pieces — {@link RoomProfileLexer}, {@link RoomProfileGrammar},
  * {@link #extract} and {@link RoomProfileAssembler} — are handed to {@link GrammarDriver}, which
- * owns the shared lex/parse/assemble ritual every {@code lib/gamedata} reader follows.
+ * owns the shared lex/parse/assemble ritual that most {@code lib/gamedata} readers follow
+ * ({@code GameConstantsReader}, {@code LoreReader} and {@code RandomReader} do not use it).
  *
  * <p>The name is a leftover: this is the room <em>template</em> file, not the room profiles of
  * {@code dungeon_profile.txt}, which are a separate reader.
@@ -51,6 +52,12 @@ import java.util.List;
  * {@link GrammarDriver}, where a missing file is an {@link IOException} for the caller to turn
  * into a fatal error. This class itself only wires the grammar to the driver, so it has no C logic
  * of its own to mismatch.
+ *
+ * <p><b>Not ported here:</b> C's {@code parse_file} looks for a customised
+ * {@code room_template.txt} in the user directory before the game-data one; this reader opens
+ * exactly the path it is given, so choosing between the two is the caller's job. C's
+ * {@code cleanup_room}, which frees the list, has no counterpart because the garbage collector does
+ * that.
  *
  * <p><b>Order of the result:</b> the list is in reverse file order, because
  * {@link RoomProfileAssembler} prepends each template, as {@code parse_room_name} does by pointing
@@ -69,10 +76,13 @@ import java.util.List;
  * {@code columns:}, {@code doors:} and {@code tval:} as each line is read, so a bad value stops the
  * load even when a good one follows; the grammar hands the assembler only the last text of each, so
  * that case loads (parked in {@code docs/Parked.md}, pinned by
- * {@code aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt}). C splits a {@code flags:}
- * line on {@code strtok(" |")}, so a space alone separates flags; the lexer needs the {@code |}.
- * A hexadecimal row count and a field after a value are refused here where C reads or ignores
- * them.
+ * {@code aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt}). A hexadecimal row count
+ * and a field after a value are refused here where C reads or ignores them. A bare {@code flags:}
+ * line loads here with no flags, where C refuses it as a missing required {@code str} (parked in
+ * {@code docs/Parked.md}, pinned by {@code aBareFlagsLineLoadsWithNoFlagsHereWhereCRefusesIt}).
+ *
+ * <p>A {@code flags:} line is not one of the differences: C splits it with {@code strtok(" |")},
+ * and {@code RoomProfileLexer} does the same, so any run of blanks and bars separates two flags.
  *
  * <p><b>Errors:</b> as in C, where every {@code PARSE_ERROR_*} result stops the load, the first
  * error stops it here and nothing is returned. A syntax error is thrown from {@link #extract} as a
@@ -81,7 +91,9 @@ import java.util.List;
  *
  * <p>Class RoomProfileReader coded before 260915, commented in full on 261019, updated on 261105
  * for the removal of the soft-error path and the {@code record-count:} header, comments updated on
- * 261119 for the optional, repeatable directives.
+ * 261119 for the optional, repeatable directives, and on 261212 for the {@code flags:} separator,
+ * the bare {@code flags:} line and the readers that do not use {@link GrammarDriver}, and on
+ * 261212 again for the user-directory file and {@code cleanup_room}.
  *
  * @author Rowan Crowther
  */
@@ -151,12 +163,15 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
      * <p>A missing or unreadable file is an {@link IOException} (C: {@code parse_file_quit_not_found}
      * quits). A hard grammar or lexer error throws a {@code ParseCancellationException}. Every
      * problem {@link RoomProfileAssembler} finds (a size over the {@code room template} builder's
-     * cap, a ragged layout, an unknown {@code tval:} or flag) throws a
+     * cap, a negative unsigned number, an unknown {@code tval:} or flag) throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, as C stops on a
-     * {@code PARSE_ERROR_*}. No result is returned for a file that fails.
+     * {@code PARSE_ERROR_*} ({@code run_parser} reports it with {@code print_error} and quits). The
+     * layout is not one of those problems: as in C, a ragged one, or
+     * one whose line count differs from {@code rows:}, loads. No result is returned for a file
+     * that fails.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, comments updated on 261212 for the layout.
      *
      * @param filename the data file to parse
      * @return every room template in the file, in reverse file order

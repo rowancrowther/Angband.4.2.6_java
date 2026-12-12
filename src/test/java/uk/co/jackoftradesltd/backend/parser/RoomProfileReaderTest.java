@@ -166,9 +166,11 @@ class RoomProfileReaderTest {
     }
 
     /**
-     * Every record in the file is well formed, although the assembler checks none of this itself, so
-     * this is the assertion that {@link RoomType#TEMPLATE}'s bounds still agree with the shipped
-     * data: no map is ragged, none is the wrong height, and none exceeds 11x33.
+     * Every record in the file is well formed. The assembler checks only the caps of
+     * {@link RoomType#TEMPLATE} (11 rows, 33 columns); it does not check that a map is rectangular,
+     * that it has as many lines as {@code rows:}, or that a size is at least 1. So this is the
+     * assertion that the shipped data still agrees with those bounds and that layout: no map is
+     * ragged, none has the wrong number of lines, and none is outside 1x1 to 11x33.
      */
     @Test
     void everyTemplateInTheRealFileIsWithinBoundsAndRectangular() throws IOException {
@@ -249,6 +251,26 @@ class RoomProfileReaderTest {
         ParseResult<RoomTemplate> result = new RoomProfileReader()
                 .parseWithResults(tempFile("zero-wide.txt", zeroWide + "\n"));
         assertEquals(0, result.items().getFirst().getWidth());
+    }
+
+    /**
+     * The caps themselves load. {@code list-rooms.h} gives the {@code room template} builder 11 as
+     * its max height and 33 as its max width, and {@code parse_room_height} and
+     * {@code parse_room_width} refuse only a value strictly above them, so 11 rows and 33 columns
+     * are the largest legal template.
+     */
+    @Test
+    void rowsAtTheMaximumAndColumnsAtTheMaximumLoad() throws IOException {
+        String biggest = GOOD_RECORD.replace("name:Good room", "name:Biggest")
+                .replace("rows:3", "rows:11")
+                .replace("columns:3", "columns:33");
+
+        ParseResult<RoomTemplate> result = new RoomProfileReader()
+                .parseWithResults(tempFile("biggest.txt", biggest + "\n"));
+
+        assertEquals(1, result.items().size());
+        assertEquals(11, result.items().getFirst().getHeight());
+        assertEquals(33, result.items().getFirst().getWidth());
     }
 
     /**
@@ -457,8 +479,8 @@ class RoomProfileReaderTest {
     }
 
     /**
-     * {@link Reader#parse} is {@link RoomProfileReader#parseWithResults} with the messages dropped:
-     * same items, no way to see what went wrong.
+     * {@link Reader#parse} is {@link RoomProfileReader#parseWithResults} unwrapped: same items. Every
+     * error throws from either, so there is nothing else for the result to carry.
      */
     @Test
     void parseReturnsTheSameItemsAsParseWithResults() throws IOException {

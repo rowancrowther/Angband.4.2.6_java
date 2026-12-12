@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-11
+**Date:** 2026-12-12
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 55 of 633 files, 820 of 7252 items.
+- Checked (every one of the four boxes ticked): 56 of 633 files, 825 of 7252 items.
 
 ## Packages
 
@@ -149,6 +149,12 @@
 
 ## Last merge
 
-- 3283 ticked boxes carried over onto matching items.
+- 3303 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser.md → NamesReader.java → NamesReader
+- backend_parser.md → NamesReader.java → NamesReader.parse(String)
+- backend_parser.md → NamesReader.java → NamesReader.extract(NamesGrammar, ParseErrors)

@@ -57,22 +57,34 @@ import java.util.List;
  * {@code z_info->trap_max} without it; the Java list holds only real kinds and its size is that count,
  * the accepted deviation recorded on {@code TerrainDataLoader.loadTraps()}.
  *
- * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a value the assembler refuses
- * is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
+ * <p>Every error is fatal, as in C, which quits: a lexer or grammar error is thrown from
+ * {@link #extract} as a {@code ParseCancellationException}, and a value the assembler refuses is
+ * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
  * caught here, and no kinds are returned. A file that cannot be opened is an {@link IOException},
- * where C quits.
+ * where C quits. Two things about the load differ from C's {@code parse_file}, which runs each
+ * line's handler as it reads. It reports the first bad line, whereas this reader parses the whole
+ * file before assembling, so a syntax error anywhere in the file is the one reported even when an
+ * earlier line holds a refused value (accepted, {@code docs/Accepted_Deviations.md}, "Load order in
+ * every data file"). And {@code parse_file} tries a customised {@code trap.txt} in the user
+ * directory before the gamedata one, where this reader opens only the path it is given, which
+ * {@code TerrainDataLoader.loadTraps()} builds from the gamedata directory.
  *
- * <p>The grammar is stricter than C in several places: a record with only a {@code name:} line, a
- * colon in the second field of {@code name:}, flags separated by a space alone, an empty
- * {@code flags:} line, {@code effect-yx-xtra:}, and a {@code dice:}, {@code dice-xtra:} or
- * {@code expr:} with no effect before it are hard errors where C accepts them. The grammar is looser
- * in one: {@code effect-msg:} is taken where C has no such directive. They are written up in
- * {@code docs/grammar_issues.md} and {@code docs/Assembler_Issues.md}.
+ * <p>The reader takes and refuses the same lines as C in almost every case: a record with only
+ * a {@code name:} line, a colon in the description, flags separated by a space, an empty
+ * {@code flags:} line, {@code effect-yx-xtra:}, a {@code dice:}, {@code dice-xtra:} or
+ * {@code expr:} with no effect before it, a file with no record, and {@code effect-msg:} (which C
+ * has no directive for) all behave as C does. Five differences remain, each pinned in
+ * {@code TrapReaderTest}: a space inside the {@code visibility:} dice is refused where C skips it
+ * ({@code docs/grammar_issues.md}); {@code dice:garbage} before any effect is refused where C drops
+ * it ({@code docs/Accepted_Deviations.md}); a colon after the {@code graphics:} colour makes it white
+ * where C cuts the value there, and a bare {@code save:} loads where C refuses it
+ * ({@code docs/Parked.md}); and an {@code expr:} on a dice string with no variable loads where C
+ * refuses it, because that check waits for the roll engine.
  *
  * <p>Class TrapReader coded before 260915, commented in full on 261018, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and for the assembler now
- * refusing negative {@code appear:} values and sentinel flags.
+ * refusing negative {@code appear:} values and sentinel flags, and on 261212 for the paragraph on
+ * the differences from C, and again on 261212 for the load order and the user-directory copy.
  *
  * @author Rowan Crowther
  */
@@ -83,7 +95,7 @@ public class TrapReader implements Reader<TrapKind> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(TrapReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled trap kinds in file order, unwrapped from the
@@ -111,13 +123,17 @@ public class TrapReader implements Reader<TrapKind> {
      * its {@link TrapParseRecord}.
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a directive before any {@code name:}, a {@code name:} with nothing after it, a
-     * line the lexer does not know) fails closed before any row is used. The rule needs at least
-     * one record, where C accepts a file with none. The rows are copied into a new list so the
+     * grammar error (a directive before any {@code name:}, a line the lexer does not know, a
+     * non-numeric {@code appear:} value, a malformed {@code visibility:}) fails closed before any row
+     * is used. A file with no record is not an error, as in C: the rule takes none or more, and
+     * {@code TerrainDataLoader.loadTraps()} is what refuses an empty list. A {@code name:} with no
+     * description is not caught here either: the grammar leaves the text {@code null} and
+     * {@link TrapAssembler} refuses the record. The rows are copied into a new list so the
      * assembler cannot alter the parser's own.
      *
      * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+     * errors it does and does not catch.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used

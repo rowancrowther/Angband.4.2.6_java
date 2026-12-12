@@ -62,14 +62,16 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li><b>The assembler half</b> - the {@code name:}/{@code desc:} crossover, {@code save:} as
  *       <em>object</em> flags against {@code flags:} as <em>trap</em> flags, effect lists, and
  *       {@code trapKindIndex}.</li>
- *   <li><b>The reader's contract</b> - file order, the two error channels, the header, and a
- *       dropped record closing the gap in the indexes.</li>
+ *   <li><b>The reader's contract</b> - file order, a missing file, the two error channels, and a
+ *       bad record in the middle stopping the whole load.</li>
  *   <li><b>Where Java matches C</b> - repeated lines join or overwrite as C's {@code string_append}
  *       and plain assignments do, flags accumulate, directives take any order, colour names ignore
  *       case.</li>
- *   <li><b>Where Java differs from C</b> - one test per difference, named
- *       {@code ...HereWhereC...}, written up in {@code docs/grammar_issues.md} and
- *       {@code docs/Assembler_Issues.md}.</li>
+ *   <li><b>Edge cases against {@code init.c}</b> - lines C accepts or refuses, which the port now
+ *       takes or refuses the same way (named {@code ...AsInC}), and the few places Java still
+ *       differs, one test per difference named {@code ...HereWhereC...}. They are written up in
+ *       {@code docs/Accepted_Deviations.md}, {@code docs/Parked.md} and
+ *       {@code docs/grammar_issues.md}.</li>
  * </ol>
  *
  * <p>The shipped {@code trap.txt} uses {@code EF_SUMMON} effects (the summoning runes), which
@@ -454,6 +456,21 @@ class TrapReaderTest {
         assertTrue(e.getMessage().contains("NOTAFLAG"), e::getMessage);
     }
 
+    /**
+     * C's {@code parse_file} runs each line's handler as it reads, so {@code flags:NOTAFLAG} on line 3
+     * is the line it quits on and the later {@code nonsense:1} is never read. The port parses the whole
+     * file first, so the syntax error on line 5 is the one thrown. Accepted, see
+     * {@code docs/Accepted_Deviations.md}, "Load order in every data file".
+     *
+     * <p>Function aSyntaxErrorBeyondARefusedValueIsTheOneReportedHereWhereCNamesTheEarlierLine coded
+     * and commented in full on 261212.
+     */
+    @Test
+    void aSyntaxErrorBeyondARefusedValueIsTheOneReportedHereWhereCNamesTheEarlierLine() {
+        assertHardError("order-of-errors.txt",
+                "name:a:first\ngraphics:^:w\nflags:NOTAFLAG\nname:b:second\nnonsense:1\n");
+    }
+
     // =====================================================================
     // (4) WHERE THE GRAMMAR AND ASSEMBLER MATCH init.c
     // =====================================================================
@@ -561,7 +578,7 @@ class TrapReaderTest {
     }
 
     // =====================================================================
-    // (5) WHERE THE GRAMMAR OR ASSEMBLER DIFFERS FROM init.c
+    // (5) EDGE CASES AGAINST init.c, AND WHERE JAVA STILL DIFFERS
     // =====================================================================
 
     /** C: a {@code name:} line alone allocates a zeroed kind, and nothing else is required. */
@@ -1037,6 +1054,49 @@ class TrapReaderTest {
     }
 
     /**
+     * C: every {@code parse_trap_*} handler opens with {@code if (!t) return PARSE_ERROR_MISSING_RECORD_HEADER},
+     * so a directive ahead of the first {@code name:} stops the load. The grammar's {@code file} rule is a run of
+     * {@code trapRecord}s, each opening with {@code name}, so the stray line is a syntax error. The fixtures
+     * cover one directive of each lexer mode: a graphics line, an {@code appear:} line, a {@code flags:} line, a
+     * {@code desc:} line and an {@code effect:} line.
+     *
+     * <p>Function aDirectiveBeforeAnyNameStopsTheLoadAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aDirectiveBeforeAnyNameStopsTheLoadAsInC() {
+        for (String line : List.of("graphics:^:w", "appear:1:2:3", "flags:TRAP", "desc:x", "effect:DAMAGE")) {
+            assertHardError("before-name.txt", line + "\nname:a:b\n");
+        }
+    }
+
+    /**
+     * C: {@code appear} is {@code uint rarity uint mindepth uint maxnum}, and {@code parser_parse} refuses a
+     * field that is not a number as {@code PARSE_ERROR_NOT_NUMBER}, so the load stops. The lexer takes only
+     * digits after {@code appear:}, so a word in any of the three places is a syntax error and the assembler
+     * is never reached.
+     *
+     * <p>Function aNonNumericAppearValueStopsTheLoadAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aNonNumericAppearValueStopsTheLoadAsInC() {
+        for (String value : List.of("abc:2:3", "1:abc:3", "1:2:abc")) {
+            assertHardError("appear-word.txt", "name:a:b\nappear:" + value + "\n");
+        }
+    }
+
+    /**
+     * C: {@code parse_trap_visibility} returns {@code PARSE_ERROR_NOT_RANDOM} when {@code dice_parse_string}
+     * cannot read the text, so the load stops. The lexer takes only a dice string after {@code visibility:},
+     * so text that is not one is a lexer error and the assembler is never reached.
+     *
+     * <p>Function aMalformedVisibilityStopsTheLoadAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aMalformedVisibilityStopsTheLoadAsInC() {
+        assertHardError("vis-garbage.txt", "name:a:b\nvisibility:garbage\n");
+    }
+
+    /**
      * C: {@code color_text_to_attr} answers white for a name it does not know. The lexer takes any
      * colour text, so the load succeeds and {@code TrapAssembler} supplies the white.
      */
@@ -1155,8 +1215,8 @@ class TrapReaderTest {
     /**
      * C: a bad effect stops the load. {@code grab_effect_data} returns the error from
      * {@code parse_trap_effect}, and the parser quits. {@code EffectAssembler} throws the
-     * {@code DataFileParseException} itself, naming the effect's own line: record-count is line 1,
-     * name 2, graphics 3 and the effect 4.
+     * {@code DataFileParseException} itself, naming the effect's own line: {@code name:} is line 1,
+     * {@code graphics:} 2 and the effect 3.
      */
     @Test
     void aBadEffectStopsTheLoad() {
@@ -1180,7 +1240,7 @@ class TrapReaderTest {
     @Test
     void aBadEffectStopsTheLoadBeforeTheNextTrapIsReached() {
         // C quits at the bad effect line, so the second trap is never parsed and no index is
-        // handed on; the exception names the first trap's effect, line 4.
+        // handed on; the exception names the first trap's effect, line 3.
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("bad-then-good.txt",
                 "name:a:b\ngraphics:^:w\neffect:NOTANEFFECT\ndice:1\nname:c:d\ngraphics:^:w\n"));
 

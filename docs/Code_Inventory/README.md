@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 73 of 633 files, 908 of 7252 items.
+- Checked (every one of the four boxes ticked): 74 of 633 files, 913 of 7252 items.
 
 ## Packages
 
@@ -149,13 +149,11 @@
 
 ## Last merge
 
-- 3635 ticked boxes carried over onto matching items.
+- 3655 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → TerrainReader.java → TerrainReader
-- backend_parser.md → TerrainReader.java → TerrainReader.parse(String)
-- backend_parser.md → TerrainReader.java → TerrainReader.extract(TerrainFeatureGrammar, ParseErrors)
-- backend_parser.md → TerrainReader.java → TerrainReader.parseWithResults(String)
+- backend_parser.md → TrapReader.java → TrapReader
+- backend_parser.md → TrapReader.java → TrapReader.extract(TrapGrammar, ParseErrors)

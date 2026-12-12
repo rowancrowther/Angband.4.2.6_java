@@ -36,8 +36,10 @@ import java.util.List;
 
 /**
  * Reader for {@code lib/gamedata/player_timed.txt}, producing one {@link PlayerTimedEffect} per
- * {@code name:} record (the 53 timed effects, {@code FAST} to {@code FREE_ACT}, in the order of C's
- * {@code list-player-timed.h}). Wires the generated {@code PlayerTimedLexer}/{@code PlayerTimedGrammar}
+ * distinct {@code name:} (a repeated name continues the same effect), in file order by each name's
+ * last record. The shipped file names the 53 timed effects, {@code FAST} to {@code FREE_ACT}, once
+ * each in the order of C's {@code list-player-timed.h}; C always holds them in that order, whatever
+ * order a file gives. Wires the generated {@code PlayerTimedLexer}/{@code PlayerTimedGrammar}
  * to {@link PlayerTimedAssembler} through the shared {@link GrammarDriver}. This is the reader
  * {@code PlayerDataLoader.loadPlayerTimedProperties()} drives.
  *
@@ -61,12 +63,18 @@ import java.util.List;
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no effects are returned. A missing file is an {@code IOException}, where C quits.
  *
- * <p><b>Where it differs from C.</b> The file needs at least one record, and the grammar accepts a
- * narrower set of lines than C's parser (see {@code docs/grammar_issues.md}). The assembler is
- * also more lenient than C in places (see {@code docs/Assembler_Issues.md}).
+ * <p><b>Where it differs from C.</b> An empty file loads an empty list, as C accepts a file with no
+ * {@code name:} line. The list follows the file's order, where C's follows {@code list-player-timed.h}.
+ * The grammar accepts a narrower set of lines than C's parser (see {@code docs/grammar_issues.md}).
+ * The assembler is also more lenient than C in places (see {@code docs/Assembler_Issues.md}).
  *
- * <p>Class commented in full on 261019, updated on 261105 for the removal of the soft-error path
- * and the {@code record-count:} header.
+ * <p><b>Shape.</b> Stateless: every call builds a fresh lexer, parser and assembler, so one instance
+ * can read any number of files and nothing is kept between calls. {@link #parse} is the convenience
+ * entry, {@link #parseWithResults} the one the loader calls, and {@link #extract} is the single
+ * grammar-specific step handed to the driver.
+ *
+ * <p>Class PlayerTimedReader coded before 260915, commented in full on 261212, updated on 261105
+ * for the removal of the soft-error path and the {@code record-count:} header.
  *
  * @author Rowan Crowther
  */
@@ -77,16 +85,17 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
      * {@code parse_file_quit_not_found}, which quits on a missing file, where this reader logs and
      * throws an {@code IOException}.
      *
-     * <p>Field logger coded before 260915, commented in full on 261019.
+     * <p>Field logger coded before 260915, commented in full on 261212.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(PlayerTimedReader.class);
 
     /**
      * Parses {@code filename} and returns just the assembled player timed effects, unwrapped from
      * the {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it
-     * does there.
+     * does there, and an empty file gives an empty list. Nothing is read twice: this is one call to
+     * {@link #parseWithResults} and no more.
      *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
+     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
      * the removal of the soft-error path.
      *
      * @param filename the data file to read
@@ -103,9 +112,12 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
      * rule and fails closed on any hard grammar/lexer error via {@link ParseErrors#throwIfAny()},
      * which throws a {@code ParseCancellationException} before any record is used.
      *
-     * <p>The returned list is a copy, so the assembler cannot disturb the parse tree.
+     * <p>The {@code file} rule is {@code (playerTimed)* EOF}, so a file with no {@code name:} line
+     * gives an empty list, as C accepts one. The returned list holds one record per {@code name:}
+     * block in file order; a repeated name is merged later, in {@link PlayerTimedAssembler}, not here.
+     * The list is a copy, so the assembler cannot disturb the parse tree.
      *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
+     * <p>Function extract coded before 260915, commented in full on 261212, updated on 261105 for
      * the removal of the soft-error path and the {@code record-count:} header.
      *
      * @param parser       the generated parser, positioned at the start of the file
@@ -130,9 +142,11 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
      * C quits. A hard grammar or lexer failure throws a {@code ParseCancellationException}, and an
      * unresolvable record throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}; no result is returned
-     * for a file that fails.
+     * for a file that fails. The port of C's {@code run_parse_player_timed} is only this hand-off to
+     * the driver: C's {@code finish_parse_player_timed} and {@code cleanup_player_timed} have nothing
+     * to port, as the class description says.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
+     * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
      * 261105 for the removal of the soft-error path.
      *
      * @param filename the player-timed-effect data file to read

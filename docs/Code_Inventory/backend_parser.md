@@ -1007,40 +1007,40 @@
 ## [`PlayerTimedReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/PlayerTimedReader.java)
 
 ### **`PlayerTimedReader`** — *public class (top-level)*
-  - Outline: Reader for `lib/gamedata/player_timed.txt`, producing one `PlayerTimedEffect` per `name:` record (the 53 timed effects, `FAST` to `FREE_ACT`, in the order of C's `list-player-timed.h`).
-  - Coded: unstamped · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reader for `lib/gamedata/player_timed.txt`, producing one `PlayerTimedEffect` per distinct `name:` (a repeated name continues the same effect), in file order by each name's last record.
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerTimedReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, so an I/O failure opening the data file is reported under this reader's name.
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerTimedReader.parse(String)`** → `List<PlayerTimedEffect>` — *public method*
   - Outline: Parses `filename` and returns just the assembled player timed effects, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerTimedReader.extract(PlayerTimedGrammar, ParseErrors)`** → `List<PlayerTimedParseRecord>` — *private static method*
   - Outline: The grammar-specific extraction step handed to `GrammarDriver`: runs the `file` rule and fails closed on any hard grammar/lexer error via `ParseErrors#throwIfAny()`, which throws a `ParseCancellationException` before any record is used.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerTimedReader.parseWithResults(String)`** → `ParseResult<PlayerTimedEffect>` — *public method*
   - Outline: Parses `filename` and returns the assembled `PlayerTimedEffect`s wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ProjectionReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/ProjectionReader.java)
 

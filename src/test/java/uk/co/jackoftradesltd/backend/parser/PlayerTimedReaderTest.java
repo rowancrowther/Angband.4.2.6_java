@@ -456,12 +456,65 @@ class PlayerTimedReaderTest {
      * timed effect as it was, and the {@code file} rule is {@code (playerTimed)* EOF}, so an empty
      * file loads an empty list.
      *
-     * <p>Function aHeaderWithNoRecordLoadsAnEmptyListAsInC coded on 261119, commented in full on
-     * 261119 (replaces the pin that refused it).
+     * <p>Function anEmptyFileLoadsAnEmptyListAsInC coded on 261119, commented in full on
+     * 261119 (replaces the pin that refused it; renamed on 261212 from
+     * {@code aHeaderWithNoRecordLoadsAnEmptyListAsInC}, as the {@code record-count:} header is gone).
      */
     @Test
-    void aHeaderWithNoRecordLoadsAnEmptyListAsInC() throws IOException {
-        assertTrue(load("header-only.txt", "").items().isEmpty());
+    void anEmptyFileLoadsAnEmptyListAsInC() throws IOException {
+        assertTrue(load("empty.txt", "").items().isEmpty());
+    }
+
+    /**
+     * A file of nothing but comments and blank lines has no {@code name:} line, so C's
+     * {@code run_parse_player_timed} reads it without error and leaves every effect as it was; here
+     * it loads an empty list, and {@link PlayerTimedReader#parse} gives the same.
+     *
+     * <p>Function aFileOfOnlyCommentsLoadsAnEmptyListAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aFileOfOnlyCommentsLoadsAnEmptyListAsInC() throws IOException {
+        Path file = tempDir.resolve("comments.txt");
+        Files.writeString(file, "# File: player_timed.txt\n\n# nothing else\n\n");
+
+        assertTrue(new PlayerTimedReader().parseWithResults(file.toString()).items().isEmpty());
+        assertTrue(new PlayerTimedReader().parse(file.toString()).isEmpty());
+    }
+
+    /**
+     * {@link PlayerTimedReader#parse} on a missing file is an {@code IOException} too, as C's
+     * {@code parse_file_quit_not_found} quits for either entry.
+     *
+     * <p>Function parseOnAMissingFileIsAnIOExceptionWhereCQuits coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void parseOnAMissingFileIsAnIOExceptionWhereCQuits() {
+        assertThrows(IOException.class,
+                () -> new PlayerTimedReader().parse(tempDir.resolve("absent-too.txt").toString()));
+    }
+
+    /**
+     * One reader instance keeps nothing between calls: after reading a two-effect file it reads a
+     * one-effect file and returns only that effect, as C's parser is rebuilt by
+     * {@code init_parse_player_timed} for each run.
+     *
+     * <p>Function oneReaderReadsTwoFilesWithNothingKeptBetweenThem coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void oneReaderReadsTwoFilesWithNothingKeptBetweenThem() throws IOException {
+        Path first = tempDir.resolve("first.txt");
+        Path second = tempDir.resolve("second.txt");
+        Files.writeString(first, "name:FAST\nname:SLOW\n");
+        Files.writeString(second, "name:BLIND\n");
+        PlayerTimedReader reader = new PlayerTimedReader();
+
+        assertEquals(2, reader.parse(first.toString()).size());
+        List<PlayerTimedEffect> again = reader.parse(second.toString());
+
+        assertEquals(1, again.size());
+        assertEquals(TimedEffect.TMD_BLIND, again.get(0).getName());
     }
 
     // ---- Fields: what C accepts and the grammar does not ------------------
@@ -692,7 +745,8 @@ class PlayerTimedReaderTest {
      * the last {@code on-begin-effect:} line, so it is not only an end-effect directive.
      *
      * <p>Function anEffectDiceAfterAnOnBeginEffectLoadsAsInC coded on 261119, commented in full on
-     * 261119 (replaces the pin that refused it).
+     * 261119 (replaces the pin that refused it; renamed on 261212 from
+     * {@code aHeaderWithNoRecordLoadsAnEmptyListAsInC}, as the {@code record-count:} header is gone).
      */
     @Test
     void anEffectDiceAfterAnOnBeginEffectLoadsAsInC() throws Exception {

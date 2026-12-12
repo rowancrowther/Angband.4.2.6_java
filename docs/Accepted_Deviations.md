@@ -1280,25 +1280,12 @@ recorded here as the summary states them; fill in the detail when you next touch
 
 ## Shape
 
-The four entries below are the `shape.txt` `values:` bracket, the same four cases the Curse section records for
-`curse.txt`. Both files are read in C by `find_value_arg` (`datafile.c`), through `grab_int_value` and
-`grab_index_and_int`. A hex or letter-only figure is not here because Java now agrees with C: `VALUE_INT` in
-`ShapeLexer.g4` takes decimal digits only, as `strtol` in base 10 does.
-
-### An empty `values:` bracket, such as `STR[]`, is a lexer error, where C reads it as 0
-
-- **Java:** the `VALUE_INT` rule in `ShapeLexer.g4`, which wants at least one digit between `[` and `]`. **C:**
-  `find_value_arg` (`datafile.c`), called by `parse_shape_values` (`init.c`).
-- **Differs:** C calls `strtol` in base 10 and only tests that the character it stopped on is `]`. With no digits
-  `strtol` stops at once on the `]`, so `STR[]` is `STR` with 0. Java has no token for an empty bracket, so the file
-  loads as nothing.
-- **Why:** an empty bracket is a typing slip in a hand-edited file, and reading it as 0 would hide a value the author
-  forgot to write.
-- **Reach:** none from shipped data. Every `values:` entry in `shape.txt` has a number.
-- **Revisit:** if a modded file is ever expected to leave a value out. Then `VALUE_INT` becomes optional and the
-  assembler reads an absent value as 0.
-- **Pinned by:** `anEmptyValuesBracketIsAHardErrorHereWhereCReadsZero` in `ShapeReaderTest`.
-- **Accepted:** 2026-11-12, raised while checking the `values:` modes of `ShapeLexer.g4`.
+The three entries below are the `shape.txt` `values:` bracket cases that still differ from C; the Curse section
+records the same cases, and the empty bracket as well, for `curse.txt`. Both files are read in C by `find_value_arg`
+(`datafile.c`), through `grab_int_value` and `grab_index_and_int`. A hex or letter-only figure is not here because
+Java now agrees with C: `VALUE_INT` in `ShapeLexer.g4` takes decimal digits only, as `strtol` in base 10 does. An empty
+bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pinned by
+`ShapeReaderTest.anEmptyValuesBracketLoadsAsZeroAsInC`.
 
 ### A blank between `[` and the number in a `values:` entry is a lexer error, where C skips it
 

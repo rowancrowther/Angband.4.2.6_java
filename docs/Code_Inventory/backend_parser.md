@@ -1222,77 +1222,77 @@
 
 ### **`ShapeReader`** — *public class (top-level)*
   - Outline: Reads `shape.txt` into `PlayerShape`s by driving `ShapeLexer` and `ShapeGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ShapeReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name before rethrowing it.
-  - Coded: before 260915 · Commented: in full 261018
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ShapeReader.parse(String)`** → `List<PlayerShape>` — *public method*
-  - Outline: Reads `filename` and returns the assembled shapes in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reads `filename` and returns the assembled shapes in reverse file order, as C's list is, unwrapped from the `ParseResult` that `#parseWithResults` gives.
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ShapeReader.extract(ShapeGrammar, ParseErrors)`** → `List<ShapeParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ShapeReader.parseWithResults(String)`** → `ParseResult<PlayerShape>` — *public method*
-  - Outline: Reads `filename` and returns the assembled `PlayerShape`s, in file order, wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reads `filename` and returns the assembled `PlayerShape`s, in reverse file order as C's list is, wrapped in a `ParseResult`.
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`SlayReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/SlayReader.java)
 
 ### **`SlayReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/slay.txt` into `Slay` objects - the catalogue of slays (EVIL_2, DRAGON_5 and so on) that ego items, artifacts and object kinds name by code.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261112
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261112, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `slay.txt` is logged under this reader's name before it is rethrown.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayReader.parse(String)`** → `List<Slay>` — *public method*
   - Outline: Parse the given file and return just the assembled slays, in C's order (the reverse of the file's, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayReader.extract(SlayGrammar, ParseErrors)`** → `List<SlayParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `SlayParseRecord`s, still holding unresolved text.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261212 · Commented: unstamped · Later edits: 260915, 261017, 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayReader.parseWithResults(String)`** → `ParseResult<Slay>` — *public method*
   - Outline: Parse the given file, returning the assembled `Slay` list (in C's order, the reverse of the file's) wrapped in a `ParseResult`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261212 · Commented: unstamped · Later edits: 260915, 261017, 261105, 261112
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`SummonReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/SummonReader.java)
 

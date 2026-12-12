@@ -47,8 +47,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * lines ({@code obj-flags}, {@code values}, {@code blow}), the name-only record, the order C builds
  * the blow chain in, and the two ways a bad file ends the load: a {@link DataFileParseException}
  * thrown by the assembler for the first number, name or effect that does not resolve (C quits on the
- * first parse error), and the hard grammar errors {@code GrammarDriver} returns through
- * {@link ParseResult}.
+ * first parse error), and the hard lexer and grammar errors, which {@code GrammarDriver} throws as
+ * a {@code ParseCancellationException} before the assembler runs.
  *
  * <p>Unlike {@code CurseReaderTest}, no registry seeding is required: every effect subtype used by
  * {@code shape.txt} ({@code DAMAGE}, {@code CURE}, {@code TIMED_INC}, {@code PROJECT_LOS}) resolves
@@ -195,8 +195,8 @@ class ShapeReaderTest {
     // ---- A name that does not resolve ends the load ----------------------
     //
     // parse_shape_obj_flags, parse_shape_play_flags and parse_shape_values return
-    // PARSE_ERROR_INVALID_FLAG / PARSE_ERROR_INVALID_VALUE and C quits. The record-count line is
-    // line 1 and the name line 2, which is the line the message names.
+    // PARSE_ERROR_INVALID_FLAG / PARSE_ERROR_INVALID_VALUE and C quits. The name line is line 1,
+    // which is the line the message names.
 
     @Test
     void anUnknownObjectFlagStopsTheLoad() {
@@ -249,7 +249,7 @@ class ShapeReaderTest {
         assertTrue(s.getFlags().has(ObjectFlag.OF_MAX));
     }
 
-    // ---- record-count + hard (fail-closed) errors ------------------------
+    // ---- hard (fail-closed) errors ---------------------------------------
 
     @Test
     void recordNotOpeningWithNameIsAHardError() throws IOException {
@@ -325,6 +325,69 @@ class ShapeReaderTest {
         assertEquals(1, result.items().get(1).getToHit());
         assertEquals(1, result.items().get(0).getShapeIndex());
         assertEquals(0, result.items().get(1).getShapeIndex());
+    }
+
+    /**
+     * {@code init_parse_shape} sets {@code z_info->shape_max = 0} on every run, so a second load
+     * numbers its shapes from 0 again. One reader instance reads the real file twice.
+     *
+     * <p>Function everyLoadNumbersItsShapesFromZeroAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void everyLoadNumbersItsShapesFromZeroAsInC() throws IOException {
+        ShapeReader reader = new ShapeReader();
+
+        for (int pass = 0; pass < 2; pass++) {
+            List<PlayerShape> shapes = reader.parse(REAL_FILE);
+
+            assertEquals(9, shapes.size(), "pass " + pass);
+            // reverse file order: the last shape is first in the list and holds sidx 8, the first holds 0.
+            assertEquals(8, shapes.getFirst().getShapeIndex(), "pass " + pass);
+            assertEquals(0, shapes.getLast().getShapeIndex(), "pass " + pass);
+            assertEquals("normal", shapes.getLast().getName(), "pass " + pass);
+        }
+    }
+
+    /**
+     * {@code parser_priv} starts {@code NULL} and only {@code parse_shape_name} sets it, so a file of
+     * comments and blank lines leaves {@code shapes} {@code NULL}: no shapes and no error.
+     *
+     * <p>Function aFileOfOnlyCommentsAndBlankLinesLoadsNothingAsInC coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void aFileOfOnlyCommentsAndBlankLinesLoadsNothingAsInC() throws IOException {
+        assertEquals(0, load("comments.txt", "# a comment\n\n   \n# another\n").items().size());
+    }
+
+    /**
+     * The first {@code name:} line is shape 0 whatever else is in the file ({@code shape->sidx =
+     * z_info->shape_max++}), and the lone shape is also the last, so the list holds only it.
+     *
+     * <p>Function aSingleShapeHoldsSidxZeroAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aSingleShapeHoldsSidxZeroAsInC() throws IOException {
+        List<PlayerShape> shapes = load("one.txt", shape("only", "combat:1:2:3\n")).items();
+
+        assertEquals(1, shapes.size());
+        assertEquals(0, shapes.getFirst().getShapeIndex());
+    }
+
+    /**
+     * A three-shape file with distinct names shows the list reversed and each {@code sidx} counted
+     * up in file order: C numbers a shape when {@code parse_shape_name} runs, and pushes it on the head.
+     *
+     * <p>Function threeShapesAreReversedAndNumberedInFileOrderAsInC coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void threeShapesAreReversedAndNumberedInFileOrderAsInC() throws IOException {
+        List<PlayerShape> shapes = load("three.txt",
+                shape("a", "") + shape("b", "") + shape("c", "")).items();
+
+        assertEquals(List.of("c", "b", "a"), shapes.stream().map(PlayerShape::getName).toList());
+        assertEquals(List.of(2, 1, 0), shapes.stream().map(PlayerShape::getShapeIndex).toList());
     }
 
     // ---- The nine shipped shapes against shape.txt -----------------------
@@ -501,8 +564,8 @@ class ShapeReaderTest {
 
     @Test
     void anUnknownEffectStopsTheLoad() {
-        // grab_effect_data's error from parse_shape_effect ends the C load. Record-count is
-        // line 1, name 2 and the effect line 3, which is the line the message names.
+        // grab_effect_data's error from parse_shape_effect ends the C load. The name line is
+        // line 1 and the effect line 2, which is the line the message names.
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("bad-effect.txt",
                 shape("e", "effect:NOTANEFFECT\n")));
 

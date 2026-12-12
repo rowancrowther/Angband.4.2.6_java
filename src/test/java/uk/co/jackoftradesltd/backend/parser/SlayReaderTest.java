@@ -39,12 +39,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * End-to-end throughput tests for {@link SlayReader}: file text -> {@code SlayLexer}/
- * {@code SlayGrammar} -> {@code SlayParseRecord} -> {@code SlayAssembler} -> {@link Slay}. Where
- * {@code SlayGrammarTest} stops at the raw parse record, these pin the assembler half - the
- * race-flag-or-base branch (resolve the one that is present, accept neither, refuse both), the
- * numeric-field parsing, and the faults that stop the load: the assembler throws a
- * {@code DataFileParseException} out of the reader, as C's first parser error ends the file. The
- * fail-closed {@code ParseErrors} channel covers the syntax errors.
+ * {@code SlayGrammar} -> {@code SlayParseRecord} -> {@code SlayAssembler} -> {@link Slay}. There is
+ * no separate lexer or grammar test, so these cover both halves: the syntax errors that the
+ * fail-closed {@code ParseErrors} channel turns into a {@code ParseCancellationException}, and the
+ * assembler half - the race-flag-or-base branch (resolve the one that is present, accept neither,
+ * refuse both or a repeat), the numeric-field parsing, and the faults that stop the load: the
+ * assembler throws a {@code DataFileParseException} out of the reader, as C's first parser error
+ * ends the file.
  *
  * <p>The assembler resolves {@code base:} via {@link MonsterRegistry#getBaseFromName}, which reads the
  * static {@code monsterBases} list (and throws if it is {@code null}); loading those in turn needs
@@ -60,7 +61,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * from, so that an assembler or grammar fix shows up here as a test to flip.
  *
  * <p>Class SlayReaderTest coded before 261017, extended and commented in full on 261017,
- * updated on 261105 for the removal of the soft-error path.
+ * updated on 261105 for the removal of the soft-error path, and on 261212 for the missing-number
+ * pin and the removal of the reference to a lexer/grammar test that does not exist.
  *
  * @author Rowan Crowther
  */
@@ -488,6 +490,20 @@ class SlayReaderTest {
     }
 
     @Test
+    void aNumericDirectiveWithNoNumberIsASyntaxError() {
+        // C: "multiplier:" leaves no text for the uint field, so parse_file gives
+        // PARSE_ERROR_MISSING_FIELD and the load stops. Here UINT needs at least one character, so
+        // the lexer fails (ParseCancellationException, not the assembler's exception). Same for
+        // the other two numeric directives.
+        for (String directive : new String[]{"multiplier", "o-multiplier", "power"}) {
+            String body = "code:EVIL_2\nname:evil creatures\nrace-flag:EVIL\n" + directive + ":\n";
+
+            assertThrows(ParseCancellationException.class, () -> load("no-number.txt", body),
+                    directive);
+        }
+    }
+
+    @Test
     void aNumberWithNoLeadingDigitsIsRefusedByTheAssemblerNotTheLexer() {
         // C: strtoul reads nothing from "abc", so parser_getuint gives PARSE_ERROR_NOT_NUMBER. The
         // lexer takes "abc" as a UINT (a-f are hex digits), so it is the assembler that refuses,
@@ -541,6 +557,104 @@ class SlayReaderTest {
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("base-colon.txt",
                 slay("DRAGON_5", "base:" + KNOWN_BASE + ":junk", "5", "35", "110")));
         assertTrue(e.getMessage().contains(KNOWN_BASE + ":junk"), e::getMessage);
+    }
+
+    // ---- Which fault is named, and the faults a repeat or an order can hide (261212) ----
+
+    @Test
+    void aSyntaxErrorLaterInTheFileIsNamedAheadOfARefusedValueEarlierInIt() {
+        // C: parse_file stops at the first failing line, so the unknown flag in the first record
+        // (PARSE_ERROR_INVALID_FLAG) is the fault reported. Here the whole file is parsed before any
+        // record is assembled, so the empty "multiplier:" in the second record is named first: a
+        // ParseCancellationException where C gives the assembler's kind of refusal. Accepted
+        // deviation, "Load order in every data file" in docs/Accepted_Deviations.md. The load stops
+        // either way and nothing is returned.
+        String body = raceFlagSlay("BAD_2", "NOTAFLAG")
+                + "code:EVIL_2\nrace-flag:EVIL\nmultiplier:\n";
+
+        assertThrows(ParseCancellationException.class, () -> load("syntax-later.txt", body));
+    }
+
+    @Test
+    void inOneRecordTheRaceFlagIsCheckedBeforeTheNumbersWhereCTakesFileOrder() {
+        // C: "multiplier:-2" comes first in the file, so parser_getuint refuses it and that is the
+        // fault named; the unknown flag below it is never reached. Here the assembler checks the
+        // race flag before the multiplier, so the message names NOTAFLAG. Both stop the load.
+        String body = "code:EVIL_2\nname:evil creatures\nmultiplier:-2\nrace-flag:NOTAFLAG\n"
+                + "o-multiplier:18\npower:200\n";
+
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("order.txt", body));
+        assertTrue(e.getMessage().contains("NOTAFLAG"), e::getMessage);
+    }
+
+    @Test
+    void aBaseFollowedByARaceFlagIsRefusedAsInC() {
+        // C: parse_slay_race_flag finds slay->base set and returns PARSE_ERROR_INVALID_SLAY, the
+        // mirror of the race-flag-then-base case above.
+        assertThrows(DataFileParseException.class, () -> load("base-then-flag.txt",
+                slay("EVIL_2", "base:" + KNOWN_BASE + "\nrace-flag:EVIL", "2", "18", "200")));
+    }
+
+    @Test
+    void theSameRaceFlagTwiceIsRefusedAsInC() {
+        // C: the second parse_slay_race_flag sees race_flag already set, whatever the new value is.
+        assertThrows(DataFileParseException.class, () -> load("same-flag-twice.txt",
+                slay("EVIL_2", "race-flag:EVIL\nrace-flag:EVIL", "2", "18", "200")));
+    }
+
+    @Test
+    void aThirdRaceFlagIsStillRefusedAsInC() {
+        // C: every race-flag line after the first fails the same check, so three are no better than two.
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("three-flags.txt",
+                slay("EVIL_2", "race-flag:EVIL\nrace-flag:ORC\nrace-flag:TROLL", "2", "18", "200")));
+        assertTrue(e.getMessage().contains("Multiple race flags"), e::getMessage);
+    }
+
+    @Test
+    void aSecondRaceFlagInALaterRecordDoesNotCarryBackToTheEarlierOne() throws IOException {
+        // C: parse_slay_code starts a zeroed slay, so each record has its own race_flag. Two
+        // records with one flag each are fine, however alike.
+        ParseResult<Slay> result = load("flags-per-record.txt",
+                raceFlagSlay("EVIL_2", "EVIL") + raceFlagSlay("EVIL_3", "EVIL"));
+
+        assertEquals(2, result.items().size());
+    }
+
+    @Test
+    void aLeadingMinusIsRefusedOnEachOfTheThreeNumbers() {
+        // C: parser_getuint refuses a token whose first character is '-', on multiplier,
+        // o-multiplier and power alike, and "-0" is refused though its value is 0.
+        assertThrows(DataFileParseException.class, () -> load("neg-o.txt",
+                raceFlagSlayWith("EVIL_2", "EVIL", "2", "-18", "200")));
+        assertThrows(DataFileParseException.class, () -> load("neg-p.txt",
+                raceFlagSlayWith("EVIL_2", "EVIL", "2", "18", "-200")));
+        assertThrows(DataFileParseException.class, () -> load("neg-zero.txt",
+                raceFlagSlayWith("EVIL_2", "EVIL", "-0", "18", "200")));
+    }
+
+    @Test
+    void numbersAreReadInBaseZeroAsStrtoulDoes() throws IOException {
+        // C: strtoul(tok, &z, 0), so a leading 0 is octal and 0x is hex: "010" is 8, "0x10" is 16
+        // and "10" is 10.
+        ParseResult<Slay> result = load("radix.txt",
+                raceFlagSlayWith("EVIL_2", "EVIL", "010", "0x10", "10"));
+
+        assertEquals(8, result.items().get(0).getMultiplier());
+        assertTrue(result.items().get(0).toString().contains("oMultiplier=16"));
+        assertEquals(10, result.items().get(0).getPower());
+    }
+
+    @Test
+    void aDirectiveOtherThanCodeAtTheTopIsASyntaxErrorForEveryDirective() {
+        // C: parser_priv is NULL before the first code: line, so every handler returns
+        // PARSE_ERROR_MISSING_RECORD_HEADER. missingCodeHeaderIsAHardError covers name:; this is the rest.
+        String[] lines = {"race-flag:EVIL", "base:" + KNOWN_BASE, "multiplier:2", "o-multiplier:18",
+                "power:100", "melee-verb:smite", "range-verb:pierces"};
+        for (String line : lines) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("headerless.txt", line + "\ncode:EVIL_2\n"), line);
+        }
     }
 
     /**

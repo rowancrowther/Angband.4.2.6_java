@@ -1226,9 +1226,38 @@ class ObjectPropertyReaderTest {
     }
 
     /**
-     * {@code INTEGER} accepts the letters a-f, so a word made only of them ties on length with
-     * {@code LCASE} and {@code INTEGER}, coming first in the lexer, wins the token. The directive
-     * that wants a word then fails to parse, though C takes any string for an adjective.
+     * A figure that is not a number and not hex letters ({@code zz}) is {@code NOT_NUMBER} in C. It
+     * matches no {@code INTEGER}, so the parser refuses the line and the file ends the load with a
+     * {@link ParseCancellationException} from {@code extract}, before the assembler runs. This is the
+     * other half of {@link #hexLettersWithoutAPrefixEndTheLoad()}, where the assembler refuses.
+     *
+     * <p>Function aFigureThatIsNotANumberIsASyntaxErrorAsInC coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void aFigureThatIsNotANumberIsASyntaxErrorAsInC() {
+        assertThrows(ParseCancellationException.class, () -> load("name:x\ntype:stat\ncode:STR\npower:zz\n"));
+        assertThrows(ParseCancellationException.class, () -> load("name:x\ntype:stat\ncode:STR\nmult:zz\n"));
+    }
+
+    /**
+     * A directive ahead of the first {@code name:} line is {@code PARSE_ERROR_MISSING_RECORD_HEADER}
+     * in C, because there is no struct yet. The grammar opens every record with {@code name:}, so the
+     * line is a syntax error and {@code extract} throws a {@link ParseCancellationException}.
+     *
+     * <p>Function aDirectiveBeforeTheFirstNameIsASyntaxErrorAsInC coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void aDirectiveBeforeTheFirstNameIsASyntaxErrorAsInC() {
+        assertThrows(ParseCancellationException.class, () -> load("power:1\nname:x\ntype:stat\ncode:STR\n"));
+        assertThrows(ParseCancellationException.class, () -> load("type:stat\n"));
+    }
+
+    /**
+     * A word made only of the letters a-f ({@code deaf}) is a string for {@code adjective:}, as C
+     * takes any string there. The grammar reads the value of {@code adjective:} as {@code STRING},
+     * so the word that would lex as {@code INTEGER} elsewhere ({@code power:ff}) still loads.
      */
     @Test
     void anAdjectiveMadeOnlyOfHexLettersStillLoads() throws IOException {
@@ -1272,5 +1301,54 @@ class ObjectPropertyReaderTest {
         ParseResult<ObjectProperty> result = load("name:x\ntype:stat\npower:1\n");
 
         assertEquals(ObjectModifier.OM_STR, result.items().get(0).getPayload().getModifier(ObjPropertyType.OBJ_PROPERTY_STAT));
+    }
+
+    /**
+     * Pins the accepted deviation "Load order in every data file". The first record's
+     * {@code subtype:} on line 3 is refused by C's {@code parse_object_property_subtype}
+     * ({@code PARSE_ERROR_INVALID_SUBTYPE}), and C stops there. Here the whole file is parsed before
+     * any record is assembled, so the unknown directive on line 6 is reported first, as a
+     * {@link ParseCancellationException}, and no {@link DataFileParseException} for line 3 is
+     * thrown. The load stops either way and nothing comes back.
+     *
+     * <p>Function aSyntaxErrorBeyondARefusedRecordIsTheOneReported coded on 261212, commented in
+     * full on 261212.
+     */
+    @Test
+    void aSyntaxErrorBeyondARefusedRecordIsTheOneReported() throws IOException {
+        String path = tempFile("order.txt", """
+                name:first
+                type:flag
+                subtype:no such subtype
+                code:FREE_ACT
+                name:second
+                bogus-directive:1
+                """);
+
+        assertThrows(ParseCancellationException.class, () -> new ObjectPropertyReader().parseWithResults(path));
+    }
+
+    /**
+     * A reader that has just been refused a file loads the next one cleanly: the assembler is made
+     * afresh for each call, so the type and name state of the failed load does not leak. The first
+     * file stops at a {@code code:} with no {@code type:} (C's
+     * {@code PARSE_ERROR_MISSING_OBJ_PROP_TYPE}); the second holds one ordinary record.
+     *
+     * <p>Function oneReaderLoadsAFileAfterRefusingAnother coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void oneReaderLoadsAFileAfterRefusingAnother() throws IOException {
+        ObjectPropertyReader reader = new ObjectPropertyReader();
+        String bad = tempFile("bad.txt", "name:x\ncode:STR\ntype:stat\n");
+        String good = tempFile("good.txt", "name:y\ntype:stat\ncode:DEX\npower:3\n");
+
+        assertThrows(DataFileParseException.class, () -> reader.parseWithResults(bad));
+
+        List<ObjectProperty> items = reader.parseWithResults(good).items();
+        assertEquals(1, items.size());
+        assertEquals("y", items.get(0).getName());
+        assertEquals(ObjectModifier.OM_DEX,
+                items.get(0).getPayload().getModifier(ObjPropertyType.OBJ_PROPERTY_STAT));
     }
 }

@@ -10,7 +10,7 @@
 
 ### **`ObjectProperty2Assembler`** — *public class (top-level)*
   - Outline: Assembles the `ObjectProperty2ParseRecord`s read from `object_property.txt` into finished `ObjectProperty` objects (reader &rarr; parse record &rarr; assembler &rarr; domain) by applying each record's `Directive`s one at a time, in the order the file gave them.
-  - Coded: on 261114 · Commented: in full 261114 · Later edits: 261116
+  - Coded: on 261114 · Commented: in full 261114 · Later edits: 261116, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

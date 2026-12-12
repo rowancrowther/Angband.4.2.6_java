@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 56 of 633 files, 825 of 7252 items.
+- Checked (every one of the four boxes ticked): 58 of 633 files, 835 of 7252 items.
 
 ## Packages
 
@@ -149,6 +149,14 @@
 
 ## Last merge
 
-- 3303 ticked boxes carried over onto matching items.
+- 3343 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser.md → ObjectPropertyReader.java → ObjectPropertyReader
+- backend_parser.md → ObjectPropertyReader.java → ObjectPropertyReader.logger
+- backend_parser.md → ObjectPropertyReader.java → ObjectPropertyReader.parse(String)
+- backend_parser.md → ObjectPropertyReader.java → ObjectPropertyReader.extract(ObjectProperty2Grammar, ParseErrors)
+- backend_parser.md → ObjectPropertyReader.java → ObjectPropertyReader.parseWithResults(String)

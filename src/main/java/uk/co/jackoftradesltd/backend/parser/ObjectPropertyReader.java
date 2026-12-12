@@ -91,6 +91,11 @@ import java.util.List;
  * type, a {@code type-mult:} naming no tval, a malformed integer) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  * <p>
+ * <strong>Which error is reported.</strong> The whole file is parsed before any record is
+ * assembled, so a syntax error anywhere in the file is reported ahead of a refused value on an
+ * earlier record, where C stops at the earlier line. The load stops either way and nothing is
+ * kept. Accepted deviation, "Load order in every data file" in {@code docs/Accepted_Deviations.md}.
+ * <p>
  * Differences from C worth knowing about:
  * <ul>
  *   <li>Like C, the grammar takes the directives after {@code name:} in any order and any number of
@@ -119,12 +124,12 @@ import java.util.List;
  *       customized copy in the user directory first.</li>
  * </ul>
  *
- * <p>Class ObjectPropertyReader coded before 260915, commented in full on 261113 (updated on 261105
+ * <p>Class ObjectPropertyReader coded before 260915, commented in full on 261212 (updated on 261105
  * for the removal of the soft-error path, and for the {@code code:} sentinel and aux handling now
  * matching C; type-less records, repeated directives and the order differences added 261113; the
  * differences list rewritten 261115 for the switch to {@link ObjectProperty2Assembler}, which now
  * matches C on repeated and out-of-order directives; the {@code bindui:} paragraph rewritten 261116
- * for the check of the entry name).
+ * for the check of the entry name; the paragraph on which error is reported added 261212).
  *
  * @author Rowan Crowther
  */
@@ -134,10 +139,10 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      * {@code object_property.txt} is logged under this reader's name before it is rethrown. Syntax
      * and assembler errors do not go through it; they are thrown unlogged to the caller.
      *
-     * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
+     * <p>Field logger coded before 260915, commented in full on 261212, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(ObjectPropertyReader.class);
 
     /**
      * Parse the given file and return just the assembled object properties, in file order (which is
@@ -147,7 +152,7 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      * <p>
      * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}.
      *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
+     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
      * the removal of the soft-error path.
      *
      * @param filename the data file to read
@@ -179,7 +184,7 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      * The records stay in file order, and that is the order the assembler keeps. The list returned is
      * the one the grammar built, not a copy, and it holds no {@code null} entries.
      *
-     * <p>Function extract coded before 260915, commented in full on 261113 (updated on 261105 for
+     * <p>Function extract coded before 260915, commented in full on 261212 (updated on 261105 for
      * the removal of the soft-error path and the {@code record-count:} header; order handling
      * corrected 261113 and again 261115).
      *
@@ -212,10 +217,13 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      * is returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}. A file with no records is not an error:
      * it gives an empty list, as C loads nothing.
+     * <p>
+     * A new {@link ObjectProperty2Assembler} is made for each call, so nothing carries over from an
+     * earlier file, and the file is opened at exactly the path given (see the class block).
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261113 (updated on
+     * <p>Function parseWithResults coded before 260915, commented in full on 261212 (updated on
      * 261105 for the removal of the soft-error path; type-less records and the empty file added
-     * 261113).
+     * 261113; the assembler made per call noted 261212).
      *
      * @param filename the object-property data file to read
      * @return every object property in the file, in file order; empty for a file with no records

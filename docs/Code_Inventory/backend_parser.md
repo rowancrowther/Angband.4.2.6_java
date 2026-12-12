@@ -743,76 +743,76 @@
 ### **`ObjectBaseReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/object_base.txt` into `ObjectBase` objects - the per-tval defaults (display colour, breakage chance, maximum stack size, shared kind flags and hated elements) that every object kind of that type inherits.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261119, 261212
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectBaseReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `object_base.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261212
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectBaseReader.parse(String)`** → `List<ObjectBase>` — *public method*
   - Outline: Parse the given file and return just the assembled bases, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectBaseReader.extract(ObjectBaseGrammar, ParseErrors)`** → `List<ObjectBaseParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `ObjectBaseParseRecord`s, still holding unresolved text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectBaseReader.parseWithResults(String)`** → `ParseResult<ObjectBase>` — *public method*
   - Outline: Parse the given file, returning the assembled `ObjectBase` list (file order, then the synthetic `TV_NONE` base) wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261212
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ObjectPropertyReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/ObjectPropertyReader.java)
 
 ### **`ObjectPropertyReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/object_property.txt` into `ObjectProperty` objects - the catalogue of every generic object property (the five stats, the modifiers, the flags, and the elemental ignore, resistance, vulnerability and immunity entries), each with the power and multiplier used in object valuation, the …
-  - Coded: before 260915 · Commented: in full 261113 · Later edits: 261105, 261115, 261116
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105, 261113, 261115, 261116
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectPropertyReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `object_property.txt` is logged under this reader's name before it is rethrown.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectPropertyReader.parse(String)`** → `List<ObjectProperty>` — *public method*
   - Outline: Parse the given file and return just the assembled object properties, in file order (which is C's `obj_properties` order, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectPropertyReader.extract(ObjectProperty2Grammar, ParseErrors)`** → `List<ObjectProperty2ParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `ObjectProperty2ParseRecord`s, still holding unresolved text.
-  - Coded: before 260915 · Commented: in full 261113 · Later edits: 261105, 261115
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105, 261113, 261115
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectPropertyReader.parseWithResults(String)`** → `ParseResult<ObjectProperty>` — *public method*
   - Outline: Parse the given file, returning the assembled `ObjectProperty` list (in file order, see the class block) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261113 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105, 261113
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PainReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/PainReader.java)
 

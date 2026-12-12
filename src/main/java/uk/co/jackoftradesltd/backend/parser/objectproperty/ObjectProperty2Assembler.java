@@ -124,16 +124,17 @@ import java.util.Optional;
  *       big for its C type is clamped, where C wraps it" in {@code docs/Accepted_Deviations.md}.</li>
  *   <li>No defaults are filled in beyond the constructor's. A field with no directive keeps the
  *       value of the {@link ObjectProperty#ObjectProperty()} constructor: a record with no {@code type:} line has
- *       a {@code null} type and a {@code null} payload (C: {@code OBJ_PROPERTY_NONE} and index 0),
- *       and an absent {@code adjective:}, {@code neg-adjective:}, {@code msg:} or {@code desc:}
- *       is {@code null}. {@link ObjectPropertyAssembler} gives such a record the
- *       {@code OBJ_PROPERTY_NONE} type, the NONE wrapper and empty strings instead.</li>
+ *       the {@code OBJ_PROPERTY_NONE} type and the NONE wrapper as its payload, as C's zero-filled
+ *       struct has type 0 and index 0, and an absent {@code adjective:}, {@code neg-adjective:},
+ *       {@code msg:} or {@code desc:} is {@code null}. {@link ObjectPropertyAssembler} gives the
+ *       same type and payload but holds empty strings in place of those four {@code null}s.</li>
  *   <li>The list is base 0 with no blank slot, where C's {@code obj_properties} starts at index 1.
  *       Accepted deviation, decided 261009, "for the time being".</li>
  * </ul>
  *
  * <p>Class ObjectProperty2Assembler coded on 261114, commented in full on 261114, updated on 261116
- * for the check of the {@code bindui:} entry name.
+ * for the check of the {@code bindui:} entry name and on 261212 for the defaults of a type-less
+ * record.
  *
  * @author Rowan Crowther
  */

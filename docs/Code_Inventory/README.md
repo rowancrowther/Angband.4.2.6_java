@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 75 of 633 files, 918 of 7252 items.
+- Checked (every one of the four boxes ticked): 76 of 633 files, 926 of 7252 items.
 
 ## Packages
 
@@ -149,11 +149,14 @@
 
 ## Last merge
 
-- 3675 ticked boxes carried over onto matching items.
+- 3707 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → VaultReader.java → VaultReader
-- backend_parser.md → VaultReader.java → VaultReader.extract(VaultGrammar, ParseErrors)
+- backend_parser.md → VisualsReader.java → VisualsReader
+- backend_parser.md → VisualsReader.java → VisualsReader.extractCycles(VisualsGrammar, ParseErrors)
+- backend_parser.md → VisualsReader.java → VisualsReader.extractFlickers(VisualsGrammar, ParseErrors)
+- backend_parser.md → VisualsReader.java → VisualsReader.parseCyclerWithResults(String)
+- backend_parser.md → VisualsReader.java → VisualsReader.parseFlickerWithResults(String)

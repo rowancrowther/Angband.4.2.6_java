@@ -663,6 +663,192 @@ class VisualsReaderTest {
             assertThrows(DataFileParseException.class,
                     () -> new VisualsReader().parseCyclerWithResults(file.toString()));
         }
+
+        @Test
+        void exactlyFiveHundredAndTwelveCycleBlocksLoadAsInC() throws IOException {
+            // The 512th cycle: line gives cycles_index 512, below max_cycles (513), so it is accepted.
+            // Eight groups of 64 names fill group_names and group_cycles exactly, so nothing is dropped.
+            StringBuilder body = new StringBuilder();
+            for (int i = 0; i < 512; i++) {
+                body.append(cycle("g" + (i % 8), "n" + i, 1));
+            }
+            VisualsCycler cycler = cycler("five-twelve.txt", body.toString());
+
+            assertEquals(8, cycler.getKeys().size());
+            for (int g = 0; g < 8; g++) {
+                assertEquals(64, cycler.getByGroup("g" + g).size(), "g" + g);
+            }
+        }
+
+        @Test
+        void aRepeatedCycleLineStillCountsTowardsTheFiveHundredAndTwelveLineCapAsInC() throws IOException {
+            // visuals_parse_cycle bumps cycles_index before it looks at group or name, so 513 lines
+            // naming the same group and cycle are refused even though they would store one cycle.
+            Path file = write("same-five-thirteen.txt", cycle("g", "n", 1).repeat(513));
+
+            assertThrows(DataFileParseException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        @Test
+        void aRepeatedNameInAFullGroupReplacesInsteadOfBeingDroppedAsInC() throws IOException {
+            // The slot search in visuals_parse_cycle walks past 64 full slots only when no name
+            // matches; a name that matches slot 0 replaces it, so the group stays at 64.
+            StringBuilder body = new StringBuilder();
+            for (int i = 1; i <= 64; i++) {
+                body.append(cycle("g", "n" + i, 1));
+            }
+            body.append(cycle("g", "n1", 3));
+            VisualsCycler cycler = cycler("full-group-repeat.txt", body.toString());
+
+            assertEquals(64, cycler.getByGroup("g").size());
+            assertEquals(3, cycler.getByGroup("g").get("n1").getSize());
+        }
+
+        @Test
+        void aLaterCycleForAnExistingGroupLoadsWhenEightGroupsAreInUseAsInC() throws IOException {
+            // Only a new group name needs a free group_names slot; a name already held is found by
+            // the streq scan, so a second cycle for g1 is placed after the eight groups are full.
+            StringBuilder body = new StringBuilder();
+            for (int i = 1; i <= 8; i++) {
+                body.append(cycle("g" + i, "n", 1));
+            }
+            body.append(cycle("g1", "second", 2));
+            VisualsCycler cycler = cycler("eight-then-old.txt", body.toString());
+
+            assertEquals(8, cycler.getKeys().size());
+            assertEquals(2, cycler.getByGroup("g1").size());
+            assertEquals(2, cycler.getByGroup("g1").get("second").getSize());
+        }
+
+        @Test
+        void aThirtyThirdColourOnACycleInADroppedNinthGroupStillStopsTheLoadAsInC() throws IOException {
+            // The step limit is the cycle's own max_steps, checked in visuals_parse_cycle_color
+            // whether or not the cycle found a group slot, so the dropped cycle's 33rd colour is fatal.
+            StringBuilder body = new StringBuilder();
+            for (int i = 1; i <= 8; i++) {
+                body.append(cycle("g" + i, "n", 1));
+            }
+            body.append(cycle("g9", "n", 33));
+            Path file = write("dropped-33.txt", body.toString());
+
+            assertThrows(DataFileParseException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        @Test
+        void aRepeatedFlickerBaseKeepsTheEarlierTailThroughTheReaderAsInC() throws IOException {
+            // visuals_parse_flicker resets only the step index, so the second R block overwrites step
+            // 0 and leaves steps 1 and 2 of the table as the first block wrote them.
+            String content = "flicker:R:first\nflicker-color:r\nflicker-color:g\nflicker-color:b\n"
+                    + "flicker:R:second\nflicker-color:o\n";
+
+            assertEquals(List.of(ColourEnum.COLOUR_ORANGE, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE),
+                    flickerSteps("repeat-base.txt", content, ColourEnum.COLOUR_LIGHT_RED));
+        }
+
+        // ---- Added 261212: the four directives and the flicker table, through the reader ----
+
+        @Test
+        void aFourthFlickerColourIsDroppedThroughTheReaderAsInC() throws IOException {
+            // ui_visuals_module_init builds the table three wide; visuals_flicker_set_color ignores
+            // color_index 3, so the fourth flicker-color: line changes nothing.
+            String content = "flicker:R:x\nflicker-color:r\nflicker-color:g\nflicker-color:b\nflicker-color:o\n";
+
+            assertEquals(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE),
+                    flickerSteps("four-steps.txt", content, ColourEnum.COLOUR_LIGHT_RED));
+        }
+
+        @Test
+        void aShortFlickerBlockIsPaddedWithDarkThroughTheReaderAsInC() throws IOException {
+            // The table starts as mem_zalloc'd bytes, and colour 0 is dark, so the two unwritten
+            // steps read back as dark.
+            assertEquals(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_DARK, ColourEnum.COLOUR_DARK),
+                    flickerSteps("one-step.txt", "flicker:R:x\nflicker-color:r\n", ColourEnum.COLOUR_LIGHT_RED));
+        }
+
+        @Test
+        void aGroupNameAndACycleNameAreCaseSensitiveAsInC() throws IOException {
+            // visuals_parse_cycle compares group and cycle names with streq, which is exact.
+            VisualsCycler cycler = cycler("case.txt",
+                    cycle("Fancy", "a", 1) + cycle("fancy", "a", 1) + cycle("fancy", "A", 1));
+
+            assertEquals(2, cycler.getKeys().size());
+            assertEquals(1, cycler.getByGroup("Fancy").size());
+            assertEquals(2, cycler.getByGroup("fancy").size());
+        }
+
+        @Test
+        void aColonAfterACycleColourIsRefusedHereWhereCIgnoresIt() throws IOException {
+            // "cycle-color sym color": parser_parse cuts a sym at ':' and ignores what follows the
+            // last field, so C reads cycle-color:r:junk as red. VisualsLexer's COLOUR_LINE stops at
+            // the colon and the grammar has no rule for what follows, so Java refuses the line.
+            // Accepted 261212 (Accepted_Deviations.md, "Visuals"); not shipped data, don't flag.
+            Path file = write("cycle-colon.txt", "cycle:g:n\ncycle-color:r:junk\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        @Test
+        void aColonAfterAFlickerColourIsRefusedHereWhereCIgnoresIt() throws IOException {
+            // The same sym cut applies to flicker-color: in C, so flicker-color:r:junk is red there.
+            // Java refuses it, as VisualsFlickerAssembler's Javadoc already notes. Accepted 261212.
+            Path file = write("flicker-colon.txt", "flicker:R:x\nflicker-color:r:junk\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseFlickerWithResults(file.toString()));
+        }
+
+        @Test
+        void anUnknownDirectiveIsAHardErrorAsInC() throws IOException {
+            // findhook fails for "bogus", so parser_parse returns PARSE_ERROR_UNDEFINED_DIRECTIVE.
+            Path file = write("bogus.txt", cycle("g", "n", 1) + "bogus:x\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        @Test
+        void aCycleLineWithNoNameIsAHardErrorAsInC() throws IOException {
+            // "cycle sym group sym name": the name is not optional, so parser_parse returns
+            // PARSE_ERROR_MISSING_FIELD for "cycle:g".
+            Path file = write("no-name.txt", "cycle:g\ncycle-color:r\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        @Test
+        void aFlickerLineWithNoNameIsAHardErrorAsInC() throws IOException {
+            // "flicker sym color str name": the name is not optional either, so "flicker:r" is
+            // PARSE_ERROR_MISSING_FIELD even though visuals_parse_flicker never reads the name.
+            Path file = write("flicker-no-name.txt", "flicker:r\nflicker-color:r\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseFlickerWithResults(file.toString()));
+        }
+
+        @Test
+        void aSyntaxErrorLaterBeatsAnEarlierRefusedValueHereWhereCStopsAtTheEarlierLine() throws IOException {
+            // C stops at the 33rd cycle-color: line (PARSE_ERROR_TOO_MANY_ENTRIES) and never reads the
+            // bogus line. GrammarDriver parses the whole file before assembling, so the syntax error
+            // is thrown first, as a ParseCancellationException rather than a DataFileParseException.
+            // Both fail the load; accepted deviation, 261211.
+            Path file = write("order.txt", cycle("g", "n", 33) + "bogus:x\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        @Test
+        void aCycleColourBeforeAnyCycleIsAHardErrorHereWhereCCrashes() throws IOException {
+            // C reads cycles[0], which is NULL, and crashes. Java refuses it at the grammar.
+            Path file = write("early-cycle-colour.txt", "cycle-color:r\n" + cycle("g", "n", 1));
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
     }
 
     // ----------------------------------------------------------------------

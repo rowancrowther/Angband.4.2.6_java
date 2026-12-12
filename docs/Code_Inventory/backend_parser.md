@@ -1450,60 +1450,60 @@
 
 ### **`VisualsReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/visuals.txt` into its two colour-cycling tables by driving the ANTLR-generated `VisualsLexer`/`VisualsGrammar`.
-  - Coded: unstamped · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261212 · Commented: in full 261019 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, so an I/O failure opening `visuals.txt` is reported under this reader's name.
   - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.parseCycler(String)`** → `VisualsCycler` — *public method*
   - Outline: Parse visuals.txt and return just its `VisualsCycler`, unwrapped with `items().getFirst()` from the `ParseResult` that `#parseCyclerWithResults` gives.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.parseFlicker(String)`** → `FlickerTable` — *public method*
   - Outline: Parse visuals.txt and return just its `FlickerTable`, unwrapped with `items().getFirst()` from the `ParseResult` that `#parseFlickerWithResults` gives.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.extractCycles(VisualsGrammar, ParseErrors)`** → `List<VisualsCycleParseRecord>` — *private static method*
   - Outline: `GrammarDriver.Extractor` for the cycler half: run the `file` rule, fail closed on any hard parse error, and return only its `cycle:` records (the flicker half is ignored on this pass).
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.extractFlickers(VisualsGrammar, ParseErrors)`** → `List<VisualsFlickerParseRecord>` — *private static method*
   - Outline: `GrammarDriver.Extractor` for the flicker half: run the `file` rule, fail closed on any hard parse error, and return only its `flicker:` records (the cycle half is ignored on this pass).
-  - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.parseCyclerWithResults(String)`** → `ParseResult<VisualsCycler>` — *public method*
   - Outline: Parse visuals.txt into its `VisualsCycler`, the sole element of the returned result's item list.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsReader.parseFlickerWithResults(String)`** → `ParseResult<FlickerTable>` — *public method*
   - Outline: Parse visuals.txt into its `FlickerTable`, the sole element of the returned result's item list.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`WorldReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/WorldReader.java)
 

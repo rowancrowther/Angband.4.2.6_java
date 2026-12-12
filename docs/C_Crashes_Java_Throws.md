@@ -121,5 +121,6 @@
 ### A `cycle-color:` before any `cycle:` in `visuals.txt`
 
 - **C:** reads `cycles[0]`, which is null, so it crashes.
-- **Java:** `docs/grammar_issues.md` says Java refuses this input, but `docs/Accepted_Deviations.md` records that it has not been re-checked.
-- **Status:** listed in the "Cases so far" of the 2026-11-18 ruling, but never put to Rowan as a case. It has no ruling and no pin of its own.
+- **Java:** refuses the input as a syntax error (`ParseCancellationException`), because `VisualsGrammar.g4` only lets a `cycle-color:` follow a `cycle:` header. Re-checked 2026-12-12 during the `VisualsReader.java` port check.
+- **Pin:** `VisualsReaderTest.aCycleColourBeforeAnyCycleIsAHardErrorHereWhereCCrashes`.
+- **Status:** listed in the "Cases so far" of the 2026-11-18 ruling, but never put to Rowan as a case. It has a pin now but no ruling.

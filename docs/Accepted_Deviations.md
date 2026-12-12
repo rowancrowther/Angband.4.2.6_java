@@ -2349,6 +2349,28 @@ This entry covers every data file reader, not one: it is about when the syntax c
   on, and Java's reading is the one that keeps it whole.
 - **Accepted:** 2026-12-03. Pinned by `MainTest.aPathContainingAnEqualsSignIsAccepted`.
 
+## Visuals
+
+### Text after a colour value on a `cycle-color:` or `flicker-color:` line is refused, where C ignores it
+
+- **Java:** `VisualsLexer.g4` and `VisualsGrammar.g4` (the `cycleColour` and `flickerColour` rules), read through
+  `VisualsReader`. **C:** `visuals_parse_cycle_color` and `visuals_parse_flicker_color` in `ui-visuals.c`, registered as
+  `cycle-color sym color` and `flicker-color sym color`, and `parser_parse` in `parser.c`.
+- **Differs:** C cuts a `sym` at the next `:` with `strtok` and, having read the one field the directive declares,
+  never looks at the rest of the line. Java's colour mode ends `COLOUR_LINE` at the colon and turns the colon into a
+  `SWAP_COLON` token, which neither rule accepts, so the load stops with a syntax error.
+  - `cycle-color:r:junk`    C reads red, Java refuses
+  - `cycle-color:r:`    C reads red, Java refuses
+  - `cycle-color:r:g`    C reads red and drops the `g`, Java refuses
+  - `flicker-color:r:junk`    C reads red, Java refuses
+- **Reach:** none from shipped data: `lib/gamedata/visuals.txt` has no such line. A modded file would have to be
+  written that way, most likely as a typo such as `cycle-color:r:g`, which Java reports and C swallows.
+- **Not covered:** a colon in front of the colour (`cycle-color::r`), which is parked in `docs/Parked.md` with the other
+  colour-colon items. The `flicker:` header is unaffected: its colon is the separator before the name.
+- **Accepted:** 2026-12-12, found during the `VisualsReader.java` port check. Pinned by
+  `VisualsReaderTest.aColonAfterACycleColourIsRefusedHereWhereCIgnoresIt` and
+  `VisualsReaderTest.aColonAfterAFlickerColourIsRefusedHereWhereCIgnoresIt`.
+
 ## Where C crashes, Java throws
 
 ### Every input that crashes C is refused in Java with a message that names the line
@@ -2362,8 +2384,8 @@ This entry covers every data file reader, not one: it is about when the syntax c
   `...HereWhereCCrashes` pin.
 - **Cases so far:** a directive ahead of the first `name:` in `quest.txt` (above); a `resist:` ahead of `effect-type:` in
   `blow_effects.txt` and a directive ahead of the first `name:` there (see "Blow effect"); a `cycle-color:` ahead of any
-  `cycle:` in `visuals.txt`, which `docs/grammar_issues.md` says dereferences a null `cycles[0]` (not re-checked in
-  Java today); a `weight:`, `cost:`, `graphics:` (and, on a light, `act:` or `time:`) line on a numeric `base-object:`
+  `cycle:` in `visuals.txt`, which `docs/grammar_issues.md` says dereferences a null `cycles[0]` (Java refuses it,
+  re-checked 2026-12-12 and pinned by `VisualsReaderTest.aCycleColourBeforeAnyCycleIsAHardErrorHereWhereCCrashes`); a `weight:`, `cost:`, `graphics:` (and, on a light, `act:` or `time:`) line on a numeric `base-object:`
   sval that names no kind in `artifact.txt` (see "Artifact").
 - **Not covered:** an unresolved `fallback:` in `summon.txt`, which is "Summon" above. C's `strcmp(name, NULL)` is
   undefined behaviour and Java keeps the record instead of throwing. That entry predates this rule; decide whether to

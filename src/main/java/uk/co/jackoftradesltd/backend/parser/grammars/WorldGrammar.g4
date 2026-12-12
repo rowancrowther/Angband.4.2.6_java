@@ -25,8 +25,9 @@
  * down" -> parse_world_level. "None" is the sentinel for
  * "no level in that direction" (the top of Town, the bottom of Angband 127)
  * on both sides - C maps it to NULL (in parse_world_level). This grammar extracts
- * every field verbatim as a String ("None" included); mapping "None" to null
- * is the reader's job.
+ * every field verbatim as a String ("None" included). Neither the reader nor
+ * the assembler maps "None" to null: it stays as text in the World record, and
+ * WorldDataLoader is where it is tested.
  */
 parser grammar WorldGrammar;
 options { tokenVocab = WorldLexer; }

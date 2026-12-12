@@ -60,7 +60,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Test class WorldReaderTest coded before 261014, commented in full on 261019, and updated on
  * 261122 once a name, up or down made only of digits loaded as in C, and on 261124 for the base 0
- * level number and its clamp and for a field after the down name being ignored.
+ * level number and its clamp and for a field after the down name being ignored, and on 261212 for
+ * the line and file named in a level number's message, and on 261212 for a neighbour that names no
+ * level, a repeated record and a near-miss of {@code None}.
  *
  * @author Rowan Crowther
  */
@@ -236,6 +238,35 @@ class WorldReaderTest {
 
         assertTrue(message.contains("line: 1") && message.contains("invalid level number value")
                 && message.contains("abc"), message);
+    }
+
+    /**
+     * The message of a level number with no digits names the line the record starts on and the file
+     * being read, whichever way the file was opened. The bad record is on line 3 here, after a
+     * comment and a blank line, and in the second file after a good record as well, so a line number
+     * that stayed at 1, or was taken from the wrong record, would show. {@code parse} and
+     * {@code parseWithResults} are both checked, because the file name reaches the check through
+     * {@code parseWithResults} alone.
+     *
+     * <p>Function aDepthWithNoDigitsNamesItsLineAndFileAsInC coded on 261212, commented in full on
+     * 261212. The wording is {@code ParseUtils.parseIntString}'s. C refuses the same field with
+     * {@code PARSE_ERROR_NOT_NUMBER}; the line and file are what the Java message adds.
+     */
+    @Test
+    void aDepthWithNoDigitsNamesItsLineAndFileAsInC() throws IOException {
+        String commentFirst = tempFile("comment.txt", "# comment\n\nlevel:abc:Deep:None:None\n");
+        String goodFirst = tempFile("good.txt",
+                "level:0:Town:None:Angband 1\n# comment\nlevel:abc:Angband 1:Town:None\n");
+
+        for (String file : new String[]{commentFirst, goodFirst}) {
+            String expected = "World beginning at line: 3 of file: " + file
+                    + " has an invalid level number value: abc";
+
+            assertEquals(expected, assertThrows(DataFileParseException.class,
+                    () -> new WorldReader().parseWithResults(file)).getMessage());
+            assertEquals(expected, assertThrows(DataFileParseException.class,
+                    () -> new WorldReader().parse(file)).getMessage());
+        }
     }
 
     @Test
@@ -558,5 +589,28 @@ class WorldReaderTest {
         // Accepted text-after-a-number shape (261112): C reads "0x" as 0 and "0x1G" as 1.
         assertThrows(ParseCancellationException.class, () -> read("level:0x:Town:None:None\n"));
         assertThrows(ParseCancellationException.class, () -> read("level:0x1G:Town:None:None\n"));
+    }
+
+    @Test
+    void aNeighbourThatNamesNoLevelIsNotTheReadersToRefuseAsInC() throws IOException {
+        // parse_world_level only stores the up and down text; the check that each names a level is
+        // finish_parse_world's, so the reader loads "Nowhere" and "Missing" as written.
+        assertEquals(List.of(new World(0, "Town", "Nowhere", "Missing")),
+                read("level:0:Town:Nowhere:Missing\n").items());
+    }
+
+    @Test
+    void aRepeatedDepthOrNameLoadsEveryRecordAsInC() throws IOException {
+        // parse_world_level appends a new record every time and compares nothing with the earlier ones.
+        assertEquals(List.of(new World(1, "Same", "None", "None"),
+                        new World(1, "Same", "None", "None")),
+                read("level:1:Same:None:None\nlevel:1:Same:None:None\n").items());
+    }
+
+    @Test
+    void aNoneInTheMiddleOfANameIsNotTheSentinelAsInC() throws IOException {
+        // streq(up, "None") is exact, so "none" and "Nonesuch" are ordinary level names.
+        assertEquals(List.of(new World(0, "Town", "none", "Nonesuch")),
+                read("level:0:Town:none:Nonesuch\n").items());
     }
 }

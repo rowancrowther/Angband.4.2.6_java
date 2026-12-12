@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 76 of 633 files, 926 of 7252 items.
+- 633 files, 7251 items.
+- Checked (every one of the four boxes ticked): 76 of 633 files, 930 of 7251 items.
 
 ## Packages
 
@@ -27,7 +27,7 @@
 - [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
 - [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
-- [ ] [`backend/parser`](backend_parser.md) — 41 files, 203 items
+- [X] [`backend/parser`](backend_parser.md) — 41 files, 202 items
 - [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 13 items
 - [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
 - [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 17 items
@@ -149,14 +149,16 @@
 
 ## Last merge
 
-- 3707 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3723 ticked boxes carried over onto matching items.
+- 2 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- backend_parser.md → WorldReader.java → WorldReader.filename#1
+- backend_parser.md → WorldReader.java → WorldReader.extract(WorldGrammar, ParseErrors)#1
 
 ### Ticked but changed since
 
-- backend_parser.md → VisualsReader.java → VisualsReader
-- backend_parser.md → VisualsReader.java → VisualsReader.extractCycles(VisualsGrammar, ParseErrors)
-- backend_parser.md → VisualsReader.java → VisualsReader.extractFlickers(VisualsGrammar, ParseErrors)
-- backend_parser.md → VisualsReader.java → VisualsReader.parseCyclerWithResults(String)
-- backend_parser.md → VisualsReader.java → VisualsReader.parseFlickerWithResults(String)
+- backend_parser.md → WorldReader.java → WorldReader
+- backend_parser.md → WorldReader.java → WorldReader.parseWithResults(String)

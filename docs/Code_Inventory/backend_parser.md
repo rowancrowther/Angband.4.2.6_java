@@ -856,39 +856,39 @@
 
 ### **`PitReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/pit.txt` into `PitProfile` objects - the recipes for themed monster pits and nests: which monster bases, colours, race flags and spells the occupants must or must not have, how deep and rare the room is, and how thickly it is strewn with objects.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `pit.txt` is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitReader.parse(String)`** → `List<PitProfile>` — *public method*
   - Outline: Parse the given file and return just the assembled pit profiles, in file order (which is C's `pit_info` order, see the class block), unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitReader.extract(PitGrammar, ParseErrors)`** → `List<PitParseRecord>` — *private static method*
   - Outline: The `GrammarDriver.Extractor` for this grammar: run the parser's `file` entry rule, fail closed on any hard lexer/parser error, and hand back the raw `PitParseRecord`s, still holding unconverted text.
   - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitReader.parseWithResults(String)`** → `ParseResult<PitProfile>` — *public method*
   - Outline: Parse the given file, returning the assembled `PitProfile` list (in file order, which is C's `pit_info` order) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PlayerClassReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/PlayerClassReader.java)
 

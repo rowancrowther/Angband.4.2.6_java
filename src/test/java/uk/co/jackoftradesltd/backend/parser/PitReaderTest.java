@@ -78,7 +78,7 @@ class PitReaderTest {
     private static final String REAL_FILE = "lib/gamedata/pit.txt";
 
     /**
-     * pit.txt's {@code record-count:} header, and the number of {@code name:} records in it.
+     * The number of {@code name:} records in pit.txt.
      */
     private static final int EXPECTED_PITS = 40;
 
@@ -416,8 +416,8 @@ class PitReaderTest {
 
     /**
      * Every directive except {@code name:} is optional, and the grammar accepts them in any order —
-     * C's parser does too. A record carrying nothing but {@code name:} is the one shape the grammar
-     * rejects, since {@code pitRecord} needs at least one directive after the name.
+     * C's parser does too. A record carrying nothing but {@code name:} loads as well; see
+     * {@link #aRecordWithNoDirectivesLoadsAsInC}.
      */
     @Test
     void directivesAreOptionalAndUnordered() throws Exception {
@@ -506,6 +506,46 @@ class PitReaderTest {
     void aMissingFileThrows() {
         assertThrows(IOException.class,
                 () -> new PitReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
+    }
+
+    /**
+     * {@code parse_pit_name} pushes each record on the head of a chain, so after three records the head
+     * is the last one written. {@code finish_parse_pit} then walks that chain from the head with
+     * {@code pit_idx} starting at {@code pit_max - 1} and counting down, so the last record lands in the
+     * highest slot and the first in slot 0: {@code pit_info} is in file order. The reader hands back
+     * that order, whatever the names or room types.
+     *
+     * <p>Test threeRecordsComeBackInFileOrderAsPitInfoHoldsThem coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void threeRecordsComeBackInFileOrderAsPitInfoHoldsThem() throws Exception {
+        ParseResult<PitProfile> result = load("three-records.txt",
+                "name:Zulu\nroom:2",
+                "name:Alpha\nroom:1",
+                "name:Mike\nroom:3");
+
+        assertEquals(List.of("Zulu", "Alpha", "Mike"), names(result));
+        assertEquals(PitRoomType.PIT_TYPE_NEST, result.items().get(0).getRoomType());
+        assertEquals(PitRoomType.PIT_TYPE_PIT, result.items().get(1).getRoomType());
+        assertEquals(PitRoomType.PIT_TYPE_OTHER, result.items().get(2).getRoomType());
+    }
+
+    /**
+     * C parses a line at a time and quits at the first refusal, so for a file whose first record has an
+     * unknown flag and whose second has a syntax error ({@code alloc:} with one number) it names the
+     * unknown flag on the earlier line. The reader parses the whole file before it assembles anything,
+     * so the syntax error is the one thrown. Either way the load ends and nothing is returned; only
+     * which line is named differs (accepted 261211, "syntax errors reported first").
+     *
+     * <p>Test aLaterSyntaxErrorIsThrownBeforeAnEarlierRefusedValue coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void aLaterSyntaxErrorIsThrownBeforeAnEarlierRefusedValue() {
+        assertThrows(ParseCancellationException.class, () -> load("syntax-later.txt",
+                "name:Refused\nflags-req:NOT_A_FLAG",
+                "name:Broken\nalloc:3"));
     }
 
     // ---- The reader against the upstream pit.txt -------------------------
@@ -648,7 +688,7 @@ class PitReaderTest {
     // ---- Where the directives meet: what C keeps, what it overwrites -----
 
     /**
-     * Writes a file of the given records with a matching {@code record-count:} header and loads it.
+     * Writes a file of the given records, one after another, and loads it.
      */
     private ParseResult<PitProfile> load(String name, String... records) throws IOException {
         String path = tempFile(name, String.join("\n", records) + "\n");
@@ -714,7 +754,7 @@ class PitReaderTest {
     /**
      * C pushes each base, colour and forbidden monster on the head of its list, so it holds them in
      * reverse file order, and the Java lists are built with {@code addFirst} to hold them the same
-     * way (Stage 4 of {@code docs/Issue_Approach_Order.md}). {@code mon_pit_hook} only asks whether a
+     * way (Stage 4 of {@code docs/Old Docs/Issue_Approach_Order.md}). {@code mon_pit_hook} only asks whether a
      * race matches some entry, so play never sees the order.
      */
     @Test

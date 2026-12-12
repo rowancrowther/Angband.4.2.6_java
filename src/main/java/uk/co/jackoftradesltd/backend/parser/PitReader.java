@@ -63,10 +63,11 @@ import java.util.List;
  * <strong>List order.</strong> The profiles come back in file order, which is C's {@code pit_info}
  * order: {@code parse_pit_name} pushes each record on the head of a chain, but
  * {@code finish_parse_pit} fills {@code pit_info} downward from the end, so slot 0 is the first
- * record in the file. The lists inside a profile (bases, colours, forbidden monsters) are in file
- * order here, where C pushes each entry on the head of its list and so holds them reversed. Nothing
- * can tell the two apart: {@code mon_pit_hook} in {@code gen-room.c} only asks whether a race matches
- * some entry.
+ * record in the file. The lists inside a profile (bases, colours, forbidden monsters) are in the
+ * reverse of file order, as in C, which pushes each entry on the head of its list: {@link PitAssembler}
+ * builds each one with {@code addFirst}, so the entry written last is held first. Play cannot tell
+ * the order apart either way: {@code mon_pit_hook} in {@code gen-room.c} only asks whether a race
+ * matches some entry.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
@@ -77,9 +78,11 @@ import java.util.List;
  * <p>
  * Differences from C worth knowing about:
  * <ul>
- *   <li>C takes the directives in any order, and so does the grammar, but the grammar is stricter in
- *       the value shapes it lexes and in demanding at least one record with at least one directive
- *       after each {@code name:}; see {@code docs/grammar_issues.md}.</li>
+ *   <li>C takes the directives in any order, and so does the grammar. A {@code name:} with no
+ *       directive after it is a whole pit, and a file with no records loads nothing, in both. The
+ *       grammar is stricter only in the value shapes it lexes (a blank before a number, text or an
+ *       extra {@code :} after one); see {@code docs/Accepted_Deviations.md} and
+ *       {@code docs/grammar_issues.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot after the last. This is the
  *       accepted deviation recorded in the registry's class block, so {@code pit_max} is the plain
  *       record count, one lower than C's.</li>
@@ -90,7 +93,7 @@ import java.util.List;
  * @author Rowan Crowther
  *
  * <p>Class PitReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path.
+ * removal of the soft-error path and on 261212 for the list order and the grammar's record rule.
  */
 public class PitReader implements Reader<PitProfile> {
     /**
@@ -101,7 +104,7 @@ public class PitReader implements Reader<PitProfile> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(PitReader.class);
 
     /**
      * Parse the given file and return just the assembled pit profiles, in file order (which is
@@ -166,9 +169,15 @@ public class PitReader implements Reader<PitProfile> {
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
+     * <p>
+     * Order of loading matters: {@link PitAssembler} resolves each {@code mon-base:} and
+     * {@code mon-ban:} name against {@code MonsterRegistry} while it assembles, as C's
+     * {@code parse_pit_mon_base} and {@code parse_pit_mon_ban} call {@code lookup_monster_base} and
+     * {@code lookup_monster}, so {@code monster_base.txt} and {@code monster.txt} must already be
+     * loaded when this runs; {@code PitAssembler} documents what happens if they are not.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path and on 261212 for the loading-order note.
      *
      * @param filename the data file to parse
      * @return every pit profile in the file, in file order

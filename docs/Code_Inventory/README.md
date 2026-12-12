@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 59 of 633 files, 840 of 7252 items.
+- Checked (every one of the four boxes ticked): 60 of 633 files, 845 of 7252 items.
 
 ## Packages
 
@@ -149,11 +149,11 @@
 
 ## Last merge
 
-- 3363 ticked boxes carried over onto matching items.
+- 3383 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → PainReader.java → PainReader
-- backend_parser.md → PainReader.java → PainReader.extract(PainGrammar, ParseErrors)
+- backend_parser.md → PitReader.java → PitReader
+- backend_parser.md → PitReader.java → PitReader.parseWithResults(String)

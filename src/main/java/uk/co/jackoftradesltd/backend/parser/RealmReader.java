@@ -50,36 +50,52 @@ import java.util.List;
  * head; the assembler does the reversing, so this reader hands the records over in file order.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a realm whose stat does not
- * resolve is thrown by the assembler as a
+ * from {@link #extract} as a {@code ParseCancellationException}, and a realm whose {@code stat:}
+ * line names no stat, or names nothing at all, is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no realms are returned. A file that cannot be opened is an {@link IOException}, where C quits.
+ * A realm with no {@code stat:} line at all is not an error: it loads as strength, as C's
+ * zero-filled realm does.
+ *
+ * <p>C's {@code cleanup_realm}, which frees the list and each realm's four strings, has no
+ * counterpart: the garbage collector does that work, so this class holds no state beyond its
+ * logger.
  *
  * <p>Class RealmReader coded before 260915, commented in full on 261018, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header.
+ * removal of the soft-error path and the {@code record-count:} header, and on 261212 to name the
+ * two stat failures and the absent-stat case and to record that {@code cleanup_realm} has no
+ * counterpart.
  *
  * @author Rowan Crowther
  */
 public class RealmReader implements Reader<MagicRealm> {
     /**
-     * Logger handed to {@link GrammarDriver#run}, which logs an {@link IOException} under this
-     * reader's name before rethrowing it. The reader itself never logs.
+     * Logger handed to {@link GrammarDriver#run}, which logs an {@link IOException} at error level
+     * under this reader's name before rethrowing it. The reader itself never logs, and neither
+     * does the driver for a lexer, grammar or assembler failure: those are thrown unlogged (the
+     * assembler logs its own).
      *
-     * <p>Field logger coded before 260915, commented in full on 261018.
+     * <p>Field logger coded before 260915, commented in full on 261018, updated on 261212 to say
+     * what is and is not logged.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(RealmReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled realms in C's order (the last realm in the
      * file first), unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any
-     * error throws exactly as it does there.
+     * error throws exactly as it does there. An empty file gives an empty list, as C's
+     * {@code realms} is left {@code NULL}.
      *
      * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path and on 261212 to add the unchecked exceptions and the
+     * empty-file result.
      *
      * @param filename the data file to read
      * @return every magic realm in the file, in C's order
      * @throws IOException if the file cannot be opened or read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException on a lexer or grammar error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException on a {@code stat:} line
+     *         with no name or a name that is no stat
      */
     @Override
     public @NotNull List<MagicRealm> parse(@NotNull String filename) throws IOException {
@@ -93,12 +109,17 @@ public class RealmReader implements Reader<MagicRealm> {
      * resolved by the assembler, as it is C's in {@code parse_realm_stat}.
      *
      * <p>The grammar builds each {@link RealmParseRecord} itself, with {@code ""} for a directive
-     * the record does not have, so the rows are only copied into a new list. A directive repeated
-     * within a record keeps its last value, as C's handlers overwrite. The rule requires at least
-     * one realm, where C accepts an empty file.
+     * the record does not have, so the rows are only copied into a new list. The one exception is a
+     * {@code stat:} line with no name, whose {@code null} the grammar leaves in the record for the
+     * assembler to refuse. A directive repeated within a record keeps its last value, as C's
+     * handlers overwrite. The rule takes any number of realms, an empty file included, as C does,
+     * and a directive before the first {@code name:} is a grammar error, where C returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}.
      *
      * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 to
+     * correct the sentence about an empty file, to name the {@code null} stat and to record the
+     * directive-before-name case.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
@@ -119,18 +140,23 @@ public class RealmReader implements Reader<MagicRealm> {
      * in a {@link ParseResult}. This is the Java form of C's {@code run_parse_realm} followed by
      * {@code finish_parse_realm}.
      *
-     * <p>A clean file gives four realms for the shipped data. A lexer or grammar error throws a
-     * {@code ParseCancellationException}. A realm whose {@code stat:} does not resolve throws a
+     * <p>A clean file gives four realms for the shipped data, as {@code shadow, nature, divine,
+     * arcane}. A lexer or grammar error throws a {@code ParseCancellationException}. A realm whose
+     * {@code stat:} names no stat, or has no name, throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, as C raises a parse
      * error and quits. A file that cannot be opened is an {@link IOException}. No result is
-     * returned for a file that fails.
+     * returned for a file that fails, so one bad realm loses the good ones before it.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path and on 261212 to add the shipped order, the
+     * no-name stat and the unchecked exceptions.
      *
      * @param filename the realm data file to read
      * @return every magic realm in the file, in C's order
      * @throws IOException if the file cannot be opened or read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException on a lexer or grammar error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException on a {@code stat:} line
+     *         with no name or a name that is no stat
      */
     public ParseResult<MagicRealm> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,

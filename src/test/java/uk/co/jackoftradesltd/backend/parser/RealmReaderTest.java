@@ -85,7 +85,7 @@ class RealmReaderTest {
     // ---- Happy path: the real file ---------------------------------------
 
     @Test
-    void realFileLoadsAllFourRealmsWithNoErrors() throws IOException {
+    void realFileLoadsAllFourRealms() throws IOException {
         ParseResult<MagicRealm> result = new RealmReader().parseWithResults(REAL_FILE);
 
         assertEquals(4, result.items().size());
@@ -150,7 +150,7 @@ class RealmReaderTest {
         assertThrows(DataFileParseException.class, () -> load("mixed.txt", realm("good", "INT", "magic book") + realm("bad", "ZZZ", "magic book")));
     }
 
-    // ---- Record count + hard errors --------------------------------------
+    // ---- Absent directives and hard errors -------------------------------
 
     @Test
     void aMissingOptionalFieldDefaultsToEmpty() throws Exception {
@@ -310,6 +310,22 @@ class RealmReaderTest {
     }
 
     @Test
+    void anUndefinedDirectiveIsAHardErrorAsCsUndefinedDirectiveIs() {
+        // C: parser_parse finds no hook for "foo" and returns PARSE_ERROR_UNDEFINED_DIRECTIVE, which
+        // ends the realm.txt load. Here no RealmLexer rule matches "foo:", so it is a lexer error.
+        assertThrows(ParseCancellationException.class, () -> load("undefined-directive.txt",
+                "name:weird\nstat:INT\nfoo:bar\nverb:cast\nspell-noun:spell\nbook-noun:magic book\n"));
+    }
+
+    @Test
+    void anEmptyNameIsAHardErrorAsCsMissingFieldIs() {
+        // C: "name:" leaves nothing for strtok(sp, "") to return, so parser_parse returns
+        // PARSE_ERROR_MISSING_FIELD; STRING is one-or-more here, so the name rule cannot complete.
+        assertThrows(ParseCancellationException.class, () -> load("empty-name.txt",
+                "name:\nstat:INT\nverb:cast\nspell-noun:spell\nbook-noun:magic book\n"));
+    }
+
+    @Test
     void aDirectiveBeforeAnyNameIsAHardErrorAsCsMissingRecordHeaderIs() throws IOException {
         // C: parse_realm_stat returns PARSE_ERROR_MISSING_RECORD_HEADER when no name: has been read.
         assertThrows(ParseCancellationException.class, () -> load("no-header.txt", "stat:INT\nname:weird\nverb:cast\nspell-noun:spell\nbook-noun:magic book\n"));
@@ -362,7 +378,7 @@ class RealmReaderTest {
         assertEquals(Stats.STAT_STR, field(result.items().get(0), "stat"));
     }
 
-    // ---- Known differences from C: pinned so a fix is noticed (docs/grammar_issues.md) ----
+    // ---- Indentation, as C's parser_parse reads it ----
 
 
     @Test
@@ -432,5 +448,103 @@ class RealmReaderTest {
                 realm("one", "INT", "magic book") + realm("two", "::", "magic book")));
 
         assertTrue(e.getMessage().startsWith("Realm starting at line: 6 of file: "), e::getMessage);
+    }
+
+    // ---- Added 261212: list shape and handler semantics from init.c (parse_realm_*) ----
+
+    /**
+     * A file of synthetic realms comes back last-first, not only the shipped one.
+     *
+     * <p>Function aSyntheticFileComesBackInReverseFileOrder coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void aSyntheticFileComesBackInReverseFileOrder() throws IOException {
+        // C: parse_realm_name sets realm->next = h and makes the new realm the head, so three
+        // realms read a, b, c are walked c, b, a.
+        String text = realm("a", "STR", "x") + realm("b", "DEX", "y") + realm("c", "CON", "z");
+
+        assertEquals(List.of("c", "b", "a"),
+                load("three.txt", text).items().stream().map(MagicRealm::getName).toList());
+    }
+
+    /**
+     * A second {@code name:} opens a second realm, and later directives belong to it.
+     *
+     * <p>Function aRepeatedNameOpensAnotherRealm coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aRepeatedNameOpensAnotherRealm() throws Exception {
+        // C: parse_realm_name allocates a new realm on every name: line, so the verb after the second
+        // name: is stored in the second realm and the first keeps its own.
+        ParseResult<MagicRealm> result = load("two-names.txt",
+                "name:first\nstat:INT\nverb:cast\nname:second\nverb:invoke\n");
+
+        assertEquals(2, result.items().size());
+        assertEquals("invoke", field(byName(result.items(), "second"), "verb"));
+        assertEquals("cast", field(byName(result.items(), "first"), "verb"));
+        assertEquals(Stats.STAT_STR, field(byName(result.items(), "second"), "stat"));
+    }
+
+    /**
+     * Every directive that C overwrites keeps its last value.
+     *
+     * <p>Function everyRepeatedDirectiveKeepsItsLastValue coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void everyRepeatedDirectiveKeepsItsLastValue() throws Exception {
+        // C: parse_realm_stat assigns, and verb, spell-noun and book-noun free the old string and
+        // store the new one, so the second line of each pair wins.
+        ParseResult<MagicRealm> result = load("repeat-all.txt",
+                "name:weird\nstat:INT\nstat:WIS\nverb:cast\nverb:invoke\n"
+                        + "spell-noun:spell\nspell-noun:rite\nbook-noun:tome\nbook-noun:codex\n");
+
+        MagicRealm r = result.items().get(0);
+        assertEquals(Stats.STAT_WIS, field(r, "stat"));
+        assertEquals("invoke", field(r, "verb"));
+        assertEquals("rite", field(r, "spellNoun"));
+        assertEquals("codex", field(r, "bookNoun"));
+    }
+
+    /**
+     * Each of the four non-name directives is refused before the first {@code name:}.
+     *
+     * <p>Function everyDirectiveBeforeAnyNameIsAHardError coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void everyDirectiveBeforeAnyNameIsAHardError() {
+        // C: parse_realm_stat, _verb, _spell_noun and _book_noun each return
+        // PARSE_ERROR_MISSING_RECORD_HEADER when parser_priv is still NULL.
+        for (String line : new String[]{"stat:INT", "verb:cast", "spell-noun:spell", "book-noun:magic book"}) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("headless.txt", line + "\nname:weird\n"), line);
+        }
+    }
+
+    /**
+     * A file of only comments and blank lines holds no realm.
+     *
+     * <p>Function aFileOfOnlyCommentsLoadsNothing coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aFileOfOnlyCommentsLoadsNothing() throws IOException {
+        // C: no directive is ever parsed, so parser_priv stays NULL and realms is left NULL.
+        assertEquals(0, load("comments-only.txt", "# File: realm.txt\n\n# name: realm name\n").items().size());
+    }
+
+    /**
+     * A bad stat in the first realm stops the load even when a good realm follows.
+     *
+     * <p>Function aBadFirstRealmLosesTheGoodOneAfterIt coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aBadFirstRealmLosesTheGoodOneAfterIt() {
+        // C quits on the first PARSE_ERROR_INVALID_SPELL_STAT, so the later realm is never read.
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("bad-first.txt",
+                realm("bad", "ZZZ", "magic book") + realm("good", "INT", "magic book")));
+
+        assertTrue(e.getMessage().startsWith("Realm starting at line: 1 of file: "), e::getMessage);
     }
 }

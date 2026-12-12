@@ -1146,39 +1146,39 @@
 
 ### **`RealmReader`** — *public class (top-level)*
   - Outline: Reads `realm.txt` into `MagicRealm`s by driving `RealmLexer` and `RealmGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RealmReader.logger`** → `Logger` — *private static final field*
-  - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name before rethrowing it.
-  - Coded: before 260915 · Commented: in full 261018
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` at error level under this reader's name before rethrowing it.
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RealmReader.parse(String)`** → `List<MagicRealm>` — *public method*
   - Outline: Reads `filename` and returns the assembled realms in C's order (the last realm in the file first), unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RealmReader.extract(RealmGrammar, ParseErrors)`** → `List<RealmParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RealmReader.parseWithResults(String)`** → `ParseResult<MagicRealm>` — *public method*
   - Outline: Reads `filename` and returns the assembled `MagicRealm`s, in C's order, wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`RoomProfileReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/RoomProfileReader.java)
 

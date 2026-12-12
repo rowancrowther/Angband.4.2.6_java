@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 67 of 633 files, 878 of 7252 items.
+- Checked (every one of the four boxes ticked): 68 of 633 files, 883 of 7252 items.
 
 ## Packages
 
@@ -149,12 +149,14 @@
 
 ## Last merge
 
-- 3515 ticked boxes carried over onto matching items.
+- 3535 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → RandomReader.java → RandomReader
-- backend_parser.md → RandomReader.java → RandomReader.logger
-- backend_parser.md → RandomReader.java → RandomReader.parse(String)
+- backend_parser.md → RealmReader.java → RealmReader
+- backend_parser.md → RealmReader.java → RealmReader.logger
+- backend_parser.md → RealmReader.java → RealmReader.parse(String)
+- backend_parser.md → RealmReader.java → RealmReader.extract(RealmGrammar, ParseErrors)
+- backend_parser.md → RealmReader.java → RealmReader.parseWithResults(String)

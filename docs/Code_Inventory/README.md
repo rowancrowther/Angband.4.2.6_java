@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 66 of 633 files, 875 of 7252 items.
+- Checked (every one of the four boxes ticked): 67 of 633 files, 878 of 7252 items.
 
 ## Packages
 
@@ -149,13 +149,12 @@
 
 ## Last merge
 
-- 3503 ticked boxes carried over onto matching items.
+- 3515 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → QuestReader.java → QuestReader
-- backend_parser.md → QuestReader.java → QuestReader.parse(String)
-- backend_parser.md → QuestReader.java → QuestReader.extract(QuestGrammar, ParseErrors)
-- backend_parser.md → QuestReader.java → QuestReader.parseWithResults(String)
+- backend_parser.md → RandomReader.java → RandomReader
+- backend_parser.md → RandomReader.java → RandomReader.logger
+- backend_parser.md → RandomReader.java → RandomReader.parse(String)

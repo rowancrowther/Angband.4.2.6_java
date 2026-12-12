@@ -36,23 +36,28 @@ import static org.junit.jupiter.api.Assertions.*;
  * cases were taken from {@code parse_random} in {@code parser.c}, compiled on its own and fed the
  * same strings. The sweep tests rest on {@link #parseRandomInC}, a line-for-line transliteration of
  * that function, and compare it with the reader over every string up to five characters drawn from
- * {@code 0 1 2 d M + -}, a blank and a tab. They allow no differences at all: for every string the
- * reader and C must both refuse it, or both accept it and build the same four terms.
+ * {@code 0 1 2 d M + -}, a blank, a tab, a newline, a vertical tab, a form feed and a carriage return.
+ * They allow no differences at all: for every string the reader and C must both refuse it, or both
+ * accept it and build the same four terms.
  *
- * <p>The reader agrees with {@code parse_random} on those strings, including blanks (allowed only
- * directly before a number and at the end), a repeated {@code d} or {@code M}, a signed zero such as
+ * <p>The reader agrees with {@code parse_random} on those strings, including white space (any of the
+ * six characters directly before a number, blank and tab only at the end), a repeated {@code d} or
+ * {@code M}, a signed zero such as
  * {@code 2d-0}, and a leading {@code -}, which negates the whole value even in front of a zero. A
  * number above {@code INT_MAX} is a rejection in C and a {@code null} here, in every slot. Three
  * differences are pinned by their own tests, because the sweeps cannot reach them: a lower-case
  * {@code m} is read here (see "Random" in {@code docs/Accepted_Deviations.md}); {@code $} variables
  * are refused, as {@code parse_random} refuses them, though {@code z-dice.c} reads them; and an
- * oversized bonus that a later bonus overwrites is loaded here and refused by C.
+ * oversized bonus that a later bonus overwrites is loaded here and refused by C. Three further
+ * tests pin the white space the reader skips and refuses, with values taken from the C original,
+ * including characters outside the sweep alphabet.
  *
  * <p>Logging is switched off for the class: the sweeps reject thousands of strings, and each one
  * would otherwise write an error with a stack trace.
  *
  * <p>Class RandomReaderTest coded on 261019, commented in full on 261019; updated on 261124 once the
- * grammar read blanks, repeats, signed zeros and a leading minus as C does.
+ * grammar read blanks, repeats, signed zeros and a leading minus as C does, and on 261212 for the
+ * oracle's character sets, the wider sweep alphabet, the white-space pins and the null pin.
  *
  * @author Rowan Crowther
  */
@@ -61,9 +66,9 @@ class RandomReaderTest {
     /**
      * The characters the sweeps build their strings from.
      */
-    private static final String SWEEP_ALPHABET = "012dM+- \t";
+    private static final String SWEEP_ALPHABET = "012dM+- \t\n\u000B\f\r";
     /**
-     * The longest string the sweeps try, 66,429 strings in all.
+     * The longest string the sweeps try, 402,233 strings in all.
      */
     private static final int SWEEP_LENGTH = 5;
 
@@ -165,7 +170,7 @@ class RandomReaderTest {
                 p++;
             } else {
                 int q = p;
-                while (q < text.length() && Character.isWhitespace(text.charAt(q))) q++;
+                while (q < text.length() && isCSpace(text.charAt(q))) q++;
                 boolean minus = false;
                 if (q < text.length() && (text.charAt(q) == '+' || text.charAt(q) == '-')) {
                     minus = text.charAt(q) == '-';
@@ -173,7 +178,7 @@ class RandomReaderTest {
                 }
                 int digitsFrom = q;
                 long uv = 0;
-                while (q < text.length() && Character.isDigit(text.charAt(q))) {
+                while (q < text.length() && text.charAt(q) >= '0' && text.charAt(q) <= '9') {
                     uv = Math.min(uv * 10 + (text.charAt(q) - '0'), 1L << 40);
                     q++;
                 }
@@ -210,6 +215,18 @@ class RandomReaderTest {
             values[0] -= values[1] * (values[2] + 1);
         }
         return values;
+    }
+
+    /**
+     * The characters {@code isspace} accepts in the C locale, which {@code strtoul} skips in front of
+     * a number: blank, tab, newline, vertical tab, form feed and carriage return. Nothing else counts,
+     * unlike {@link Character#isWhitespace}, which also takes the four ASCII separator controls and the
+     * Unicode spaces.
+     *
+     * <p>Function isCSpace coded on 261212, commented in full on 261212.
+     */
+    private static boolean isCSpace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\u000B' || c == '\f' || c == '\r';
     }
 
     /**
@@ -332,6 +349,24 @@ class RandomReaderTest {
         for (String text : List.of("", "-", "+", "+5", "5+", "5+2M3", "2d6d3", "1+2+3", "1d2d3",
                 "1+2d3+4", "5d", "d", "0x10")) {
             assertRefused(text);
+        }
+    }
+
+    /**
+     * Blank-only text holds no number, so C's loop reaches {@code strtoul} with nothing to read, finds
+     * only spaces left and still has {@code i < min_i}: it returns {@code false}. The reader's
+     * grammar has no alternative for it and collects a parse error. Both give {@code null}. A minus
+     * in front of an oversized number is refused too, because C compares the number, not the sign,
+     * against {@code INT_MAX}.
+     *
+     * <p>Function blankOnlyTextAndANegatedOversizedNumberAreRefusedAsCRefusesThem coded on 261212,
+     * commented in full on 261212.
+     */
+    @Test
+    void blankOnlyTextAndANegatedOversizedNumberAreRefusedAsCRefusesThem() throws Exception {
+        for (String text : List.of(" ", "\t", " \t ", "-", "- ", "-2147483648", "-1+2147483648d3")) {
+            assertNull(parseRandomInC(text), "C should refuse '" + text + "'");
+            assertAgreesWithC(text);
         }
     }
 
@@ -475,6 +510,79 @@ class RandomReaderTest {
         }
     }
 
+    /**
+     * {@code strtoul} skips every {@code isspace} character in front of a number: blank, tab, newline,
+     * vertical tab, form feed and carriage return. The grammar skips the same six, so the reader reads
+     * each of them as C does. The values were taken from {@code parse_random} compiled on its own.
+     *
+     * <p>Function whiteSpaceBeforeANumberIsSkippedAsStrtoulSkipsIt coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void whiteSpaceBeforeANumberIsSkippedAsStrtoulSkipsIt() throws Exception {
+        assertReads("\f5", 5, 0, 0, 0);
+        assertReads("\n5", 5, 0, 0, 0);
+        assertReads("\u000B5", 5, 0, 0, 0);
+        assertReads("\r5", 5, 0, 0, 0);
+        assertReads("2d\u000B6", 0, 2, 6, 0);
+        assertReads("2d\f6", 0, 2, 6, 0);
+        assertReads("2d6M\n3", 0, 2, 6, 3);
+        for (String text : List.of("\f5", "\n5", "\u000B5", "\r5", "2d\u000B6", "2d\f6", "2d6M\n3")) {
+            assertNotNull(parseRandomInC(text), "C should accept '" + text + "'");
+            assertAgreesWithC(text);
+        }
+    }
+
+    /**
+     * {@code contains_only_spaces} allows only blank and tab after the last number, so a newline,
+     * vertical tab, form feed or carriage return at the end is refused, although the same character in
+     * front of a number is skipped. The values were taken from {@code parse_random} compiled on its own.
+     *
+     * <p>Function whiteSpaceAtTheEndOtherThanBlankAndTabIsRefusedAsContainsOnlySpacesRefusesIt coded on
+     * 261212, commented in full on 261212.
+     */
+    @Test
+    void whiteSpaceAtTheEndOtherThanBlankAndTabIsRefusedAsContainsOnlySpacesRefusesIt() {
+        for (String text : List.of("5\n", "5\f", "5\r", "2d6\u000B", "2d6 \n", "2d6\r")) {
+            assertNull(parseRandomInC(text), "C should refuse '" + text + "'");
+            assertRefused(text);
+        }
+    }
+
+    /**
+     * Characters outside C's {@code isspace} and {@code isdigit}, which Java's own
+     * {@link Character#isWhitespace} and {@link Character#isDigit} would take, are refused: the file
+     * separator control, a no-break space and an Arabic-Indic digit in front of a 5. The values were
+     * taken from {@code parse_random} compiled on its own, which sees the last two as bytes above 127.
+     *
+     * <p>Function charactersOutsideIsspaceAndIsdigitAreRefusedAsCRefusesThem coded on 261212, commented
+     * in full on 261212.
+     */
+    @Test
+    void charactersOutsideIsspaceAndIsdigitAreRefusedAsCRefusesThem() {
+        String noBreakSpace = String.valueOf((char) 0xA0);
+        String arabicIndicFive = String.valueOf((char) 0x665);
+        for (String text : List.of("\u001c5", noBreakSpace + "5", arabicIndicFive + "5")) {
+            assertNull(parseRandomInC(text), "C should refuse '" + text + "'");
+            assertRefused(text);
+        }
+    }
+
+    // ---- a null argument is a bug, not a malformed string -------------------
+
+    /**
+     * A {@code null} string is not dice text, so it is not one of the refusals that return
+     * {@code null}: it reaches the last {@code catch} in {@link RandomReader#parse}, which logs it and
+     * rethrows. There is no C counterpart.
+     *
+     * <p>Function aNullStringIsRethrownNotRefused coded on 261212, commented in full on 261212.
+     */
+    @Test
+    @SuppressWarnings("DataFlowIssue")
+    void aNullStringIsRethrownNotRefused() {
+        assertThrows(NullPointerException.class, () -> reader.parse(null));
+    }
+
     // ---- the oracle itself -----------------------------------------------
 
     @Test
@@ -485,6 +593,11 @@ class RandomReaderTest {
         assertArrayEquals(new int[]{-9, 2, 3, 0}, parseRandomInC("-1+2d3"));
         assertArrayEquals(new int[]{-4, 0, 0, 4}, parseRandomInC("-M4"));
         assertArrayEquals(new int[]{-17, 2, 6, 3}, parseRandomInC("-2d6M3"));
+        assertArrayEquals(new int[]{5, 0, 0, 0}, parseRandomInC("\f5"));
+        assertArrayEquals(new int[]{0, 2, 6, 0}, parseRandomInC("2d\u000B6"));
+        assertArrayEquals(new int[]{0, 2, 6, 3}, parseRandomInC("2d6M\n3"));
+        assertNull(parseRandomInC("5\n"));
+        assertNull(parseRandomInC("\u001c5"));
         assertNull(parseRandomInC("5M3"));
         assertNull(parseRandomInC("--1"));
         assertNull(parseRandomInC("2147483648"));

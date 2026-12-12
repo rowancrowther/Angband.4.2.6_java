@@ -272,8 +272,7 @@ public class Random {
      * A single leading {@code +} reaches the reader too, which refuses it, so {@code "+5"} gives
      * {@code null}. A negated string containing {@code $} is refused here with a warning before the
      * reader is called, as C has no such form; the reader would refuse any {@code $} anyway. The
-     * grammar rules for the string itself belong to {@code RandomReader}, not to this method.Password1
-     * 
+     * grammar rules for the string itself belong to {@code RandomReader}, not to this method.
      *
      * <p>Function parseStr coded before 260815, commented in full on 261005; re-commented on 261124
      * once the string began going to the reader whole.

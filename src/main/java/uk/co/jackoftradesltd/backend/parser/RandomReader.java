@@ -50,17 +50,21 @@ import uk.co.jackoftradesltd.middle.numerics.Random;
  * {@code parser.c} reads every {@code rand} field of the data files and has no {@code $} variables;
  * {@code dice_parse_string} in {@code z-dice.c} reads the {@code dice:} and {@code time:} lines of an
  * effect and does. This reader serves both through {@code Random.g4}, and differs from
- * {@code parse_random} in one place: it accepts a lower-case {@code m}, as {@code dice_parse_string}
- * does. It reads no {@code $} variables, as {@code parse_random} has none, and it refuses a base
- * straight into {@code M} ({@code "5M3"}), as both C parsers do; the effect lines that use
- * {@code $} variables are read by the effect-block lexers through {@code DiceStrings}, not here. A
- * repeated {@code d} or {@code M} ({@code "dd1"}, {@code "M1M2"}) and a run of blanks directly
- * before a number are read, as C's loop reads them. Wherever both accept a string they produce the
- * same four terms. The remaining difference is written up in {@code docs/Accepted_Deviations.md},
- * "Random".
+ * {@code parse_random} in the cases written up under "Random" in {@code docs/Accepted_Deviations.md};
+ * for example, it accepts a lower-case {@code m}, as {@code dice_parse_string} does. It reads no
+ * {@code $} variables, as {@code parse_random} has none, and it refuses a base straight into
+ * {@code M} ({@code "5M3"}), as both C parsers do; the effect lines that use {@code $} variables
+ * are read by the effect-block lexers through {@code DiceStrings}, not here. A repeated {@code d}
+ * or {@code M} ({@code "dd1"}, {@code "M1M2"}) and white space (blank, tab, newline, vertical
+ * tab, form feed or carriage return) directly before a number are read, as C's loop reads them.
+ * At the end of the string only blanks and tabs are allowed, as in C. Wherever both accept a
+ * string they produce the same four terms. An empty or blank-only string is refused, as C
+ * refuses it for want of a number.
  *
- * <p>Class commented in full on 261019, updated on 261105 for the removal of the soft-error path
- * and on 261124 for the whole-string hand-over and the rewritten grammar.
+ * <p>Class RandomReader coded before 261212, commented in full on 261019, updated on 261105 for the
+ * removal of the soft-error path, on 261124 for the whole-string hand-over and the rewritten grammar,
+ * and on 261212 for the wording of the differences from {@code parse_random}, of the white space
+ * it reads and of the empty string.
  *
  * @author Rowan Crowther
  */
@@ -68,14 +72,17 @@ public class RandomReader {
     /**
      * Logger used to report dice strings that fail to parse.
      *
-     * <p>Field logger commented in full on 260915, reworded on 261019.
+     * <p>Field logger coded before 261212, commented in full on 260915, reworded on 261019.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(RandomReader.class);
 
     /**
      * Parses one dice-notation string (for example {@code "2d6"}) into a single {@link Random}.
-     * Despite the parameter name, {@code filename} is not a path: the text itself is read via
-     * {@link CharStreams#fromString}.
+     * The argument is the dice text itself, not a path: it is read via
+     * {@link CharStreams#fromString}. It is the Java counterpart of {@code parse_random} in
+     * {@code parser.c}: where C fills a {@code random_value} and returns {@code false} for a
+     * refusal, this returns the {@link Random} or {@code null}. A leading {@code -} is read by the
+     * grammar, so the {@link Random} comes back already negated.
      *
      * <p>The ways it can end:
      * <ul>
@@ -92,43 +99,56 @@ public class RandomReader {
      *       parse error is collected for it, so the check after {@code throwIfAny()} logs the string
      *       and returns {@code null}. C's {@code parse_random} rejects anything above
      *       {@code INT_MAX} too, and {@code 2147483647} itself is accepted by both.</li>
-     *   <li><b>Anything unexpected:</b> any other exception is logged and rethrown. None of them is
-     *       checked, so the signature declares none.</li>
+     *   <li><b>Empty or blank-only text:</b> no alternative of the grammar's {@code dice} rule
+     *       matches it, so it is a collected parse error and the method returns {@code null}; C
+     *       refuses it because no number was read.</li>
+     *   <li><b>Anything unexpected:</b> any other exception, including the one a {@code null}
+     *       argument causes, is logged and rethrown. None of them is checked, so the signature
+     *       declares none.</li>
      * </ul>
      *
      * <p>Function parse coded before 260915, commented in full on 260915; return type and error
      * handling changed and re-commented on 261019, and the missing-number case moved into the grammar
      * the same day. Re-commented on 261020 once a number above {@code INT_MAX} began returning
-     * {@code null} instead of throwing, and {@code throws Exception} was dropped.
+     * {@code null} instead of throwing, and {@code throws Exception} was dropped. Re-commented on
+     * 261212 for the parameter rename, which dropped the "despite the name" wording, and for the
+     * comments added to the body, and again on 261212 for the C cross-reference and the empty-string
+     * and null-argument cases.
      *
-     * @param filename the dice-notation text to parse, despite the name (e.g. {@code "2d6"})
+     * @param diceString the dice-notation text to parse (e.g. {@code "2d6"})
      * @return the parsed {@link Random}, or {@code null} if the text is malformed or holds a number
      *         above {@code INT_MAX}
      */
-    public @Nullable Random parse(@NotNull String filename) {
+    public @Nullable Random parse(@NotNull String diceString) {
         try {
-            CharStream stream = CharStreams.fromString(filename);
+            CharStream stream = CharStreams.fromString(diceString);
             RandomLexer lexer = new RandomLexer(stream);
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             RandomParser parser = new RandomParser(tokens);
 
-            ParseErrors errorCatcher = ParseErrors.install(lexer, parser, filename);
+            ParseErrors errorCatcher = ParseErrors.install(lexer, parser, diceString);
 
             RandomParser.DiceContext output = parser.dice();
 
             errorCatcher.throwIfAny();
 
+            // A number above INT_MAX collects no parse error: the grammar marks it unusable and
+            // leaves the Random null, so throwIfAny() has nothing to throw and this check must catch it.
             if (output.random == null) {
-                logger.error("Invalid value found while parsing Random string: {}", filename);
+                logger.error("Invalid value found while parsing Random string: {}", diceString);
                 return null;
             }
 
             return output.random;
         } catch (ParseCancellationException pce) {
-            logger.error("Error while parsing random string: {}", filename, pce);
+            // Only throwIfAny() throws this: it carries the collected lexer and parser errors. A
+            // malformed string is an ordinary refusal, so it becomes null and is not rethrown.
+            logger.error("Error while parsing random string: {}", diceString, pce);
             return null;
         } catch (Exception e) {
-            logger.error("Error while reading random {}", filename, e);
+            // Nothing in the try block is meant to throw anything else, so this is a bug or a null
+            // argument: log it and rethrow. No checked exception can arrive, so the signature has none.
+            logger.error("Error while reading random {}", diceString, e);
             throw e;
         }
     }

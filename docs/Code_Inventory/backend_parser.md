@@ -1122,25 +1122,25 @@
 
 ### **`RandomReader`** — *public class (top-level)*
   - Outline: Turns one dice-notation string (for example `"2d6"`, `"1+1d3"` or `"M80"`) into a `Random` by driving the generated `RandomLexer`/ `RandomParser`.
-  - Coded: unstamped · Commented: in full 261019 · Later edits: 261105, 261124
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261212 · Commented: in full 261019 · Later edits: 261105, 261124
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RandomReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger used to report dice strings that fail to parse.
-  - Coded: unstamped · Commented: in full 260915 · Later edits: 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261212 · Commented: in full 260915 · Later edits: 261019
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RandomReader.parse(String)`** → `Random` — *public method*
   - Outline: Parses one dice-notation string (for example `"2d6"`) into a single `Random`.
-  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261019, 261020
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261019, 261020, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`RealmReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/RealmReader.java)
 

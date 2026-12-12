@@ -39,17 +39,21 @@
 //     bonus wins, so the value is base 1, dice 2, sides 3, bonus 5.
 //   - after the sides, a second number separated from them by blanks is the bonus even with no
 //     'M': "2d6 5" is bonus 5. In the same way "5+3 4" is base 5, 3 dice and 4 sides, with no 'd'.
-//   - a run of blanks is allowed directly before any number, and at the very end of the string,
-//     and nowhere else. "2d 6", "M 3" and " 2d6 " are read; "2 d6", "1 +2d3" and "2d6 M3" are
-//     refused. C gets this from strtoul(), which skips blanks in front of the digits.
+//   - white space is allowed directly before any number, and a run of blanks or tabs at the very end
+//     of the string, and nowhere else. "2d 6", "M 3" and " 2d6 " are read; "2 d6", "1 +2d3" and
+//     "2d6 M3" are refused. In front of a number C gets this from strtoul(), which skips every
+//     isspace() character: blank, tab, newline, vertical tab, form feed and carriage return, so
+//     "\f5" and "2d\n6" are read. At the end C's contains_only_spaces() allows only blank and tab,
+//     so "5\n" is refused.
 //   - the leading '-' negates the whole value. C consumes it before it reads any number, so "-01"
 //     is a minus followed by 01. A '-' anywhere else is read only as a signed zero, such as the
 //     "-0" in "2d-0", because strtoul() reads "-0" as 0. See the SPACE_NUMBER token below.
 //   - a number above INT_MAX is refused, with one exception listed below.
 //
-// Where this grammar differs from C today (checked on 261124 by comparing every string up to six
-// characters over the characters 1 2 0 d M + - and a blank or tab with a copy of parse_random() in
-// RandomReaderTest, for acceptance and for all four values):
+// Where this grammar differs from C today (checked on 261212 by comparing every string up to five
+// characters over the characters 0 1 2 d M + -, blank, tab, newline, vertical tab, form feed and
+// carriage return with a copy of parse_random() in RandomReaderTest, for acceptance and for all
+// four values):
 //
 //   - a lower-case 'm' is read as 'M'. parse_random() refuses it; dice_parse_string() in z-dice.c
 //     takes it, and this one grammar serves both. See "Random" in docs/Accepted_Deviations.md.
@@ -61,7 +65,8 @@
 //     in the bonus rule overwrites the last one. "M3000000000M1" and "1+M3000000000M1" do the same.
 //     Accepted on 261124; see "Random" in docs/Accepted_Deviations.md.
 //
-// Grammar commented in full on 261124.
+// Grammar commented in full on 261124, updated on 261212 for the white space read in front of a
+// number.
 
 grammar Random;
 
@@ -203,8 +208,9 @@ dice
         )   SPACE? EOF
         ;
 
-// A run of blanks or tabs. The only run that reaches the dice rule as a SPACE is the one at the
-// very end of the string. A run in front of a number belongs to that number's SPACE_NUMBER token.
+// A run of blanks or tabs, and no other white space: C's contains_only_spaces() allows only these
+// after the last number. The only run that reaches the dice rule as a SPACE is the one at the very
+// end of the string. A run in front of a number belongs to that number's SPACE_NUMBER token.
 SPACE
         :   ('\t' | ' ')+
         ;
@@ -240,31 +246,39 @@ DOLLAR_LETTER
         :   '$' ('A'..'Z')
         ;
 
-// A number together with the blanks that C's strtoul() would skip in front of it. A SPACE_NUMBER
-// never includes blanks after its digits. There are four forms:
+// A number together with the white space that C's strtoul() would skip in front of it, which is
+// the SPACE_CHAR set. A SPACE_NUMBER never includes white space after its digits. There are four
+// forms:
 //
-//   1. blanks, then '-' and zeros, such as " -0": a signed zero, which strtoul() reads as 0. A digit
+//   1. white space, then '-' and zeros, such as " -0": a signed zero, which strtoul() reads as 0. A digit
 //      may not follow, so "-01" is not read as "-0" and then "1".
 //   2. the same with no blanks, such as the "-0" in "2d-0". The predicate on token start stops it
 //      matching at the very start of the string: there the '-' is the negation of the whole value,
 //      which C consumes before it reads any number, so "-0+d00" is MINUS, then the number 0.
-//   3. digits, with any blanks in front of them: the ordinary number, such as "5" or " 5".
-//   4. one or more blanks, then '+' and digits, such as " +1". strtoul() reads the sign, but C
-//      refuses a number that begins with '+' straight after the previous character, because it
-//      checks before any blank is skipped. So a '+' is read as a sign only when a blank comes first.
+//   3. digits, with any white space in front of them: the ordinary number, such as "5" or " 5".
+//   4. one or more white-space characters, then '+' and digits, such as " +1". strtoul() reads the
+//      sign, but C refuses a number that begins with '+' straight after the previous character,
+//      because it checks before any white space is skipped. So a '+' is read as a sign only when
+//      white space comes first.
 //
 // Whether a number is too large is not decided here; numberOrMissing refuses one above INT_MAX.
 // Declared before NUMBER on purpose: a bare digit string matches both, and ANTLR gives a tie to
 // the rule declared first, so such a string lexes as SPACE_NUMBER.
 SPACE_NUMBER
-        :   ('\t' | ' ')+ '-' '0'+ {!Character.isDigit(_input.LA(1))}?
+        :   SPACE_CHAR+ '-' '0'+ {!Character.isDigit(_input.LA(1))}?
         |   {_tokenStartCharIndex > 0}? '-' '0'+ {!Character.isDigit(_input.LA(1))}?
-        |   ('\t' | ' ')* ('0'..'9')+
-        |   ('\t' | ' ')+ PLUS ('0'..'9')+
+        |   SPACE_CHAR* ('0'..'9')+
+        |   SPACE_CHAR+ PLUS ('0'..'9')+
         ;
 
 // A string of digits. No alternative of the dice rule uses it, and the lexer never produces it:
 // SPACE_NUMBER is declared first and matches the same text, so it wins every tie.
 NUMBER
         :   ('0'..'9')+
+        ;
+
+// The six characters C's isspace() accepts, which strtoul() skips in front of a number. SPACE does
+// not use it: the end of the string takes only blank and tab.
+fragment SPACE_CHAR
+        :   (' ' | '\t' | '\n' | '\u000B' | '\f' | '\r')
         ;

@@ -77,19 +77,25 @@ import java.util.List;
  * {@link #extract} as a {@code ParseCancellationException}, and an unresolved {@code msgt:},
  * {@code base:} or {@code race-flag:} is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
- * unresolved {@code fallback:} name is no error, as in C, which stores -1: the summon is kept with
- * a {@code null} fallback.
+ * unresolved {@code fallback:} name is no error here, though it is not "no error" in C either: see
+ * the first bullet below.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
+ *   <li>An unresolved {@code fallback:} name keeps the record with a {@code null} fallback and
+ *       reports nothing. C does not store -1 for it: {@code finish_parse_summon} adds one to
+ *       {@code summon_max} before it links the fallbacks, so {@code summons} ends in a blank slot
+ *       whose {@code name} is NULL, and {@code summon_name_to_idx} guards only its argument, so a
+ *       name that matches no real summon reaches {@code strcmp(name, NULL)} - undefined behaviour,
+ *       in practice a crash. -1 is what C stores only for a summon with no {@code fallback:} line.
+ *       Accepted deviation, decided 261107; see {@code docs/Accepted_Deviations.md}.</li>
  *   <li>The directives after {@code name:} are read as C reads them: in any order, repeated, or
  *       left out. A repeated {@code fallback:} or {@code desc:} keeps the last, the {@code base:}
  *       lines of a record all accumulate, and every {@code msgt:}, {@code base:} and
  *       {@code race-flag:} line is resolved, so a bad one stops the load even when a later line
- *       would replace it. What still differs is in the lexer: a {@code msgt:} or {@code race-flag:}
- *       value must be an upper-case identifier, so a lower-case or numeric {@code msgt:} is a
- *       syntax error where C resolves it, and {@code uniques:} reads decimal digits only, where C
- *       reads any base 0 number. See {@code docs/grammar_issues.md}.</li>
+ *       would replace it. A {@code msgt:} value is read as C reads it, in any case or as a
+ *       message number. What still differs is in the lexer: {@code uniques:} reads decimal digits
+ *       only, where C reads any base 0 number. See {@code docs/grammar_issues.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot at the end. This is the
  *       accepted deviation recorded in the registry's class block, so C's {@code summon_max}, one
  *       higher than the record count, has no counterpart: {@code MonsterRegistry} keeps no count.</li>
@@ -97,10 +103,12 @@ import java.util.List;
  *       customized copy in the user directory first.</li>
  * </ul>
  *
- * @author Rowan Crowther
+ * <p>Class SummonReader coded before 260915, commented in full on 261212, updated on 261105 for the
+ * removal of the soft-error path, on 261119 for the grammar taking its directives in any order, and
+ * on 261212 for the wording of the lexer differences and for the unresolved {@code fallback:}
+ * account, which had said C stores -1.
  *
- * <p>Class SummonReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path, and on 261119 for the grammar taking its directives in any order.
+ * @author Rowan Crowther
  */
 public class SummonReader implements Reader<Summon> {
     /**
@@ -111,7 +119,7 @@ public class SummonReader implements Reader<Summon> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(SummonReader.class);
 
     /**
      * Parse the given file and return just the assembled summons, in file order (which is C's
@@ -176,12 +184,14 @@ public class SummonReader implements Reader<Summon> {
      * the first error, so does this: a syntax error throws a {@code ParseCancellationException},
      * and an unresolved {@code msgt:}, {@code base:} or {@code race-flag:} name throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
-     * returned. An unresolved {@code fallback:} name is not an error, as in C. An unreadable file
-     * is an {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s
-     * {@code quit()}.
+     * returned. An unresolved {@code fallback:} name is not an error here: the summon is kept with a
+     * {@code null} fallback, where C would fail in {@code strcmp(name, NULL)} (see the class block).
+     * An unreadable file is an {@link IOException}, the analogue of
+     * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
+     * 261105 for the removal of the soft-error path and on 261212 for the unresolved
+     * {@code fallback:} wording.
      *
      * @param filename the data file to parse
      * @return every summon in the file, in file order

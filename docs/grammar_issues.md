@@ -13,7 +13,7 @@ Each entry below has at least one difference between the grammar and the C parse
 
 Found 2026-10-17 during `/port backend/parser/SummonReader.java`. Partly fixed.
 
-**Status 2026-11-25.** The `msgt:` half is closed (stamp below). One difference is open: `INTEGER` in `SummonLexer.g4` is decimal digits with an optional minus, so `uniques:0x1` is a lexer error where C reads base 0. No test pins it. `race-flag:` is not a difference, because C compares the name with `streq`. A field after the `uniques:` number is the accepted "Numbers in every data file" deviation.
+**Status 2026-11-25.** The `msgt:` half is closed (stamp below). One difference is open: `INTEGER` in `SummonLexer.g4` is decimal digits with an optional minus, so `uniques:0x1` is a lexer error where C reads base 0. Pinned since 2026-12-12 by `aHexUniquesNumberIsRefusedHereWhereCReadsBaseZero` in `SummonReaderTest`. `race-flag:` is not a difference, because C compares the name with `streq`. A field after the `uniques:` number is the accepted "Numbers in every data file" deviation.
 
 - C reads `msgt:` and `race-flag:` as `sym`, which `parser_parse` tokenizes on `:` and nothing else. The lexer's
   `FLAG` token is `('A'..'Z') ('A'..'Z' | '_' | '0'..'9')*`, so `msgt:sum_monster` and `msgt:12` are lexer errors and

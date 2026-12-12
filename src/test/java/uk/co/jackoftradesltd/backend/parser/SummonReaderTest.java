@@ -42,12 +42,12 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * End-to-end throughput tests for {@link SummonReader}: file text -> {@code SummonLexer}/
  * {@code SummonGrammar} -> {@code SummonParseRecord} -> {@code SummonAssembler} -> {@link Summon}.
- * Where {@code SummonGrammarTest} stops at the raw parse record, these pin the assembler half - the
- * optional-field resolution (an absent {@code race-flag} becomes {@link MonsterRaceFlag#RF_NONE}
- * rather than a dropped record), the message-type/base/flag lookups, the two-pass fallback linking,
- * and the two ways a load can fail: the assembler's faults, which stop the load with a
- * {@link DataFileParseException} as C's first parser error does, and the hard fail-closed channel
- * {@code GrammarDriver} threads through {@link ParseResult}.
+ * These pin the whole load - the optional-field resolution (an absent {@code race-flag} becomes
+ * {@link MonsterRaceFlag#RF_NONE} rather than a dropped record), the message-type/base/flag lookups,
+ * the two-pass fallback linking, and the two ways a load can fail: the assembler's faults, which stop
+ * the load with a {@link DataFileParseException} as C's first parser error does, and a lexer or
+ * parser error, which stops it with a {@link ParseCancellationException}. Neither returns a
+ * {@link ParseResult}.
  *
  * <p>The assembler resolves {@code base:} via {@link MonsterRegistry#getBaseFromName}, which reads the
  * static {@code monsterBases} list (and throws if it is {@code null}); loading those in turn needs
@@ -215,22 +215,29 @@ class SummonReaderTest {
                 e::getMessage);
     }
 
-    // ---- An unresolved fallback is no fault ------------------------------
+    // ---- Fallback resolution
+    // The accepted deviation for an unresolved fallback: name (the record is kept, where C fails in
+    // strcmp) is pinned at the assembler in SummonAssemblerTest, and once more here through the
+    // reader, since the SummonReader class block states it. ---------------------------------------
 
     @Test
-    void unresolvableFallbackIsSilentAndTheRecordStillLoads() throws IOException {
-        // ACCEPTED DEVIATION (261107): C's summon_name_to_idx() runs past the last real summon into
-        // the blank slot finish_parse_summon adds (name NULL) and fails in strcmp(name, NULL), so
-        // C never reaches -1 for an unknown name. Here the record loads with a null fallback.
-        ParseResult<Summon> result =
-                load("bad-fallback.txt", summon("MONSTER", "SUM_MONSTER", "0",
-                        "fallback:NOSUCH", "test"));
+    void anUnresolvedFallbackNameKeepsTheRecordWithANullFallbackWhereCFailsInStrcmp() throws IOException {
+        // ACCEPTED DEVIATION (261107): finish_parse_summon adds 1 to summon_max before it links the
+        // fallbacks, so summons[] ends in a blank slot with name NULL and summon_name_to_idx reaches
+        // strcmp(name, NULL) for a name that matches no real summon - C has no value to compare
+        // against. Java keeps the record, reports nothing, and leaves the link null. The sibling
+        // record with a name that does resolve is linked as in C, and the file order is untouched.
+        String body = summon("A", "SUM_MONSTER", "0", "fallback:NOSUCHSUMMON", "first")
+                + summon("B", "SUM_MONSTER", "0", "fallback:C", "second")
+                + summon("C", "SUM_MONSTER", "0", "", "third");
+        List<Summon> items = load("unresolved-fallback.txt", body).items();
 
-        assertEquals(1, result.items().size());
-        assertNull(result.items().get(0).getFallback());
+        assertEquals(3, items.size());
+        assertEquals(List.of("A", "B", "C"), items.stream().map(Summon::getName).toList());
+        assertNull(items.get(0).getFallback());
+        assertEquals("NOSUCHSUMMON", items.get(0).getFallbackName());
+        assertSame(items.get(2), items.get(1).getFallback());
     }
-
-    // ---- Fallback resolution ---------------------------------------------
 
     @Test
     void forwardFallbackReferenceResolvesToTheLaterRecord() throws IOException {
@@ -244,14 +251,31 @@ class SummonReaderTest {
         assertSame(byName(result.items(), "B"), byName(result.items(), "A").getFallback());
     }
 
-    // ---- record-count + hard (fail-closed) errors ------------------------
+    // ---- Syntax errors (the load throws) ---------------------------------
 
     @Test
-    void recordNotOpeningWithNameIsAHardError() throws IOException {
+    void recordNotOpeningWithNameIsAHardError() {
         // A record must open with name:; starting with msgt: is a syntax error.
         String noName = "msgt:SUM_MONSTER\nuniques:0\ndesc:orphan\n";
         assertThrows(ParseCancellationException.class, () -> load("no-name.txt", noName));
+    }
 
+    @Test
+    void aUniquesLineWithNoNumberIsAHardErrorAsInC() {
+        // parser_getint on a missing field is PARSE_ERROR_MISSING_FIELD.
+        String body = "name:A\nmsgt:SUM_MONSTER\nuniques:\ndesc:a\n";
+
+        assertThrows(ParseCancellationException.class, () -> load("uniques-empty.txt", body));
+    }
+
+    @Test
+    void aHexUniquesNumberIsRefusedHereWhereCReadsBaseZero() {
+        // parse_summon_unique reads parser_getint, strtol in base 0, so C takes 0x1 as 1 and sets
+        // unique_allowed. SummonLexer.g4 INTEGER is decimal only, so the x is a lexer error.
+        // Open in docs/grammar_issues.md; shipped summon.txt writes 0 and 1 only.
+        String body = "name:A\nmsgt:SUM_MONSTER\nuniques:0x1\ndesc:a\n";
+
+        assertThrows(ParseCancellationException.class, () -> load("uniques-hex.txt", body));
     }
 
     // ---- Two faults at once ----------------------------------------------
@@ -394,19 +418,6 @@ class SummonReaderTest {
     }
 
     @Test
-    void anUnresolvedFallbackKeepsTheRecordWhereCFailsInStrcmp() throws IOException {
-        // ACCEPTED DEVIATION (261107): finish_parse_summon back-patches fallback =
-        // summon_name_to_idx(name); for a name matching no summon that search reaches the blank
-        // last slot (name NULL) and C fails in strcmp. Here the record is kept, nothing reported.
-        ParseResult<Summon> result = load("fb.txt",
-                summon("A", "SUM_MONSTER", "0", "fallback:NOSUCH", "a"));
-
-        assertEquals(1, result.items().size());
-        assertNull(result.items().get(0).getFallback());
-        assertEquals("NOSUCH", result.items().get(0).getFallbackName());
-    }
-
-    @Test
     void multiWordBaseNameAndColonFreeDescriptionAreKeptWhole() throws IOException {
         // base is a sym in C (tokenized on ':' only), so a name with spaces stays in one piece.
         ParseResult<Summon> result = load("multiword.txt", summon("H", "SUM_MONSTER", "0", "base:zephyr hound\nbase:canine", "two words here"));
@@ -418,7 +429,7 @@ class SummonReaderTest {
         assertEquals("two words here", h.getDescription());
     }
 
-    // ---- Where the Java grammar/assembler differ from C (pinned, see docs/) ---
+    // ---- uniques: read as C reads it ---------------------------------------
 
     @Test
     void uniquesOtherThanOneIsTrueAsInCWhichTreatsAnyNonZeroAsTrue() throws IOException {

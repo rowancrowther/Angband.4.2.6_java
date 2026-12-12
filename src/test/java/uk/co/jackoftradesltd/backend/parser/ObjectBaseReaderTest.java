@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link ObjectBase} objects.
  *
  * <p>These pin the behaviours we fought through while porting the assembler and domain class: the
- * flag {@code Flag}-set initialisation (an NPE regression), {@code dragon armor} tval resolution,
+ * flag {@code Flag}-set initialization (an NPE regression), {@code dragon armor} tval resolution,
  * the file-wide break/max-stack default folding, colour resolution (not silently DARK), and the
  * stop-the-load contract of the assembler's fatal paths. Because {@link ObjectBase} exposes no accessor for its two
  * flag sets, the repeated-{@code flags:} <em>merge</em> is asserted one level down - directly on the
@@ -770,13 +770,25 @@ class ObjectBaseReaderTest {
 
     /**
      * C: a {@code name:} line with no plural part as the last line, with no final newline, is read
-     * like any other. {@code NAME_EOL} needs the newline, so the second {@code name} alternative
-     * cannot match and this ends the load. When it can, this goes red: flip it to expect a
-     * {@code TV_GOLD} base with a {@code null} name.
+     * like any other. The second {@code name} alternative takes {@code NAME_EOL} as optional, so the
+     * record loads as a {@code TV_GOLD} base with a {@code null} name and the file-wide defaults.
+     *
+     * <p>Function aNameLineWithNoFinalNewlineLoadsAsInC coded on 261212, commented in full on
+     * 261212. Flipped on 261212 from aNameLineWithNoFinalNewlineIsAHardErrorHereWhereCAcceptsIt.
+     *
+     * @throws IOException if a temporary file cannot be written
      */
     @Test
-    void aNameLineWithNoFinalNewlineIsAHardErrorHereWhereCAcceptsIt() throws IOException {
-        assertHardError("name-eof.txt", DEFAULTS + "name:gold");
+    void aNameLineWithNoFinalNewlineLoadsAsInC() throws IOException {
+        ParseResult<ObjectBase> result = load("name-eof.txt", DEFAULTS + "name:gold");
+
+        assertEquals(1, declared(result).size());
+        ObjectBase base = declared(result).get(0);
+        assertEquals(TValue.TV_GOLD, base.gettVal());
+        assertNull(base.getName(), "no plural part, so the name is null");
+        assertEquals(ColourEnum.COLOUR_DARK, base.getAttr());
+        assertEquals(10, base.getBreakPerc());
+        assertEquals(40, base.getMaxStack());
     }
 
     // ---- flags: separators (Stage 7d) ------------------------------------
@@ -946,11 +958,52 @@ class ObjectBaseReaderTest {
         assertHardError("before-name3.txt", DEFAULTS + "flags:SHOW_DICE\nname:sword:S~\ngraphics:white\n");
     }
 
+    /**
+     * {@code parser_getint} gives {@code PARSE_ERROR_NOT_NUMBER} for a {@code break:},
+     * {@code max-stack:} or {@code default:} value that is not a number, and for one that is missing,
+     * and the load stops. Java's integer token always holds a digit, so each is a syntax error from
+     * {@code extract}, never an assembler error.
+     *
+     * <p>Function aValueThatIsNotANumberIsAHardError coded on 261212, commented in full on 261212.
+     *
+     * @throws IOException if a temporary file cannot be written
+     */
+    @Test
+    void aValueThatIsNotANumberIsAHardError() throws IOException {
+        String record = "name:sword:S~\ngraphics:white\n";
+
+        assertHardError("break-word.txt", DEFAULTS + record + "break:abc\n");
+        assertHardError("break-bare.txt", DEFAULTS + record + "break:\n");
+        assertHardError("max-stack-word.txt", DEFAULTS + record + "max-stack:abc\n");
+        assertHardError("max-stack-bare.txt", DEFAULTS + record + "max-stack:\n");
+        assertHardError("default-break-word.txt",
+                "default:break-chance:abc\ndefault:max-stack:40\n" + record);
+        assertHardError("default-max-stack-bare.txt",
+                "default:break-chance:10\ndefault:max-stack:\n" + record);
+    }
+
     /** {@code PARSE_ERROR_UNDEFINED_DIRECTIVE}: a {@code default:} label other than the two C knows. */
     @Test
     void anUnknownDefaultLabelIsAHardError() throws IOException {
         assertHardError("bad-default.txt",
                 "default:weight:5\n" + DEFAULTS + "name:sword:S~\ngraphics:white\n");
+    }
+
+    /**
+     * C meets the lines in file order, so {@code name:notatval} returns
+     * {@code PARSE_ERROR_UNRECOGNISED_TVAL} at line 3 and the load stops there; the {@code break:abc}
+     * below it is never read. The grammar parses the whole file before the assembler runs, so here
+     * the later syntax error is thrown from {@code extract} as a {@code ParseCancellationException}
+     * and the earlier bad tval is never reported as a {@code DataFileParseException}. The load ends
+     * either way (accepted 261211, "Syntax errors reported first").
+     *
+     * <p>Function aLaterSyntaxErrorIsReportedAheadOfAnEarlierBadTval coded on 261212, commented in
+     * full on 261212.
+     */
+    @Test
+    void aLaterSyntaxErrorIsReportedAheadOfAnEarlierBadTval() {
+        assertThrows(ParseCancellationException.class, () -> load("late-syntax.txt",
+                DEFAULTS + "name:notatval:Thing~\ngraphics:white\nname:sword:S~\nbreak:abc\n"));
     }
 
     // ---- Where the assembler once differed from C (docs/Assembler_Issues.md) ----

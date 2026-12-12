@@ -742,14 +742,14 @@
 
 ### **`ObjectBaseReader`** — *public class (top-level)*
   - Outline: Loads `lib/gamedata/object_base.txt` into `ObjectBase` objects - the per-tval defaults (display colour, breakage chance, maximum stack size, shared kind flags and hated elements) that every object kind of that type inherits.
-  - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261119
+  - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261119, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`ObjectBaseReader.logger`** → `Logger` — *public static final field*
+### **`ObjectBaseReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run` so that an `IOException` while reading `object_base.txt` is logged under this reader's name before it is rethrown.
-  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261017 · Later edits: 261105, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -770,7 +770,7 @@
   - [ ] Class javadoc created and checked
 ### **`ObjectBaseReader.parseWithResults(String)`** → `ParseResult<ObjectBase>` — *public method*
   - Outline: Parse the given file, returning the assembled `ObjectBase` list (file order, then the synthetic `TV_NONE` base) wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
+  - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

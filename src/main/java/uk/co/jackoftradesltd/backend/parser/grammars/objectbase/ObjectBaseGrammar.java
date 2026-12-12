@@ -235,10 +235,11 @@ public class ObjectBaseGrammar extends Parser {
 	public final NameContext name() throws RecognitionException {
 		NameContext _localctx = new NameContext(_ctx, getState());
 		enterRule(_localctx, 2, RULE_name);
+		int _la;
 		try {
-			setState(35);
+			setState(36);
 			_errHandler.sync(this);
-			switch ( getInterpreter().adaptivePredict(_input,1,_ctx) ) {
+			switch ( getInterpreter().adaptivePredict(_input,2,_ctx) ) {
 			case 1:
 				enterOuterAlt(_localctx, 1);
 				{
@@ -267,8 +268,16 @@ public class ObjectBaseGrammar extends Parser {
 				match(NAME);
 				setState(31);
 				((NameContext)_localctx).tval2 = match(T_VAL);
-				setState(32);
-				match(NAME_EOL);
+				setState(33);
+				_errHandler.sync(this);
+				_la = _input.LA(1);
+				if (_la==NAME_EOL) {
+					{
+					setState(32);
+					match(NAME_EOL);
+					}
+				}
+
 				}
 
 				                ((NameContext)_localctx).tValue =  ((NameContext)_localctx).tval2.getText();
@@ -321,9 +330,9 @@ public class ObjectBaseGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(37);
-			match(GRAPHICS);
 			setState(38);
+			match(GRAPHICS);
+			setState(39);
 			((GraphicsContext)_localctx).STRING = match(STRING);
 			 ((GraphicsContext)_localctx).colour =  ((GraphicsContext)_localctx).STRING.getText(); 
 			}
@@ -370,9 +379,9 @@ public class ObjectBaseGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(41);
-			match(BREAK);
 			setState(42);
+			match(BREAK);
+			setState(43);
 			((Break_chanceContext)_localctx).INTEGER = match(INTEGER);
 
 			                ((Break_chanceContext)_localctx).breakChance =  ((Break_chanceContext)_localctx).INTEGER.getText();
@@ -421,9 +430,9 @@ public class ObjectBaseGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(45);
-			match(MAX_STACK);
 			setState(46);
+			match(MAX_STACK);
+			setState(47);
 			((Max_stackContext)_localctx).INTEGER = match(INTEGER);
 
 			                ((Max_stackContext)_localctx).maxStack =  ((Max_stackContext)_localctx).INTEGER.getText();
@@ -485,14 +494,14 @@ public class ObjectBaseGrammar extends Parser {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(49);
+			setState(50);
 			match(FLAGS);
-			setState(57);
+			setState(58);
 			_errHandler.sync(this);
-			switch ( getInterpreter().adaptivePredict(_input,3,_ctx) ) {
+			switch ( getInterpreter().adaptivePredict(_input,4,_ctx) ) {
 			case 1:
 				{
-				setState(51); 
+				setState(52); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -500,7 +509,7 @@ public class ObjectBaseGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(50);
+						setState(51);
 						match(FLAG_OR);
 						}
 						}
@@ -508,15 +517,15 @@ public class ObjectBaseGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(53); 
+					setState(54); 
 					_errHandler.sync(this);
-					_alt = getInterpreter().adaptivePredict(_input,2,_ctx);
+					_alt = getInterpreter().adaptivePredict(_input,3,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
 				}
 				break;
 			case 2:
 				{
-				setState(55);
+				setState(56);
 				((FlagsContext)_localctx).flag1 = match(FLAG);
 
 				                _localctx.flagsList.add(((FlagsContext)_localctx).flag1.getText());
@@ -524,13 +533,13 @@ public class ObjectBaseGrammar extends Parser {
 				}
 				break;
 			}
-			setState(70);
+			setState(71);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==FLAG_OR) {
 				{
 				{
-				setState(60); 
+				setState(61); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -538,7 +547,7 @@ public class ObjectBaseGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(59);
+						setState(60);
 						match(FLAG_OR);
 						}
 						}
@@ -546,16 +555,16 @@ public class ObjectBaseGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(62); 
+					setState(63); 
 					_errHandler.sync(this);
-					_alt = getInterpreter().adaptivePredict(_input,4,_ctx);
+					_alt = getInterpreter().adaptivePredict(_input,5,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
-				setState(66);
+				setState(67);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 				if (_la==FLAG) {
 					{
-					setState(64);
+					setState(65);
 					((FlagsContext)_localctx).flag2 = match(FLAG);
 
 					                _localctx.flagsList.add(((FlagsContext)_localctx).flag2.getText());
@@ -565,7 +574,7 @@ public class ObjectBaseGrammar extends Parser {
 
 				}
 				}
-				setState(72);
+				setState(73);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
@@ -652,24 +661,24 @@ public class ObjectBaseGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(73);
+			setState(74);
 			((Object_baseContext)_localctx).name = name();
 
 			                line = ((Object_baseContext)_localctx).name.lineNo;
 			                name = ((Object_baseContext)_localctx).name.nameStr;
 			                tVal = ((Object_baseContext)_localctx).name.tValue;
 			            
-			setState(89);
+			setState(90);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while ((((_la) & ~0x3f) == 0 && ((1L << _la) & 240L) != 0)) {
 				{
-				setState(87);
+				setState(88);
 				_errHandler.sync(this);
 				switch (_input.LA(1)) {
 				case GRAPHICS:
 					{
-					setState(75);
+					setState(76);
 					((Object_baseContext)_localctx).graphics = graphics();
 
 					                colour = ((Object_baseContext)_localctx).graphics.colour;
@@ -678,7 +687,7 @@ public class ObjectBaseGrammar extends Parser {
 					break;
 				case BREAK:
 					{
-					setState(78);
+					setState(79);
 					((Object_baseContext)_localctx).break_chance = break_chance();
 
 					                breakChance = ((Object_baseContext)_localctx).break_chance.breakChance;
@@ -687,7 +696,7 @@ public class ObjectBaseGrammar extends Parser {
 					break;
 				case MAX_STACK:
 					{
-					setState(81);
+					setState(82);
 					((Object_baseContext)_localctx).max_stack = max_stack();
 
 					                maxStack = ((Object_baseContext)_localctx).max_stack.maxStack;
@@ -696,7 +705,7 @@ public class ObjectBaseGrammar extends Parser {
 					break;
 				case FLAGS:
 					{
-					setState(84);
+					setState(85);
 					((Object_baseContext)_localctx).flags = flags();
 
 					                flags.addAll(((Object_baseContext)_localctx).flags.flagsList);
@@ -707,7 +716,7 @@ public class ObjectBaseGrammar extends Parser {
 					throw new NoViableAltException(this);
 				}
 				}
-				setState(91);
+				setState(92);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
@@ -778,13 +787,13 @@ public class ObjectBaseGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(97);
+			setState(98);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==DEFAULT_MAX_STACK || _la==DEFAULT_BREAK_CHANCE) {
 				{
 				{
-				setState(92);
+				setState(93);
 				((FileContext)_localctx).default_value = default_value();
 
 				                if (((FileContext)_localctx).default_value.maxStackNum.isEmpty())
@@ -794,17 +803,17 @@ public class ObjectBaseGrammar extends Parser {
 				            
 				}
 				}
-				setState(99);
+				setState(100);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
-			setState(105);
+			setState(106);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==NAME) {
 				{
 				{
-				setState(100);
+				setState(101);
 				((FileContext)_localctx).object_base = object_base();
 
 				                ObjectBaseParseRecord base = ((FileContext)_localctx).object_base.objectBase;
@@ -825,11 +834,11 @@ public class ObjectBaseGrammar extends Parser {
 				            
 				}
 				}
-				setState(107);
+				setState(108);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
-			setState(108);
+			setState(109);
 			match(EOF);
 			}
 		}
@@ -845,72 +854,72 @@ public class ObjectBaseGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u0001\u0013o\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u0001\u0013p\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0002\u0006\u0007\u0006\u0002\u0007\u0007\u0007\u0001"+
 		"\u0000\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0000\u0003"+
 		"\u0000\u0017\b\u0000\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001"+
-		"\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001"+
-		"\u0001\u0003\u0001$\b\u0001\u0001\u0002\u0001\u0002\u0001\u0002\u0001"+
-		"\u0002\u0001\u0003\u0001\u0003\u0001\u0003\u0001\u0003\u0001\u0004\u0001"+
-		"\u0004\u0001\u0004\u0001\u0004\u0001\u0005\u0001\u0005\u0004\u00054\b"+
-		"\u0005\u000b\u0005\f\u00055\u0001\u0005\u0001\u0005\u0003\u0005:\b\u0005"+
-		"\u0001\u0005\u0004\u0005=\b\u0005\u000b\u0005\f\u0005>\u0001\u0005\u0001"+
-		"\u0005\u0003\u0005C\b\u0005\u0005\u0005E\b\u0005\n\u0005\f\u0005H\t\u0005"+
-		"\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006"+
-		"\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006"+
-		"\u0001\u0006\u0001\u0006\u0005\u0006X\b\u0006\n\u0006\f\u0006[\t\u0006"+
-		"\u0001\u0007\u0001\u0007\u0001\u0007\u0005\u0007`\b\u0007\n\u0007\f\u0007"+
-		"c\t\u0007\u0001\u0007\u0001\u0007\u0001\u0007\u0005\u0007h\b\u0007\n\u0007"+
-		"\f\u0007k\t\u0007\u0001\u0007\u0001\u0007\u0001\u0007\u0000\u0000\b\u0000"+
-		"\u0002\u0004\u0006\b\n\f\u000e\u0000\u0000t\u0000\u0016\u0001\u0000\u0000"+
-		"\u0000\u0002#\u0001\u0000\u0000\u0000\u0004%\u0001\u0000\u0000\u0000\u0006"+
-		")\u0001\u0000\u0000\u0000\b-\u0001\u0000\u0000\u0000\n1\u0001\u0000\u0000"+
-		"\u0000\fI\u0001\u0000\u0000\u0000\u000ea\u0001\u0000\u0000\u0000\u0010"+
-		"\u0011\u0005\u0002\u0000\u0000\u0011\u0012\u0005\b\u0000\u0000\u0012\u0017"+
-		"\u0006\u0000\uffff\uffff\u0000\u0013\u0014\u0005\u0001\u0000\u0000\u0014"+
-		"\u0015\u0005\b\u0000\u0000\u0015\u0017\u0006\u0000\uffff\uffff\u0000\u0016"+
-		"\u0010\u0001\u0000\u0000\u0000\u0016\u0013\u0001\u0000\u0000\u0000\u0017"+
-		"\u0001\u0001\u0000\u0000\u0000\u0018\u0019\u0005\u0003\u0000\u0000\u0019"+
-		"\u001a\u0005\f\u0000\u0000\u001a\u001b\u0005\r\u0000\u0000\u001b\u001c"+
-		"\u0005\u000f\u0000\u0000\u001c\u001d\u0001\u0000\u0000\u0000\u001d$\u0006"+
-		"\u0001\uffff\uffff\u0000\u001e\u001f\u0005\u0003\u0000\u0000\u001f \u0005"+
-		"\f\u0000\u0000 !\u0005\u000e\u0000\u0000!\"\u0001\u0000\u0000\u0000\""+
-		"$\u0006\u0001\uffff\uffff\u0000#\u0018\u0001\u0000\u0000\u0000#\u001e"+
-		"\u0001\u0000\u0000\u0000$\u0003\u0001\u0000\u0000\u0000%&\u0005\u0004"+
-		"\u0000\u0000&\'\u0005\u000f\u0000\u0000\'(\u0006\u0002\uffff\uffff\u0000"+
-		"(\u0005\u0001\u0000\u0000\u0000)*\u0005\u0005\u0000\u0000*+\u0005\b\u0000"+
-		"\u0000+,\u0006\u0003\uffff\uffff\u0000,\u0007\u0001\u0000\u0000\u0000"+
-		"-.\u0005\u0006\u0000\u0000./\u0005\b\u0000\u0000/0\u0006\u0004\uffff\uffff"+
-		"\u00000\t\u0001\u0000\u0000\u000019\u0005\u0007\u0000\u000024\u0005\u0012"+
-		"\u0000\u000032\u0001\u0000\u0000\u000045\u0001\u0000\u0000\u000053\u0001"+
-		"\u0000\u0000\u000056\u0001\u0000\u0000\u00006:\u0001\u0000\u0000\u0000"+
-		"78\u0005\u0011\u0000\u00008:\u0006\u0005\uffff\uffff\u000093\u0001\u0000"+
-		"\u0000\u000097\u0001\u0000\u0000\u00009:\u0001\u0000\u0000\u0000:F\u0001"+
-		"\u0000\u0000\u0000;=\u0005\u0012\u0000\u0000<;\u0001\u0000\u0000\u0000"+
-		"=>\u0001\u0000\u0000\u0000><\u0001\u0000\u0000\u0000>?\u0001\u0000\u0000"+
-		"\u0000?B\u0001\u0000\u0000\u0000@A\u0005\u0011\u0000\u0000AC\u0006\u0005"+
-		"\uffff\uffff\u0000B@\u0001\u0000\u0000\u0000BC\u0001\u0000\u0000\u0000"+
-		"CE\u0001\u0000\u0000\u0000D<\u0001\u0000\u0000\u0000EH\u0001\u0000\u0000"+
-		"\u0000FD\u0001\u0000\u0000\u0000FG\u0001\u0000\u0000\u0000G\u000b\u0001"+
-		"\u0000\u0000\u0000HF\u0001\u0000\u0000\u0000IJ\u0003\u0002\u0001\u0000"+
-		"JY\u0006\u0006\uffff\uffff\u0000KL\u0003\u0004\u0002\u0000LM\u0006\u0006"+
-		"\uffff\uffff\u0000MX\u0001\u0000\u0000\u0000NO\u0003\u0006\u0003\u0000"+
-		"OP\u0006\u0006\uffff\uffff\u0000PX\u0001\u0000\u0000\u0000QR\u0003\b\u0004"+
-		"\u0000RS\u0006\u0006\uffff\uffff\u0000SX\u0001\u0000\u0000\u0000TU\u0003"+
-		"\n\u0005\u0000UV\u0006\u0006\uffff\uffff\u0000VX\u0001\u0000\u0000\u0000"+
-		"WK\u0001\u0000\u0000\u0000WN\u0001\u0000\u0000\u0000WQ\u0001\u0000\u0000"+
-		"\u0000WT\u0001\u0000\u0000\u0000X[\u0001\u0000\u0000\u0000YW\u0001\u0000"+
-		"\u0000\u0000YZ\u0001\u0000\u0000\u0000Z\r\u0001\u0000\u0000\u0000[Y\u0001"+
-		"\u0000\u0000\u0000\\]\u0003\u0000\u0000\u0000]^\u0006\u0007\uffff\uffff"+
-		"\u0000^`\u0001\u0000\u0000\u0000_\\\u0001\u0000\u0000\u0000`c\u0001\u0000"+
-		"\u0000\u0000a_\u0001\u0000\u0000\u0000ab\u0001\u0000\u0000\u0000bi\u0001"+
-		"\u0000\u0000\u0000ca\u0001\u0000\u0000\u0000de\u0003\f\u0006\u0000ef\u0006"+
-		"\u0007\uffff\uffff\u0000fh\u0001\u0000\u0000\u0000gd\u0001\u0000\u0000"+
-		"\u0000hk\u0001\u0000\u0000\u0000ig\u0001\u0000\u0000\u0000ij\u0001\u0000"+
-		"\u0000\u0000jl\u0001\u0000\u0000\u0000ki\u0001\u0000\u0000\u0000lm\u0005"+
-		"\u0000\u0000\u0001m\u000f\u0001\u0000\u0000\u0000\u000b\u0016#59>BFWY"+
-		"ai";
+		"\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0003\u0001\"\b"+
+		"\u0001\u0001\u0001\u0003\u0001%\b\u0001\u0001\u0002\u0001\u0002\u0001"+
+		"\u0002\u0001\u0002\u0001\u0003\u0001\u0003\u0001\u0003\u0001\u0003\u0001"+
+		"\u0004\u0001\u0004\u0001\u0004\u0001\u0004\u0001\u0005\u0001\u0005\u0004"+
+		"\u00055\b\u0005\u000b\u0005\f\u00056\u0001\u0005\u0001\u0005\u0003\u0005"+
+		";\b\u0005\u0001\u0005\u0004\u0005>\b\u0005\u000b\u0005\f\u0005?\u0001"+
+		"\u0005\u0001\u0005\u0003\u0005D\b\u0005\u0005\u0005F\b\u0005\n\u0005\f"+
+		"\u0005I\t\u0005\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001"+
+		"\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0001"+
+		"\u0006\u0001\u0006\u0001\u0006\u0001\u0006\u0005\u0006Y\b\u0006\n\u0006"+
+		"\f\u0006\\\t\u0006\u0001\u0007\u0001\u0007\u0001\u0007\u0005\u0007a\b"+
+		"\u0007\n\u0007\f\u0007d\t\u0007\u0001\u0007\u0001\u0007\u0001\u0007\u0005"+
+		"\u0007i\b\u0007\n\u0007\f\u0007l\t\u0007\u0001\u0007\u0001\u0007\u0001"+
+		"\u0007\u0000\u0000\b\u0000\u0002\u0004\u0006\b\n\f\u000e\u0000\u0000v"+
+		"\u0000\u0016\u0001\u0000\u0000\u0000\u0002$\u0001\u0000\u0000\u0000\u0004"+
+		"&\u0001\u0000\u0000\u0000\u0006*\u0001\u0000\u0000\u0000\b.\u0001\u0000"+
+		"\u0000\u0000\n2\u0001\u0000\u0000\u0000\fJ\u0001\u0000\u0000\u0000\u000e"+
+		"b\u0001\u0000\u0000\u0000\u0010\u0011\u0005\u0002\u0000\u0000\u0011\u0012"+
+		"\u0005\b\u0000\u0000\u0012\u0017\u0006\u0000\uffff\uffff\u0000\u0013\u0014"+
+		"\u0005\u0001\u0000\u0000\u0014\u0015\u0005\b\u0000\u0000\u0015\u0017\u0006"+
+		"\u0000\uffff\uffff\u0000\u0016\u0010\u0001\u0000\u0000\u0000\u0016\u0013"+
+		"\u0001\u0000\u0000\u0000\u0017\u0001\u0001\u0000\u0000\u0000\u0018\u0019"+
+		"\u0005\u0003\u0000\u0000\u0019\u001a\u0005\f\u0000\u0000\u001a\u001b\u0005"+
+		"\r\u0000\u0000\u001b\u001c\u0005\u000f\u0000\u0000\u001c\u001d\u0001\u0000"+
+		"\u0000\u0000\u001d%\u0006\u0001\uffff\uffff\u0000\u001e\u001f\u0005\u0003"+
+		"\u0000\u0000\u001f!\u0005\f\u0000\u0000 \"\u0005\u000e\u0000\u0000! \u0001"+
+		"\u0000\u0000\u0000!\"\u0001\u0000\u0000\u0000\"#\u0001\u0000\u0000\u0000"+
+		"#%\u0006\u0001\uffff\uffff\u0000$\u0018\u0001\u0000\u0000\u0000$\u001e"+
+		"\u0001\u0000\u0000\u0000%\u0003\u0001\u0000\u0000\u0000&\'\u0005\u0004"+
+		"\u0000\u0000\'(\u0005\u000f\u0000\u0000()\u0006\u0002\uffff\uffff\u0000"+
+		")\u0005\u0001\u0000\u0000\u0000*+\u0005\u0005\u0000\u0000+,\u0005\b\u0000"+
+		"\u0000,-\u0006\u0003\uffff\uffff\u0000-\u0007\u0001\u0000\u0000\u0000"+
+		"./\u0005\u0006\u0000\u0000/0\u0005\b\u0000\u000001\u0006\u0004\uffff\uffff"+
+		"\u00001\t\u0001\u0000\u0000\u00002:\u0005\u0007\u0000\u000035\u0005\u0012"+
+		"\u0000\u000043\u0001\u0000\u0000\u000056\u0001\u0000\u0000\u000064\u0001"+
+		"\u0000\u0000\u000067\u0001\u0000\u0000\u00007;\u0001\u0000\u0000\u0000"+
+		"89\u0005\u0011\u0000\u00009;\u0006\u0005\uffff\uffff\u0000:4\u0001\u0000"+
+		"\u0000\u0000:8\u0001\u0000\u0000\u0000:;\u0001\u0000\u0000\u0000;G\u0001"+
+		"\u0000\u0000\u0000<>\u0005\u0012\u0000\u0000=<\u0001\u0000\u0000\u0000"+
+		">?\u0001\u0000\u0000\u0000?=\u0001\u0000\u0000\u0000?@\u0001\u0000\u0000"+
+		"\u0000@C\u0001\u0000\u0000\u0000AB\u0005\u0011\u0000\u0000BD\u0006\u0005"+
+		"\uffff\uffff\u0000CA\u0001\u0000\u0000\u0000CD\u0001\u0000\u0000\u0000"+
+		"DF\u0001\u0000\u0000\u0000E=\u0001\u0000\u0000\u0000FI\u0001\u0000\u0000"+
+		"\u0000GE\u0001\u0000\u0000\u0000GH\u0001\u0000\u0000\u0000H\u000b\u0001"+
+		"\u0000\u0000\u0000IG\u0001\u0000\u0000\u0000JK\u0003\u0002\u0001\u0000"+
+		"KZ\u0006\u0006\uffff\uffff\u0000LM\u0003\u0004\u0002\u0000MN\u0006\u0006"+
+		"\uffff\uffff\u0000NY\u0001\u0000\u0000\u0000OP\u0003\u0006\u0003\u0000"+
+		"PQ\u0006\u0006\uffff\uffff\u0000QY\u0001\u0000\u0000\u0000RS\u0003\b\u0004"+
+		"\u0000ST\u0006\u0006\uffff\uffff\u0000TY\u0001\u0000\u0000\u0000UV\u0003"+
+		"\n\u0005\u0000VW\u0006\u0006\uffff\uffff\u0000WY\u0001\u0000\u0000\u0000"+
+		"XL\u0001\u0000\u0000\u0000XO\u0001\u0000\u0000\u0000XR\u0001\u0000\u0000"+
+		"\u0000XU\u0001\u0000\u0000\u0000Y\\\u0001\u0000\u0000\u0000ZX\u0001\u0000"+
+		"\u0000\u0000Z[\u0001\u0000\u0000\u0000[\r\u0001\u0000\u0000\u0000\\Z\u0001"+
+		"\u0000\u0000\u0000]^\u0003\u0000\u0000\u0000^_\u0006\u0007\uffff\uffff"+
+		"\u0000_a\u0001\u0000\u0000\u0000`]\u0001\u0000\u0000\u0000ad\u0001\u0000"+
+		"\u0000\u0000b`\u0001\u0000\u0000\u0000bc\u0001\u0000\u0000\u0000cj\u0001"+
+		"\u0000\u0000\u0000db\u0001\u0000\u0000\u0000ef\u0003\f\u0006\u0000fg\u0006"+
+		"\u0007\uffff\uffff\u0000gi\u0001\u0000\u0000\u0000he\u0001\u0000\u0000"+
+		"\u0000il\u0001\u0000\u0000\u0000jh\u0001\u0000\u0000\u0000jk\u0001\u0000"+
+		"\u0000\u0000km\u0001\u0000\u0000\u0000lj\u0001\u0000\u0000\u0000mn\u0005"+
+		"\u0000\u0000\u0001n\u000f\u0001\u0000\u0000\u0000\f\u0016!$6:?CGXZbj";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

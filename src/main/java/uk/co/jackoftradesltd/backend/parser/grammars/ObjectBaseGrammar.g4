@@ -68,7 +68,7 @@ name
                 $nameStr = $nameIn.getText();
                 $lineNo  = $start.getLine();
             }
-        |   (NAME tval2=T_VAL NAME_EOL) {
+        |   (NAME tval2=T_VAL NAME_EOL?) {
                 $tValue  = $tval2.getText();
                 $nameStr = "";
                 $lineNo  = $start.getLine();

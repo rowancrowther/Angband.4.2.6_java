@@ -57,7 +57,10 @@ import java.util.List;
  *   <li>{@code finish_parse_object_base} becomes the list handed back, one {@link ObjectBase} per
  *       {@code name:} block. C copies each record into {@code kb_info}, an array with one slot per
  *       tval, and frees the chain; here {@code ObjectDataLoader.loadObjectBases} hands the list to
- *       {@code ObjectRegistry}, which finds a base by walking it.</li>
+ *       {@code ObjectRegistry}, which finds a base by walking it. C's {@code TV_MAX} range check on
+ *       each record has no counterpart, because no tval name resolves outside the range;</li>
+ *   <li>{@code cleanup_object_base}, which frees each name and {@code kb_info}, has no counterpart
+ *       either: the list is garbage-collected.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
  * constructors, the {@link #extract} step and the assembler - and owns the logger.
@@ -72,9 +75,11 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link #extract} as a {@code ParseCancellationException}, and an error found by
- * {@link ObjectBaseAssembler} (an unknown tval, an unknown flag, a break chance or maximum stack
- * with no digits) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here, so no record is skipped and no partial list comes back.
+ * {@link ObjectBaseAssembler} (an unknown tval or an unknown flag) is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. A {@code break:},
+ * {@code max-stack:} or {@code default:} value that is not a number is a syntax error, not an
+ * assembler error, because the lexer's integer token always holds a digit. Neither exception is
+ * caught here, so no record is skipped and no partial list comes back.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -86,21 +91,21 @@ import java.util.List;
  *       overwriting and {@code flags:} lines accumulating. It takes any number of {@code default:}
  *       lines, or none, but only before the first {@code name:}; a {@code default:} line after
  *       that is a syntax error and costs the whole file (accepted deviation, parked; see "Object
- *       base" in {@code docs/Accepted_Deviations.md}). A {@code name:} or {@code flags:} line also
- *       needs its newline, so one that is the last line of the file with no final newline is a
- *       syntax error where C accepts it.</li>
+ *       base" in {@code docs/Accepted_Deviations.md}). A {@code name:} line with no plural part or a
+ *       {@code flags:} line as the last line of the file, with no final newline, loads as in C.</li>
  *   <li>The assembler agrees with C where it once did not: an unknown colour is white, an
  *       {@code IGNORE_} element flag sets the ignore bit, a default the file left out is 0 and the
  *       synthetic {@code TV_NONE} base, like a record with no plural part, has a {@code null} name.
  *       A number outside the range of an {@code int} is clamped where C wraps it; see
  *       {@link ObjectBaseAssembler} and {@code docs/Accepted_Deviations.md}.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class ObjectBaseReader coded before 260915, commented in full on 261028, updated on 261105
- * for the removal of the soft-error path and on 261119 for the grammar taking its directives in
- * any order.
+ * for the removal of the soft-error path, on 261119 for the grammar taking its directives in
+ * any order and on 261212 for the end-of-file note on {@code name:} and {@code flags:}, the
+ * non-number error channel, the spelling, the {@code TV_MAX} check and {@code cleanup_object_base}.
  *
  * @author Rowan Crowther
  */
@@ -108,15 +113,17 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code object_base.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
-     *
-     * <p>Unlike the other readers' loggers this one is {@code public}; nothing outside this class
-     * reads it.
+     * assembler errors do not go through it: a syntax error is thrown to the caller without being
+     * logged, and every assembler error is logged at fatal level by the class that throws it before
+     * the exception leaves: {@link ObjectBaseAssembler} for a tval or flag it cannot resolve,
+     * {@code ParseUtils} for a break chance or maximum stack it cannot read (a case the lexer's
+     * integer token keeps from arising in practice).
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path and on 261212 for the assembler's logging, the field
+     * becoming {@code private} and the number errors being logged by {@code ParseUtils}.
      */
-    public static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(ObjectBaseReader.class);
 
     /**
      * Parse the given file and return just the assembled bases, unwrapped from the
@@ -181,15 +188,15 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
      * {@code parse_object_base_*} handlers in {@code obj-init.c}: it wires {@code ObjectBaseLexer},
      * {@code ObjectBaseGrammar}, {@link #extract} and {@link ObjectBaseAssembler} into
      * {@link GrammarDriver#run}. As C stops at the first error, so does this: a syntax error throws
-     * a {@code ParseCancellationException}, and an unresolved tval or flag, or a break chance or
-     * maximum stack with no digits, throws a
+     * a {@code ParseCancellationException} (a {@code break:}, {@code max-stack:} or {@code default:}
+     * value that is not a number is one), and an unresolved tval or flag throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} from
      * {@link ObjectBaseAssembler}, and no result is returned. An unreadable file is an
      * {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s {@code quit()}. An
      * unknown colour is not an error: it is white, as in C.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261028, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path and on 261212 for the non-number error channel.
      *
      * @param filename the object-base data file to read
      * @return every base in the file, in file order, then the synthetic {@code TV_NONE} base

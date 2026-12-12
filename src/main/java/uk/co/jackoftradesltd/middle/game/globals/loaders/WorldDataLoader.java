@@ -219,9 +219,9 @@ public class WorldDataLoader {
      * <p>Every error stops start-up before the registry is touched. A file that cannot be read,
      * which C reaches through {@code parse_file_quit_not_found}, is logged at fatal and thrown as a
      * {@link RuntimeException}; a grammar or assembler error passes through unwrapped (see the class
-     * description). A file with no quests at all is one of those grammar errors, which differs from
-     * C: {@code finish_parse_quest} accepts an empty list and sets {@code z_info->quest_max} to 0,
-     * but {@code QuestGrammar} requires at least one quest.
+     * description). A file with no quests at all is legal, as in C: {@code finish_parse_quest} accepts
+     * an empty list and sets {@code z_info->quest_max} to 0, and {@code QuestGrammar} likewise accepts a
+     * file with no {@code name:} line, so the registry is left with an empty list.
      *
      * <p>The work C does in its {@code parse_quest_*} handlers and in {@code finish_parse_quest}, the
      * race lookup and the numbering of the quests from 0 in file order, is done by
@@ -230,7 +230,7 @@ public class WorldDataLoader {
      * Calling this again replaces the registry list rather than appending.
      *
      * <p>Function loadQuests coded before 261014, commented in full on 261014, updated on 261104 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261212 for the empty-file paragraph.
      */
     public static void loadQuests() {
         QuestReader parser = new QuestReader();

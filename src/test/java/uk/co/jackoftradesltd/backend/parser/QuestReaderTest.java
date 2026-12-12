@@ -275,13 +275,11 @@ class QuestReaderTest {
         assertEquals(1, result.items().get(1).getIndex());
     }
 
-    // ---- Hard error (fail-closed) ----------------------------------------
-
     // ---- Reader surface: parse(), missing file, record order -------------
 
     /**
-     * {@code parse} is {@code parseWithResults} with the error list dropped; on the shipped file the
-     * two agree on the quests.
+     * {@code parse} is {@code parseWithResults} unwrapped from its {@link ParseResult}; on the shipped
+     * file the two agree on the quests.
      */
     @Test
     void parseReturnsTheSameQuestsAsParseWithResults() throws IOException {
@@ -625,5 +623,117 @@ class QuestReaderTest {
     void commentsAndBlankLinesBeforeTheFirstNameLoadAsInC() throws IOException {
         String text = "# a comment\n\n" + quest("Sauron", "99", "Sauron, the Sorcerer", "1");
         assertEquals(1, load("lead.txt", text).items().size());
+    }
+
+    // ---- Reader-level behaviour (port check 261212) ----------------------
+
+    /**
+     * C's {@code parse_file} stops at the first failing line, so a file with a refused {@code race:} on
+     * line 2 and an unknown directive on line 4 fails at line 2 with {@code PARSE_ERROR_INVALID_MONSTER}.
+     * Java reads the whole file through the grammar first, so the unknown directive is what is thrown:
+     * a {@link ParseCancellationException}, not a {@link DataFileParseException}. Accepted deviation,
+     * "Load order in every data file" in {@code docs/Accepted_Deviations.md} (261211). Either way the
+     * load stops and nothing is returned.
+     */
+    @Test
+    void aSyntaxErrorBelowARefusedRaceIsTheOneReportedHereWhereCNamesTheRace() {
+        String text = "name:Sauron\nrace:Xyzzy the Nonexistent\nlevel:99\ncolour:red\n";
+
+        assertThrows(ParseCancellationException.class, () -> load("order2.txt", text));
+    }
+
+    /**
+     * The control for the pin above: the same refused race with no syntax fault below it is the
+     * {@link DataFileParseException} C reports.
+     */
+    @Test
+    void theRefusedRaceAloneIsTheDataFileErrorAsInC() {
+        String text = "name:Sauron\nrace:Xyzzy the Nonexistent\nlevel:99\n";
+
+        assertThrows(DataFileParseException.class, () -> load("order3.txt", text));
+    }
+
+    /**
+     * C's {@code parse_quest_name} {@code mem_zalloc}s a fresh quest for every {@code name:}, so a
+     * record with only a name after a full one takes none of the earlier record's values: level 0,
+     * null race, maximum 0.
+     */
+    @Test
+    void aNameOnlyRecordAfterAFullOneInheritsNothingAsInC() throws IOException {
+        String text = quest("Full", "99", "Sauron, the Sorcerer", "5") + "name:Bare\n";
+        List<Quest> quests = load("inherit.txt", text).items();
+
+        assertEquals(2, quests.size());
+        Quest bare = quests.get(1);
+        assertEquals("Bare", bare.getName());
+        assertEquals(1, bare.getIndex());
+        assertEquals(0, bare.getLevel());
+        assertNull(bare.getRace());
+        assertEquals(0, bare.getMaxNumber());
+    }
+
+    /**
+     * Records written back to back, with no blank line between them, still split at each
+     * {@code name:}, as C's four independent hooks do.
+     */
+    @Test
+    void recordsWithNoBlankLineBetweenThemSplitAtEachNameAsInC() throws IOException {
+        String text = quest("One", "1", "Sauron, the Sorcerer", "1")
+                + quest("Two", "2", "Morgoth, Lord of Darkness", "2");
+        List<Quest> quests = load("backtoback.txt", text).items();
+
+        assertEquals(2, quests.size());
+        assertEquals("One", quests.get(0).getName());
+        assertEquals(1, quests.get(0).getLevel());
+        assertEquals("Two", quests.get(1).getName());
+        assertEquals(2, quests.get(1).getLevel());
+    }
+
+    /**
+     * {@code parse} unwraps {@code parseWithResults} without catching anything, so a missing file, a
+     * syntax error and a refused value reach the caller exactly as they do from the other method.
+     */
+    @Test
+    void parseLetsEveryFailureThroughAsParseWithResultsDoes() throws IOException {
+        Path syntax = tempDir.resolve("p-syntax.txt");
+        Files.writeString(syntax, "colour:red\n");
+        Path value = tempDir.resolve("p-value.txt");
+        Files.writeString(value, "name:Sauron\nlevel:-1\n");
+
+        assertThrows(IOException.class, () -> new QuestReader().parse(tempDir.resolve("p-absent.txt").toString()));
+        assertThrows(ParseCancellationException.class, () -> new QuestReader().parse(syntax.toString()));
+        assertThrows(DataFileParseException.class, () -> new QuestReader().parse(value.toString()));
+    }
+
+    /**
+     * {@code parse} on a file with no quests gives an empty list, as C's {@code finish_parse_quest}
+     * gives {@code quest_max} 0.
+     */
+    @Test
+    void parseOnAFileWithNoQuestsIsAnEmptyList() throws IOException {
+        Path file = tempDir.resolve("p-empty.txt");
+        Files.writeString(file, "# nothing\n");
+
+        assertTrue(new QuestReader().parse(file.toString()).isEmpty());
+    }
+
+    /**
+     * The reader holds no state, so one instance read twice gives two independent lists, the second
+     * not seeing the first's quests or numbering.
+     */
+    @Test
+    void oneReaderReadTwiceKeepsNoStateBetweenFiles() throws IOException {
+        Path first = tempDir.resolve("twice-a.txt");
+        Files.writeString(first, quest("A", "1", "Sauron, the Sorcerer", "1") + quest("B", "2", "Sauron, the Sorcerer", "2"));
+        Path second = tempDir.resolve("twice-b.txt");
+        Files.writeString(second, quest("C", "3", "Morgoth, Lord of Darkness", "3"));
+
+        QuestReader reader = new QuestReader();
+        assertEquals(2, reader.parse(first.toString()).size());
+        List<Quest> again = reader.parse(second.toString());
+
+        assertEquals(1, again.size());
+        assertEquals("C", again.getFirst().getName());
+        assertEquals(0, again.getFirst().getIndex());
     }
 }

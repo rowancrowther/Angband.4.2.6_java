@@ -406,7 +406,7 @@
   - [ ] Class javadoc created and checked
 ### **`WorldDataLoader.loadQuests()`** → `void` — *public static method*
   - Outline: Load the quest definitions from `quest.txt` into `WorldRegistry`, standing in for C's `quests_parser` (`init_parse_quest`, `run_parse_quest` and `finish_parse_quest` in `player-quest.c`).
-  - Coded: before 261014 · Commented: in full 261014 · Later edits: 261104
+  - Coded: before 261014 · Commented: in full 261014 · Later edits: 261104, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

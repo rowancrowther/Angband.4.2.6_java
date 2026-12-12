@@ -53,19 +53,35 @@ import java.util.List;
  * {@code QuestGrammar} groups them as C's {@code parse_quest_name} does: a record is a {@code name:} and
  * then any number of {@code level:}, {@code race:} and {@code number:} lines in any order, so a missing or
  * repeated directive loads as in C (the last of a kind wins) and a file with no quests is legal. Numbers
- * are read in base 0, so {@code 0x10} is 16 and {@code 010} is 8 (since 261124). Two differences remain: a
+ * are read in base 0, so {@code 0x10} is 16 and {@code 010} is 8 (since 261124). Three differences remain: a
  * {@code level:}, {@code race:} or {@code number:} ahead of the file's first {@code name:} is a syntax error
- * where C asserts (accepted deviation, 261118), and a further {@code :} field after a number
- * ({@code level:99:7}) is refused where C ignores it. The shipped {@code quest.txt} satisfies all of that.
+ * where C asserts (accepted deviation, 261118), a further {@code :} field after a number
+ * ({@code level:99:7}) is refused where C ignores it, and a {@code level:} or {@code number:} figure beyond
+ * the {@code int} range is clamped to {@link Integer#MAX_VALUE} where C wraps it (accepted deviation,
+ * 261027; see {@link QuestAssembler}). The shipped {@code quest.txt} satisfies all of that.
  *
  * <p><b>Errors:</b> as in C, the first error stops the load and nothing is returned. A syntax error
  * is thrown from {@link #extract} as a {@code ParseCancellationException}, and an unresolved
  * {@code race:} or a bad integer is thrown by {@link QuestAssembler} as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  *
+ * <p><b>Load order.</b> C's {@code parse_file} reads one line, runs its hook and stops at the first line
+ * that fails, whether the fault is in the line's shape or its value. Here the grammar reads the whole
+ * file before {@link QuestAssembler} sees any of it, so with two faults, a refused {@code race:} above an
+ * unknown directive, C names the {@code race:} line and this reader names the unknown directive (the
+ * "Load order in every data file" entry in {@code docs/Accepted_Deviations.md}, decided 261211). The load
+ * stops and nothing is returned either way.
+ *
+ * <p><b>What needs no port.</b> {@code finish_parse_quest} also sets {@code z_info->quest_max} and fills
+ * the global {@code quests} array; here {@code WorldDataLoader.loadQuests} hands the returned list to
+ * {@code WorldRegistry}, whose count is the list size, which is C's {@code quest_max} (quests carry no
+ * blank slot in C). {@code cleanup_quest} frees the names and the array, which the garbage collector does.
+ * The reader holds no state, so one instance can read any number of files.
+ *
  * <p>Class QuestReader coded before 260915, commented in full on 261019, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, grammar paragraph corrected on
- * 261124 for the directive order and base 0.
+ * 261124 for the directive order and base 0, on 261212 for the count of remaining differences, and
+ * again on 261212 with the load-order and finish/cleanup paragraphs.
  *
  * @author Rowan Crowther
  */
@@ -77,7 +93,7 @@ public class QuestReader implements Reader<Quest> {
      *
      * <p>Field logger coded before 260915, commented in full on 261019.
      */
-    private final static Logger logger = LogManager.getLogger();
+    private final static Logger logger = LogManager.getLogger(QuestReader.class);
 
     /**
      * Parse the file and return just the assembled quests, unwrapped from the {@link ParseResult}
@@ -86,12 +102,15 @@ public class QuestReader implements Reader<Quest> {
      * <p>Any error throws exactly as it does there, so there is no partial result, as in C. The C
      * counterpart is the {@code quests_parser} run as a whole ({@code player-quest.c}).
      *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path.
+     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
+     * the removal of the soft-error path, and on 261212 for the {@code @throws} tags.
      *
      * @param filename the quest data file to read
-     * @return every quest in the file, in file order
+     * @return every quest in the file, in file order; empty for a file with no {@code name:} line
      * @throws IOException if the file cannot be read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a syntax or lexer error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if a {@code race:} matches no
+     *         monster or a {@code level:} or {@code number:} is negative or has no digits
      */
     @Override
     public @NotNull List<Quest> parse(@NotNull String filename) throws IOException {
@@ -103,18 +122,20 @@ public class QuestReader implements Reader<Quest> {
      * {@code file} rule and pull the raw records out of its result.
      *
      * <p>Ordering is deliberate - {@link ParseErrors#throwIfAny()} fires straight after the parse so
-     * that a hard grammar error (e.g. a directive out of order) fails closed with a
+     * that a hard grammar error (e.g. an unknown directive) fails closed with a
      * {@code ParseCancellationException} before any record is used. The records come back in file
      * order, which is the order {@code finish_parse_quest} in {@code player-quest.c} gives the
      * quests (index 0 is the first {@code name:} in the file). The grammar's own {@code ArrayList}
      * is copied so the caller owns the result.
      *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * <p>Function extract coded before 260915, commented in full on 261212, updated on 261105 for
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+     * example of a hard grammar error.
      *
-     * @param parser       the parser positioned at the start of the file
+     * @param parser      the parser positioned at the start of the file
      * @param errorCatcher the shared collector for hard grammar/lexer errors
-     * @return the raw parse records, ready for the assembler
+     * @return the raw parse records, ready for the assembler; empty for a file with no quests
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a syntax or lexer error
      */
     private static List<QuestParseRecord> extract(
             @NotNull QuestGrammar parser,
@@ -137,12 +158,15 @@ public class QuestReader implements Reader<Quest> {
      * {@link QuestAssembler}, as C's parse errors abort the load. No result is returned for a file
      * that fails.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
-     * 261105 for the removal of the soft-error path.
+     * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
+     * 261105 for the removal of the soft-error path, and on 261212 for the {@code @throws} tags.
      *
      * @param filename the quest data file to read
-     * @return every quest in the file, in file order
+     * @return every quest in the file, in file order, each numbered from 0 by its position
      * @throws IOException if the file cannot be read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a syntax or lexer error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if a {@code race:} matches no
+     *         monster or a {@code level:} or {@code number:} is negative or has no digits
      */
     public ParseResult<Quest> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,

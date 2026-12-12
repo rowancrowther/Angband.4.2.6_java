@@ -1084,39 +1084,39 @@
 
 ### **`QuestReader`** — *public class (top-level)*
   - Outline: Reads `quest.txt` into a list of `Quest`s.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261124
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261124, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run` so an `IOException` on the quest file is logged under this reader's name before it is rethrown.
   - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestReader.parse(String)`** → `List<Quest>` — *public method*
   - Outline: Parse the file and return just the assembled quests, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestReader.extract(QuestGrammar, ParseErrors)`** → `List<QuestParseRecord>` — *private static method*
   - Outline: The one grammar-specific step `GrammarDriver` cannot perform itself: run the parser's `file` rule and pull the raw records out of its result.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestReader.parseWithResults(String)`** → `ParseResult<Quest>` — *public method*
   - Outline: Parse the file and return the assembled quests, in file order, wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`RandomReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/RandomReader.java)
 

@@ -78,7 +78,7 @@ class NamesReaderTest {
     // ---- Happy path: the real file ---------------------------------------
 
     @Test
-    void realFileLoadsBothSectionsWithNoErrors() throws IOException {
+    void realFileLoadsBothSections() throws IOException {
         ParseResult<Name> result = new NamesReader().parseWithResults(REAL_FILE);
 
         assertEquals(EXPECTED_SECTIONS, result.items().size());
@@ -163,7 +163,7 @@ class NamesReaderTest {
      * lexer/parse error - it never reaches the assembler as a {@link NumberFormatException}.
      */
     @Test
-    void nonNumericSectionLabelIsAHardErrorYieldingEmptyResult() throws IOException {
+    void nonNumericSectionLabelIsAHardError() throws IOException {
         assertThrows(ParseCancellationException.class, () -> load("badsection.txt",
                 "section:tolkien\nword:x\n"));
 
@@ -240,21 +240,11 @@ class NamesReaderTest {
     /**
      * {@code parse_names_section} in {@code init.c} refuses a section at or above
      * {@code RANDNAME_NUM_TYPES} (3) with {@code PARSE_ERROR_OUT_OF_BOUNDS}, which stops the load.
-     * The assembler throws with the {@code section:} line, which is line 3 after the header and
-     * blank line.
+     * The assembler throws with the {@code section:} line, which is line 1.
      */
     @Test
     void aSectionOfThreeStopsTheLoad() {
         assertStopsTheLoad("range.txt", "section:3\nword:c\n", "illegal section value: 3");
-    }
-
-    /**
-     * Accepted deviation: C accepts section 0 and files its words in a slot nothing reads. The
-     * port refuses it at the assembler, so the error carries the line.
-     */
-    @Test
-    void aSectionOfZeroStopsTheLoadWhereCAcceptsIt() {
-        assertStopsTheLoad("zero-section.txt", "section:0\nword:a\n", "illegal section value of zero: 0");
     }
 
     /**
@@ -337,15 +327,15 @@ class NamesReaderTest {
 
     // ---- Counts ----------------------------------------------------------
 
-    /** C accepts a file with no sections at all; the header then says zero and the list is empty. */
+    /** C accepts a file with no sections at all; the list is then empty. */
     @Test
-    void aFileWithNoSectionsLoadsEmptyWhenTheHeaderSaysZero() throws IOException {
+    void aFileWithNoSectionsLoadsEmpty() throws IOException {
         ParseResult<Name> result = load("zero.txt", "# nothing here\n");
 
         assertTrue(result.items().isEmpty());
     }
 
-    // ---- Hard errors (fail-closed) ---------------------------------------
+    // ---- Leading words, signs and malformed lines ------------------------
 
     /**
      * C keeps a running section that starts at 0, so a {@code word:} before any {@code section:}
@@ -402,17 +392,128 @@ class NamesReaderTest {
     /**
      * C skips leading whitespace on a line before it reads the directive, so an indented line, an
      * indented comment, a tab-only line and a comment on the last line with no newline are all fine
-     * to it. The lexer now takes all four.
+     * to it. The lexer now takes all four. The indented {@code word:} must also come back as the
+     * word {@code indented}, with the indent not part of it, which the second half checks.
      *
      * <p>Function leadingWhitespaceBeforeADirectiveLoadsAsInC coded on 261109, commented in full on
-     * 261109. It replaces leadingWhitespaceBeforeADirectiveIsAHardErrorWhereCSkipsIt.
+     * 261109, updated on 261212 to check the indented word. It replaces
+     * leadingWhitespaceBeforeADirectiveIsAHardErrorWhereCSkipsIt.
      */
     @Test
-    void leadingWhitespaceBeforeADirectiveLoadsAsInC() {
+    void leadingWhitespaceBeforeADirectiveLoadsAsInC() throws IOException {
         for (String ok : List.of("  word:indented\n", "  # indented comment\n", "\t\n",
                 "# no newline")) {
             assertDoesNotThrow(() -> load("ws.txt", "section:1\n" + ok), ok);
         }
+
+        ParseResult<Name> result = load("indent.txt", "section:1\n  word:indented\n");
+
+        assertEquals(List.of("indented"), result.items().get(0).getWord());
+    }
+
+    // ---- Boundaries of the section number, and where a load stops --------
+
+    /**
+     * {@code RANDNAME_NUM_TYPES} is 3 in {@code randname.h}, with {@code RANDNAME_TOLKIEN} 1 and
+     * {@code RANDNAME_SCROLL} 2, so 2 is the highest section C accepts and 3 the lowest it refuses.
+     * The real file only uses 1 then 2, so this checks 2 on its own and in the first position.
+     *
+     * <p>Function theHighestSectionCAcceptsLoads coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void theHighestSectionCAcceptsLoads() throws IOException {
+        ParseResult<Name> result = load("two-only.txt", "section:2\nword:x\n");
+
+        assertEquals(1, result.items().size());
+        assertEquals(2, result.items().get(0).getSection());
+        assertEquals(List.of("x"), result.items().get(0).getWord());
+    }
+
+    /**
+     * {@code parse_names_section} in {@code init.c} accepts 0 (it is below 3), and
+     * {@code parse_names_word} files its words under {@code name_sections[0]}, a slot nothing
+     * reads. {@link NamesAssembler} refuses 0 because {@code RandnameType} has no constant for it:
+     * an accepted deviation, so this pins the Java behaviour, not C's.
+     *
+     * <p>Function aSectionOfZeroIsRefusedWhereCLoadsIt coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void aSectionOfZeroIsRefusedWhereCLoadsIt() {
+        assertStopsTheLoad("zero-section.txt", "section:0\nword:a\n", "illegal section value of zero: 0");
+    }
+
+    /**
+     * C stores {@code strtoul}'s result in a 32-bit {@code unsigned int}, so 4294967296 wraps to 0
+     * and C loads it as section 0. The port refuses any number outside the {@code int} range, so
+     * it stops the load. Accepted deviation; this pins the Java behaviour.
+     *
+     * <p>Function aSectionPastTheIntRangeIsRefusedWhereCWrapsIt coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void aSectionPastTheIntRangeIsRefusedWhereCWrapsIt() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("huge.txt", "section:4294967296\nword:a\n"));
+
+        assertTrue(thrown.getMessage().contains("line: 1"), thrown::getMessage);
+    }
+
+    /**
+     * A {@code word:} line ahead of the first section is dropped by the grammar, but it still
+     * takes up a line of the file, so a bad {@code section:} after it is reported at its own line
+     * (2), not at the line it would have had without the orphan.
+     *
+     * <p>Function aBadSectionAfterALeadingWordNamesItsOwnLine coded on 261212, commented in full
+     * on 261212.
+     */
+    @Test
+    void aBadSectionAfterALeadingWordNamesItsOwnLine() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("orphan-bad.txt", "word:orphan\nsection:3\nword:a\n"));
+
+        assertTrue(thrown.getMessage().contains("line: 2"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains("illegal section value: 3"), thrown::getMessage);
+    }
+
+    /**
+     * C quits on the first bad line, so a refused section anywhere in the file means no names at
+     * all, even when the sections before it were good. Here section 1 is fine and the third block
+     * (line 5) is out of bounds; the reader gives no result.
+     *
+     * <p>Function aLateBadSectionLoadsNothing coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aLateBadSectionLoadsNothing() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("late.txt", "section:1\nword:a\nsection:2\nword:b\nsection:3\nword:c\n"));
+
+        assertTrue(thrown.getMessage().contains("line: 5"), thrown::getMessage);
+    }
+
+    /**
+     * A file with no bytes at all has no sections, and C accepts it, so the list is empty and
+     * nothing throws.
+     *
+     * <p>Function anEmptyFileLoadsEmpty coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void anEmptyFileLoadsEmpty() throws IOException {
+        assertTrue(load("empty.txt", "").items().isEmpty());
+    }
+
+    /**
+     * The text of a word is the rest of the line, so a word that reads {@code section:2} is a word,
+     * not a new block, and {@code word:} inside a word is plain text too.
+     *
+     * <p>Function directiveTextInsideAWordIsPlainText coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void directiveTextInsideAWordIsPlainText() throws IOException {
+        ParseResult<Name> result = load("inside.txt", "section:1\nword:section:2\nword:word:x\n");
+
+        assertEquals(1, result.items().size());
+        assertEquals(List.of("section:2", "word:x"), result.items().get(0).getWord());
     }
 
     // ---- File access -----------------------------------------------------

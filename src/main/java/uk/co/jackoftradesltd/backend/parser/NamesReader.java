@@ -60,6 +60,14 @@ import java.util.List;
  * apart because {@code build_prob} in {@code randname.c} only counts letter transitions.
  *
  * <p>The text of a word is everything after {@code word:} to the end of the line, as it is in C.
+ * Spaces before and after it belong to it, and only the first {@code :} splits the directive
+ * off, so a word may itself contain a colon or a hash.
+ *
+ * <p>C's running section number starts at 0, so a {@code word:} line ahead of the first
+ * {@code section:} is filed under section 0, a slot nothing reads. The grammar's {@code file}
+ * rule takes those words and throws them away, so the file loads and no {@link Name} is made
+ * for them; a file of nothing but such words, like a file with no lines at all, loads as an
+ * empty list.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
  * from {@link #extract} as a {@code ParseCancellationException}, and a section number the
@@ -68,7 +76,8 @@ import java.util.List;
  * no names are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>Class NamesReader coded before 260915, commented in full on 261018, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header.
+ * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+ * leading-word and word-text notes.
  *
  * @author Rowan Crowther
  */
@@ -79,16 +88,17 @@ public class NamesReader implements Reader<Name> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(NamesReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled names, one per {@code section:} block in
      * file order, unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any
      * error throws exactly as it does there, so an empty list only ever means a file with no
-     * sections.
+     * {@code section:} line: an empty or comment-only file, or one whose only {@code word:} lines
+     * come before any section and are dropped.
      *
      * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261212 for the leading-word case.
      *
      * @param filename the names data file to read
      * @return every name section in the file, in file order
@@ -106,13 +116,16 @@ public class NamesReader implements Reader<Name> {
      * an {@code int} by the assembler, and the words are copied through.
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a {@code word:} line before the first {@code section:}, a non-numeric section,
-     * a line the lexer does not know) fails closed before any row is used. The grammar builds each
-     * {@link NamesParseRecord} itself, so the rows are only copied into a new list. The rule takes
-     * zero or more sections, as C accepts a file with none.
+     * grammar error (a non-numeric section, a {@code section:} or {@code word:} line with nothing
+     * after the colon, a line the lexer does not know) fails closed before any row is used. A
+     * {@code word:} line before the first {@code section:} is not an error: C files it under
+     * section 0, a slot nothing reads, so the grammar's {@code file} rule takes those words and
+     * discards them. The grammar builds each {@link NamesParseRecord} itself, so the rows are only
+     * copied into a new list. The rule takes zero or more sections, as C accepts a file with none.
      *
      * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
+     * the leading-word note.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used

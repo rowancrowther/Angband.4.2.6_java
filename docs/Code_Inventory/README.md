@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 64 of 633 files, 865 of 7252 items.
+- Checked (every one of the four boxes ticked): 65 of 633 files, 870 of 7252 items.
 
 ## Packages
 
@@ -149,14 +149,14 @@
 
 ## Last merge
 
-- 3463 ticked boxes carried over onto matching items.
+- 3483 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader.logger
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader.parse(String)
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader.extract(PlayerTimedGrammar, ParseErrors)
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader.parseWithResults(String)
+- backend_parser.md → ProjectionReader.java → ProjectionReader
+- backend_parser.md → ProjectionReader.java → ProjectionReader.logger
+- backend_parser.md → ProjectionReader.java → ProjectionReader.parse(String)
+- backend_parser.md → ProjectionReader.java → ProjectionReader.extract(ProjectionGrammar, ParseErrors)
+- backend_parser.md → ProjectionReader.java → ProjectionReader.parseWithResults(String)

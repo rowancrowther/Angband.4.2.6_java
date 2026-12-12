@@ -1046,39 +1046,39 @@
 
 ### **`ProjectionReader`** — *public class (top-level)*
   - Outline: Reads `projection.txt` into `Projection`s by driving `ProjectionLexer` and `ProjectionGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261021, 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261021, 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ProjectionReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name before rethrowing it.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ProjectionReader.parse(String)`** → `List<Projection>` — *public method*
   - Outline: Reads `filename` and returns the assembled projections in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ProjectionReader.extract(ProjectionGrammar, ParseErrors)`** → `List<ProjectionParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule, fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`, and builds one `ProjectionParseRecord` per record.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261113
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261113, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ProjectionReader.parseWithResults(String)`** → `ParseResult<Projection>` — *public method*
   - Outline: Reads `filename` and returns the assembled `Projection`s, in file order, wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261021, 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261021, 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`QuestReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/QuestReader.java)
 

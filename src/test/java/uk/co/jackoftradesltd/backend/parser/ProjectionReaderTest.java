@@ -46,15 +46,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The happy-path test runs against the real shipped {@code lib/gamedata/projection.txt}; a clean
  * load is itself the assertion that all 56 records resolved (every code/type/msgt/colour). The
  * error-path tests inject a single defect each, either into a minimal fixture or into a copy of
- * the shipped file. A lexer or grammar error gives an empty item list plus the parser's messages.
+ * the shipped file. A lexer or grammar error throws a {@link ParseCancellationException}.
  * The assembler stops the load, as C quits, by throwing {@link DataFileParseException} out of
  * {@code parseWithResults}, for a misplaced, unknown or empty code in the first 25 records, an empty
- * code anywhere, and a count of {@code type:element} records other than 25. Its other faults are
- * soft: the bad record is skipped and the rest still loads, unless the skip leaves the element
- * count short. See {@link ProjectionAssemblerTest} for the cases driven from hand-built records.
+ * code anywhere, a count of {@code type:element} records other than 25, and any fault in a record.
+ * No result is returned for a file that fails. See {@link ProjectionAssemblerTest} for the cases
+ * driven from hand-built records.
  *
  * <p>The second half, added on 261018, pins the reader's contract: a missing file, the list in
- * file order, the {@code record-count:} header, and every field of the 56 shipped projections
+ * file order, the record line numbers the assembler quotes, and every field of the 56 shipped projections
  * against a table worked out from the upstream {@code projection.txt} by transcribing C's rules.
  * The remaining tests pin where the grammar and the assembler differ from C, each named
  * {@code ...WhereC...} and written up in {@code docs/grammar_issues.md} or
@@ -63,7 +63,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>Test class ProjectionReaderTest coded before 261001, expanded and commented in full on 261018;
  * the tests that reach the assembler's stop-the-load path rewritten on 261021; the order, repeat,
  * left-out directive and empty file tests flipped to C's result, and the untyped-record tests
- * added, on 261113.
+ * added, on 261113; the soft-error and {@code record-count:} wording corrected and the line-number
+ * test added on 261212.
  *
  * @author Rowan Crowther
  */
@@ -753,6 +754,29 @@ class ProjectionReaderTest {
         DataFileParseException e = loadAndStop("swapped.txt", swapped);
 
         assertTrue(e.getMessage().contains("Input ordinal: 2 is not equal to expected ordinal: 1"), e.getMessage());
+    }
+
+    /**
+     * The reader takes each record's line number from its {@code code:} line and hands it to the
+     * assembler, which quotes it. Comment and blank lines before a record, and the lines of the
+     * records ahead of it, all count, so the number is the physical line of the {@code code:}
+     * directive, not the record's index. C's own message does not name the line; this pins the
+     * reader's hand-off only.
+     *
+     * <p>Test aTroublesomeRecordIsQuotedAtTheLineOfItsCodeDirective coded on 261212.
+     */
+    @Test
+    void aTroublesomeRecordIsQuotedAtTheLineOfItsCodeDirective() throws IOException {
+        // Line 4 is the first code: line, after a comment, a blank line and a comment.
+        DataFileParseException first = loadAndStop("line-first.txt",
+                "# header\n\n# more\ncode:NOTACODE\ntype:element\ndesc:x\nblind-desc:x\nobvious:1\ncolor:Slate\n");
+        assertTrue(first.getMessage().contains("starting at line: 4 "), first.getMessage());
+
+        // ONE_RECORD is six lines, so the second record starts on line 7. FIRE is element_names[2],
+        // not [1], so C's parse_projection_code refuses it there.
+        DataFileParseException second = loadAndStop("line-second.txt",
+                ONE_RECORD + "code:FIRE\ntype:element\ndesc:x\nblind-desc:x\nobvious:1\ncolor:Red\n");
+        assertTrue(second.getMessage().contains("starting at line: 7 "), second.getMessage());
     }
 
     @Test

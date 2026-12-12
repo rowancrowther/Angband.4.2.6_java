@@ -10,7 +10,7 @@
 
 ### **`VaultAssembler`** — *public class (top-level)*
   - Outline: Turns the raw, text-typed `VaultParseRecord`s from `vault.txt` into typed `Vault`s, C's `struct vault` (Java port of the `parse_vault_*` handlers in `generate.c`: `parse_vault_name()`, `parse_vault_type()`, `parse_vault_rating()`, `parse_vault_rows()`, {@code …
-  - Coded: before 260915 · Commented: in full 261118 · Later edits: 261030, 261105
+  - Coded: before 260915 · Commented: in full 261118 · Later edits: 261030, 261105, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -24,7 +24,7 @@
   - [ ] Class javadoc created and checked
 ### **`VaultAssembler.assemble(List<VaultParseRecord>, String)`** → `List<Vault>` — *public method*
   - Outline: Assembles every parsed vault record into a `Vault`, the Java form of the `parse_vault_*` handlers in `generate.c` filling each `struct vault`.
-  - Coded: before 260915 · Commented: in full 261118 · Later edits: 261030
+  - Coded: before 260915 · Commented: in full 261118 · Later edits: 261030, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -45,7 +45,7 @@
   - [ ] Class javadoc created and checked
 ### **`VaultAssembler.parseType(Vault, Directive, String)`** → `void` — *private method*
   - Outline: Java form of `parse_vault_type()`: resolves the type text to a `RoomType` by the exact, case-sensitive room-builder names in `list-rooms.h` (nineteen of them, so `"Lesser vault"` and `"simple room"` both resolve, `"lesser vault"` does not).
-  - Coded: before 261118 · Commented: in full 261118
+  - Coded: before 261118 · Commented: in full 261118 · Later edits: 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -57,16 +57,16 @@
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`VaultAssembler.parseRows(Vault, Directive, String)`** → `void` — *private method*
+### **`VaultAssembler.parseRows(Vault, Directive, String, String)`** → `void` — *private method*
   - Outline: Java form of `parse_vault_rows()`: reads the height as a `uint` (a leading `-` is refused, even `-0`), narrows it to 0 to 255 as C's `uint8_t` `hgt` does, finds the vault's room builder and refuses a height above its `max_height`.
-  - Coded: before 261118 · Commented: in full 261118
+  - Coded: before 261118 · Commented: in full 261118 · Later edits: 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`VaultAssembler.parseColumns(Vault, Directive, String)`** → `void` — *private method*
+### **`VaultAssembler.parseColumns(Vault, Directive, String, String)`** → `void` — *private method*
   - Outline: Java form of `parse_vault_columns()`, the same as `#parseRows` with the width and the room builder's `max_width`: a `uint` (minus refused), narrowed to 0 to 255 as C's `uint8_t` `wid` does, then checked against the type's cap.
-  - Coded: before 261118 · Commented: in full 261118
+  - Coded: before 261118 · Commented: in full 261118 · Later edits: 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

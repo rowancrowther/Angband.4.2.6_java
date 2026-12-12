@@ -50,7 +50,12 @@ import java.util.List;
  *       builders is accepted, not only the vault types. No match is C's
  *       {@code PARSE_ERROR_NO_ROOM_FOUND}. The name is not checked when {@code type:} is read,
  *       only when {@code rows:} or {@code columns:} is, as in C, so a record that never gives
- *       {@code rows:} or {@code columns:} loads with a {@code null} type;</li>
+ *       {@code rows:} or {@code columns:} loads with a {@code null} type, whether its name
+ *       matched nothing or no {@code type:} came at all. Three states are told apart when
+ *       {@code rows:} or {@code columns:} arrives: no {@code type:} yet (a crash in C, which
+ *       passes {@code NULL} to {@code streq}, and a throw here), a {@code type:} whose name
+ *       matches no builder (C's {@code PARSE_ERROR_NO_ROOM_FOUND}, and a throw here with its
+ *       own message), and a known builder;</li>
  *   <li>{@code rows:} and {@code columns:} are C {@code uint}s: a leading {@code -} is refused,
  *       as C's {@code PARSE_ERROR_NOT_NUMBER}, using {@link ParseUtils#minusFound(String)}, and the
  *       rest is read through {@link ParseUtils#parseIntString(String, String, int, String, String)}.
@@ -90,7 +95,10 @@ import java.util.List;
  * {@code columns:} seen so far. A repeated directive overwrites the earlier value (every
  * {@code flags:} line adds to the same set, and every {@code D:} line adds a row). Where C would
  * crash on a missing {@code type:} (it passes a {@code NULL} to {@code streq}), this class throws a
- * {@link DataFileParseException} naming the line.
+ * {@link DataFileParseException} naming the line and saying that no type came before it. A
+ * {@code type:} that was given but names no builder (C's {@code PARSE_ERROR_NO_ROOM_FOUND}) also
+ * throws, with an "unknown room type" message. {@link #assemble} keeps the text of the latest
+ * {@code type:} to tell the two apart, because the vault's own type is {@code null} in both.
  *
  * <p>A number outside the {@code int} range is clamped by {@code parseIntString} where C wraps it
  * (a {@code uint} truncated to 32 bits, or a {@code long} narrowed to an {@code int}). This is an
@@ -111,7 +119,8 @@ import java.util.List;
  * 260915; rewritten 261030 once soft errors became fatal, every room builder name was accepted
  * and the {@code uint} minus checks were added; updated on 261105 for the removal of the
  * soft-error path; rewritten 261118 for file-order handling, the 8-bit narrowing and the
- * per-handler blocks).
+ * per-handler blocks; updated 261212 for the split between a type never given and a type
+ * that names no builder).
  *
  * @author Rowan Crowther
  */
@@ -136,16 +145,23 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * know throws, which the grammar never produces. The first failure throws, so a file loads whole or
      * not at all, as in C. Each finished vault goes at the front of the list.
      *
+     * <p>The text of the latest {@code type:} line is kept in a local, reset to {@code null} at
+     * each record, and handed to {@link #parseRows} and {@link #parseColumns}. C keeps the same
+     * text in {@code v->typ}. It is needed because the vault's own type is {@code null} both when
+     * no {@code type:} has come and when the text matched no room builder, and C treats the two
+     * differently.
+     *
      * <p>Function assemble coded before 260915, commented in full on 261118 (first commented
      * 260915; rewritten 261030 for the fatal errors and the C-exact type names; rewritten 261118
-     * for file-order handling).
+     * for file-order handling; updated 261212 for the type text).
      *
      * @param records  the raw parse records to assemble
      * @param filename the data file the records came from, for error messages
      * @return the assembled vaults, in reverse file order, as C's linked list holds them
      * @throws DataFileParseException if a directive has the wrong number of values, comes before a
-     *                                name, rows or columns come before a type that is a room
-     *                                builder name, rows, columns or a depth starts with a minus,
+     *                                name, rows or columns come before any type or after a type
+     *                                that is not a room builder name, rows, columns or a depth
+     *                                starts with a minus,
      *                                rows or columns exceed the type's limit, a {@code D:} line is
      *                                not as long as {@code columns}, a number cannot be read, or a
      *                                flag is unknown or {@code NONE}
@@ -154,10 +170,12 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
     public List<Vault> assemble(@NotNull List<VaultParseRecord> records,
                                     String filename) {
         List<Vault> vaults = new ArrayList<>();
+        String typeText;
 
         for (VaultParseRecord record : records) {
             Flag<RoomFlags> startingFlags = new Flag<>(RoomFlags.class);
             Vault vault = new Vault(null, null, null, new ArrayList<>(), startingFlags, 0, 0, 0, 0, 0);
+            typeText = null;
 
             for (Directive directive : record.directives()) {
                 switch (directive.name()) {
@@ -166,6 +184,9 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
                     }
                     case "type" -> {
                         checkNameFound(vault, directive, filename);
+                        if (!directive.values().isEmpty()) {
+                            typeText = directive.values().getFirst();
+                        }
                         parseType(vault, directive, filename);
                     }
                     case "rating" -> {
@@ -174,11 +195,11 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
                     }
                     case "rows" -> {
                         checkNameFound(vault, directive, filename);
-                        parseRows(vault, directive, filename);
+                        parseRows(vault, directive, filename, typeText);
                     }
                     case "columns" -> {
                         checkNameFound(vault, directive, filename);
-                        parseColumns(vault, directive, filename);
+                        parseColumns(vault, directive, filename, typeText);
                     }
                     case "min-depth" -> {
                         checkNameFound(vault, directive, filename);
@@ -262,10 +283,13 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * {@code "Lesser vault"} and {@code "simple room"} both resolve, {@code "lesser vault"} does
      * not). C stores the text unchecked and compares it later, in {@code parse_vault_rows()} and
      * {@code parse_vault_columns()}; here a name that matches nothing stores {@code null} with no
-     * error, and {@link #parseRows} and {@link #parseColumns} refuse the {@code null}. A later
-     * {@code type:} replaces an earlier one.
+     * error, and {@link #parseRows} and {@link #parseColumns} refuse the {@code null}. They also
+     * get the type text from {@link #assemble}, so that a name that matched nothing is not
+     * mistaken for a type that never came. A later {@code type:} replaces an earlier one, and a
+     * later name that matches nothing replaces a good one with {@code null}.
      *
-     * <p>Method parseType coded before 261118, commented in full on 261118.
+     * <p>Method parseType coded before 261118, commented in full on 261118 (updated 261212 for the
+     * type text).
      *
      * @param vault     the vault being filled
      * @param directive the {@code type:} directive; exactly one value
@@ -277,7 +301,9 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
                 "an incorrect number of type values (should be 1): ";
         checkValues(msg, directive, 1);
         
-        RoomType roomType = switch (directive.values().getFirst()) {
+        String type = directive.values().getFirst();
+        
+        RoomType roomType = switch (type) {
             case "staircase room" -> RoomType.STAIRCASE;
             case "simple room" -> RoomType.SIMPLE;
             case "moria room" -> RoomType.MORIA;
@@ -330,20 +356,25 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * {@code hgt} does, finds the vault's room builder and refuses a height above its
      * {@code max_height}. The cap itself is allowed, and a builder whose cap is 0 (every
      * non-vault builder except {@code "room template"} and {@code "Interesting room"}) allows only
-     * 0. The checks run in C's order: the number first, then the type, then the cap. A vault with
-     * no known type is C's {@code PARSE_ERROR_NO_ROOM_FOUND}, or a crash when the type was never
-     * given; here both throw.
+     * 0. The checks run in C's order: the number first, then the type, then the cap. A type that
+     * was never given is a crash in C ({@code NULL} passed to {@code streq}); here it throws "a
+     * row directive before a type directive". A type that was given but names no builder is C's
+     * {@code PARSE_ERROR_NO_ROOM_FOUND}; here it throws "an unknown room type directive".
      *
-     * <p>Method parseRows coded before 261118, commented in full on 261118.
+     * <p>Method parseRows coded before 261118, commented in full on 261118 (updated 261212 for the
+     * two type messages).
      *
-     * @param vault     the vault being filled; its type must already be set
+     * @param vault     the vault being filled; its type is {@code null} unless a known one was given
      * @param directive the {@code rows:} directive; exactly one value
      * @param filename  the data file, for the message
+     * @param roomType  the text of the latest {@code type:} line, or {@code null} if none has come
+     *                  yet; kept apart from {@code vault}'s type so the two refusals can be told apart
      * @throws DataFileParseException if the directive does not have exactly one value, the text
-     *                                starts with a minus or is not a number, the vault has no known
-     *                                type, or the height is above the type's cap
+     *                                starts with a minus or is not a number, no type has been
+     *                                given, the type names no builder, or the height is above the
+     *                                type's cap
      */
-    private void parseRows(Vault vault, Directive directive, String filename) {
+    private void parseRows(Vault vault, Directive directive, String filename, String roomType) {
         String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
                 "an incorrect number of row values (should be 1): ";
         checkValues(msg, directive, 1);
@@ -357,11 +388,18 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
         }
         int rows = ParseUtils.parseIntString("Vault", rowString, directive.line(), filename, "rows");
         rows = Math.floorMod(rows, 256);
+
+        if (roomType == null) {
+            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
+                    "a row directive before a type directive: " + rowString;
+            logger.fatal(message);
+            throw new DataFileParseException(message);
+        }
         
         RoomType type = vault.getType();
         if (type == null) {
             String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a row directive before a known type directive: " + rowString;
+                    "an unknown room type directive: " + rowString;
             logger.fatal(message);
             throw new DataFileParseException(message);
         }
@@ -379,18 +417,24 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * Java form of {@code parse_vault_columns()}, the same as {@link #parseRows} with the width
      * and the room builder's {@code max_width}: a {@code uint} (minus refused), narrowed to 0 to
      * 255 as C's {@code uint8_t} {@code wid} does, then checked against the type's cap. The width
-     * stored here is what each later {@code D:} line is measured against.
+     * stored here is what each later {@code D:} line is measured against. A type that was never
+     * given throws "a column directive before a type directive" (a crash in C), and one that names
+     * no builder throws "an unknown room type directive" (C's {@code PARSE_ERROR_NO_ROOM_FOUND}).
      *
-     * <p>Method parseColumns coded before 261118, commented in full on 261118.
+     * <p>Method parseColumns coded before 261118, commented in full on 261118 (updated 261212 for
+     * the two type messages).
      *
-     * @param vault     the vault being filled; its type must already be set
+     * @param vault     the vault being filled; its type is {@code null} unless a known one was given
      * @param directive the {@code columns:} directive; exactly one value
      * @param filename  the data file, for the message
+     * @param roomType  the text of the latest {@code type:} line, or {@code null} if none has come
+     *                  yet; kept apart from {@code vault}'s type so the two refusals can be told apart
      * @throws DataFileParseException if the directive does not have exactly one value, the text
-     *                                starts with a minus or is not a number, the vault has no known
-     *                                type, or the width is above the type's cap
+     *                                starts with a minus or is not a number, no type has been
+     *                                given, the type names no builder, or the width is above the
+     *                                type's cap
      */
-    private void parseColumns(Vault vault, Directive directive, String filename) {
+    private void parseColumns(Vault vault, Directive directive, String filename, String roomType) {
         String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
                 "an incorrect number of column values (should be 1): ";
         checkValues(msg, directive, 1);
@@ -405,11 +449,18 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
         }
         int columns = ParseUtils.parseIntString("Vault", columnString, directive.line(), filename, "columns");
         columns = Math.floorMod(columns, 256);
+
+        if (roomType == null) {
+            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
+                    "a column directive before a type directive: " + columnString;
+            logger.fatal(message);
+            throw new DataFileParseException(message);
+        }
         
         RoomType type = vault.getType();
         if (type == null) {
             String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a column directive before a type directive: " + columnString;
+                    "an unknown room type directive: " + columnString;
             logger.fatal(message);
             throw new DataFileParseException(message);
         }

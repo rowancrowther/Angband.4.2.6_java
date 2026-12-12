@@ -432,11 +432,18 @@ class VaultReaderTest {
      * A rating too large for an {@code int}. C narrows {@code strtol}'s result into an {@code int},
      * which wraps; the port clamps it to {@link Integer#MAX_VALUE} instead, an accepted deviation.
      * The byte {@code rat} then wraps that to 255.
+     *
+     * <p>The figure is 99999999998 (0x174876E7FE), not 99999999999, because the latter ends in
+     * 0xFF and so gives 255 whether the port clamps or wraps. Wrapped to 32 bits as C does, this
+     * one is 0x4876E7FE and the byte is 254, so only the clamp gives the 255 asserted here.
+     *
+     * <p>Function anOverflowingRatingIsClampedThenWrappedToAByte coded before 261212, figure
+     * changed and commented in full on 261212.
      */
     @Test
     void anOverflowingRatingIsClampedThenWrappedToAByte() throws IOException {
         String huge = GOOD_RECORD.replace("name:Good vault", "name:Huge rating")
-                .replace("rating:5", "rating:99999999999");
+                .replace("rating:5", "rating:99999999998");
         String path = tempFile("overflow.txt", huge + "\n");
 
         ParseResult<Vault> result = new VaultReader().parseWithResults(path);
@@ -626,8 +633,11 @@ class VaultReaderTest {
     }
 
     /**
-     * {@link VaultReader#parse} is {@link VaultReader#parseWithResults} with the messages dropped:
-     * same items, no way to see what went wrong.
+     * {@link VaultReader#parse} is {@link VaultReader#parseWithResults} with the
+     * {@link ParseResult} unwrapped: the same items, in the same order.
+     *
+     * <p>Function parseReturnsTheSameItemsAsParseWithResults coded before 261212, comment
+     * corrected on 261212 for the removal of the soft-error path.
      */
     @Test
     void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
@@ -645,6 +655,55 @@ class VaultReaderTest {
     void aMissingFileThrows() {
         assertThrows(IOException.class,
                 () -> new VaultReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
+    }
+
+    /**
+     * {@code parse} is the unwrapping shortcut, so a missing file must fail the same way it does
+     * through {@code parseWithResults}: C's {@code run_parse_vault} is
+     * {@code parse_file_quit_not_found}, which quits rather than returning an empty list.
+     *
+     * <p>Function parseAlsoThrowsOnAMissingFile coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void parseAlsoThrowsOnAMissingFile() {
+        assertThrows(IOException.class,
+                () -> new VaultReader().parse(tempDir.resolve("absent.txt").toString()));
+    }
+
+    /**
+     * C's {@code parser_parse} ignores a blank line and a line starting with {@code #}, so a file
+     * of nothing else has no record and {@code vaults} stays null; the list here is empty, not an
+     * error.
+     *
+     * <p>Function aFileOfOnlyCommentsAndBlankLinesLoadsAnEmptyList coded on 261212, commented in
+     * full on 261212.
+     */
+    @Test
+    void aFileOfOnlyCommentsAndBlankLinesLoadsAnEmptyList() throws IOException {
+        String path = tempFile("comments.txt", "# a comment\n\n   \n# another\n");
+
+        assertTrue(new VaultReader().parse(path).isEmpty());
+    }
+
+    /**
+     * Each call builds its own vaults, as each C {@code run_parser} does (a fresh {@code struct vault}
+     * per {@code name:} line), so reading the same file twice shares neither a list nor a vault.
+     *
+     * <p>Function eachCallBuildsItsOwnVaults coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void eachCallBuildsItsOwnVaults() throws IOException {
+        VaultReader reader = new VaultReader();
+        String path = tempFile("one.txt", GOOD_RECORD + "\n");
+
+        List<Vault> first = reader.parse(path);
+        List<Vault> second = reader.parse(path);
+
+        assertNotSame(first, second);
+        assertEquals(1, first.size());
+        assertEquals(1, second.size());
+        assertNotSame(first.getFirst(), second.getFirst());
+        assertEquals(first.getFirst().getName(), second.getFirst().getName());
     }
 
     // ---- Reader contract and the differences from C -----------------------
@@ -772,17 +831,52 @@ class VaultReaderTest {
     }
 
     /**
-     * The grammar takes the directives in any order, but C's {@code parse_vault_rows()} needs
-     * {@code v->typ} already set, and C has none yet, so a {@code type:} that arrives after
-     * {@code rows:} ends the load. Here the assembler refuses it.
+     * The grammar takes the directives in any order, but C's {@code parse_vault_rows()} and
+     * {@code parse_vault_columns()} run {@code streq} on {@code v->typ}, which is still the NULL
+     * that {@code mem_zalloc} left when {@code type:} has not yet arrived, so C crashes in
+     * {@code strcmp}. Here the assembler throws a {@code DataFileParseException} naming the line,
+     * as {@code docs/C_Crashes_Java_Throws.md} records. A {@code type:} that comes after
+     * {@code rows:} or after {@code columns:} is refused, however late it is.
+     *
+     * <p>Function aTypeAfterRowsOrColumnsIsRefusedHereWhereCCrashes coded on 261212, commented in
+     * full on 261212. It replaces typeAfterRowsEndsTheLoadAsInC, which said C ends the load and
+     * covered {@code rows:} only.
      */
     @Test
-    void typeAfterRowsEndsTheLoadAsInC() throws IOException {
-        String reordered = GOOD_RECORD.replace("type:Lesser vault\nrating:5\nrows:3",
+    void aTypeAfterRowsOrColumnsIsRefusedHereWhereCCrashes() throws IOException {
+        String rowsFirst = GOOD_RECORD.replace("type:Lesser vault\nrating:5\nrows:3",
                 "rating:5\nrows:3\ntype:Lesser vault");
-        String path = tempFile("type-late.txt", reordered + "\n");
+        String columnsFirst = GOOD_RECORD.replace("type:Lesser vault\nrating:5\nrows:3\ncolumns:3",
+                "rating:5\ncolumns:3\ntype:Lesser vault");
+        String rowsPath = tempFile("type-after-rows.txt", rowsFirst + "\n");
+        String columnsPath = tempFile("type-after-columns.txt", columnsFirst + "\n");
 
-        assertThrows(DataFileParseException.class, () -> new VaultReader().parseWithResults(path));
+        assertThrows(DataFileParseException.class, () -> new VaultReader().parseWithResults(rowsPath));
+        assertThrows(DataFileParseException.class, () -> new VaultReader().parseWithResults(columnsPath));
+    }
+
+    /**
+     * C: every {@code parse_vault_*} handler except {@code parse_vault_name} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:} has made a vault yet, so a
+     * directive ahead of the first {@code name:} ends the load. {@code VaultGrammar} opens every
+     * record with {@code name:}, so each of the other eight directives is a syntax error here, and
+     * both entry points throw a {@code ParseCancellationException} instead of a
+     * {@code DataFileParseException}. The difference is in the exception, not in whether the load
+     * stops.
+     *
+     * <p>Function aDirectiveBeforeTheFirstNameIsASyntaxErrorHereWhereCNamesAMissingHeader coded on
+     * 261212, commented in full on 261212.
+     */
+    @Test
+    void aDirectiveBeforeTheFirstNameIsASyntaxErrorHereWhereCNamesAMissingHeader() throws IOException {
+        for (String line : List.of("type:Lesser vault", "rating:5", "rows:3", "columns:3",
+                "min-depth:0", "max-depth:0", "flags:FEW_ENTRANCES", "D:###")) {
+            String path = tempFile("before-name.txt", line + "\n" + GOOD_RECORD + "\n");
+            VaultReader reader = new VaultReader();
+
+            assertThrows(ParseCancellationException.class, () -> reader.parseWithResults(path), line);
+            assertThrows(ParseCancellationException.class, () -> reader.parse(path), line);
+        }
     }
 
     /**

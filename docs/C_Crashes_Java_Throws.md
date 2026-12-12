@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -43,6 +43,18 @@
 - **Ruling:** throw. Accepted 2026-11-21 under the 2026-11-18 ruling.
 - **Pin:** `aWeightCostOrGraphicsLineOnANumericSvalWithNoKindIsRefusedHereWhereCCrashes` and `anActOrTimeLineOnALightWithANumericSvalAndNoKindIsRefusedHereWhereCCrashes` in `ArtifactNumericSvalTest`.
 - **Write-up:** `docs/Accepted_Deviations.md`, section "Artifact".
+
+### A `rows:` or `columns:` before `type:` in `vault.txt`
+
+- **C:** `parse_vault_rows` and `parse_vault_columns` (`generate.c`) run `streq(v->typ, room_builders[i].name)`. `v->typ` is the null left by `mem_zalloc` until a `type:` line sets it, so `strcmp` runs on a null pointer. A `type:` that names no room builder is a different case: it gets as far as `PARSE_ERROR_NO_ROOM_FOUND`, a clean refusal, and `VaultAssembler` refuses that too. A height or width above the builder's cap is `PARSE_ERROR_VAULT_TOO_BIG`.
+- **Java:** `VaultAssembler.parseRows` and `parseColumns` throw a `DataFileParseException` naming the line and the value, and the load ends. A later `type:` does not rescue the record. The two states have their own messages, because `assemble` keeps the text of the latest `type:` beside the vault (C keeps it in `v->typ`), and the vault's own type is null in both:
+  - no `type:` yet, the crash: "a row directive before a type directive" or "a column directive before a type directive";
+  - a `type:` that matched no builder, `PARSE_ERROR_NO_ROOM_FOUND`: "an unknown room type directive".
+  - The number is checked first, as in C, so a negative `rows:` or `columns:` is refused as negative whichever state the type is in.
+- **Ruling:** throw. Not put to Rowan as a case of its own; it follows the 2026-11-18 ruling on data files, as the Artifact case above does. Recorded 2026-12-12 during the `VaultReader` onceover, for Rowan to confirm.
+- **Reach:** none from shipped data, where every record gives `type:` before `rows:`. A hand-edited file only.
+- **Pin:** `aTypeAfterRowsOrColumnsIsRefusedHereWhereCCrashes` in `VaultReaderTest`, with `rowsBeforeTheTypeEndTheLoad`, `columnsBeforeTheTypeEndTheLoad` and `aTypeNeverGivenIsRefusedHereWhereCCrashes` in `VaultAssemblerTest` for the hand-built records. The unknown-name case beside it is pinned by `anUnknownTypeIsReportedAtTheRowsOrColumnsLineAsUnknown` and `anUnknownTypeAfterAGoodOneEndsTheLoadAtRows`, and the number-first order by `aNegativeNumberIsRefusedBeforeTheTypeIsLookedAt`.
+- **Write-up:** the class Javadoc and the `assemble`, `parseRows` and `parseColumns` Javadoc of `VaultAssembler.java`. There is no `docs/Accepted_Deviations.md` entry.
 
 ### A zero denominator in `Rational`
 

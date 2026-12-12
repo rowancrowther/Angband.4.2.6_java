@@ -287,15 +287,48 @@ class VaultAssemblerTest {
     }
 
     /**
-     * An unknown type is only found out at {@code rows:}, so the error is at the {@code rows:}
-     * line (3 here) and says the type is not a known one, rather than that it is missing.
+     * A {@code type:} that names no builder is only found out at {@code rows:} or
+     * {@code columns:}, as in C's {@code parse_vault_rows()} and {@code parse_vault_columns()},
+     * where it is {@code PARSE_ERROR_NO_ROOM_FOUND}. So the error is at that line (3 here) and
+     * says the room type is unknown, not that the type is missing.
      */
-    @Test
-    void anUnknownTypeIsReportedAtTheRowsLineAsNotKnown() {
-        String message = messageFor(rec(d("name", "v"), d("type", "Bogus"), d("rows", "1")));
+    @ParameterizedTest
+    @CsvSource({"rows", "columns"})
+    void anUnknownTypeIsReportedAtTheRowsOrColumnsLineAsUnknown(String directive) {
+        String message = messageFor(rec(d("name", "v"), d("type", "Bogus"), d(directive, "1")));
 
         assertTrue(message.contains("line: 3"), message);
-        assertTrue(message.contains("known type"), message);
+        assertTrue(message.contains("unknown room type"), message);
+        assertFalse(message.contains("before a type directive"), message);
+    }
+
+    /**
+     * No {@code type:} at all is a different case from a name that matches nothing. C's
+     * {@code parse_vault_rows()} and {@code parse_vault_columns()} pass the unset {@code v->typ}
+     * (a {@code NULL}) to {@code streq}, which crashes; Java throws instead, at the
+     * {@code rows:} or {@code columns:} line (3 here) and says the type is missing, naming the
+     * directive that arrived too early.
+     */
+    @ParameterizedTest
+    @CsvSource({"rows, row", "columns, column"})
+    void aTypeNeverGivenIsRefusedHereWhereCCrashes(String directive, String word) {
+        String message = messageFor(rec(d("name", "v"), d("rating", "1"), d(directive, "1")));
+
+        assertTrue(message.contains("line: 3"), message);
+        assertTrue(message.contains("a " + word + " directive before a type directive"), message);
+        assertFalse(message.contains("unknown room type"), message);
+    }
+
+    /**
+     * The number is checked before the type, in C's order, so a negative height or width is
+     * refused as negative even when no {@code type:} has come.
+     */
+    @ParameterizedTest
+    @CsvSource({"rows", "columns"})
+    void aNegativeNumberIsRefusedBeforeTheTypeIsLookedAt(String directive) {
+        String message = messageFor(rec(d("name", "v"), d(directive, "-1")));
+
+        assertTrue(message.contains("negative"), message);
     }
 
     /** A builder with a 0 cap (simple room) refuses a single row: {@code 1 > 0}. */
@@ -653,15 +686,26 @@ class VaultAssemblerTest {
 
     // --- directive order: a record is its directives in file order ---
 
-    /** {@code parse_vault_rows()} searches the builders by {@code v->typ}; none yet is no match. */
+    /**
+     * {@code parse_vault_rows()} searches the builders by {@code v->typ}, which is {@code NULL}
+     * until a {@code type:} line sets it, so C crashes; Java throws, and a {@code type:} that
+     * comes afterwards does not rescue the record.
+     */
     @Test
     void rowsBeforeTheTypeEndTheLoad() {
-        assertThrowsFor(rec(d("name", "v"), d("rows", "3"), d("type", "Lesser vault")));
+        String message = messageFor(rec(d("name", "v"), d("rows", "3"), d("type", "Lesser vault")));
+
+        assertTrue(message.contains("line: 2"), message);
+        assertTrue(message.contains("a row directive before a type directive"), message);
     }
 
+    /** The same as {@link #rowsBeforeTheTypeEndTheLoad()}, for {@code parse_vault_columns()}. */
     @Test
     void columnsBeforeTheTypeEndTheLoad() {
-        assertThrowsFor(rec(d("name", "v"), d("columns", "3"), d("type", "Lesser vault")));
+        String message = messageFor(rec(d("name", "v"), d("columns", "3"), d("type", "Lesser vault")));
+
+        assertTrue(message.contains("line: 2"), message);
+        assertTrue(message.contains("a column directive before a type directive"), message);
     }
 
     /** {@code wid} is still 0 when a {@code D:} line arrives before {@code columns:}. */
@@ -744,11 +788,17 @@ class VaultAssemblerTest {
         assertEquals(22, vault.getHeight());
     }
 
-    /** The reverse: an unknown {@code type:} after a good one leaves nothing for {@code rows:} to match. */
+    /**
+     * The reverse: an unknown {@code type:} after a good one leaves nothing for {@code rows:} to
+     * match. It is the unknown-name refusal, not the never-given one, because a type did come.
+     */
     @Test
     void anUnknownTypeAfterAGoodOneEndsTheLoadAtRows() {
-        assertThrowsFor(rec(d("name", "v"), d("type", "Lesser vault"), d("type", "Bogus"),
+        String message = messageFor(rec(d("name", "v"), d("type", "Lesser vault"), d("type", "Bogus"),
                 d("rows", "3")));
+
+        assertTrue(message.contains("unknown room type"), message);
+        assertFalse(message.contains("before a type directive"), message);
     }
 
     /** A record with only a name loads: C's zeroed struct simply keeps its defaults. */

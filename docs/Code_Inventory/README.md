@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 74 of 633 files, 913 of 7252 items.
+- Checked (every one of the four boxes ticked): 75 of 633 files, 918 of 7252 items.
 
 ## Packages
 
@@ -149,11 +149,11 @@
 
 ## Last merge
 
-- 3655 ticked boxes carried over onto matching items.
+- 3675 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → TrapReader.java → TrapReader
-- backend_parser.md → TrapReader.java → TrapReader.extract(TrapGrammar, ParseErrors)
+- backend_parser.md → VaultReader.java → VaultReader
+- backend_parser.md → VaultReader.java → VaultReader.extract(VaultGrammar, ParseErrors)

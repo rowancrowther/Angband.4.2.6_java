@@ -238,9 +238,11 @@ public enum RoomType {
      * @return the matching room type, or {@code null} if no room type has that name
      */
     public static RoomType getRoomTypeFromName(String name) {
-        return Stream.of(values())
+        RoomType type = Stream.of(values())
                 .filter(r -> r.name.equals(name))
                 .findFirst().orElse(null);
+        
+        return type;
     }
 
     /**

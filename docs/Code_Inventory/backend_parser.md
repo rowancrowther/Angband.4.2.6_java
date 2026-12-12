@@ -1412,39 +1412,39 @@
 
 ### **`VaultReader`** — *public class (top-level)*
   - Outline: Reads `vault.txt` into a list of `Vault`s.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VaultReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run`, explicitly scoped to `VaultReader.class` rather than inferred, so an I/O failure opening the data file is reported under this reader's name.
   - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VaultReader.parse(String)`** → `List<Vault>` — *public method*
   - Outline: Parse the file and return just the assembled vaults, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VaultReader.extract(VaultGrammar, ParseErrors)`** → `List<VaultParseRecord>` — *private static method*
   - Outline: The one grammar-specific step `GrammarDriver` cannot perform itself: run the parser's `file` rule and pull the raw records out of its result.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261019, 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VaultReader.parseWithResults(String)`** → `ParseResult<Vault>` — *public method*
   - Outline: Parses `filename` and returns the assembled vaults, in reverse file order, wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`VisualsReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/VisualsReader.java)
 

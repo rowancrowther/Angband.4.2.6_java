@@ -37,8 +37,8 @@ import java.util.List;
 /**
  * Reads {@code vault.txt} into a list of {@link Vault}s. The four vault-specific pieces —
  * {@link VaultLexer}, {@link VaultGrammar}, {@link #extract} and {@link VaultAssembler} — are
- * handed to {@link GrammarDriver}, which owns the shared lex/parse/assemble ritual every
- * {@code lib/gamedata} reader follows.
+ * handed to {@link GrammarDriver}, which owns the lex/parse/assemble ritual shared by the readers
+ * that use it.
  *
  * <p>The one file covers all seven room-builder types C keeps in {@code vaults} — the three vault
  * sizes, their newer variants, and the interesting rooms — since the data distinguishes them only
@@ -76,8 +76,13 @@ import java.util.List;
  * {@code ParseCancellationException}, and a record the assembler refuses is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  *
+ * <p><b>No counterpart for the clean-up:</b> {@code cleanup_vault}, which walks the global
+ * {@code vaults} list and frees each name, type and text, has no Java equivalent. The garbage
+ * collector reclaims the {@link Vault}s once the caller drops the list.
+ *
  * <p>Class VaultReader coded before 260915, commented in full on 261019, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header.
+ * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+ * clean-up note.
  *
  * @author Rowan Crowther
  */
@@ -120,14 +125,18 @@ public class VaultReader implements Reader<Vault> {
      * {@code ArrayList} is copied so the caller owns the result. {@link VaultAssembler} then
      * type-checks them, and is where the order becomes C's.
      *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * <p>Function extract coded before 260915, commented in full on 261212, replacing the 261019
+     * block, which said the records were read out after the error check; updated on 261105 for the
+     * removal of the soft-error path and the {@code record-count:} header.
      *
      * @param parser       the constructed parser, ready to run its entry rule
-     * @param errorCatcher the installed error listener; {@link ParseErrors#throwIfAny()} must run
-     *                     before the records are read out, so a lexer/parser failure aborts here
-     *                     rather than handing back a partially-built list
-     * @return the raw parse records, in file order
+     * @param errorCatcher the installed error listener; {@link ParseErrors#throwIfAny()} runs
+     *                     straight after {@code parser.file()} and before the copy is returned, so
+     *                     a lexer/parser failure aborts here rather than handing back a
+     *                     partially-built list
+     * @return a copy of the raw parse records, in file order
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or parser reported
+     *         any error
      */
     private static List<VaultParseRecord> extract (
             @NotNull VaultGrammar parser,

@@ -51,14 +51,16 @@ import static org.junit.jupiter.api.Assertions.*;
  * the {@code :}-glyph rubble terrains that the {@code AngbandDisplayCharacter} glyph/separator
  * split now handles. The remaining tests each inject a single defect into a minimal fixture, one
  * per fatal branch in {@link uk.co.jackoftradesltd.backend.parser.terrainfeature.TerrainFeatureAssembler},
- * plus the hard "missing record-count" grammar error and a soft record-count mismatch.
+ * plus the hard grammar errors and the places the reader differs from C.
  *
  * <p>An assembler defect is fatal, as every {@code parse_feat_*} error is in C: the
  * {@link DataFileParseException} comes straight out of {@code parseWithResults}, nothing loads, and
- * a later bad record is never reached. A hard grammar error fails the whole file closed (empty items,
- * errors carried).
+ * a later bad record is never reached. A hard grammar error fails the whole file closed: the
+ * {@link ParseCancellationException} comes out of {@code parseWithResults} and no features are returned.
  *
- * <p>Assembler-branch tests rewritten on 261030 for the fatal-error model.
+ * <p>Assembler-branch tests rewritten on 261030 for the fatal-error model. Class description
+ * updated on 261212: the {@code record-count:} header and the soft-error path it mentions went in
+ * 261104.
  *
  * @author Rowan Crowther
  */
@@ -113,10 +115,6 @@ class TerrainReaderTest {
         assertEquals(1, result.items().size());
         assertEquals(TerrainFlags.FEAT_RUBBLE, result.items().get(0).getCode());
     }
-
-    // ---- Hard grammar error (fail closed) --------------------------------
-
-    // ---- Soft record-count mismatch --------------------------------------
 
     // ---- One test per assembler fatal branch -----------------------------
 
@@ -218,8 +216,8 @@ class TerrainReaderTest {
      *
      * <p>{@code resist-flag:RAND_50} resolves to the real {@code RF_RAND_50} monster-race flag, so a
      * clean, error-free single-record load is the proof: had the digit tail failed to lex we would
-     * get a hard parse error, and had {@code RAND_50} failed to resolve we would get the assembler's
-     * soft "Illegal resist flag" message with zero items - neither occurs here.
+     * get a hard parse error, and had {@code RAND_50} failed to resolve the assembler would throw
+     * its "illegal monster race flag value" {@link DataFileParseException} - neither occurs here.
      */
     @Test
     void digitBearingFlagTokenisesAndResolves() throws IOException {
@@ -353,9 +351,55 @@ class TerrainReaderTest {
                 () -> new TerrainReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
     }
 
+    /**
+     * C: a line the parser has no handler for ends the load. The lexer does not know {@code nonsense:},
+     * so the load throws a {@link ParseCancellationException} and returns no features.
+     *
+     * <p>Function aHardGrammarErrorIsThrown coded before 261212, renamed and commented in full on 261212
+     * (it was aHardGrammarErrorReturnsNoFeaturesAndTheMessages, from before the soft-error path went).
+     */
     @Test
-    void aHardGrammarErrorReturnsNoFeaturesAndTheMessages() throws IOException {
+    void aHardGrammarErrorIsThrown() throws IOException {
         assertHardError("hard.txt", VALID_RECORD + "nonsense:1\n");
+    }
+
+    /**
+     * C: every {@code parse_feat_*} handler after {@code parse_feat_code} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when the parser's private record is still NULL, so a
+     * directive ahead of the first {@code code:} line ends the load. The grammar's {@code terrain}
+     * rule opens with the {@code code:} line, so each of these is a hard grammar error here.
+     *
+     * <p>Function aDirectiveAheadOfTheFirstCodeIsRefusedAsInC coded on 261212.
+     */
+    @Test
+    void aDirectiveAheadOfTheFirstCodeIsRefusedAsInC() {
+        List<String> leads = List.of(
+                "name:open floor\n", "graphics:.:w\n", "mimic:FLOOR\n", "priority:1\n", "flags:LOS\n",
+                "digging:1\n", "desc:x\n", "walk-msg:x\n", "run-msg:x\n", "hurt-msg:x\n", "die-msg:x\n",
+                "confused-msg:x\n", "look-prefix:x\n", "look-in-preposition:x\n", "resist-flag:IM_FIRE\n");
+
+        for (String lead : leads) {
+            assertHardError("no-header.txt", lead + VALID_RECORD);
+        }
+    }
+
+    /**
+     * C stops at the first bad line, so for a bad {@code code:} followed later by a line the parser has
+     * no handler for, C names the bad code. The Java grammar reads the whole file before any record is
+     * assembled, so the syntax error is the one thrown, and as a {@link ParseCancellationException}
+     * rather than the {@link DataFileParseException} that the bad code alone gives. Accepted deviation
+     * "Syntax errors reported first".
+     *
+     * <p>Function aLaterSyntaxErrorIsThrownAheadOfAnEarlierBadValueHereWhereCNamesTheEarlierLine coded
+     * on 261212.
+     */
+    @Test
+    void aLaterSyntaxErrorIsThrownAheadOfAnEarlierBadValueHereWhereCNamesTheEarlierLine() {
+        String badCode = "code:NOTACODE\nname:x\ngraphics:.:w\n";
+
+        assertThrows(DataFileParseException.class, () -> load("bad-code.txt", VALID_RECORD + badCode));
+        assertThrows(ParseCancellationException.class,
+                () -> load("bad-code-then-syntax.txt", VALID_RECORD + badCode + "nonsense:1\n"));
     }
 
     // =====================================================================
@@ -722,7 +766,8 @@ class TerrainReaderTest {
     }
 
     // =====================================================================
-    // Where the grammar is stricter than C (docs/grammar_issues.md)
+    // Numbers, single-value lines and colours against C (docs/grammar_issues.md). Only the
+    // priority:3x and digging:2:junk tests are places the grammar is stricter; the rest load as C does.
     // =====================================================================
 
     /** C: {@code strtoul(tok, &z, 0)}, so {@code 0x3} is 3, {@code 0XA} is 10 and {@code 010} is 8. */

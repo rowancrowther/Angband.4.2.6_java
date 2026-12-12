@@ -347,7 +347,7 @@
 
 ### **`TerrainDataLoader`** — *public class (top-level)*
   - Outline: Startup loader for the terrain slice: parses the terrain-domain gamedata files (`terrain.txt`, `trap.txt`) and populates `uk.co.jackoftradesltd.middle.game.globals.registry.TerrainRegistry` through its setters.
-  - Coded: before 261009 · Commented: in full 261013 · Later edits: 261104
+  - Coded: before 261009 · Commented: in full 261013 · Later edits: 261104, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -368,7 +368,7 @@
   - [ ] Class javadoc created and checked
 ### **`TerrainDataLoader.loadTerrainFeatures()`** → `void` — *public static method*
   - Outline: Load the terrain features from `terrain.txt` into `TerrainRegistry`, standing in for C's `feat_parser` (`init_parse_feat`, `run_parse_feat` and `finish_parse_feat` in `init.c`).
-  - Coded: before 261009 · Commented: in full 261013 · Later edits: 261104, 261201
+  - Coded: before 261009 · Commented: in full 261013 · Later edits: 261104, 261201, 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

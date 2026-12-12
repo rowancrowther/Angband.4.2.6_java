@@ -1336,39 +1336,39 @@
 
 ### **`TerrainReader`** — *public class (top-level)*
   - Outline: Reads `terrain.txt` into `Feature`s by driving `TerrainFeatureLexer` and `TerrainFeatureGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TerrainReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name, with the offending filename, before rethrowing it.
   - Coded: before 260915 · Commented: in full 261019
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TerrainReader.parse(String)`** → `List<Feature>` — *public method*
-  - Outline: `Reader` entry point: reads `filename` and returns the assembled features in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: `Reader` entry point: reads `filename` and returns the assembled features, one per distinct code in the order each first appears, unwrapped from the `ParseResult` that `#parseWithResults` gives.
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TerrainReader.extract(TerrainFeatureGrammar, ParseErrors)`** → `List<TerrainFeatureParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TerrainReader.parseWithResults(String)`** → `ParseResult<Feature>` — *public method*
   - Outline: Reads `filename` and returns the assembled `Feature`s wrapped in a `ParseResult`.
-  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TrapReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/TrapReader.java)
 

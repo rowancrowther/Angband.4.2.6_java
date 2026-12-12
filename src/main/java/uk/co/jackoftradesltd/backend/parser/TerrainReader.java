@@ -56,35 +56,49 @@ import java.util.List;
  * numbers and {@code z_info->store_max}, is {@code TerrainDataLoader.loadTerrainFeatures()}, the
  * caller. {@code cleanup_feat} has no counterpart, as the garbage collector frees the features.
  *
- * <p>The features come back in file order. C allocates {@code f_info} with exactly {@code FEAT_MAX}
+ * <p>The features come back in file order, one per distinct {@code code:}: a repeated code is merged
+ * into the feature its first record made, which keeps its place in the list, so the position is where
+ * the code first appears. C allocates {@code f_info} with exactly {@code FEAT_MAX}
  * slots in {@code init_parse_feat} and files each record under its {@code code:}, so the table is in
  * {@code list-terrain.h} order whatever the file order and a code the file leaves out stays a zeroed
  * slot. The two agree for the shipped file, which has all 25 records in that order; for a shorter or
  * shuffled file the Java list has only the records it was given, and the missing code has no entry.
  *
- * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a value the assembler cannot
- * resolve is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here, and no features are returned. A file that cannot be opened is an
+ * <p>C quits on the first bad line, and so does this reader, with one difference in which line
+ * that is: a lexer or grammar error is thrown from {@link #extract} as a
+ * {@code ParseCancellationException}, and a value the assembler cannot resolve is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The whole file is lexed and
+ * parsed before any record is assembled, so a syntax error late in the file is reported ahead of an
+ * unresolvable value earlier in it, where C stops at the earlier line. A directive ahead of the
+ * first {@code code:} line is a syntax error too, as C's {@code PARSE_ERROR_MISSING_RECORD_HEADER}
+ * is, because the grammar's {@code terrain} rule opens with the {@code code:} line. Neither
+ * exception is caught here, and no features are returned. A file that cannot be opened is an
  * {@link IOException}, where C quits.
  *
- * <p>The grammar is stricter than C in several places, each a hard error where C loads the file: a
- * record that is not a {@code code:}, {@code name:} and {@code graphics:} line in that order, a
- * repeated {@code graphics:} line, flags separated by a space alone, an empty {@code flags:} line,
- * a file with no records, hexadecimal or trailing text after a number, a second field after
- * {@code resist-flag:}, an unknown colour name and an indented line. It also differs in one way that
- * still loads: a repeated {@code walk-msg:}, {@code run-msg:}, {@code hurt-msg:}, {@code die-msg:},
- * {@code confused-msg:}, {@code look-prefix:} or {@code look-in-preposition:} line replaces the
- * earlier one, where C's {@code string_append} joins them. They are written up in
- * {@code docs/grammar_issues.md}.
+ * <p>The grammar is stricter than C in three places, each a hard error where C loads the file, and
+ * each part of the accepted "Numbers in every data file" deviation in
+ * {@code docs/Accepted_Deviations.md}: a blank between the colon and the number of {@code priority:}
+ * or {@code digging:}, text after the {@code priority:} number ({@code priority:3x}), and a second
+ * field after the {@code digging:} number ({@code digging:2:junk}). Everything else that used to
+ * differ now loads as C does: a record in any order or with no {@code name:} or {@code graphics:}
+ * line, a repeated {@code graphics:} line (the last wins), any run of blanks and bars between flags,
+ * an empty {@code flags:} line, a file with no records, a hexadecimal or octal number, a second field
+ * after {@code resist-flag:} (ignored), an unknown colour name (white) and an indented line. A
+ * repeated {@code walk-msg:}, {@code run-msg:}, {@code hurt-msg:}, {@code die-msg:},
+ * {@code confused-msg:}, {@code look-prefix:} or {@code look-in-preposition:} line is joined to the
+ * earlier one, as C's {@code string_append} does. The history is in {@code docs/grammar_issues.md}.
  *
  * <p>The invariant lex, parse and assemble skeleton lives in {@link GrammarDriver}: this class supplies only
  * the lexer and parser constructors, the {@link #extract} step that pulls the parse records off the
- * {@code file} rule, and the assembler. Implementing {@link Reader} keeps
- * {@link uk.co.jackoftradesltd.middle.game.globals.GameConstants} agnostic of the grammar behind it.
+ * {@code file} rule, and the assembler. Implementing {@link Reader} gives the readers a common
+ * {@code parse(String)} entry point. The caller is a loader, here
+ * {@code TerrainDataLoader.loadTerrainFeatures()}, the only one: like the other loaders with their
+ * readers, it builds a {@code TerrainReader} and calls {@link #parseWithResults} directly.
  *
  * <p>Class TerrainReader coded before 260915, commented in full on 261019, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header.
+ * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+ * differences from C that have since closed, a repeated code's place in the list, the
+ * {@code Reader} sentence, and which line is reported first.
  *
  * @author Rowan Crowther
  */
@@ -98,15 +112,15 @@ public class TerrainReader implements Reader<Feature> {
     private static final Logger logger = LogManager.getLogger(TerrainReader.class);
 
     /**
-     * {@link Reader} entry point: reads {@code filename} and returns the assembled features in file
-     * order, unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any error
-     * throws exactly as it does there, as C quits.
+     * {@link Reader} entry point: reads {@code filename} and returns the assembled features, one per
+     * distinct code in the order each first appears, unwrapped from the {@link ParseResult} that
+     * {@link #parseWithResults} gives. Any error throws exactly as it does there, as C quits.
      *
      * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261212 for a repeated code's place in the list.
      *
      * @param filename the terrain data file to read
-     * @return every feature in the file, in file order
+     * @return one feature per distinct code, in the order each code first appears
      * @throws IOException if the file cannot be opened or read
      */
     @NotNull
@@ -122,14 +136,16 @@ public class TerrainReader implements Reader<Feature> {
      * colour stay as text for {@link TerrainFeatureAssembler}.
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a record without its {@code name:} or {@code graphics:} line, a line the lexer
-     * does not know) fails closed with a {@code ParseCancellationException} before any row is
-     * used. The driver catches nothing but an {@link IOException}, so that exception reaches the
-     * loader. The rule needs at least one record, where C accepts a file with none. The rows are
-     * copied into a new list so the assembler cannot alter the parser's own.
+     * grammar error (a line the lexer does not know, or a directive ahead of the first
+     * {@code code:} line) fails closed with a {@code ParseCancellationException} before any row
+     * is used. The driver catches nothing but an {@link IOException}, so that exception reaches the
+     * loader. The {@code file} rule takes any number of records, none included, as C does, and a
+     * record needs only its {@code code:} line. The rows are copied into a new list so the assembler
+     * cannot alter the parser's own.
      *
      * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+     * records the grammar now accepts and the example of a hard grammar error.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
@@ -152,18 +168,21 @@ public class TerrainReader implements Reader<Feature> {
      * {@code TerrainDataLoader.loadTerrainFeatures()} uses. {@link GrammarDriver#run} does the lex,
      * parse, extract and assemble.
      *
-     * <p>As C quits on a code, mimic, flag, resist flag or number it cannot resolve, or on a
-     * repeated {@code code:}, the assembler throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} there. An unknown colour
-     * never gets that far: the lexer rejects it, and it is thrown as a
-     * {@code ParseCancellationException}. No result is returned for a file that fails. A file that
-     * cannot be opened is an {@link IOException}, where C's {@code parse_file_quit_not_found} quits.
+     * <p>As C quits on a code, mimic, flag, resist flag or number it cannot resolve, or on a second
+     * {@code name:} for the same code ({@code PARSE_ERROR_REPEATED_DIRECTIVE}), the assembler throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} there. A repeated
+     * {@code code:} alone is not an error: as in C, where {@code parse_feat_code} points at the same
+     * {@code f_info} slot, the assembler merges the records into one feature. An unknown colour is
+     * not an error either: it is drawn white, as C's {@code color_text_to_attr} does. No result is
+     * returned for a file that fails. A file that cannot be opened is an {@link IOException}, where
+     * C's {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261212 for repeated codes, unknown
+     * colours and the order of the list.
      *
      * @param filename the terrain data file to read
-     * @return every feature in the file, in file order
+     * @return one feature per distinct code, in the order each code first appears
      * @throws IOException if the file cannot be opened or read
      */
     public ParseResult<Feature> parseWithResults(@NotNull String filename) throws IOException {

@@ -26,9 +26,17 @@ import java.util.List;
 /**
  * <p><code>Reader</code> interface</p>
  * <p>
- * Interface for all the ANTLR4 parsers. Only one function <code>ArrayList&lt;Object&gt; parse(String filename)</code>.
- * This function should run the file through the generated ANTLR4 code and return an array list of Object, which will
- * be further parsed by the relevant calling class (should be <code>GameConstants</code>).
+ * Interface for the ANTLR4 data-file readers. Only one function <code>List&lt;T&gt; parse(String filename)</code>.
+ * This function runs the file through the generated ANTLR4 code and returns the items it assembled. The calling class
+ * is a loader, which installs the list in its registry: one of the classes in
+ * <code>middle/game/globals/loaders</code>, or <code>UIDataLoader</code> for the three UIEntry readers. The loaders
+ * are in turn run from elsewhere (<code>GameConstants</code>, <code>GameEngine</code>, <code>UILoop</code>), and none
+ * of those calls a reader that implements this interface.
+ * <p>
+ * Not every reader implements it: <code>GameConstantsReader</code>, <code>RandomReader</code> and
+ * <code>VisualsReader</code> do not.
+ *
+ * <p>Interface Reader description reworded on 261212.
  *
  * @author Rowan Crowther
  */

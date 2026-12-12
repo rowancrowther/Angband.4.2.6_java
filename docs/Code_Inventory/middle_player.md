@@ -3905,42 +3905,42 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getBaseAge()`** → `int` — *public method*
-  - Outline: The race's base starting age in years — C's `race->b_age`, the first field of the `age:base:mod` line of `p_race.txt` (`init.c:2698,2808`).
+  - Outline: The race's base starting age in years — C's `race->b_age`, the first field of the `age:base:mod` line of `p_race.txt` (`parse_p_race_age` in `init.c`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getModAge()`** → `int` — *public method*
-  - Outline: The random spread added to `#getBaseAge()` at birth — C's `race->m_age`, the second field of the `age:base:mod` line of `p_race.txt` (`init.c:2699,2808`).
+  - Outline: The random spread added to `#getBaseAge()` at birth — C's `race->m_age`, the second field of the `age:base:mod` line of `p_race.txt` (`parse_p_race_age` in `init.c`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getBaseHeight()`** → `int` — *public method*
-  - Outline: The race's mean height in inches — C's `race->base_hgt`, the first field of the `height:base_hgt:mod_hgt` line of `p_race.txt` (`init.c:2707,2809`).
+  - Outline: The race's mean height in inches — C's `race->base_hgt`, the first field of the `height:base_hgt:mod_hgt` line of `p_race.txt` (`parse_p_race_height` in `init.c`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getModHeight()`** → `int` — *public method*
-  - Outline: The race's height spread — C's `race->mod_hgt`, the second field of the `height:base_hgt:mod_hgt` line of `p_race.txt` (`init.c:2708,2809`).
+  - Outline: The race's height spread — C's `race->mod_hgt`, the second field of the `height:base_hgt:mod_hgt` line of `p_race.txt` (`parse_p_race_height` in `init.c`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getModWeight()`** → `int` — *public method*
-  - Outline: The race's weight spread - C's `race->mod_wgt`, the second field of the `weight:base_wgt:mod_wgt` line of `p_race.txt` (`init.c:2717,2810`).
+  - Outline: The race's weight spread - C's `race->mod_wgt`, the second field of the `weight:base_wgt:mod_wgt` line of `p_race.txt` (`parse_p_race_weight` in `init.c`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getBaseWeight()`** → `int` — *public method*
-  - Outline: The race's mean weight in pounds - C's `race->base_wgt`, the first field of the `weight:base_wgt:mod_wgt` line of `p_race.txt` (`init.c:2716,2810`).
+  - Outline: The race's mean weight in pounds - C's `race->base_wgt`, the first field of the `weight:base_wgt:mod_wgt` line of `p_race.txt` (`parse_p_race_weight` in `init.c`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -3968,15 +3968,15 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getHistory()`** → `PlayerHistoryChart` — *public method*
-  - Outline: The background chart the race's history is generated from — the port of reading C's `p->race->history` (`player.h:200`).
+  - Outline: The background chart the race's history is generated from — the port of reading C's `p->race->history` (a field of `struct player_race` in `player.h`).
   - Coded: unstamped · Commented: in full 260902
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRace.getRaceFromIndex(int)`** → `PlayerRace` — *public static method*
-  - Outline: Look up a player race by its position in load order — the port of C's `player_id2race` (`player-race.c:21`).
-  - Coded: before 260907 · Commented: in full 260907
+  - Outline: Look up a player race by its position in load order — the port of C's `player_id2race` in `player-race.c`.
+  - Coded: before 260907 · Commented: in full 260907 · Later edits: 261212
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

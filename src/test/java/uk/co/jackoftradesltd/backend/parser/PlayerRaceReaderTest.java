@@ -65,12 +65,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * humanoid body rather than {@code null}.
  *
  * <p>Every error the assembler raises is a {@link DataFileParseException}, which ends the load as a
- * parser error does in C; the grammar's own errors still come back in the {@link ParseResult}. The
- * expected values for the assembler tests are worked from {@code init.c}, the {@code parse_p_race_*}
+ * parser error does in C; the grammar's own errors are thrown as a {@link ParseCancellationException},
+ * so a file that fails gives no {@link ParseResult}. The expected values for the assembler tests are worked from {@code init.c}, the {@code parse_p_race_*}
  * handlers and {@code finish_parse_p_race}, and {@code datafile.c}, not from the Java.
  *
  * <p>Class PlayerRaceReaderTest coded before 260915, updated on 261029 for the fatal assembler, commented in
- * full on 261029, updated on 261120 for C's flag and value list separators (Stage 7d).
+ * full on 261029, updated on 261120 for C's flag and value list separators (Stage 7d), and on 261212 for the
+ * unloaded-registry pin and the end of the soft-error wording.
  *
  * @author Rowan Crowther
  */
@@ -454,6 +455,23 @@ class PlayerRaceReaderTest {
     void aMissingFileIsAnIoExceptionWhereCQuits() {
         assertThrows(IOException.class,
                 () -> new PlayerRaceReader().parseWithResults(tempDir.resolve("nope.txt").toString()));
+    }
+
+    @Test
+    void anUnloadedBodyOrHistoryRegistryIsAnIllegalStateWhereCHasNoSuchState() throws Exception {
+        // C's bodies and histories lists are file-scope statics that the earlier parsers fill before
+        // p_race runs, so it has no "not loaded" case. The port's registries are null until loaded, and
+        // PlayerRegistry throws IllegalStateException rather than let the assembler read a null list.
+        String oneRace = race("Lone", "history:1\n");
+
+        for (String registry : List.of("playerBodies", "playerHistoryCharts")) {
+            Object saved = setStatic(registry, null);
+            try {
+                assertThrows(IllegalStateException.class, () -> load("unloaded.txt", oneRace), registry);
+            } finally {
+                setStatic(registry, saved);
+            }
+        }
     }
 
     // ---- C behaviour that the port keeps ---------------------------------
@@ -875,6 +893,30 @@ class PlayerRaceReaderTest {
         assertEquals(0, (int) field(byName(result.items(), "Zed"), "rIndex"));
         assertEquals(1, (int) field(byName(result.items(), "Alpha"), "rIndex"));
         assertEquals(2, (int) field(byName(result.items(), "Mid"), "rIndex"));
+    }
+
+    @Test
+    void parseHandsBackTheSameRacesInTheSameOrderAsParseWithResults() throws Exception {
+        // parse() only unwraps parseWithResults().items(); neither adds, drops nor reorders a race.
+        List<PlayerRace> viaParse = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> viaResults = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
+
+        assertEquals(viaResults.size(), viaParse.size());
+        for (int i = 0; i < viaParse.size(); i++) {
+            assertEquals(viaResults.get(i).getName(), viaParse.get(i).getName());
+            assertEquals((int) field(viaResults.get(i), "rIndex"), (int) field(viaParse.get(i), "rIndex"));
+        }
+    }
+
+    @Test
+    void theLastRaceInTheFileIsCsListHeadAndHoldsTheHighestIndex() throws Exception {
+        // player-birth.c sets p->race = races, the list head: the race read last, newest first in C.
+        // The port keeps file order, so that head is the final element, numbered count - 1.
+        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        PlayerRace last = races.get(races.size() - 1);
+
+        assertEquals(races.size() - 1, (int) field(last, "rIndex"));
+        assertEquals(0, (int) field(races.get(0), "rIndex"));
     }
 
     /**

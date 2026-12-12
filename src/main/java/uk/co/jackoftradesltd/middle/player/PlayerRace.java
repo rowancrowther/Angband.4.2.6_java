@@ -19,12 +19,12 @@ package uk.co.jackoftradesltd.middle.player;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.utils.FlagView;
 import uk.co.jackoftradesltd.middle.enums.Stats;
 import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
 import uk.co.jackoftradesltd.middle.objects.ElementInfo;
-import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerSkill;
@@ -165,7 +165,7 @@ public class PlayerRace {
     /**
      * Whether the race has an innate stake in an element, and so starts the game already able to
      * read that element's rune. The port of the test C makes inline in {@code player_learn_innate}
-     * ({@code obj-knowledge.c:1450}):
+     * (in {@code obj-knowledge.c}):
      *
      * <pre>{@code
      * if (p->race->el_info[element].res_level != 0)
@@ -212,7 +212,7 @@ public class PlayerRace {
      *
      * <p>Gathered by {@code player_flags} into the same set the equipment contributes to, so a
      * consumer asks once whether the player has a flag rather than asking race, gear and status in
-     * turn ({@code player.c:290-300}).
+     * turn ({@code player.c}).
      *
      * <p>Function getoFlags commented in full on 260820.
      *
@@ -226,7 +226,7 @@ public class PlayerRace {
      * The race's infravision range, in units of ten feet — C's {@code race->infra}.
      *
      * <p>The starting value for the calculated state's infravision, set before equipment is looked
-     * at ({@code player-calcs.c:1903}); worn items and the {@code TMD_SINFRA} status add to it from
+     * at ({@code calc_bonuses} in {@code player-calcs.c}); worn items and the {@code TMD_SINFRA} status add to it from
      * there.
      *
      * <p>Function getInfravision commented in full on 260820.
@@ -241,7 +241,7 @@ public class PlayerRace {
      * The race's contribution to one skill — C's {@code race->r_skills[skill]}.
      *
      * <p>Half of a skill's base: {@code calcBonuses} seeds each skill with the race's value plus the
-     * class's before anything else touches it ({@code player-calcs.c:1904-1906}).
+     * class's before anything else touches it ({@code calc_bonuses} in {@code player-calcs.c}).
      *
      * <p>Function getSkill commented in full on 260820.
      *
@@ -261,7 +261,7 @@ public class PlayerRace {
      * positive values successive grades of resistance. {@code calcBonuses} treats the vulnerability
      * specially, remembering it and applying it only after every other source has had its say, so
      * that a resistance from elsewhere is compared against the unpenalized level
-     * ({@code player-calcs.c:1908-1913}).
+     * ({@code calc_bonuses} in {@code player-calcs.c}).
      *
      * <p>An element the race says nothing about reads as {@code 0}, matching C's zeroed array.
      *
@@ -283,7 +283,7 @@ public class PlayerRace {
      *
      * <p>Copied into the calculated state before the class's are unioned in, which is why this one
      * is a copy and that one a union: the state's set is empty at that point, so one of the two has
-     * to establish it ({@code player-calcs.c:1917-1919}).
+     * to establish it ({@code calc_bonuses} in {@code player-calcs.c}).
      *
      * <p>Function getpFlags commented in full on 260820.
      *
@@ -314,7 +314,7 @@ public class PlayerRace {
      *
      * <p>Added to the class's adjustment and to whatever the equipment contributes, and the sum is
      * applied through {@code modify_stat_value} rather than by plain addition, because a point of
-     * bonus is worth one below 18 and ten above it ({@code player-calcs.c:2058-2061}).
+     * bonus is worth one below 18 and ten above it ({@code calc_bonuses} in {@code player-calcs.c}).
      *
      * <p>Function getStatAdjust commented in full on 260820.
      *
@@ -329,10 +329,10 @@ public class PlayerRace {
 
     /**
      * The race's base starting age in years — C's {@code race->b_age}, the first field of the
-     * {@code age:base:mod} line of {@code p_race.txt} ({@code init.c:2698,2808}).
+     * {@code age:base:mod} line of {@code p_race.txt} ({@code parse_p_race_age} in {@code init.c}).
      *
      * <p>It is the floor of the starting age, never the whole of it: birth rolls
-     * {@code p->age = race->b_age + randint1(race->m_age)} ({@code player-birth.c:356}), so the
+     * {@code p->age = race->b_age + randint1(race->m_age)} ({@code get_ahw} in {@code player-birth.c}), so the
      * base alone is one below the lowest age a character can actually start with.
      *
      * <p>Function getBaseAge commented in full on 260902.
@@ -345,7 +345,7 @@ public class PlayerRace {
 
     /**
      * The random spread added to {@link #getBaseAge()} at birth — C's {@code race->m_age}, the second field
-     * of the {@code age:base:mod} line of {@code p_race.txt} ({@code init.c:2699,2808}).
+     * of the {@code age:base:mod} line of {@code p_race.txt} ({@code parse_p_race_age} in {@code init.c}).
      *
      * <p>Used as the argument to {@code randint1}, which returns 1..m_age inclusive, so a race's
      * starting age lies in {@code b_age + 1 .. b_age + m_age} — the spread contributes at least
@@ -363,10 +363,10 @@ public class PlayerRace {
 
     /**
      * The race's mean height in inches — C's {@code race->base_hgt}, the first field of the
-     * {@code height:base_hgt:mod_hgt} line of {@code p_race.txt} ({@code init.c:2707,2809}).
+     * {@code height:base_hgt:mod_hgt} line of {@code p_race.txt} ({@code parse_p_race_height} in {@code init.c}).
      *
      * <p>Unlike {@link #getBaseAge()} this is a centre, not a floor. Birth rolls
-     * {@code Rand_normal(race->base_hgt, race->mod_hgt)} ({@code player-birth.c:359}), which spreads
+     * {@code Rand_normal(race->base_hgt, race->mod_hgt)} ({@code get_ahw} in {@code player-birth.c}), which spreads
      * symmetrically about the mean, so roughly half of a race's characters start shorter than the
      * base and half taller.
      *
@@ -382,13 +382,13 @@ public class PlayerRace {
 
     /**
      * The race's height spread — C's {@code race->mod_hgt}, the second field of the
-     * {@code height:base_hgt:mod_hgt} line of {@code p_race.txt} ({@code init.c:2708,2809}).
+     * {@code height:base_hgt:mod_hgt} line of {@code p_race.txt} ({@code parse_p_race_height} in {@code init.c}).
      *
      * <p>It is the standard deviation passed to {@code Rand_normal} as {@code stand}, not a plain
      * range. The offset drawn is {@code stand * low / RANDNOR_STD} with {@code low} in
-     * {@code 0 .. 256} and {@code RANDNOR_STD} 64 ({@code z-rand.c:314}), so the spread reaches at
+     * {@code 0 .. 256} and {@code RANDNOR_STD} 64 ({@code Rand_normal} in {@code z-rand.c}), so the spread reaches at
      * most four times this value either side of the base, and a {@code stand} below 1 short-circuits
-     * the roll and returns the mean unchanged ({@code z-rand.c:296}).
+     * the roll and returns the mean unchanged ({@code Rand_normal} in {@code z-rand.c}).
      *
      * <p>Shipped values run from the Half-Orc's 2 — a race of nearly uniform height — to the
      * Half-Troll's 16, whose characters can be born anywhere from 26 to 154 inches.
@@ -403,12 +403,12 @@ public class PlayerRace {
 
     /**
      * The race's weight spread - C's {@code race->mod_wgt}, the second field of the
-     * {@code weight:base_wgt:mod_wgt} line of {@code p_race.txt} ({@code init.c:2717,2810}).
+     * {@code weight:base_wgt:mod_wgt} line of {@code p_race.txt} ({@code parse_p_race_weight} in {@code init.c}).
      *
      * <p>It is the standard deviation handed to {@code Rand_normal} at birth
-     * ({@code player-birth.c:360}), so the reachable weights run four deviations either side of the
+     * ({@code get_ahw} in {@code player-birth.c}), so the reachable weights run four deviations either side of the
      * base and a spread below one pins every character of the race to the base exactly
-     * ({@code z-rand.c:296}).
+     * ({@code Rand_normal} in {@code z-rand.c}).
      *
      * <p>Shipped values run from the 5 of the Hobbit, the Gnome and the Kobold - small races of
      * near-uniform build - to the Half-Troll's 60, which is wide enough that the low tail reaches
@@ -424,10 +424,10 @@ public class PlayerRace {
 
     /**
      * The race's mean weight in pounds - C's {@code race->base_wgt}, the first field of the
-     * {@code weight:base_wgt:mod_wgt} line of {@code p_race.txt} ({@code init.c:2716,2810}).
+     * {@code weight:base_wgt:mod_wgt} line of {@code p_race.txt} ({@code parse_p_race_weight} in {@code init.c}).
      *
-     * <p>It is the mean handed to {@code Rand_normal} at birth ({@code player-birth.c:360}), not a
-     * floor: the offset is added or subtracted with even odds ({@code z-rand.c:316}), so about half
+     * <p>It is the mean handed to {@code Rand_normal} at birth ({@code get_ahw} in {@code player-birth.c}), not a
+     * floor: the offset is added or subtracted with even odds ({@code Rand_normal} in {@code z-rand.c}), so about half
      * a race's characters weigh less than this.
      *
      * <p>Shipped values run from the Hobbit's 55 to the Half-Troll's 240.
@@ -447,7 +447,7 @@ public class PlayerRace {
      *
      * <p><b>There is no C counterpart, and the divergence is deliberate.</b> C's
      * {@code player_generate} writes the pointer straight through — {@code p->race = r}
-     * ({@code player-birth.c:991}) — because a race record is read-only data loaded once from
+     * (in {@code player-birth.c}) — because a race record is read-only data loaded once from
      * {@code p_race.txt} and shared by every character of that race. This port holds races in
      * {@link uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry} and hands out
      * objects with mutable interiors, so a shared reference would let one character write into the
@@ -498,7 +498,7 @@ public class PlayerRace {
      * The race's contribution to a character's experience factor.
      *
      * <p>C reads {@code r_exp} directly, and in one place only:
-     * {@code p->expfact = p->race->r_exp + p->class->c_exp} ({@code player-birth.c:997}). The race
+     * {@code p->expfact = p->race->r_exp + p->class->c_exp} (in {@code player-birth.c}). The race
      * supplies the bulk of the value — 100 for a Human, rising through the longer-lived and more
      * gifted races — and the class adds a smaller amount on top.
      *
@@ -520,7 +520,7 @@ public class PlayerRace {
      * The race's contribution to the size of the character's hit die.
      *
      * <p>C reads {@code r_mhp} directly, and in one place only:
-     * {@code p->hitdie = p->race->r_mhp + p->class->c_mhp} ({@code player-birth.c:1000}). The race
+     * {@code p->hitdie = p->race->r_mhp + p->class->c_mhp} (in {@code player-birth.c}). The race
      * supplies the bulk of the figure and covers a narrow band — 7 for a Hobbit up to 12 for a
      * Half-Troll, with most races at 9 or 10 — while the class adds the wider-swinging remainder
      * on top.
@@ -540,13 +540,13 @@ public class PlayerRace {
 
     /**
      * The background chart the race's history is generated from — the port of reading C's
-     * {@code p->race->history} ({@code player.h:200}).
+     * {@code p->race->history} (a field of {@code struct player_race} in {@code player.h}).
      *
      * <p>A chart is the entry point to a chain, not a single table of text. Each entry it holds
      * carries a successor chart, so generating a history walks from this starting chart through as
      * many linked charts as the race's background has stages, concatenating a rolled line from
      * each. {@code player_generate} passes this straight to {@code get_history}
-     * ({@code player-birth.c:1027}), whose result becomes the character's history string.
+     * (in {@code player-birth.c}), whose result becomes the character's history string.
      *
      * <p>The chart belongs to the race definition rather than to the character: it is fixed data
      * describing what backgrounds that race can have, and it is read afresh every time the birth
@@ -563,14 +563,14 @@ public class PlayerRace {
 
     /**
      * Look up a player race by its position in load order — the port of C's
-     * {@code player_id2race} ({@code player-race.c:21}).
+     * {@code player_id2race} in {@code player-race.c}.
      *
      * <p>C walks the {@code races} linked list comparing each node's {@code ridx} — an unsigned
      * {@code guid} — against the requested id, and returns the first match or {@code NULL} if the
      * list runs out. The parser assigns {@code ridx} by prepending each race as it is read, then
      * counting down from the list head once parsing finishes; because the list is built by
      * prepending, that count-down lands the data file's first race at {@code ridx} 0 and its last
-     * at {@code ridx count - 1} ({@code init.c:2821-2832}) — ascending file order.
+     * at {@code ridx count - 1} ({@code finish_parse_p_race} in {@code init.c}) — ascending file order.
      * {@link PlayerRegistry#getPlayerRaces()} keeps its list in that same file order ,
      * so indexing straight into it reaches the race
      * C's linked-list search would have found, without needing to walk anything.
@@ -582,7 +582,7 @@ public class PlayerRace {
      * {@link List#get} throw where C would have degraded to {@code NULL}.
      *
      * <p>Function getRaceFromIndex coded before 260907, commented in full on 260907; guarded
-     * against negative indices on 260907.
+     * against negative indices on 260907; C line numbers removed on 261212.
      *
      * @param raceIndex the race's position in load order, C's {@code ridx}
      * @return the matching {@link PlayerRace}, or {@code null} if no loaded race has that index

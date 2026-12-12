@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7252 items.
-- Checked (every one of the four boxes ticked): 62 of 633 files, 855 of 7252 items.
+- Checked (every one of the four boxes ticked): 63 of 633 files, 860 of 7252 items.
 
 ## Packages
 
@@ -149,11 +149,12 @@
 
 ## Last merge
 
-- 3423 ticked boxes carried over onto matching items.
+- 3443 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser.md → PlayerClassReader.java → PlayerClassReader
-- backend_parser.md → PlayerClassReader.java → PlayerClassReader.extract(PlayerClassGrammar, ParseErrors)
+- backend_parser.md → PlayerRaceReader.java → PlayerRaceReader
+- backend_parser.md → PlayerRaceReader.java → PlayerRaceReader.extract(PlayerRaceGrammar, ParseErrors)
+- backend_parser.md → PlayerRaceReader.java → PlayerRaceReader.parseWithResults(String)

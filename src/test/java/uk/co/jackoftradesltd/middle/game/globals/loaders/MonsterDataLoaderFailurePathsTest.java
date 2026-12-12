@@ -176,17 +176,19 @@ class MonsterDataLoaderFailurePathsTest {
     }
 
     /**
-     * An empty file is a grammar error, since {@code PainGrammar} needs at least one set. The
-     * {@link ParseCancellationException} passes through the loader unwrapped and the registry is
-     * not touched.
+     * A {@code message:} line before any {@code type:} line is a grammar error (C's
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}). The {@link ParseCancellationException} passes
+     * through the loader unwrapped and the registry is not touched. An empty file is no longer the
+     * example: {@code PainGrammar} now accepts a file with no sets, as C does.
      *
      * <p>Function syntaxErrorStopsTheLoad coded on 261013, commented in full on 261013, rewritten on
-     * 261104 for the removal of the soft-error path.
+     * 261104 for the removal of the soft-error path, and on 261212 to use a headless message now
+     * that an empty file loads.
      */
     @Test
     @DisplayName("a grammar error stops the load and leaves the registry alone")
     void syntaxErrorStopsTheLoad() throws IOException {
-        Files.writeString(tempDir.resolve("pain.txt"), "");
+        Files.writeString(tempDir.resolve("pain.txt"), "message:orphan\n");
 
         assertThrows(ParseCancellationException.class, MonsterDataLoader::loadPain);
 

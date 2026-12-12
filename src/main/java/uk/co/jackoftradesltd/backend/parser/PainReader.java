@@ -45,7 +45,8 @@ import java.util.List;
  * <ul>
  *   <li>{@code init_parse_pain}, {@code parse_pain_type} and {@code parse_pain_message} become the
  *       grammar plus {@link PainAssembler}: the grammar collects each {@code type:} line and its
- *       seven {@code message:} lines, and the assembler parses the serial into the pain index;</li>
+ *       {@code message:} lines, and the assembler parses the serial into the pain index and checks
+ *       the message count;</li>
  *   <li>{@code run_parse_pain} (which calls {@code parse_file_quit_not_found}) becomes
  *       {@link GrammarDriver#run}, which opens the file; a file that cannot be read surfaces as an
  *       {@link IOException}, and the caller decides that it is fatal, as C's {@code quit()} is;</li>
@@ -64,20 +65,24 @@ import java.util.List;
  * <p>
  * Differences from C worth knowing about:
  * <ul>
- *   <li>C accepts a {@code type:} block with fewer than seven {@code message:} lines and leaves the
- *       missing slots {@code NULL}. The grammar demands exactly seven, so such a block is a syntax
- *       error here. The file's own header says every entry must have seven.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot 0, and no blank slot for an
  *       index the file skips. This is the accepted deviation recorded in the registry's class
  *       block, so {@code mp_max} is the plain record count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
  *       customised copy in the user directory first.</li>
+ *   <li>Serials are not checked for order or uniqueness here, and every record comes back in file
+ *       order. C builds its list newest-first ({@code parse_pain_type} links each new set in front
+ *       of the last) and {@code finish_parse_pain} copies each set into
+ *       {@code pain_messages[pain_idx]}, so a serial that appears twice leaves one set there, the
+ *       one nearest the top of the file. A file that skips a serial leaves a blank record in C and
+ *       no record here.</li>
  * </ul>
  *
  * @author Rowan Crowther
  *
  * <p>Class PainReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path.
+ * removal of the soft-error path, and on 261212 to drop the exactly-seven-messages claim and to
+ * record how C files repeated and skipped serials.
  */
 public class PainReader implements Reader<MonsterPain> {
     /**
@@ -88,7 +93,7 @@ public class PainReader implements Reader<MonsterPain> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(PainReader.class);
 
     /**
      * Parse the given file and return just the assembled pain sets, in file order, unwrapped from
@@ -120,8 +125,10 @@ public class PainReader implements Reader<MonsterPain> {
      * <em>before</em> the records are used, so a malformed file aborts with a
      * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
      * cases where C returns a parser error too: a {@code message:} line before any {@code type:}
-     * (C's {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an eighth {@code message:} line (C's
-     * {@code PARSE_ERROR_TOO_MANY_ENTRIES}), and a {@code type:} line with no number. Records come
+     * (C's {@code PARSE_ERROR_MISSING_RECORD_HEADER}) and a {@code type:} line with no number, as
+     * well as lexer errors such as an empty {@code message:} body. An eighth {@code message:} line
+     * (C's {@code PARSE_ERROR_TOO_MANY_ENTRIES}) is not caught here: the grammar takes any number
+     * of {@code message:} lines, and {@link PainAssembler} refuses the eighth. Records come
      * back in file order, which is the order C's {@code finish_parse_pain} files them in once it
      * has indexed them by {@code pain_idx}, for a file whose serials ascend as the header requires.
      * <p>
@@ -129,11 +136,14 @@ public class PainReader implements Reader<MonsterPain> {
      * caller's to keep.
      *
      * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 to say
+     * which layer refuses an eighth message.
      *
      * @param parser       the generated parser for this file
      * @param errorCatcher the live hard-error collector installed by the driver
      * @return the parsed {@link PainParseRecord}s in file order
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or parser reported
+     *         any error
      */
     private static List<PainParseRecord> extract(
             @NotNull PainGrammar parser,

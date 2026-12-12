@@ -17,8 +17,8 @@
 
 // Parser for lib/gamedata/pain.txt (see PainLexer for the token definitions and
 // the C cross-reference). Extraction-only: each record is returned as its type
-// number plus seven raw message strings; PainAssembler peels the type number
-// off and builds the domain MonsterPain. Cf. init_parse_pain()
+// number plus its raw message strings; PainAssembler peels the type number
+// off, checks the message count and builds the domain MonsterPain. Cf. init_parse_pain()
 // (src/mon-init.c).
 //
 // @author Rowan Crowther
@@ -45,8 +45,9 @@ type
             }
         ;
 
-// "message:<text>" - one graduated pain message; exactly 7 are required per
-// entry, which `painEntry` enforces structurally below.
+// "message:<text>" - one graduated pain message. A set holds seven; this
+// grammar takes any number, and PainAssembler pads a short set with null and
+// refuses an eighth, as C does.
 message
         returns[String msgStr]
         :   MESSAGE STRING {
@@ -77,5 +78,5 @@ file
         }
         :   (painEntry {
             $monsterPain.add($painEntry.record);
-        })+ EOF
+        })* EOF
         ;

@@ -39,7 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * PainGrammar} -> {@code PainParseRecord} -> {@code PainAssembler} -> {@link MonsterPain}. Where
  * {@code PainGrammarTest} stops at the raw parse record, these pin the assembler half - the
  * {@code type:} serial being peeled back off the front of the message list and parsed, the
- * seven-message contract, and the faults that stop the load. A bad serial or an eighth message
+ * message count (fewer than seven padded with null), and the faults that stop the load. A bad
+ * serial or an eighth message
  * ends it with a {@code DataFileParseException}, as C quits on the first bad line.
  *
  * <p>Test class PainReaderTest coded before 261105, updated on 261105 for the removal of the
@@ -56,7 +57,8 @@ class PainReaderTest {
 
 
     /**
-     * Render one {@code type:}/{@code message:} block; the grammar demands exactly seven messages.
+     * Render one {@code type:}/{@code message:} block from the messages given. Callers pass seven
+     * for a full block; the grammar takes any number.
      */
     private static String entry(int type, String... sevenMessages) {
         StringBuilder sb = new StringBuilder("type:").append(type).append("\n");
@@ -104,7 +106,7 @@ class PainReaderTest {
         String oversized = "type:99999999999999999999\n"
                 + "message:m1\nmessage:m2\nmessage:m3\nmessage:m4\n"
                 + "message:m5\nmessage:m6\nmessage:m7\n";
-        ParseResult<MonsterPain> result = load("bad-type.txt", oversized);
+        ParseResult<MonsterPain> result = load("oversized-type.txt", oversized);
 
         assertEquals(Integer.MAX_VALUE, result.items().get(0).getPainIndex());
     }
@@ -121,9 +123,9 @@ class PainReaderTest {
 
     @Test
     void negativeTypeSerialStopsTheLoad() {
-        // INTEGER allows a leading '-', but C reads the serial as a uint and parser_parse returns
-        // PARSE_ERROR_NOT_NUMBER when the token starts with '-'. The assembler throws, naming the
-        // type: line (2, after the header) and the file.
+        // The lexer's UINT token lets a leading '-' through, but C reads the serial as a uint and
+        // parser_parse returns PARSE_ERROR_NOT_NUMBER when the token starts with '-'. The
+        // assembler throws, naming the type: line (1, the first line of this file) and the file.
         DataFileParseException thrown = assertThrows(DataFileParseException.class,
                 () -> load("neg.txt", entry(-1, SEVEN)));
 
@@ -132,7 +134,7 @@ class PainReaderTest {
         assertTrue(thrown.getMessage().contains("neg.txt"), thrown::getMessage);
     }
 
-    // ---- Hard (fail-closed) parse errors: empty result + errors ----------
+    // ---- Message counts, and hard (fail-closed) errors that stop the load ----------
 
     @Test
     void tooFewMessagesLoadWithNullSlotsAsInC() throws IOException {
@@ -239,6 +241,23 @@ class PainReaderTest {
 
         assertThrows(IOException.class, () -> new PainReader().parseWithResults(missing));
         assertThrows(IOException.class, () -> new PainReader().parse(missing));
+    }
+
+    /**
+     * C: {@code finish_parse_pain} scans an empty record list, leaves {@code mp_max} at 0 and
+     * allocates the one blank slot, so a {@code pain.txt} with no records loads. Here that is an
+     * empty list, not an error. The three texts are an empty file, a lone newline and a file of
+     * comments and blank lines.
+     *
+     * <p>Test aFileWithNoRecordsLoadsNothingAsInC coded on 261212, commented in full on 261212.
+     */
+    @ParameterizedTest(name = "[{0}] loads nothing")
+    @ValueSource(strings = {"", "\n", "# only a comment\n\n# and another\n"})
+    void aFileWithNoRecordsLoadsNothingAsInC(String text) throws IOException {
+        ParseResult<MonsterPain> result = load("no-records.txt", text);
+
+        assertTrue(result.items().isEmpty());
+        assertTrue(new PainReader().parse(tempDir.resolve("no-records.txt").toString()).isEmpty());
     }
 
     @Test
@@ -371,5 +390,75 @@ class PainReaderTest {
     void aDoubleSignedSerialIsRefusedByTheLexer() {
         assertThrows(ParseCancellationException.class,
                 () -> load("double-sign.txt", "type:+-5\n" + "message:m\n".repeat(7)));
+    }
+
+    // ---- Record boundaries and line shapes the reader's extract step has to get right ----
+
+    /**
+     * C declares {@code type uint index}, so a {@code type:} line with nothing after the colon is
+     * {@code PARSE_ERROR_MISSING_FIELD} from {@code parser_parse} and the load quits. The grammar
+     * wants a serial after {@code TYPE}, so here it is a syntax error thrown from the extract step,
+     * whether the empty line comes first or follows a good record.
+     *
+     * <p>Test aTypeLineWithNoSerialIsAHardError coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aTypeLineWithNoSerialIsAHardError() {
+        assertThrows(ParseCancellationException.class,
+                () -> load("no-serial.txt", "type:\n" + "message:m\n".repeat(7)));
+        assertThrows(ParseCancellationException.class,
+                () -> load("no-serial-second.txt", entry(1, SEVEN) + "type:\n" + "message:m\n".repeat(7)));
+    }
+
+    /**
+     * C: {@code parse_pain_type} allocates a zeroed set and nothing fills it, so a {@code type:}
+     * line with no {@code message:} lines is a set of seven {@code NULL} messages, and the next
+     * {@code type:} starts a new set. Here both sets are kept, in file order.
+     *
+     * <p>Test aTypeWithNoMessagesIsASetOfSevenNulls coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aTypeWithNoMessagesIsASetOfSevenNulls() throws IOException {
+        ParseResult<MonsterPain> result = load("bare-type.txt", "type:1\n" + entry(2, SEVEN));
+
+        assertEquals(2, result.items().size());
+        assertEquals(1, result.items().get(0).getPainIndex());
+        for (int level = 0; level < 7; level++) {
+            assertNull(result.items().get(0).getMessage(level), "level " + level);
+        }
+        assertEquals("m1", result.items().get(1).getMessage(0), "the second set is not swallowed");
+    }
+
+    /**
+     * C: blank lines and {@code #} comment lines never reach {@code parse_pain_message}, so they
+     * neither end a set nor take a message slot. The two messages stay in one set, at levels 0 and 1.
+     *
+     * <p>Test blankAndCommentLinesBetweenMessagesKeepOneSet coded on 261212, commented in full on
+     * 261212.
+     */
+    @Test
+    void blankAndCommentLinesBetweenMessagesKeepOneSet() throws IOException {
+        ParseResult<MonsterPain> result =
+                load("gaps.txt", "# header\n\ntype:3\nmessage:a\n\n# between\nmessage:b\n\n");
+
+        assertEquals(1, result.items().size());
+        assertEquals("a", result.items().get(0).getMessage(0));
+        assertEquals("b", result.items().get(0).getMessage(1));
+        assertNull(result.items().get(0).getMessage(2));
+    }
+
+    /**
+     * C reads a line with {@code file_getl}, which does not need a final newline, so a last
+     * {@code message:} line with none still loads and keeps its whole text.
+     *
+     * <p>Test aLastMessageLineWithNoNewlineLoads coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aLastMessageLineWithNoNewlineLoads() throws IOException {
+        ParseResult<MonsterPain> result =
+                load("no-eol.txt", "type:1\nmessage:m1\nmessage:m2: last");
+
+        assertEquals("m2: last", result.items().get(0).getMessage(1));
+        assertNull(result.items().get(0).getMessage(2));
     }
 }

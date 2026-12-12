@@ -894,77 +894,77 @@
 
 ### **`PlayerClassReader`** — *public class (top-level)*
   - Outline: Reads `class.txt` into `PlayerClass`es by driving `PlayerClassLexer` and `PlayerClassGrammar`, the hand-written bridge between the generated parser and the game.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261212 · Later edits: 261018, 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerClassReader.logger`** → `Logger` — *private static final field*
   - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name before rethrowing it.
   - Coded: before 260915 · Commented: in full 261018
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerClassReader.parse(String)`** → `List<PlayerClass>` — *public method*
   - Outline: Reads `filename` and returns the assembled classes in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerClassReader.extract(PlayerClassGrammar, ParseErrors)`** → `List<PlayerClassParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
-  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261212
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerClassReader.parseWithResults(String)`** → `ParseResult<PlayerClass>` — *public method*
   - Outline: Reads `filename` and returns the assembled `PlayerClass`es wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PlayerPropertyReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/PlayerPropertyReader.java)
 
 ### **`PlayerPropertyReader`** — *public class (top-level)*
   - Outline: Reads `player_property.txt` into `PlayerProperty`s (the catalogue of every player flag, object flag and elemental resistance, immunity and vulnerability, each with a display name, a description and any bindings to the user-interface entries of `ui_entry.txt`) by driving `PlayerPropertyLexer` and …
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261119
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerPropertyReader.logger`** → `Logger` — *private final static field*
   - Outline: Logger handed to `GrammarDriver#run`, which logs an `IOException` under this reader's name before rethrowing it.
   - Coded: before 260915 · Commented: in full 261018
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerPropertyReader.parse(String)`** → `List<PlayerProperty>` — *public method*
   - Outline: Reads `filename` and returns the assembled properties in file order, unwrapped from the `ParseResult` that `#parseWithResults` gives.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerPropertyReader.extract(PlayerPropertyGrammar, ParseErrors)`** → `List<PlayerPropertyParseRecord>` — *private static method*
   - Outline: The grammar-specific step handed to `GrammarDriver`: runs the grammar's `file` rule and fails closed on any hard lexer or grammar error through `ParseErrors#throwIfAny()`.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105, 261119
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerPropertyReader.parseWithResults(String)`** → `ParseResult<PlayerProperty>` — *public method*
   - Outline: Reads `filename` and returns the assembled `PlayerProperty`s wrapped in a `ParseResult`.
   - Coded: before 260915 · Commented: in full 261018 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PlayerRaceReader.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/PlayerRaceReader.java)
 

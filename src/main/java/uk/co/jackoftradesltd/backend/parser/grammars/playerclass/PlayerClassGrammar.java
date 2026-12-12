@@ -1984,14 +1984,23 @@ public class PlayerClassGrammar extends Parser {
 		public BookContext book() {
 			return getRuleContext(BookContext.class,0);
 		}
-		public BookGraphicsContext bookGraphics() {
-			return getRuleContext(BookGraphicsContext.class,0);
+		public List<BookGraphicsContext> bookGraphics() {
+			return getRuleContexts(BookGraphicsContext.class);
 		}
-		public BookPropertiesContext bookProperties() {
-			return getRuleContext(BookPropertiesContext.class,0);
+		public BookGraphicsContext bookGraphics(int i) {
+			return getRuleContext(BookGraphicsContext.class,i);
 		}
-		public EquipContext equip() {
-			return getRuleContext(EquipContext.class,0);
+		public List<BookPropertiesContext> bookProperties() {
+			return getRuleContexts(BookPropertiesContext.class);
+		}
+		public BookPropertiesContext bookProperties(int i) {
+			return getRuleContext(BookPropertiesContext.class,i);
+		}
+		public List<EquipContext> equip() {
+			return getRuleContexts(EquipContext.class);
+		}
+		public EquipContext equip(int i) {
+			return getRuleContext(EquipContext.class,i);
 		}
 		public List<SpellBlockContext> spellBlock() {
 			return getRuleContexts(SpellBlockContext.class);
@@ -2023,8 +2032,8 @@ public class PlayerClassGrammar extends Parser {
 	public final BookBlockContext bookBlock(List<ClassEquipParseRecord> equipInit) throws RecognitionException {
 		BookBlockContext _localctx = new BookBlockContext(_ctx, getState(), equipInit);
 		enterRule(_localctx, 52, RULE_bookBlock);
-		int _la;
 		try {
+			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
 			setState(280);
@@ -2042,61 +2051,59 @@ public class PlayerClassGrammar extends Parser {
 			                   ((BookBlockContext)_localctx).realm =  ((BookBlockContext)_localctx).book.realm;
 			                   ((BookBlockContext)_localctx).line =  ((BookBlockContext)_localctx).book.line;
 			                   ((BookBlockContext)_localctx).spells =  new ArrayList<>(); 
-			setState(285);
+			setState(296);
 			_errHandler.sync(this);
-			_la = _input.LA(1);
-			if (_la==BOOK_GRAPHICS) {
-				{
-				setState(282);
-				((BookBlockContext)_localctx).bookGraphics = bookGraphics();
-				 ((BookBlockContext)_localctx).glyph =  ((BookBlockContext)_localctx).bookGraphics.glyph;
-				                           ((BookBlockContext)_localctx).colour =  ((BookBlockContext)_localctx).bookGraphics.colour; 
+			_alt = getInterpreter().adaptivePredict(_input,10,_ctx);
+			while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER ) {
+				if ( _alt==1 ) {
+					{
+					setState(294);
+					_errHandler.sync(this);
+					switch (_input.LA(1)) {
+					case BOOK_GRAPHICS:
+						{
+						setState(282);
+						((BookBlockContext)_localctx).bookGraphics = bookGraphics();
+						 ((BookBlockContext)_localctx).glyph =  ((BookBlockContext)_localctx).bookGraphics.glyph;
+						                           ((BookBlockContext)_localctx).colour =  ((BookBlockContext)_localctx).bookGraphics.colour; 
+						}
+						break;
+					case BOOK_PROPERTIES:
+						{
+						setState(285);
+						((BookBlockContext)_localctx).bookProperties = bookProperties();
+						 ((BookBlockContext)_localctx).cost =  ((BookBlockContext)_localctx).bookProperties.cost;
+						                             ((BookBlockContext)_localctx).commonness =  ((BookBlockContext)_localctx).bookProperties.commonness;
+						                             ((BookBlockContext)_localctx).min =  ((BookBlockContext)_localctx).bookProperties.min;
+						                             ((BookBlockContext)_localctx).max =  ((BookBlockContext)_localctx).bookProperties.max; 
+						}
+						break;
+					case EQUIP:
+						{
+						setState(288);
+						((BookBlockContext)_localctx).equip = equip();
+						equipInit.add(new ClassEquipParseRecord(((BookBlockContext)_localctx).equip.tValue,
+						                                            ((BookBlockContext)_localctx).equip.sValue, ((BookBlockContext)_localctx).equip.min, ((BookBlockContext)_localctx).equip.max,
+						                                            ((BookBlockContext)_localctx).equip.eopts, ((BookBlockContext)_localctx).equip.line)); 
+						}
+						break;
+					case SPELL:
+						{
+						setState(291);
+						((BookBlockContext)_localctx).spellBlock = spellBlock();
+						 _localctx.spells.add(new ClassSpellParseRecord(((BookBlockContext)_localctx).spellBlock.spellName,
+						                    ((BookBlockContext)_localctx).spellBlock.level, ((BookBlockContext)_localctx).spellBlock.mana, ((BookBlockContext)_localctx).spellBlock.fail, ((BookBlockContext)_localctx).spellBlock.spellDesc,
+						                    ((BookBlockContext)_localctx).spellBlock.effects, ((BookBlockContext)_localctx).spellBlock.exper, ((BookBlockContext)_localctx).spellBlock.line)); 
+						}
+						break;
+					default:
+						throw new NoViableAltException(this);
+					}
+					} 
 				}
-			}
-
-			setState(290);
-			_errHandler.sync(this);
-			_la = _input.LA(1);
-			if (_la==BOOK_PROPERTIES) {
-				{
-				setState(287);
-				((BookBlockContext)_localctx).bookProperties = bookProperties();
-				 ((BookBlockContext)_localctx).cost =  ((BookBlockContext)_localctx).bookProperties.cost;
-				                             ((BookBlockContext)_localctx).commonness =  ((BookBlockContext)_localctx).bookProperties.commonness;
-				                             ((BookBlockContext)_localctx).min =  ((BookBlockContext)_localctx).bookProperties.min;
-				                             ((BookBlockContext)_localctx).max =  ((BookBlockContext)_localctx).bookProperties.max; 
-				}
-			}
-
-			setState(295);
-			_errHandler.sync(this);
-			switch ( getInterpreter().adaptivePredict(_input,11,_ctx) ) {
-			case 1:
-				{
-				setState(292);
-				((BookBlockContext)_localctx).equip = equip();
-				equipInit.add(new ClassEquipParseRecord(((BookBlockContext)_localctx).equip.tValue,
-				                                            ((BookBlockContext)_localctx).equip.sValue, ((BookBlockContext)_localctx).equip.min, ((BookBlockContext)_localctx).equip.max,
-				                                            ((BookBlockContext)_localctx).equip.eopts, ((BookBlockContext)_localctx).equip.line)); 
-				}
-				break;
-			}
-			setState(302);
-			_errHandler.sync(this);
-			_la = _input.LA(1);
-			while (_la==SPELL) {
-				{
-				{
-				setState(297);
-				((BookBlockContext)_localctx).spellBlock = spellBlock();
-				 _localctx.spells.add(new ClassSpellParseRecord(((BookBlockContext)_localctx).spellBlock.spellName,
-				                    ((BookBlockContext)_localctx).spellBlock.level, ((BookBlockContext)_localctx).spellBlock.mana, ((BookBlockContext)_localctx).spellBlock.fail, ((BookBlockContext)_localctx).spellBlock.spellDesc,
-				                    ((BookBlockContext)_localctx).spellBlock.effects, ((BookBlockContext)_localctx).spellBlock.exper, ((BookBlockContext)_localctx).spellBlock.line)); 
-				}
-				}
-				setState(304);
+				setState(298);
 				_errHandler.sync(this);
-				_la = _input.LA(1);
+				_alt = getInterpreter().adaptivePredict(_input,10,_ctx);
 			}
 			}
 		}
@@ -2159,25 +2166,25 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(305);
+			setState(299);
 			match(SPELL);
-			setState(306);
+			setState(300);
 			((SpellContext)_localctx).s = match(STRING_BETWEEN_COLONS);
+			setState(301);
+			match(DELIM_COLON);
+			setState(302);
+			((SpellContext)_localctx).l = match(DELIM_INTEGER);
+			setState(303);
+			match(DELIM_COLON);
+			setState(304);
+			((SpellContext)_localctx).m = match(DELIM_INTEGER);
+			setState(305);
+			match(DELIM_COLON);
+			setState(306);
+			((SpellContext)_localctx).f = match(DELIM_INTEGER);
 			setState(307);
 			match(DELIM_COLON);
 			setState(308);
-			((SpellContext)_localctx).l = match(DELIM_INTEGER);
-			setState(309);
-			match(DELIM_COLON);
-			setState(310);
-			((SpellContext)_localctx).m = match(DELIM_INTEGER);
-			setState(311);
-			match(DELIM_COLON);
-			setState(312);
-			((SpellContext)_localctx).f = match(DELIM_INTEGER);
-			setState(313);
-			match(DELIM_COLON);
-			setState(314);
 			((SpellContext)_localctx).e = match(DELIM_INTEGER);
 
 			               ((SpellContext)_localctx).spellname =  ((SpellContext)_localctx).s.getText();
@@ -2231,9 +2238,9 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(317);
+			setState(311);
 			match(DESC);
-			setState(318);
+			setState(312);
 			((DescContext)_localctx).STRING = match(STRING);
 			 ((DescContext)_localctx).description =  ((DescContext)_localctx).STRING.getText(); 
 			}
@@ -2331,7 +2338,7 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(321);
+			setState(315);
 			((SpellBlockContext)_localctx).spell = spell();
 			 ((SpellBlockContext)_localctx).spellDesc =  "";
 			                    ((SpellBlockContext)_localctx).effects =  new ArrayList<>();
@@ -2341,17 +2348,17 @@ public class PlayerClassGrammar extends Parser {
 			                    ((SpellBlockContext)_localctx).fail =  ((SpellBlockContext)_localctx).spell.fail;
 			                    ((SpellBlockContext)_localctx).exper =  ((SpellBlockContext)_localctx).spell.exper;
 			                    ((SpellBlockContext)_localctx).line =  ((SpellBlockContext)_localctx).spell.line; 
-			setState(343);
+			setState(337);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while ((((_la) & ~0x3f) == 0 && ((1L << _la) & 236357419008L) != 0)) {
 				{
-				setState(341);
+				setState(335);
 				_errHandler.sync(this);
 				switch (_input.LA(1)) {
 				case EFFECT:
 					{
-					setState(323);
+					setState(317);
 					((SpellBlockContext)_localctx).effectBlock = effectBlock();
 					 _localctx.effects.add(new EffectParseRecord(((SpellBlockContext)_localctx).effectBlock.typeInit,
 					                        ((SpellBlockContext)_localctx).effectBlock.subtypeWrapperInit, ((SpellBlockContext)_localctx).effectBlock.radius, ((SpellBlockContext)_localctx).effectBlock.other,
@@ -2363,7 +2370,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case EFFECT_YX:
 					{
-					setState(326);
+					setState(320);
 					((SpellBlockContext)_localctx).effectYX = effectYX();
 
 					                if (!_localctx.effects.isEmpty()) {
@@ -2376,7 +2383,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case DICE:
 					{
-					setState(329);
+					setState(323);
 					((SpellBlockContext)_localctx).dice = dice();
 
 					                if (!_localctx.effects.isEmpty()) {
@@ -2393,7 +2400,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case EXPR:
 					{
-					setState(332);
+					setState(326);
 					((SpellBlockContext)_localctx).expr = expr();
 
 					                if (!_localctx.effects.isEmpty() && !_localctx.effects.getLast().diceString().isEmpty()) {
@@ -2419,7 +2426,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case EFFECT_MESSAGE:
 					{
-					setState(335);
+					setState(329);
 					((SpellBlockContext)_localctx).effectMsg = effectMsg();
 					 
 					                if (!_localctx.effects.isEmpty()) {
@@ -2432,7 +2439,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case DESC:
 					{
-					setState(338);
+					setState(332);
 					((SpellBlockContext)_localctx).desc = desc();
 					 ((SpellBlockContext)_localctx).spellDesc =  _localctx.spellDesc + ((SpellBlockContext)_localctx).desc.description; 
 					}
@@ -2441,7 +2448,7 @@ public class PlayerClassGrammar extends Parser {
 					throw new NoViableAltException(this);
 				}
 				}
-				setState(345);
+				setState(339);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
@@ -2655,20 +2662,20 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(346);
+			setState(340);
 			((PlayerClassContext)_localctx).name = name();
 			 line = ((PlayerClassContext)_localctx).name.lineNo; nameInit = ((PlayerClassContext)_localctx).name.nameStr; 
-			setState(413);
+			setState(407);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while ((((_la) & ~0x3f) == 0 && ((1L << _la) & 8388604L) != 0)) {
 				{
-				setState(411);
+				setState(405);
 				_errHandler.sync(this);
 				switch (_input.LA(1)) {
 				case STATS:
 					{
-					setState(348);
+					setState(342);
 					((PlayerClassContext)_localctx).stats = stats();
 
 					                statsInit.put("STAT_STR", ((PlayerClassContext)_localctx).stats.strs);
@@ -2681,7 +2688,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_DISARM_PHYS:
 					{
-					setState(351);
+					setState(345);
 					((PlayerClassContext)_localctx).skillDisarmPhys = skillDisarmPhys();
 					 classSkills.put("SKILL_DISARM_PHYS", ((PlayerClassContext)_localctx).skillDisarmPhys.skillVal);
 					                extraSkills.put("SKILL_DISARM_PHYS", ((PlayerClassContext)_localctx).skillDisarmPhys.skillInc); 
@@ -2689,7 +2696,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_DISARM_MAGIC:
 					{
-					setState(354);
+					setState(348);
 					((PlayerClassContext)_localctx).skillDisarmMagic = skillDisarmMagic();
 					 classSkills.put("SKILL_DISARM_MAGIC", ((PlayerClassContext)_localctx).skillDisarmMagic.skillVal);
 					                extraSkills.put("SKILL_DISARM_MAGIC", ((PlayerClassContext)_localctx).skillDisarmMagic.skillInc); 
@@ -2697,7 +2704,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_SAVE:
 					{
-					setState(357);
+					setState(351);
 					((PlayerClassContext)_localctx).skillSave = skillSave();
 					 classSkills.put("SKILL_SAVE", ((PlayerClassContext)_localctx).skillSave.skillVal);
 					                extraSkills.put("SKILL_SAVE", ((PlayerClassContext)_localctx).skillSave.skillInc); 
@@ -2705,7 +2712,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_DEVICE:
 					{
-					setState(360);
+					setState(354);
 					((PlayerClassContext)_localctx).skillDevice = skillDevice();
 					 classSkills.put("SKILL_DEVICE", ((PlayerClassContext)_localctx).skillDevice.skillVal);
 					                extraSkills.put("SKILL_DEVICE", ((PlayerClassContext)_localctx).skillDevice.skillInc); 
@@ -2713,7 +2720,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_STEALTH:
 					{
-					setState(363);
+					setState(357);
 					((PlayerClassContext)_localctx).skillStealth = skillStealth();
 					 classSkills.put("SKILL_STEALTH", ((PlayerClassContext)_localctx).skillStealth.skillVal);
 					                extraSkills.put("SKILL_STEALTH", ((PlayerClassContext)_localctx).skillStealth.skillInc); 
@@ -2721,7 +2728,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_SEARCH:
 					{
-					setState(366);
+					setState(360);
 					((PlayerClassContext)_localctx).skillSearch = skillSearch();
 					 classSkills.put("SKILL_SEARCH", ((PlayerClassContext)_localctx).skillSearch.skillVal);
 					                extraSkills.put("SKILL_SEARCH", ((PlayerClassContext)_localctx).skillSearch.skillInc); 
@@ -2729,7 +2736,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_MELEE:
 					{
-					setState(369);
+					setState(363);
 					((PlayerClassContext)_localctx).skillMelee = skillMelee();
 					 classSkills.put("SKILL_TO_HIT_MELEE", ((PlayerClassContext)_localctx).skillMelee.skillVal);
 					                extraSkills.put("SKILL_TO_HIT_MELEE", ((PlayerClassContext)_localctx).skillMelee.skillInc); 
@@ -2737,7 +2744,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_SHOOT:
 					{
-					setState(372);
+					setState(366);
 					((PlayerClassContext)_localctx).skillShoot = skillShoot();
 					 classSkills.put("SKILL_TO_HIT_BOW", ((PlayerClassContext)_localctx).skillShoot.skillVal);
 					                extraSkills.put("SKILL_TO_HIT_BOW", ((PlayerClassContext)_localctx).skillShoot.skillInc); 
@@ -2745,7 +2752,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_THROW:
 					{
-					setState(375);
+					setState(369);
 					((PlayerClassContext)_localctx).skillThrow = skillThrow();
 					 classSkills.put("SKILL_TO_HIT_THROW", ((PlayerClassContext)_localctx).skillThrow.skillVal);
 					                extraSkills.put("SKILL_TO_HIT_THROW", ((PlayerClassContext)_localctx).skillThrow.skillInc); 
@@ -2753,7 +2760,7 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case SKILL_DIG:
 					{
-					setState(378);
+					setState(372);
 					((PlayerClassContext)_localctx).skillDig = skillDig();
 					 classSkills.put("SKILL_DIGGING", ((PlayerClassContext)_localctx).skillDig.skillVal);
 					                extraSkills.put("SKILL_DIGGING", ((PlayerClassContext)_localctx).skillDig.skillInc); 
@@ -2761,49 +2768,49 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case HITDIE:
 					{
-					setState(381);
+					setState(375);
 					((PlayerClassContext)_localctx).hitdie = hitdie();
 					 hitdieInit = ((PlayerClassContext)_localctx).hitdie.increment; 
 					}
 					break;
 				case MAX_ATTACKS:
 					{
-					setState(384);
+					setState(378);
 					((PlayerClassContext)_localctx).maxAttacks = maxAttacks();
 					 maxAttInit = ((PlayerClassContext)_localctx).maxAttacks.maxAtt; 
 					}
 					break;
 				case MIN_WEIGHT:
 					{
-					setState(387);
+					setState(381);
 					((PlayerClassContext)_localctx).minWeight = minWeight();
 					 minWghtInit = ((PlayerClassContext)_localctx).minWeight.minWgt; 
 					}
 					break;
 				case STRENGTH:
 					{
-					setState(390);
+					setState(384);
 					((PlayerClassContext)_localctx).strengthMultiplier = strengthMultiplier();
 					 strMultInit = ((PlayerClassContext)_localctx).strengthMultiplier.strMult; 
 					}
 					break;
 				case EXP:
 					{
-					setState(393);
+					setState(387);
 					((PlayerClassContext)_localctx).exp = exp();
 					 expInit = ((PlayerClassContext)_localctx).exp.expStr; 
 					}
 					break;
 				case TITLE:
 					{
-					setState(396);
+					setState(390);
 					((PlayerClassContext)_localctx).title = title();
 					 titlesInit.add(((PlayerClassContext)_localctx).title.titleStr); 
 					}
 					break;
 				case EQUIP:
 					{
-					setState(399);
+					setState(393);
 					((PlayerClassContext)_localctx).equip = equip();
 					 equipInit.add(new ClassEquipParseRecord(((PlayerClassContext)_localctx).equip.tValue,
 					                        ((PlayerClassContext)_localctx).equip.sValue, ((PlayerClassContext)_localctx).equip.min, ((PlayerClassContext)_localctx).equip.max,
@@ -2812,14 +2819,14 @@ public class PlayerClassGrammar extends Parser {
 					break;
 				case OBJ_FLAGS:
 					{
-					setState(402);
+					setState(396);
 					((PlayerClassContext)_localctx).objFlag = objFlag();
 					 oFlagInit.addAll(((PlayerClassContext)_localctx).objFlag.oFlags); 
 					}
 					break;
 				case PLAYER_FLAGS:
 					{
-					setState(405);
+					setState(399);
 					((PlayerClassContext)_localctx).playerFlags = playerFlags();
 					 pFlagInit.addAll(((PlayerClassContext)_localctx).playerFlags.pFlags); 
 					}
@@ -2827,7 +2834,7 @@ public class PlayerClassGrammar extends Parser {
 				case MAGIC:
 					{
 					{
-					setState(408);
+					setState(402);
 					((PlayerClassContext)_localctx).magicBlock = magicBlock(equipInit);
 					 magicInit = new ClassMagicParseRecord(((PlayerClassContext)_localctx).magicBlock.firstSpell,
 					                    ((PlayerClassContext)_localctx).magicBlock.spellWeight, ((PlayerClassContext)_localctx).magicBlock.noOfBooks,
@@ -2839,7 +2846,7 @@ public class PlayerClassGrammar extends Parser {
 					throw new NoViableAltException(this);
 				}
 				}
-				setState(415);
+				setState(409);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
@@ -2901,22 +2908,22 @@ public class PlayerClassGrammar extends Parser {
 			enterOuterAlt(_localctx, 1);
 			{
 			 ((FileContext)_localctx).playerClasses =  new ArrayList<>(); 
-			setState(422);
+			setState(416);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==NAME) {
 				{
 				{
-				setState(417);
+				setState(411);
 				((FileContext)_localctx).playerClass = playerClass();
 				 _localctx.playerClasses.add(((FileContext)_localctx).playerClass.pClass); 
 				}
 				}
-				setState(424);
+				setState(418);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
-			setState(425);
+			setState(419);
 			match(EOF);
 			}
 		}
@@ -2979,39 +2986,39 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(427);
+			setState(421);
 			match(EFFECT);
-			setState(428);
+			setState(422);
 			((EffectContext)_localctx).t = match(TYPE);
 
 			                ((EffectContext)_localctx).type =  ((EffectContext)_localctx).t.getText();
 			            
-			setState(440);
+			setState(434);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			if (_la==SUBTYPE) {
 				{
-				setState(430);
+				setState(424);
 				((EffectContext)_localctx).st = match(SUBTYPE);
 
 				                ((EffectContext)_localctx).wrapper =  ((EffectContext)_localctx).st.getText();
 				            
-				setState(438);
+				setState(432);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 				if (_la==R_P_EFFECT_INTEGER) {
 					{
-					setState(432);
+					setState(426);
 					((EffectContext)_localctx).rad = match(R_P_EFFECT_INTEGER);
 
 					                ((EffectContext)_localctx).radius =  ((EffectContext)_localctx).rad.getText();
 					            
-					setState(436);
+					setState(430);
 					_errHandler.sync(this);
 					_la = _input.LA(1);
 					if (_la==R_P_EFFECT_INTEGER) {
 						{
-						setState(434);
+						setState(428);
 						((EffectContext)_localctx).oth = match(R_P_EFFECT_INTEGER);
 
 						                ((EffectContext)_localctx).other =  ((EffectContext)_localctx).oth.getText();
@@ -3074,11 +3081,11 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(442);
+			setState(436);
 			match(EFFECT_YX);
-			setState(443);
+			setState(437);
 			((EffectYXContext)_localctx).yVal = match(YX_INTEGER);
-			setState(444);
+			setState(438);
 			((EffectYXContext)_localctx).xVal = match(YX_INTEGER);
 
 			                ((EffectYXContext)_localctx).y =  ((EffectYXContext)_localctx).yVal.getText();
@@ -3149,27 +3156,27 @@ public class PlayerClassGrammar extends Parser {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(447);
+			setState(441);
 			match(DICE);
-			setState(460);
+			setState(454);
 			_errHandler.sync(this);
 			switch (_input.LA(1)) {
 			case DICE_COMPLEX_VALUE:
 				{
 				{
-				setState(448);
+				setState(442);
 				((DiceContext)_localctx).val = match(DICE_COMPLEX_VALUE);
 
 				                ((DiceContext)_localctx).diceString =  ((DiceContext)_localctx).val.getText();
 				            
-				setState(455);
+				setState(449);
 				_errHandler.sync(this);
-				_alt = getInterpreter().adaptivePredict(_input,21,_ctx);
+				_alt = getInterpreter().adaptivePredict(_input,19,_ctx);
 				while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER ) {
 					if ( _alt==1 ) {
 						{
 						{
-						setState(450);
+						setState(444);
 						((DiceContext)_localctx).expr = expr();
 
 						                if (charHolder.isEmpty()) {
@@ -3185,16 +3192,16 @@ public class PlayerClassGrammar extends Parser {
 						}
 						} 
 					}
-					setState(457);
+					setState(451);
 					_errHandler.sync(this);
-					_alt = getInterpreter().adaptivePredict(_input,21,_ctx);
+					_alt = getInterpreter().adaptivePredict(_input,19,_ctx);
 				}
 				}
 				}
 				break;
 			case DICE_SIMPLE_VALUE:
 				{
-				setState(458);
+				setState(452);
 				((DiceContext)_localctx).val = match(DICE_SIMPLE_VALUE);
 
 				                ((DiceContext)_localctx).diceString =  ((DiceContext)_localctx).val.getText();
@@ -3264,17 +3271,17 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(462);
+			setState(456);
 			match(EXPR);
-			setState(463);
+			setState(457);
 			((ExprContext)_localctx).ch = match(EXPR_CHAR);
-			setState(464);
+			setState(458);
 			match(EXPR_COLON);
-			setState(465);
+			setState(459);
 			((ExprContext)_localctx).base = match(EXPR_UCASE);
-			setState(466);
+			setState(460);
 			match(EXPR_COLON);
-			setState(467);
+			setState(461);
 			((ExprContext)_localctx).op = match(EXPR_OP);
 
 			                ((ExprContext)_localctx).exprChar =  ((ExprContext)_localctx).ch.getText();
@@ -3325,9 +3332,9 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(470);
+			setState(464);
 			match(EFFECT_MESSAGE);
-			setState(471);
+			setState(465);
 			((EffectMsgContext)_localctx).FREE_TEXT = match(FREE_TEXT);
 			 ((EffectMsgContext)_localctx).message =  ((EffectMsgContext)_localctx).FREE_TEXT.getText(); 
 			}
@@ -3374,9 +3381,9 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(474);
+			setState(468);
 			match(TIME);
-			setState(475);
+			setState(469);
 			((TimeContext)_localctx).DICE_SIMPLE_VALUE = match(DICE_SIMPLE_VALUE);
 			 ((TimeContext)_localctx).timeStr =  ((TimeContext)_localctx).DICE_SIMPLE_VALUE.getText(); 
 			}
@@ -3426,27 +3433,27 @@ public class PlayerClassGrammar extends Parser {
 		StrayEffectLineContext _localctx = new StrayEffectLineContext(_ctx, getState());
 		enterRule(_localctx, 76, RULE_strayEffectLine);
 		try {
-			setState(481);
+			setState(475);
 			_errHandler.sync(this);
 			switch (_input.LA(1)) {
 			case EFFECT_YX:
 				enterOuterAlt(_localctx, 1);
 				{
-				setState(478);
+				setState(472);
 				effectYX();
 				}
 				break;
 			case DICE:
 				enterOuterAlt(_localctx, 2);
 				{
-				setState(479);
+				setState(473);
 				dice();
 				}
 				break;
 			case EXPR:
 				enterOuterAlt(_localctx, 3);
 				{
-				setState(480);
+				setState(474);
 				expr();
 				}
 				break;
@@ -3523,7 +3530,7 @@ public class PlayerClassGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(483);
+			setState(477);
 			((EffectBlockContext)_localctx).effect = effect();
 
 			                ((EffectBlockContext)_localctx).lineNo =  _localctx.start.getLine();
@@ -3532,19 +3539,19 @@ public class PlayerClassGrammar extends Parser {
 			                ((EffectBlockContext)_localctx).radius =  ((EffectBlockContext)_localctx).effect.radius;
 			                ((EffectBlockContext)_localctx).other =  ((EffectBlockContext)_localctx).effect.other;
 			            
-			setState(501);
+			setState(495);
 			_errHandler.sync(this);
-			switch ( getInterpreter().adaptivePredict(_input,24,_ctx) ) {
+			switch ( getInterpreter().adaptivePredict(_input,22,_ctx) ) {
 			case 1:
 				{
 				{
-				setState(485);
+				setState(479);
 				((EffectBlockContext)_localctx).effectYX = effectYX();
 
 				                ((EffectBlockContext)_localctx).yVal =  ((EffectBlockContext)_localctx).effectYX.y;
 				                ((EffectBlockContext)_localctx).xVal =  ((EffectBlockContext)_localctx).effectYX.x;
 				            
-				setState(487);
+				setState(481);
 				((EffectBlockContext)_localctx).dice = dice();
 
 				                ((EffectBlockContext)_localctx).diceString =  ((EffectBlockContext)_localctx).dice.diceString;
@@ -3558,7 +3565,7 @@ public class PlayerClassGrammar extends Parser {
 			case 2:
 				{
 				{
-				setState(490);
+				setState(484);
 				((EffectBlockContext)_localctx).dice = dice();
 
 				                ((EffectBlockContext)_localctx).diceString =  ((EffectBlockContext)_localctx).dice.diceString;
@@ -3566,7 +3573,7 @@ public class PlayerClassGrammar extends Parser {
 				                baseString = ((EffectBlockContext)_localctx).dice.baseName;
 				                opString = ((EffectBlockContext)_localctx).dice.operation;
 				            
-				setState(492);
+				setState(486);
 				((EffectBlockContext)_localctx).effectYX = effectYX();
 
 				                ((EffectBlockContext)_localctx).yVal =  ((EffectBlockContext)_localctx).effectYX.y;
@@ -3577,7 +3584,7 @@ public class PlayerClassGrammar extends Parser {
 				break;
 			case 3:
 				{
-				setState(495);
+				setState(489);
 				((EffectBlockContext)_localctx).dice = dice();
 
 				                ((EffectBlockContext)_localctx).diceString =  ((EffectBlockContext)_localctx).dice.diceString;
@@ -3589,7 +3596,7 @@ public class PlayerClassGrammar extends Parser {
 				break;
 			case 4:
 				{
-				setState(498);
+				setState(492);
 				((EffectBlockContext)_localctx).effectYX = effectYX();
 
 				                ((EffectBlockContext)_localctx).yVal =  ((EffectBlockContext)_localctx).effectYX.y;
@@ -3618,7 +3625,7 @@ public class PlayerClassGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u0001P\u01f8\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u0001P\u01f2\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0002\u0006\u0007\u0006\u0002\u0007\u0007\u0007\u0002"+
 		"\b\u0007\b\u0002\t\u0007\t\u0002\n\u0007\n\u0002\u000b\u0007\u000b\u0002"+
@@ -3662,17 +3669,16 @@ public class PlayerClassGrammar extends Parser {
 		"\u0001\u0017\u0001\u0018\u0001\u0018\u0001\u0018\u0001\u0018\u0001\u0018"+
 		"\u0001\u0018\u0001\u0019\u0001\u0019\u0001\u0019\u0001\u0019\u0001\u0019"+
 		"\u0001\u0019\u0001\u0019\u0001\u0019\u0001\u0019\u0001\u0019\u0001\u001a"+
-		"\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a\u0003\u001a\u011e\b\u001a"+
-		"\u0001\u001a\u0001\u001a\u0001\u001a\u0003\u001a\u0123\b\u001a\u0001\u001a"+
-		"\u0001\u001a\u0001\u001a\u0003\u001a\u0128\b\u001a\u0001\u001a\u0001\u001a"+
-		"\u0001\u001a\u0005\u001a\u012d\b\u001a\n\u001a\f\u001a\u0130\t\u001a\u0001"+
+		"\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a"+
+		"\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a\u0001\u001a"+
+		"\u0001\u001a\u0005\u001a\u0127\b\u001a\n\u001a\f\u001a\u012a\t\u001a\u0001"+
 		"\u001b\u0001\u001b\u0001\u001b\u0001\u001b\u0001\u001b\u0001\u001b\u0001"+
 		"\u001b\u0001\u001b\u0001\u001b\u0001\u001b\u0001\u001b\u0001\u001b\u0001"+
 		"\u001c\u0001\u001c\u0001\u001c\u0001\u001c\u0001\u001d\u0001\u001d\u0001"+
 		"\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001"+
 		"\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001"+
 		"\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0001\u001d\u0005"+
-		"\u001d\u0156\b\u001d\n\u001d\f\u001d\u0159\t\u001d\u0001\u001e\u0001\u001e"+
+		"\u001d\u0150\b\u001d\n\u001d\f\u001d\u0153\t\u001d\u0001\u001e\u0001\u001e"+
 		"\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e"+
 		"\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e"+
 		"\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e"+
@@ -3683,20 +3689,20 @@ public class PlayerClassGrammar extends Parser {
 		"\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e"+
 		"\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e"+
 		"\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e\u0001\u001e"+
-		"\u0001\u001e\u0001\u001e\u0001\u001e\u0005\u001e\u019c\b\u001e\n\u001e"+
-		"\f\u001e\u019f\t\u001e\u0001\u001f\u0001\u001f\u0001\u001f\u0001\u001f"+
-		"\u0005\u001f\u01a5\b\u001f\n\u001f\f\u001f\u01a8\t\u001f\u0001\u001f\u0001"+
+		"\u0001\u001e\u0001\u001e\u0001\u001e\u0005\u001e\u0196\b\u001e\n\u001e"+
+		"\f\u001e\u0199\t\u001e\u0001\u001f\u0001\u001f\u0001\u001f\u0001\u001f"+
+		"\u0005\u001f\u019f\b\u001f\n\u001f\f\u001f\u01a2\t\u001f\u0001\u001f\u0001"+
 		"\u001f\u0001 \u0001 \u0001 \u0001 \u0001 \u0001 \u0001 \u0001 \u0001 "+
-		"\u0003 \u01b5\b \u0003 \u01b7\b \u0003 \u01b9\b \u0001!\u0001!\u0001!"+
+		"\u0003 \u01af\b \u0003 \u01b1\b \u0003 \u01b3\b \u0001!\u0001!\u0001!"+
 		"\u0001!\u0001!\u0001\"\u0001\"\u0001\"\u0001\"\u0001\"\u0001\"\u0005\""+
-		"\u01c6\b\"\n\"\f\"\u01c9\t\"\u0001\"\u0001\"\u0003\"\u01cd\b\"\u0001#"+
+		"\u01c0\b\"\n\"\f\"\u01c3\t\"\u0001\"\u0001\"\u0003\"\u01c7\b\"\u0001#"+
 		"\u0001#\u0001#\u0001#\u0001#\u0001#\u0001#\u0001#\u0001$\u0001$\u0001"+
-		"$\u0001$\u0001%\u0001%\u0001%\u0001%\u0001&\u0001&\u0001&\u0003&\u01e2"+
+		"$\u0001$\u0001%\u0001%\u0001%\u0001%\u0001&\u0001&\u0001&\u0003&\u01dc"+
 		"\b&\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001"+
 		"\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001\'\u0001"+
-		"\'\u0003\'\u01f6\b\'\u0001\'\u0000\u0000(\u0000\u0002\u0004\u0006\b\n"+
+		"\'\u0003\'\u01f0\b\'\u0001\'\u0000\u0000(\u0000\u0002\u0004\u0006\b\n"+
 		"\f\u000e\u0010\u0012\u0014\u0016\u0018\u001a\u001c\u001e \"$&(*,.0246"+
-		"8:<>@BDFHJLN\u0000\u0000\u0205\u0000P\u0001\u0000\u0000\u0000\u0002T\u0001"+
+		"8:<>@BDFHJLN\u0000\u0000\u01ff\u0000P\u0001\u0000\u0000\u0000\u0002T\u0001"+
 		"\u0000\u0000\u0000\u0004`\u0001\u0000\u0000\u0000\u0006f\u0001\u0000\u0000"+
 		"\u0000\bl\u0001\u0000\u0000\u0000\nr\u0001\u0000\u0000\u0000\fx\u0001"+
 		"\u0000\u0000\u0000\u000e~\u0001\u0000\u0000\u0000\u0010\u0084\u0001\u0000"+
@@ -3708,12 +3714,12 @@ public class PlayerClassGrammar extends Parser {
 		"&\u00d1\u0001\u0000\u0000\u0000(\u00e6\u0001\u0000\u0000\u0000*\u00ea"+
 		"\u0001\u0000\u0000\u0000,\u00f2\u0001\u0000\u0000\u0000.\u00fc\u0001\u0000"+
 		"\u0000\u00000\u0108\u0001\u0000\u0000\u00002\u010e\u0001\u0000\u0000\u0000"+
-		"4\u0118\u0001\u0000\u0000\u00006\u0131\u0001\u0000\u0000\u00008\u013d"+
-		"\u0001\u0000\u0000\u0000:\u0141\u0001\u0000\u0000\u0000<\u015a\u0001\u0000"+
-		"\u0000\u0000>\u01a0\u0001\u0000\u0000\u0000@\u01ab\u0001\u0000\u0000\u0000"+
-		"B\u01ba\u0001\u0000\u0000\u0000D\u01bf\u0001\u0000\u0000\u0000F\u01ce"+
-		"\u0001\u0000\u0000\u0000H\u01d6\u0001\u0000\u0000\u0000J\u01da\u0001\u0000"+
-		"\u0000\u0000L\u01e1\u0001\u0000\u0000\u0000N\u01e3\u0001\u0000\u0000\u0000"+
+		"4\u0118\u0001\u0000\u0000\u00006\u012b\u0001\u0000\u0000\u00008\u0137"+
+		"\u0001\u0000\u0000\u0000:\u013b\u0001\u0000\u0000\u0000<\u0154\u0001\u0000"+
+		"\u0000\u0000>\u019a\u0001\u0000\u0000\u0000@\u01a5\u0001\u0000\u0000\u0000"+
+		"B\u01b4\u0001\u0000\u0000\u0000D\u01b9\u0001\u0000\u0000\u0000F\u01c8"+
+		"\u0001\u0000\u0000\u0000H\u01d0\u0001\u0000\u0000\u0000J\u01d4\u0001\u0000"+
+		"\u0000\u0000L\u01db\u0001\u0000\u0000\u0000N\u01dd\u0001\u0000\u0000\u0000"+
 		"PQ\u0005\u0001\u0000\u0000QR\u00057\u0000\u0000RS\u0006\u0000\uffff\uffff"+
 		"\u0000S\u0001\u0001\u0000\u0000\u0000TU\u0005\u0002\u0000\u0000UV\u0005"+
 		"&\u0000\u0000VW\u0005\u001c\u0000\u0000WX\u0005&\u0000\u0000XY\u0005\u001c"+
@@ -3809,138 +3815,135 @@ public class PlayerClassGrammar extends Parser {
 		"\u0111\u0112\u0005,\u0000\u0000\u0112\u0113\u0005-\u0000\u0000\u0113\u0114"+
 		"\u0005,\u0000\u0000\u0114\u0115\u0005.\u0000\u0000\u0115\u0116\u0005,"+
 		"\u0000\u0000\u0116\u0117\u0006\u0019\uffff\uffff\u0000\u01173\u0001\u0000"+
-		"\u0000\u0000\u0118\u0119\u0003.\u0017\u0000\u0119\u011d\u0006\u001a\uffff"+
+		"\u0000\u0000\u0118\u0119\u0003.\u0017\u0000\u0119\u0128\u0006\u001a\uffff"+
 		"\uffff\u0000\u011a\u011b\u00030\u0018\u0000\u011b\u011c\u0006\u001a\uffff"+
-		"\uffff\u0000\u011c\u011e\u0001\u0000\u0000\u0000\u011d\u011a\u0001\u0000"+
-		"\u0000\u0000\u011d\u011e\u0001\u0000\u0000\u0000\u011e\u0122\u0001\u0000"+
-		"\u0000\u0000\u011f\u0120\u00032\u0019\u0000\u0120\u0121\u0006\u001a\uffff"+
-		"\uffff\u0000\u0121\u0123\u0001\u0000\u0000\u0000\u0122\u011f\u0001\u0000"+
-		"\u0000\u0000\u0122\u0123\u0001\u0000\u0000\u0000\u0123\u0127\u0001\u0000"+
-		"\u0000\u0000\u0124\u0125\u0003\"\u0011\u0000\u0125\u0126\u0006\u001a\uffff"+
-		"\uffff\u0000\u0126\u0128\u0001\u0000\u0000\u0000\u0127\u0124\u0001\u0000"+
-		"\u0000\u0000\u0127\u0128\u0001\u0000\u0000\u0000\u0128\u012e\u0001\u0000"+
-		"\u0000\u0000\u0129\u012a\u0003:\u001d\u0000\u012a\u012b\u0006\u001a\uffff"+
-		"\uffff\u0000\u012b\u012d\u0001\u0000\u0000\u0000\u012c\u0129\u0001\u0000"+
-		"\u0000\u0000\u012d\u0130\u0001\u0000\u0000\u0000\u012e\u012c\u0001\u0000"+
-		"\u0000\u0000\u012e\u012f\u0001\u0000\u0000\u0000\u012f5\u0001\u0000\u0000"+
-		"\u0000\u0130\u012e\u0001\u0000\u0000\u0000\u0131\u0132\u0005\u001a\u0000"+
-		"\u0000\u0132\u0133\u00051\u0000\u0000\u0133\u0134\u00052\u0000\u0000\u0134"+
-		"\u0135\u00050\u0000\u0000\u0135\u0136\u00052\u0000\u0000\u0136\u0137\u0005"+
-		"0\u0000\u0000\u0137\u0138\u00052\u0000\u0000\u0138\u0139\u00050\u0000"+
-		"\u0000\u0139\u013a\u00052\u0000\u0000\u013a\u013b\u00050\u0000\u0000\u013b"+
-		"\u013c\u0006\u001b\uffff\uffff\u0000\u013c7\u0001\u0000\u0000\u0000\u013d"+
-		"\u013e\u0005\u001b\u0000\u0000\u013e\u013f\u00057\u0000\u0000\u013f\u0140"+
-		"\u0006\u001c\uffff\uffff\u0000\u01409\u0001\u0000\u0000\u0000\u0141\u0142"+
-		"\u00036\u001b\u0000\u0142\u0157\u0006\u001d\uffff\uffff\u0000\u0143\u0144"+
-		"\u0003N\'\u0000\u0144\u0145\u0006\u001d\uffff\uffff\u0000\u0145\u0156"+
-		"\u0001\u0000\u0000\u0000\u0146\u0147\u0003B!\u0000\u0147\u0148\u0006\u001d"+
-		"\uffff\uffff\u0000\u0148\u0156\u0001\u0000\u0000\u0000\u0149\u014a\u0003"+
-		"D\"\u0000\u014a\u014b\u0006\u001d\uffff\uffff\u0000\u014b\u0156\u0001"+
-		"\u0000\u0000\u0000\u014c\u014d\u0003F#\u0000\u014d\u014e\u0006\u001d\uffff"+
-		"\uffff\u0000\u014e\u0156\u0001\u0000\u0000\u0000\u014f\u0150\u0003H$\u0000"+
-		"\u0150\u0151\u0006\u001d\uffff\uffff\u0000\u0151\u0156\u0001\u0000\u0000"+
-		"\u0000\u0152\u0153\u00038\u001c\u0000\u0153\u0154\u0006\u001d\uffff\uffff"+
-		"\u0000\u0154\u0156\u0001\u0000\u0000\u0000\u0155\u0143\u0001\u0000\u0000"+
-		"\u0000\u0155\u0146\u0001\u0000\u0000\u0000\u0155\u0149\u0001\u0000\u0000"+
-		"\u0000\u0155\u014c\u0001\u0000\u0000\u0000\u0155\u014f\u0001\u0000\u0000"+
-		"\u0000\u0155\u0152\u0001\u0000\u0000\u0000\u0156\u0159\u0001\u0000\u0000"+
-		"\u0000\u0157\u0155\u0001\u0000\u0000\u0000\u0157\u0158\u0001\u0000\u0000"+
-		"\u0000\u0158;\u0001\u0000\u0000\u0000\u0159\u0157\u0001\u0000\u0000\u0000"+
-		"\u015a\u015b\u0003\u0000\u0000\u0000\u015b\u019d\u0006\u001e\uffff\uffff"+
-		"\u0000\u015c\u015d\u0003\u0002\u0001\u0000\u015d\u015e\u0006\u001e\uffff"+
-		"\uffff\u0000\u015e\u019c\u0001\u0000\u0000\u0000\u015f\u0160\u0003\u0004"+
-		"\u0002\u0000\u0160\u0161\u0006\u001e\uffff\uffff\u0000\u0161\u019c\u0001"+
-		"\u0000\u0000\u0000\u0162\u0163\u0003\u0006\u0003\u0000\u0163\u0164\u0006"+
-		"\u001e\uffff\uffff\u0000\u0164\u019c\u0001\u0000\u0000\u0000\u0165\u0166"+
-		"\u0003\n\u0005\u0000\u0166\u0167\u0006\u001e\uffff\uffff\u0000\u0167\u019c"+
-		"\u0001\u0000\u0000\u0000\u0168\u0169\u0003\b\u0004\u0000\u0169\u016a\u0006"+
-		"\u001e\uffff\uffff\u0000\u016a\u019c\u0001\u0000\u0000\u0000\u016b\u016c"+
-		"\u0003\f\u0006\u0000\u016c\u016d\u0006\u001e\uffff\uffff\u0000\u016d\u019c"+
-		"\u0001\u0000\u0000\u0000\u016e\u016f\u0003\u000e\u0007\u0000\u016f\u0170"+
-		"\u0006\u001e\uffff\uffff\u0000\u0170\u019c\u0001\u0000\u0000\u0000\u0171"+
-		"\u0172\u0003\u0010\b\u0000\u0172\u0173\u0006\u001e\uffff\uffff\u0000\u0173"+
-		"\u019c\u0001\u0000\u0000\u0000\u0174\u0175\u0003\u0012\t\u0000\u0175\u0176"+
-		"\u0006\u001e\uffff\uffff\u0000\u0176\u019c\u0001\u0000\u0000\u0000\u0177"+
-		"\u0178\u0003\u0014\n\u0000\u0178\u0179\u0006\u001e\uffff\uffff\u0000\u0179"+
-		"\u019c\u0001\u0000\u0000\u0000\u017a\u017b\u0003\u0016\u000b\u0000\u017b"+
-		"\u017c\u0006\u001e\uffff\uffff\u0000\u017c\u019c\u0001\u0000\u0000\u0000"+
-		"\u017d\u017e\u0003\u0018\f\u0000\u017e\u017f\u0006\u001e\uffff\uffff\u0000"+
-		"\u017f\u019c\u0001\u0000\u0000\u0000\u0180\u0181\u0003\u001a\r\u0000\u0181"+
-		"\u0182\u0006\u001e\uffff\uffff\u0000\u0182\u019c\u0001\u0000\u0000\u0000"+
-		"\u0183\u0184\u0003\u001c\u000e\u0000\u0184\u0185\u0006\u001e\uffff\uffff"+
-		"\u0000\u0185\u019c\u0001\u0000\u0000\u0000\u0186\u0187\u0003\u001e\u000f"+
-		"\u0000\u0187\u0188\u0006\u001e\uffff\uffff\u0000\u0188\u019c\u0001\u0000"+
-		"\u0000\u0000\u0189\u018a\u0003(\u0014\u0000\u018a\u018b\u0006\u001e\uffff"+
-		"\uffff\u0000\u018b\u019c\u0001\u0000\u0000\u0000\u018c\u018d\u0003 \u0010"+
-		"\u0000\u018d\u018e\u0006\u001e\uffff\uffff\u0000\u018e\u019c\u0001\u0000"+
-		"\u0000\u0000\u018f\u0190\u0003\"\u0011\u0000\u0190\u0191\u0006\u001e\uffff"+
-		"\uffff\u0000\u0191\u019c\u0001\u0000\u0000\u0000\u0192\u0193\u0003$\u0012"+
-		"\u0000\u0193\u0194\u0006\u001e\uffff\uffff\u0000\u0194\u019c\u0001\u0000"+
-		"\u0000\u0000\u0195\u0196\u0003&\u0013\u0000\u0196\u0197\u0006\u001e\uffff"+
-		"\uffff\u0000\u0197\u019c\u0001\u0000\u0000\u0000\u0198\u0199\u0003,\u0016"+
-		"\u0000\u0199\u019a\u0006\u001e\uffff\uffff\u0000\u019a\u019c\u0001\u0000"+
-		"\u0000\u0000\u019b\u015c\u0001\u0000\u0000\u0000\u019b\u015f\u0001\u0000"+
-		"\u0000\u0000\u019b\u0162\u0001\u0000\u0000\u0000\u019b\u0165\u0001\u0000"+
-		"\u0000\u0000\u019b\u0168\u0001\u0000\u0000\u0000\u019b\u016b\u0001\u0000"+
-		"\u0000\u0000\u019b\u016e\u0001\u0000\u0000\u0000\u019b\u0171\u0001\u0000"+
-		"\u0000\u0000\u019b\u0174\u0001\u0000\u0000\u0000\u019b\u0177\u0001\u0000"+
-		"\u0000\u0000\u019b\u017a\u0001\u0000\u0000\u0000\u019b\u017d\u0001\u0000"+
-		"\u0000\u0000\u019b\u0180\u0001\u0000\u0000\u0000\u019b\u0183\u0001\u0000"+
-		"\u0000\u0000\u019b\u0186\u0001\u0000\u0000\u0000\u019b\u0189\u0001\u0000"+
-		"\u0000\u0000\u019b\u018c\u0001\u0000\u0000\u0000\u019b\u018f\u0001\u0000"+
-		"\u0000\u0000\u019b\u0192\u0001\u0000\u0000\u0000\u019b\u0195\u0001\u0000"+
-		"\u0000\u0000\u019b\u0198\u0001\u0000\u0000\u0000\u019c\u019f\u0001\u0000"+
-		"\u0000\u0000\u019d\u019b\u0001\u0000\u0000\u0000\u019d\u019e\u0001\u0000"+
-		"\u0000\u0000\u019e=\u0001\u0000\u0000\u0000\u019f\u019d\u0001\u0000\u0000"+
-		"\u0000\u01a0\u01a6\u0006\u001f\uffff\uffff\u0000\u01a1\u01a2\u0003<\u001e"+
-		"\u0000\u01a2\u01a3\u0006\u001f\uffff\uffff\u0000\u01a3\u01a5\u0001\u0000"+
-		"\u0000\u0000\u01a4\u01a1\u0001\u0000\u0000\u0000\u01a5\u01a8\u0001\u0000"+
-		"\u0000\u0000\u01a6\u01a4\u0001\u0000\u0000\u0000\u01a6\u01a7\u0001\u0000"+
-		"\u0000\u0000\u01a7\u01a9\u0001\u0000\u0000\u0000\u01a8\u01a6\u0001\u0000"+
-		"\u0000\u0000\u01a9\u01aa\u0005\u0000\u0000\u0001\u01aa?\u0001\u0000\u0000"+
-		"\u0000\u01ab\u01ac\u0005 \u0000\u0000\u01ac\u01ad\u0005<\u0000\u0000\u01ad"+
-		"\u01b8\u0006 \uffff\uffff\u0000\u01ae\u01af\u0005?\u0000\u0000\u01af\u01b6"+
-		"\u0006 \uffff\uffff\u0000\u01b0\u01b1\u0005B\u0000\u0000\u01b1\u01b4\u0006"+
-		" \uffff\uffff\u0000\u01b2\u01b3\u0005B\u0000\u0000\u01b3\u01b5\u0006 "+
-		"\uffff\uffff\u0000\u01b4\u01b2\u0001\u0000\u0000\u0000\u01b4\u01b5\u0001"+
-		"\u0000\u0000\u0000\u01b5\u01b7\u0001\u0000\u0000\u0000\u01b6\u01b0\u0001"+
-		"\u0000\u0000\u0000\u01b6\u01b7\u0001\u0000\u0000\u0000\u01b7\u01b9\u0001"+
-		"\u0000\u0000\u0000\u01b8\u01ae\u0001\u0000\u0000\u0000\u01b8\u01b9\u0001"+
-		"\u0000\u0000\u0000\u01b9A\u0001\u0000\u0000\u0000\u01ba\u01bb\u0005$\u0000"+
-		"\u0000\u01bb\u01bc\u00059\u0000\u0000\u01bc\u01bd\u00059\u0000\u0000\u01bd"+
-		"\u01be\u0006!\uffff\uffff\u0000\u01beC\u0001\u0000\u0000\u0000\u01bf\u01cc"+
-		"\u0005\"\u0000\u0000\u01c0\u01c1\u0005G\u0000\u0000\u01c1\u01c7\u0006"+
-		"\"\uffff\uffff\u0000\u01c2\u01c3\u0003F#\u0000\u01c3\u01c4\u0006\"\uffff"+
-		"\uffff\u0000\u01c4\u01c6\u0001\u0000\u0000\u0000\u01c5\u01c2\u0001\u0000"+
-		"\u0000\u0000\u01c6\u01c9\u0001\u0000\u0000\u0000\u01c7\u01c5\u0001\u0000"+
-		"\u0000\u0000\u01c7\u01c8\u0001\u0000\u0000\u0000\u01c8\u01cd\u0001\u0000"+
-		"\u0000\u0000\u01c9\u01c7\u0001\u0000\u0000\u0000\u01ca\u01cb\u0005F\u0000"+
-		"\u0000\u01cb\u01cd\u0006\"\uffff\uffff\u0000\u01cc\u01c0\u0001\u0000\u0000"+
-		"\u0000\u01cc\u01ca\u0001\u0000\u0000\u0000\u01cdE\u0001\u0000\u0000\u0000"+
-		"\u01ce\u01cf\u0005%\u0000\u0000\u01cf\u01d0\u0005H\u0000\u0000\u01d0\u01d1"+
-		"\u0005I\u0000\u0000\u01d1\u01d2\u0005J\u0000\u0000\u01d2\u01d3\u0005I"+
-		"\u0000\u0000\u01d3\u01d4\u0005K\u0000\u0000\u01d4\u01d5\u0006#\uffff\uffff"+
-		"\u0000\u01d5G\u0001\u0000\u0000\u0000\u01d6\u01d7\u0005!\u0000\u0000\u01d7"+
-		"\u01d8\u0005E\u0000\u0000\u01d8\u01d9\u0006$\uffff\uffff\u0000\u01d9I"+
-		"\u0001\u0000\u0000\u0000\u01da\u01db\u0005#\u0000\u0000\u01db\u01dc\u0005"+
-		"F\u0000\u0000\u01dc\u01dd\u0006%\uffff\uffff\u0000\u01ddK\u0001\u0000"+
-		"\u0000\u0000\u01de\u01e2\u0003B!\u0000\u01df\u01e2\u0003D\"\u0000\u01e0"+
-		"\u01e2\u0003F#\u0000\u01e1\u01de\u0001\u0000\u0000\u0000\u01e1\u01df\u0001"+
-		"\u0000\u0000\u0000\u01e1\u01e0\u0001\u0000\u0000\u0000\u01e2M\u0001\u0000"+
-		"\u0000\u0000\u01e3\u01e4\u0003@ \u0000\u01e4\u01f5\u0006\'\uffff\uffff"+
-		"\u0000\u01e5\u01e6\u0003B!\u0000\u01e6\u01e7\u0006\'\uffff\uffff\u0000"+
-		"\u01e7\u01e8\u0003D\"\u0000\u01e8\u01e9\u0006\'\uffff\uffff\u0000\u01e9"+
-		"\u01f6\u0001\u0000\u0000\u0000\u01ea\u01eb\u0003D\"\u0000\u01eb\u01ec"+
-		"\u0006\'\uffff\uffff\u0000\u01ec\u01ed\u0003B!\u0000\u01ed\u01ee\u0006"+
-		"\'\uffff\uffff\u0000\u01ee\u01f6\u0001\u0000\u0000\u0000\u01ef\u01f0\u0003"+
-		"D\"\u0000\u01f0\u01f1\u0006\'\uffff\uffff\u0000\u01f1\u01f6\u0001\u0000"+
-		"\u0000\u0000\u01f2\u01f3\u0003B!\u0000\u01f3\u01f4\u0006\'\uffff\uffff"+
-		"\u0000\u01f4\u01f6\u0001\u0000\u0000\u0000\u01f5\u01e5\u0001\u0000\u0000"+
-		"\u0000\u01f5\u01ea\u0001\u0000\u0000\u0000\u01f5\u01ef\u0001\u0000\u0000"+
-		"\u0000\u01f5\u01f2\u0001\u0000\u0000\u0000\u01f5\u01f6\u0001\u0000\u0000"+
-		"\u0000\u01f6O\u0001\u0000\u0000\u0000\u0019\u00c1\u00c5\u00ca\u00ce\u00d6"+
-		"\u00da\u00df\u00e3\u00f9\u011d\u0122\u0127\u012e\u0155\u0157\u019b\u019d"+
-		"\u01a6\u01b4\u01b6\u01b8\u01c7\u01cc\u01e1\u01f5";
+		"\uffff\u0000\u011c\u0127\u0001\u0000\u0000\u0000\u011d\u011e\u00032\u0019"+
+		"\u0000\u011e\u011f\u0006\u001a\uffff\uffff\u0000\u011f\u0127\u0001\u0000"+
+		"\u0000\u0000\u0120\u0121\u0003\"\u0011\u0000\u0121\u0122\u0006\u001a\uffff"+
+		"\uffff\u0000\u0122\u0127\u0001\u0000\u0000\u0000\u0123\u0124\u0003:\u001d"+
+		"\u0000\u0124\u0125\u0006\u001a\uffff\uffff\u0000\u0125\u0127\u0001\u0000"+
+		"\u0000\u0000\u0126\u011a\u0001\u0000\u0000\u0000\u0126\u011d\u0001\u0000"+
+		"\u0000\u0000\u0126\u0120\u0001\u0000\u0000\u0000\u0126\u0123\u0001\u0000"+
+		"\u0000\u0000\u0127\u012a\u0001\u0000\u0000\u0000\u0128\u0126\u0001\u0000"+
+		"\u0000\u0000\u0128\u0129\u0001\u0000\u0000\u0000\u01295\u0001\u0000\u0000"+
+		"\u0000\u012a\u0128\u0001\u0000\u0000\u0000\u012b\u012c\u0005\u001a\u0000"+
+		"\u0000\u012c\u012d\u00051\u0000\u0000\u012d\u012e\u00052\u0000\u0000\u012e"+
+		"\u012f\u00050\u0000\u0000\u012f\u0130\u00052\u0000\u0000\u0130\u0131\u0005"+
+		"0\u0000\u0000\u0131\u0132\u00052\u0000\u0000\u0132\u0133\u00050\u0000"+
+		"\u0000\u0133\u0134\u00052\u0000\u0000\u0134\u0135\u00050\u0000\u0000\u0135"+
+		"\u0136\u0006\u001b\uffff\uffff\u0000\u01367\u0001\u0000\u0000\u0000\u0137"+
+		"\u0138\u0005\u001b\u0000\u0000\u0138\u0139\u00057\u0000\u0000\u0139\u013a"+
+		"\u0006\u001c\uffff\uffff\u0000\u013a9\u0001\u0000\u0000\u0000\u013b\u013c"+
+		"\u00036\u001b\u0000\u013c\u0151\u0006\u001d\uffff\uffff\u0000\u013d\u013e"+
+		"\u0003N\'\u0000\u013e\u013f\u0006\u001d\uffff\uffff\u0000\u013f\u0150"+
+		"\u0001\u0000\u0000\u0000\u0140\u0141\u0003B!\u0000\u0141\u0142\u0006\u001d"+
+		"\uffff\uffff\u0000\u0142\u0150\u0001\u0000\u0000\u0000\u0143\u0144\u0003"+
+		"D\"\u0000\u0144\u0145\u0006\u001d\uffff\uffff\u0000\u0145\u0150\u0001"+
+		"\u0000\u0000\u0000\u0146\u0147\u0003F#\u0000\u0147\u0148\u0006\u001d\uffff"+
+		"\uffff\u0000\u0148\u0150\u0001\u0000\u0000\u0000\u0149\u014a\u0003H$\u0000"+
+		"\u014a\u014b\u0006\u001d\uffff\uffff\u0000\u014b\u0150\u0001\u0000\u0000"+
+		"\u0000\u014c\u014d\u00038\u001c\u0000\u014d\u014e\u0006\u001d\uffff\uffff"+
+		"\u0000\u014e\u0150\u0001\u0000\u0000\u0000\u014f\u013d\u0001\u0000\u0000"+
+		"\u0000\u014f\u0140\u0001\u0000\u0000\u0000\u014f\u0143\u0001\u0000\u0000"+
+		"\u0000\u014f\u0146\u0001\u0000\u0000\u0000\u014f\u0149\u0001\u0000\u0000"+
+		"\u0000\u014f\u014c\u0001\u0000\u0000\u0000\u0150\u0153\u0001\u0000\u0000"+
+		"\u0000\u0151\u014f\u0001\u0000\u0000\u0000\u0151\u0152\u0001\u0000\u0000"+
+		"\u0000\u0152;\u0001\u0000\u0000\u0000\u0153\u0151\u0001\u0000\u0000\u0000"+
+		"\u0154\u0155\u0003\u0000\u0000\u0000\u0155\u0197\u0006\u001e\uffff\uffff"+
+		"\u0000\u0156\u0157\u0003\u0002\u0001\u0000\u0157\u0158\u0006\u001e\uffff"+
+		"\uffff\u0000\u0158\u0196\u0001\u0000\u0000\u0000\u0159\u015a\u0003\u0004"+
+		"\u0002\u0000\u015a\u015b\u0006\u001e\uffff\uffff\u0000\u015b\u0196\u0001"+
+		"\u0000\u0000\u0000\u015c\u015d\u0003\u0006\u0003\u0000\u015d\u015e\u0006"+
+		"\u001e\uffff\uffff\u0000\u015e\u0196\u0001\u0000\u0000\u0000\u015f\u0160"+
+		"\u0003\n\u0005\u0000\u0160\u0161\u0006\u001e\uffff\uffff\u0000\u0161\u0196"+
+		"\u0001\u0000\u0000\u0000\u0162\u0163\u0003\b\u0004\u0000\u0163\u0164\u0006"+
+		"\u001e\uffff\uffff\u0000\u0164\u0196\u0001\u0000\u0000\u0000\u0165\u0166"+
+		"\u0003\f\u0006\u0000\u0166\u0167\u0006\u001e\uffff\uffff\u0000\u0167\u0196"+
+		"\u0001\u0000\u0000\u0000\u0168\u0169\u0003\u000e\u0007\u0000\u0169\u016a"+
+		"\u0006\u001e\uffff\uffff\u0000\u016a\u0196\u0001\u0000\u0000\u0000\u016b"+
+		"\u016c\u0003\u0010\b\u0000\u016c\u016d\u0006\u001e\uffff\uffff\u0000\u016d"+
+		"\u0196\u0001\u0000\u0000\u0000\u016e\u016f\u0003\u0012\t\u0000\u016f\u0170"+
+		"\u0006\u001e\uffff\uffff\u0000\u0170\u0196\u0001\u0000\u0000\u0000\u0171"+
+		"\u0172\u0003\u0014\n\u0000\u0172\u0173\u0006\u001e\uffff\uffff\u0000\u0173"+
+		"\u0196\u0001\u0000\u0000\u0000\u0174\u0175\u0003\u0016\u000b\u0000\u0175"+
+		"\u0176\u0006\u001e\uffff\uffff\u0000\u0176\u0196\u0001\u0000\u0000\u0000"+
+		"\u0177\u0178\u0003\u0018\f\u0000\u0178\u0179\u0006\u001e\uffff\uffff\u0000"+
+		"\u0179\u0196\u0001\u0000\u0000\u0000\u017a\u017b\u0003\u001a\r\u0000\u017b"+
+		"\u017c\u0006\u001e\uffff\uffff\u0000\u017c\u0196\u0001\u0000\u0000\u0000"+
+		"\u017d\u017e\u0003\u001c\u000e\u0000\u017e\u017f\u0006\u001e\uffff\uffff"+
+		"\u0000\u017f\u0196\u0001\u0000\u0000\u0000\u0180\u0181\u0003\u001e\u000f"+
+		"\u0000\u0181\u0182\u0006\u001e\uffff\uffff\u0000\u0182\u0196\u0001\u0000"+
+		"\u0000\u0000\u0183\u0184\u0003(\u0014\u0000\u0184\u0185\u0006\u001e\uffff"+
+		"\uffff\u0000\u0185\u0196\u0001\u0000\u0000\u0000\u0186\u0187\u0003 \u0010"+
+		"\u0000\u0187\u0188\u0006\u001e\uffff\uffff\u0000\u0188\u0196\u0001\u0000"+
+		"\u0000\u0000\u0189\u018a\u0003\"\u0011\u0000\u018a\u018b\u0006\u001e\uffff"+
+		"\uffff\u0000\u018b\u0196\u0001\u0000\u0000\u0000\u018c\u018d\u0003$\u0012"+
+		"\u0000\u018d\u018e\u0006\u001e\uffff\uffff\u0000\u018e\u0196\u0001\u0000"+
+		"\u0000\u0000\u018f\u0190\u0003&\u0013\u0000\u0190\u0191\u0006\u001e\uffff"+
+		"\uffff\u0000\u0191\u0196\u0001\u0000\u0000\u0000\u0192\u0193\u0003,\u0016"+
+		"\u0000\u0193\u0194\u0006\u001e\uffff\uffff\u0000\u0194\u0196\u0001\u0000"+
+		"\u0000\u0000\u0195\u0156\u0001\u0000\u0000\u0000\u0195\u0159\u0001\u0000"+
+		"\u0000\u0000\u0195\u015c\u0001\u0000\u0000\u0000\u0195\u015f\u0001\u0000"+
+		"\u0000\u0000\u0195\u0162\u0001\u0000\u0000\u0000\u0195\u0165\u0001\u0000"+
+		"\u0000\u0000\u0195\u0168\u0001\u0000\u0000\u0000\u0195\u016b\u0001\u0000"+
+		"\u0000\u0000\u0195\u016e\u0001\u0000\u0000\u0000\u0195\u0171\u0001\u0000"+
+		"\u0000\u0000\u0195\u0174\u0001\u0000\u0000\u0000\u0195\u0177\u0001\u0000"+
+		"\u0000\u0000\u0195\u017a\u0001\u0000\u0000\u0000\u0195\u017d\u0001\u0000"+
+		"\u0000\u0000\u0195\u0180\u0001\u0000\u0000\u0000\u0195\u0183\u0001\u0000"+
+		"\u0000\u0000\u0195\u0186\u0001\u0000\u0000\u0000\u0195\u0189\u0001\u0000"+
+		"\u0000\u0000\u0195\u018c\u0001\u0000\u0000\u0000\u0195\u018f\u0001\u0000"+
+		"\u0000\u0000\u0195\u0192\u0001\u0000\u0000\u0000\u0196\u0199\u0001\u0000"+
+		"\u0000\u0000\u0197\u0195\u0001\u0000\u0000\u0000\u0197\u0198\u0001\u0000"+
+		"\u0000\u0000\u0198=\u0001\u0000\u0000\u0000\u0199\u0197\u0001\u0000\u0000"+
+		"\u0000\u019a\u01a0\u0006\u001f\uffff\uffff\u0000\u019b\u019c\u0003<\u001e"+
+		"\u0000\u019c\u019d\u0006\u001f\uffff\uffff\u0000\u019d\u019f\u0001\u0000"+
+		"\u0000\u0000\u019e\u019b\u0001\u0000\u0000\u0000\u019f\u01a2\u0001\u0000"+
+		"\u0000\u0000\u01a0\u019e\u0001\u0000\u0000\u0000\u01a0\u01a1\u0001\u0000"+
+		"\u0000\u0000\u01a1\u01a3\u0001\u0000\u0000\u0000\u01a2\u01a0\u0001\u0000"+
+		"\u0000\u0000\u01a3\u01a4\u0005\u0000\u0000\u0001\u01a4?\u0001\u0000\u0000"+
+		"\u0000\u01a5\u01a6\u0005 \u0000\u0000\u01a6\u01a7\u0005<\u0000\u0000\u01a7"+
+		"\u01b2\u0006 \uffff\uffff\u0000\u01a8\u01a9\u0005?\u0000\u0000\u01a9\u01b0"+
+		"\u0006 \uffff\uffff\u0000\u01aa\u01ab\u0005B\u0000\u0000\u01ab\u01ae\u0006"+
+		" \uffff\uffff\u0000\u01ac\u01ad\u0005B\u0000\u0000\u01ad\u01af\u0006 "+
+		"\uffff\uffff\u0000\u01ae\u01ac\u0001\u0000\u0000\u0000\u01ae\u01af\u0001"+
+		"\u0000\u0000\u0000\u01af\u01b1\u0001\u0000\u0000\u0000\u01b0\u01aa\u0001"+
+		"\u0000\u0000\u0000\u01b0\u01b1\u0001\u0000\u0000\u0000\u01b1\u01b3\u0001"+
+		"\u0000\u0000\u0000\u01b2\u01a8\u0001\u0000\u0000\u0000\u01b2\u01b3\u0001"+
+		"\u0000\u0000\u0000\u01b3A\u0001\u0000\u0000\u0000\u01b4\u01b5\u0005$\u0000"+
+		"\u0000\u01b5\u01b6\u00059\u0000\u0000\u01b6\u01b7\u00059\u0000\u0000\u01b7"+
+		"\u01b8\u0006!\uffff\uffff\u0000\u01b8C\u0001\u0000\u0000\u0000\u01b9\u01c6"+
+		"\u0005\"\u0000\u0000\u01ba\u01bb\u0005G\u0000\u0000\u01bb\u01c1\u0006"+
+		"\"\uffff\uffff\u0000\u01bc\u01bd\u0003F#\u0000\u01bd\u01be\u0006\"\uffff"+
+		"\uffff\u0000\u01be\u01c0\u0001\u0000\u0000\u0000\u01bf\u01bc\u0001\u0000"+
+		"\u0000\u0000\u01c0\u01c3\u0001\u0000\u0000\u0000\u01c1\u01bf\u0001\u0000"+
+		"\u0000\u0000\u01c1\u01c2\u0001\u0000\u0000\u0000\u01c2\u01c7\u0001\u0000"+
+		"\u0000\u0000\u01c3\u01c1\u0001\u0000\u0000\u0000\u01c4\u01c5\u0005F\u0000"+
+		"\u0000\u01c5\u01c7\u0006\"\uffff\uffff\u0000\u01c6\u01ba\u0001\u0000\u0000"+
+		"\u0000\u01c6\u01c4\u0001\u0000\u0000\u0000\u01c7E\u0001\u0000\u0000\u0000"+
+		"\u01c8\u01c9\u0005%\u0000\u0000\u01c9\u01ca\u0005H\u0000\u0000\u01ca\u01cb"+
+		"\u0005I\u0000\u0000\u01cb\u01cc\u0005J\u0000\u0000\u01cc\u01cd\u0005I"+
+		"\u0000\u0000\u01cd\u01ce\u0005K\u0000\u0000\u01ce\u01cf\u0006#\uffff\uffff"+
+		"\u0000\u01cfG\u0001\u0000\u0000\u0000\u01d0\u01d1\u0005!\u0000\u0000\u01d1"+
+		"\u01d2\u0005E\u0000\u0000\u01d2\u01d3\u0006$\uffff\uffff\u0000\u01d3I"+
+		"\u0001\u0000\u0000\u0000\u01d4\u01d5\u0005#\u0000\u0000\u01d5\u01d6\u0005"+
+		"F\u0000\u0000\u01d6\u01d7\u0006%\uffff\uffff\u0000\u01d7K\u0001\u0000"+
+		"\u0000\u0000\u01d8\u01dc\u0003B!\u0000\u01d9\u01dc\u0003D\"\u0000\u01da"+
+		"\u01dc\u0003F#\u0000\u01db\u01d8\u0001\u0000\u0000\u0000\u01db\u01d9\u0001"+
+		"\u0000\u0000\u0000\u01db\u01da\u0001\u0000\u0000\u0000\u01dcM\u0001\u0000"+
+		"\u0000\u0000\u01dd\u01de\u0003@ \u0000\u01de\u01ef\u0006\'\uffff\uffff"+
+		"\u0000\u01df\u01e0\u0003B!\u0000\u01e0\u01e1\u0006\'\uffff\uffff\u0000"+
+		"\u01e1\u01e2\u0003D\"\u0000\u01e2\u01e3\u0006\'\uffff\uffff\u0000\u01e3"+
+		"\u01f0\u0001\u0000\u0000\u0000\u01e4\u01e5\u0003D\"\u0000\u01e5\u01e6"+
+		"\u0006\'\uffff\uffff\u0000\u01e6\u01e7\u0003B!\u0000\u01e7\u01e8\u0006"+
+		"\'\uffff\uffff\u0000\u01e8\u01f0\u0001\u0000\u0000\u0000\u01e9\u01ea\u0003"+
+		"D\"\u0000\u01ea\u01eb\u0006\'\uffff\uffff\u0000\u01eb\u01f0\u0001\u0000"+
+		"\u0000\u0000\u01ec\u01ed\u0003B!\u0000\u01ed\u01ee\u0006\'\uffff\uffff"+
+		"\u0000\u01ee\u01f0\u0001\u0000\u0000\u0000\u01ef\u01df\u0001\u0000\u0000"+
+		"\u0000\u01ef\u01e4\u0001\u0000\u0000\u0000\u01ef\u01e9\u0001\u0000\u0000"+
+		"\u0000\u01ef\u01ec\u0001\u0000\u0000\u0000\u01ef\u01f0\u0001\u0000\u0000"+
+		"\u0000\u01f0O\u0001\u0000\u0000\u0000\u0017\u00c1\u00c5\u00ca\u00ce\u00d6"+
+		"\u00da\u00df\u00e3\u00f9\u0126\u0128\u014f\u0151\u0195\u0197\u01a0\u01ae"+
+		"\u01b0\u01b2\u01c1\u01c6\u01db\u01ef";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

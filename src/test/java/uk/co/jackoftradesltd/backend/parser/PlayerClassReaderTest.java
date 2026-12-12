@@ -60,7 +60,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * through their own readers and injects them into the private static registries by reflection,
  * restoring them afterwards so no global state leaks to other suites.
  *
- * <p>The suite has three parts, mirroring what was asked of it:
+ * <p>The suite has five parts:
  * <ol>
  *   <li><b>The happy path</b> — the real {@code class.txt} loads all nine classes with no errors
  *       (itself proof the whole descent resolved), plus targeted field checks and a synthetic
@@ -69,6 +69,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *       refuse a record and end the load. See the note below on what "reachable" means here.</li>
  *   <li><b>Two different errors on one path</b> — two distinct bad lines in one block, proving
  *       the first stops the load and the second is never reached, as C quits on the first.</li>
+ *   <li><b>The reader contract</b> — what {@link PlayerClassReader} itself promises: classes in
+ *       file order, {@code parse} agreeing with {@code parseWithResults}, a missing file as an
+ *       {@link IOException}, and a hard grammar error returning no classes.</li>
+ *   <li><b>Where the grammar or assembler meets {@code init.c}</b> — inputs C accepts, refuses or
+ *       treats in a particular way (flag-list separators, repeated {@code magic:}, spell caps,
+ *       effect lines), each pinned as C behaves or as a recorded deviation.</li>
  * </ol>
  *
  * <p><b>What is deliberately not tested:</b> the assemblers guard every numeric field with a
@@ -83,7 +89,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * reflectively via {@link #field}.
  *
  * <p>Test class PlayerClassReaderTest coded before 261105, updated on 261105 for the removal of the
- * soft-error path.
+ * soft-error path, and on 261212 for the five-part description.
  *
  * @author Rowan Crowther
  */
@@ -479,7 +485,7 @@ class PlayerClassReaderTest {
 
     /**
      * An unknown realm stops the load. {@link PlayerRegistry#lookupRealm} matches C's
-     * {@code lookup_realm} ({@code player.c:130-143}), which ends its walk in
+     * {@code lookup_realm} in {@code player.c}, which ends its walk in
      * {@code quit_fmt("Failed to find %s magic realm", name)} and never returns, so the lookup
      * throws rather than answering {@code null}; the book assembler turns that into a
      * {@link DataFileParseException} naming the book's line and the file.
@@ -660,6 +666,19 @@ class PlayerClassReaderTest {
 
     }
 
+    /**
+     * C: {@code name} is a required {@code str}, and {@code parse_line} in {@code parser.c} finds
+     * nothing after the colon (the {@code strtok} on the rest of the line gives NULL), so it returns
+     * {@code PARSE_ERROR_MISSING_FIELD} and the load quits. Java agrees: the grammar needs a
+     * {@code STRING} after {@code name:}, so the bare line is a hard error and no class loads.
+     *
+     * <p>Function aNameLineWithNothingAfterItIsAHardErrorAsInC coded on 261212, commented in full on 261212.
+     */
+    @Test
+    void aNameLineWithNothingAfterItIsAHardErrorAsInC() {
+        assertThrows(ParseCancellationException.class, () -> load("bare-name.txt", "name:\ntitle:X\n"));
+    }
+
     // =====================================================================
     // (3) TWO DIFFERENT ERRORS ON THE SAME PATH
     // =====================================================================
@@ -747,7 +766,7 @@ class PlayerClassReaderTest {
     }
 
     @Test
-    void aHardGrammarErrorReturnsNoClassesAndTheMessages() throws IOException {
+    void aHardGrammarErrorReturnsNoClasses() throws IOException {
         assertThrows(ParseCancellationException.class, () -> load("hard.txt", "name:Good\ntitle:X\nname:Bad\nnonsense:1\n"));
 
     }
@@ -1128,6 +1147,78 @@ class PlayerClassReaderTest {
                         + "book:magic book:town:[B]:1:arcane\n"
                         + "spell:S:1:1:1:1\neffect:BOLT:MISSILE\ndice:1\n"));
 
+    }
+
+    /**
+     * C: no directive of a class is tied to a position, so a {@code title:} may fall between one
+     * book's spells and the next {@code book:}. Java ends the book block at the {@code title:}, and
+     * the second {@code book:} then has no {@code magic:} block to join, so the grammar fails.
+     */
+    @Test
+    void aTitleBetweenTwoBooksIsAHardErrorHereWhereCAcceptsIt() {
+        assertThrows(ParseCancellationException.class, () -> load("book-title-book.txt",
+                "name:Caster\nmagic:1:100:2\n" + FIRST_BOOK + "title:Y\n" + SECOND_BOOK));
+    }
+
+    /** The first book of the first class, for the tests that check where a book's lines landed. */
+    private MagicBook firstBook(ParseResult<PlayerClass> r) throws Exception {
+        return this.<List<MagicBook>>field(castMagic(r), ClassMagic.class, "magicBooks").getFirst();
+    }
+
+    /**
+     * C: {@code book-properties:} and {@code book-graphics:} each act on the latest book, in either
+     * order, so properties ahead of graphics loads and both take effect on that book.
+     */
+    @Test
+    void bookPropertiesAheadOfBookGraphicsLoadsAsInC() throws Exception {
+        ParseResult<PlayerClass> r = load("props-then-graphics.txt",
+                "name:Caster\nmagic:1:100:1\n"
+                        + "book:magic book:town:[B]:1:arcane\n"
+                        + "book-properties:25:40:1 to 100\nbook-graphics:?:R\n"
+                        + "spell:S:1:1:1:1\neffect:BOLT:MISSILE\ndice:1\n");
+
+        MagicBook book = firstBook(r);
+        assertEquals(25, (int) field(book, MagicBook.class, "cost"));
+        assertEquals(40, (int) field(book, MagicBook.class, "commonness"));
+        assertEquals(1, (int) field(book, MagicBook.class, "min"));
+        assertEquals(100, (int) field(book, MagicBook.class, "max"));
+        Object display = field(book, MagicBook.class, "character");
+        assertEquals('?', (char) field(display, display.getClass(), "character"));
+        assertEquals(1, book.getNumOfSpells());
+    }
+
+    /**
+     * C: {@code book-graphics:} acts on the latest book wherever it falls, so one written after
+     * the book's spells loads and the glyph reaches that book.
+     */
+    @Test
+    void bookGraphicsAfterASpellLoadsAsInC() throws Exception {
+        ParseResult<PlayerClass> r = load("graphics-after-spell.txt",
+                "name:Caster\nmagic:1:100:1\n"
+                        + "book:magic book:town:[B]:1:arcane\n"
+                        + "spell:S:1:1:1:1\neffect:BOLT:MISSILE\ndice:1\n"
+                        + "book-graphics:?:R\n");
+
+        MagicBook book = firstBook(r);
+        Object display = field(book, MagicBook.class, "character");
+        assertEquals('?', (char) field(display, display.getClass(), "character"));
+        assertEquals(1, book.getNumOfSpells());
+    }
+
+    /**
+     * C: {@code book-graphics:} writes the latest book's kind each time it is read, so a second
+     * one on the same book wins.
+     */
+    @Test
+    void aRepeatedBookGraphicsLineTakesTheLastAsInC() throws Exception {
+        ParseResult<PlayerClass> r = load("graphics-twice.txt",
+                "name:Caster\nmagic:1:100:1\n"
+                        + "book:magic book:town:[B]:1:arcane\n"
+                        + "book-graphics:?:R\nbook-graphics:!:G\n"
+                        + "spell:S:1:1:1:1\neffect:BOLT:MISSILE\ndice:1\n");
+
+        Object display = field(firstBook(r), MagicBook.class, "character");
+        assertEquals('!', (char) field(display, display.getClass(), "character"));
     }
 
     /** C: {@code dice:} with no effect before it is ignored ("assume that this is human"). */

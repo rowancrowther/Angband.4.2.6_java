@@ -62,15 +62,20 @@ import java.util.List;
  * Neither is caught here, and no classes are returned. A file that cannot be opened is an
  * {@link IOException}, where C quits.
  *
- * <p>The grammar is stricter than C in several places: a class with only a {@code name:} line, a
- * {@code magic:} line with no {@code book:} after it, a book with no {@code spell:}, flags separated
- * by a space alone, an empty flag list, and a {@code dice:} with no {@code effect:} before it are
- * hard errors where C accepts them. The assemblers are looser in two: a repeated {@code magic:}
- * replaces the first where C rejects it, and a book keeps more spells than it declared. They are
- * written up in {@code docs/grammar_issues.md} and {@code docs/Assembler_Issues.md}.
+ * <p>The grammar is stricter than C in the caster block, and each difference is pinned in
+ * {@code PlayerClassReaderTest}. C takes every directive in any order, as
+ * {@code parse_class_book_graphics}, {@code parse_class_book_properties} and
+ * {@code parse_class_spell} only act on the latest book. Inside a book the grammar now takes
+ * {@code book-graphics:}, {@code book-properties:}, {@code equip:} and the spells in any order and
+ * any number, as C does, so properties ahead of graphics, graphics after a spell and a repeated
+ * graphics line (the last wins) all load. The caster block itself is still a unit: a class
+ * directive between {@code magic:} and its first {@code book:}, or between two of a book's lines,
+ * ends it, and the next {@code book:} then has no {@code magic:} to join, a hard error where C
+ * loads it. A {@code magic:} after a {@code magic:} that declared no books is also refused where C
+ * loads it and replaces the first. Both are in {@code docs/Parked.md}.
  *
- * <p>Class PlayerClassReader coded before 260915, commented in full on 261018, updated on 261105
- * for the removal of the soft-error path and the {@code record-count:} header.
+ * <p>Class PlayerClassReader coded before 260915, commented in full on 261212 (earlier passes
+ * 261018, and 261105 for the removal of the soft-error path and the {@code record-count:} header).
  *
  * @author Rowan Crowther
  */
@@ -81,7 +86,7 @@ public class PlayerClassReader implements Reader<PlayerClass> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger();
+    private static final Logger logger = LogManager.getLogger(PlayerClassReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled classes in file order, unwrapped from the
@@ -109,12 +114,13 @@ public class PlayerClassReader implements Reader<PlayerClass> {
      *
      * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
      * grammar error (a directive before any {@code name:}, a {@code name:} with nothing after it, a
-     * line the lexer does not know) fails closed before any row is used. The rule needs at least
-     * one class, where C accepts a file with none. The rows are copied into a new list so the
+     * line the lexer does not know) fails closed before any row is used. A file with no
+     * {@code name:} line gives an empty list, as in C. The rows are copied into a new list so the
      * assembler cannot alter the parser's own.
      *
      * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
+     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
+     * the empty-file wording.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used

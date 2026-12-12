@@ -96,7 +96,7 @@ public class PlayerPropertyReader implements Reader<PlayerProperty> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private final static Logger logger = LogManager.getLogger();
+    private final static Logger logger = LogManager.getLogger(PlayerClassReader.class);
 
     /**
      * Reads {@code filename} and returns the assembled properties in file order, unwrapped from the

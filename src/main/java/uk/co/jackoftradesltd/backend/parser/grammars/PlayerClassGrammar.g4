@@ -285,16 +285,16 @@ bookBlock [List<ClassEquipParseRecord> equipInit]
                    $realm = $book.realm;
                    $line = $book.line;
                    $spells = new ArrayList<>(); }
-            (bookGraphics { $glyph = $bookGraphics.glyph;
-                           $colour = $bookGraphics.colour; })?
-            (bookProperties { $cost = $bookProperties.cost;
+        (   bookGraphics { $glyph = $bookGraphics.glyph;
+                           $colour = $bookGraphics.colour; }
+        |   bookProperties { $cost = $bookProperties.cost;
                              $commonness = $bookProperties.commonness;
                              $min = $bookProperties.min;
-                             $max = $bookProperties.max; })?
-            (equip {equipInit.add(new ClassEquipParseRecord($equip.tValue,
+                             $max = $bookProperties.max; }
+        |   equip {equipInit.add(new ClassEquipParseRecord($equip.tValue,
                                             $equip.sValue, $equip.min, $equip.max,
-                                            $equip.eopts, $equip.line)); })?
-            (spellBlock { $spells.add(new ClassSpellParseRecord($spellBlock.spellName,
+                                            $equip.eopts, $equip.line)); }
+        |   spellBlock { $spells.add(new ClassSpellParseRecord($spellBlock.spellName,
                     $spellBlock.level, $spellBlock.mana, $spellBlock.fail, $spellBlock.spellDesc,
                     $spellBlock.effects, $spellBlock.exper, $spellBlock.line)); })*
         ;

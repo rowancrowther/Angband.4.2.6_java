@@ -177,6 +177,8 @@ Found 2026-10-18 during `/port backend/parser/PlayerClassReader.java`. Partly fi
 
 **Status 2026-11-25.** Closed: a class with only a name, a file with no classes, a `magic:` with no book, a book with no spell, an empty flag list, space-separated flags, a `dice:` with no effect and a repeated `magic:` (`aNameOnlyClassLoadsAsInC`, `aFileWithNoClassesLoadsNothingAsInC`, `aMagicLineWithNoBookLoadsAsInC`, `aBookWithNoSpellLineLoadsAsInC`, `aBareOrDelimiterOnlyClassFlagsLineLoadsEmptyAsInC`, `aDiceLineWithNoEffectIsDroppedAsInC`, `aRepeatedMagicLineIsRefusedAsInC` in `PlayerClassReaderTest`). A `magic:` after a zero-book `magic:` is parked (`aMagicLineAfterAZeroBookOneIsRefusedHereWhereCLoadsIt`, `Parked.md`). One difference is open: a line between `magic:` and its first `book:` is a hard error where C accepts it, pinned by `aTitleBetweenMagicAndItsFirstBookIsAHardErrorHereWhereCAcceptsIt`.
 
+**Update 2026-12-12.** The order inside a book is closed: `bookBlock` now takes `book-graphics:`, `book-properties:`, `equip:` and the spell lines in any order and any number, as C does (`bookPropertiesAheadOfBookGraphicsLoadsAsInC`, `bookGraphicsAfterASpellLoadsAsInC`, `aRepeatedBookGraphicsLineTakesTheLastAsInC` in `PlayerClassReaderTest`). What stays open is a class directive between two books, or between two lines of one book, which is a hard error where C loads it (`aTitleBetweenTwoBooksIsAHardErrorHereWhereCAcceptsIt`).
+
 ### What C does
 
 - `parse_class_name` in `init.c` allocates a zeroed class, and none of the other handlers is required, so a `name:` line alone is a
@@ -186,6 +188,8 @@ Found 2026-10-18 during `/port backend/parser/PlayerClassReader.java`. Partly fi
 - `parse_class_magic` accepts a `magic:` line followed by no `book:` line, and `parse_class_book` accepts `spells` 0 with no
   `spell:` line after it. Every directive other than `book:`, `book-graphics:`, `book-properties:`, `spell:` and the effect lines may
   fall anywhere in the class, including between `magic:` and its first `book:`.
+- `parse_class_book_graphics`, `parse_class_book_properties` and `parse_class_spell` act on the latest book (`c->magic.books[c->magic.num_books - 1]`), so after a
+  `book:` line they may come in any order and any number of times, and a second `book-graphics:` overwrites the first.
 - A second `magic:` in the same class is `PARSE_ERROR_REPEATED_DIRECTIVE`.
 - `parse_class_dice`, `parse_class_expr`, `parse_class_effect_yx` and `parse_class_effect_msg` return no error when the spell has no
   effect yet ("assume that this is human and not parser error").
@@ -196,20 +200,24 @@ Found 2026-10-18 during `/port backend/parser/PlayerClassReader.java`. Partly fi
   syntax error, and the `file` rule is one or more classes, so a header with no classes is a syntax error too.
 - `PlayerClassLexer.g4`: `FLAG_OR` is an optional space, a `|`, and an optional space, so a space on its own between two flags is a
   lexer error, and `FLAG_MODE` needs a `FLAG`, so an empty `obj-flags:` or `player-flags:` is a syntax error.
-- `PlayerClassGrammar.g4`: `magicBlock` is `magic (bookBlock)+` and `bookBlock` ends in `(spellBlock)+`, so a `magic:` with no book,
-  a book with no spell, and any line between `magic:` and its first `book:` are syntax errors.
+- `PlayerClassGrammar.g4`: `magicBlock` is `magic (bookBlock)*` and `bookBlock` is a `book:` line followed by any run of
+  `bookGraphics`, `bookProperties`, `equip` and `spellBlock` in any order, so a `magic:` with no book, a book with no spell, and
+  graphics, properties, `equip:` and spells in any order or repeated all load, with the last `book-graphics:` or `book-properties:` winning. A line of
+  any other directive ends the block, so one between `magic:` and its first `book:`, or between two of a book's lines, is a syntax
+  error once a `book:` or a book line follows it.
 - `PlayerClassGrammar.g4`: each `magicBlock` in a class overwrites `magicInit`, so a second `magic:` with its own books replaces the
   first without an error.
 - `PlayerClassGrammar.g4`: `spellBlock` takes `dice:` and its siblings only through the imported `effectBlock` rule, so one with no
   `effect:` before it is a syntax error.
-- All but the repeated `magic:` are hard errors: nothing loads and the messages come back.
-- `PlayerClassReaderTest.aNameOnlyClassIsAHardErrorHereWhereCAcceptsIt`,
-  `aHeaderWithNoClassesIsAHardErrorHereWhereCAcceptsAnEmptyFile`,
-  `playerFlagsSeparatedByASpaceAreAHardErrorHereWhereCSplitsOnSpaceToo`,
-  `objectFlagsSeparatedByASpaceAreAHardErrorHereWhereCSplitsOnSpaceToo`, `anEmptyFlagListIsAHardErrorHereWhereCAcceptsIt`,
-  `aMagicLineWithNoBookIsAHardErrorHereWhereCAcceptsIt`, `aBookWithNoSpellLineIsAHardErrorHereWhereCAcceptsIt`,
-  `aTitleBetweenMagicAndItsFirstBookIsAHardErrorHereWhereCAcceptsIt`, `aDiceLineWithNoEffectIsAHardErrorHereWhereCIgnoresIt` and
-  `aRepeatedMagicLineReplacesTheFirstHereWhereCRejectsIt` pin them.
+- The name-only, flag, repeated `magic:` and `dice:` bullets above describe the grammar and lexer as they stood before the fixes of
+  2026-11; the `magicBlock` bullet is current. Only the three differences below are live, and each refuses the file: nothing loads
+  and the message comes back.
+- Live, pinned in `PlayerClassReaderTest`: `aTitleBetweenMagicAndItsFirstBookIsAHardErrorHereWhereCAcceptsIt`,
+  `aTitleBetweenTwoBooksIsAHardErrorHereWhereCAcceptsIt` and `aMagicLineAfterAZeroBookOneIsRefusedHereWhereCLoadsIt`.
+- Closed, pinned as C behaviour: `aNameOnlyClassLoadsAsInC`, `aFileWithNoClassesLoadsNothingAsInC`,
+  `anyRunOfBlanksAndBarsSeparatesClassFlagsAsInC`, `aBareOrDelimiterOnlyClassFlagsLineLoadsEmptyAsInC`,
+  `aMagicLineWithNoBookLoadsAsInC`, `aBookWithNoSpellLineLoadsAsInC`, `aDiceLineWithNoEffectIsDroppedAsInC` and
+  `aRepeatedMagicLineIsRefusedAsInC`.
 
 ### Impact
 

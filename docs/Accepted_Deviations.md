@@ -654,6 +654,33 @@ recorded here as the summary states them; fill in the detail when you next touch
   `anActOrTimeLineOnANonLightWithANumericSvalAndNoKindLoadsAsInC` for the agreeing case.
 - **Accepted:** 2026-11-21, found while closing Stage 7h for `base-object:`.
 
+### A record with two `base-object:` lines sends every later kind write to the last kind, where C sends each to the kind current at its line
+
+- **Java:** `ArtifactAssembler.assemble`: the loop over the record's `base-object:` lines, and the weight, cost,
+  activation, time and glyph blocks after it. **C:** `parse_artifact_base_object`, `write_dummy_object_record`,
+  `parse_artifact_weight`, `parse_artifact_cost`, `parse_artifact_graphics`, `parse_artifact_act` and
+  `parse_artifact_time` (`obj-init.c`).
+- **Differs:** in C each `base-object:` line sets `a->tval` and `a->sval`, and finds or makes a kind, and each later
+  `weight:`, `cost:`, `graphics:`, `act:` or `time:` line calls `lookup_kind(a->tval, a->sval)` as it is read, so it
+  writes to the kind of the last `base-object:` line before it. `ArtifactParseRecord` keeps one text field per
+  directive, so line order is gone by the time `assemble` runs, and Java makes or finds a kind for every
+  `base-object:` line but sends every kind write to the last one.
+  - `base-object:light:A`, `weight:77`, `base-object:light:B`    C gives kind A the weight 77, Java gives kind B
+  - The artifact's own tval and sval are the last line's in both, so they agree.
+- **Also differs, by reading:** C asserts on a missing kind at the line that needs one. A `weight:` between
+  `base-object:light:99` (a numeric sval that names no kind) and a later `base-object:light:Phial` stops C, and loads
+  here, because only the last kind is looked at. Not run.
+- **Why:** it follows from the one-text-field-per-directive record. It goes when the grammar keeps one `Directive` per
+  line and the assembler walks them in file order, which is parked in `docs/Parked.md` ("A directive-style
+  `ArtifactGrammar.g4` and `ArtifactAssembler`").
+- **Reach:** none from shipped data. `artifact.txt` has 138 `name:` lines and 138 `base-object:` lines, and no record
+  has other than one (checked 2026-12-13). A hand-edited or modded file only.
+- **Revisit:** with the directive-per-line change. It also closes the line-order difference in which bad field is named.
+- **Accepted:** 2026-12-13. Marked in the `assemble` Javadoc.
+- **Pinned by:** `aWeightBetweenTwoBaseObjectLinesGoesToTheLastKindHereWhereCSendsItToTheFirst` in
+  `ArtifactReaderTest`. The which-field-is-named difference is pinned by
+  `aBadCostAfterABadFlagsLineNamesTheCostHereWhereCNamesTheFlags`.
+
 ### A second parse finds the dummy kind that `-1` or `12abc` made, where C makes another each time
 
 - **Java:** `ObjectRegistry.lookupObjectKind(TValue, String)`, called by `ArtifactAssembler.assemble` for each

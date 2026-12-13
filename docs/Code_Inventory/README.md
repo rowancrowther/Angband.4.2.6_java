@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7253 items.
-- Checked (every one of the four boxes ticked): 78 of 633 files, 945 of 7253 items.
+- Checked (every one of the four boxes ticked): 79 of 633 files, 948 of 7253 items.
 
 ## Packages
 
@@ -28,7 +28,7 @@
 - [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
 - [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
-- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
+- [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
 - [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
 - [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 17 items
 - [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 5 items
@@ -40,7 +40,7 @@
 - [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 7 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
 - [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
-- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
+- [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
 - [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
 - [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
 - [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 5 items
@@ -149,13 +149,11 @@
 
 ## Last merge
 
-- 3783 ticked boxes carried over onto matching items.
+- 3795 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler
-- backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler.assemble(List\<ActivationParseRecord\>, String)
-- backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler.checkForName(Activation, Directive, String)
-- backend_parser_activation.md → ActivationParseRecord.java → ActivationParseRecord
+- backend_parser_artifact.md → ArtifactAssembler.java → ArtifactAssembler
+- backend_parser_artifact.md → ArtifactAssembler.java → ArtifactAssembler.assemble(List\<ArtifactParseRecord\>, String)

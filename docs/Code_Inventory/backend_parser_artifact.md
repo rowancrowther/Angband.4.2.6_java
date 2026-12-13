@@ -9,26 +9,26 @@
 ## [`ArtifactAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/artifact/ArtifactAssembler.java)
 
 ### **`ArtifactAssembler`** — *public class (top-level)*
-  - Outline: Assembles the raw `ArtifactParseRecord`s parsed from `artifact.txt` into the finished `Artifact` domain objects, resolving names, base kinds, curses and element info as it goes (reader &rarr; ParseRecord &rarr; assembler &rarr; domain).
-  - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Assembles the raw `ArtifactParseRecord`s parsed from `artifact.txt` into the finished `Artifact` domain objects (reader &rarr; ParseRecord &rarr; assembler &rarr; domain), resolving names, curses, brands, slays and element info as it goes.
+  - Coded: before 260915 · Commented: in full 261023 · Later edits: 261213
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactAssembler.logger`** → `Logger` — *private static final field*
   - Outline: The logger this assembler writes its messages to: a fatal one just before it throws `DataFileParseException`, carrying the same text, and a warning for an unknown `act:` name, which does not end the load.
   - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactAssembler.assemble(List<ArtifactParseRecord>, String)`** → `List<Artifact>` — *public method*
-  - Outline: Resolves every raw `ArtifactParseRecord` field into its domain form and builds the `Artifact`: the base object tvalue, numeric to-hit/to-damage/AC/weight/cost/ level/alloc-range fields, object flags, the `values:` map (fanned out into `ObjectModifier`s and element resist levels the same way …
-  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261023, 261106, 261107, 261112, 261121
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Turns each raw `ArtifactParseRecord` into an `Artifact`, and finds or makes the `ObjectKind` that its `base-object:` lines name, then writes the record's weight, cost, activation, time and glyph into that kind where C does.
+  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261023, 261106, 261107, 261112, 261121, 261213
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ArtifactParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/artifact/ArtifactParseRecord.java)
 

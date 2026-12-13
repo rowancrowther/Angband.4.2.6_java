@@ -474,9 +474,9 @@ class ArtifactReaderTest {
                 "unknown ignore/hates flag: NOTAFLAG");
         assertStops("bad-modifier.txt", "name:BadModifier\nvalues:NOTAMOD[1]\n",
                 "unknown modifier/element name: NOTAMOD");
-        // RES_ is stripped before the ELEM_ lookup, so the message echoes the bare element name.
+        // RES_ is stripped for the ELEM_ lookup, but the message echoes the name as the file wrote it.
         assertStops("bad-element.txt", "name:BadElement\nvalues:RES_NOTANELEM[1]\n",
-                "unknown modifier/element name: NOTANELEM");
+                "unknown modifier/element name: RES_NOTANELEM");
         assertStops("bad-brand.txt", "name:BadBrand\nbrand:NOTABRAND\n",
                 "unknown brand: NOTABRAND");
         assertStops("bad-slay.txt", "name:BadSlay\nslay:NOTASLAY\n",
@@ -1600,6 +1600,124 @@ class ArtifactReaderTest {
         } finally {
             phial.setCharacter(original);
         }
+    }
+
+    /**
+     * {@code parse_artifact_alloc} returns {@code PARSE_ERROR_OUT_OF_BOUNDS} when either figure of the
+     * range is above 255 or below 0, so the maximum is checked as the minimum is. The existing alloc
+     * test stops at the minimum in both its cases, so these two put the bad figure second.
+     *
+     * <p>Method anAllocMaximumAbove255OrBelowZeroStopsTheLoadAsInC coded on 261213, commented in full
+     * on 261213.
+     */
+    @Test
+    void anAllocMaximumAbove255OrBelowZeroStopsTheLoadAsInC() {
+        assertStops("alloc-max-high.txt", "name:X\n" + BASE + "alloc:1:10 to 300\n", "max value: 300");
+        assertStops("alloc-max-negative.txt", "name:X\n" + BASE + "alloc:1:10 to -5\n", "max value: -5");
+    }
+
+    /**
+     * C's {@code grab_flag} searches {@code list_obj_flag_names} from index 1, so {@code NONE}, which
+     * is index 0, is not found, and the table has no {@code MAX}. {@code grab_element_flag} finds
+     * neither either, so {@code parse_artifact_flags} returns {@code PARSE_ERROR_INVALID_FLAG}. The
+     * Java enum has {@code OF_NONE} and {@code OF_MAX}, and the assembler refuses both.
+     *
+     * <p>Method theSentinelFlagNamesAreRefusedAsInC coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void theSentinelFlagNamesAreRefusedAsInC() {
+        assertStops("flag-none.txt", "name:X\n" + BASE + "flags:NONE\n", "unknown flag: NONE");
+        assertStops("flag-max.txt", "name:X\n" + BASE + "flags:MAX\n", "unknown flag: MAX");
+    }
+
+    /**
+     * C's {@code grab_int_value} and {@code grab_index_and_int} search the modifier and element name
+     * tables, which hold no {@code NONE} or {@code MAX}, so {@code parse_artifact_values} returns
+     * {@code PARSE_ERROR_INVALID_VALUE} for all four of these. Java has the sentinels in its enums and
+     * the assembler refuses them by name, with the {@code RES_} prefix kept in the message.
+     *
+     * <p>Method theSentinelValueNamesAreRefusedAsInC coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void theSentinelValueNamesAreRefusedAsInC() {
+        assertStops("value-none.txt", "name:X\n" + BASE + "values:NONE[1]\n", "unknown value: NONE");
+        assertStops("value-max.txt", "name:X\n" + BASE + "values:MAX[1]\n", "unknown value: MAX");
+        assertStops("value-res-none.txt", "name:X\n" + BASE + "values:RES_NONE[1]\n", "unknown value: RES_NONE");
+        assertStops("value-res-max.txt", "name:X\n" + BASE + "values:RES_MAX[1]\n", "unknown value: RES_MAX");
+    }
+
+    /**
+     * C's {@code kb_info} is zero-filled for every tval, so a {@code base-object:} on a tval that
+     * {@code object_base.txt} never declares loads in C. Java has no {@code ObjectBase} for it and the
+     * assembler refuses the record. This is the open entry in {@code docs/Assembler_Issues.md}
+     * ("a tval with no {@code object_base.txt} record has a {@code null} base"); none of the shipped
+     * data reaches it. {@code other book} is a tval the shipped {@code object_base.txt} never declares.
+     *
+     * <p>Method aTvalWithNoObjectBaseRecordIsRefusedHereWhereCLoadsIt coded on 261213, commented in
+     * full on 261213.
+     */
+    @Test
+    void aTvalWithNoObjectBaseRecordIsRefusedHereWhereCLoadsIt() {
+        assertStops("no-base-record.txt", "name:X\nbase-object:other book:Thing\n",
+                "unknown base from tvalue: other book");
+    }
+
+    /**
+     * C parses a bad {@code flags:} on line 2 before it reads a bad {@code cost:} on line 3, so it
+     * names the flag. The assembler checks the cost before the flags, so it names the cost. Both stop
+     * the load. This is the line-order difference parked in {@code docs/Parked.md} with the move to
+     * one directive per line.
+     *
+     * <p>Method aBadCostAfterABadFlagsLineNamesTheCostHereWhereCNamesTheFlags coded on 261213,
+     * commented in full on 261213.
+     */
+    @Test
+    void aBadCostAfterABadFlagsLineNamesTheCostHereWhereCNamesTheFlags() {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                load("bad-flags-then-cost.txt", "name:X\n" + BASE + "flags:NOTAFLAG\ncost:ab\n"));
+        assertTrue(e.getMessage().contains("Cost"), e::getMessage);
+        assertFalse(e.getMessage().contains("NOTAFLAG"), e::getMessage);
+    }
+
+    /**
+     * C's {@code parse_artifact_base_object} finds or makes a kind for each {@code base-object:}
+     * line, and each later {@code weight:} goes to the kind current at its own line, so a
+     * {@code weight:} between two such lines is written to the first kind. The assembler makes both
+     * kinds but sends every kind write to the last one. This is the accepted deviation under
+     * "Artifact" in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Method aWeightBetweenTwoBaseObjectLinesGoesToTheLastKindHereWhereCSendsItToTheFirst coded on
+     * 261213, commented in full on 261213.
+     */
+    @Test
+    void aWeightBetweenTwoBaseObjectLinesGoesToTheLastKindHereWhereCSendsItToTheFirst() throws Exception {
+        load("two-bases.txt",
+                "name:X\nbase-object:light:TwoBasesFirst\nweight:77\nbase-object:light:TwoBasesSecond\n");
+
+        ObjectKind first = ObjectRegistry.lookupObjectKind(TValue.TV_LIGHT, "TwoBasesFirst");
+        ObjectKind second = ObjectRegistry.lookupObjectKind(TValue.TV_LIGHT, "TwoBasesSecond");
+        assertNotNull(first, "each base-object: line makes its kind, as in C");
+        assertNotNull(second, "each base-object: line makes its kind, as in C");
+
+        assertEquals(77, (int) kindField(second, "weight"), "Java: the weight goes to the last kind");
+        assertEquals(0, (int) kindField(first, "weight"), "C would give the first kind 77 and leave this one at 0");
+    }
+
+    /**
+     * {@code parse_artifact_attack} and {@code parse_artifact_time} read their dice with
+     * {@code parser_getrand}, and C refuses a figure it cannot hold. The lexer takes only the simple
+     * dice form, so the assembler's own refusal is reached only by a figure too large for the dice
+     * reader. This pins which messages come from the assembler and which from the grammar.
+     *
+     * <p>Method aDiceFigureTooLargeForTheDiceReaderIsRefusedByTheAssembler coded on 261213, commented
+     * in full on 261213.
+     */
+    @Test
+    void aDiceFigureTooLargeForTheDiceReaderIsRefusedByTheAssembler() {
+        assertStops("attack-huge.txt", "name:X\n" + BASE + "attack:99999999999d5:0:0\n",
+                "unknown base damage value: 99999999999d5");
+        assertStops("time-huge.txt", "name:X\n" + BASE + "time:99999999999\n",
+                "malformed time dice string: 99999999999");
     }
 
     // ---- The table -------------------------------------------------------

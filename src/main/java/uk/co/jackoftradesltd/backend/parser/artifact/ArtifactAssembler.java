@@ -43,9 +43,12 @@ import java.util.*;
 
 /**
  * Assembles the raw {@link ArtifactParseRecord}s parsed from {@code artifact.txt} into the
- * finished {@link Artifact} domain objects, resolving names, base kinds, curses and element
- * info as it goes (reader &rarr; ParseRecord &rarr; assembler &rarr; domain). It does the work of
- * the {@code parse_artifact_*} handlers in C's {@code obj-init.c}.
+ * finished {@link Artifact} domain objects (reader &rarr; ParseRecord &rarr; assembler &rarr;
+ * domain), resolving names, curses, brands, slays and element info as it goes. It also works on
+ * the object kinds: it registers a special {@link ObjectKind} for a {@code base-object:} line that
+ * matches none, and writes an artifact's weight, cost, activation, time and glyph into the kind
+ * where C does. It does the work of the {@code parse_artifact_*} handlers in C's
+ * {@code obj-init.c}.
  *
  * <p>Integers from the record are read through {@link ParseUtils#parseIntString}, which
  * reads them as C's {@code strtol} with base 0 does, so a leading zero is octal. The figures in
@@ -55,7 +58,8 @@ import java.util.*;
  * indexed by registry position, so the assembler collects the named ones and then walks the
  * registry to fill a {@link LinkedHashSet}.
  *
- * <p>Class ArtifactAssembler coded before 260915, commented in full on 261023.
+ * <p>Class ArtifactAssembler coded before 260915, commented in full on 261023, first paragraph
+ * reworded to say it also works on the object kinds on 261213.
  *
  * @author Rowan Crowther
  */
@@ -70,16 +74,23 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
     private static final Logger logger = LogManager.getLogger();
     
     /**
-     * Resolves every raw {@link ArtifactParseRecord} field into its domain form and builds
-     * the {@link Artifact}: the base object tvalue, numeric to-hit/to-damage/AC/weight/cost/
-     * level/alloc-range fields, object flags, the {@code values:} map (fanned out into
-     * {@link ObjectModifier}s and element resist
-     * levels the same way {@link GameConstantsAssembler}
-     * fans out its {@code RES_}-prefixed keys), brands, slays, curses (by registry lookup),
-     * and an optional activation/timeout pair.
+     * Turns each raw {@link ArtifactParseRecord} into an {@link Artifact}, and finds or makes the
+     * {@link ObjectKind} that its {@code base-object:} lines name, then writes the record's weight,
+     * cost, activation, time and glyph into that kind where C does. It does the work of the
+     * {@code parse_artifact_*} handlers in C's {@code obj-init.c}, for every record in the list.
      *
-     * <p>Also resolves the artifact's backing {@link ObjectKind}. Each {@code base-object:} line
-     * is handled as C's {@code parse_artifact_base_object} handles it: the kind for that type and
+     * <p>For the artifact itself it resolves the record's text fields: the numeric to-hit,
+     * to-damage, AC, weight, cost, level and alloc-range fields, the base damage dice, the object
+     * flags, the {@code values:} map (fanned out into {@link ObjectModifier}s and element resist
+     * levels the same way {@link GameConstantsAssembler} fans out its {@code RES_}-prefixed keys),
+     * brands, slays, curses (by registry lookup), and an optional activation and time. The
+     * artifact's own base type is the last {@code base-object:} line's.
+     *
+     * <p>The kinds are shared state, not part of the result. A new special kind is registered with
+     * {@link ObjectRegistry}, and the weight, cost, activation, time and glyph writes go to a
+     * special kind, which can be one the registry already holds, so assembling a record can change
+     * the registry even when the load later stops on a bad field. Each {@code base-object:} line is
+     * handled as C's {@code parse_artifact_base_object} handles it: the kind for that type and
      * sub-type is reused when one exists, and otherwise a new special kind is made and registered,
      * as {@code write_dummy_object_record} does. A kind at or above the ordinary kind limit is
      * special, as C tests {@code kidx >= z_info->ordinary_kind_max}.
@@ -95,7 +106,21 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
      * <p>A record with two {@code base-object:} lines makes or finds a kind for each, as C does.
      * The artifact's own base type, and every later weight, cost, activation, time and glyph
      * write, go to the last one. That is an accepted deviation: C sends each of those to
-     * whichever kind was current at the line.
+     * whichever kind was current at the line. It is recorded in {@code docs/Accepted_Deviations.md}
+     * under "Artifact".
+     *
+     * <p>Line order is lost in a second way. C acts on {@code weight:}, {@code cost:}, {@code act:},
+     * {@code time:} and {@code graphics:} as each line is read, and until a {@code base-object:} line
+     * has run the artifact's tval and sval are 0, so {@code lookup_kind} finds a kind that is not
+     * special and has no {@code KF_INSTA_ART}. In C, then, a {@code weight:} or {@code cost:} line
+     * ahead of {@code base-object:} leaves the later special kind alone, an {@code act:} or
+     * {@code time:} line ahead of it stays on the artifact, and a {@code graphics:} line ahead of it
+     * ends the load. This method sees the whole record and sends every one of them to the kind of the
+     * last {@code base-object:} line, so {@code weight:77} then {@code base-object:light:Phial} gives
+     * the Phial's kind the weight 77 here and not in C. Only a hand-edited file reaches it, since
+     * every shipped record has {@code base-object:} straight after {@code name:}. It is parked, not
+     * accepted, with the move to one directive per line, in {@code docs/Parked.md}, and pinned by
+     * {@code ArtifactDirectiveOrderTest}.
      *
      * <p>A special kind takes the artifact's weight and cost only when the record has a
      * {@code weight:} or {@code cost:} line. A special light also takes the activation and time
@@ -149,22 +174,32 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
      * {@code color_text_to_attr} and {@code color_char_to_attr} both default. A new special kind
      * starts as a red {@code *}, until a {@code graphics:} line replaces it.
      *
-     * <p>As C's {@code artifact_parser} does, the load ends at the first bad field. That covers an
-     * unknown tvalue or base object, a malformed integer, an unknown flag, modifier, element,
-     * brand, slay or curse, a {@code values:} figure of {@code INT_MAX} or {@code INT_MIN} or
-     * beyond, an {@code alloc:} figure outside 0 to 255, a base damage dice string that
-     * {@link Random#parseStr} refuses, a malformed {@code time:} dice string, and a
+     * <p>As C's {@code artifact_parser} does, a bad field ends the load, and no later record is
+     * read. That covers an unknown tvalue or base object, a malformed integer, an unknown flag,
+     * modifier, element, brand, slay or curse, a {@code values:} figure of {@code INT_MAX} or
+     * {@code INT_MIN} or beyond, an {@code alloc:} figure outside 0 to 255, a base damage dice
+     * string that {@link Random#parseStr} refuses, a malformed {@code time:} dice string, and a
      * {@code graphics:} line on a kind without {@code KF_INSTA_ART}. Each one is logged and
      * thrown as a {@link DataFileParseException}.
+     *
+     * <p>Which bad field is named can differ from C. C acts on each line as it is read, so it
+     * names the first bad line of the record. This method checks the fields of a record in its own
+     * order (to-hit, to-damage, armour, base damage, weight, cost, flags, values, brands, slays,
+     * curses, level, alloc, time, the {@code base-object:} lines, then the writes to the kind), so a bad
+     * {@code cost:} on line 5 and a bad {@code flags:} on line 3 name the cost here and the flags in
+     * C. The load stops either way. It is parked with the move to one directive per line, in
+     * {@code docs/Parked.md}.
      *
      * <p>Function assemble coded before 260915, commented in full on 260915, rewritten for the
      * load-ending errors on 261023, special-kind level note added on 261023, absent-text,
      * zero-power curse and no-base-object notes added on 261106, rewritten for the per-line level
      * snapshot, the msg/desc null note and the numeric-sval deviation on 261107, attack, ignored
      * elements and graphics notes added on 261112, numeric-sval and missing-kind notes rewritten on
-     * 261121 once the grammar let a numeric sval through.
+     * 261121 once the grammar let a numeric sval through, "which bad field is named" note added
+     * on 261213, first two paragraphs reworded to say the method also makes and writes to the object
+     * kinds on 261213, directive-before-{@code base-object:} note added on 261213.
      *
-     * @param records  the raw artifact records from the grammar, in file order
+     * @param records the raw artifact records from the grammar, in file order
      * @param filename the name of the data file, used in the error messages
      * @return the assembled artifacts, in file order
      * @throws DataFileParseException on the first record with a field C would refuse
@@ -175,28 +210,27 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
         List<Artifact> artifacts = new ArrayList<>();
 
         for (ArtifactParseRecord record : records) {
-            // Line number of the record
+            // The record's own line, for the error messages. The text fields below are read through
+            // ParseUtils.parseIntString, where a field the record has no line for is empty and
+            // reads 0, as C's zero-filled artifact holds it.
             int line = record.line();
             
-            // Name of the artifact
             String name = record.name();
             
-            // description of the artifact
+            // null when the record has no desc: line, as C's text starts NULL
             String text = record.desc();
             
-            // Integer to Hit            
+            // To-hit and to-damage come from the attack: line, with the dice, and armour class
+            // from the armor: line, so each is 0 when its line is missing.            
             int toh = ParseUtils.parseIntString("Artifact", record.toh(), line, filename, "To hit");
             
-            // Integer to Damage
             int tod = ParseUtils.parseIntString("Artifact", record.tod(), line, filename, "To damage");
             
-            // Integer base armour class
             int baseAC = ParseUtils.parseIntString("Artifact", record.baseAC(), line, filename, "Base AC");
             
-            // Integer to armour class
             int toa = ParseUtils.parseIntString("Artifact", record.toa(), line, filename, "To AC");
             
-            // String Base damage
+            // Base damage dice: C's dd and ds, 0 and 0 with no attack: line
             int baseDamDD = 0;
             int baseDamDS = 0;
             if (!record.baseDamage().isEmpty()) {
@@ -212,13 +246,15 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 baseDamDS = baseDamage.getSides();
             }
             
-            // Integer weight
+            // Weight and cost go to the artifact here. A special kind takes them too, further down,
+            // and only when the record has the line.
             int weight = ParseUtils.parseIntString("Artifact", record.weight(), line, filename, "Weight");
             
-            // Integer cost
             int cost = ParseUtils.parseIntString("Artifact", record.cost(), line, filename, "Cost");
             
-            // Object/element flags
+            // Object/element flags. As C's parse_artifact_flags does, a name is tried as an object
+            // flag first and then as an IGNORE_ or HATES_ element flag, and a name that is neither
+            // ends the load. OF_NONE and OF_MAX are not flags a file can name.
             Flag<ObjectFlag> flags = new Flag<>(ObjectFlag.class);
             Map<ElementEnum, ElementInfo> elInfo = new HashMap<>();
             for (String flag : record.flagList()) {
@@ -244,9 +280,12 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 }
             }
             
-            // Object modifier/value flags
+            // The values: figures. A RES_ key sets an element's resist level and any other key is an
+            // object modifier. The key is stripped of RES_ for the lookup, so holder keeps the
+            // name as the file wrote it for the error message.
             Map<ObjectModifier, Integer> modifiers = new HashMap<>();
             for (String key : record.values().keySet()) {
+                String holder = key;
                 try {
                     int value = Integer.parseInt(record.values().get(key));
                     if (value == Integer.MIN_VALUE || value == Integer.MAX_VALUE) {
@@ -283,20 +322,23 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                     throw new DataFileParseException(message);
                 } catch (IllegalArgumentException e) {
                     String message = "Artifact at line: "+ line + " of file: " + filename + " has " +
-                            "an unknown modifier/element name: " + key;
+                            "an unknown modifier/element name: " + holder;
                     logger.fatal(message, e);
                     throw new DataFileParseException(message);
                 }
             }
             
-            // Ignored elements
+            // Ignored elements: C's parse_artifact_name marks every base element ignore when the
+            // record opens. The flags and RES_ levels above only add to that entry.
             for (ElementEnum e : Arrays.stream(ElementEnum.values()).filter(ElementEnum::isBase)
                     .toList()) {
                 ElementInfo ei = elInfo.computeIfAbsent(e, k -> new ElementInfo());
                 ei.on(ElementInfoEnum.EL_INFO_IGNORE);
             }
             
-            // Brands
+            // Brands. C keeps them as a flag array indexed by registry position, so they come out in
+            // registry order whatever order the file named them in. The names are collected first,
+            // then the registry is walked to fill the ordered set.
             Set<Brand> fileBrands = new HashSet<>();
             Set<Brand> brands = new LinkedHashSet<>();
             for (String b : record.brand()) {
@@ -315,7 +357,7 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                     brands.add(brand);
             }
             
-            // Slays
+            // Slays, in registry order for the same reason as the brands
             Set<Slay> fileSlays = new HashSet<>();
             Set<Slay> slays = new LinkedHashSet<>();
             for (String s : record.slay()) {
@@ -349,6 +391,8 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                     CurseData curseData;
                     String value = curseDataRecord.power();
                     power = ParseUtils.parseIntString("Artifact", value, line, filename, "power");
+                    // Only a curse with power is added, as C's parse_artifact_curse does. A power of
+                    // 0 adds nothing and leaves an earlier line for the same curse in place.
                     if (power > 0) {
                         curseData = new CurseData(power, 0);
                         curses.put(curse, curseData);
@@ -362,7 +406,9 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
             // Commonness
             int commonness = ParseUtils.parseIntString("Artifact", record.commonness(), line, filename, "Commonness");
             
-            // Min level
+            // The alloc: minimum. C reads the two figures of the range in base 10 (grab_int_range),
+            // so the final false asks parseIntString for base 10 and not base 0. C then refuses a
+            // figure outside 0 to 255, as parse_artifact_alloc does.
             int min = ParseUtils.parseIntString("Artifact", record.min(), line, filename, "Min", false);
             if (0 > min || min > 255) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
@@ -371,7 +417,8 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 throw new DataFileParseException(message);
             }
             
-            // Max level
+            // The alloc: maximum, read in base 10 and refused outside 0 to 255 in the same way. The
+            // order of the two figures is not checked, as in C.
             int max = ParseUtils.parseIntString("Artifact", record.max(), line, filename, "Max", false);
             if (0 > max || max > 255) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
@@ -406,7 +453,8 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 }
             }
             
-            // Refuse a record with no base-object: line
+            // Refuse a record with no base-object: line. C zero-fills the artifact and loads it as
+            // tval 0. This is an accepted deviation, in docs/Accepted_Deviations.md under "Artifact".
             if (record.baseObjects().isEmpty()) {
                 String message = "Artifact at line: "+ line + " of file: " + filename + " has " +
                         "no assigned bases";
@@ -415,21 +463,20 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
             }
             
             // Get the last object base details
-            ArtifactParseRecord.ArtifactBaseObjectParseRecord baseParseRecord = record.baseObjects().getLast();
-
-            // TValue, SValue & appropriate level for records
-            TValue tVal;
-            ObjectKind kind;
-            String sValStr;
-            int levelInt;
             List<ArtifactParseRecord.ArtifactBaseObjectParseRecord> objectBases = record.baseObjects();
+            ArtifactParseRecord.ArtifactBaseObjectParseRecord baseParseRecord = objectBases.getLast();
+
+            // Find or make the kind of every base-object: line, as C's parse_artifact_base_object
+            // does for each line it reads. A numeric sval makes no kind (see the method Javadoc).
+            
+            
             for (ArtifactParseRecord.ArtifactBaseObjectParseRecord objectBaseParseRecord : objectBases) {
                 String tValStr = objectBaseParseRecord.tValue();
-                sValStr = objectBaseParseRecord.sValue();
+                String sValStr = objectBaseParseRecord.sValue();
                 String levelStr = objectBaseParseRecord.level();
-                levelInt = ParseUtils.parseIntString("Artifact", levelStr, line, filename, "level");
+                int levelInt = ParseUtils.parseIntString("Artifact", levelStr, line, filename, "level");
 
-                tVal = TValue.fromName(tValStr);
+                TValue tVal = TValue.fromName(tValStr);
                 if (tVal == null) {
                     String message = "Artifact at line: "+ line + " of file: " + filename + " has " +
                             "an unknown base-obj tvalue: " + tValStr;
@@ -446,50 +493,53 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 }
                 
                 int sValInt = ParseUtils.isTextNumber(sValStr);
-
+                
                 if (sValInt == -1) {
-                    kind = ObjectRegistry.lookupObjectKind(tVal, sValStr);
-                    if (kind == null) {
-                        kind = new ObjectKind();
-                        kind.setBase(base);
-                        kind.setTval(tVal);
-                        kind.setsValueName(sValStr);
+                    ObjectKind newKind = ObjectRegistry.lookupObjectKind(tVal, sValStr);
+                    if (newKind == null) {
+                        newKind = new ObjectKind();
+                        newKind.setBase(base);
+                        newKind.setTval(tVal);
+                        newKind.setsValueName(sValStr);
                         Map<ElementEnum, ElementInfo> elementInfoMap = new HashMap<>();
-                        kind.setLevel(levelInt);
+                        newKind.setLevel(levelInt);
                         for (ElementEnum elementEnum : base.getElementMap().keySet()) {
                             elementInfoMap.put(elementEnum, base.getElementMap().get(elementEnum).copy());
                         }
-                        kind.setElInfo(elementInfoMap);
+                        newKind.setElInfo(elementInfoMap);
                         Flag<ObjectFlag> oFlags = base.getFlags();
                         for (ObjectFlag oFlag : oFlags) {
-                            kind.setFlag(oFlag);
+                            newKind.setFlag(oFlag);
                         }
                         Flag<ObjectKindFlag> kFlags = base.getKindFlags();
                         for (ObjectKindFlag kFlag : kFlags) {
-                            kind.setKindFlag(kFlag);
+                            newKind.setKindFlag(kFlag);
                         }
-                        kind.setCharacter(new AngbandDisplayCharacter('*', ColourEnum.COLOUR_RED));
-                        kind.setKindFlag(ObjectKindFlag.KF_INSTA_ART);
-                        ObjectRegistry.addObjectKind(kind);
-                        kind.setSpecialArtifactKind(kind.getKindIndex() >= ObjectRegistry.getObjectBaseKindMax());
+                        newKind.setCharacter(new AngbandDisplayCharacter('*', ColourEnum.COLOUR_RED));
+                        newKind.setKindFlag(ObjectKindFlag.KF_INSTA_ART);
+                        ObjectRegistry.addObjectKind(newKind);
+                        newKind.setSpecialArtifactKind(newKind.getKindIndex() >= ObjectRegistry.getObjectBaseKindMax());
                     }
                 }
             }
 
             // The artifact's own base type is the last base-object: line's
             TValue lastTValue = TValue.fromName(baseParseRecord.tValue());
-
-            // Fall back to TV_NONE if the name does not resolve
-            if (lastTValue == null) {
-                lastTValue = TValue.TV_NONE;
-            }
-            kind = ObjectRegistry.lookupObjectKind(lastTValue, baseParseRecord.sValue());
+            
+            // The last base-object: line is one of the lines the loop above walked, and that loop
+            // throws for any tvalue that does not resolve, so this cannot be null. The assert
+            // states that and is only checked when assertions are enabled (-ea).
+            assert(lastTValue != null);
+            ObjectKind kind = ObjectRegistry.lookupObjectKind(lastTValue, baseParseRecord.sValue());
             boolean special;
             if (kind == null) {
                 special = false;
             } else {
                 special = kind.getKindIndex() >= ObjectRegistry.getObjectBaseKindMax();
             }
+            // Only a special light takes its activation and time on the kind, as C's
+            // parse_artifact_act and parse_artifact_time test tval == TV_LIGHT and kidx at or above
+            // the ordinary kind limit. Every other artifact keeps them itself.
             boolean specialLight = special && lastTValue == TValue.TV_LIGHT;
 
             // Artifact activation & time initial values
@@ -513,42 +563,50 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                     brands, slays, curses, level, commonness, min, max, artActivation,
                     activationMsg, artTime);
             
-            // Weight for special kinds
+            // Weight for special kinds. A weight: line on a tval and sval that name no kind stops C
+            // on an assert, so it stops the load here (C crashes, Java throws).
             if (kind == null && !record.weight().isEmpty()) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
                         + " has a null kind value used at weight: " + record.weight();
                 logger.fatal(message);
                 throw new DataFileParseException(message);
             }
-            if (!record.weight().isEmpty())
-                if (special)
+            if (!record.weight().isEmpty()) {
+                if (special) {
                     kind.setWeight(weight);
+                }
+            }
             
-            // Cost for special kinds
+            // Cost for special kinds, with the same refusal as the weight
             if (kind == null && !record.cost().isEmpty()) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
                         + " has a null kind value used at cost: " + record.cost();
                 logger.fatal(message);
                 throw new DataFileParseException(message);
             }
-            if (!record.cost().isEmpty())
-                if (special)
+            if (!record.cost().isEmpty()) {
+                if (special) {
                     kind.setCost(cost);
+                }
+            }
 
-            // Special kind activations list
+            // Special kind activations list. C reads the kind for act: and time: only when the tval
+            // is a light, so a missing kind stops the load for a light and for no other tval.
             if (kind == null && !record.activation().isEmpty() && lastTValue.isLight()) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
                         + " has a null kind value used at activation: " + record.activation();
                 logger.fatal(message);
                 throw new DataFileParseException(message);
             }
-            if (!record.activation().isEmpty())
+            if (!record.activation().isEmpty()) {
                 if (specialLight) {
                     List<Activation> kindActivations = kind.getActivations();
                     kindActivations.clear();
-                    if (kindActivation != null)
+                    if (kindActivation != null) {
                         kindActivations.add(kindActivation);
+                    }
                 }
+            }
 
             // Special light recharge time on the kind, when the record has a time: line
             if (kind == null && !record.time().isEmpty() && lastTValue.isLight()) {
@@ -558,20 +616,20 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 throw new DataFileParseException(message);
             }
             
-            if (!record.time().isEmpty()) 
-                if (kindTime != null) 
+            if (!record.time().isEmpty()) {
+                if (kindTime != null) {
                     kind.setTime(kindTime);
-
-            // Angband display character (graphics: line)
-            if (!record.glyph().isEmpty() && !record.colour().isEmpty()) {
-                ParseUtils.GlyphCharacter glyphCharacter = ParseUtils.parseADCGlyph(record.glyph());
-
-                if (glyphCharacter == null) {
-                    String message = "Artifact beginning at line: " + line + " of file: " + filename
-                            + " has an unknown error with token glyph value: " + record.glyph();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
                 }
+            }
+
+            // Angband display character (graphics: line). C asserts on a missing kind here, so it is
+            // refused, and a kind without KF_INSTA_ART is refused as C's
+            // PARSE_ERROR_NOT_SPECIAL_ARTIFACT refuses it.
+            if (!record.glyph().isEmpty() && !record.colour().isEmpty()) {
+                // parseADCGlyph answers null for empty text or more than one code point. The grammar's
+                // GLYPH_VALUES token is exactly one code point and the test above rules out empty, so
+                // it cannot answer null here and glyphCharacter is used below without a null check.
+                ParseUtils.GlyphCharacter glyphCharacter = ParseUtils.parseADCGlyph(record.glyph());
                 
                 if (kind != null) {
                     if (kind.getKindFlags().has(ObjectKindFlag.KF_INSTA_ART)) {

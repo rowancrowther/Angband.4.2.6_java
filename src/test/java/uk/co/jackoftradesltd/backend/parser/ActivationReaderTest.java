@@ -363,6 +363,23 @@ class ActivationReaderTest {
     }
 
     @Test
+    void aBadPowerLineStopsTheLoadEvenWhenAGoodRepeatFollowsIt() throws IOException {
+        // C runs parse_act_power on every line it reads, and "power uint power" refuses the -3 on
+        // line 2, so the load quits before the good power: on line 3 can overwrite it. A parse
+        // record that kept only the last directive of each name would load this cleanly, which the
+        // passing repeats above cannot tell apart. (A non-numeric aim: or level: is a syntax error
+        // in the grammar, so power: is the directive whose bad value reaches the assembler.)
+        String path = tempFile("repeat-power.txt", "name:T\npower:-3\npower:1\neffect:CURE:POISONED\n");
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> new ActivationReader().parseWithResults(path));
+
+        assertTrue(thrown.getMessage().contains("negative power"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("line: 2"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("repeat-power.txt"), thrown.getMessage());
+    }
+
+    @Test
     void directivesMayComeInAnyOrderAfterTheName() throws Exception {
         // The handlers only need the record header, so desc: and msg: may precede the effect and
         // the numbers may come last.
@@ -1318,6 +1335,50 @@ class ActivationReaderTest {
     void aBareNameOrEffectIsAHardErrorAsInC() throws IOException {
         assertHardError("name:\neffect:CURE:POISONED\n");
         assertHardError("name:T\neffect:\n");
+    }
+
+    /**
+     * A {@code name} line with no colon, or with nothing after the colon, has no value for
+     * {@code name str name}. In C {@code parser_parse} finds the hook, then {@code strtok} gives
+     * NULL for the missing {@code str} field and it returns {@code PARSE_ERROR_MISSING_FIELD}.
+     * The end of the file and a following directive line make no difference: here the empty
+     * {@code name:} is followed by {@code aim:1}, which must not be read as the name, and the
+     * bare {@code name:} is the last thing in the file with no newline after it.
+     *
+     * <p>Function aNameWithNoValueIsAHardErrorWhereverItSitsAsInC coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aNameWithNoValueIsAHardErrorWhereverItSitsAsInC() throws IOException {
+        assertHardError("name\naim:1\n");
+        assertHardError("name:\naim:1\n");
+        assertHardError("name:");
+        assertHardError("name:\n");
+    }
+
+    /**
+     * C quits on the first line that fails, so an empty {@code name:} in a later record costs the
+     * good records before it as well: nothing loads. The first record here is complete and valid.
+     *
+     * <p>Function anEmptyNameAfterAGoodRecordCostsTheWholeFile coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void anEmptyNameAfterAGoodRecordCostsTheWholeFile() throws IOException {
+        assertHardError(record("\nname:\nlevel:2\n"));
+    }
+
+    /**
+     * A line whose first word is not a directive of this file has no hook in C's
+     * {@code findhook}, so {@code parser_parse} returns {@code PARSE_ERROR_UNDEFINED_DIRECTIVE}.
+     * That holds whether the line comes before the first {@code name:} or after a good record,
+     * and a file of nothing else is refused too.
+     *
+     * <p>Function anUnknownDirectiveLineIsAHardErrorAsInC coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void anUnknownDirectiveLineIsAHardErrorAsInC() throws IOException {
+        assertHardError("zzz\nname:T\neffect:CURE:POISONED\n");
+        assertHardError(record("zzz:1\n"));
+        assertHardError("zzz\n");
     }
 
     /**

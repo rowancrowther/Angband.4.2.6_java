@@ -57,8 +57,12 @@ import java.util.List;
  *       {@code grab_effect_data} in {@code init.c}).</li>
  * </ul>
  * The grammar puts {@code name:} first and gives it at least one character, so
- * {@link #checkForName} and the unknown-directive branch in {@link #assemble} are guards that
- * the grammar's output does not reach.
+ * {@link #checkForName}, the unknown-directive branch, the empty-record check and the blank-name
+ * check in {@link #assemble} are guards that the grammar's output does not reach. They protect
+ * against a hand-built record. C can make none of those shapes: {@code parse_act_name} is the only
+ * place a {@code struct activation} comes into being, so there is no activation without a
+ * {@code name:} line, and every other handler returns {@code PARSE_ERROR_MISSING_RECORD_HEADER}
+ * until one has run.
  *
  * <p><b>One name, one record.</b> In C every {@code name:} line allocates a new activation
  * ({@code parse_act_name} makes it and chains it on), so a second {@code name:} starts another
@@ -132,7 +136,8 @@ import java.util.List;
  * {@code aim:} clamp, the effect hand-off and the removal of the outstanding notes the code had
  * overtaken. Re-checked against {@code obj-init.c} on 261208, when the one-name-per-record and
  * dropped-effect-line paragraphs were added, and again on 261212, when the two private helpers
- * {@link #throwError} and {@link #buildCheckError} gained their own blocks.
+ * {@link #throwError} and {@link #buildCheckError} gained their own blocks. Updated on 261213 for
+ * the empty-record and blank-name guards.
  *
  * @author Rowan Crowther
  */
@@ -172,18 +177,30 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * {@code uint} token that starts with {@code -}. An absent {@code aim:}, {@code level:} or
      * {@code power:} never reaches those tests and leaves false or 0.
      *
+     * <p>Two checks guard the shape of the record itself, and both are for a hand-built record,
+     * since the grammar never builds one that fails them. A record with no directives at all is
+     * refused before anything is read, because C has no activation without a {@code name:} line.
+     * There is no directive to take a line from, so that message names the file only, and reads
+     * "Activation of file: F has a record with no directives". After the loop, a record whose
+     * name is {@code null} or the empty string is refused at the line of the record's first
+     * directive. A blank name followed by another directive never gets that far: the next
+     * directive is refused by {@link #checkForName} at its own line, so the end-of-record check
+     * only fires for a record whose directives are all {@code name:}.
+     *
      * <p>Function assemble coded before 260915, commented in full on 261102, updated on 261022 to
      * stop the load on a bad record, re-checked and expanded on 261107 (placeholder index
      * explained), and updated on 261208 for the per-directive loop, the effect hand-off and the
      * removal of the {@code isTrue} and {@code power < 0} notes, which the code no longer has;
-     * re-checked against {@code obj-init.c} on 261212 with no change to the behaviour described.
+     * re-checked against {@code obj-init.c} on 261212 with no change to the behaviour described,
+     * and updated on 261213 for the empty-record and blank-name checks.
      *
      * @param records  the raw activation records captured by the grammar
      * @param filename the file the records came from, named in every stop-the-load message
      * @return the assembled activations, in reverse file order (C's {@code activations[]} order)
      * @throws DataFileParseException if a number cannot be read, {@code power:} is negative,
-     *                                or an effect does not resolve (thrown by
-     *                                {@link Effect2Assembler})
+     *                                an effect does not resolve (thrown by
+     *                                {@link Effect2Assembler}), a record has no directives, or a
+     *                                record ends with no name or an empty one
      */
     @Override
     public List<Activation> assemble(@NotNull List<ActivationParseRecord> records, 
@@ -193,6 +210,14 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
         for (ActivationParseRecord record : records) {
             List<Directive> effectDirectives = new ArrayList<>();
             List<Directive> directives = record.directives();
+            
+            if (directives.isEmpty()) {
+                String msg = "Activation of file: " + filename + " has a record with no directives";
+                logger.fatal(msg);
+                throw new DataFileParseException(msg);
+            }
+            
+            int firstLine = directives.getFirst().line(); 
             Activation activation = new Activation();
             for (Directive directive : directives) {
                 switch (directive.name()) {
@@ -234,6 +259,10 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
             if (!effectDirectives.isEmpty()) {
                 List<Effect> effects = new Effect2Assembler().assemble(effectDirectives, filename);
                 activation.setEffects(effects);
+            }
+            
+            if (activation.getName() == null || activation.getName().isEmpty()) {
+                throwError("no name value given", "", filename, firstLine);
             }
             
             // addFirst, not add: C's parse_act_name prepends each activation, so the list runs in reverse
@@ -301,14 +330,18 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * Stop the load if a directive turns up before the record has a name, as C's handlers return
      * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:} line has made the record.
      * The grammar always puts {@code name:} first and gives it at least one character, so the
-     * parse records it builds never reach this; it guards a hand-built record.
+     * parse records it builds never reach this; it guards a hand-built record. A name that is the
+     * empty string counts as no name, so a blank {@code name:} followed by another directive is
+     * refused here, at the following directive's line. A record that is only a name, or has no
+     * directives, never calls this method; {@link #assemble} checks those itself.
      *
-     * <p>Method checkForName coded before 261208, commented in full on 261208.
+     * <p>Method checkForName coded before 261208, commented in full on 261208, updated on 261213
+     * for the blank name and for what {@link #assemble} checks instead.
      *
      * @param activation the activation being built
      * @param directive  the directive about to be read, for the line in the message
      * @param filename   the file being read, for the message
-     * @throws DataFileParseException if the activation has no name yet
+     * @throws DataFileParseException if the activation has no name yet, or an empty one
      */
     private void checkForName(Activation activation, Directive directive, String filename) {
         if (activation.getName() == null || activation.getName().isEmpty()) {

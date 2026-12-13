@@ -10,7 +10,7 @@
 
 ### **`ActivationAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `ActivationParseRecord`s produced by the grammar into resolved domain `Activation`s.
-  - Coded: before 260915 · Commented: in full 261102 · Later edits: 261105, 261107, 261208, 261212
+  - Coded: before 260915 · Commented: in full 261102 · Later edits: 261105, 261107, 261208, 261212, 261213
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -24,7 +24,7 @@
   - [x] Class javadoc created and checked
 ### **`ActivationAssembler.assemble(List<ActivationParseRecord>, String)`** → `List<Activation>` — *public method*
   - Outline: Assemble the parsed activation records into resolved `Activation`s, one per record.
-  - Coded: before 260915 · Commented: in full 261102 · Later edits: 261022, 261107, 261208, 261212
+  - Coded: before 260915 · Commented: in full 261102 · Later edits: 261022, 261107, 261208, 261212, 261213
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -32,20 +32,20 @@
 ### **`ActivationAssembler.throwError(String, String, String, int)`** → `void` — *private method*
   - Outline: Log a fatal message and stop the load, as C's `print_error` in `datafile.c` quits on a `parse_act_*` handler that fails.
   - Coded: before 261208 · Commented: in full 261212
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationAssembler.buildCheckError(String, String, Directive, int)`** → `void` — *private method*
   - Outline: Start the "wrong number of values" message for a directive and hand it to `#checkValues`.
   - Coded: before 261208 · Commented: in full 261212
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationAssembler.checkForName(Activation, Directive, String)`** → `void` — *private method*
   - Outline: Stop the load if a directive turns up before the record has a name, as C's handlers return `PARSE_ERROR_MISSING_RECORD_HEADER` when no `name:` line has made the record.
-  - Coded: before 261208 · Commented: in full 261208
+  - Coded: before 261208 · Commented: in full 261208 · Later edits: 261213
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -104,15 +104,15 @@
 
 ### **`ActivationParseRecord`** — *public record (top-level)*
   - Outline: The raw, still-textual result of parsing a single `activation.txt` block, as produced by the grammar and handed to `ActivationAssembler` for resolution into a domain `uk.co.jackoftradesltd.middle.Activation`.
-  - Coded: before 260815 · Commented: in full 261022 · Later edits: 261208
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260815 · Commented: in full 261213 · Later edits: 261208
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ActivationParseRecord components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `List<Directive> directives`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

@@ -488,6 +488,50 @@ class ActivationAssemblerTest {
         }
     }
 
+    /**
+     * C makes a {@code struct activation} only in {@code parse_act_name}, so a record with no
+     * directives at all cannot exist there. The grammar cannot build one either (its
+     * {@code activation} rule starts with {@code name}), so only a hand-built record reaches this,
+     * and it stops the load. There is no directive to take a line from, so the message names the
+     * file and nothing else is pinned about its wording. A good record before it does not save the
+     * load, as C stops on the first failure.
+     *
+     * <p>Function aRecordWithNoDirectivesStopsTheLoad coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aRecordWithNoDirectivesStopsTheLoad() {
+        String message = stopMessage(record());
+        assertTrue(message.contains("test.txt"), message);
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> new ActivationAssembler().assemble(
+                        List.of(record(new Directive("name", List.of("T"), 1)), record()), "test.txt"));
+        assertTrue(thrown.getMessage().contains("test.txt"), thrown.getMessage());
+    }
+
+    /**
+     * A {@code name:} whose value is the empty string would give an activation with a blank name,
+     * which C cannot make from a line that has a name field at all (an empty field is
+     * {@code PARSE_ERROR_MISSING_FIELD}). The grammar always gives {@code NAME_STRING} at least
+     * one character, so only a hand-built record reaches this. When the empty name is the whole
+     * record the load stops at the line of the record's first directive; when another directive
+     * follows it, that directive is refused as coming before the name, at its own line, as C
+     * refuses a handler that has no record header.
+     *
+     * <p>Function aNameWithAnEmptyValueStopsTheLoad coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aNameWithAnEmptyValueStopsTheLoad() {
+        String alone = stopMessage(record(new Directive("name", List.of(""), 5)));
+        assertTrue(alone.contains("test.txt"), alone);
+        assertTrue(alone.contains("line: 5"), alone);
+
+        String followed = stopMessage(record(new Directive("name", List.of(""), 5),
+                new Directive("aim", List.of("1"), 6)));
+        assertEquals("Activation at line: 6 of file: test.txt has a directive: aim"
+                + " before the name directive has been found", followed);
+    }
+
     @Test
     void aDirectiveWithOtherThanOneValueStopsTheLoadAndListsTheValues() {
         // Each of these is registered in C with a single field ("name str name", "aim uint aim", ...).

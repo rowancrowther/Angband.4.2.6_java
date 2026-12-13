@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7253 items.
-- Checked (every one of the four boxes ticked): 76 of 633 files, 941 of 7253 items.
+- Checked (every one of the four boxes ticked): 78 of 633 files, 945 of 7253 items.
 
 ## Packages
 
@@ -149,11 +149,13 @@
 
 ## Last merge
 
-- 3767 ticked boxes carried over onto matching items.
+- 3783 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
 - backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler
 - backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler.assemble(List\<ActivationParseRecord\>, String)
+- backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler.checkForName(Activation, Directive, String)
+- backend_parser_activation.md → ActivationParseRecord.java → ActivationParseRecord

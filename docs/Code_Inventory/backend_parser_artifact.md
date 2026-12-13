@@ -34,29 +34,29 @@
 
 ### **`ArtifactParseRecord`** — *public record (top-level)*
   - Outline: One `artifact.txt` entry as the grammar delivers it: the text of every directive, kept raw and unresolved, for `ArtifactAssembler` to turn into the `Artifact` domain type.
-  - Coded: before 260915 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261213
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactParseRecord components`** — *record components (25)*
   - Outline: 25 of 25 have an `@param` in the record's Javadoc. Components: `String name, List<ArtifactBaseObjectParseRecord> baseObjects, String glyph, String colour, String level, String weight, String cost, String commonness, String min, String max, String baseDamage, String toh, String tod, String baseAC, String toa, List<String> flagList, String activation, String time, String msg, Map<String,String> values, List<String> brand, List<String> slay, …`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactParseRecord.ArtifactBaseObjectParseRecord`** — *public record (nested)*
   - Outline: One `base-object:` line of an artifact record: the type and sub-type names C's `parse_artifact_base_object` reads with `tval_find_idx` and `lookup_sval`, plus the level in force when the line was reached.
   - Coded: before 261023 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ArtifactParseRecord.ArtifactBaseObjectParseRecord components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `String tValue, String sValue, String level`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

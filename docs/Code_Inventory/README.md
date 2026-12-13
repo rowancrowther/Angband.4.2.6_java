@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7253 items.
-- Checked (every one of the four boxes ticked): 79 of 633 files, 948 of 7253 items.
+- Checked (every one of the four boxes ticked): 80 of 633 files, 952 of 7253 items.
 
 ## Packages
 
@@ -149,11 +149,10 @@
 
 ## Last merge
 
-- 3795 ticked boxes carried over onto matching items.
+- 3811 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_artifact.md → ArtifactAssembler.java → ArtifactAssembler
-- backend_parser_artifact.md → ArtifactAssembler.java → ArtifactAssembler.assemble(List\<ArtifactParseRecord\>, String)
+- backend_parser_artifact.md → ArtifactParseRecord.java → ArtifactParseRecord

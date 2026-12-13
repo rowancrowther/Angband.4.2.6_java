@@ -40,6 +40,17 @@ import java.util.Map;
  * does. A repeated {@code values:} label keeps the last figure, as C's later write replaces the
  * earlier. Repeated {@code flags:} lines add to {@code flagList}, as C's flag bits accumulate.
  *
+ * <p>C's {@code parse_artifact_name} also sets the ignore flag on every base element as the
+ * artifact opens. That comes from no directive's text, so the record holds nothing for it.
+ *
+ * <p>Directive order also matters in C for {@code graphics:}, {@code weight:}, {@code cost:},
+ * {@code act:} and {@code time:}: each looks up the kind with the artifact's tval and sval as they
+ * stand at its own line, which a {@code base-object:} line sets, so a line that comes first
+ * looks up the zero tval and sval the zero-filled artifact holds. The record keeps no order for
+ * them, so it cannot tell a line that came before {@code base-object:} from one that came after;
+ * that deviation is parked, and {@link ArtifactAssembler} describes it. Every shipped record puts
+ * them after.
+ *
  * <p>The one place order is kept is the {@code base-object:} lines. C's
  * {@code write_dummy_object_record} copies the artifact's level at the moment it reads
  * {@code base-object:}, so each {@link ArtifactBaseObjectParseRecord} carries the {@code level:}
@@ -52,7 +63,7 @@ import java.util.Map;
  * map are the grammar's own {@code ArrayList} and {@code HashMap}, not copied or frozen, so the
  * {@code values} map does not keep file order.
  *
- * <p>Record ArtifactParseRecord coded before 260915, commented in full on 261107.
+ * <p>Record ArtifactParseRecord coded before 260915, commented in full on 261213.
  *
  * @param name        the artifact's display name, from {@code name:}
  * @param baseObjects the {@code base-object:} lines in file order, each with the {@code level:}

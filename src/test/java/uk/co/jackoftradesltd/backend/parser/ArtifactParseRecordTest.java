@@ -123,6 +123,40 @@ class ArtifactParseRecordTest {
     }
 
     /**
+     * A record with only a {@code name:} line parses, as C's parser does, because every other
+     * directive is optional. {@code baseObjects} is then an empty list, which is the signal the
+     * assembler refuses; C would load the record with tval 0, an accepted deviation.
+     *
+     * <p>Function aNameOnlyRecordHasNoBaseObjects coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aNameOnlyRecordHasNoBaseObjects() {
+        List<ArtifactParseRecord> records = parse("name:of Nothing\n");
+
+        assertEquals(1, records.size());
+        assertEquals("of Nothing", records.getFirst().name());
+        assertTrue(records.getFirst().baseObjects().isEmpty());
+        assertEquals(1, records.getFirst().line());
+    }
+
+    /**
+     * A {@code graphics:} colour given as a name, not a one-letter code, reaches {@code colour}
+     * whole and unresolved. C's {@code parse_artifact_graphics} sends a colour longer than one
+     * character to {@code color_text_to_attr}; that lookup is the assembler's job, not the
+     * record's.
+     *
+     * <p>Function aColourNameIsKeptWhole coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aColourNameIsKeptWhole() {
+        ArtifactParseRecord r = parse("name:of Named\nbase-object:light:Phial\ngraphics:~:Light Green\n")
+                .getFirst();
+
+        assertEquals("~", r.glyph());
+        assertEquals("Light Green", r.colour());
+    }
+
+    /**
      * Every directive of a shipped-style record lands in its own component as raw text, with
      * the figures still unparsed.
      *
@@ -350,5 +384,81 @@ class ArtifactParseRecordTest {
         assertTrue(records.get(1).brand().isEmpty());
         assertTrue(records.get(1).values().isEmpty());
         assertNull(records.get(1).desc());
+    }
+
+    /**
+     * A bare {@code flags:} line adds nothing. C registers it as {@code flags ?str flags}, so
+     * {@code parse_artifact_flags} finds {@code parser_hasval} false and returns without setting
+     * a flag; the line neither fails nor disturbs flags from other lines.
+     *
+     * <p>Function aBareFlagsLineAddsNothing coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aBareFlagsLineAddsNothing() {
+        String text = """
+                name:of Bare Flags
+                base-object:light:Phial
+                flags:
+                flags:NO_FUEL
+                flags:
+                """;
+        List<ArtifactParseRecord> records = parse(text);
+
+        assertEquals(1, records.size());
+        assertEquals(List.of("NO_FUEL"), records.getFirst().flagList());
+    }
+
+    /**
+     * A {@code values:} line may end with a bar. C walks the text with {@code strtok(s, " |")},
+     * which skips a trailing separator, so {@code STR[1] | DEX[2] |} reads two pairs and ends
+     * cleanly.
+     *
+     * <p>Function aValuesLineMayEndWithABar coded on 261213, commented in full on 261213.
+     */
+    @Test
+    void aValuesLineMayEndWithABar() {
+        String text = """
+                name:of Trailing Bar
+                base-object:light:Phial
+                values:STR[1] | DEX[2] |
+                """;
+        ArtifactParseRecord r = parse(text).getFirst();
+
+        assertEquals(Map.of("STR", "1", "DEX", "2"), r.values());
+    }
+
+    /**
+     * {@code weight:}, {@code cost:}, {@code graphics:}, {@code act:} and {@code time:} lines that
+     * come before {@code base-object:} still reach their components. C takes the directives in
+     * any order, but each reads the artifact's tval and sval as they stand at its own line; the
+     * record keeps no order for them, so this pins the parked deviation that
+     * {@code ArtifactAssembler} describes: the text is kept and the base-object line is still
+     * recorded, with the level in force at its own line.
+     *
+     * <p>Function directivesBeforeBaseObjectKeepTheirText coded on 261213, commented in full on
+     * 261213.
+     */
+    @Test
+    void directivesBeforeBaseObjectKeepTheirText() {
+        String text = """
+                name:of Early
+                level:4
+                weight:7
+                cost:9
+                graphics:~:y
+                act:ILLUMINATION
+                time:10+d10
+                base-object:light:Phial
+                """;
+        ArtifactParseRecord r = parse(text).getFirst();
+
+        assertEquals("7", r.weight());
+        assertEquals("9", r.cost());
+        assertEquals("~", r.glyph());
+        assertEquals("y", r.colour());
+        assertEquals("ILLUMINATION", r.activation());
+        assertEquals("10+d10", r.time());
+        assertEquals(List.of(new ArtifactBaseObjectParseRecord("light", "Phial", "4")),
+                r.baseObjects());
     }
 }

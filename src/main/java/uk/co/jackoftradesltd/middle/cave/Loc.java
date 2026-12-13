@@ -56,7 +56,7 @@ public class Loc {
      * <p>
      * Field logger coded before 261128, commented in full on 261128.
      */
-    private static final Logger logger = LogManager.getLogger(Loc.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The origin (0, 0), shared rather than reallocated at each use. Safe to share

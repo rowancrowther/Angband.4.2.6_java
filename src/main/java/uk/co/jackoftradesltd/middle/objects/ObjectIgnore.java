@@ -83,7 +83,7 @@ public class ObjectIgnore {
      *
      * <p>Field logger commented in full on 261014.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectIgnore.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reports whether a known item may be ignored under the player's ignore settings - the port of

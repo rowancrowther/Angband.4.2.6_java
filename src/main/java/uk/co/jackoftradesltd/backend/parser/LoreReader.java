@@ -89,7 +89,7 @@ public class LoreReader implements Reader<MonsterLore> {
      *
      * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger(LoreReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Stub for C's {@code lore_parser} in {@code mon-init.c}: the lexer and grammar are not wired up

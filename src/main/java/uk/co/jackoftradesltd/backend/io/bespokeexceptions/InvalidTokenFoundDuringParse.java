@@ -66,7 +66,7 @@ public class InvalidTokenFoundDuringParse extends RuntimeException {
      *
      * <p>Field logger coded before 261016, commented in full on 261205.
      */
-    private static final Logger logger = LogManager.getLogger(InvalidTokenFoundDuringParse.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Build the exception, logging the supplied message immediately. The

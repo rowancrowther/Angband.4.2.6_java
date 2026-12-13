@@ -89,7 +89,7 @@ public class MonsterSpellAssembler implements Assembler<MonsterSpellParseRecord,
      *
      * <p>Field logger coded before 260915, commented in full on 261027.
      */
-    private static final Logger logger = LogManager.getLogger(MonsterSpellAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble every parsed monster-spell record into a {@link MonsterSpellType}, in C's order.

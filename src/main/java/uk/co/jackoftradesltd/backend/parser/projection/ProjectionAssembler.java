@@ -108,7 +108,7 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * <p>Field logger coded on 261001, commented in full on 261001; reworded on 261021 because
      * {@code GrammarDriver} no longer turns the exception into an empty result.
      */
-    private static final Logger logger = LogManager.getLogger(ProjectionAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The number of projections of type {@code element} the file must contain, and the number of

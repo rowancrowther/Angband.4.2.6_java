@@ -183,7 +183,7 @@ public class FileHandler {
      * <p>
      * Field logger coded before 260914, commented in full on 261016.
      */
-    private final Logger logger = LogManager.getLogger(FileHandler.class);
+    private final Logger logger = LogManager.getLogger();
 
     /**
      * Creates a new FileHandler from a string path. Nothing is opened, created or looked at on

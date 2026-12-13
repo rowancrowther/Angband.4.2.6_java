@@ -74,7 +74,7 @@ public class RandomReader {
      *
      * <p>Field logger coded before 261212, commented in full on 260915, reworded on 261019.
      */
-    private static final Logger logger = LogManager.getLogger(RandomReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parses one dice-notation string (for example {@code "2d6"}) into a single {@link Random}.

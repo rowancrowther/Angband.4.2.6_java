@@ -154,6 +154,7 @@ class EffectAssemblerSubTypeTest {
         Field fe = Effect.class.getDeclaredField("expression");
         fe.setAccessible(true);
         // the list holds bare Expressions; the base is on the first one
+        @SuppressWarnings("unchecked")
         Expression x = ((List<Expression>) fe.get(e)).get(0);
         Field fb = Expression.class.getDeclaredField("baseType");
         fb.setAccessible(true);

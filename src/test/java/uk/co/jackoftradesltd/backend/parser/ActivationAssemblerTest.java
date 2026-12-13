@@ -559,6 +559,36 @@ class ActivationAssemblerTest {
     }
 
     @Test
+    void anAimAtTheTopOfTheUnsignedRangeIsTrueAsInC() throws Exception {
+        // parse_act_aim: "int val = parser_getuint(p, "aim")" then "val ? true : false".
+        // 4294967295 (UINT_MAX) is -1 once it is in the int, so non-zero, so true. 4294967297 is
+        // 2^32 + 1, whose low 32 bits are 1, so true as well. Java clamps to Integer.MAX_VALUE: true.
+        assertTrue(aim(one("4294967295", "", "")));
+        assertTrue(aim(one("4294967297", "", "")));
+        assertTrue(aim(one("0xFFFFFFFF", "", "")));
+    }
+
+    @Test
+    void aRepeatedAimOrLevelLineIsCheckedAndTheLastGoodOneWinsAsInC() throws Exception {
+        // parse_act_aim and parse_act_level each overwrite their field on every line they run for.
+        List<Activation> out = new ActivationAssembler().assemble(List.of(record(
+                new Directive("name", List.of("T"), 1),
+                new Directive("aim", List.of("1"), 2),
+                new Directive("aim", List.of("0"), 3),
+                new Directive("level", List.of("9"), 4),
+                new Directive("level", List.of("-2"), 5))), "test.txt");
+        assertFalse(out.get(0).isAim());
+        assertEquals(-2, out.get(0).getLevel());
+
+        // A bad earlier line stops the load even though a good later one would have replaced it.
+        String message = stopMessage(record(new Directive("name", List.of("T"), 1),
+                new Directive("aim", List.of("abc"), 2),
+                new Directive("aim", List.of("1"), 3)));
+        assertTrue(message.contains("line: 2 of file: test.txt"), message);
+        assertTrue(message.contains("invalid aim"), message);
+    }
+
+    @Test
     void anOctalNumberTooBigForAnIntIsClampedToo() throws Exception {
         // 0777777777777 is 8^12 - 1, far past an int.
         assertEquals(Integer.MAX_VALUE, level(one("", "0777777777777", "")));

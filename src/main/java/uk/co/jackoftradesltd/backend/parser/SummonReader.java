@@ -119,7 +119,7 @@ public class SummonReader implements Reader<Summon> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(SummonReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled summons, in file order (which is C's

@@ -131,7 +131,8 @@ import java.util.List;
  * on 261208 for the per-directive reading (the grammar no longer keeps only the last line), the
  * {@code aim:} clamp, the effect hand-off and the removal of the outstanding notes the code had
  * overtaken. Re-checked against {@code obj-init.c} on 261208, when the one-name-per-record and
- * dropped-effect-line paragraphs were added.
+ * dropped-effect-line paragraphs were added, and again on 261212, when the two private helpers
+ * {@link #throwError} and {@link #buildCheckError} gained their own blocks.
  *
  * @author Rowan Crowther
  */
@@ -142,7 +143,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261102.
      */
-    private static final Logger logger = LogManager.getLogger(ActivationAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble the parsed activation records into resolved {@link Activation}s, one per record.
@@ -174,7 +175,8 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * <p>Function assemble coded before 260915, commented in full on 261102, updated on 261022 to
      * stop the load on a bad record, re-checked and expanded on 261107 (placeholder index
      * explained), and updated on 261208 for the per-directive loop, the effect hand-off and the
-     * removal of the {@code isTrue} and {@code power < 0} notes, which the code no longer has.
+     * removal of the {@code isTrue} and {@code power < 0} notes, which the code no longer has;
+     * re-checked against {@code obj-init.c} on 261212 with no change to the behaviour described.
      *
      * @param records  the raw activation records captured by the grammar
      * @param filename the file the records came from, named in every stop-the-load message
@@ -222,21 +224,25 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
                         parseDesc(activation, directive, filename);
                     }
                     default -> {
-                        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                                "an unknown directive: " + directive.name();
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throwError("an unknown directive: ", directive.name(), filename, directive.line());
                     }
                 }
             }
+            // The effect directives are assembled after the loop, so a bad effect is reported after a bad
+            // number even when the effect is written first. C stops at whichever line comes first. Accepted
+            // deviation: docs/Accepted_Deviations.md, section Activation.
             if (!effectDirectives.isEmpty()) {
                 List<Effect> effects = new Effect2Assembler().assemble(effectDirectives, filename);
                 activation.setEffects(effects);
             }
             
+            // addFirst, not add: C's parse_act_name prepends each activation, so the list runs in reverse
+            // file order and the last record in activation.txt comes first.
             activations.addFirst(activation);
         }
         
+        // The real index is only known once the list is complete, as in C's finish_parse_act. It counts from
+        // 0 where C counts from 1 (the accepted base-0 deviation).
         int index = 0;
         for (Activation activation : activations) {
             activation.setIndex(index);
@@ -244,6 +250,51 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
         }
         
         return activations;
+    }
+    
+    /**
+     * Log a fatal message and stop the load, as C's {@code print_error} in {@code datafile.c} quits
+     * on a {@code parse_act_*} handler that fails. The message opens "Activation at line: N of file:
+     * F has " and then carries {@code prefix} followed by {@code suffix}, so the caller splits its
+     * wording at the point where the offending text is slotted in (a directive name, a bad number).
+     * The same text goes to the log and to the exception, and the method never returns.
+     *
+     * <p>Method throwError coded before 261208, commented in full on 261212.
+     *
+     * @param prefix   the first part of the wording, after "has "
+     * @param suffix   the second part, usually the offending text or a closing phrase
+     * @param filename the file being read, for the message
+     * @param line     the line of the directive that failed, for the message
+     * @throws DataFileParseException always
+     */
+    private void throwError(String prefix, String suffix, String filename, int line) {
+        String msg = "Activation at line: " + line + " of file: " + filename + " has " +
+                prefix + suffix;
+        logger.fatal(msg);
+        throw new DataFileParseException(msg);
+    }
+    
+    /**
+     * Start the "wrong number of values" message for a directive and hand it to
+     * {@link #checkValues}. The message opens "Activation at line: N of file: F has ", then
+     * {@code suffix}, then the expected {@code count} and "): ", and {@link #checkValues} appends
+     * the values it found if the count is wrong. Every {@code parse_act_*} handler that reads a
+     * value calls it first, with a count of 1, matching the one field each of C's registered
+     * formats ({@code name str name}, {@code aim uint aim} and so on) takes.
+     *
+     * <p>Method buildCheckError coded before 261208, commented in full on 261212.
+     *
+     * @param suffix    the wording up to the expected count, such as "an incorrect number of aim
+     *                  values (should be "
+     * @param filename  the file being read, for the message
+     * @param directive the directive being read, for its line and its values
+     * @param count     the number of values the directive should have
+     * @throws DataFileParseException if the directive has a different number of values
+     */
+    private void buildCheckError(String suffix, String filename, Directive directive, int count) {
+        String message = "Activation at line: " + directive.line() + " of file: " + filename + " has " + suffix
+                + count + "): ";
+        checkValues(message, directive, count);
     }
     
     /**
@@ -261,10 +312,8 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      */
     private void checkForName(Activation activation, Directive directive, String filename) {
         if (activation.getName() == null || activation.getName().isEmpty()) {
-            String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a directive: " + directive.name() + " before the name directive has been found";
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throwError("a directive: " + directive.name(), " before the name directive has been found", 
+                    filename, directive.line());
         }
     }
 
@@ -309,10 +358,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @param filename   the file being read, for the message
      */
     private void parseName(Activation activation, Directive directive, String filename) {
-        String message = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of name values (should be 1): ";
-        checkValues(message, directive, 1);
-        
+        buildCheckError("an incorrect number of name values (should be ", filename, directive, 1);
         activation.setName(directive.values().getFirst());
     }
     
@@ -330,10 +376,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @throws DataFileParseException if the text has no number in it
      */
     private void parseAim(Activation activation, Directive directive, String filename) {
-        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of aim values (should be 1): ";
-        checkValues(msg, directive, 1);
-        
+        buildCheckError("an incorrect number of aim values (should be ", filename, directive, 1);
         String aim = directive.values().getFirst();
         
         int aimVal = ParseUtils.parseIntString("Activation", aim, directive.line(), filename, "aim");
@@ -354,9 +397,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @throws DataFileParseException if the text has no number in it
      */
     private void parseLevel(Activation activation, Directive directive, String filename) {
-        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of level values (should be 1): ";
-        checkValues(msg, directive, 1);
+        buildCheckError("an incorrect number of level values (should be ", filename, directive, 1);
 
         String level = directive.values().getFirst();
         int levelVal = ParseUtils.parseIntString("Activation", level, directive.line(), filename, "level");
@@ -378,16 +419,11 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @throws DataFileParseException if the text starts with {@code -} or has no number in it
      */
     private void parsePower(Activation activation, Directive directive, String filename) {
-        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of power values (should be 1): ";
-        checkValues(msg, directive, 1);
+        buildCheckError("an incorrect number of power values (should be ", filename, directive, 1);
         
         String power = directive.values().getFirst();
         if (ParseUtils.minusFound(power)) {
-            msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a negative power directive: " + power;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throwError("a negative power directive: ", power, filename, directive.line());
         }
         
         int powerVal = ParseUtils.parseIntString("Activation", power, directive.line(), filename, "power");
@@ -406,9 +442,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @param filename   the file being read, for the message
      */
     private void parseMsg(Activation activation, Directive directive, String filename) {
-        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-            "an incorrect number of msg values (should be 1): ";
-        checkValues(msg, directive, 1);
+        buildCheckError("an incorrect number of msg values (should be ", filename, directive, 1);
         
         String message = directive.values().getFirst();
         String prevMessage = activation.getMessage();
@@ -432,10 +466,8 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * @param filename   the file being read, for the message
      */
     private void parseDesc(Activation activation, Directive directive, String filename) {
-        String msg = "Activation at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of desc values (should be 1): ";
-        checkValues(msg, directive, 1);
-
+        buildCheckError("an incorrect number of desc values (should be ", filename, directive, 1);
+        
         String desc = directive.values().getFirst();
         String prevDesc = activation.getDesc();
         

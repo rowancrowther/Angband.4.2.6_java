@@ -127,7 +127,7 @@ public class SlayReader implements Reader<Slay> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path, and on 261212 for where syntax and assembler errors are logged.
      */
-    private static final Logger logger = LogManager.getLogger(SlayReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled slays, in C's order (the reverse of the

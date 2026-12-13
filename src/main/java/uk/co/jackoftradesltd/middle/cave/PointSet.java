@@ -54,7 +54,7 @@ public class PointSet {
      * <p>
      * Field logger coded on 261201, commented in full on 261201.
      */
-    private static final Logger logger = LogManager.getLogger(PointSet.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The locations held in this set, in insertion order until {@link #sort} reorders them.

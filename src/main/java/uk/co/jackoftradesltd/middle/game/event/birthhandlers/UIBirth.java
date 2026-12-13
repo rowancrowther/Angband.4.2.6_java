@@ -22,8 +22,8 @@ import org.apache.logging.log4j.Logger;
 import uk.co.jackoftradesltd.channel.Sender;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
-import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 
 /**
@@ -50,7 +50,7 @@ public class UIBirth {
     /**
      * Logger for the birth transitions, which is currently all these handlers do.
      */
-    private static final Logger logger = LogManager.getLogger(UIBirth.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The core's writing end of the UI thread's inbox, handed down by

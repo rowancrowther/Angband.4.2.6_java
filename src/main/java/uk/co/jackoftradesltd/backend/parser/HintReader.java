@@ -83,7 +83,7 @@ public class HintReader implements Reader<Hint> {
      *
      * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger(HintReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled hints in C's order, the reverse of the

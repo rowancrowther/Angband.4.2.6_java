@@ -78,7 +78,7 @@ public class RealmReader implements Reader<MagicRealm> {
      * <p>Field logger coded before 260915, commented in full on 261018, updated on 261212 to say
      * what is and is not logged.
      */
-    private static final Logger logger = LogManager.getLogger(RealmReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled realms in C's order (the last realm in the

@@ -81,7 +81,7 @@ public class FlavourKindAssembler implements Assembler<FlavourKindParseRecord, L
      *
      * <p>Field logger coded before 260915, commented in full on 261025.
      */
-    private static final Logger logger = LogManager.getLogger(FlavourKindAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every kind block in the file, in file order. For each block it resolves the tval

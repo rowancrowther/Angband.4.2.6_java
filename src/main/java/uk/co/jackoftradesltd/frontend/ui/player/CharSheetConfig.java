@@ -82,7 +82,10 @@ public class CharSheetConfig {
      *
      * <p>Field resistsByRegion coded on 260925, commented in full on 260929.
      */
-    Map<Integer, CharSheetResist>[] resistsByRegion = new HashMap[]{new HashMap(), new HashMap(), new HashMap(), new HashMap()};
+    @SuppressWarnings("unchecked")
+    Map<Integer, CharSheetResist>[] resistsByRegion = new HashMap[]{new HashMap<Integer, CharSheetResist>(),
+            new HashMap<Integer, CharSheetResist>(), new HashMap<Integer, CharSheetResist>(),
+            new HashMap<Integer, CharSheetResist>()};
 
     /**
      * How many resistance entries fall in each of the four regions — the Java form of C's

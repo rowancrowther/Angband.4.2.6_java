@@ -134,7 +134,7 @@ public class ItemObjectAssembler implements Assembler<ItemObjectParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261107.
      */
-    private static final Logger logger = LogManager.getLogger(ItemObjectAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed object record into an {@link ObjectKind}, in source order, applying

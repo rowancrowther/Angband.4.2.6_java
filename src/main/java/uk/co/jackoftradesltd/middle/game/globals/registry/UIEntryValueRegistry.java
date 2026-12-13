@@ -86,7 +86,7 @@ public class UIEntryValueRegistry {
      *
      * <p>Field logger coded before 260924, commented in full on 261006.
      */
-    private static final Logger logger = LogManager.getLogger(UIEntryValueRegistry.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The registry of UI entry bindings, keyed by entry name — the port of C's {@code entries} array

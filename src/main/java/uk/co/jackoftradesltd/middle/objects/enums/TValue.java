@@ -327,7 +327,7 @@ public enum TValue {
      *
      * <p>Field logger coded before 260827, commented in full on 261002.
      */
-    private static final Logger logger = LogManager.getLogger(TValue.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The display name of this tval: the {@code string_name} column of C's {@code list-tvals.h},

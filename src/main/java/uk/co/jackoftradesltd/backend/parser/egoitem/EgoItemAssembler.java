@@ -58,7 +58,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      *
      * <p>Field logger coded before 260915, commented in full on 261024.
      */
-    private static final Logger logger = LogManager.getLogger(EgoItemAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * Resolves every raw {@link EgoItemParseRecord} field into its domain form and builds one

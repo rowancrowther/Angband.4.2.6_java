@@ -76,7 +76,7 @@ public class PainAssembler implements Assembler<PainParseRecord, List<MonsterPai
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private static final Logger logger = LogManager.getLogger(PainAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble the parsed pain records into {@link MonsterPain} objects, in file order, peeling the

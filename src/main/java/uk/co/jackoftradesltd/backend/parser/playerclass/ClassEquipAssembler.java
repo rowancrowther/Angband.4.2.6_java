@@ -69,7 +69,7 @@ public class ClassEquipAssembler implements Assembler<ClassEquipParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private final static Logger logger = LogManager.getLogger(ClassEquipAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
     /**
      * Assembles every parsed {@code equip:} line into a {@link StartItem}, resolving the tval and
      * subtype, parsing the quantity range and expanding the exclusion options.

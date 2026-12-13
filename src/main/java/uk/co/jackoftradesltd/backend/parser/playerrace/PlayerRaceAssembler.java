@@ -70,7 +70,7 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerRaceAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed race record into a {@link PlayerRace}, in file order.

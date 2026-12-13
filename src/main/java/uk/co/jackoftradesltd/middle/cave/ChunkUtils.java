@@ -58,7 +58,7 @@ public class ChunkUtils {
      *
      * <p>Field logger coded before 261126, commented in full on 261130.
      */
-    private static final Logger logger = LogManager.getLogger(ChunkUtils.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Stops the class being constructed. It is a namespace for static helpers and has no state, so

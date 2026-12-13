@@ -77,7 +77,7 @@ public class UIDataLoader {
      * <p>Field logger coded before 260916, commented in full on 261102, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(UIDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Load the UI entries from {@code ui_entry.txt} into {@link UIRegistry}. Must run after the entry

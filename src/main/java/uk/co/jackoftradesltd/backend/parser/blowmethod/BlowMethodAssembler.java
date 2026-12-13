@@ -74,7 +74,7 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261107.
      */
-    private final static Logger logger = LogManager.getLogger(BlowMethodAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Resolves every raw {@link BlowMethodParseRecord} into a {@link BlowMethod}, and

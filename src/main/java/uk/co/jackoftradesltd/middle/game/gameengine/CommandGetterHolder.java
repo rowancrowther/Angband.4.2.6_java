@@ -55,7 +55,7 @@ public final class CommandGetterHolder {
      *
      * <p>Field logger coded on 261014, commented in full on 261014.
      */
-    private static final Logger logger = LogManager.getLogger(CommandGetterHolder.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The implementation currently answering command-fetch requests; never {@code null}. It starts

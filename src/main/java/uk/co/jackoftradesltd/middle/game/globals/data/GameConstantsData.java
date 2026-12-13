@@ -112,7 +112,7 @@ public record GameConstantsData(LevelMaxData levelMax, MonGenData monGen, MonPla
      *
      * <p>Field logger coded before 261002, commented in full on 261104.
      */
-    private static final Logger logger = LogManager.getLogger(GameConstantsData.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Collects {@code constants.txt} values one at a time as {@code GameConstantsAssembler} dispatches

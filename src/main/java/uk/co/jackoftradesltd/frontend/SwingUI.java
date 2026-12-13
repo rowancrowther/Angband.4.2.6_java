@@ -81,7 +81,7 @@ public class SwingUI {
      * a cell that would have been drawn past the panel's edge, the two failure cases that would
      * otherwise be silent.
      */
-    private static final Logger logger = LogManager.getLogger(SwingUI.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * This half's pair of channel ends: the inbox {@link #uiLoop} reads, and the sender

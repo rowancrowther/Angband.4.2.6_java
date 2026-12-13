@@ -45,7 +45,7 @@ public class ObjectKnowledge {
      *
      * <p>Field logger coded before 260905, commented in full on 261011.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectKnowledge.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reports whether an item actually carries the property a rune stands for — not whether the

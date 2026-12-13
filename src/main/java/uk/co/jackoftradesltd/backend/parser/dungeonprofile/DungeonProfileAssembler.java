@@ -70,7 +70,7 @@ public class DungeonProfileAssembler implements Assembler<DungeonProfileParseRec
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(DungeonProfileAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble every parsed profile record in file order, as C's {@code parse_profile_*}

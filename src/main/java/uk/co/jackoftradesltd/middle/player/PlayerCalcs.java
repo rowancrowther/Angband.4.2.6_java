@@ -94,7 +94,7 @@ public class PlayerCalcs {
      *
      * <p>Field logger coded before 260901, commented in full on 261014.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerCalcs.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Recomputes everything about the character that is derived rather than stored, filling

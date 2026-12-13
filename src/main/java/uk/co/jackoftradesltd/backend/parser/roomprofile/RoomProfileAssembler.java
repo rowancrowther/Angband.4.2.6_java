@@ -67,7 +67,7 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
      *
      * <p>Field logger coded before 260915, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(RoomProfileAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Validates and converts every record, in the order C's handlers run on one record: {@code type:},

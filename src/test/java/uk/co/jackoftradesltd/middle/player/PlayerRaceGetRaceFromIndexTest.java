@@ -17,11 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.player;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
@@ -92,6 +88,7 @@ class PlayerRaceGetRaceFromIndexTest {
     }
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void seedRegistry() throws Exception {
         previousRaces = (List<PlayerRace>) racesField().get(null);
     }

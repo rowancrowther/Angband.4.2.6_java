@@ -23,8 +23,8 @@ import uk.co.jackoftradesltd.channel.Sender;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataString;
-import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.event.birthhandlers.UIBirth;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 
@@ -66,7 +66,7 @@ public class InitHandlers {
     /**
      * Logger for the phase transitions, which is currently all most of these handlers do.
      */
-    private static final Logger logger = LogManager.getLogger(InitHandlers.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The core's writing end of the UI thread's inbox: where every handler that has something to

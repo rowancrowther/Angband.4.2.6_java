@@ -82,7 +82,7 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
      *
      * <p>Field logger coded before 260915, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(ShapeAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed shape record into a {@link PlayerShape}, returned in reverse file

@@ -86,7 +86,7 @@ public class PlayerRaceReader implements Reader<PlayerRace> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerRaceReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled races in file order, unwrapped from the

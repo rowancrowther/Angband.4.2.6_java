@@ -201,6 +201,7 @@ class PlayerBirthPlayerInitTest {
     }
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void seedRegistriesAndRunPlayerInit() throws Exception {
         for (Object[] pair : SEEDED_FIELDS) {
             Class<?> owner = (Class<?>) pair[0];

@@ -83,7 +83,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
      *
      * <p>Field logger coded before 260915, commented in full on 261026.
      */
-    private static final Logger logger = LogManager.getLogger(MonsterAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble each parsed record into a {@link MonsterRace}, standing in for the {@code parse_monster_*}

@@ -96,7 +96,7 @@ public class ObjectDataLoader {
      * <p>Field logger coded before 261005, commented in full on 261013, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Load the object properties from {@code object_property.txt} into {@link ObjectRegistry} — the

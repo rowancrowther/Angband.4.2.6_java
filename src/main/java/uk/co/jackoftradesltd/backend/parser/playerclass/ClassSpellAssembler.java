@@ -76,7 +76,7 @@ public class ClassSpellAssembler implements Assembler<ClassSpellParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private final static Logger logger = LogManager.getLogger(ClassSpellAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed {@code spell:} block in a book into a {@link MagicSpell}, parsing its

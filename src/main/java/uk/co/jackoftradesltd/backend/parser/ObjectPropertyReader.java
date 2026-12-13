@@ -142,7 +142,7 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      * <p>Field logger coded before 260915, commented in full on 261212, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectPropertyReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled object properties, in file order (which is

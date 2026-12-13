@@ -63,7 +63,7 @@ import java.util.function.Function;
  * removal of the soft-error path.
  */
 public final class GrammarDriver {
-    private static final Logger logger = LogManager.getLogger(GrammarDriver.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * Private, no-op constructor. {@code GrammarDriver} is a static-only

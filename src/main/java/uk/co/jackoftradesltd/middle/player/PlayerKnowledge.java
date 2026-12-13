@@ -95,7 +95,7 @@ public class PlayerKnowledge {
      *
      * <p>Field logger commented in full on 261004.
      */
-    private final static Logger logger = LogManager.getLogger(PlayerKnowledge.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Transfers what the player knows about object properties in general onto one particular object,

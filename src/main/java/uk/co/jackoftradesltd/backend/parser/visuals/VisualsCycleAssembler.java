@@ -85,7 +85,7 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
      *
      * <p>Field logger coded before 260915, commented in full on 261030.
      */
-    private static final Logger logger = LogManager.getLogger(VisualsCycleAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Build the cycler from every parsed block, resolving each colour code and bucketing by group

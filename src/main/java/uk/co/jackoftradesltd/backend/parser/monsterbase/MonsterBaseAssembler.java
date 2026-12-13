@@ -66,7 +66,7 @@ public class MonsterBaseAssembler implements Assembler<MonsterBaseParseRecord, L
      *
      * <p>Field logger coded before 260915, commented in full on 261027.
      */
-    private static final Logger logger = LogManager.getLogger(MonsterBaseAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolve every parsed {@code monster_base.txt} record into a {@link MonsterBase}. None of C's

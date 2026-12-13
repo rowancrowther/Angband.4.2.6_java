@@ -94,7 +94,7 @@ public class PlayerTimed {
      *
      * <p>Field logger commented in full on 261006.
      */
-    private final static Logger logger = LogManager.getLogger(PlayerTimed.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Clears a timed effect, ending it early - the port of C's {@code player_clear_timed}.

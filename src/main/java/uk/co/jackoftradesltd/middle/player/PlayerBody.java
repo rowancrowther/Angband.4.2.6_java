@@ -63,7 +63,7 @@ public class PlayerBody {
      *
      * <p>Field logger coded before 260815, commented in full on 261010.
      */
-    private final static Logger logger = LogManager.getLogger(PlayerBody.class);
+    private final static Logger logger = LogManager.getLogger();
     
     /**
      * Display name of this body layout, e.g. {@code "Humanoid"} (C: {@code player_body.name}).

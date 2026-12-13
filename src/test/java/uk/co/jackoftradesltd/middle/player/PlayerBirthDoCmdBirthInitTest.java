@@ -260,6 +260,7 @@ class PlayerBirthDoCmdBirthInitTest {
     }
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void seedFixture() throws Exception {
         savedConstants = constantsField().get(null);
         seedConstants();

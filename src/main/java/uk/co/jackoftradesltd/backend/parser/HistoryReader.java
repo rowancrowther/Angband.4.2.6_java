@@ -87,7 +87,7 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
      *
      * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger(HistoryReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled charts, one per distinct chart number,

@@ -79,7 +79,7 @@ public class WorldReader implements Reader<World> {
      *
      * <p>Field logger coded before 260915, commented in full on 261019.
      */
-    private static final Logger logger = LogManager.getLogger(WorldReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parses {@code filename} and returns just the assembled worlds, unwrapped from the

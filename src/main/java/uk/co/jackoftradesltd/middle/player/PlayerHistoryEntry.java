@@ -76,7 +76,7 @@ public class PlayerHistoryEntry {
      *
      * <p>Field logger commented in full on 261012.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerHistoryEntry.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Cumulative probability threshold at which this entry is selected during the roll — C's

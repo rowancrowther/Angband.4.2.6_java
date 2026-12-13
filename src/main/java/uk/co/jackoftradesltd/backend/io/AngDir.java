@@ -55,7 +55,7 @@ import java.util.Iterator;
  * @author Rowan Crowther
  */
 public class AngDir {
-    private static final Logger logger = LogManager.getLogger(AngDir.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * When true, {@link #read()} yields files only, not directories: the

@@ -94,7 +94,7 @@ public class VaultReader implements Reader<Vault> {
      *
      * <p>Field logger coded before 260915, commented in full on 261019.
      */
-    private final static Logger logger = LogManager.getLogger(VaultReader.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Parse the file and return just the assembled vaults, unwrapped from the {@link ParseResult}

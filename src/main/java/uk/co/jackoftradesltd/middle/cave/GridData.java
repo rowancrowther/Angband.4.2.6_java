@@ -69,7 +69,7 @@ public class GridData {
      * <p>Field logger coded before 261127, commented in full on 261128, reworded on 261128 when the
      * monster-index check was removed.
      */
-    private static final Logger logger = LogManager.getLogger(GridData.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The real monster to draw on this grid, or {@code null} if none is shown. {@code null} on the

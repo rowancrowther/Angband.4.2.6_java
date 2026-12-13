@@ -76,7 +76,7 @@ public class ClassMagicAssembler implements Assembler<ClassMagicParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private static final Logger logger = LogManager.getLogger(ClassMagicAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles the (at most one) parsed {@code magic:} record into a {@link ClassMagic}, reading

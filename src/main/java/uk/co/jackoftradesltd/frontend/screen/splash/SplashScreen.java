@@ -76,7 +76,7 @@ public class SplashScreen {
      *
      * <p>Field logger coded on 260813, commented in full on 260916.
      */
-    private static final Logger logger = LogManager.getLogger(SplashScreen.class);
+    private static final Logger logger = LogManager.getLogger();
     /**
      * The row the next birth note goes on, counting down from 2 and wrapping.
      *

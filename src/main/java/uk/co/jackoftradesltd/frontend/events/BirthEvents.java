@@ -49,7 +49,7 @@ public class BirthEvents {
     /**
      * Logger for the two transitions, which is currently all these methods do.
      */
-    private static final Logger logger = LogManager.getLogger(BirthEvents.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Builds the receiver. Nothing to wire, for the reason {@link MainEvents#MainEvents()} gives.

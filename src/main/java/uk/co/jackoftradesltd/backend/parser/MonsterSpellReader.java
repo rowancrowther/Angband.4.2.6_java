@@ -106,7 +106,7 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path, and rechecked on 261211.
      */
-    private final static Logger logger = LogManager.getLogger(MonsterSpellReader.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled monster spells, last record first as in

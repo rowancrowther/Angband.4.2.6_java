@@ -91,7 +91,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
      *
      * <p>Field logger coded before 260915, commented in full on 261025.
      */
-    private static final Logger logger = LogManager.getLogger(GameConstantsAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The name of the file being assembled, set at the start of each {@link #assemble} call and put

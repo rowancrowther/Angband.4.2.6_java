@@ -60,7 +60,7 @@ public class RoomAssembler implements Assembler<DungeonProfileParseRecord.Room, 
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(RoomAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble one profile's room lines into {@link RoomProfile}s, in file order. The first fault

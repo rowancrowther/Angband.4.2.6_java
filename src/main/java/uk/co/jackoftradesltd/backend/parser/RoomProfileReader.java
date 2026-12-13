@@ -106,7 +106,7 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
      *
      * <p>Field logger coded before 260915, commented in full on 261019.
      */
-    private static final Logger logger = LogManager.getLogger(RoomProfileReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse the file and return just the assembled room templates, unwrapped from the

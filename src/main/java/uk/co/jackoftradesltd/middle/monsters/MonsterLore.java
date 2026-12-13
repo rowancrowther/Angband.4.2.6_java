@@ -62,7 +62,7 @@ public class MonsterLore {
      *
      * <p>Field logger coded before 261011, commented in full on 261011.
      */
-    private static final Logger logger = LogManager.getLogger(MonsterLore.class);
+    private static final Logger logger = LogManager.getLogger();
     /**
      * Number of times the monster has been seen, C's {@code lore->sights}.
      *

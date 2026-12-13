@@ -77,7 +77,7 @@ public class AngbandDirs {
      *
      * <p>Field logger commented in full before 260915, provenance stamp added on 260915.
      */
-    private static final Logger logger = LogManager.getLogger(AngbandDirs.class);
+    private static final Logger logger = LogManager.getLogger();
     /**
      * The directory the game was launched from, which every default path is built on.
      *

@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7251 items.
-- Checked (every one of the four boxes ticked): 76 of 633 files, 930 of 7251 items.
+- 633 files, 7253 items.
+- Checked (every one of the four boxes ticked): 76 of 633 files, 941 of 7253 items.
 
 ## Packages
 
@@ -27,8 +27,8 @@
 - [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
 - [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
-- [X] [`backend/parser`](backend_parser.md) — 41 files, 202 items
-- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 13 items
+- [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
+- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
 - [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
 - [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 17 items
 - [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 5 items
@@ -149,16 +149,11 @@
 
 ## Last merge
 
-- 3723 ticked boxes carried over onto matching items.
-- 2 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 3767 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- backend_parser.md → WorldReader.java → WorldReader.filename#1
-- backend_parser.md → WorldReader.java → WorldReader.extract(WorldGrammar, ParseErrors)#1
 
 ### Ticked but changed since
 
-- backend_parser.md → WorldReader.java → WorldReader
-- backend_parser.md → WorldReader.java → WorldReader.parseWithResults(String)
+- backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler
+- backend_parser_activation.md → ActivationAssembler.java → ActivationAssembler.assemble(List\<ActivationParseRecord\>, String)

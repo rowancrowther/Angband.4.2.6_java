@@ -72,7 +72,7 @@ public class NamesAssembler implements Assembler<NamesParseRecord, List<Name>> {
      *
      * <p>Field logger coded on 261027, commented in full on 261027.
      */
-    private final static Logger logger = LogManager.getLogger(NamesAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Resolve every parsed {@code names.txt} record into a {@link Name}, in file order. Each

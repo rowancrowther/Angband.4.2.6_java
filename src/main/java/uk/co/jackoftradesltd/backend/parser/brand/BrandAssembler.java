@@ -69,7 +69,7 @@ public class BrandAssembler implements Assembler<BrandParseRecord, List<Brand>> 
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(BrandAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles the parsed brand records into {@link Brand}s, one per record, and returns them in

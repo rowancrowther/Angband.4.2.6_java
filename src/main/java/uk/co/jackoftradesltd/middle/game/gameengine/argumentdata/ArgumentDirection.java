@@ -63,7 +63,7 @@ public record ArgumentDirection(DirectionEnum value) implements CommandArgumentD
      *
      * <p>Field logger coded before 261012, commented in full on 261012.
      */
-    private static final Logger logger = LogManager.getLogger(ArgumentDirection.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reports the {@code arg_DIRECTION} tag for this variant, the tag C's {@code

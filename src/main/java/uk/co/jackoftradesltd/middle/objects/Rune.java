@@ -61,7 +61,7 @@ public class Rune {
      *
      * <p>Field logger coded before 261010, commented in full on 261010.
      */
-    private static final Logger logger = LogManager.getLogger(Rune.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * What this is a rune of — the property the player learns, and the object it applies to. Ports

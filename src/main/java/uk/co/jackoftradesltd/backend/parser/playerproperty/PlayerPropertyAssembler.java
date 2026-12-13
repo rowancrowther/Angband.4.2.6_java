@@ -131,7 +131,7 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
      *
      * <p>Field logger coded before 260915, commented in full on 261107.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerPropertyAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolve each {@link PlayerPropertyParseRecord} into a {@link PlayerProperty}, in file order,

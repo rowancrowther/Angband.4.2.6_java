@@ -82,7 +82,7 @@ public class Main {
      *
      * <p>Field logger coded before 261015, commented in full on 261015.
      */
-    private static final Logger logger = LogManager.getLogger(Main.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * When {@code true}, the UI half's {@code catch} and the core thread's uncaught-exception

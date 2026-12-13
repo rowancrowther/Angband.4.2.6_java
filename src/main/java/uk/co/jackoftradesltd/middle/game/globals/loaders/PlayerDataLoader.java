@@ -78,7 +78,7 @@ public class PlayerDataLoader {
      * <p>Field logger coded before 261011, commented in full on 261011, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Populate {@link PlayerRegistry#playerExperience} with the fifty-entry experience-to-level

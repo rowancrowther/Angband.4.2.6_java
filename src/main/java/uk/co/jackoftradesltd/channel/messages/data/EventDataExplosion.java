@@ -47,7 +47,7 @@ import java.util.ArrayList;
  * @author Rowan Crowther
  */
 public class EventDataExplosion implements GameEventData {
-    private static final Logger logger = LogManager.getLogger(EventDataExplosion.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * The projection type of the explosion, the port of C's {@code proj_type}.

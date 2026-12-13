@@ -85,7 +85,7 @@ public class SlayAssembler implements Assembler<SlayParseRecord, List<Slay>> {
      *
      * <p>Field logger coded before 260915, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(SlayAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolve each parse record into a {@link Slay}, in the order C's {@code parse_slay_*} handlers

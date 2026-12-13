@@ -60,7 +60,7 @@ public class SidebarModel {
      *
      * <p>Field logger coded on 260926, commented in full on 260929.
      */
-    private static final Logger logger = LogManager.getLogger(SidebarModel.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * The player's current hit points, C's {@code player->chp}, written each time an

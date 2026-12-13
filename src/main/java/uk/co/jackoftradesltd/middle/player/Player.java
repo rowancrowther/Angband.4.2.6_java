@@ -80,7 +80,7 @@ public class Player {
      *
      * <p>Field logger coded before 260815, commented in full on 261008.
      */
-    private static final Logger logger = LogManager.getLogger(Player.class);
+    private static final Logger logger = LogManager.getLogger();
     /**
      * The player's accumulated object knowledge ("runes") - the port of C's {@code p->obj_k}.
      *

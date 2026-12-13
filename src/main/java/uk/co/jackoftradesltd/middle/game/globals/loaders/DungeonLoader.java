@@ -76,7 +76,7 @@ public class DungeonLoader {
      * <p>Field logger coded before 261010, commented in full on 261013, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(DungeonLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Read {@code dungeon_profile.txt} and install the profiles in {@link DungeonRegistry} - the

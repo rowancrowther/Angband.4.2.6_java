@@ -115,7 +115,7 @@ public class VisualsReader {
      *
      * <p>Field logger coded before 260915, commented in full on 261019.
      */
-    private static final Logger logger = LogManager.getLogger(VisualsReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse visuals.txt and return just its {@link VisualsCycler}, unwrapped with

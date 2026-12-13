@@ -131,7 +131,7 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *
      * <p>Field logger coded before 260915, commented in full on 261030 (first commented 260915).
      */
-    private static final Logger logger = LogManager.getLogger(VaultAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed vault record into a {@link Vault}, the Java form of the

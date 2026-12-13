@@ -58,7 +58,7 @@ public class StreamerAssembler implements Assembler<DungeonProfileParseRecord.St
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private final static Logger logger = LogManager.getLogger(StreamerAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Assemble the one streamer record, as {@code parse_profile_streamer()} in

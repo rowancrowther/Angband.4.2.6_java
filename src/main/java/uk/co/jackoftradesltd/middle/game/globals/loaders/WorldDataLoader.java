@@ -97,7 +97,7 @@ public class WorldDataLoader {
      * <p>Field logger coded before 261014, commented in full on 261014, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(WorldDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Load the dungeon level list from {@code world.txt} into {@link WorldRegistry}, standing in for

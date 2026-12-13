@@ -108,7 +108,7 @@ public class SummonAssembler implements Assembler<SummonParseRecord, List<Summon
      *
      * <p>Field logger coded before 260915, commented in full on 261107.
      */
-    private final static Logger logger = LogManager.getLogger(SummonAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Assemble the parsed summon records into {@link Summon} objects, in two passes.

@@ -74,7 +74,7 @@ public class SavefileGetterImpl {
      * <p>
      * Field logger coded before 261205, commented in full on 261205.
      */
-    private static final Logger logger = LogManager.getLogger(SavefileGetterImpl.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Handle to the savefile directory, opened once in the constructor and

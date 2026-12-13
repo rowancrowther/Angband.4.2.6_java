@@ -110,7 +110,7 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      *
      * <p>Field logger coded before 261013, commented in full on 261118.
      */
-    private static final Logger logger = LogManager.getLogger(QuestAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble every parsed record into a {@link Quest}, reading the {@code level} and {@code number}

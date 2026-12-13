@@ -67,7 +67,7 @@ public class ChestTrapAssembler implements Assembler<ChestTrapParseRecord, List<
      *
      * <p>Field logger coded before 260915, commented in full on 261107 (previously 261023).
      */
-    private static final Logger logger = LogManager.getLogger(ChestTrapAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles the parsed chest-trap records into {@link ChestTrap}s, one per record, in file

@@ -109,7 +109,7 @@ public class TerrainReader implements Reader<Feature> {
      *
      * <p>Field logger coded before 260915, commented in full on 261019.
      */
-    private static final Logger logger = LogManager.getLogger(TerrainReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * {@link Reader} entry point: reads {@code filename} and returns the assembled features, one per

@@ -102,7 +102,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      *
      * <p>Field logger coded on 261114, commented in full on 261114.
      */
-    private static final Logger logger = LogManager.getLogger(BlowEffect2Assembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Builds one {@link BlowEffect} from each record, in the order the records are given. Each

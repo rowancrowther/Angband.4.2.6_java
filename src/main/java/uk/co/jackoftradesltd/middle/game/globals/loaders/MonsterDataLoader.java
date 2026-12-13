@@ -81,7 +81,7 @@ public class MonsterDataLoader {
      * <p>Field logger coded before 261011, commented in full on 261013, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(MonsterDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Load the monster races from {@code monster.txt} into {@link MonsterRegistry}, then run a second

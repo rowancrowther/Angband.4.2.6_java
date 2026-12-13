@@ -60,7 +60,7 @@ import java.util.Map;
  * @author Rowan Crowther
  */
 public interface EventsHandler {
-    Logger logger = LogManager.getLogger(EventsHandler.class);
+    Logger logger = LogManager.getLogger();
     
     /**** Abstract methods ****/
 

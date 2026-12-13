@@ -88,7 +88,7 @@ public class Chunk {
      *
      * <p>Field logger coded before 261126.
      */
-    private static final Logger logger = LogManager.getLogger(Chunk.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * How many levels the cap on a monster's level rises with each pass of

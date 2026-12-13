@@ -57,7 +57,7 @@ public class ObjectGear {
      *
      * <p>Field logger coded before 260905, commented in full on 261011.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectGear.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Adds {@code obj} to {@code player}'s gear, merging it into an existing mergeable pack/quiver

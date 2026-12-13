@@ -130,7 +130,7 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(CurseAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The most curses {@code curse.txt} may define: 254, as in C's

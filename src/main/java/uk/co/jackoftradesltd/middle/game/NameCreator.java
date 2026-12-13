@@ -19,10 +19,10 @@ package uk.co.jackoftradesltd.middle.game;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import uk.co.jackoftradesltd.channel.utils.StringUtils;
 import uk.co.jackoftradesltd.middle.game.globals.registry.MiscRegistry;
 import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
 import uk.co.jackoftradesltd.middle.player.enums.RandnameType;
-import uk.co.jackoftradesltd.channel.utils.StringUtils;
 
 import java.util.List;
 
@@ -46,7 +46,7 @@ public class NameCreator {
      *
      * <p>Field logger coded on 260831, commented in full on 261001.
      */
-    private static final Logger logger = LogManager.getLogger(NameCreator.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The start-of-word marker, C's {@code S_WORD} ({@code randname.c}). It is 26, the first

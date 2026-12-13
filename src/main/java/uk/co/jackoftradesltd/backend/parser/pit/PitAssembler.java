@@ -114,7 +114,7 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private static final Logger logger = LogManager.getLogger(PitAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble every parsed pit record into a {@link PitProfile}, in file order. For each record the

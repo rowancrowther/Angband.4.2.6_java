@@ -113,7 +113,7 @@ public class MonsterReader implements Reader<MonsterRace> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private final static Logger logger = LogManager.getLogger(MonsterReader.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled monster races, in file order (which is

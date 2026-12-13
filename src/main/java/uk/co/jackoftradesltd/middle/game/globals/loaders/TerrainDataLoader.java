@@ -90,7 +90,7 @@ public class TerrainDataLoader {
      * <p>Field logger coded before 261009, commented in full on 261013, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(TerrainDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Load the trap kinds from {@code trap.txt} into {@link TerrainRegistry}, standing in for

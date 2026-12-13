@@ -81,7 +81,7 @@ public class Random {
      *
      * <p>Field logger coded before 260815, commented in full on 261005.
      */
-    private final static Logger logger = LogManager.getLogger(Random.class.getName());
+    private final static Logger logger = LogManager.getLogger();
     /**
      * The unresolved text of the base term, kept by the constructor that takes the base as an
      * expression such as a {@code $} variable rather than a number. Nothing in this class reads it

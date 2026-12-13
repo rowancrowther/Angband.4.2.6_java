@@ -65,4 +65,6 @@ application {
 
 test {
     useJUnitPlatform()
+    // AngDirTest mutates a final field of AngDir reflectively; JDK 26 warns, and a later JDK will block it.
+    jvmArgs '--enable-final-field-mutation=ALL-UNNAMED'
 }

@@ -69,7 +69,7 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
      * <p>Field logger coded before 260920, commented in full on 260920, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(UIEntryBaseAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolves each {@link UIEntryBaseParseRecord} into a {@link UIEntry} and folds it into the

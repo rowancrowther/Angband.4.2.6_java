@@ -67,7 +67,7 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(ArtifactAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * Resolves every raw {@link ArtifactParseRecord} field into its domain form and builds

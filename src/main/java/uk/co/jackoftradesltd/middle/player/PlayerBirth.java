@@ -89,7 +89,7 @@ public class PlayerBirth {
      *
      * <p>Field logger coded on 260902, commented in full on 261011.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerBirth.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The point-buy budget, 20 points - C's {@code MAX_BIRTH_POINTS}. C's comment on the macro reads

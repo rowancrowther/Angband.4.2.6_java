@@ -103,7 +103,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * <p>Field logger coded before 260922, commented in full on 261102, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private final static Logger logger = LogManager.getLogger(UIEntryAssembler.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * The longest {@code label:} text kept, in characters - the Java form of C's {@code MAX_ENTRY_LABEL}

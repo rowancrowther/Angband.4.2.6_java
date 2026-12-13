@@ -87,7 +87,7 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
      *
      * <p>Field logger coded before 260915, commented in full on 261212.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerTimedReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parses {@code filename} and returns just the assembled player timed effects, unwrapped from

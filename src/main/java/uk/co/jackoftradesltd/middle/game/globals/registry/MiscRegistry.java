@@ -72,7 +72,7 @@ public class MiscRegistry {
      *
      * <p>Field logger commented in full on 261009.
      */
-    private static final Logger logger = LogManager.getLogger(MiscRegistry.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Every word of the name file, flattened to one list per section — the stand-in for C's

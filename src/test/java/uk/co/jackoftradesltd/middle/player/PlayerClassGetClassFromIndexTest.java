@@ -89,6 +89,7 @@ class PlayerClassGetClassFromIndexTest {
     }
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void seedRegistry() throws Exception {
         previousClasses = (List<PlayerClass>) classesField().get(null);
     }

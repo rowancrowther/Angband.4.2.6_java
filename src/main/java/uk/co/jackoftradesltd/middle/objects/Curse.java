@@ -76,7 +76,7 @@ public class Curse {
      *
      * <p>Field logger coded before 261005, commented in full on 261005.
      */
-    private static final Logger logger = LogManager.getLogger(Curse.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * The order in which curses are held in a curse map: by {@link #index}, then by {@link #name}.

@@ -75,7 +75,7 @@ public class MiscDataLoader {
      * <p>Field logger coded before 261009, commented in full on 261013, updated on 261104 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(MiscDataLoader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Load the object flavours from {@code flavor.txt} into {@link MiscRegistry}. Must run after the

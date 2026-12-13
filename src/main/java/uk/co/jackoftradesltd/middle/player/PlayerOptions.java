@@ -65,7 +65,7 @@ public class PlayerOptions {
      *
      * <p>Field logger coded before 261010, commented in full on 261010.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerOptions.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * The set of boolean options currently switched on, standing in for C's

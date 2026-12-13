@@ -123,7 +123,7 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
      * removal of the soft-error path and on 261212 for the assembler's logging, the field
      * becoming {@code private} and the number errors being logged by {@code ParseUtils}.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectBaseReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled bases, unwrapped from the

@@ -104,7 +104,7 @@ public class PitReader implements Reader<PitProfile> {
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path.
      */
-    private static final Logger logger = LogManager.getLogger(PitReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parse the given file and return just the assembled pit profiles, in file order (which is

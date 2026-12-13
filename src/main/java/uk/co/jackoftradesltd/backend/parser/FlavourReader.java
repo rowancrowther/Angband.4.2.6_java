@@ -91,7 +91,7 @@ public class FlavourReader implements Reader<FlavourKind> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger(FlavourReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parses {@code filename} and returns just the assembled flavours, unwrapped from the

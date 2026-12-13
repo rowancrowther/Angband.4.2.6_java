@@ -109,7 +109,7 @@ public class TrapAssembler implements Assembler<TrapParseRecord, List<TrapKind>>
      *
      * <p>Field logger coded before 260915, commented in full on 261030.
      */
-    private static final Logger logger = LogManager.getLogger(TrapAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed trap record into a {@link TrapKind}, in file order — the Java form of

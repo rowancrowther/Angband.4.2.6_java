@@ -157,7 +157,7 @@ public class ObjectPropertyAssembler implements Assembler<ObjectPropertyParseRec
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectPropertyAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolve every parsed {@code object_property.txt} record into an {@link ObjectProperty}: the

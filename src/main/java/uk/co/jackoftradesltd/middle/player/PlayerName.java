@@ -22,7 +22,7 @@ import org.apache.logging.log4j.Logger;
 import uk.co.jackoftradesltd.channel.utils.StringUtils;
 
 public class PlayerName {
-    private static final Logger logger = LogManager.getLogger(PlayerName.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Finds the Roman numeral suffix on the end of a name — the port of C's

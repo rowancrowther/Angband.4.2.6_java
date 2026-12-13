@@ -65,7 +65,7 @@ public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flav
      *
      * <p>Field logger coded before 260915, commented in full on 261025.
      */
-    private static final Logger logger = LogManager.getLogger(FlavourAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles the flavours of one kind block, one {@link Flavour} per record and in the order

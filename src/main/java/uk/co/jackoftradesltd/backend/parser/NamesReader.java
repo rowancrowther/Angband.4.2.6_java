@@ -88,7 +88,7 @@ public class NamesReader implements Reader<Name> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger(NamesReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled names, one per {@code section:} block in

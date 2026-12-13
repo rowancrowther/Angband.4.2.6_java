@@ -55,7 +55,7 @@ public final class GameInputHolder {
      *
      * <p>Field logger coded before 261012, commented in full on 261012.
      */
-    private final static Logger logger = LogManager.getLogger(GameInputHolder.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * The implementation currently answering input requests; never {@code null}. It starts as a

@@ -56,7 +56,7 @@ public class BodyAssembler implements Assembler<BodyParseRecord, List<PlayerBody
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(BodyAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles the parsed body records into {@link PlayerBody} templates, one per record, in the

@@ -144,7 +144,7 @@ public class ParseUtils {
      *
      * <p>Field logger coded before 261105, commented in full on 261107.
      */
-    private static final Logger logger = LogManager.getLogger(ParseUtils.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Read the text of an {@code int} figure as C's {@code strtol} with base 0 reads it, which is

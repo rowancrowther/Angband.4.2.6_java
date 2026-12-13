@@ -79,7 +79,7 @@ public class UIEntryRendererAssembler
      *
      * <p>Field logger coded before 261104, commented in full on 261104.
      */
-    private static final Logger logger = LogManager.getLogger(UIEntryRendererAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolves the parse records into renderers, merging records that share a name. This is the

@@ -93,7 +93,7 @@ public class PlayerClassAssembler implements Assembler<PlayerClassParseRecord, L
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerClassAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed class record into a {@link PlayerClass}, resolving its stats, skills,

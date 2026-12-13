@@ -135,7 +135,7 @@ public enum ObjPropertyType {
      *
      * <p>Field {@code logger} coded on 261009, commented in full on 261115.
      */
-    private final static Logger logger = LogManager.getLogger(ObjPropertyType.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * The {@code type:} token this constant is written as in the data file. Only the

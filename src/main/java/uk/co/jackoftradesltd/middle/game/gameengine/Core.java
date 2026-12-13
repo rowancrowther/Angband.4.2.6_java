@@ -84,7 +84,7 @@ public class Core {
      *
      * <p>Field logger coded before 260813, commented in full on 261010.
      */
-    private static final Logger logger = LogManager.getLogger(Core.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Whether the data load has run to completion, so the front end's {@code START} message is

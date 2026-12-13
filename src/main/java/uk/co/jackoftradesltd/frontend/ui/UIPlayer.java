@@ -1341,7 +1341,7 @@ public class UIPlayer {
          *
          * <p>Field logger coded before 260925, commented in full on 260929.
          */
-        private static final Logger logger = LogManager.getLogger(Panel.class);
+        private static final Logger logger = LogManager.getLogger();
 
         /**
          * The number of {@link #lines} entries filled so far — the Java form of C's {@code size_t len}

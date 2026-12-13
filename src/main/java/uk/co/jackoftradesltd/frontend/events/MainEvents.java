@@ -55,7 +55,7 @@ public class MainEvents {
     /**
      * Logger for the phase transitions, which is currently all these methods do.
      */
-    private static final Logger logger = LogManager.getLogger(MainEvents.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Builds the receiver. Nothing to wire: there is no channel end here, because messages arrive

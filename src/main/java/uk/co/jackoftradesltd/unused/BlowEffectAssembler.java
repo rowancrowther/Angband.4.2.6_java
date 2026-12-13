@@ -77,7 +77,7 @@ public class BlowEffectAssembler implements Assembler<BlowEffectParseRecord, Lis
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(BlowEffectAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolves every raw {@link BlowEffectParseRecord} field into its domain form and builds

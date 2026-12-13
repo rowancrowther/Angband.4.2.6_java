@@ -94,7 +94,7 @@ public class HistoryAssembler implements Assembler<HistoryParseRecord, List<Play
      *
      * <p>Field logger coded before 260915, commented in full on 261026.
      */
-    private static final Logger logger = LogManager.getLogger(HistoryAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * Assembles the parsed records into the resolved chart graph, in two passes.

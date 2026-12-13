@@ -117,7 +117,7 @@ public class Message {
      *
      * <p>Field logger coded before 261125, commented in full on 261126.
      */
-    private static final Logger logger = LogManager.getLogger(Message.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * How many messages the log keeps before the oldest is discarded - the port of C's

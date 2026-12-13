@@ -77,7 +77,7 @@ public class ProjectionReader implements Reader<Projection> {
      * <p>Field logger coded before 260915, commented in full on 261018, updated on 261105 to
      * mention the {@link #extract} branch, and on 261212 for that branch logging at fatal.
      */
-    private static final Logger logger = LogManager.getLogger(ProjectionReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled projections in file order, unwrapped from

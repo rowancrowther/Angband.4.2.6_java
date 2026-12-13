@@ -90,7 +90,7 @@ public class RealmAssembler implements Assembler<RealmParseRecord, List<MagicRea
      * <p>Field logger coded before 260915, commented in full on 261029, updated on 261122 for the
      * second failure.
      */
-    private static final Logger logger = LogManager.getLogger(RealmAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles every parsed realm record into a {@link MagicRealm}, with the {@code stat:} text

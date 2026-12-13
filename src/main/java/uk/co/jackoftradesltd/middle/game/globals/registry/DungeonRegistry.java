@@ -66,7 +66,7 @@ public class DungeonRegistry {
      *
      * <p>Field logger coded before 261014, commented in full on 261014.
      */
-    private static final Logger logger = LogManager.getLogger(DungeonRegistry.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Every level style the game may build, in file order — C's {@code cave_profiles} array

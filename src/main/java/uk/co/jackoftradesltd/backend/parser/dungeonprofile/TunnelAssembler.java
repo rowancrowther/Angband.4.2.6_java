@@ -59,7 +59,7 @@ public class TunnelAssembler implements Assembler<DungeonProfileParseRecord.Tunn
      *
      * <p>Field logger coded before 260915, commented in full on 261023.
      */
-    private static final Logger logger = LogManager.getLogger(TunnelAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assemble the one tunnel record, as {@code parse_profile_tunnel()} in {@code generate.c}

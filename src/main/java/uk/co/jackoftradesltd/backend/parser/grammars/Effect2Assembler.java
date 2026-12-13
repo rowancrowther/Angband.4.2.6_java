@@ -113,7 +113,7 @@ public class Effect2Assembler {
      *
      * <p>Field logger coded before 261125, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(Effect2Assembler.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * Assemble the effect directives of one record into resolved {@link Effect}s, in file order.

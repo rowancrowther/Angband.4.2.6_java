@@ -82,7 +82,7 @@ public class ShapeReader implements Reader<PlayerShape> {
      *
      * <p>Field logger coded before 260915, commented in full on 261212.
      */
-    private static final Logger logger = LogManager.getLogger(ShapeReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled shapes in reverse file order, as C's list

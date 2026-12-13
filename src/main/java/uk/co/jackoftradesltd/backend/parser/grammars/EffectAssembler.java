@@ -106,7 +106,7 @@ public class EffectAssembler {
      *
      * <p>Field logger coded before 261125, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(EffectAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
     
     /**
      * The opening words of every error message, up to the line number: the message goes on as

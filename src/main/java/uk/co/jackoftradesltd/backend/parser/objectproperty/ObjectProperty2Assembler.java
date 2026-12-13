@@ -145,7 +145,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *
      * <p>Field logger coded on 261114, commented in full on 261114.
      */
-    private static final Logger logger = LogManager.getLogger(ObjectProperty2Assembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Whether the current record's {@code name:} line has been applied yet. Set by {@link #assemble}

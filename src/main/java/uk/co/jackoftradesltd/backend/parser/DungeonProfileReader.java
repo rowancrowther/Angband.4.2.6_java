@@ -105,7 +105,7 @@ public class DungeonProfileReader implements Reader<CaveProfile> {
      *
      * <p>Field logger coded before 260915, commented in full on 261211 (first written 261019).
      */
-    private static final Logger logger = LogManager.getLogger(DungeonProfileReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Parses {@code filename} and returns just the assembled cave profiles, unwrapped from the

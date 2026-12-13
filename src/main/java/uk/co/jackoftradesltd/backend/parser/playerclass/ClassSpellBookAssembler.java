@@ -127,7 +127,7 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
      *
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
-    private static final Logger logger = LogManager.getLogger(ClassSpellBookAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Assembles each book record into a {@link MagicBook}: it reads the scalars, resolves the realm

@@ -92,7 +92,7 @@ public class ObjectUtils {
      *
      * <p>Field logger commented in full on 261005.
      */
-    private final static Logger logger = LogManager.getLogger(ObjectUtils.class);
+    private final static Logger logger = LogManager.getLogger();
 
     /**
      * How many scroll titles {@link #flavourInit} generates, the port of {@code MAX_TITLES} in

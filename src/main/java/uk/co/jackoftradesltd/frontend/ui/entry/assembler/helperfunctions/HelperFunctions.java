@@ -66,7 +66,7 @@ public class HelperFunctions {
      *
      * <p>Field logger coded before 260920, commented in full on 260920.
      */
-    private static final Logger logger = LogManager.getLogger(HelperFunctions.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Returns the empty string for index {@code 0}, the Java form of C's

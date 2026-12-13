@@ -86,7 +86,7 @@ public class PlayerClassReader implements Reader<PlayerClass> {
      *
      * <p>Field logger coded before 260915, commented in full on 261018.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerClassReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reads {@code filename} and returns the assembled classes in file order, unwrapped from the

@@ -82,7 +82,7 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      *
      * <p>Field logger coded before 260915, commented in full on 261211.
      */
-    private static final Logger logger = LogManager.getLogger(ChestTrapReader.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * {@link GrammarDriver} extraction hook: runs the {@code file} rule and surfaces any hard parse

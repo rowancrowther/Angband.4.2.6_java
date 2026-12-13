@@ -113,7 +113,7 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
      *
      * <p>Field logger coded before 260915, commented in full on 261029.
      */
-    private static final Logger logger = LogManager.getLogger(PlayerTimedAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolve every parsed record into a {@link PlayerTimedEffect}, merging records that repeat a

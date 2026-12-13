@@ -59,7 +59,7 @@ public record ArgumentTarget(DirectionEnum value) implements CommandArgumentData
      *
      * <p>Field logger coded before 261012, commented in full on 261012.
      */
-    private static final Logger logger = LogManager.getLogger(ArgumentTarget.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Reports the {@code arg_TARGET} tag for this variant, the tag C's {@code cmd_set_arg_target}

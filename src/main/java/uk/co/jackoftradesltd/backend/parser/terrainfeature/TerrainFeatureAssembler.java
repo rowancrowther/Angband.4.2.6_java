@@ -135,7 +135,7 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
      *
      * <p>Field logger coded before 261013, commented in full on 261030.
      */
-    private static final Logger logger = LogManager.getLogger(TerrainFeatureAssembler.class);
+    private static final Logger logger = LogManager.getLogger();
 
     /**
      * Resolve each parse record into a {@link Feature}, throwing on the first value that cannot be

@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7256 items.
-- Checked (every one of the four boxes ticked): 80 of 633 files, 952 of 7256 items.
+- Checked (every one of the four boxes ticked): 82 of 633 files, 972 of 7256 items.
 
 ## Packages
 
@@ -149,6 +149,10 @@
 
 ## Last merge
 
-- 3811 ticked boxes carried over onto matching items.
+- 3891 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser_bloweffect.md → BlowEffect2ParseRecord.java → BlowEffect2ParseRecord

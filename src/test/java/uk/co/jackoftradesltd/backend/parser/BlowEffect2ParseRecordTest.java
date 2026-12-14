@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.bloweffect.BlowEffect2ParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,17 +30,30 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 /**
  * Tests of {@link BlowEffect2ParseRecord}: that it hands back the {@link Directive}s it was given,
  * in the order given, with a repeated line kept whole. It holds a list and nothing else, so these
- * tests build the list by hand; no grammar writes this record yet.
+ * tests build the list by hand, without the grammar. The {@code blowEffect} rule of
+ * {@code BlowEffect2Grammar} is what writes the record in a real load.
  *
- * <p>The expected values come from C's {@code mon-init.c}. {@code init_parse_eff} registers ten
- * directives ({@code name}, {@code power}, {@code eval}, {@code desc}, {@code lore-color-base},
- * {@code lore-color-resist}, {@code lore-color-immune}, {@code effect-type}, {@code resist} and
- * {@code lash-type}). {@code parse_eff_resist} reads the {@code effect_type} that an earlier line
- * stored, so a {@code resist:} line above {@code effect-type:} is a different record from the
- * reverse. {@code parse_eff_desc} appends with {@code string_append}, so two {@code desc:} lines
- * are two lines to the record, not one.
+ * <p>The record has no logic of its own, so only what it promises is pinned here. The behaviour
+ * that depends on it is pinned elsewhere, against the grammar and the assembler:
+ * <ul>
+ *   <li>File order, and a repeated directive kept whole, as the grammar writes them:
+ *       {@code directivesKeepFileOrderNotCanonicalOrder} and
+ *       {@code repeatedDirectiveIsKeptWholeNotCollapsed} in {@code BlowEffect2GrammarTest}.</li>
+ *   <li>The order of {@code resist:} and {@code effect-type:}, which matters because C's
+ *       {@code parse_eff_resist} in {@code mon-init.c} reads the {@code effect_type} that an
+ *       earlier line stored: {@code aResistNeedsAnEffectTypeAboveItInTheRecord} in
+ *       {@code BlowEffect2AssemblerTest}.</li>
+ * </ul>
  *
- * <p>Class BlowEffect2ParseRecordTest coded on 261116, commented in full on 261116.
+ * <p>The directive names these tests use are {@code name}, {@code power}, {@code eval} and
+ * {@code desc}. They are the same in the parse record as C's keywords in {@code init_parse_eff}, so
+ * the tests do not touch the five that differ ({@code base-colour}, {@code resist-colour},
+ * {@code immune-colour}, {@code effect} and {@code lash}; see {@code docs/Accepted_Deviations.md},
+ * Blow effect). {@code parse_eff_desc} appends with {@code string_append}, so two {@code desc:}
+ * lines are two lines to the record, not one.
+ *
+ * <p>Class BlowEffect2ParseRecordTest coded on 261116, commented in full on 261116, Javadoc
+ * reworded and two tests that only mirrored the carrier removed on 261214.
  *
  * @author Rowan Crowther
  */
@@ -52,7 +64,9 @@ class BlowEffect2ParseRecordTest {
      *
      * <p>Function directive coded on 261116, commented in full on 261116.
      *
-     * @param name  the directive's name as C registers it
+     * @param name  the directive's name as the grammar writes it into the parse record; the tests
+     *              pass only {@code name}, {@code power}, {@code eval} and {@code desc}, which are
+     *              also C's keywords
      * @param value the raw value
      * @param line  the 1-based line
      * @return the directive
@@ -83,31 +97,6 @@ class BlowEffect2ParseRecordTest {
     }
 
     /**
-     * {@code resist:} above and below {@code effect-type:} give two different records, because C's
-     * {@code parse_eff_resist} reads the type stored so far.
-     *
-     * <p>Function resistBeforeAndAfterEffectTypeAreDifferentRecords coded on 261116, commented in
-     * full on 261116.
-     */
-    @Test
-    @DisplayName("resist: above effect-type: is a different record from resist: below it")
-    void resistBeforeAndAfterEffectTypeAreDifferentRecords() {
-        BlowEffect2ParseRecord after = new BlowEffect2ParseRecord(List.of(
-                directive("name", "ACID", 1),
-                directive("effect-type", "element", 2),
-                directive("resist", "ACID", 3)));
-        BlowEffect2ParseRecord before = new BlowEffect2ParseRecord(List.of(
-                directive("name", "ACID", 1),
-                directive("resist", "ACID", 2),
-                directive("effect-type", "element", 3)));
-
-        assertEquals(List.of("name", "effect-type", "resist"),
-                after.directives().stream().map(Directive::name).toList());
-        assertEquals(List.of("name", "resist", "effect-type"),
-                before.directives().stream().map(Directive::name).toList());
-    }
-
-    /**
      * Two {@code desc:} lines are two entries, in file order, where one final value would have
      * lost the first. C appends the second to the first.
      *
@@ -131,30 +120,61 @@ class BlowEffect2ParseRecordTest {
     }
 
     /**
-     * Every directive C registers for a blow effect can sit in the list with its own name, one
-     * value and its line.
+     * C overwrites a repeated {@code power:} ({@code parse_eff_power} assigns), so the assembler
+     * needs both lines in file order to reach the last value. The record keeps both.
      *
-     * <p>Function everyDirectiveCRegistersIsCarriedByName coded on 261116, commented in full on
-     * 261116.
+     * <p>Function aRepeatedPowerLineIsKeptWhole coded on 261214, commented in full on 261214.
      */
     @Test
-    @DisplayName("each of the ten directives C registers is carried with its name, value and line")
-    void everyDirectiveCRegistersIsCarriedByName() {
-        String[] names = {"name", "power", "eval", "desc", "lore-color-base", "lore-color-resist",
-                "lore-color-immune", "effect-type", "resist", "lash-type"};
-        List<Directive> lines = new ArrayList<>();
-        for (int i = 0; i < names.length; i++) {
-            lines.add(directive(names[i], "v" + i, i + 1));
-        }
+    @DisplayName("a repeated power: is two entries in file order, not collapsed to the last")
+    void aRepeatedPowerLineIsKeptWhole() {
+        BlowEffect2ParseRecord record = new BlowEffect2ParseRecord(List.of(
+                directive("name", "POISON", 1),
+                directive("power", "5", 2),
+                directive("power", "60", 3)));
+
+        List<Directive> powers = record.directives().stream()
+                .filter(d -> d.name().equals("power")).toList();
+        assertEquals(List.of("5", "60"),
+                powers.stream().map(d -> d.values().getFirst()).toList());
+        assertEquals(List.of(2, 3), powers.stream().map(Directive::line).toList());
+    }
+
+    /**
+     * The record enforces no shape. A list with no {@code name:} first is held as given, because
+     * C's refusal of it ({@code PARSE_ERROR_MISSING_RECORD_HEADER} from the colour handlers, a
+     * crash from the rest) belongs to the assembler.
+     *
+     * <p>Function theRecordDoesNotRequireANameLineFirst coded on 261214, commented in full on
+     * 261214.
+     */
+    @Test
+    @DisplayName("a list that does not start with name: is held as given")
+    void theRecordDoesNotRequireANameLineFirst() {
+        List<Directive> lines = List.of(
+                directive("power", "10", 1),
+                directive("name", "ACID", 2));
 
         BlowEffect2ParseRecord record = new BlowEffect2ParseRecord(lines);
 
-        assertEquals(10, record.directives().size());
-        for (int i = 0; i < names.length; i++) {
-            Directive d = record.directives().get(i);
-            assertEquals(names[i], d.name());
-            assertEquals(List.of("v" + i), d.values());
-            assertEquals(i + 1, d.line());
-        }
+        assertSame(lines, record.directives());
+        assertEquals("power", record.directives().getFirst().name());
+    }
+
+    /**
+     * An empty list is held as given: the record does not reject it or invent a {@code name:}
+     * entry.
+     *
+     * <p>Function theRecordHoldsAnEmptyListAsGiven coded on 261214, commented in full on 261214.
+     */
+    @Test
+    @DisplayName("an empty list is held as given")
+    void theRecordHoldsAnEmptyListAsGiven() {
+        List<Directive> lines = List.of();
+
+        BlowEffect2ParseRecord record = new BlowEffect2ParseRecord(lines);
+
+        assertSame(lines, record.directives());
+        assertEquals(0, record.directives().size());
     }
 }

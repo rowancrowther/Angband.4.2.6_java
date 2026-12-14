@@ -1532,7 +1532,8 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   `unknown directive` message from the assembler's `default` branch, and that branch cannot fire for a name the grammar
   built.
 - **Revisit:** if a second reader of `BlowEffect2ParseRecord` is written that expects C's names, or if the
-  `BlowEffect2ParseRecord` Javadoc is read as a promise of them (it currently says the names are C's).
+  `BlowEffect2ParseRecord` Javadoc is reworded to promise them (it currently says that five of the ten differ, and
+  names which).
 - **Pinned by:** `everyDirectiveKeywordGivesItsParseRecordName`, `directivesKeepFileOrderNotCanonicalOrder` and
   `realFilePoisonRecordKeepsEveryDirectiveInFileOrder` in `BlowEffect2GrammarTest`.
 - **Accepted:** 2026-11-16, found when the first `BlowEffect2GrammarTest` asserted C's names.

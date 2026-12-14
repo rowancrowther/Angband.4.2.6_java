@@ -47,6 +47,15 @@ import java.util.List;
  * {@code blowEffect} rule of {@code BlowEffect2Grammar} always gives it that shape, because the
  * rule matches {@code name:} first and builds a fresh list for every record.
  *
+ * <p>C's own answer to a record that does not start with {@code name:} is not uniform, which is
+ * why the shape is only "meant": with no {@code name:} line yet, the parser's record pointer is
+ * null. The three {@code lore-color-*} handlers test it and return
+ * {@code PARSE_ERROR_MISSING_RECORD_HEADER}; {@code parse_eff_power}, {@code parse_eff_eval},
+ * {@code parse_eff_desc}, {@code parse_eff_effect_type}, {@code parse_eff_resist} and
+ * {@code parse_eff_lash_type} only {@code assert} it, so they crash. Both are the assembler's to
+ * model, not this record's. A second {@code name:} line is not a repeated directive: it allocates a
+ * new record and links it ahead of the last, so the grammar starts a new list for it.
+ *
  * <p><b>Values.</b> Each {@link Directive} carries a name and its one value as raw text. The data
  * file's keywords are C's ({@code init_parse_eff}): {@code name:}, {@code power:}, {@code eval:},
  * {@code desc:}, {@code lore-color-base:}, {@code lore-color-resist:}, {@code lore-color-immune:},
@@ -65,7 +74,8 @@ import java.util.List;
  * {@code BlowEffect2Grammar} builds it and {@code BlowEffect2Assembler} reads it.
  *
  * <p>Record BlowEffect2ParseRecord coded on 261116, commented in full on 261116, directive names
- * reworded on 261116, checked in full and the retired record's link reworded on 261211.
+ * reworded on 261116, checked in full and the retired record's link reworded on 261211, checked
+ * against {@code mon-init.c} and the missing-header behaviour recorded on 261214.
  *
  * @param directives the record's directive lines in file order, starting with its
  *                   {@code name:} line

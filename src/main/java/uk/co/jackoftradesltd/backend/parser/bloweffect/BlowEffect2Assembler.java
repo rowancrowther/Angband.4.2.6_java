@@ -186,10 +186,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
                         parseLash(effect, directive, filename);
                     }
                     default -> {
-                        String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                                "an unknown directive: " + directive.name();
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throwError("an unknown directive: ", "", directive, filename);
                     }
                 }
             }
@@ -198,6 +195,53 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
         }
         
         return results;
+    }
+
+    /**
+     * Refuses the directive with a message that has no trailing value, by calling the five-argument
+     * {@link #throwError(String, String, Directive, String, String)} with an empty one. C has no one
+     * counterpart: each {@code parse_eff_*} handler returns its own {@code parser_error} code, and
+     * the parser reports it with the line and file; this method and its overload are where the port
+     * puts that line and file into the text.
+     *
+     * <p>Function throwError coded before 261117, commented in full on 261214.
+     *
+     * @param prefix    the words between {@code has} and the directive's name
+     * @param suffix    the words after the directive's name
+     * @param directive the directive being refused, whose name and line are quoted
+     * @param filename  the data file's name, quoted in the message
+     * @throws DataFileParseException always
+     */
+    private static void throwError(String prefix, String suffix, Directive directive, String filename) {
+        throwError(prefix, suffix, directive, filename, "");
+    }
+
+    /**
+     * Logs a message at fatal level and throws a {@link DataFileParseException} carrying the same
+     * text, which ends the load as C's first parser error ends the file. The message reads
+     * {@code Blow Effect at line: <line> of file: <filename> has <prefix><directive name><suffix><value>},
+     * so a refusal always names the directive's line and the file, and the directive's name, which is
+     * the port's spelling (for example {@code base-colour}) and not C's keyword
+     * ({@code lore-color-base}).
+     *
+     * <p>The method never returns, but the compiler cannot see that: a caller whose next statement
+     * reads what the refused path left null, as {@link #parseEffect} and {@link #parseResist} do
+     * with the effect type, depends on this throw to stop first.
+     *
+     * <p>Function throwError coded before 261117, commented in full on 261214.
+     *
+     * @param prefix    the words between {@code has} and the directive's name
+     * @param suffix    the words after the directive's name
+     * @param directive the directive being refused, whose name and line are quoted
+     * @param filename  the data file's name, quoted in the message
+     * @param value     text appended last, such as the offending value; empty for none
+     * @throws DataFileParseException always
+     */
+    private static void throwError(String prefix, String suffix, Directive directive, String filename, String value) {
+        String msg = "Blow Effect at line: "  + directive.line() + " of file: " + filename + " has " +
+                prefix + directive.name() + suffix + value;
+        logger.fatal(msg);
+        throw new DataFileParseException(msg);
     }
     
     /**
@@ -223,9 +267,44 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the effect has no name yet
      */
     private void checkForName(BlowEffect effect, Directive directive, String filename) {
-        if (effect == null || effect.getName() == null || effect.getName().isEmpty()) {
+        if (effect.getName() == null || effect.getName().isEmpty()) {
+            throwError("a directive: ", " before the name directive has been found", directive, filename);
+        }
+    }
+    
+    /**
+     * Refuses a directive whose value count is not the one its handler reads. Every directive here
+     * takes exactly one value, so every caller passes 1. C's counterpart is the check
+     * {@code parser_parse} makes before it calls a handler: a required field with no text is
+     * {@code PARSE_ERROR_MISSING_FIELD}, and a {@code str} or {@code sym} field that is present is
+     * read whole. {@code BlowEffect2Grammar} writes one value for each directive, so this guard
+     * fires only for a hand-built {@link Directive}, such as no values at all or two or more.
+     *
+     * <p>The message reads {@code ... has an incorrect number of <noun> values (should be N): a, b},
+     * where the values found follow the colon separated by a comma and a space, and none gives an
+     * empty list. It is built here and not by {@link #throwError}, because the values are a list and
+     * not a single string.
+     *
+     * <p>Function checkStart coded before 261117, commented in full on 261214.
+     *
+     * @param directive    the directive whose values are counted
+     * @param filename     the data file's name, quoted in the message
+     * @param expectedSize the number of values the handler reads
+     * @param noun         the words naming the directive in the message, such as {@code base colour}
+     * @throws DataFileParseException if the count differs from {@code expectedSize}
+     */
+    private void checkStart(Directive directive, String filename, int expectedSize, String noun) {
+        if (directive.values().size() != expectedSize) {
+            StringBuilder values = new StringBuilder();
+            for (String value : directive.values()) {
+                values.append(value);
+                values.append(", ");
+            }
+            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
+
             String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a directive: " + directive.name() + " before the name directive has been found";
+                    "an incorrect number of " + noun + " values (should be " +
+                    expectedSize + "): " + values;
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
@@ -248,20 +327,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the directive does not carry exactly one value
      */
     private void parseName(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of name values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkStart(directive, filename, 1, "name");
         effect.setName(directive.values().getFirst());
     }
 
@@ -280,20 +346,8 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the count is wrong or the number is refused
      */
     private void parsePower(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of power values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-
+        checkStart(directive, filename, 1, "power");
+        
         int power = ParseUtils.parseIntString("Blow Effect", directive.values().getFirst(), directive.line(),
                 filename, "power");
         effect.setPower(power);
@@ -312,19 +366,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the count is wrong or the number is refused
      */
     private void parseEval(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of power evaluation values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkStart(directive, filename, 1, "power evaluation");
 
         int eval = ParseUtils.parseIntString("Blow Effect", directive.values().getFirst(), directive.line(),
                 filename, "power evaluation");
@@ -346,20 +388,8 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the directive does not carry exactly one value
      */
     private void parseDesc(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
+        checkStart(directive, filename, 1, "desc");
 
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of desc values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
         effect.setDesc(effect.getDesc() + directive.values().getFirst());
     }
 
@@ -376,19 +406,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the directive does not carry exactly one value
      */
     private void parseResistColour(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of resist colour values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkStart(directive, filename, 1, "resist colour");
 
         ColourEnum value = parseColour(directive.values().getFirst());
 
@@ -408,20 +426,8 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the directive does not carry exactly one value
      */
     private void parseBaseColour(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of base colour values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-
+        checkStart(directive, filename, 1, "base colour");
+        
         ColourEnum value = parseColour(directive.values().getFirst());
 
         effect.setLoreAttr(value);
@@ -440,19 +446,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the directive does not carry exactly one value
      */
     private void parseImmuneColour(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of immune colour values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkStart(directive, filename, 1, "immune colour");
 
         ColourEnum value = parseColour(directive.values().getFirst());
 
@@ -528,31 +522,21 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * @throws DataFileParseException if the count is wrong or the type is not one of the seven
      */
     private void parseEffect(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of effect type values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkStart(directive, filename, 1, "effect type");
         
         String value = directive.values().getFirst();
         
         BlowEffectType type = BlowEffectType.getFromString(value);
         if (type == null) {
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal effect-type value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throwError("an illegal ", "-type value: ", directive, filename, value);
         }
         
         effect.setEffectType(type);
+        // Accepted deviation ("A changed effect-type clears the resist the new type does not use"):
+        // C keeps one resist int whatever the type, and the port keeps three typed fields. Each arm
+        // clears the fields this type never reads, so a resist set under an earlier type cannot
+        // outlive it. The element arm leaves the element and projection resists alone, and the flag
+        // arm leaves the object-flag resist alone, so a repeat of the same type keeps its resist.
         switch (type) {
             case BET_ELEMENT -> {
                 effect.setObjectFlagResist(ObjectFlag.OF_NONE);
@@ -577,8 +561,9 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      *
      * <p>The type read so far decides the branch:
      * <ul>
-     *   <li>{@code flag}: the name is looked up with {@link ObjectFlag#lookup}, which is exact and
-     *       case-sensitive, as C's {@code flag_index_by_name} is. A name it does not find, or
+     *   <li>{@code flag}: the name is looked up with {@link ObjectFlag#lookup}, which is
+     *       case-sensitive, as C's {@code flag_index_by_name} is, but takes the {@code OF_} prefix as
+     *       optional where C finds only the bare name (accepted deviation). A name it does not find, or
      *       {@code MAX}, is stored as {@link ObjectFlag#OF_NONE}, where C stores -1. The element and
      *       projection resists are cleared;</li>
      *   <li>{@code element}: the name is looked up as a projection, with
@@ -607,33 +592,20 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      *                                neither {@code element} nor {@code flag}
      */
     private void parseResist(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of resist values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkStart(directive, filename, 1, "resist");
         
         BlowEffectType effectType = effect.getEffectType();
         String value = directive.values().getFirst();
         
         if (effectType == null) {
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a resist before a effect type has been found";
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throwError("a ", " before a effect type has been found", directive, filename);
         }
         
         switch (effectType) {
             case BET_FLAG -> {
                 ObjectFlag flag = ObjectFlag.lookup(value);
+                // Accepted deviation (unknown resist name, MAX name): C stores -1 for a name it does
+                // not find and has no MAX flag name; the port has no -1, so both become OF_NONE.
                 if (flag == null || flag == ObjectFlag.OF_MAX) {
                     flag = ObjectFlag.OF_NONE;
                 }
@@ -645,6 +617,10 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
             case BET_ELEMENT -> {
                 ProjectionEnum projectEnum = ProjectionEnum.lookup(value);
                 ElementEnum elementEnum = ElementEnum.lookup(value, true);
+                // Accepted deviation (unknown resist name, MAX name): C's one proj_name_to_idx answer
+                // is -1 for an unknown name, and the port splits it across two typed fields, so a name
+                // that is no element is ELEM_NONE and a name that is no projection is PROJ_NONE.
+                // ELEM_MAX is folded to ELEM_NONE as well (the MAX name deviation).
                 if (elementEnum == null) {
                     elementEnum = ElementEnum.ELEM_NONE;
                 }
@@ -660,10 +636,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
                 effect.setProjectionResist(projectEnum);
             }
             default -> {
-                String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                        "a resist value found on an illegal effect-type: " + effectType.name();
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throwError("a ", " value found on an illegal effect-type: " + effectType.name(), directive, filename);
             }
         }
     }
@@ -702,24 +675,15 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      *                                {@code assemble} has already caught when it built the effect
      */
     private void parseLash(BlowEffect effect, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Blow Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of lash values (should be 1): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkStart(directive, filename, 1, "lash");
         
         ProjectionEnum lashProjectionEnum = ProjectionEnum.lookup(directive.values().getFirst());
         if (lashProjectionEnum == null) { 
             lashProjectionEnum = ProjectionEnum.PROJ_MISSILE;
         }
+        // Not redundant with the null check above: lookup can answer PROJ_NONE, a real enum value
+        // that C's projection name list does not hold, so C treats the name NONE as unknown and
+        // falls back to PROJ_MISSILE, and so must this.
         if (lashProjectionEnum == ProjectionEnum.PROJ_NONE) {
             lashProjectionEnum = ProjectionEnum.PROJ_MISSILE;
         }

@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-13
+**Date:** 2026-12-14
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7253 items.
-- Checked (every one of the four boxes ticked): 80 of 633 files, 952 of 7253 items.
+- 633 files, 7256 items.
+- Checked (every one of the four boxes ticked): 80 of 633 files, 952 of 7256 items.
 
 ## Packages
 
@@ -29,8 +29,8 @@
 - [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
 - [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
 - [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
-- [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
-- [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 17 items
+- [x] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
+- [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
 - [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 5 items
 - [ ] [`backend/parser/body`](backend_parser_body.md) — 2 files, 7 items
 - [ ] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 5 items
@@ -151,8 +151,4 @@
 
 - 3811 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser_artifact.md → ArtifactParseRecord.java → ArtifactParseRecord
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

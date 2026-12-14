@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.bloweffect.BlowEffect2Assembler;
 import uk.co.jackoftradesltd.backend.parser.bloweffect.BlowEffect2ParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
@@ -34,8 +35,10 @@ import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.middle.game.event.projection.Projection;
 import uk.co.jackoftradesltd.middle.monsters.BlowEffect;
 import uk.co.jackoftradesltd.middle.monsters.enums.BlowEffectType;
+import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -283,6 +286,45 @@ class BlowEffect2AssemblerTest {
 
         assertEquals("Blow Effect at line: 2 of file: " + FILE + " has a directive: power"
                 + " before the name directive has been found", thrown.getMessage());
+    }
+
+    /**
+     * A {@code name} directive whose one value is null leaves the effect with a null name, and the
+     * next directive is refused as arriving before the name, as an empty name is. The lexer cannot
+     * write a null value, and C's {@code str} field cannot be null, so only a hand-built record
+     * reaches this. {@code List.of} refuses a null, so the list comes from {@code Arrays.asList}.
+     *
+     * <p>Function aNullNameLeavesTheRecordUnnamed coded on 261213, commented in full on 261213.
+     */
+    @Test
+    @DisplayName("a null name leaves the record unnamed, so the next directive is refused")
+    void aNullNameLeavesTheRecordUnnamed() {
+        List<String> nullValue = Arrays.asList((String) null);
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(new Directive("name", nullValue, 1),
+                        new Directive("power", List.of("5"), 2))));
+
+        assertEquals("Blow Effect at line: 2 of file: " + FILE + " has a directive: power"
+                + " before the name directive has been found", thrown.getMessage());
+    }
+
+    /**
+     * A colour directive whose one value is null is {@code COLOUR_DARK}, as an empty one is: C reads
+     * the {@code '\0'} of an empty string in {@code color_char_to_attr}, which answers Dark. The
+     * lexer cannot write a null value, so only a hand-built record reaches this.
+     *
+     * <p>Function aNullColourIsDark coded on 261213, commented in full on 261213.
+     */
+    @Test
+    @DisplayName("a null colour is Dark and overwrites an earlier colour")
+    void aNullColourIsDark() {
+        BlowEffect effect = assemble(List.of(
+                new Directive("name", List.of("X"), 1),
+                new Directive("base-colour", List.of("Light Green"), 2),
+                new Directive("base-colour", Arrays.asList((String) null), 3))).get(0);
+
+        assertEquals(ColourEnum.COLOUR_DARK, effect.getLoreAttr());
     }
 
     /**
@@ -602,5 +644,106 @@ class BlowEffect2AssemblerTest {
         } finally {
             projections.set(null, saved);
         }
+    }
+
+    /**
+     * A {@code resist:} under any of the five effect types that take no resist is refused, whatever
+     * the resist name, and the refusal quotes the {@code resist:} line. C's {@code parse_eff_resist}
+     * compares {@code effect_type} with {@code "element"} and then {@code "flag"} and returns
+     * {@code PARSE_ERROR_MISSING_BLOW_EFF_TYPE} for anything else, so {@code drain}, {@code theft},
+     * {@code eat-food}, {@code eat-light} and {@code all_sustains} all end the load. The name is a
+     * real element, to show the refusal is of the type and not of the name.
+     *
+     * <p>Function aResistUnderATypeThatTakesNoResistIsRefused coded on 261214, commented in full on
+     * 261214.
+     *
+     * @param type one of the five spellings of an effect type that reads no resist
+     */
+    @ParameterizedTest(name = "resist under {0} is refused")
+    @ValueSource(strings = {"drain", "theft", "eat-food", "eat-light", "all_sustains"})
+    @DisplayName("a resist under an effect type that takes none is refused at its line")
+    void aResistUnderATypeThatTakesNoResistIsRefused(String type) {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> assemble(List.of(
+                new Directive("name", List.of("X"), 1),
+                new Directive("effect", List.of(type), 2),
+                new Directive("resist", List.of("FIRE"), 3))));
+
+        assertTrue(thrown.getMessage().startsWith("Blow Effect at line: 3 of file: " + FILE + " has a resist"),
+                thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("illegal effect-type"), thrown.getMessage());
+    }
+
+    /**
+     * Each record starts from a fresh zeroed effect and inherits nothing from the record before it.
+     * C's {@code parse_eff_name} takes a new {@code mem_zalloc} block for every {@code name:} line,
+     * so a second record that sets nothing is power 0, eval 0, no description, colour 0
+     * ({@code COLOUR_DARK}) in all three slots, no effect type and lash 0 ({@code PROJ_ACID}). The
+     * port's empty description stands for C's null one, and the three resist fields are the NONE
+     * constants where C's zeroed {@code resist} is the index 0 (accepted deviation). The first
+     * record sets every field, so any value leaking across would show.
+     *
+     * <p>Function eachRecordStartsFromAFreshZeroedEffect coded on 261214, commented in full on
+     * 261214.
+     */
+    @Test
+    @DisplayName("a record that sets nothing is zeroed, whatever the record before it set")
+    void eachRecordStartsFromAFreshZeroedEffect() {
+        BlowEffect2ParseRecord full = new BlowEffect2ParseRecord(List.of(
+                new Directive("name", List.of("A"), 1),
+                new Directive("power", List.of("9"), 2),
+                new Directive("eval", List.of("8"), 3),
+                new Directive("desc", List.of("text"), 4),
+                new Directive("base-colour", List.of("r"), 5),
+                new Directive("resist-colour", List.of("g"), 6),
+                new Directive("immune-colour", List.of("b"), 7),
+                new Directive("effect", List.of("flag"), 8),
+                new Directive("resist", List.of("FREE_ACT"), 9),
+                new Directive("lash", List.of("FIRE"), 10)));
+        BlowEffect2ParseRecord bare = new BlowEffect2ParseRecord(List.of(new Directive("name", List.of("B"), 11)));
+
+        List<BlowEffect> effects = new BlowEffect2Assembler().assemble(List.of(full, bare), FILE);
+
+        assertEquals(2, effects.size());
+        BlowEffect first = effects.get(0);
+        assertEquals("A", first.getName());
+        assertEquals(ProjectionEnum.PROJ_FIRE, first.getLashType().getProjection());
+        assertEquals(BlowEffectType.BET_FLAG, first.getEffectType());
+
+        BlowEffect second = effects.get(1);
+        assertEquals("B", second.getName());
+        assertEquals(0, second.getPower());
+        assertEquals(0, second.getEval());
+        assertEquals("", second.getDesc());
+        assertEquals(ColourEnum.COLOUR_DARK, second.getLoreAttr());
+        assertEquals(ColourEnum.COLOUR_DARK, second.getLoreAttrResist());
+        assertEquals(ColourEnum.COLOUR_DARK, second.getLoreAttrImmune());
+        assertNull(second.getEffectType());
+        assertEquals(ObjectFlag.OF_NONE, second.getObjectFlagResist());
+        assertEquals(ElementEnum.ELEM_NONE, second.getElementEnumResist());
+        assertEquals(ProjectionEnum.PROJ_NONE, second.getProjectionResist());
+        assertEquals(ProjectionEnum.PROJ_ACID, second.getLashType().getProjection());
+    }
+
+    /**
+     * A {@code power:} or {@code eval:} that is not a number ends the load at its own line. C reads
+     * both with {@code parser_getint}, which returns {@code PARSE_ERROR_NOT_NUMBER} for text with no
+     * leading digit, so {@code abc} is refused whichever of the two carries it. The first record
+     * is sound, to show the refusal quotes the line of the bad directive and not of the record.
+     *
+     * <p>Function aNonNumericPowerOrEvalIsRefusedAtItsLine coded on 261214, commented in full on
+     * 261214.
+     *
+     * @param directiveName {@code power} or {@code eval}
+     */
+    @ParameterizedTest(name = "{0}:abc is refused")
+    @ValueSource(strings = {"power", "eval"})
+    @DisplayName("a power or eval that is not a number is refused at its line")
+    void aNonNumericPowerOrEvalIsRefusedAtItsLine(String directiveName) {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> assemble(List.of(
+                new Directive("name", List.of("X"), 4),
+                new Directive(directiveName, List.of("abc"), 5))));
+
+        assertTrue(thrown.getMessage().contains("line: 5"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains(FILE), thrown.getMessage());
     }
 }

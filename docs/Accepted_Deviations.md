@@ -1558,7 +1558,8 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
 - **Revisit:** if a data file is ever shipped with `resist:` ahead of `effect-type:`, which C could not load either.
 - **Pinned by:** `resistBeforeEffectTypeInTheSameRecordEndsTheLoad`,
   `aResistWithNoEffectTypeInTheMiddleRecordEndsTheWholeLoad` and `resistWithNoEffectTypeEndsTheLoad` in
-  `BlowEffectReaderTest`.
+  `BlowEffectReaderTest`, and `aResistNeedsAnEffectTypeAboveItInTheRecord` in `BlowEffect2AssemblerTest`, which
+  pins the same refusal and its message from a hand-built record.
 - **Accepted:** 2026-11-17. Marked in the `BlowEffect2Grammar.g4` header comment.
 
 ### An unknown `effect-type:` value is refused, where C stores the string

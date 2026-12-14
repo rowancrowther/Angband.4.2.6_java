@@ -422,7 +422,7 @@ class BlowMethodReaderTest {
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> load("bad-msg.txt", entry("POKE", 0, 0, 1, 1, "NO_SUCH_MESSAGE", "poke")));
 
-        assertTrue(e.getMessage().contains("unrecognized MessageType NO_SUCH_MESSAGE"), e::getMessage);
+        assertTrue(e.getMessage().contains("unrecognized MessageType: NO_SUCH_MESSAGE"), e::getMessage);
     }
 
     @Test

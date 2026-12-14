@@ -60,7 +60,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * </ul>
  *
  * <p>Class BlowMethodAssemblerTest coded on 261023, commented in full on 261107 (absent flags,
- * the out-of-range refusal and the {@code act:} reversal tested 261107).
+ * the out-of-range refusal and the {@code act:} reversal tested 261107; text after the number,
+ * hexadecimal, signed and leading-space flags, the exact error wording and per-record act order
+ * added 261214).
  *
  * @author Rowan Crowther
  */
@@ -142,6 +144,42 @@ class BlowMethodAssemblerTest {
         assertThrows(DataFileParseException.class, () -> withFlags("0", "0", "0", value));
     }
 
+    /**
+     * Flag text and what C's {@code strtoul} base 0 makes of it, with {@code val ? true : false}.
+     * {@code parser_parse} in {@code parser.c} cuts a {@code uint} token at the first {@code :} and
+     * refuses it only for no digits at all or a first character of {@code -}, so text after the
+     * digits is ignored.
+     */
+    static Stream<Arguments> flagTextC() {
+        return Stream.of(
+                Arguments.of("5xyz", true),   // reads 5, stops at x
+                Arguments.of("1:x", true),    // reads 1; ":x" is a further field C does not register
+                Arguments.of("0:5", false),   // reads 0
+                Arguments.of("0x10", true),   // hexadecimal 16
+                Arguments.of("0X1F", true),   // hexadecimal 31
+                Arguments.of("0x0", false),
+                Arguments.of("0x00", false),
+                Arguments.of("0x", false),    // the 0 is the digit read; no hex digit follows
+                Arguments.of("0xg", false),
+                Arguments.of("0xyz", false),
+                Arguments.of("0x1g", true),   // reads 0x1, stops at g
+                Arguments.of("+1", true),
+                Arguments.of("+0", false),
+                Arguments.of(" 5", true),     // strtoul skips leading space
+                Arguments.of(" -5", true),    // *tok is ' ', not '-', so no refusal; strtoul negates
+                Arguments.of(" -0", false));  // ... and -0 is 0
+    }
+
+    @ParameterizedTest
+    @MethodSource("flagTextC")
+    void flagTextIsReadAsStrtoulBase0Reads(String value, boolean expected) {
+        BlowMethod m = withFlags(value, value, value, value);
+        assertEquals(expected, m.isCut(), value);
+        assertEquals(expected, m.isStun(), value);
+        assertEquals(expected, m.isMiss(), value);
+        assertEquals(expected, m.isPhys(), value);
+    }
+
     @Test
     void anAbsentFlagIsFalse() {
         // The grammar leaves a flag the record never named as null. C leaves it at the
@@ -205,6 +243,21 @@ class BlowMethodAssemblerTest {
         assertTrue(e.getMessage().contains(FILE), e::getMessage);
         assertTrue(e.getMessage().contains("stun"), e::getMessage);
         assertTrue(e.getMessage().contains("-1"), e::getMessage);
+    }
+
+    @Test
+    void theErrorTextIsTheHouseWording() {
+        // "<Type> starting at line: N of file: F has <what>"; the flag and msg messages differ
+        // only in the lead-in to the value.
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> one(rec("POKE", "0", "-1", "0", "0", "MON_HIT", 42)));
+        assertEquals("Blow Method starting at line: 42 of file: blow_methods.txt has "
+                + "an invalid stun value: -1", e.getMessage());
+
+        e = assertThrows(DataFileParseException.class,
+                () -> one(rec("POKE", "0", "0", "0", "0", "BOGUS", 7)));
+        assertEquals("Blow Method starting at line: 7 of file: blow_methods.txt has "
+                + "an unrecognized MessageType: BOGUS", e.getMessage());
     }
 
     @ParameterizedTest
@@ -334,6 +387,23 @@ class BlowMethodAssemblerTest {
                 "MON_HIT", List.of("only"), "poke", 2);
 
         assertEquals(List.of("only"), one(record).getBlowMessage());
+    }
+
+    @Test
+    void eachRecordKeepsItsOwnReversedActListWhileTheRecordsAreReversedToo() {
+        // Two separate reversals: parse_meth_name pushes the records, parse_meth_act_msg pushes
+        // each record's act lines. Neither may leak into the other.
+        BlowMethodParseRecord a = new BlowMethodParseRecord("A", "0", "0", "0", "0", "MON_HIT",
+                List.of("a1", "a2"), "da", 2);
+        BlowMethodParseRecord b = new BlowMethodParseRecord("B", "0", "0", "0", "0", "MON_HIT",
+                List.of("b1", "b2", "b3"), "db", 10);
+
+        List<BlowMethod> methods = new BlowMethodAssembler().assemble(List.of(a, b), FILE);
+
+        assertEquals("B", methods.get(0).getName());
+        assertEquals(List.of("b3", "b2", "b1"), methods.get(0).getBlowMessage());
+        assertEquals("A", methods.get(1).getName());
+        assertEquals(List.of("a2", "a1"), methods.get(1).getBlowMessage());
     }
 
     @Test

@@ -63,7 +63,8 @@ import java.util.Optional;
  *
  * <p>Class BlowMethodAssembler coded before 260915, commented in full on 261107, updated on 261105
  * for the removal of the soft-error path and on 261107 for the optional flags and the
- * {@code act:} order, and on 261124 for the reversed lists.
+ * {@code act:} order, and on 261124 for the reversed lists; re-checked against C and the helper
+ * methods documented on 261214.
  *
  * @author Rowan Crowther
  */
@@ -128,7 +129,8 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      *       the head of {@code meth->messages}, so its list is in reverse file order, and
      *       {@code mon-blows.c} picks one by walking {@code randint0(num_messages)} steps
      *       along it. Reversing here makes the same random number pick the same message. The
-     *       record's own list is not changed: {@code reversed()} is a view of it.</li>
+     *       record's own list is not changed: {@code reversed()} is a view of it, so the
+     *       {@link BlowMethod} reads through to the record's list and would see a later change to it.</li>
      *   <li><strong>{@code name:} and {@code desc:}</strong> are copied as the parse record
      *       holds them. The grammar has already joined repeated {@code desc:} lines, as C's
      *       {@code parse_meth_desc} does with {@code string_append}, and a record with no
@@ -145,7 +147,8 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      * the load-ending errors, base 0 flags and C's message lookup on 261023, absent flags,
      * the leading {@code -} check, out-of-range refusal and the {@code act:} reversal on 261107, error order noted 261107,
      * token name corrected from {@code INTEGER} to {@code UINT} on 261112, and from {@code UINT}
-     * to {@code BOOL_INT}, with the text after the number noted, on 261211.
+     * to {@code BOOL_INT}, with the text after the number noted, on 261211, re-checked clause by
+     * clause against {@code mon-init.c} and {@code message.c} on 261214.
      *
      * @param records  the raw parse records, in file order
      * @param filename the name of the data file, used in the error messages
@@ -160,73 +163,25 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
         List<BlowMethod> methods = new ArrayList<>();
 
         for (BlowMethodParseRecord record : records) {
-            // Line number
             int line = record.line();
             
-            // Name of blow method
             String name = record.name();
             
-            // Blow - method can create a cut
-            boolean cut = false;
-            if (record.cut() != null && !record.cut().isEmpty()) {
-                Optional<Boolean> cutVal = ParseUtils.isTrue(record.cut());
-                if (cutVal.isEmpty() || ParseUtils.minusFound(record.cut())) {
-                    String message = "Blow method beginning at line: " + line + " of file: " + filename
-                            + " has an invalid cut value: " + record.cut();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                cut = cutVal.get();
-            }
+            boolean cut = checkBoolean(record.cut(), line, filename, "cut");
             
-            // Stun - method can stun
-            boolean stun = false;
-            if (record.stun() != null && !record.stun().isEmpty()) {
-                Optional<Boolean> stunVal = ParseUtils.isTrue(record.stun());
-                if (ParseUtils.minusFound(record.stun()) || stunVal.isEmpty()) {
-                    String message = "Blow method beginning at line: " + line + " of file: " + filename
-                            + " has an invalid stun value: " + record.stun();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                stun = stunVal.get();
-            }
+            boolean stun = checkBoolean(record.stun(), line, filename, "stun");
             
-            // Miss - method can miss
-            boolean miss = false;
-            if (record.miss() != null && !record.miss().isEmpty()) {
-                Optional<Boolean> missVal = ParseUtils.isTrue(record.miss());
-                if (ParseUtils.minusFound(record.miss()) || missVal.isEmpty()) {
-                    String message = "Blow method beginning at line: " + line + " of file: " + filename
-                            + " has an invalid miss value: " + record.miss();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                miss = missVal.get();
-            }
+            boolean miss = checkBoolean(record.miss(), line, filename, "miss");
             
-            // Phys - method is physical
-            boolean phys = false;
-            if (record.phys() != null && !record.phys().isEmpty()) {
-                Optional<Boolean> physVal = ParseUtils.isTrue(record.phys());
-                if (ParseUtils.minusFound(record.phys()) || physVal.isEmpty()) {
-                    String message = "Blow method beginning at line: " + line + " of file: " + filename
-                            + " has an invalid physValue: " + record.phys();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                phys = physVal.get();
-            }
+            boolean phys = checkBoolean(record.phys(), line, filename, "phys");
             
-            // Message type
             MessageType msgT = MessageType.MSG_GENERIC;
+            // Null test first: a bare "msg:" gives null and an omitted line gives "", and both
+            // mean no message type, as parser_hasval is false in C
             if (record.msg() != null && !record.msg().isEmpty()) {
                 msgT = MessageType.lookupByName(record.msg());
                 if (msgT == null) {
-                    String message = "Blow Method at line: " + line + " of file: " + filename + " has " +
-                            "an unrecognized MessageType " + record.msg();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw throwError("an unrecognized MessageType: ", line, filename, record.msg());
                 }
             }
             
@@ -234,7 +189,6 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
             // (parse_meth_act_msg pushes each one onto the head)
             List<String> act = record.act().reversed();
             
-            // Description
             String desc = record.desc();
 
             // addFirst, not add: the list comes out in reverse file order, as C's blow_methods
@@ -243,5 +197,80 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
         }
 
         return methods;
+    }
+    
+    /**
+     * Reads one of the four flag strings of a record - {@code cut:}, {@code stun:}, {@code miss:}
+     * or {@code phys:} - as C's {@code parse_meth_cut}, {@code parse_meth_stun},
+     * {@code parse_meth_miss} and {@code parse_meth_phys} read theirs: {@code parser_getuint}, then
+     * {@code val ? true : false}. The four C handlers are identical apart from the field they
+     * set, so one method serves all of them, and {@code noun} says which for the message.
+     *
+     * <p>Case by case:
+     * <ul>
+     *   <li>{@code null} or {@code ""} - the record never named the flag - is {@code false}, with no
+     *       error, as the {@code mem_zalloc}'d zero C leaves when the line is missing.</li>
+     *   <li>{@code 0}, {@code 00} and {@code 0x0} are {@code false}; {@code 1}, {@code 7},
+     *       {@code 0x10} and {@code 5xyz} are {@code true}. {@link ParseUtils#isTrue(String)} does
+     *       the reading, with {@code strtoul} base 0 rules, so any non-zero value is true and the
+     *       text after the digits is ignored.</li>
+     *   <li>{@code -1}, {@code -0}, {@code abc}, a lone {@code +} and a figure outside the range of
+     *       an {@code int} end the load. {@code isTrue} answers empty for no digits or an
+     *       out-of-range figure, and {@link ParseUtils#minusFound(String)} is asked about the raw
+     *       text as well, because {@code -0} reads as 0 and {@code isTrue} alone would let it
+     *       through, where {@code parser_parse} refuses any token whose first character is
+     *       {@code -}.</li>
+     * </ul>
+     *
+     * <p>Function checkBoolean coded before 261214, commented in full on 261214.
+     *
+     * @param value    the raw flag text from the parse record, or {@code null} if never named
+     * @param line     the line the record starts on, for the message
+     * @param filename the data file being read, for the message
+     * @param noun     the directive name, {@code "cut"}, {@code "stun"}, {@code "miss"} or
+     *                 {@code "phys"}, for the message
+     * @return whether the flag is set
+     * @throws DataFileParseException if the text has a leading {@code -}, no digits, or a figure
+     *                                outside the range of an {@code int}
+     */
+    private static boolean checkBoolean(String value, int line, String filename, String noun) {
+        // A flag the record never named is C's mem_zalloc'd zero: false, and not an error
+        if (value != null && !value.isEmpty()) {
+            Optional<Boolean> parseValue = ParseUtils.isTrue(value);
+            // minusFound is needed as well as isTrue: "-0" reads as 0, but parser_getuint refuses
+            // any token whose first character is '-'
+            if (parseValue.isEmpty() || ParseUtils.minusFound(value)) {
+                throw throwError("an invalid " + noun + " value: ", line, filename, value);
+            }
+            return parseValue.orElse(false);
+        }
+        
+        return false;
+    }
+
+    /**
+     * Builds the exception for a bad value, and logs it. The message reads
+     * {@code "Blow Method starting at line: N of file: F has <prefix><value>"}, so a bad
+     * {@code cut:} on line 12 of {@code blow_methods.txt} gives
+     * {@code "... has an invalid cut value: -1"}. The same text goes to the fatal log and into the
+     * exception.
+     *
+     * <p>The exception is returned and not thrown, so each caller writes {@code throw throwError(...)}
+     * and the compiler can see that the path ends there. C ends the load at the same point, as the
+     * handler returns a {@code parser_error}.
+     *
+     * <p>Function throwError coded before 261214, commented in full on 261214.
+     *
+     * @param prefix   the lead-in to the value, such as {@code "an invalid cut value: "}
+     * @param line     the line the record starts on
+     * @param filename the data file being read
+     * @param value    the raw text that was refused
+     * @return the exception for the caller to throw
+     */
+    private static DataFileParseException throwError(String prefix, int line, String filename, String value) {
+        String msg = "Blow Method starting at line: "  + line + " of file: " + filename + " has " +
+                prefix + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

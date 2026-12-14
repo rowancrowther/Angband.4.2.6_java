@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7256 items.
-- Checked (every one of the four boxes ticked): 82 of 633 files, 972 of 7256 items.
+- 633 files, 7258 items.
+- Checked (every one of the four boxes ticked): 84 of 633 files, 979 of 7258 items.
 
 ## Packages
 
@@ -30,8 +30,8 @@
 - [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
 - [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
 - [x] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
-- [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
-- [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 5 items
+- [x] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
+- [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
 - [ ] [`backend/parser/body`](backend_parser_body.md) — 2 files, 7 items
 - [ ] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 5 items
 - [ ] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 5 items
@@ -149,10 +149,6 @@
 
 ## Last merge
 
-- 3891 ticked boxes carried over onto matching items.
+- 3919 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser_bloweffect.md → BlowEffect2ParseRecord.java → BlowEffect2ParseRecord
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

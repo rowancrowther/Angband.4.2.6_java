@@ -279,7 +279,10 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Revisit:** if a modded file ever needs `isTrue` to accept a figure between `INT_MAX` and `UINT_MAX`, or a multiple
   of 2^32 to read false.
 - **Accepted:** 2026-10-27. Pinned by `aFigureOutsideTheIntRangeIsRefusedWhereCWraps` in `ParseUtilsIsTrueTest`
-  (`channel/parser/`).
+  (`channel/parser/`). The assembler end of it for `BlowMethodAssembler` (the four flags, each refusing the
+  three figures `2147483648`, `4294967295` and `4294967296`) is pinned by
+  `aFlagOutsideTheIntRangeEndsTheLoadWhereCWraps` in `BlowMethodAssemblerTest` (`backend/parser/`), listed
+  2026-12-14.
 
 ## FileHandler
 

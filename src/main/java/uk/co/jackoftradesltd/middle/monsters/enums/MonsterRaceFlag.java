@@ -17,6 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.monsters.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
+import java.util.Locale;
+
 /**
  * The fixed intrinsic flags of a monster race (unique, male/female, group AI,
  * forced depth, multiply, resistances, immunities, status protections, race type
@@ -34,7 +38,13 @@ package uk.co.jackoftradesltd.middle.monsters.enums;
  * The table's {@code RF_MAX} terminator row has no counterpart, as {@code values()} replaces the
  * sentinel-terminated loops in {@code create_mon_flag_mask()}.
  *
- * <p>Class MonsterRaceFlag coded before 261010, commented in full on 261010.
+ * <p>The enum also takes the place of C's {@code r_info_flags[]} name table ({@code mon-init.c}),
+ * the bare-name list that {@code grab_flag()} searches when a data file names a flag; see
+ * {@link #lookup(String)} for the search that finds {@link #RF_NONE} too and
+ * {@link #lookupNoSentinel(String)} for the search C actually runs, which skips row 0. Pass the
+ * second to {@code Flag.grab()} for the switching on of the flag, as {@code grab_flag()} does.
+ *
+ * <p>Class MonsterRaceFlag coded before 261010, commented in full on 261214.
  *
  * @author Rowan Crowther
  */
@@ -157,6 +167,96 @@ public enum MonsterRaceFlag {
     MonsterRaceFlag(MonsterRaceCategory category, String description) {
         this.category = category;
         this.description = description;
+    }
+
+    /**
+     * Find the race flag with the given name, or {@code null} if there is none. This is the Java
+     * counterpart of C's {@code lookup_flag()} in {@code datafile.c} run over the table of race flag
+     * names. C builds that table from the {@code RF()} rows of {@code list-mon-race-flags.h} in four
+     * places, all identical: {@code r_info_flags[]} in {@code mon-init.c} and a private
+     * {@code mon_race_flags[]} in each of {@code init.c}, {@code obj-init.c} and
+     * {@code mon-summon.c}. The searches are {@code grab_flag()} for the {@code flags:} lines of
+     * {@code monster_base.txt}, {@code monster.txt}, {@code pit.txt} and the lore parser, the
+     * {@code resist-flag} and {@code vuln-flag} lines of {@code brand.txt} ({@code obj-init.c}), and
+     * the summon parser ({@code mon-summon.c}). C's table holds the bare names
+     * ({@code "UNIQUE"}, not {@code "RF_UNIQUE"}); {@code lookup_flag()} compares them with
+     * {@code streq()} and reports a miss as {@code FLAG_END} (0), which each caller turns into
+     * {@code PARSE_ERROR_INVALID_FLAG}. Here the miss is {@code null}, and the caller
+     * ({@code BrandAssembler}, or whatever hands {@link #lookupNoSentinel(String)} to
+     * {@code Flag.grab()}) decides what to throw.
+     *
+     * <p>Worked examples, each against C:
+     * <ul>
+     *   <li>{@code "IM_FIRE"}: finds {@link #RF_IM_FIRE}; C finds the same row.</li>
+     *   <li>{@code "RF_IM_FIRE"}: finds {@link #RF_IM_FIRE}; C finds nothing, as its table has no
+     *       prefix. Accepted 261209 (the prefix is optional on every enum lookup).</li>
+     *   <li>{@code "im_fire"}: finds {@link #RF_IM_FIRE}; C finds nothing, as {@code streq()} is
+     *       case-sensitive. Accepted 261209.</li>
+     *   <li>{@code "NONE"}: finds {@link #RF_NONE}; C finds nothing, as the search starts at
+     *       {@code FLAG_START} (1) and so skips row 0. Accepted 261206 (sentinels are found).</li>
+     *   <li>{@code "MAX"}: finds nothing; the header has no {@code MAX} row and the enum has no
+     *       {@code RF_MAX} constant, so Java and C agree.</li>
+     *   <li>{@code "RF_RF_UNIQUE"}, {@code "BOGUS"}, {@code ""}, {@code "RF_"}, {@code " UNIQUE"}:
+     *       find nothing, as in C; only one {@code RF_} prefix is ever added or accepted and no
+     *       trimming is done.</li>
+     *   <li>{@code "ınvisible"} (dotless {@code ı}): finds {@link #RF_INVISIBLE}, as
+     *       {@code toUpperCase} folds {@code ı} to {@code I}; C finds nothing, as it folds ASCII
+     *       letters only. Accepted 261023 (the data files are ASCII).</li>
+     *   <li>{@code null}: returns {@code null}, where C would crash in {@code streq()}. Accepted
+     *       261206.</li>
+     * </ul>
+     *
+     * <p>Method lookup coded before 261214, commented in full on 261215.
+     *
+     * @param value the flag name as written in a data file, with or without the {@code RF_} prefix,
+     *              in any case; may be {@code null}
+     * @return the matching constant, or {@code null} if no row has that name
+     */
+    public static MonsterRaceFlag lookup(String value) {
+        if (value == null) return null;
+        
+        value = value.toUpperCase(Locale.ROOT);
+        
+        String search = value.startsWith("RF_") ? value : "RF_" + value;
+        
+        return Streams.of(values()).filter(f -> f.name().equals(search)).findFirst().orElse(null);
+    }
+    
+    /**
+     * Find the race flag with the given name as C's {@code lookup_flag()} does, or {@code null} if
+     * there is none: the same search as {@link #lookup(String)}, except that {@link #RF_NONE} is
+     * refused. C searches {@code r_info_flags[]} from {@code FLAG_START} (1), so row 0
+     * ({@code "NONE"}) can never be named by a data file. This is the lookup to hand to
+     * {@code Flag.grab()} and {@code Flag.drop()}, the Java counterparts of {@code grab_flag()} and
+     * {@code remove_flag()} in {@code datafile.c}; keep the {@link #RF_NONE} test, as without it
+     * this method is just {@link #lookup(String)}.
+     *
+     * <p>Worked examples, each against C:
+     * <ul>
+     *   <li>{@code "UNIQUE"}: finds {@link #RF_UNIQUE}; C finds the same row.</li>
+     *   <li>{@code "RF_UNIQUE"}, {@code "unique"}: find {@link #RF_UNIQUE}; C finds nothing, as its
+     *       table has no prefix and {@code streq()} is case-sensitive. Accepted 261209.</li>
+     *   <li>{@code "NONE"}, {@code "RF_NONE"}, {@code "none"}: find nothing, as in C. Unlike
+     *       {@link #lookup(String)}, which finds {@link #RF_NONE} (accepted 261206).</li>
+     *   <li>{@code "MAX"}, {@code "BOGUS"}, {@code ""}, {@code " UNIQUE"}: find nothing, as in C.</li>
+     *   <li>{@code null}: returns {@code null}, where C would crash in {@code streq()}. Accepted
+     *       261206.</li>
+     * </ul>
+     *
+     * <p>Method lookupNoSentinel coded before 261215, commented in full on 261215.
+     *
+     * @param value the flag name as written in a data file, with or without the {@code RF_} prefix,
+     *              in any case; may be {@code null}
+     * @return the matching constant, or {@code null} if no row has that name or the name is
+     *         {@code NONE}
+     */
+    public static MonsterRaceFlag lookupNoSentinel(String value) {
+        MonsterRaceFlag flag = lookup(value);
+        
+        if (flag == null || flag == RF_NONE)
+            return null;
+        
+        return flag;
     }
 
     /**

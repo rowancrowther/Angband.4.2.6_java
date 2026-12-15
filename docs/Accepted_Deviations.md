@@ -17,7 +17,7 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
   `lookupFromSubtype`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
   `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
-  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType` and `ObjectFlagType`. The rule covers any enum
+  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`. The rule covers any enum
   `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
   `grab_name` functions, which compare the whole name with `streq` (exact) in some places and `my_stricmp` (case
   ignored) in others, and never with a prefix.
@@ -50,7 +50,16 @@ recorded here as the summary states them; fill in the detail when you next touch
   `theAssemblerAcceptsLowerCasePrefixAndNoneHereWhereCRefusesThem` in `EffectNourishTest` (added 2026-12-09); for
   `GlyphType`, the same two names in `GlyphTypeTest` (added 2026-12-09); for `MonTimed`,
   `lookupIgnoresCaseAndTakesThePrefixAsOptional` (case and prefix) and `lookupFindsTheSentinelsAndRefusesTheRest`
-  (`NONE`, `MAX` and `null`) in `MonTimedTest` (added 2026-12-09). The other lookups on the list above have no
+  (`NONE`, `MAX` and `null`) in `MonTimedTest` (added 2026-12-09); for `EquipmentSlotsEnum`,
+  `aLowerCaseOrPrefixedSlotTypeResolvesHereWhereCRefusesIt` (case and prefix, through the assembler:
+  `weapon`, `Weapon`, `EQUIP_WEAPON` and `equip_weapon` all find `EQUIP_WEAPON`) in `BodyAssemblerTest` and
+  `lookupFindsTheSentinels` (`NONE` and `MAX`) in `EquipmentSlotsEnumTest` (both added 2026-12-14); for
+  `MonsterRaceFlag`, `thePrefixIsOptional` and `caseIsIgnored` (all 85 names of `list-mon-race-flags.h`, bare,
+  prefixed and lower case) and `noneIsFound` (`NONE` finds `RF_NONE`; the header has no `MAX` row, so `MAX` finds
+  nothing, pinned by `aNameWithNoRowFindsNothing`) in `MonsterRaceFlagTest` (added 2026-12-14), and, through the
+  Brand assembler, `aResistFlagIsCaseAndPrefixLenient` and `aVulnFlagIsCaseAndPrefixLenient` in
+  `BrandAssemblerTest` (`im_fire`, `RF_IM_FIRE`, `Im_Fire` and `rf_im_fire` for the resist flag and the matching four
+  for the vuln flag, all found where C refuses them; recorded 2026-12-15). The other lookups on the list above have no
   pin recorded here yet.
 
 ## ItemObject
@@ -269,6 +278,13 @@ recorded here as the summary states them; fill in the detail when you next touch
   true, with no error either time. `isTrue` reads the digits with `Integer.parseInt`, which throws for anything outside
   the `int` range, and answers empty, which the assembler turns into a thrown `DataFileParseException`. So both of
   those loads end in Java.
+- **`ChestTrapAssembler` reads a different C branch (corrected 2026-12-15):** C registers `destroy int val` and
+  `magic int val` (`init_parse_chest_trap` in `obj-chest.c`), so the `PARSE_T_INT` branch of `parser_parse()` applies:
+  `strtol` in base 0 into an `int`, which keeps the low 32 bits of a `long`, not `strtoul`. It agrees with the figures
+  above (`4294967296` is 0, `2147483648` is non-zero). It differs for `destroy:9223372036854775808`, where `strtol`
+  saturates at `LONG_MAX`, the cast gives -1 and the flag is true, and for `destroy:-4294967296`, which reads as 0
+  (false) and is not refused as a negative. Java refuses all of these, so its behaviour is unchanged. The other
+  assemblers listed under **Java** were not re-checked for which branch their handler uses.
 - **Reach:** hand-edited files only. In the shipped `blow_methods.txt`, `chest_trap.txt` and `summon.txt` every one of
   these figures is 0 or 1 (checked 2026-12-11); the `bindui` aux figure and the `flag-synonym:` exactness were not
   checked.
@@ -282,7 +298,9 @@ recorded here as the summary states them; fill in the detail when you next touch
   (`channel/parser/`). The assembler end of it for `BlowMethodAssembler` (the four flags, each refusing the
   three figures `2147483648`, `4294967295` and `4294967296`) is pinned by
   `aFlagOutsideTheIntRangeEndsTheLoadWhereCWraps` in `BlowMethodAssemblerTest` (`backend/parser/`), listed
-  2026-12-14.
+  2026-12-14. The `ChestTrapAssembler` end (`destroy:` and `magic:`, each refusing `4294967296`, `2147483648` and
+  `99999999999999999999`) is pinned by `aDestroyOrMagicTooBigForAnIntEndsTheLoadWhereCWraps` in
+  `ChestTrapAssemblerTest` (`backend/parser/`), listed 2026-12-15.
 
 ## FileHandler
 
@@ -753,7 +771,14 @@ recorded here as the summary states them; fill in the detail when you next touch
   constant and a rebuild.
 - **Revisit:** if chest traps are to be moddable from data alone. Then `ChestTrap` stores its pval from its position,
   as C's struct does, and `code` becomes a label.
-- **Accepted:** 2026-10-23, during the `ChestTrapAssembler` port pass.
+- **Accepted:** 2026-10-23, during the `ChestTrapAssembler` port pass. All in `ChestTrapAssemblerTest`
+  (`backend/parser/`), listed 2026-12-15, one pin per rule: a code that is not a constant is pinned by
+  `anUnknownCodeEndsTheLoadWhereCStoresItAsAString`, an empty code by `anEmptyCodeEndsTheLoadAsItMatchesNoPosition`,
+  a code out of order by `aCodeOutOfDeclarationOrderEndsTheLoad`, a first record that is not `NO_TRAP` by
+  `aFirstRecordThatIsNotNoTrapEndsTheLoad`, more records than constants by `moreRecordsThanThereAreCodesEndsTheLoad`,
+  fewer by `aValidPrefixOfTheFileEndsTheLoadAsIncomplete` and `anEmptyRecordListEndsTheLoadWhereCLoadsNoTraps`, a
+  descending level by `aDescendingLevelEndsTheLoadWhereCLoadsIt`, and a negative first level by
+  `aFirstLevelOfZeroPassesButANegativeOneEndsTheLoad`.
 
 ### A chest trap effect takes `effect-yx:`, where C has no such directive for chest traps
 
@@ -768,6 +793,25 @@ recorded here as the summary states them; fill in the detail when you next touch
   `ChestTrapReaderTest.anEffectYxLineLoadsHereWhereCRefusesIt`.
 - **Revisit:** if the effect block is ever split per grammar.
 - **Accepted:** 2026-12-11, during the `ChestTrapReader` onceover.
+
+### A `dice:` or `expr:` line before the file's first `name:` is refused, where C crashes
+
+- **Java:** `ChestTrapGrammar.g4` (the `chestTrap` rule starts with `name`) and `ChestTrapReader`, which throw a
+  `ParseCancellationException` for a syntax error. **C:** `parse_chest_trap_dice` and `parse_chest_trap_expr`
+  (`obj-chest.c`).
+- **Differs:** `init_parse_chest_trap` starts with `parser_setpriv(p, NULL)`, and only `parse_chest_trap_name` replaces
+  it with a new trap. These two handlers read `t->effect` from `parser_priv(p)` and only then test `if (!t)`, so a
+  `dice:` or `expr:` line ahead of the first `name:` reads through a null pointer: undefined behaviour, in practice a
+  crash. Java ends the load; the error log names the offending line.
+- **Agrees:** the other seven directives (`code:`, `level:`, `effect:`, `destroy:`, `magic:`, `msg:`, `msg-death:`)
+  test `t` first and answer `PARSE_ERROR_MISSING_RECORD_HEADER`, and Java refuses them too. Comments and blank lines
+  ahead of the first `name:` load in both. A `dice:` or `expr:` after a `name:` but with no effect block (or, for
+  `expr:`, no dice) to bind to is ignored in both.
+- **Why:** this is the standing rule for every place C crashes (see "Where C crashes, Java throws" below).
+- **Reach:** none from shipped data. `chest_trap.txt` opens with `name:locked`. A hand-edited file only.
+- **Revisit:** never expected. C cannot load such a file either.
+- **Pinned by:** `aDiceOrExprBeforeTheFirstNameIsRefusedHereWhereCCrashes` in `ChestTrapReaderTest`.
+- **Accepted:** 2026-12-15, during the `ChestTrapParseRecord` port check. Also listed in `docs/C_Crashes_Java_Throws.md`.
 
 ## Curse
 
@@ -789,6 +833,28 @@ recorded here as the summary states them; fill in the detail when you next touch
   has a second pin, `unknownConflictNameStopsHereWhereCNeverChecksIt`, left for the `CurseAssembler` pass.
 - **Accepted:** 2026-10-23, during the `CurseAssembler` port pass. Marked in the `CurseAssembler` and `CurseReader`
   class Javadoc.
+
+### A `conflict:` name is one whole name, and the last curse of a repeated name is the one linked, where C splits at `|` and conflicts with every curse of that name
+
+- **Java:** `CurseAssembler.assemble` (the second pass) and the `conflict` rule of `CurseGrammar.g4`. **C:**
+  `parse_curse_conflict` (`obj-init.c`) and `curses_conflict` (`obj-curse.c`).
+- **Differs:** C does not split the text of a `conflict:` line. It appends `|` + text + `|` to one string, and
+  `curses_conflict` asks `strstr` whether `|othername|` is in it, once per curse. Two inputs follow from that and load
+  in C:
+  - `conflict:teleportation|anti-teleportation`: C stores `|teleportation|anti-teleportation|` and conflicts with both
+    curses. Java reads one name, `teleportation|anti-teleportation`, finds no curse of that name and ends the load.
+  - two curses both named `dup`, and a third with `conflict:dup`: C conflicts with both. Java links one `Curse` per
+    name, the first in the reversed list, which is the last of the two in the file.
+- **Why:** `curse.txt` documents `conflict:` as one curse name per line (`# conflict: curse_name`), and says to use
+  several `conflict:` lines for several curses. A `|` inside a name is a typo, and a repeated curse name is not a case
+  the file allows for; ending the load on the first is stricter than C and catches the typo.
+- **Reach:** none from shipped data. All four `conflict:` lines in `curse.txt` hold one name, and no two curses share a
+  name.
+- **Revisit:** if conflicts go back to being matched by name, or if a repeated curse name is ever to be refused at
+  load.
+- **Pinned by:** `aPipeInAConflictNameEndsTheLoadHereWhereCSplitsIt` and
+  `aRepeatedCurseNameLinksOnlyTheLastInTheFileHereWhereCLinksBoth` in `CurseAssemblerTest`.
+- **Accepted:** 2026-12-15, during the `CurseAssembler` port pass. Marked in the `CurseAssembler` class Javadoc.
 
 ### An empty `values:` bracket, such as `STR[]`, is a lexer error, where C reads it as 0
 
@@ -2418,7 +2484,8 @@ This entry covers every data file reader, not one: it is about when the syntax c
   `blow_effects.txt` and a directive ahead of the first `name:` there (see "Blow effect"); a `cycle-color:` ahead of any
   `cycle:` in `visuals.txt`, which `docs/grammar_issues.md` says dereferences a null `cycles[0]` (Java refuses it,
   re-checked 2026-12-12 and pinned by `VisualsReaderTest.aCycleColourBeforeAnyCycleIsAHardErrorHereWhereCCrashes`); a `weight:`, `cost:`, `graphics:` (and, on a light, `act:` or `time:`) line on a numeric `base-object:`
-  sval that names no kind in `artifact.txt` (see "Artifact").
+  sval that names no kind in `artifact.txt` (see "Artifact"); a `dice:` or `expr:` ahead of the first `name:` in
+  `chest_trap.txt` (see "Chest trap").
 - **Not covered:** an unresolved `fallback:` in `summon.txt`, which is "Summon" above. C's `strcmp(name, NULL)` is
   undefined behaviour and Java keeps the record instead of throwing. That entry predates this rule; decide whether to
   make it throw.

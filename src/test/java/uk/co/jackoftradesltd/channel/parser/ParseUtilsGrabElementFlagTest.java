@@ -143,15 +143,26 @@ class ParseUtilsGrabElementFlagTest {
         assertTrue(map.isEmpty());
     }
 
-    // The text after the first underscore is not an element name, or is one only in other case.
+    // The text after the first underscore is not an element name.
     @ParameterizedTest(name = "[{index}] \"{0}\" names no element")
     @ValueSource(strings = {"IGNORE_", "IGNORE_FOO", "IGNORE_NONE", "HATES_MAX", "IGNORE_ELEM_FIRE",
-            "IGNORE_fire", "IGNORE_Fire", "HATES_HOLY", "HATES_ORB", "IGNORE_FIRE_ACID",
+            "HATES_HOLY", "HATES_ORB", "IGNORE_FIRE_ACID",
             "IGNORE_FIRE ", "IGNORE_ FIRE", "IGNORE__FIRE", "HOLY_ORB"})
     void unknownElementIsRefused(String word) {
         Map<ElementEnum, ElementInfo> map = newMap();
         assertFalse(ParseUtils.grabElementFlag(map, word));
         assertTrue(map.isEmpty());
+    }
+
+    // C's streq is case-sensitive and refuses these; the element lookup folds case (accepted
+    // 2026-12-09, docs/Accepted_Deviations.md), so the element is found. The text before the
+    // underscore is still compared case-sensitively, as strncmp does.
+    @ParameterizedTest(name = "[{index}] \"{0}\" names the element in other case")
+    @ValueSource(strings = {"IGNORE_fire", "IGNORE_Fire"})
+    void anElementInOtherCaseIsFoundHereWhereCRefusesIt(String word) {
+        Map<ElementEnum, ElementInfo> map = newMap();
+        assertTrue(ParseUtils.grabElementFlag(map, word));
+        assertTrue(map.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_IGNORE));
     }
 
     // The text before the underscore is a prefix of neither word, is longer than the word, or is the
@@ -217,21 +228,25 @@ class ParseUtilsGrabElementFlagTest {
      */
     @ParameterizedTest(name = "[{index}] {0} -> {1}")
     @CsvSource({"ELEM_ACID, ELEM_ACID", "ELEM_HOLY_ORB, ELEM_HOLY_ORB", "ELEM_ARROW, ELEM_ARROW",
-            "ELEM_NONE, ELEM_NONE", "ELEM_MAX, ELEM_MAX", "ACID, ELEM_ACID", "NONE, ELEM_NONE"})
+            "ELEM_NONE, ELEM_NONE", "ELEM_MAX, ELEM_MAX", "ACID, ELEM_ACID", "NONE, ELEM_NONE",
+            "acid, ELEM_ACID", "elem_acid, ELEM_ACID", "ELEM_acid, ELEM_ACID"})
     void lookupFindsTheWholeConstantNameIncludingThePlaceholders(String name, ElementEnum expected) {
         assertSame(expected, ElementEnum.lookup(name));
     }
 
     /**
-     * Nothing that is not the constant's name byte for byte matches. The bare name is not in the
-     * list: {@code lookup} puts the {@code ELEM_} prefix on a name that lacks it.
+     * Nothing that is not the constant's name byte for byte matches, apart from case (the lookup
+     * folds it, as the previous test shows). The bare name is not in the list: {@code lookup} puts
+     * the {@code ELEM_} prefix on a name that lacks it.
      *
-     * <p>Method lookupIsExactAndCaseSensitive coded before 261105, commented in full on 261105
-     * (expectations moved to the whole-name form on 261105).
+     * <p>Method lookupIsExactApartFromCase coded before 261105, commented in full on 261105
+     * (expectations moved to the whole-name form on 261105; renamed from
+     * {@code lookupIsExactAndCaseSensitive} and the wrong-case names moved to the previous test on
+     * 261215).
      */
     @ParameterizedTest(name = "[{index}] lookup(\"{0}\") finds nothing")
-    @ValueSource(strings = {"", "acid", "elem_acid", "ELEM_acid", "ELEM_HOLY", "ELEM_ACID "})
-    void lookupIsExactAndCaseSensitive(String name) {
+    @ValueSource(strings = {"", "ELEM_HOLY", "ELEM_ACID "})
+    void lookupIsExactApartFromCase(String name) {
         assertNull(ElementEnum.lookup(name));
     }
 }

@@ -35,8 +35,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link BrandAssembler}.
  *
  * <p>These construct {@link BrandParseRecord}s directly - no grammar, no reader - so values the
- * lexer would never produce (lower-case flags, an {@code RF_} prefix) can still reach the
- * assembler. End-to-end cases live in {@code BrandReaderTest}.
+ * lexer would never produce (lower-case flags) can still reach the assembler. An upper-case
+ * {@code RF_} prefix does lex, so it reaches the assembler from the reader too (accepted 261209).
+ * End-to-end cases live in {@code BrandReaderTest}.
  *
  * <p>The expected values are worked out from C, not from the Java:
  * <ul>
@@ -160,15 +161,34 @@ class BrandAssemblerTest {
     // ---- Flags -------------------------------------------------------------
 
     @ParameterizedTest
-    @ValueSource(strings = {"NONE", "MAX", "IM_FOO", "im_fire", "RF_IM_FIRE", "Im_Fire"})
+    @ValueSource(strings = {"NONE", "MAX", "IM_FOO"})
     void aResistFlagLookupFlagCannotFindEndsTheLoad(String flag) {
+        // NONE: C's lookup_flag starts at FLAG_START and skips it; lookupNoSentinel gives null for it
+        // as well. MAX has no row, so the lookup gives null there too.
         refused(fire3(flag, ""));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"NONE", "MAX", "HURT_FOO", "hurt_fire", "RF_HURT_FIRE"})
+    @ValueSource(strings = {"NONE", "MAX", "HURT_FOO"})
     void aVulnFlagLookupFlagCannotFindEndsTheLoad(String flag) {
         refused(fire3("IM_FIRE", flag));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"im_fire", "RF_IM_FIRE", "Im_Fire", "rf_im_fire"})
+    void aResistFlagIsCaseAndPrefixLenient(String flag) {
+        // Accepted 261209: MonsterRaceFlag.lookup ignores case and takes RF_ as optional, where C's
+        // streq() against the bare r_info_flags names would refuse each of these.
+        assertEquals(new Brand("FIRE_3", "fire", "burn", MonsterRaceFlag.RF_IM_FIRE,
+                MonsterRaceFlag.RF_NONE, 3, 25, 113), one(fire3(flag, "")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"hurt_fire", "RF_HURT_FIRE", "Hurt_Fire", "rf_hurt_fire"})
+    void aVulnFlagIsCaseAndPrefixLenient(String flag) {
+        // Accepted 261209, as for the resist flag above.
+        assertEquals(new Brand("FIRE_3", "fire", "burn", MonsterRaceFlag.RF_IM_FIRE,
+                MonsterRaceFlag.RF_HURT_FIRE, 3, 25, 113), one(fire3("IM_FIRE", flag)));
     }
 
     @Test
@@ -222,6 +242,22 @@ class BrandAssemblerTest {
     @ValueSource(strings = {"-113", "-0"})
     void aLeadingMinusOnThePowerEndsTheLoad(String text) {
         refused(record("FIRE_3", "3", "25", text, "IM_FIRE", ""));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "multiplier,    -3,    multiplier",
+            "o-multiplier,  -1,    o-multiplier",
+            "power,         -113,  power"
+    })
+    void aLeadingMinusNamesTheDirectiveAndTheTextInTheMessage(String directive, String text, String noun) {
+        // The record helper puts the record on line 7 and the file is brand.txt. The wording is the
+        // house form for assembler errors: "<Type> starting at line: N of file: F has ...".
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(repeating(directive, List.of(text)))));
+
+        assertEquals("Brand starting at line: 7 of file: brand.txt has an invalid " + noun + " value: " + text,
+                e.getMessage());
     }
 
     // ---- Absent and repeated directives --------------------------------------
@@ -283,6 +319,19 @@ class BrandAssemblerTest {
         assertFalse(vuln.getMessage().contains("["), vuln::getMessage);
     }
 
+    @Test
+    void aNoneFlagIsRefusedWithTheSameMessageAsAnyUnknownFlag() {
+        // lookupNoSentinel gives null for NONE as lookup_flag's miss does, so there is no separate
+        // "sentinel" message: both directives report NONE as an invalid flag value.
+        DataFileParseException resist = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(fire3("NONE", ""))));
+        DataFileParseException vuln = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(fire3("IM_FIRE", "NONE"))));
+
+        assertTrue(resist.getMessage().contains("invalid resist flag value: NONE"), resist::getMessage);
+        assertTrue(vuln.getMessage().contains("invalid vulnerable flag value: NONE"), vuln::getMessage);
+    }
+
     // ---- Stop-the-load -----------------------------------------------------
 
     @Test
@@ -293,5 +342,70 @@ class BrandAssemblerTest {
                 record("BAD_3", "3", "25", "113", "NONE", ""),
                 record("FIRE_3", "3", "25", "113", "IM_FIRE", ""));
         assertThrows(DataFileParseException.class, () -> assemble(records));
+    }
+
+    // ---- The 254-brand limit -----------------------------------------------
+
+    /** {@code count} good records, coded {@code B_0}, {@code B_1} and so on, in file order. */
+    private static List<BrandParseRecord> goodRecords(int count) {
+        List<BrandParseRecord> records = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++)
+            records.add(record("B_" + i, "3", "25", "113", "IM_FIRE", ""));
+        return records;
+    }
+
+    @Test
+    void twoHundredAndFiftyFourBrandsLoad() {
+        // finish_parse_brand: brand_max counts 0..253 and only refuses when it is already 254 on
+        // reaching the next record, so 254 records are accepted.
+        List<Brand> brands = assemble(goodRecords(254));
+
+        assertEquals(254, brands.size());
+        // reverse file order: the last record is brands[1], the first is the last one
+        assertEquals("B_253", brands.getFirst().getCode());
+        assertEquals("B_0", brands.getLast().getCode());
+    }
+
+    @Test
+    void theTwoHundredAndFiftyFifthBrandEndsTheLoad() {
+        // finish_parse_brand: brand_max is 254 when the 255th is reached, so it returns
+        // PARSE_ERROR_TOO_MANY_ENTRIES and the whole load fails; no partial list comes back.
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(goodRecords(255)));
+
+        assertTrue(e.getMessage().contains("Array size: 254"), e::getMessage);
+        assertTrue(e.getMessage().contains(FILE), e::getMessage);
+    }
+
+    @Test
+    void aBrandPastTheLimitStillEndsTheLoadWhenThereAreMore() {
+        assertThrows(DataFileParseException.class, () -> assemble(goodRecords(300)));
+    }
+
+    @Test
+    void theRecordsOwnChecksRunBeforeTheCountIsTested() {
+        // The 255th record has a bad flag: its own error is the one reported, not the overflow.
+        List<BrandParseRecord> records = goodRecords(254);
+        records = new java.util.ArrayList<>(records);
+        records.add(record("BAD", "3", "25", "113", "NOTAFLAG", ""));
+        List<BrandParseRecord> all = records;
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(all));
+
+        assertTrue(e.getMessage().contains("invalid resist flag value: NOTAFLAG"), e::getMessage);
+    }
+
+    // ---- Which error is named ----------------------------------------------
+
+    @Test
+    void aBadNumberAboveABadResistFlagNamesTheFlagWhereCNamesTheNumber() {
+        // C checks line by line, so a bad multiplier: written first would be named. Here the flags
+        // are checked before the numbers. The load ends either way; only the message differs.
+        BrandParseRecord badBoth = new BrandParseRecord("FIRE_3", "fire", List.of("-3"), List.of("25"),
+                List.of("113"), "burn", List.of("NOTAFLAG"), List.of(), 7);
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(List.of(badBoth)));
+
+        assertTrue(e.getMessage().contains("invalid resist flag value: NOTAFLAG"), e::getMessage);
     }
 }

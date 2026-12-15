@@ -73,8 +73,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code docs/Assembler_Issues.md}.
  *
  * <p>Class CurseReaderTest coded before 261017, reader-contract tests added and commented in full on
- * 261017, updated on 261105 for the removal of the soft-error path, and on 261211 with the
- * load-order pins.
+ * 261017, updated on 261105 for the removal of the soft-error path, on 261211 with the
+ * load-order pins, and on 261215 with the {@code values:} token-order pins.
  *
  * @author Rowan Crowther
  */
@@ -338,6 +338,52 @@ class CurseReaderTest {
                 curse("weird", "type:cloak\nflags:HATES_NOTREAL\ndesc:test\n")));
 
         assertTrue(e.getMessage().contains("HATES_NOTREAL"), e::getMessage);
+    }
+
+    /**
+     * {@code parse_curse_values} walks one {@code values:} line with {@code strtok(s, " |")} in file
+     * order and returns {@code PARSE_ERROR_INVALID_VALUE} at the first token that is neither an
+     * object modifier nor a {@code RES_} element, so a later bad token is never looked at. Java's
+     * error names the refused token, so with two bad tokens on one line it must name the earlier one
+     * in the file. Both orders are run, because {@code HashMap} iterates {@code RES_NOTREAL} before
+     * {@code NOTAMOD} whichever way they are written, so a map that lost file order would pass one
+     * order and fail the other.
+     *
+     * <p>Function theFirstRefusedValuesTokenOnALineIsTheOneNamedAsInC coded on 261215, commented in
+     * full on 261215.
+     */
+    @Test
+    void theFirstRefusedValuesTokenOnALineIsTheOneNamedAsInC() {
+        String[][] orders = {{"NOTAMOD[1]", "RES_NOTREAL[1]"}, {"RES_NOTREAL[1]", "NOTAMOD[1]"}};
+        for (String[] order : orders) {
+            DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("two-bad-line.txt",
+                    curse("weird", "type:cloak\nvalues:" + order[0] + " | " + order[1] + "\ndesc:test\n")));
+
+            assertTrue(e.getMessage().contains(order[0]), e::getMessage);
+            assertFalse(e.getMessage().contains(order[1]), e::getMessage);
+        }
+    }
+
+    /**
+     * The same walk across two {@code values:} lines: C runs the first line to its refusal before it
+     * reads the second, so the bad token on the earlier line is the one that ends the load. Java
+     * collects the lines into one map first, so that map has to keep the order the lines came in
+     * as well as the order inside each line. Both orders are run for the reason given on
+     * {@link #theFirstRefusedValuesTokenOnALineIsTheOneNamedAsInC}.
+     *
+     * <p>Function theFirstRefusedValuesTokenAcrossLinesIsTheOneNamedAsInC coded on 261215, commented
+     * in full on 261215.
+     */
+    @Test
+    void theFirstRefusedValuesTokenAcrossLinesIsTheOneNamedAsInC() {
+        String[][] orders = {{"NOTAMOD[1]", "RES_NOTREAL[1]"}, {"RES_NOTREAL[1]", "NOTAMOD[1]"}};
+        for (String[] order : orders) {
+            DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("two-bad-lines.txt",
+                    curse("weird", "type:cloak\nvalues:" + order[0] + "\nvalues:" + order[1] + "\ndesc:test\n")));
+
+            assertTrue(e.getMessage().contains(order[0]), e::getMessage);
+            assertFalse(e.getMessage().contains(order[1]), e::getMessage);
+        }
     }
 
     // ---- record-count + hard (fail-closed) errors ------------------------
@@ -814,7 +860,7 @@ class CurseReaderTest {
 
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> load("over.txt", body.toString()));
-        assertTrue(e.getMessage().contains("Too many"), e::getMessage);
+        assertTrue(e.getMessage().contains("too many"), e::getMessage);
     }
 
     // ---- Load order -----------------------------------------------------------

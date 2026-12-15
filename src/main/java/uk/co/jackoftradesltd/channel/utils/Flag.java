@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.Function;
 
 /**
  * A type-safe wrapper around an {@link EnumSet} that emulates Angband's C
@@ -45,8 +46,13 @@ import java.util.*;
  * {@link #iterator}, {@link #toList}, {@link #andNot}, {@link #equals(Object)} and
  * {@link #hashCode()} are Java-side additions with no function in {@code z-bitflag.c}.
  *
+ * <p>{@link #grab} and {@link #drop} are not from {@code z-bitflag.c} either: they port
+ * {@code grab_flag} and {@code remove_flag} in {@code datafile.c}, which turn a flag name from a
+ * data file into a {@code flag_on} or {@code flag_off} call. Both report success as
+ * {@code true}, the reverse of the {@code errr} those C functions return.
+ *
  * <p>Class Flag coded before 260815, commented in full on 261007, updated on 261127 to list
- * {@code equals} and {@code hashCode}.
+ * {@code equals} and {@code hashCode}, updated on 261215 to list {@code grab} and {@code drop}.
  *
  * @param <E> the enum type whose constants are the individual flags
  * @author Rowan Crowther
@@ -933,6 +939,101 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
         flagList.copyFrom(this);
         flagList.off(flag);
         return !flagList.isEmpty();
+    }
+
+    /**
+     * Switches on the flag a data file names, as {@code grab_flag} in {@code datafile.c} does for
+     * the {@code flags:} lines of the monster, trap, terrain, class and similar files. C looks the
+     * name up in a table of flag names with {@code lookup_flag}, returns
+     * {@code PARSE_ERROR_INVALID_FLAG} if there is no such row, and otherwise calls {@code flag_on}.
+     * Here the table is replaced by the {@code lookup} function, which is normally the
+     * {@code lookup} (or {@code lookupNoSentinel}) method of the enum.
+     *
+     * <p>The return value has the opposite sense to C's. C returns {@code errr}, where 0 is
+     * success and non-zero is the refusal, so a C caller writes {@code if (grab_flag(...))} to
+     * catch an error. This returns {@code true} for success, so the port of that test is
+     * {@code if (!flags.grab(...))}.
+     *
+     * <p>Worked examples, with {@code lookup} being {@code MonsterRaceFlag::lookupNoSentinel}:
+     * <ul>
+     *   <li>{@code "UNIQUE"}: switches on {@code RF_UNIQUE} and returns {@code true}.</li>
+     *   <li>{@code "UNIQUE"} again, when it is already on: nothing changes and it still returns
+     *       {@code true}, as C's 0 does.</li>
+     *   <li>{@code "NONE"} or {@code "BOGUS"}: {@code lookup} finds no row, so the set is not
+     *       touched and it returns {@code false}, where C returns
+     *       {@code PARSE_ERROR_INVALID_FLAG}. The caller decides what to throw.</li>
+     * </ul>
+     *
+     * <p>Which names are refused is decided entirely by {@code lookup}, not here: the case,
+     * prefix and {@code NONE} behaviour of the enum's lookup is what {@code grab} inherits.
+     * C's {@code lookup_flag} starts its search at {@code FLAG_START}, which is 1, so a table's
+     * row 0 (the {@code NONE} row of the monster flags) is never found; a {@code lookup} that
+     * ports that search is what keeps {@code "NONE"} refused here.
+     * A {@code null} {@code flagName} goes straight to {@code lookup}; a {@code null}
+     * {@code lookup} throws {@link NullPointerException}.
+     *
+     * <p>Function grab coded before 261215, commented in full on 261215.
+     *
+     * @param flagName the flag name as written in the data file
+     * @param lookup   maps a name to its flag, or to {@code null} if no row has that name
+     * @return true if the name was found and its flag is now on (whether or not it was before);
+     *         false if {@code lookup} found no flag, in which case the set is unchanged
+     */
+    @Contract(mutates = "this")
+    public boolean grab(String flagName, @NotNull Function<String, E> lookup) {
+        E flag = lookup.apply(flagName);
+
+        // lookup.apply found no row for flagName (C: lookup_flag returned FLAG_END); not the name or the set that is null.
+        if (flag == null)
+            return false;
+
+        on(flag);
+        return true;
+    }
+
+    /**
+     * Switches off the flag a data file names, as {@code remove_flag} in {@code datafile.c} does
+     * for the {@code flags-off:} lines of {@code monster.txt}. It is {@link #grab} with
+     * {@code flag_off} in place of {@code flag_on}: C looks the name up with {@code lookup_flag},
+     * returns {@code PARSE_ERROR_INVALID_FLAG} if there is no such row, and otherwise clears the
+     * flag.
+     *
+     * <p>The return value has the opposite sense to C's, as for {@link #grab}: {@code true} is
+     * success, where C's {@code errr} is 0.
+     *
+     * <p>Worked examples, with {@code lookup} being {@code MonsterRaceFlag::lookupNoSentinel}:
+     * <ul>
+     *   <li>{@code "UNIQUE"}, when it is on: switches it off and returns {@code true}.</li>
+     *   <li>{@code "UNIQUE"}, when it is already off: nothing changes and it still returns
+     *       {@code true}, as C's 0 does. Use {@link #off} if the caller needs to know whether
+     *       the flag was set.</li>
+     *   <li>{@code "NONE"} or {@code "BOGUS"}: {@code lookup} finds no row, so the set is not
+     *       touched and it returns {@code false}, where C returns
+     *       {@code PARSE_ERROR_INVALID_FLAG}.</li>
+     * </ul>
+     *
+     * <p>As for {@link #grab}, which names are refused is decided by {@code lookup}, including
+     * the refusal of row 0 ({@code NONE}) that C's {@code FLAG_START} search gives. C has only
+     * one caller of {@code remove_flag}, {@code parse_monster_flags_off} in {@code mon-init.c},
+     * which splits the line on spaces and {@code |} and treats a refusal as a bad monster race flag.
+     *
+     * <p>Function drop coded before 261215, commented in full on 261215.
+     *
+     * @param flagName the flag name as written in the data file
+     * @param lookup   maps a name to its flag, or to {@code null} if no row has that name
+     * @return true if the name was found and its flag is now off (whether or not it was before);
+     *         false if {@code lookup} found no flag, in which case the set is unchanged
+     */
+    @Contract(mutates = "this")
+    public boolean drop(String flagName, @NotNull Function<String, E> lookup) {
+        E flag = lookup.apply(flagName);
+
+        // lookup.apply found no row for flagName (C: lookup_flag returned FLAG_END); not the name or the set that is null.
+        if (flag == null)
+            return false;
+
+        off(flag);
+        return true;
     }
 
     /**

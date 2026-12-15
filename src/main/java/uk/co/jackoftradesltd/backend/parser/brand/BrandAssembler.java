@@ -72,6 +72,18 @@ public class BrandAssembler implements Assembler<BrandParseRecord, List<Brand>> 
     private static final Logger logger = LogManager.getLogger();
 
     /**
+     * The most brands one load may produce: 254. C's {@code finish_parse_brand} ({@code obj-init.c})
+     * counts the records and, once {@code z_info->brand_max} already stands at 254, returns
+     * {@code PARSE_ERROR_TOO_MANY_ENTRIES} for the next one, so the 255th record is the first
+     * refused. {@link #assemble(List, String)} tests {@code brands.size()} against this before each
+     * add. C's {@code brand_max} ends one higher, as it counts the blank slot 0 of {@code brands[]};
+     * the Java list has no such slot, so its size is the plain record count (accepted 261009).
+     *
+     * <p>Field MAX_BRAND_LIST_SIZE coded before 261108, commented in full on 261215.
+     */
+    private static final int MAX_BRAND_LIST_SIZE = 254;
+    
+    /**
      * Assembles the parsed brand records into {@link Brand}s, one per record, and returns them in
      * <em>reverse</em> file order. C's {@code parse_brand_code} pushes each new brand onto the head
      * of its list and {@code finish_parse_brand} copies that list into {@code brands[]} from the
@@ -79,19 +91,25 @@ public class BrandAssembler implements Assembler<BrandParseRecord, List<Brand>> 
      * the records over in file order, so each is added with {@code addFirst}. Consumers that keep
      * the first of several brands with one name, such as {@code Rune.initRunes}, depend on this.
      *
-     * <p>The two flags are resolved as C's {@code lookup_flag} ({@code datafile.c}) resolves them
-     * against the {@code mon_race_flags[]} table built from {@code list-mon-race-flags.h}:
+     * <p>The two flags are resolved by {@link MonsterRaceFlag#lookupNoSentinel(String)}, the
+     * counterpart of C's {@code lookup_flag} ({@code datafile.c}) over the {@code mon_race_flags[]}
+     * table built from {@code list-mon-race-flags.h}. A miss is {@code null}, and this method turns
+     * each one into a {@link DataFileParseException}, as both C handlers turn {@code FLAG_END} into
+     * {@code PARSE_ERROR_INVALID_FLAG}:
      * <ul>
      *   <li><strong>A listed flag</strong> such as {@code IM_FIRE} or {@code HURT_FIRE} becomes
-     *       {@code RF_IM_FIRE} or {@code RF_HURT_FIRE}. The match is case-sensitive in both, as C
-     *       uses {@code streq} and {@code valueOf} is exact.</li>
-     *   <li><strong>{@code NONE}</strong> ends the load. C's table does hold it, at index 0, but
-     *       {@code lookup_flag} starts its search at {@code FLAG_START} (1) and returns
-     *       {@code FLAG_END}, which both handlers reject. {@code RF_NONE} exists in the Java enum,
-     *       so it is refused here by name.</li>
-     *   <li><strong>Any other flag</strong> ends the load, through the
-     *       {@link IllegalArgumentException} that {@code valueOf} throws. {@code MAX} is among
-     *       them: C's table has no such row, and {@link MonsterRaceFlag} has no {@code RF_MAX}.</li>
+     *       {@code RF_IM_FIRE} or {@code RF_HURT_FIRE}. The match ignores case and takes the
+     *       {@code RF_} prefix as optional (accepted 261209), however the grammar rules deny the
+     *       loading of a lower-case flag, so {@code im_fire} can be handled by this assembler, it
+     *       cannot reach it from the grammar. {@code RF_IM_FIRE} can also load, where C's 
+     *       {@code streq} against the bare names refuses them.</li>
+     *   <li><strong>{@code NONE}</strong> ends the load, as does {@code none} or {@code RF_NONE}.
+     *       C's table does hold {@code NONE}, at index 0, but {@code lookup_flag} starts its search
+     *       at {@code FLAG_START} (1) and returns {@code FLAG_END}. {@code lookupNoSentinel}
+     *       refuses {@link MonsterRaceFlag#RF_NONE} the same way, so it is reported with the same
+     *       message as any other bad flag.</li>
+     *   <li><strong>Any other flag</strong> ends the load. {@code MAX} is among them: C's table has
+     *       no such row, and {@link MonsterRaceFlag} has no {@code RF_MAX}.</li>
      * </ul>
      *
      * <p>The three numbers are registered as {@code uint} in C's {@code init_parse_brand}, so
@@ -117,9 +135,19 @@ public class BrandAssembler implements Assembler<BrandParseRecord, List<Brand>> 
      * <p>A 255th record ends the load, as C's {@code finish_parse_brand} refuses it: the record's
      * own checks run first, and the count is tested last, just before the brand is added.
      *
+     * <p><strong>Which error is named can differ from C's.</strong> C checks each line as it reads
+     * it, so a record with a bad {@code multiplier:} above a bad {@code resist-flag:} reports the
+     * multiplier. Here the resist flags are checked first, then the vuln flags, then the three
+     * numbers, so the same record reports the resist flag. The load ends either way; only the
+     * message differs. Likewise C counts the entries in {@code finish_parse_brand}, after every
+     * line of the file has been read, so a bad line in a 256th record is reported there before
+     * the overflow, where this method reports the overflow at the 255th.
+     *
      * <p>Function assemble coded before 260915, commented in full on 261013, rewritten for the
      * load-ending errors on 261023, updated on 261108 for the 254-brand limit and on 261113 so the
-     * five repeatable directives arrive as lists, each line checked and only the last kept.
+     * five repeatable directives arrive as lists, each line checked and only the last kept, and on
+     * 261215 for the flag lookup through {@code lookupNoSentinel}, recommented in full on 261215
+     * for the order in which errors are named.
      *
      * @param records  the raw {@link BrandParseRecord}s, in file order
      * @param filename the name of the data file, used in the error messages
@@ -139,89 +167,97 @@ public class BrandAssembler implements Assembler<BrandParseRecord, List<Brand>> 
             String name = record.name();
             String verb = record.verb();
             MonsterRaceFlag rFlag = MonsterRaceFlag.RF_NONE;
-            if (!record.resistFlag().isEmpty()) {
-                for (String rawRFlag : record.resistFlag()) {
-                    if (!rawRFlag.equalsIgnoreCase("none")) {
-                        try {
-                            rFlag = MonsterRaceFlag.valueOf("RF_" + rawRFlag);
-                        } catch (IllegalArgumentException e) {
-                            String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                                    "an invalid resist flag value: " + rawRFlag;
-                            logger.fatal(message, e);
-                            throw new DataFileParseException(message);
-                        }
-                    } else {
-                        String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid resist flag value: " + rawRFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                }
+            // lookupNoSentinel, not lookup: C's lookup_flag starts at FLAG_START and skips row 0, so
+            // NONE must end the load. lookup would find RF_NONE and let it through.
+            for (String rawRFlag : record.resistFlag()) {
+                rFlag = MonsterRaceFlag.lookupNoSentinel(rawRFlag);
+                if (rFlag == null)
+                    throw createError("an invalid resist flag value: ", line, filename, rawRFlag);
             }
             // vuln-flag is optional; absent leaves the RF_NONE sentinel, present must resolve.
             MonsterRaceFlag vFlag = MonsterRaceFlag.RF_NONE;
             for (String rawVFlag : record.vulnFlag()) {
-                if (!rawVFlag.isEmpty()) {
-                    if (!rawVFlag.equalsIgnoreCase("NONE")) {
-                        try {
-                            vFlag = MonsterRaceFlag.valueOf("RF_" + rawVFlag);
-                        } catch (IllegalArgumentException e) {
-                            String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                                    "an invalid vulnerable flag value: " + rawVFlag;
-                            logger.fatal(message, e);
-                            throw new DataFileParseException(message);
-                        }
-                    } else {
-                        String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid vulnerable flag value: " + rawVFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                }
+                vFlag = MonsterRaceFlag.lookupNoSentinel(rawVFlag);
+                if (vFlag == null)
+                    throw createError("an invalid vulnerable flag value: ", line, filename, rawVFlag);
             }
             // multiplier / o-multiplier / power are C uints: a too-large value is clamped, and a
             // leading '-' (even on -0) ends the load, as strtoul's caller in parser.c refuses it.
-            int mult = 0;
-            for (String multiplier : record.multiplier()) {
-                mult = ParseUtils.parseIntString("Brand", multiplier, line, filename, "multiplier");
-                if (ParseUtils.minusFound(multiplier)) {
-                    String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid multiplier value: " + multiplier;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-            }
-            int oMult = 0;
-            for (String oMultiplier : record.oMultiplier()) {
-                oMult = ParseUtils.parseIntString("Brand", oMultiplier, line, filename, "o-multiplier");
-                if (ParseUtils.minusFound(oMultiplier)) {
-                    String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid o-multiplier value: " + oMultiplier;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-            }
-            int power = 0;
-            for (String powerString : record.power()) {
-                power = ParseUtils.parseIntString("Brand", powerString, line, filename, "power");
-                if (ParseUtils.minusFound(powerString)) {
-                    String message = "Brand starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid power value: " + powerString;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-            }
+            int mult = getIntValue(record.multiplier(), line, filename, "multiplier");
+            int oMult = getIntValue(record.oMultiplier(), line, filename, "o-multiplier");
+            int power = getIntValue(record.power(), line, filename, "power");
             
-            if (brands.size() < 254)
+            // addFirst, not add: C pushes each brand onto the head of its chain, so brands[] runs in
+            // reverse file order, and Rune.initRunes keeps the first of two brands that share a name.
+            if (brands.size() < MAX_BRAND_LIST_SIZE)
                 brands.addFirst(new Brand(code, name, verb, rFlag, vFlag, mult, oMult, power));
             else {
-                String message = "Brand starting at line: " + line + " of file: " + filename + " would " +
-                        "cause the brand array to overflow. Array size: " + brands.size();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                String value = Integer.toString(brands.size());
+                throw createError("a size that would cause the brand array to overflow. Array size: ",
+                        line, filename, value);
             }
         }
 
         return brands;
+    }
+    
+    /**
+     * Reads one of the three repeatable {@code uint} directives ({@code multiplier},
+     * {@code o-multiplier}, {@code power}) as C's {@code parser_getuint} does, one line at a time.
+     * Each entry is read in base 0 by {@link ParseUtils#parseIntString(String, String, int, String, String)}
+     * and then refused if its raw text starts with {@code -} ({@link ParseUtils#minusFound(String)}),
+     * which is the {@code *tok == '-'} half of the {@code PARSE_ERROR_NOT_NUMBER} test in
+     * {@code parser.c}, function {@code parser_parse()}. Worked examples:
+     * <ul>
+     *   <li>{@code []}: the record wrote no such line, so 0, as {@code mem_zalloc} leaves it.</li>
+     *   <li>{@code ["3"]}: 3.</li>
+     *   <li>{@code ["2", "5"]}: 5, as each C handler overwrites the field; both lines are checked.</li>
+     *   <li>{@code ["-3", "5"]}: throws, for the first line, though a good line follows it, as C
+     *       stops at the first bad line.</li>
+     *   <li>{@code ["-0"]}: throws; the text, not the value, is tested, as in C.</li>
+     *   <li>{@code ["010"]}: 8, a leading {@code 0} being octal in base 0.</li>
+     * </ul>
+     *
+     * <p>Function getIntValue coded before 261113, commented in full on 261215.
+     *
+     * @param stringList every line of the directive the record wrote, in file order; may be empty
+     * @param line       the line the record starts on, for the message
+     * @param filename   the file being read, for the message
+     * @param noun       the directive name, for the message
+     * @return the value of the last line, or 0 if there were none
+     * @throws DataFileParseException on a number that has no digits, or whose text starts with
+     *                                {@code -}
+     */
+    private static int getIntValue(List<String> stringList, int line, String filename, String noun) {
+        int result = 0;
+        for (String value : stringList) {
+            result = ParseUtils.parseIntString("Brand", value, line, filename, noun);
+            if (ParseUtils.minusFound(value))
+                throw createError("an invalid " + noun + " value: ", line, filename, value);
+        }
+        
+        return result;
+    }
+
+    /**
+     * Builds, and logs at fatal level, the exception every error in this class ends the load with.
+     * The message reads {@code "Brand starting at line: N of file: F has <errorType><value>"}, so
+     * {@code errorType} must end with its own separator ({@code ": "}). The caller throws the
+     * result. C has no counterpart: it returns a {@code parser_error} code and {@code parser.c}
+     * keeps the line number.
+     *
+     * <p>Function createError coded before 261105, commented in full on 261215.
+     *
+     * @param errorType the description that follows "has", ending with its separator
+     * @param line      the line the record starts on
+     * @param filename  the file being read
+     * @param value     the offending text, or the array size for an overflow
+     * @return the exception to throw
+     */
+    private static DataFileParseException createError(String errorType, int line, String filename, String value) {
+        String msg = "Brand starting at line: "  + line + " of file: " + filename +
+                " has " + errorType + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

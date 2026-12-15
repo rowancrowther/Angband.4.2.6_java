@@ -168,8 +168,13 @@ msgDeath
  * trap sets destroy:, only one sets magic:. code: is the exception in effect
  * but not in the grammar: an absent one arrives as "" and ChestTrapAssembler
  * ends the load, because this port cannot identify a trap without it, where
- * C stores the string and never reads it. Repeating code:, level:, destroy:
- * or magic: overwrites the previous value, as in C. effectBlock accumulates, and so do
+ * C stores the string and never reads it. Repeating code: or level:
+ * overwrites the previous value, as in C. Repeating destroy: or magic: also
+ * overwrites it here, which is NOT as in C: parse_chest_trap_destroy and
+ * parse_chest_trap_magic only set the flag when the value is non-zero and
+ * never clear it, so destroy:1 then destroy:0 is true in C and false here.
+ * Parked 2026-12-15 (docs/Parked.md) until the grammar moves to one Directive
+ * per line. effectBlock accumulates, and so do
  * msg: and msg-death: - C's parse_chest_trap_msg and _msg_death use
  * string_append, so a repeated line is joined onto the text so far with no
  * separator ("a" then "b" leaves "ab"). No current data file repeats any of
@@ -177,10 +182,15 @@ msgDeath
  *
  * @init seeds every field with an empty value, so a directive that is simply
  * absent arrives at the assembler as "" rather than null - except msg: and
- * msg-death:, which are seeded with null as C leaves NULL; a directive that is
- * present but malformed still arrives as null, because ANTLR's error
- * recovery leaves the sub-rule's return unset and the assignment below
- * copies that null over the default. The assembler guards for both.
+ * msg-death:, which are seeded with null as C leaves NULL. A directive that is
+ * present but has no value (a bare "level:") is a syntax error, and C refuses
+ * it too (PARSE_ERROR_MISSING_FIELD). ANTLR's error recovery usually conjures
+ * the missing token, so the record carries its label, "<missing EFFECT_INTEGER>"
+ * or "<missing STRING>"; only when the next token cannot follow is the
+ * sub-rule's return left unset, and the assignment below then copies null over
+ * the default. ChestTrapReader throws on any syntax error before the assembler
+ * runs, so the assembler sees neither form from this grammar; its null guards
+ * cover a hand-built record.
  */
 chestTrap
         returns[ChestTrapParseRecord trap]

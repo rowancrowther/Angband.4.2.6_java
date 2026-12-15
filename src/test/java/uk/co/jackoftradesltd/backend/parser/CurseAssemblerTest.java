@@ -25,6 +25,7 @@ import uk.co.jackoftradesltd.backend.parser.grammars.EffectParseRecord;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.middle.enums.ElementInfoEnum;
+import uk.co.jackoftradesltd.middle.numerics.Random;
 import uk.co.jackoftradesltd.middle.objects.Curse;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectModifier;
@@ -64,7 +65,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * one effect test uses an unknown effect name, which fails before any registry is read.
  *
  * <p>Class CurseAssemblerTest coded on 261005, commented in full on 261005, rewritten on 261023
- * for stop-the-load and {@code type:} held as tvals.
+ * for stop-the-load and {@code type:} held as tvals; pins for the {@code HATES_MAX} and
+ * {@code values:MAX} sentinels, {@code time:} and the bad record after the 255th added on 261215.
  *
  * @author Rowan Crowther
  */
@@ -332,6 +334,13 @@ class CurseAssemblerTest {
         assertTrue(e.getMessage().contains("HATES_CUSTARD"), e::getMessage);
     }
 
+    @Test
+    @DisplayName("HATES_MAX ends the load: grab_element_flag only matches real elements, as C does")
+    void hatesMaxSentinelStops() {
+        DataFileParseException e = stops(new Rec("a").flags("HATES_MAX"));
+        assertTrue(e.getMessage().contains("HATES_MAX"), e::getMessage);
+    }
+
     // ---- values: parse_curse_values --------------------------------------
 
     @Test
@@ -359,6 +368,21 @@ class CurseAssemblerTest {
     void unknownModifierStops() {
         DataFileParseException e = stops(new Rec("a").value("LUCK", "1"));
         assertTrue(e.getMessage().contains("LUCK"), e::getMessage);
+    }
+
+    /**
+     * C searches {@code obj_mods} and {@code element_names}, which end before the {@code MAX}
+     * entries, so {@code MAX[1]} and {@code RES_MAX[1]} end the load there. The enums here carry the
+     * sentinels, so both load: the accepted divergence in the class Javadoc of
+     * {@code CurseAssembler}.
+     */
+    @Test
+    @DisplayName("values: MAX and RES_MAX load on the sentinels (accepted: C rejects them as unknown)")
+    void maxSentinelsInValuesLoadHereWhereCRejectsThem() {
+        Curse c = only(assemble(new Rec("a").value("MAX", "1").value("RES_MAX", "1")));
+
+        assertAll(() -> assertEquals(1, c.getItemObject().getModifiers().get(ObjectModifier.OM_MAX)),
+                () -> assertEquals(1, c.getItemObject().getElInfo().get(ElementEnum.ELEM_MAX).getResLevel()));
     }
 
     @Test
@@ -390,6 +414,28 @@ class CurseAssemblerTest {
     }
 
     // ---- time: parse_curse_time ------------------------------------------
+
+    @Test
+    @DisplayName("time:1d500, as poison writes it, lands on the curse's object as 1 die of 500 sides")
+    void timeLandsOnTheObject() {
+        Curse c = only(assemble(new Rec("a").time("1d500")));
+
+        Random time = c.getItemObject().getTime();
+        assertAll(() -> assertEquals(0, time.getBase()),
+                () -> assertEquals(1, time.getDice()),
+                () -> assertEquals(500, time.getSides()));
+    }
+
+    @Test
+    @DisplayName("an absent time: line is a zero random value, as C's zero-filled object")
+    void absentTimeIsZero() {
+        Curse c = only(assemble(new Rec("a")));
+
+        Random time = c.getItemObject().getTime();
+        assertAll(() -> assertEquals(0, time.getBase()),
+                () -> assertEquals(0, time.getDice()),
+                () -> assertEquals(0, time.getSides()));
+    }
 
     @Test
     @DisplayName("an unparseable time: ends the load")
@@ -455,7 +501,7 @@ class CurseAssemblerTest {
 
         DataFileParseException e = stops(recs);
 
-        assertAll(() -> assertTrue(e.getMessage().contains("Too many"), e::getMessage),
+        assertAll(() -> assertTrue(e.getMessage().contains("too many"), e::getMessage),
                 () -> assertTrue(e.getMessage().contains("line: 999"), e::getMessage));
     }
 
@@ -467,8 +513,28 @@ class CurseAssemblerTest {
 
         DataFileParseException e = stops(recs);
 
-        assertAll(() -> assertFalse(e.getMessage().contains("Too many"), e::getMessage),
+        assertAll(() -> assertFalse(e.getMessage().contains("too many"), e::getMessage),
                 () -> assertTrue(e.getMessage().contains("line: 101"), e::getMessage));
+    }
+
+    /**
+     * C reads the whole file before {@code finish_parse_curse} counts the curses, so a bad
+     * {@code weight:} on a 256th record is named, where here the 255th record ends the load first.
+     * Parked in {@code docs/Parked.md} with the directive-style curse grammar; this flips when that
+     * lands.
+     */
+    @Test
+    @DisplayName("a bad record after the 255th is never reached: the cap names the 255th, where C names the bad line")
+    void aBadRecordAfterThe255thIsNotReachedHereWhereCNamesIt() {
+        Rec[] recs = numbered(256);
+        recs[254].line(999);
+        recs[255] = new Rec("bad").weight("x").line(777);
+
+        DataFileParseException e = stops(recs);
+
+        assertAll(() -> assertTrue(e.getMessage().contains("too many"), e::getMessage),
+                () -> assertTrue(e.getMessage().contains("line: 999"), e::getMessage),
+                () -> assertFalse(e.getMessage().contains("line: 777"), e::getMessage));
     }
 
     // ---- second pass: conflict linking -----------------------------------
@@ -502,6 +568,45 @@ class CurseAssemblerTest {
 
         assertAll(() -> assertTrue(e.getMessage().contains("nobody"), e::getMessage),
                 () -> assertTrue(e.getMessage().contains("Curse: a"), e::getMessage));
+    }
+
+    /**
+     * C keeps a {@code conflict:} line as {@code |text|} and {@code curses_conflict} in
+     * {@code obj-curse.c} looks for {@code |othername|} in it with {@code strstr}, so
+     * {@code b|c} conflicts with both {@code b} and {@code c}. Here the text is one name and
+     * matches no curse: the accepted deviation "A {@code conflict:} name is one whole name" in
+     * {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Test aPipeInAConflictNameEndsTheLoadHereWhereCSplitsIt coded on 261215, commented in full
+     * on 261215.
+     */
+    @Test
+    @DisplayName("a | inside a conflict name ends the load (accepted deviation: C conflicts with both names)")
+    void aPipeInAConflictNameEndsTheLoadHereWhereCSplitsIt() {
+        DataFileParseException e = stops(new Rec("a").conflict("b|c"), new Rec("b"), new Rec("c"));
+
+        assertAll(() -> assertTrue(e.getMessage().contains("b|c"), e::getMessage),
+                () -> assertTrue(e.getMessage().contains("Curse: a"), e::getMessage));
+    }
+
+    /**
+     * With two curses named {@code dup}, C's {@code strstr} finds {@code |dup|} for both, so
+     * {@code a} conflicts with both. Here one {@link Curse} is linked: the first in the reversed
+     * list, which is the last of the two in the file (weight 2). The accepted deviation "A
+     * {@code conflict:} name is one whole name" in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Test aRepeatedCurseNameLinksOnlyTheLastInTheFileHereWhereCLinksBoth coded on 261215,
+     * commented in full on 261215.
+     */
+    @Test
+    @DisplayName("a repeated curse name links only the last in the file (accepted deviation: C links both)")
+    void aRepeatedCurseNameLinksOnlyTheLastInTheFileHereWhereCLinksBoth() {
+        List<Curse> curses = assemble(new Rec("a").conflict("dup"),
+                new Rec("dup").weight("1"), new Rec("dup").weight("2"));
+
+        Curse a = curses.stream().filter(c -> c.getName().equals("a")).findFirst().orElseThrow();
+        assertAll(() -> assertEquals(1, a.getConflict().size()),
+                () -> assertEquals(2, a.getConflict().get(0).getItemObject().getWeight()));
     }
 
     /**

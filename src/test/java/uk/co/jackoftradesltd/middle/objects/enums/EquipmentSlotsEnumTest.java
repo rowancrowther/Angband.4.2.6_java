@@ -19,15 +19,14 @@ package uk.co.jackoftradesltd.middle.objects.enums;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.EnumSet;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link EquipmentSlotsEnum}, the port of C's equipment-slot table
@@ -47,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * rings, amulet and light ({@code player-calcs.c:1511-1519}). Both are expressed as exclusions of
  * named types, so the set of names has to be right.
  *
- * <p>Class EquipmentSlotsEnumTest coded on 260820, commented in full on 260820.
+ * <p>Class EquipmentSlotsEnumTest coded on 260820, commented in full on 260820, lookup tests added on 261214.
  *
  * @author Rowan Crowther
  */
@@ -120,6 +119,47 @@ class EquipmentSlotsEnumTest {
      * and neither is the sentinel — the test exists because an earlier version of the port also
      * excluded {@code EQUIP_NONE} and {@code EQUIP_MAX}, which C does not.
      */
+    /**
+     * Each constant is found by the bare name {@code list-equip-slots.h} gives it, the name a
+     * {@code slot:} line in {@code body.txt} carries. Written out, not looped over
+     * {@code values()}, so a renamed constant fails here by name. Case and prefix leniency is pinned
+     * once, in {@code BodyAssemblerTest}.
+     */
+    @ParameterizedTest
+    @CsvSource({"WEAPON,EQUIP_WEAPON", "BOW,EQUIP_BOW", "RING,EQUIP_RING", "AMULET,EQUIP_AMULET",
+            "LIGHT,EQUIP_LIGHT", "BODY_ARMOR,EQUIP_BODY_ARMOR", "CLOAK,EQUIP_CLOAK",
+            "SHIELD,EQUIP_SHIELD", "HAT,EQUIP_HAT", "GLOVES,EQUIP_GLOVES", "BOOTS,EQUIP_BOOTS"})
+    @DisplayName("lookup finds each slot by the bare name list-equip-slots.h gives it")
+    void lookupFindsEachSlotByItsBareName(String bare, String constant) {
+        assertSame(EquipmentSlotsEnum.valueOf(constant), EquipmentSlotsEnum.lookup(bare));
+    }
+
+    /**
+     * C's {@code lookup_flag} cannot see {@code NONE} and has no {@code MAX}; the Java lookup finds
+     * both, as every enum lookup finds its sentinels (accepted, {@code docs/Accepted_Deviations.md}).
+     * {@code BodyAssembler} refuses them by name for that reason.
+     */
+    @Test
+    @DisplayName("lookup finds the two sentinels, which the body assembler must refuse itself")
+    void lookupFindsTheSentinels() {
+        assertAll(
+                () -> assertSame(EquipmentSlotsEnum.EQUIP_NONE, EquipmentSlotsEnum.lookup("NONE")),
+                () -> assertSame(EquipmentSlotsEnum.EQUIP_MAX, EquipmentSlotsEnum.lookup("MAX")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NOTASLOT", "", "EQUIP_", "WEAPON ", " WEAPON", "EQUIP_EQUIP_WEAPON"})
+    @DisplayName("lookup answers null for a name that is no slot")
+    void lookupAnswersNullForAnUnknownName(String name) {
+        assertNull(EquipmentSlotsEnum.lookup(name));
+    }
+
+    @Test
+    @DisplayName("lookup answers null for a null name rather than throwing")
+    void lookupAnswersNullForANullName() {
+        assertNull(EquipmentSlotsEnum.lookup(null));
+    }
+
     @Test
     @DisplayName("weapon and bow are the only two slots the combat bonuses skip")
     void combatExcludedSlots() {

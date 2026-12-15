@@ -17,8 +17,6 @@
 
 package uk.co.jackoftradesltd.middle.player;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import uk.co.jackoftradesltd.channel.messages.data.PlayerEventStatusUpdate;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
@@ -56,15 +54,7 @@ import java.util.List;
  * @author Rowan Crowther
  */
 public class PlayerBody {
-    /**
-     * Logger for this class, used to report a null or empty slot list before {@link #setSlots}
-     * throws. C has no equivalent: its bodies come from a parser that has already rejected a
-     * malformed {@code body.txt}, and a body with no slots is simply an array of length zero.
-     *
-     * <p>Field logger coded before 260815, commented in full on 261010.
-     */
-    private final static Logger logger = LogManager.getLogger();
-    
+
     /**
      * Display name of this body layout, e.g. {@code "Humanoid"} (C: {@code player_body.name}).
      * Set once by the constructor and never reassigned, though not declared {@code final}.
@@ -107,10 +97,10 @@ public class PlayerBody {
      *
      * <p>The list is copied into one of the body's own, so the caller adding to or clearing its list
      * afterwards changes nothing here; the {@link EquipSlot}s themselves are not copied, and are
-     * shared with the caller's list. A null or empty list is refused with an
-     * {@link IllegalArgumentException}, after a fatal log entry, because C can never produce one:
-     * its bodies come from a parser that has already rejected the file. The previous list is left
-     * in place when the call is refused.
+     * shared with the caller's list. An empty list is accepted: C allows a body with no slots (a
+     * count of 0), and {@code BodyAssembler} hands one over for a {@code body.txt} entry with no
+     * {@code slot:} lines. A {@code null} list is not guarded; the copy throws a
+     * {@link NullPointerException} before the previous list is replaced.
      *
      * <p><b>Side effect with no C counterpart.</b> A successful call also pushes the slot count to
      * the character sheet through {@link PlayerEventStatusUpdate#updatePlayerCharSheetBodyCount}. In
@@ -119,10 +109,11 @@ public class PlayerBody {
      * once per template when {@code body.txt} is loaded and again for each {@link #copy()}, and what
      * the sheet holds is whichever body was given slots last.
      *
-     * <p>Function setSlots coded on 261017, commented in full on 261017.
+     * <p>Function setSlots coded on 261017, commented in full on 261017, refusal note corrected on
+     * 261214.
      *
-     * @param slots the equipment slots in body order
-     * @throws IllegalArgumentException if {@code slots} is {@code null} or empty
+     * @param slots the equipment slots in body order; may be empty
+     * @throws NullPointerException if {@code slots} is {@code null}
      */
     public void setSlots(List<EquipSlot> slots) {
         this.slots = new ArrayList<>(slots);
@@ -358,11 +349,12 @@ public class PlayerBody {
      *
      * <p>C's other guard, {@code if (p->body.slots)}, has no counterpart: it protects against a
      * player whose body has not been built yet, where the slot array is still NULL. The list here is
-     * never null, as the constructor starts it empty and {@link #setSlots} refuses a null one; before
-     * {@link #setSlots} has run it is empty and the search finds nothing.
+     * never null, as the constructor starts it empty and {@link #setSlots} throws on a null one
+     * before it replaces the list; before {@link #setSlots} has run it is empty and the search
+     * finds nothing.
      *
      * <p>Function equippedItemBySlotName coded on 260818, commented in full on 261010, slot-list
-     * note corrected on 261017.
+     * note corrected on 261017 and again on 261214.
      *
      * @param name the slot's name from {@code body.txt}, or {@code null}
      * @return the item worn in that slot, or {@code null} if the slot is empty, the name is unknown,

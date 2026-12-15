@@ -56,7 +56,7 @@ import java.util.Optional;
  * {@link DataFileParseException} at the first record that has it. No partial list is ever
  * returned.
  *
- * <p>Class ChestTrapAssembler coded before 260915, commented in full on 261107 (previously 261023).
+ * <p>Class ChestTrapAssembler coded before 260915, commented in full on 261215 (previously 261107, 261023).
  *
  * @author Rowan Crowther
  */
@@ -65,7 +65,7 @@ public class ChestTrapAssembler implements Assembler<ChestTrapParseRecord, List<
      * The logger this assembler writes to: a fatal message, with the same text, just before each
      * {@link DataFileParseException} it throws.
      *
-     * <p>Field logger coded before 260915, commented in full on 261107 (previously 261023).
+     * <p>Field logger coded before 260915, commented in full on 261215 (previously 261107, 261023).
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -97,7 +97,7 @@ public class ChestTrapAssembler implements Assembler<ChestTrapParseRecord, List<
      *       {@code if (val)}, and false when absent. An absent directive arrives as {@code ""}
      *       and is skipped, leaving false as C's {@code mem_zalloc} does, which is what lets
      *       {@code locked}, with neither line, load. A value that is not a number, including a
-     *       present but malformed {@code null}, goes to {@link ParseUtils#isTrue(String)}, which
+     *       {@code null} from a hand-built record, goes to {@link ParseUtils#isTrue(String)}, which
      *       answers empty, and ends the load.</li>
      *   <li><strong>{@code msg:} and {@code msg-death:}</strong> are copied as they are, with
      *       {@code null} when absent, as C leaves {@code NULL}. Code that reads them must test for
@@ -110,15 +110,24 @@ public class ChestTrapAssembler implements Assembler<ChestTrapParseRecord, List<
      * {@code int} is not clamped: {@link ParseUtils#isTrue(String)} cannot read it, answers empty,
      * and the load ends, where C wraps it and sets the flag unless the low 32 bits are zero.
      *
-     * <p>The {@code null} guards on the code, {@code destroy:} and {@code magic:} cover a
-     * directive that was present but malformed, which the grammar passes on as {@code null}. They
-     * cannot fire from {@code ChestTrapReader}, which throws on any syntax error before this runs;
-     * {@code level:} has no such guard, so a {@code null} level built by hand would throw
-     * {@link NullPointerException} rather than {@link DataFileParseException}.
+     * <p>The {@code null} guards on the code, {@code destroy:} and {@code magic:} cover a record
+     * built by hand. The grammar does not make those {@code null}s: a directive with no value, such
+     * as a bare {@code level:}, is a syntax error, and {@code ChestTrapReader} throws on any syntax
+     * error before this runs (see {@link ChestTrapParseRecord}). {@code level:} has no such guard,
+     * so a {@code null} level built by hand would throw {@link NullPointerException} rather than
+     * {@link DataFileParseException}.
+     *
+     * <p>This method sees only the one {@code destroy:} and one {@code magic:} string the record
+     * carries. {@code ChestTrapGrammar} keeps the <em>last</em> line of each, whereas C's
+     * {@code parse_chest_trap_destroy} and {@code parse_chest_trap_magic} only ever set the flag
+     * ({@code if (val)}) and never clear it, so {@code destroy:1} followed by {@code destroy:0} is
+     * true in C and false here. The difference arises before this method runs; see
+     * {@code ChestTrapGrammar.g4}, rule {@code chestTrap}.
      *
      * <p>Function assemble coded before 260915, rewritten for the load-ending errors on 261023,
      * absent and malformed {@code destroy:} and {@code magic:} corrected on 261107, oversized
-     * {@code destroy:} and {@code magic:} corrected on 261107, commented in full on 261107.
+     * {@code destroy:} and {@code magic:} corrected on 261107, commented in full on 261215
+     * (previously 261107), {@code null} guard note corrected on 261215.
      *
      * @param records  the raw {@link ChestTrapParseRecord}s, in file order, expected in
      *                 {@link ChestTrapCode} declaration order
@@ -137,85 +146,58 @@ public class ChestTrapAssembler implements Assembler<ChestTrapParseRecord, List<
                                     String filename) {
         List<ChestTrap> chestTraps = new ArrayList<>();
         ChestTrapCode[] expected = ChestTrapCode.values();
-        int position = 0;
+        int index = 0;
+        // Seeds the descending-level check, so the first record's level is compared against 0 and a
+        // negative first level ends the load. Accepted deviation: C checks no level order.
         int previousLevel = 0;
 
         for (ChestTrapParseRecord record : records) {
-            int index = position++;
-
             int line = record.line();
             String name = record.name() == null ? "" : record.name();
             String codeStr = record.code();
             if (codeStr == null) {
-                String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an invalid code value: " + record.code();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError("a non-existent code value", line, filename, "");
             }
             ChestTrapCode trapCode = null;
+            // An empty code (no code: line) skips valueOf and leaves trapCode null, so the
+            // position check below ends the load with "should be <the constant at this position>".
             if (!codeStr.isEmpty()) {
                 try {
                     trapCode = ChestTrapCode.valueOf(codeStr);
                 } catch (IllegalArgumentException e) {
-                    String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid trap code value: " + record.code();
-                    logger.fatal(message, e);
-                    throw new DataFileParseException(message);
+                    throw createError("an invalid trap code value: ", line, filename, record.code());
                 }
             }
+            // valueOf has already run, so a record past the last constant that also has an unknown
+            // code reports the code, not this error. Either way the load ends.
             if (index >= expected.length) {
-                String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an invalid index (out of bounds) value: " + index + " out of " + expected.length;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError("an invalid index (out of bounds) value: ", line, filename,
+                        index + " out of " + expected.length);
             }
             if (trapCode != expected[index]) {
-                String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an invalid code value: " + record.code() + " should be " + expected[index];
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError("an invalid code value; ", line, filename, record.code() + " should be " + expected[index]);
             }
             int level = ParseUtils.parseIntString("Chest trap", record.level(), line, filename, "level");
             if (level < previousLevel) {
-                String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an invalid level value: " + record.level() + " level values must not descend";
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError("an invalid level value: ", line, filename, record.level() + " level values must not descend");
             }
             previousLevel = level;
             List<Effect> effects = new ArrayList<>();
             if (record.effect() != null && !record.effect().isEmpty()) {
                 effects = EffectAssembler.assemble(record.effect(), filename);
             }
-            boolean destroy = false;
-            if (record.destroy() == null || !record.destroy().isEmpty()) {
-                Optional<Boolean> destroyVal = ParseUtils.isTrue(record.destroy());
-                if (destroyVal.isEmpty()) {
-                    String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid destroy value: " + record.destroy();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                destroy = destroyVal.get();
-            }
-            boolean magic = false;
-            if (record.magic() == null ||  !record.magic().isEmpty()) {
-                Optional<Boolean> magicVal = ParseUtils.isTrue(record.magic());
-                if (magicVal.isEmpty()) {
-                    String message = "Chest Trap starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid magic value: " + record.magic();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                magic = magicVal.get();
-            }
+            boolean destroy = checkBoolean(record.destroy(), line, filename, "a invalid destroy value: ");
+            boolean magic = checkBoolean(record.magic(), line, filename, "an invalid magic value: ");
             String msg = record.msg();
             String msgDeath = record.msgDeath();
 
             chestTraps.add(new ChestTrap(name, trapCode, level, effects, destroy, magic, msg, msgDeath));
+            
+            index++;
         }
 
         if (chestTraps.size() != expected.length) {
+            // Bespoke error message, can't go through createError - no line value
             String message = "Chest Trap datafile: " + filename + " has " +
                     "an invalid number of traps. Expected: " + expected.length +
                     " received: " + chestTraps.size();
@@ -224,5 +206,76 @@ public class ChestTrapAssembler implements Assembler<ChestTrapParseRecord, List<
         }
 
         return chestTraps;
+    }
+    
+    /**
+     * Reads a {@code destroy:} or {@code magic:} value as C's {@code parse_chest_trap_destroy} and
+     * {@code parse_chest_trap_magic} do: {@code parser_getint} reads it, and the flag is set when it
+     * is non-zero. The reading is {@link ParseUtils#isTrue(String)}, which uses {@code strtol}'s base
+     * 0 rules, so {@code "0x10"} and {@code "010"} are non-zero and {@code "0"} is not.
+     *
+     * <ul>
+     *   <li>{@code ""}, a directive that was absent, gives {@code false}, the value C's
+     *       {@code mem_zalloc} leaves, without calling {@link ParseUtils#isTrue(String)}.</li>
+     *   <li>{@code null}, which only a hand-built record carries (the grammar's answer to a bare
+     *       {@code destroy:} is a syntax error), is passed on to
+     *       {@link ParseUtils#isTrue(String)}, which answers empty, so it ends the load. The
+     *       {@code null} test therefore cannot be dropped.</li>
+     *   <li>Text with no digit, or digits too big for an {@code int}, also answers empty and ends
+     *       the load (see the accepted deviation recorded in {@link ParseUtils}).</li>
+     * </ul>
+     *
+     * <p>Function checkBoolean coded before 261107, commented in full on 261215, {@code null} case
+     * corrected on 261215.
+     *
+     * @param value        the raw {@code destroy:} or {@code magic:} text from the record
+     * @param line         the line the record starts on
+     * @param filename     the file being read
+     * @param errorMessage the description for {@link #createError}, ending with {@code ": "}
+     * @return whether the flag is set
+     * @throws DataFileParseException if the value is {@code null} or not a number {@code int} can hold
+     */
+    private static boolean checkBoolean(String value, int line, String filename, String errorMessage) {
+        // Only "" (directive absent) is skipped, leaving false as C's mem_zalloc does. null can only
+        // come from a hand-built record: it must reach isTrue, which refuses it, so the null test
+        // looks removable but is not.
+        if (value == null || !value.isEmpty()) {
+            Optional<Boolean> bool = ParseUtils.isTrue(value);
+            if (bool.isEmpty()) {
+                throw createError(errorMessage, line, filename, value);
+            }
+            return bool.get();
+        }
+        
+        return false;
+    }
+
+    /**
+     * Builds, and logs at fatal level, the exception every error in this class ends the load with.
+     * The message reads {@code "ChestTrap starting at line: N of file: F has <errorType><value>"},
+     * so {@code errorType} must end with its own separator: {@code ": "}, with two exceptions. The
+     * out-of-order code message ends {@code "; "}, and the null-code message,
+     * {@code "a non-existent code value"}, has no separator and is called with an empty
+     * {@code value}, so it reads as a complete sentence. The caller throws the result. C has no
+     * counterpart: it returns a {@code parser_error} code and {@code parser.c} keeps the line
+     * number.
+     *
+     * <p>Function createError coded before 261105, commented in full on 261215.
+     *
+     * @param errorType the description that follows "has", ending with its separator except in the
+     *                  two cases above
+     * @param line      the line the record starts on
+     * @param filename  the file being read
+     * @param value     the text that follows the description: the offending text for most errors,
+     *                  but a short sentence where the error needs more than the value, as in
+     *                  {@code "LOSE_CON should be LOSE_STR"}, {@code "1 level values must not
+     *                  descend"} and {@code "7 out of 7"} for a record past the last constant
+     * @return the exception to throw
+     */
+    private static DataFileParseException createError(String errorType, int line, String filename, String value) {
+        String msg = "ChestTrap starting at line: "  + line + " of file: " + filename +
+                " has " + errorType + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

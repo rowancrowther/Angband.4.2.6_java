@@ -105,21 +105,35 @@ import java.util.Map;
  * <b>Known divergences from C:</b>
  * <ul>
  *   <li>the {@code NONE}/{@code MAX} sentinels of {@link ElementEnum} and
- *       {@link ObjectModifier} resolve by name, so {@code flags:HATES_MAX} or
- *       {@code values:MAX[1]} load here where C rejects them as unknown
- *       (accepted, as the enums carry sentinels C lacks);</li>
+ *       {@link ObjectModifier} resolve by name in the {@code values:} line, so
+ *       {@code values:MAX[1]} and {@code values:RES_MAX[1]} load here where C rejects them as
+ *       unknown (accepted, as the enums carry sentinels C lacks). The {@code flags:} line is not
+ *       affected: {@link ParseUtils#grabElementFlag} refuses the element sentinels, so
+ *       {@code flags:HATES_MAX} ends the load, as in C;</li>
  *   <li>a {@code conflict:} name that matches no curse ends the load; C never validates it and
  *       the name simply never matches. Accepted 2026-10-23, because conflicts are held as
  *       resolved {@link Curse} references rather than a name string: see "A {@code conflict:}
- *       name that matches no curse ends the load" in {@code docs/Accepted_Deviations.md}.</li>
+ *       name that matches no curse ends the load" in {@code docs/Accepted_Deviations.md};</li>
+ *   <li>a {@code conflict:} name is one whole name, as {@code curse.txt} documents it
+ *       ({@code # conflict: curse_name}). C does not split the text: it stores {@code |text|} and
+ *       searches it for {@code |othername|} with {@code strstr}, so {@code conflict:b|c} conflicts
+ *       with both {@code b} and {@code c}, and two curses with the same name are both conflicted
+ *       with. Here {@code b|c} matches no curse and ends the load, and a repeated name links only
+ *       the last curse of that name in the file. Accepted 2026-12-15: see "A {@code conflict:}
+ *       name is one whole name" in {@code docs/Accepted_Deviations.md}. The shipped file has
+ *       neither case;</li>
+ *   <li>a {@code type:} name given twice is held twice in the list, where C's
+ *       {@code poss[tval] = true} holds it once. Nothing reads the count, only whether a tval is
+ *       in the list.</li>
  * </ul>
  * <b>Time:</b> the record's own {@code time:} dice string is parsed and set on the curse's
  * {@link ItemObject}, where C's {@code parse_curse_time} stores it in {@code curse->obj->time}. An
  * absent line gives a zero {@link Random}, and an unparseable one ends the load. The {@link Effect}s
  * carry no time of their own.
  *
- * <p>Class CurseAssembler coded before 260915, commented in full on 261023, every fault made fatal
- * and {@code type:} held as {@link TValue}s on 261023.
+ * <p>Class CurseAssembler coded before 260915, commented in full on 261215 (every fault made fatal
+ * and {@code type:} held as {@link TValue}s on 261023, sentinel divergence corrected and the
+ * {@code conflict:} name and repeated {@code type:} divergences added on 261215).
  *
  * @author Rowan Crowther
  */
@@ -160,11 +174,13 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
      * <p>
      * Once every record is processed, the curses are reversed to match C's prepend-built list and
      * re-indexed from 0 (see the class comment), then each curse's conflict names are linked to
-     * {@link Curse} instances in a second pass. The match is exact and case-sensitive, as C's
-     * {@code strstr} is.
+     * {@link Curse} instances in a second pass. Each name is compared whole with each curse's name,
+     * exactly and case-sensitively, as C's {@code strstr} of {@code |name|} is; the differences for a
+     * name containing {@code |} and for a repeated curse name are in the class comment.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261023, every fault made
-     * fatal and {@code type:} held as {@link TValue}s on 261023.
+     * <p>Function assemble coded before 260915, commented in full on 261215 (every fault made
+     * fatal and {@code type:} held as {@link TValue}s on 261023, second-pass wording corrected on
+     * 261215).
      *
      * @param records  the raw parse records from the grammar
      * @param filename the file being read, for the messages
@@ -179,7 +195,6 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
                                 String filename) {
         List<Curse> results = new ArrayList<>();
 
-        int curseIndex = 0;
         int numCurses = 0;
         
         // First pass
@@ -187,16 +202,11 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
             int line = record.line();
             numCurses++;
             if (numCurses > MAX_CURSES) {
-                String msg = "Too many Curses found starting at line: " + line + " of file: " + filename;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("too many curses ", line, filename, Integer.toString(numCurses));
             }
             String name = record.name();
             if (name == null || name.isEmpty()) {
-                String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                        "an invalid name value: " + name;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("an invalid name value: ", line, filename, name);
             }
             List<TValue> types = new ArrayList<>();
             for (String tVal : record.type()) {
@@ -204,28 +214,16 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
                 if (tValue != null) {
                     types.add(tValue);
                 } else {
-                    String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid tValue value: " + tVal;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid tValue value: ", line, filename, tVal);
                 }
             }
-            // weight: is optional — an absent line arrives blank and means no
-            // adjustment (0), which must not be parsed as a malformed integer.
-            int weightAdjustment = 0;
-            if (!record.weightAdjustment().isEmpty()) {
-                weightAdjustment = ParseUtils.parseIntString("Curse", record.weightAdjustment(), line, filename, "weight adjustment");
-                if (weightAdjustment < Short.MIN_VALUE || weightAdjustment > Short.MAX_VALUE) {
-                    String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid weight adjustment (out of range) value: " + weightAdjustment;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
+            int weightAdjustment = ParseUtils.parseIntString("Curse", record.weightAdjustment(), line, filename, "weight adjustment");
+            if (weightAdjustment < Short.MIN_VALUE || weightAdjustment > Short.MAX_VALUE) {
+                throw createError("an invalid weight adjustment (out of range) value: ", line, filename, record.weightAdjustment());
             }
             // EffectAssembler is all-or-nothing: the first effect in the block that fails to
             // resolve throws a DataFileParseException, which ends the load here. C's
             // parse_curse_effect returns grab_effect_data's error, which stops the load, so this does too.
-            // assemble never returns null, so the null test below cannot fire.
             List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
             
             Map<ElementEnum, ElementInfo> elInfo = new HashMap<>();
@@ -235,16 +233,10 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
             for (String flag : record.flags()) {
                 boolean flagAdded = ParseUtils.grabElementFlag(elInfo, flag);
                 if (!flagAdded) {
-                    ObjectFlag objectFlag;
-                    try {
-                        objectFlag = ObjectFlag.valueOf("OF_" + flag);
-                        objectFlags.on(objectFlag);
-                    } catch (IllegalArgumentException e) {
-                        String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid object/element flag value: " + flag;
-                        logger.fatal(msg, e);
-                        throw new DataFileParseException(msg);
-                    }
+                    ObjectFlag objectFlag = ObjectFlag.lookup(flag);
+                    if (objectFlag == null)
+                        throw createError("an invalid object/element flag value: ", line, filename, flag);
+                    objectFlags.on(objectFlag);
                 }
             }
             Map<ObjectModifier, Integer> modifiers = new HashMap<>();
@@ -253,46 +245,37 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
             for (String key : record.values().keySet()) {
                 String value = record.values().get(key);
                 if (key.startsWith("RES_")) {
-                    String elemFlag = "ELEM_" + key.substring(4);
-                    try {
-                        ElementEnum element = ElementEnum.valueOf(elemFlag);
-                        int val = ParseUtils.parseIntString("Curse", value, line, filename, "integer", ParseUtils.Radix.DECIMAL);
-                        ElementInfo info = elInfo.computeIfAbsent(element, k -> new ElementInfo());
-                        info.setResLevel(val);
-                    } catch (IllegalArgumentException e) {
-                        String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid Element value: " + key + "[" + value + "]";
-                        logger.fatal(msg, e);
-                        throw new DataFileParseException(msg);
-                    }
+                    String elemFlag = key.substring("RES_".length());
+                    ElementEnum element = ElementEnum.lookup(elemFlag);
+                    int val = ParseUtils.parseIntString("Curse", value, line, filename, "integer", ParseUtils.Radix.DECIMAL);
+                    if (element == null) 
+                        throw createError("an invalid Element value: ", line, filename, key + "[" + value + "]");
+                    ElementInfo info = elInfo.computeIfAbsent(element, k -> new ElementInfo());
+                    info.setResLevel(val);
                 } else {
-                    try {
-                        ObjectModifier om = ObjectModifier.valueOf("OM_" + key);
-                        int val = ParseUtils.parseIntString("Curse", value, line, filename, "integer", ParseUtils.Radix.DECIMAL);
-                        modifiers.put(om, val);
-                    } catch (IllegalArgumentException e) {
-                        String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid Object Modifier flag value: " + key + "[" + value + "]";
-                        logger.fatal(msg, e);
-                        throw new DataFileParseException(msg);
-                    }
+                    ObjectModifier om = ObjectModifier.lookup(key);
+                    int val = ParseUtils.parseIntString("Curse", value, line, filename, "integer", ParseUtils.Radix.DECIMAL);
+                    if (om == null) 
+                        throw createError("an invalid Object Modifier flag value: ", line, filename, key + "[" + value + "]");
+                    modifiers.put(om, val);
                 }
             }
-            int toh = ParseUtils.parseIntString("Curse", record.combatToH(), line, filename, "combat to Hit");
-            int tod = ParseUtils.parseIntString("Curse", record.combatToD(), line, filename, "combat to Damage");
-            int toa = ParseUtils.parseIntString("Curse", record.combatToA(), line, filename, "combat to AC");
+            int toh;
+            if (record.combatToH() == null || record.combatToH().isEmpty()) toh = 0;
+            else toh = ParseUtils.parseIntString("Curse", record.combatToH(), line, filename, "combat to Hit");
+            int tod;
+            if (record.combatToD() == null || record.combatToD().isEmpty()) tod = 0;
+            else tod = ParseUtils.parseIntString("Curse", record.combatToD(), line, filename, "combat to Damage");
+            int toa;
+            if (record.combatToA() == null || record.combatToA().isEmpty()) toa = 0;
+            else toa = ParseUtils.parseIntString("Curse", record.combatToA(), line, filename, "combat to AC");
             List<String> conflictingCurses = new ArrayList<>(record.conflict());
             Flag<ObjectFlag> cFlags = new Flag<>(ObjectFlag.class);
             for (String cFlag : record.cFlag()) {
-                try {
-                    ObjectFlag objectFlag = ObjectFlag.valueOf("OF_" + cFlag);
-                    cFlags.on(objectFlag);
-                } catch (IllegalArgumentException e) {
-                    String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid conflict flag value: " + cFlag;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
-                }
+                ObjectFlag objectFlag = ObjectFlag.lookup(cFlag);
+                if (objectFlag == null)
+                    throw createError("an invalid conflict flag value: ", line, filename, cFlag);
+                cFlags.on(objectFlag);
             }
             StringBuilder sb = new StringBuilder();
             for (String desc : record.desc())
@@ -301,20 +284,15 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
             String message = record.message();
 
             if (objectFlags.has(ObjectFlag.OF_MULTIPLY_WEIGHT) && weightAdjustment < 0) {
-                String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                        "a negative weight adjustment and a multiply weight flag";
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("a negative weight adjustment: ", line, filename,
+                        weightAdjustment + " and a multiply weight flag");
             }
             String timeString = record.time();
             Random time = Random.Zero();
             if (!timeString.isEmpty()) {
                 time = Random.parseStr(timeString);
                 if (time == null) {
-                    String msg = "Curse starting at line: " + line + " of file: " + filename + " has " +
-                        "an invalid time value: " + record.time();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid time value: ", line, filename, timeString);
                 }
             }
             
@@ -332,8 +310,7 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
 
             results.add(new Curse(name, types, itemObject,
                     conflictingCurses, cFlags,
-                    description, curseIndex));
-            curseIndex++;
+                    description, numCurses - 1));
         }
 
         // Reverse the list to make it fit the same order as C
@@ -354,6 +331,7 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
                         .filter(r -> r.getName().equals(conflictName))
                         .findFirst().orElse(null);
                 if (c == null) {
+                    // Bespoke error - cannot be done through createError as it doesn't have access to line
                     String message = "Curse: " + curse.getName() + " of file: " + filename + " has " +
                             "an invalid conflict value: " + conflictName;
                     logger.fatal(message);
@@ -366,5 +344,27 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
         }
 
         return results;
+    }
+
+    /**
+     * Builds the exception that ends the load for a fault in one record, and logs it at
+     * {@code FATAL}, standing in for C's {@code print_error} in {@code datafile.c}. The message reads
+     * {@code Curse starting at line: N of file: F has <errorType><value>}. The second-pass conflict
+     * fault does not use it, because by then the record's line is no longer known.
+     *
+     * <p>Function createError coded before 261215, commented in full on 261215.
+     *
+     * @param errorType the fault, ending in a space or colon as the message needs, such as
+     *                  {@code "an invalid tValue value: "}
+     * @param line      the line the record starts on
+     * @param filename  the file being read
+     * @param value     the offending text, appended as it is (may be {@code null})
+     * @return the exception to throw, already logged
+     */
+    private static DataFileParseException createError(String errorType, int line, String filename, String value) {
+        String msg = "Curse starting at line: "  + line + " of file: " + filename +
+                " has " + errorType + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

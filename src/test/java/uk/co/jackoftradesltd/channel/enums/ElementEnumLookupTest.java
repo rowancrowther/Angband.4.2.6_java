@@ -32,8 +32,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The expected values are worked out from the C, not from the Java. {@code element_names} is the
  * 25 names of {@code list-elements.h}, in that order, from {@code ACID} to {@code ARROW}, with no
  * {@code NONE} and no {@code MAX}; the loop runs {@code i < ELEM_MAX} and compares with
- * {@code streq}, so a name matches only if every byte is identical. Nothing is trimmed, folded or
- * partially matched.
+ * {@code streq}, so in C a name matches only if every byte is identical. Nothing is trimmed or
+ * partially matched, here or in C. The one difference in kind is case: since 2026-12-09 every enum
+ * {@code lookup(String)} folds case (accepted deviation, {@code docs/Accepted_Deviations.md}), so the
+ * Java search finds {@code "fire"} and {@code "ELEM_fire"} where C finds nothing.
  *
  * <p>The Java search matches the constant's whole name, {@code ELEM_} included, and puts the
  * prefix on a name that lacks it, so the bare C name and the whole constant name find the same
@@ -93,15 +95,23 @@ class ElementEnumLookupTest {
     }
 
     /**
-     * The comparison is {@code streq}: case-sensitive for ASCII letters, prefix included.
+     * C's {@code streq} is case-sensitive, so every one of these finds nothing in C. Here the name is
+     * upper-cased before the prefix test and the search, so each finds its constant, the prefix
+     * included ({@code "elem_fire"} counts as prefixed). This is the accepted deviation of 2026-12-09
+     * "Every enum's {@code lookup(String)} ignores case and takes the constant's prefix as optional"
+     * in {@code docs/Accepted_Deviations.md}, the expected values being the constant each name
+     * spells in any case.
      *
-     * <p>Method caseMustMatchExactly coded before 261105, commented in full on 261105.
+     * <p>Method caseIsFoldedBeforeTheSearch coded before 261105, commented in full on 261105,
+     * rewritten from "case must match exactly" on 261215 once the lookup folded case.
      */
-    @ParameterizedTest(name = "[{index}] lookup(\"{0}\") finds nothing")
-    @ValueSource(strings = {"elem_fire", "Elem_Fire", "ELEM_fire", "ELEM_Fire", "ELEM_fIRE", "ELEM_acid",
-            "ELEM_holy_orb", "ELEM_Holy_Orb", "ELEM_none", "ELEM_max"})
-    void caseMustMatchExactly(String name) {
-        assertNull(ElementEnum.lookup(name));
+    @ParameterizedTest(name = "[{index}] lookup(\"{0}\") gives {1}")
+    @CsvSource({"elem_fire, ELEM_FIRE", "Elem_Fire, ELEM_FIRE", "ELEM_fire, ELEM_FIRE",
+            "ELEM_Fire, ELEM_FIRE", "ELEM_fIRE, ELEM_FIRE", "ELEM_acid, ELEM_ACID",
+            "ELEM_holy_orb, ELEM_HOLY_ORB", "ELEM_Holy_Orb, ELEM_HOLY_ORB", "ELEM_none, ELEM_NONE",
+            "ELEM_max, ELEM_MAX"})
+    void caseIsFoldedBeforeTheSearch(String name, ElementEnum expected) {
+        assertSame(expected, ElementEnum.lookup(name));
     }
 
     /**
@@ -118,18 +128,31 @@ class ElementEnumLookupTest {
     }
 
     /**
-     * The bare form is held to the same {@code streq} standard once the prefix is on: case, spacing
-     * and partial names all fail, and a lower-case {@code elem_} is not a prefix, so it is treated
-     * as part of a bare name.
+     * The bare form is held to the same {@code streq} standard as the whole name, apart from case:
+     * spacing and partial names all fail.
      *
-     * <p>Method aBareNameIsStillMatchedExactly coded on 261115.
+     * <p>Method aBareNameIsStillMatchedExactly coded on 261115, rewritten on 261215 to drop the
+     * wrong-case names, which the lookup now folds (see {@link #aBareNameFoldsCase}).
      */
     @ParameterizedTest(name = "[{index}] lookup(\"{0}\") finds nothing")
-    @ValueSource(strings = {"fire", "Fire", "fIRE", "holy_orb", "Holy_Orb", " FIRE", "FIRE ", "\tFIRE",
+    @ValueSource(strings = {" FIRE", "FIRE ", "\tFIRE",
             "FIR", "FIREX", "FIRE_", "_FIRE", "HOLY", "ORB", "HOLY ORB", "ACID|ELEC", "ACID ELEC",
-            "elem_fire", "ELEM", "elem_", "PROJ_FIRE", "RES_FIRE", "IGNORE_FIRE"})
+            "ELEM", "elem_", "PROJ_FIRE", "RES_FIRE", "IGNORE_FIRE"})
     void aBareNameIsStillMatchedExactly(String name) {
         assertNull(ElementEnum.lookup(name));
+    }
+
+    /**
+     * A bare name in lower or mixed case finds its constant, which C's {@code streq} would not.
+     * The accepted deviation of 2026-12-09, as in {@link #caseIsFoldedBeforeTheSearch}.
+     *
+     * <p>Method aBareNameFoldsCase coded on 261215, commented in full on 261215.
+     */
+    @ParameterizedTest(name = "[{index}] lookup(\"{0}\") gives {1}")
+    @CsvSource({"fire, ELEM_FIRE", "Fire, ELEM_FIRE", "fIRE, ELEM_FIRE", "holy_orb, ELEM_HOLY_ORB",
+            "Holy_Orb, ELEM_HOLY_ORB", "none, ELEM_NONE", "max, ELEM_MAX"})
+    void aBareNameFoldsCase(String name, ElementEnum expected) {
+        assertSame(expected, ElementEnum.lookup(name));
     }
 
     /**

@@ -30,8 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * End-to-end throughput tests for {@link BodyReader}: file text -> {@code BodyLexer}/
@@ -53,7 +52,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  *
  * <p>Class BodyReaderTest coded before 261023, updated on 261023 for the load-ending slot errors and
  * C's body order, and on 261211 for the removed soft-error channel, the accepted colon in a slot
- * name, the slot-to-body binding after the reversal, the full slot-type table and a repeated body name.
+ * name, the slot-to-body binding after the reversal, the full slot-type table and a repeated body name,
+ * and on 261214 for the body line the grammar records.
  *
  * @author Rowan Crowther
  */
@@ -272,6 +272,22 @@ class BodyReaderTest {
 
         assertEquals("Two Words: more", result.items().get(0).getName());
         assertEquals("on the left hand", result.items().get(0).getSlot(0).getName());
+    }
+
+    @Test
+    void theGrammarRecordsTheBodyLineOfEachBodyAndTheErrorNamesIt() {
+        // BodyReader hands back PlayerBodys, not records, so the record's line is read through the
+        // assembler's message, which names the line of the body: line, not the bad slot: line.
+        // The body: lines below are 6 and 2, counting the comment and the blank line.
+        // Bodies reach the assembler newest first, so the later body is the first one reported.
+        DataFileParseException later = assertThrows(DataFileParseException.class,
+                () -> load("lines.txt", "# first body\nbody:Good\nslot:WEAPON:weapon\n\n"
+                        + "# second body\nbody:Bad\nslot:NOTASLOT:x\n"));
+        assertTrue(later.getMessage().contains("line: 6"), later.getMessage());
+
+        DataFileParseException only = assertThrows(DataFileParseException.class,
+                () -> load("line-two.txt", "# comment\nbody:Bad\nslot:NOTASLOT:x\n"));
+        assertTrue(only.getMessage().contains("line: 2"), only.getMessage());
     }
 
     @Test

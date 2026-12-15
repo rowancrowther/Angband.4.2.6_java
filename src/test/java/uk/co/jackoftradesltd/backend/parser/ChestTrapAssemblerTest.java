@@ -542,7 +542,10 @@ class ChestTrapAssemblerTest {
         records.set(1, new ChestTrapParseRecord("x", null, "2",
                 new ArrayList<>(), "", "", "", "", 6));
 
-        refused(records);
+        DataFileParseException e = refused(records);
+
+        assertTrue(e.getMessage().contains("has a non-existent code value"), e::getMessage);
+        assertTrue(e.getMessage().contains("line: 6"), e::getMessage);
     }
 
     @Test

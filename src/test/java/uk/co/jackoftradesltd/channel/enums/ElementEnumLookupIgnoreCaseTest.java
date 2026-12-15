@@ -37,8 +37,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The Java form searches the element constants only, supplies a missing {@code ELEM_} prefix
  * (the prefix test is case-sensitive, even when the comparison is not), and can return the
  * placeholders {@code ELEM_NONE} and {@code ELEM_MAX}, which C's name list does not give as
- * elements. The {@code false} setting is the exact search of {@link ElementEnum#lookup(String)},
- * which {@code ElementEnumLookupTest} covers in full; here it is only checked to agree with it.
+ * elements. The {@code false} setting is the search of {@link ElementEnum#lookup(String)}, which
+ * {@code ElementEnumLookupTest} covers in full and which has folded case since 2026-12-09; here it
+ * is only checked to agree with it.
  *
  * <p>Class ElementEnumLookupIgnoreCaseTest coded on 261117, commented in full on 261117.
  *
@@ -198,21 +199,29 @@ class ElementEnumLookupIgnoreCaseTest {
     }
 
     /**
-     * What {@code false} keeps and {@code true} relaxes, stated as outcomes: the exact spelling is
-     * found by both, and the wrong-case one only by {@code true}.
+     * Since 2026-12-09 {@code lookup(String)} folds case, so {@code false} finds the wrong-case
+     * spellings too and the two settings agree on all of them. They still differ on the prefix:
+     * {@code false} upper-cases first, so {@code "elem_fire"} counts as prefixed and is found,
+     * while {@code true} tests the prefix case-sensitively and searches for {@code "ELEM_elem_fire"},
+     * which finds nothing, as {@code my_stricmp} does against C's bare names.
      *
-     * <p>Method onlyTrueFindsTheWrongCaseSpelling coded on 261117.
+     * <p>Method bothSettingsFindTheWrongCaseSpelling coded on 261117 as
+     * {@code onlyTrueFindsTheWrongCaseSpelling}, rewritten on 261215 once {@code false} folded case.
      */
     @Test
-    void onlyTrueFindsTheWrongCaseSpelling() {
+    void bothSettingsFindTheWrongCaseSpelling() {
         assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("FIRE", false));
         assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("FIRE", true));
 
-        assertNull(ElementEnum.lookup("fire", false));
+        assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("fire", false));
         assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("fire", true));
 
-        assertNull(ElementEnum.lookup("ELEM_fire", false));
+        assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("ELEM_fire", false));
         assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("ELEM_fire", true));
+
+        // The one input where the settings still differ: a lower-case prefix.
+        assertSame(ElementEnum.ELEM_FIRE, ElementEnum.lookup("elem_fire", false));
+        assertNull(ElementEnum.lookup("elem_fire", true));
     }
 
     /**

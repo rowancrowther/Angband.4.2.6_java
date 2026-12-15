@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.channel.enums;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * The damage elements as referenced by object code (resistances, brands, slays).
@@ -243,10 +244,12 @@ public enum ElementEnum {
      * function {@code grab_element_flag()}. C's names have no prefix, so the bare form is the one
      * C finds; accepting the whole constant name as well is a deliberate widening, because the
      * callers ({@code ParseUtils.grabElementFlag}, {@code ItemObjectAssembler}) hold the prefixed
-     * name. The comparison is the same {@code streq} one after the prefix is settled: exact and
-     * case-sensitive, so {@code "ELEM_fire"}, {@code "fire"} and {@code "elem_fire"} all find
-     * nothing. The prefix test is case-sensitive too, so {@code "elem_fire"} is treated as a bare
-     * name and searched for as {@code "ELEM_elem_fire"}.
+     * name. C's {@code streq} is case-sensitive, so C finds nothing for {@code "ELEM_fire"},
+     * {@code "fire"} or {@code "elem_fire"}. Here the text is upper-cased before the prefix test
+     * and the search, so all three give {@link #ELEM_FIRE}: the prefix test folds case too, and
+     * {@code "elem_fire"} counts as prefixed. This is the accepted deviation of 2026-12-09 that
+     * every enum {@code lookup(String)} ignores case and takes the prefix as optional
+     * ({@code docs/Accepted_Deviations.md}); Rowan may revisit it.
      *
      * <p>Unlike C's name list, the search can return the placeholders {@link #ELEM_NONE} and
      * {@link #ELEM_MAX}, because the constants exist here; {@code lookup("NONE")} and
@@ -254,14 +257,14 @@ public enum ElementEnum {
      * {@code ParseUtils.grabElementFlag} does.
      *
      * <p>No trimming, suffixes or partial names are accepted, so the same inputs that find nothing
-     * in C find nothing here: the empty string, a lower-case or mixed-case name, and a name with
-     * leading or trailing space. A doubled prefix ({@code "ELEM_ELEM_FIRE"}) finds nothing, since
+     * in C find nothing here, apart from case: the empty string and a name with leading or
+     * trailing space. A doubled prefix ({@code "ELEM_ELEM_FIRE"}) finds nothing, since
      * it already starts with {@code ELEM_} and is searched for as given. A {@code null} argument
      * also gives {@code null}; C never reaches the search with a null name. Each name is unique, so
      * the order of the constants does not affect the answer.
      *
-     * <p>Method lookup coded before 261105, commented in full on 261115, rewritten for the optional
-     * prefix on 261115.
+     * <p>Method lookup coded before 261105, commented in full on 261215, rewritten for the optional
+     * prefix on 261115 and corrected for the case folding on 261215.
      *
      * @param flag the element name, with or without the {@code ELEM_} prefix
      * @return the matching constant, or {@code null} if there is none
@@ -269,6 +272,7 @@ public enum ElementEnum {
     public static ElementEnum lookup(String flag) {
         if (flag == null) return null;
         
+        flag = flag.toUpperCase(Locale.ROOT);
         String search;
         if (!flag.startsWith("ELEM_"))
             search = "ELEM_" + flag;
@@ -286,7 +290,9 @@ public enum ElementEnum {
      *   <li>a {@code null} {@code element} gives {@code null}, whichever way {@code ignoreCase} is
      *       set;</li>
      *   <li>if {@code ignoreCase} is {@code false}, the answer is exactly that of
-     *       {@link #lookup(String)}: exact and case-sensitive;</li>
+     *       {@link #lookup(String)}, which folds case itself since 2026-12-09, so {@code "elem_fire"}
+     *       is found here with {@code false} but not with {@code true}, whose prefix test stays
+     *       case-sensitive;</li>
      *   <li>if it is {@code true}, {@code ELEM_} is put on the front of a name that does not already
      *       start with it, and the constant whose name equals the result ignoring case is returned,
      *       or {@code null} if there is none.</li>
@@ -303,8 +309,8 @@ public enum ElementEnum {
      * {@code list-elements.h}, so for an element name the position it returns is the element's. It
      * is the comparison behind the blow effect {@code resist:} line ({@code parse_eff_resist()} in
      * {@code mon-init.c}), and {@code BlowEffect2Assembler} is the caller that asks for it. The
-     * object callers must keep using {@link #lookup(String)}, because C refuses a lower-case
-     * element there.
+     * object callers use {@link #lookup(String)}, where C refuses a lower-case element; since
+     * 2026-12-09 that lookup folds case as well, an accepted deviation.
      *
      * <p>The prefix test is case-sensitive even when the comparison is not. {@code "ELEM_fire"}
      * already starts with {@code ELEM_} and is compared as given, so it finds

@@ -31,7 +31,7 @@ import uk.co.jackoftradesltd.backend.parser.curse.CurseParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.EffectParseRecord;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -555,7 +555,7 @@ public class CurseGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			 ((ValuesContext)_localctx).valueMap =  new HashMap<>(); 
+			 ((ValuesContext)_localctx).valueMap =  new LinkedHashMap<>();
 			setState(86);
 			match(VALUES);
 			setState(90);
@@ -1113,7 +1113,7 @@ public class CurseGrammar extends Parser {
 		            List<String> curseTypeInit = new ArrayList<>();
 		            List<EffectParseRecord> effects = new ArrayList<>();
 		            List<String> flagsListInit = new ArrayList<>();
-		            Map<String, String> valuesInit = new HashMap<>();
+		            Map<String, String> valuesInit = new LinkedHashMap<>();
 		            List<String> descInit = new ArrayList<>();
 		            List<String> conflictInit = new ArrayList<>();
 		            List<String> cFlagsInit = new ArrayList<>();

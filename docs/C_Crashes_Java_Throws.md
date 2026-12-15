@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -55,6 +55,15 @@
 - **Reach:** none from shipped data, where every record gives `type:` before `rows:`. A hand-edited file only.
 - **Pin:** `aTypeAfterRowsOrColumnsIsRefusedHereWhereCCrashes` in `VaultReaderTest`, with `rowsBeforeTheTypeEndTheLoad`, `columnsBeforeTheTypeEndTheLoad` and `aTypeNeverGivenIsRefusedHereWhereCCrashes` in `VaultAssemblerTest` for the hand-built records. The unknown-name case beside it is pinned by `anUnknownTypeIsReportedAtTheRowsOrColumnsLineAsUnknown` and `anUnknownTypeAfterAGoodOneEndsTheLoadAtRows`, and the number-first order by `aNegativeNumberIsRefusedBeforeTheTypeIsLookedAt`.
 - **Write-up:** the class Javadoc and the `assemble`, `parseRows` and `parseColumns` Javadoc of `VaultAssembler.java`. There is no `docs/Accepted_Deviations.md` entry.
+
+### A `dice:` or `expr:` before the first `name:` in `chest_trap.txt`
+
+- **C:** `parse_chest_trap_dice` and `parse_chest_trap_expr` (`obj-chest.c`) read `t->effect` from `parser_priv` and only then test `if (!t)`. `init_parse_chest_trap` starts `parser_priv` at null and only `parse_chest_trap_name` replaces it, so with no `name:` yet the read goes through a null pointer: undefined behaviour, in practice a crash. The other seven directives (`code:`, `level:`, `effect:`, `destroy:`, `magic:`, `msg:`, `msg-death:`) test `t` first and answer `PARSE_ERROR_MISSING_RECORD_HEADER`, a clean refusal.
+- **Java:** `ChestTrapGrammar.g4` lets only `name:` open a record, so a `dice:` or `expr:` ahead of the first `name:` is a syntax error, and `ChestTrapReader` throws a `ParseCancellationException` before the assembler runs. The exception message is a fixed pointer to the error log; the log names the line. The other seven directives are refused the same way, as in C. Comments and blank lines ahead of the first `name:` load in both.
+- **Ruling:** throw. Put to Rowan on 2026-12-15 in the `/port ChestTrapParseRecord.java` report, and recorded here, with its pin, at their request. It follows the 2026-11-18 ruling on data files.
+- **Reach:** none from shipped data, where the first line after the header comments is `name:locked`. A hand-edited file only.
+- **Pin:** `aDiceOrExprBeforeTheFirstNameIsRefusedHereWhereCCrashes` in `ChestTrapReaderTest`, which tries each line first in the file and after a comment and a blank line. `aDirectiveBeforeAnyNameIsRefusedAsInC` pins the clean-refusal side and `commentsAndBlankLinesAreSkipped` the legal side.
+- **Write-up:** `docs/Accepted_Deviations.md`, section "Chest trap", and the Javadoc of the pin.
 
 ### A zero denominator in `Rational`
 

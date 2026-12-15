@@ -593,6 +593,144 @@ class FlagTest {
     }
 
     /**
+     * {@link Flag#grab} and {@link Flag#drop}, the ports of {@code grab_flag} and
+     * {@code remove_flag} in {@code datafile.c}. C looks the name up, returns
+     * {@code PARSE_ERROR_INVALID_FLAG} if no row has it, and otherwise calls {@code flag_on} or
+     * {@code flag_off} and returns 0. These return {@code true} where C returns 0, and
+     * {@code false} where C refuses.
+     *
+     * <p>The lookup here is a local stub over {@link TestFlag}, so these pins stand apart from any
+     * game enum's lookup; {@code MonsterRaceFlagTest} pins {@code grab} through
+     * {@code MonsterRaceFlag::lookupNoSentinel}.
+     *
+     * <p>Class GrabAndDrop coded on 261215, commented in full on 261215.
+     */
+    @Nested
+    class GrabAndDrop {
+
+        /**
+         * Finds {@code ALPHA} to {@code DELTA} by their exact names and nothing else, as a C name
+         * table searched with {@code streq} would.
+         */
+        private TestFlag lookup(String name) {
+            for (TestFlag candidate : TestFlag.values()) {
+                if (candidate.name().equals(name)) {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        @Test
+        void grabSwitchesOnTheNamedFlagAndReportsSuccess() {
+            assertTrue(flags.grab("BETA", this::lookup));
+
+            assertEquals(List.of(TestFlag.BETA), contentsOf(flags));
+        }
+
+        @Test
+        void grabLeavesOtherFlagsAlone() {
+            flags.set(TestFlag.ALPHA);
+
+            assertTrue(flags.grab("DELTA", this::lookup));
+
+            assertEquals(List.of(TestFlag.ALPHA, TestFlag.DELTA), contentsOf(flags));
+        }
+
+        @Test
+        void grabOfAFlagAlreadyOnStillReportsSuccess() {
+            flags.set(TestFlag.BETA);
+
+            assertTrue(flags.grab("BETA", this::lookup));
+
+            assertEquals(List.of(TestFlag.BETA), contentsOf(flags));
+        }
+
+        @Test
+        void grabOfAnUnknownNameReportsFailureAndLeavesTheSetAlone() {
+            flags.set(TestFlag.GAMMA);
+
+            assertFalse(flags.grab("BOGUS", this::lookup));
+
+            assertEquals(List.of(TestFlag.GAMMA), contentsOf(flags));
+        }
+
+        @Test
+        void grabOfANullNameIsHandedToTheLookup() {
+            flags.set(TestFlag.GAMMA);
+
+            assertFalse(flags.grab(null, this::lookup));
+
+            assertEquals(List.of(TestFlag.GAMMA), contentsOf(flags));
+        }
+
+        @Test
+        void grabAsksTheLookupForTheNameItWasGiven() {
+            List<String> asked = new ArrayList<>();
+
+            flags.grab("ALPHA", name -> {
+                asked.add(name);
+                return TestFlag.ALPHA;
+            });
+
+            assertEquals(List.of("ALPHA"), asked);
+        }
+
+        @Test
+        void dropSwitchesOffTheNamedFlagAndReportsSuccess() {
+            flags.set(TestFlag.BETA);
+
+            assertTrue(flags.drop("BETA", this::lookup));
+
+            assertTrue(flags.isEmpty());
+        }
+
+        @Test
+        void dropLeavesOtherFlagsAlone() {
+            flags.set(TestFlag.ALPHA, TestFlag.BETA, TestFlag.DELTA);
+
+            assertTrue(flags.drop("BETA", this::lookup));
+
+            assertEquals(List.of(TestFlag.ALPHA, TestFlag.DELTA), contentsOf(flags));
+        }
+
+        @Test
+        void dropOfAFlagAlreadyOffStillReportsSuccess() {
+            flags.set(TestFlag.ALPHA);
+
+            assertTrue(flags.drop("BETA", this::lookup));
+
+            assertEquals(List.of(TestFlag.ALPHA), contentsOf(flags));
+        }
+
+        @Test
+        void dropOfAnUnknownNameReportsFailureAndLeavesTheSetAlone() {
+            flags.set(TestFlag.GAMMA);
+
+            assertFalse(flags.drop("BOGUS", this::lookup));
+
+            assertEquals(List.of(TestFlag.GAMMA), contentsOf(flags));
+        }
+
+        @Test
+        void dropOfANullNameIsHandedToTheLookup() {
+            flags.set(TestFlag.GAMMA);
+
+            assertFalse(flags.drop(null, this::lookup));
+
+            assertEquals(List.of(TestFlag.GAMMA), contentsOf(flags));
+        }
+
+        @Test
+        void grabThenDropOfTheSameNameLeavesTheSetEmpty() {
+            assertTrue(flags.grab("GAMMA", this::lookup));
+            assertTrue(flags.drop("GAMMA", this::lookup));
+
+            assertTrue(flags.isEmpty());
+        }
+    }
+
+    /**
      * The comparison predicates.
      */
     @Nested

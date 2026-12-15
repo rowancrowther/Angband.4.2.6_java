@@ -10,7 +10,7 @@ import EffectBlock;
 
     import java.util.Map;
     import java.util.List;
-    import java.util.HashMap;
+    import java.util.LinkedHashMap;
     import java.util.ArrayList;
 }
 
@@ -59,7 +59,7 @@ flags
 
 values
         returns[Map<String, String> valueMap]
-        :   { $valueMap = new HashMap<>(); }
+        :   { $valueMap = new LinkedHashMap<>(); }
             VALUES VALUE_FLAG_OR*
             (vf1=VALUE_FLAG vi1=VALUE_INT {
                 $valueMap.put($vf1.getText(), $vi1.getText());
@@ -111,7 +111,7 @@ curseRecord
             List<String> curseTypeInit = new ArrayList<>();
             List<EffectParseRecord> effects = new ArrayList<>();
             List<String> flagsListInit = new ArrayList<>();
-            Map<String, String> valuesInit = new HashMap<>();
+            Map<String, String> valuesInit = new LinkedHashMap<>();
             List<String> descInit = new ArrayList<>();
             List<String> conflictInit = new ArrayList<>();
             List<String> cFlagsInit = new ArrayList<>();

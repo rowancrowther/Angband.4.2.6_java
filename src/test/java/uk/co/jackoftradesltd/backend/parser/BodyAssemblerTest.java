@@ -19,6 +19,7 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.body.BodyAssembler;
 import uk.co.jackoftradesltd.backend.parser.body.BodyParseRecord;
@@ -44,14 +45,17 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>slot resolution from {@code parse_body_slot} in {@code init.c}, which calls
  *       {@code lookup_flag} in {@code datafile.c} against the {@code slots[]} table built from
  *       {@code list-equip-slots.h}. The search starts at {@code FLAG_START} (1), so {@code NONE} at
- *       index 0 is never matched; {@code MAX} is not in the table; the compare is {@code streq},
- *       so case-sensitive; and any miss returns 0, which is {@code PARSE_ERROR_INVALID_FLAG};</li>
+ *       index 0 is never matched; {@code MAX} is not in the table; and any miss returns 0, which is
+ *       {@code PARSE_ERROR_INVALID_FLAG}. The compare is {@code streq}, so C is case-sensitive, but
+ *       Java's {@code EquipmentSlotsEnum.lookup} is not (accepted, see
+ *       {@code aLowerCaseOrPrefixedSlotTypeResolvesHereWhereCRefusesIt});</li>
  *   <li>slot order from {@code parse_body_slot} appending each slot at the tail, and the count
  *       from its {@code b->count++} per slot;</li>
  *   <li>the stop-the-load policy: C's first parser error ends the whole file.</li>
  * </ul>
  *
- * <p>Class BodyAssemblerTest coded on 261023, commented in full on 261023.
+ * <p>Class BodyAssemblerTest coded on 261023, commented in full on 261023, case and prefix pin moved on 261214,
+ * sentinel spellings and near misses added on 261214, first-error and C-index pins added on 261214.
  *
  * @author Rowan Crowther
  */
@@ -143,6 +147,17 @@ class BodyAssemblerTest {
         assertTrue(assemble(List.of()).isEmpty());
     }
 
+    @Test
+    void aRecordWithNoSlotsGivesABodyWithACountOfZero() {
+        // C's parse_body_body allocates the body with count 0 and nothing later requires a slot:
+        // line, so the body is kept, not refused.
+        List<PlayerBody> bodies = assemble(List.of(new BodyParseRecord("Empty", List.of(), 2)));
+
+        assertEquals(1, bodies.size());
+        assertEquals("Empty", bodies.getFirst().getName());
+        assertEquals(0, bodies.getFirst().getCount());
+    }
+
     // ---- Load-ending errors ------------------------------------------------
 
     @ParameterizedTest
@@ -150,14 +165,22 @@ class BodyAssemblerTest {
             "NONE",          // index 0 of slots[]: lookup_flag starts at FLAG_START (1) and never sees it
             "MAX",           // not in slots[] at all
             "NOTASLOT",      // not in slots[]
-            "weapon",        // streq is case-sensitive
-            "Weapon",
-            "EQUIP_WEAPON",  // slots[] holds the bare names, so the prefix is not a match
+            "EQUIP_",        // a prefix with no name after it is not a name
             ""})
     void aSlotTypeCsLookupFlagCannotFindEndsTheLoad(String type) {
         List<BodyParseRecord> records = List.of(new BodyParseRecord("Odd", List.of(slot(type, "x")), 2));
 
         assertThrows(DataFileParseException.class, () -> assemble(records));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"weapon", "Weapon", "EQUIP_WEAPON", "equip_weapon"})
+    void aLowerCaseOrPrefixedSlotTypeResolvesHereWhereCRefusesIt(String type) {
+        // C: lookup_flag compares with streq against the bare upper-case names in slots[], so each of
+        // these is PARSE_ERROR_INVALID_FLAG. Java: EquipmentSlotsEnum.lookup ignores case and takes the
+        // EQUIP_ prefix as optional. Accepted for every enum lookup (docs/Accepted_Deviations.md,
+        // "Enum lookups"). This is the one pin for it.
+        assertEquals(EquipmentSlotsEnum.EQUIP_WEAPON, one(type).getSlot(0).getType());
     }
 
     @Test
@@ -179,5 +202,90 @@ class BodyAssemblerTest {
         assertTrue(e.getMessage().contains("line: 17"), e.getMessage());
         assertTrue(e.getMessage().contains(FILE), e.getMessage());
         assertTrue(e.getMessage().contains("NOTASLOT"), e.getMessage());
+    }
+
+    @Test
+    void theMessageNamesTheBadSlotInFileOrderTypeThenName() {
+        // body.txt writes slot:TYPE:name, so the offending line reads back as TYPE:name.
+        List<BodyParseRecord> records = List.of(new BodyParseRecord("Odd", List.of(slot("NOTASLOT", "x")), 17));
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
+
+        assertTrue(e.getMessage().contains("has an invalid equipment slot value: NOTASLOT:x"), e.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NONE", "MAX", "none", "None", "max", "Max", "EQUIP_NONE", "equip_none",
+            "Equip_None", "EQUIP_MAX", "equip_max"})
+    void aSentinelSlotTypeIsNamedAsASentinelInTheMessage(String type) {
+        // C: NONE is never matched (lookup_flag starts at FLAG_START) and MAX is not in slots[], and the
+        // lower-case and EQUIP_ spellings are misses under streq, so C refuses every one of these.
+        // Java: EquipmentSlotsEnum.lookup resolves each to EQUIP_NONE or EQUIP_MAX, and the assembler
+        // refuses whatever the lookup resolves to either sentinel, so every spelling is refused, not
+        // just the bare one.
+        List<BodyParseRecord> records = List.of(new BodyParseRecord("Odd", List.of(slot(type, "x")), 17));
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
+
+        assertTrue(e.getMessage().contains("has an invalid sentinel equipment slot value: " + type + ":x"),
+                e.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"EQUIP_EQUIP_NONE", "EQUIP_EQUIP_MAX", "NONE ", " MAX", "EQUIP_NON", "MA"})
+    void aNearMissOfASentinelIsAnOrdinaryBadSlotNotASentinel(String type) {
+        // The lookup strips no second prefix and trims nothing, so none of these resolves; each is an
+        // ordinary miss, as in C, and is reported with the plain wording.
+        List<BodyParseRecord> records = List.of(new BodyParseRecord("Odd", List.of(slot(type, "x")), 17));
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
+
+        assertTrue(e.getMessage().contains("has an invalid equipment slot value: " + type + ":x"), e.getMessage());
+    }
+
+    @Test
+    void aSentinelSlotAfterGoodSlotsStillEndsTheWholeLoad() {
+        // C returns PARSE_ERROR_INVALID_FLAG from parse_body_slot however many slots came before it.
+        List<BodyParseRecord> records = List.of(
+                new BodyParseRecord("Good", List.of(slot("WEAPON", "weapon")), 2),
+                new BodyParseRecord("Bad", List.of(slot("WEAPON", "weapon"), slot("equip_none", "x")), 4));
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
+
+        assertTrue(e.getMessage().contains("line: 4"), e.getMessage());
+    }
+
+    @Test
+    void theFirstBadSlotInABodyIsTheOneReported() {
+        // C returns at the first slot: line that fails, so a later bad slot is never reached.
+        List<BodyParseRecord> records = List.of(new BodyParseRecord("Odd",
+                List.of(slot("WEAPON", "weapon"), slot("NOTASLOT", "first"), slot("NONE", "second")), 9));
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
+
+        assertTrue(e.getMessage().contains("has an invalid equipment slot value: NOTASLOT:first"), e.getMessage());
+        assertFalse(e.getMessage().contains("second"), e.getMessage());
+    }
+
+    @Test
+    void theFirstBadBodyInRecordOrderIsTheOneReported() {
+        List<BodyParseRecord> records = List.of(
+                new BodyParseRecord("EarlyBad", List.of(slot("NOTASLOT", "x")), 3),
+                new BodyParseRecord("LaterBad", List.of(slot("NONE", "y")), 8));
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
+
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+        assertFalse(e.getMessage().contains("line: 8"), e.getMessage());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"WEAPON,1", "BOW,2", "RING,3", "AMULET,4", "LIGHT,5", "BODY_ARMOR,6", "CLOAK,7",
+            "SHIELD,8", "HAT,9", "GLOVES,10", "BOOTS,11"})
+    void aResolvedTypeSitsAtTheIndexCStoresInSlotType(String type, int cIndex) {
+        // C: slot->type = n, where n is lookup_flag's index into slots[], i.e. the row of
+        // list-equip-slots.h counting NONE as 0. The enum's declaration order must keep that numbering,
+        // as the gear code addresses slot types by it.
+        assertEquals(cIndex, one(type).getSlot(0).getType().ordinal());
     }
 }

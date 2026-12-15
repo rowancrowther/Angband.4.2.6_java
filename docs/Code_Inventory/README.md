@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7258 items.
-- Checked (every one of the four boxes ticked): 84 of 633 files, 979 of 7258 items.
+- 633 files, 7269 items.
+- Checked (every one of the four boxes ticked): 92 of 633 files, 1009 of 7269 items.
 
 ## Packages
 
@@ -31,11 +31,11 @@
 - [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
 - [x] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
 - [x] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
-- [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
-- [ ] [`backend/parser/body`](backend_parser_body.md) — 2 files, 7 items
-- [ ] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 5 items
-- [ ] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 5 items
-- [ ] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 8 items
+- [x] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
+- [x] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
+- [x] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
+- [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
+- [ ] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [ ] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
 - [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 7 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
@@ -79,7 +79,7 @@
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 66 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
-- [ ] [`channel/utils`](channel_utils.md) — 6 files, 119 items
+- [ ] [`channel/utils`](channel_utils.md) — 6 files, 121 items
 - [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 78 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
@@ -136,11 +136,11 @@
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
 - [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 366 items
-- [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 59 items
+- [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 61 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1051 items
-- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 181 items
-- [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
+- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 182 items
+- [ ] [`middle/player`](middle_player.md) — 32 files, 896 items
 - [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 66 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
@@ -149,6 +149,11 @@
 
 ## Last merge
 
-- 3919 ticked boxes carried over onto matching items.
+- 4039 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser_chesttrap.md → ChestTrapParseRecord.java → ChestTrapParseRecord
+- backend_parser_curse.md → CurseParseRecord.java → CurseParseRecord

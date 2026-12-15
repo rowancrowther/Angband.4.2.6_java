@@ -533,26 +533,34 @@ class ChestTrapReaderTest {
     }
 
     /**
-     * {@code parse_chest_trap_destroy} sets the flag from each line in turn, so a later
-     * {@code destroy:0} undoes an earlier {@code destroy:1} in C and here.
+     * Pins the Java behaviour, which is <em>not</em> C's. {@code parse_chest_trap_destroy} only sets
+     * the flag when the value is non-zero ({@code if (val)}) and never clears it, so in C a later
+     * {@code destroy:0} does not undo an earlier {@code destroy:1} and {@code destroy} stays true.
+     * {@code ChestTrapGrammar} keeps the last line, so here the flag is false. Parked 2026-12-15
+     * until the grammar moves to one {@code Directive} per line (see {@code docs/Parked.md}); then
+     * the assertion flips to {@code assertTrue}.
      *
-     * <p>Function aRepeatedDestroyLineKeepsTheLastAsInC coded on 261119, commented in full on 261119.
+     * <p>Function aRepeatedDestroyLineKeepsTheLastHereWhereCKeepsTrue coded on 261119, commented in full on 261215.
      */
     @Test
-    void aRepeatedDestroyLineKeepsTheLastAsInC() throws IOException {
+    void aRepeatedDestroyLineKeepsTheLastHereWhereCKeepsTrue() throws IOException {
         ParseResult<ChestTrap> result = parse("two-destroy.txt", FULL_FILE.replace("destroy:1", "destroy:1\ndestroy:0"));
 
         assertFalse(byCode(result.items(), ChestTrapCode.EXPLODE).isDestroy());
     }
 
     /**
-     * {@code parse_chest_trap_magic} sets the flag from each line in turn, so a later
-     * {@code magic:0} undoes an earlier {@code magic:1} in C and here.
+     * Pins the Java behaviour, which is <em>not</em> C's. {@code parse_chest_trap_magic} only sets
+     * the flag when the value is non-zero ({@code if (val)}) and never clears it, so in C a later
+     * {@code magic:0} does not undo an earlier {@code magic:1} and {@code magic} stays true.
+     * {@code ChestTrapGrammar} keeps the last line, so here the flag is false. Parked 2026-12-15
+     * until the grammar moves to one {@code Directive} per line (see {@code docs/Parked.md}); then
+     * the assertion flips to {@code assertTrue}.
      *
-     * <p>Function aRepeatedMagicLineKeepsTheLastAsInC coded on 261119, commented in full on 261119.
+     * <p>Function aRepeatedMagicLineKeepsTheLastHereWhereCKeepsTrue coded on 261119, commented in full on 261215.
      */
     @Test
-    void aRepeatedMagicLineKeepsTheLastAsInC() throws IOException {
+    void aRepeatedMagicLineKeepsTheLastHereWhereCKeepsTrue() throws IOException {
         ParseResult<ChestTrap> result = parse("two-magic.txt", FULL_FILE.replace("magic:1", "magic:1\nmagic:0"));
 
         assertFalse(byCode(result.items(), ChestTrapCode.SUMMON).isMagic());
@@ -737,6 +745,35 @@ class ChestTrapReaderTest {
         // C answers PARSE_ERROR_MISSING_RECORD_HEADER for every directive but name:.
         assertThrows(ParseCancellationException.class, () -> parse("no-name.txt",
                 "level:1\n" + FULL_FILE));
+    }
+
+    /**
+     * C's {@code init_parse_chest_trap} starts with a null private pointer that only
+     * {@code parse_chest_trap_name} replaces. Of the ten directives, {@code parse_chest_trap_dice}
+     * and {@code parse_chest_trap_expr} are the two that read {@code t->effect} before they test
+     * {@code if (!t)}, so a {@code dice:} or {@code expr:} line ahead of the first {@code name:}
+     * reads through a null pointer and crashes C; the other seven answer
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}
+     * ({@link #aDirectiveBeforeAnyNameIsRefusedAsInC}). Java refuses the file: the grammar lets only
+     * {@code name:} open a record, so the line is a syntax error and the reader throws before the
+     * assembler runs. The exception message is a fixed pointer to the error log, so only its type is
+     * pinned; the log names the line. Each line is tried first in the file and after a comment and
+     * a blank line, and the rest of the file is the whole shipped data, so nothing but the stray
+     * line can be the cause. Entry in {@code docs/C_Crashes_Java_Throws.md}; the legal side is
+     * {@link #commentsAndBlankLinesAreSkipped}.
+     *
+     * <p>Function aDiceOrExprBeforeTheFirstNameIsRefusedHereWhereCCrashes coded on 261215,
+     * commented in full on 261215.
+     */
+    @Test
+    void aDiceOrExprBeforeTheFirstNameIsRefusedHereWhereCCrashes() {
+        for (String directive : List.of("dice:1d4", "expr:S:DUNGEON_LEVEL:/ 2")) {
+            for (String lead : List.of("", "# a comment\n\n")) {
+                String text = lead + directive + "\n" + FULL_FILE;
+                assertThrows(ParseCancellationException.class, () -> parse("early.txt", text),
+                        "\"" + lead + directive + "\" ahead of the first name:");
+            }
+        }
     }
 
     // ---- The shipped file against the upstream table ------------------------

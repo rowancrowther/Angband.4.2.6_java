@@ -1755,15 +1755,16 @@ class ItemObjectReaderTest {
     }
 
     /**
-     * {@code element_names} holds upper-case names only and {@code streq} is case-sensitive, so
-     * {@code RES_fire} names no element.
+     * {@code element_names} holds upper-case names only and {@code streq} is case-sensitive, so C
+     * refuses {@code RES_fire}. The element lookup folds case (accepted 2026-12-09, in
+     * {@code docs/Accepted_Deviations.md}), so here it sets the fire resistance.
      */
     @Test
-    void aLowerCaseResistanceElementIsRefusedAsInC() {
+    void aLowerCaseResistanceElementIsAcceptedHereWhereCRefusesIt() {
         Probe probe = new Probe();
         probe.values = Map.of("RES_fire", "1");
 
-        assertThrows(DataFileParseException.class, probe::build);
+        assertEquals(1, (int) probe.build().getElInfo(ElementEnum.ELEM_FIRE).getResLevel());
     }
 
     /**

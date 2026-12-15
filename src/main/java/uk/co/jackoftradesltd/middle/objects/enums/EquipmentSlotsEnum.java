@@ -17,6 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.objects.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
+import java.util.Locale;
+
 /**
  * The kinds of equipment slot a player's body can have (weapon, bow, rings, amulet, light, armour
  * pieces), each carrying whether items worn there need checking for acid damage, whether the slot's
@@ -124,5 +128,40 @@ public enum EquipmentSlotsEnum {
         this.mentionString = mentionString;
         this.heavyDescribe = heavyDescribe;
         this.describe = describe;
+    }
+
+    /**
+     * Finds the slot type a {@code slot:} line of {@code body.txt} names, the port of
+     * {@code lookup_flag} against the {@code slots[]} table built from {@code list-equip-slots.h}
+     * as {@code parse_body_slot} calls it. Answers {@code null} where C answers 0, the "not found"
+     * that {@code parse_body_slot} turns into {@code PARSE_ERROR_INVALID_FLAG}.
+     *
+     * <p>Three things differ from C, each accepted:
+     * <ul>
+     *   <li><strong>Case is ignored.</strong> C compares with {@code streq}; {@code weapon} and
+     *       {@code Weapon} find {@link #EQUIP_WEAPON} here.</li>
+     *   <li><strong>The {@code EQUIP_} prefix is optional.</strong> {@code WEAPON} and
+     *       {@code EQUIP_WEAPON} both find it; C holds only the bare names.</li>
+     *   <li><strong>The sentinels are found.</strong> {@code NONE} is in C's table at index 0, but
+     *       {@code lookup_flag} starts at {@code FLAG_START} (1) and never sees it, and {@code MAX}
+     *       is not in the table at all. Here both are found, so a caller that must refuse them has
+     *       to do so itself; {@code BodyAssembler} does.</li>
+     * </ul>
+     * The first two are the rule for every enum lookup, the third is the sentinel rule
+     * ({@code docs/Accepted_Deviations.md}, "Enum lookups"). Nothing is trimmed, so a name with a
+     * leading or trailing blank is not found.
+     *
+     * <p>Function lookup coded on 261214, commented in full on 261214.
+     *
+     * @param slotType the slot type as written in the data file, bare or prefixed; may be {@code null}
+     * @return the matching constant, or {@code null} if the name is {@code null} or no slot has it
+     */
+    public static EquipmentSlotsEnum lookup(String slotType) {
+        if (slotType == null) return null;
+        
+        String slot = slotType.toUpperCase(Locale.ROOT).startsWith("EQUIP_") ? slotType.toUpperCase(Locale.ROOT) 
+                : "EQUIP_" + slotType.toUpperCase(Locale.ROOT);
+        
+        return Streams.of(values()).filter(s -> s.name().equals(slot)).findFirst().orElse(null);
     }
 }

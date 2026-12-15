@@ -1,0 +1,32 @@
+# Rule 2a breaches: claims about a file not read that turn
+
+**Date:** 2026-12-14
+
+**What this is:** a dated log of every time Claude states the current condition of a file, or cites a line in it, without having read that file in the same turn, which breaks `CLAUDE.md` working rule 2a. Each entry gives the date, what was claimed, and what it cost. Claude appends an entry the same turn it notices a breach, or the turn Rowan points one out; entries are never edited or removed. The four 2026 entries before December are carried over from the `no-stale-findings` memory, which records them in prose.
+
+## 2026-08-15
+- Claimed in three consecutive turns that `Player.java` "still dereferences `slot.getItem()` without a null check", when Rowan had already added the guard.
+- Each turn re-read `ItemObject.java` and then added the `Player.java` bullet from memory.
+- Cost: Rowan changed correct code and re-checked it on a claim that was never verified.
+
+## 2026-08-17
+- Reported `Curse.CurseEntry` as unreferenced-but-present across later turns after Rowan had deleted it, including a turn meant to confirm the tree before a commit.
+- Cost: a stale finding in the one place it matters most.
+
+## 2026-09-12
+- Reported a fully green suite (4930 tests, 0 failed) and in the same reply said two bugs were "still yours to pick up", though the green run showed both were fixed.
+- Files involved: `Player.setLevel` and `Monster`'s constructor.
+- Cost: Rowan had to force a `Read` of both files to get a claim the session's own output already disproved.
+
+## 2026-09-24
+- Answered "does the change I've just implemented make a difference?" after Rowan said they had edited a file.
+- The turn got it right only because a `Read` happened to come first.
+- Recorded as a near miss: any question about a file's current behaviour needs a fresh `Read`, however simple it sounds.
+
+## 2026-12-14
+- **`PlayerRegistry.java`.** Cited `PlayerRegistry.java:457` and listed the file under out-of-scope observations without opening it. The line number came from a grep hit on a Javadoc comment, not the code. Cost: Rowan was sent to look for a bug there that did not exist.
+- **`BodyAssembler.java`.** Repeated the sentinel-guard finding (guard catches only the bare upper-case spelling) after Rowan had amended the file, without re-reading it. Cost: Rowan had to say so in capitals.
+- **Test counts in the stage 5 summary.** Wrote "18 tests" and "eight new sentinel spellings" in the port summary without counting. The true figures were 16 new cases, nine of them sentinel spellings. Cost: a wrong count in chat; nothing in the repo carried it.
+
+## 2026-12-15
+- **`CurseAssembler.java:299` and `:300`.** Closed the `Too many` fix turn with "Still yours: I did not touch `CurseAssembler.java:299` (`numCurses - 1`) or the brace indent at line 300", with no `Read` of the file that turn. The claim came from the previous turn's read. Rowan had edited the file in between: both lines were already fixed. Cost: Rowan had to ask whether the lines had been read at all.

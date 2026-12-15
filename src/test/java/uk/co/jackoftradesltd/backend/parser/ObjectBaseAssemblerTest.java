@@ -366,16 +366,36 @@ class ObjectBaseAssemblerTest {
     }
 
     /**
-     * The element name must equal C's exactly: {@code streq}, so no case folding. The message is the
+     * The element name must equal C's, byte for byte, apart from case: C's {@code streq} is
+     * case-sensitive but the element lookup folds it (accepted 2026-12-09, see
+     * {@link #anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt}). The message is the
      * general flag one, because the word is refused by every table.
      *
      * <p>Method anElementNameThatIsNotExactlyOneIsRefused coded before 261105, commented in full on
-     * 261105 (message expectation moved to "illegal flag value" on 261105).
+     * 261105 (message expectation moved to "illegal flag value" on 261105; wrong-case names moved to
+     * the next test on 261215).
      */
     @ParameterizedTest
-    @ValueSource(strings = {"HATES_acid", "HATES_Acid", "HATES_", "HATES_ACID ", "HATES_WATERY"})
+    @ValueSource(strings = {"HATES_", "HATES_ACID ", "HATES_WATERY"})
     void anElementNameThatIsNotExactlyOneIsRefused(String flag) {
         assertRefused(withFlags(flag), "illegal flag value");
+    }
+
+    /**
+     * C's {@code streq} refuses {@code HATES_acid}; the element lookup folds case, so the load goes
+     * on and the flag lands on {@code ELEM_ACID}. The accepted deviation of 2026-12-09 in
+     * {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>Method anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt coded on 261215, commented in
+     * full on 261215.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"HATES_acid", "HATES_Acid"})
+    void anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt(String flag) {
+        ObjectBase base = one(withFlags(flag));
+
+        assertEquals(Set.of(ElementEnum.ELEM_ACID), base.getElementMap().keySet());
+        assertEquals(Set.of(ElementInfoEnum.EL_INFO_HATES), bitsOn(base, ElementEnum.ELEM_ACID));
     }
 
     /**

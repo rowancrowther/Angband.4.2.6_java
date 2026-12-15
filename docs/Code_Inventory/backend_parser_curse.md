@@ -64,16 +64,16 @@
 ## [`FullCurseDataParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/curse/FullCurseDataParseRecord.java)
 
 ### **`FullCurseDataParseRecord`** — *public record (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: One `curse:<name>:<power>` line, as an `object.txt`, `ego_item.txt` or `artifact.txt` entry lists it.
+  - Coded: before 261215 · Commented: in full 261215
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FullCurseDataParseRecord components`** — *record components (3)*
-  - Outline: 0 of 3 have an `@param` in the record's Javadoc. Components: `String name, String power, String timeout`.
+  - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `String name, String power, String timeout`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

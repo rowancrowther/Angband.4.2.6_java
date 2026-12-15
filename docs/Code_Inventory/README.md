@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7269 items.
-- Checked (every one of the four boxes ticked): 92 of 633 files, 1009 of 7269 items.
+- Checked (every one of the four boxes ticked): 93 of 633 files, 1011 of 7269 items.
 
 ## Packages
 
@@ -35,7 +35,7 @@
 - [x] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
 - [x] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
 - [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
-- [ ] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
+- [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [ ] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
 - [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 7 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
@@ -149,11 +149,6 @@
 
 ## Last merge
 
-- 4039 ticked boxes carried over onto matching items.
+- 4047 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser_chesttrap.md → ChestTrapParseRecord.java → ChestTrapParseRecord
-- backend_parser_curse.md → CurseParseRecord.java → CurseParseRecord
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

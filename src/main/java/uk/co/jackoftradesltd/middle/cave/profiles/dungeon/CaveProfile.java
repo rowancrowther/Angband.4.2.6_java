@@ -36,11 +36,13 @@ import java.util.List;
  * {@code cave_builders[]} at parse time, is not yet carried here.
  *
  * <p>C embeds {@code tun} and {@code str} by value, so an absent {@code tunnel:} or
- * {@code streamer:} line leaves them zeroed. Here they are references and stay {@code null}
- * instead; callers must handle that. The class is an immutable-by-convention data holder: it has
- * no setters and no behaviour, and the selection logic that reads it lives with the generator.
+ * {@code streamer:} line leaves them zeroed. Here they are references, and
+ * {@code DungeonProfileAssembler} fills an absent line with an all-zero {@link TunnelProfile} or
+ * {@link StreamerProfile}, so a profile it builds never holds {@code null} for either. The class is
+ * an immutable-by-convention data holder: it has no setters and no behaviour, and the selection
+ * logic that reads it lives with the generator.
  *
- * <p>Class CaveProfile coded before 260930, commented in full on 260930.
+ * <p>Class CaveProfile coded before 260930, commented in full on 261216.
  *
  * @author Rowan Crowther
  */
@@ -98,9 +100,10 @@ public class CaveProfile {
      * <p>Built from the {@code tunnel:} line ({@code rnd}, {@code chg}, {@code con}, {@code pen},
      * {@code jct}: percentage chances of a random heading, a change of direction, an early stop, a
      * door at a room entrance and a door at a junction). C holds this by value, zeroed if the line
-     * is missing; here it is {@code null} in that case.
+     * is missing; here {@code DungeonProfileAssembler} supplies a {@link TunnelProfile} with every
+     * field 0 in that case.
      *
-     * <p>Field tun coded before 260930, commented in full on 260930.
+     * <p>Field tun coded before 260930, commented in full on 261216.
      */
     private TunnelProfile tun;
 
@@ -110,9 +113,10 @@ public class CaveProfile {
      * <p>Built from the {@code streamer:} line ({@code den}, {@code rng}, {@code mag}, {@code mc},
      * {@code qua}, {@code qc}: vein thickness, spread, the number of magma and quartz streamers,
      * and the 1-in-N chance of treasure in each). C holds this by value, zeroed if the line is
-     * missing; here it is {@code null} in that case.
+     * missing; here {@code DungeonProfileAssembler} supplies a {@link StreamerProfile} with every
+     * field 0 in that case.
      *
-     * <p>Field str coded before 260930, commented in full on 260930.
+     * <p>Field str coded before 260930, commented in full on 261216.
      */
     private StreamerProfile str;
 
@@ -157,17 +161,19 @@ public class CaveProfile {
      * Builds a profile from the values the {@code dungeon_profile.txt} parser collects.
      *
      * <p>Arguments are stored as given: there is no validation, no defensive copy of
-     * {@code roomProfiles}, and no defaulting of {@code tun} or {@code str}. That matches C, where
-     * the parser fills a zeroed struct field by field and checks nothing beyond the builder name.
+     * {@code roomProfiles}, and no defaulting of {@code tun} or {@code str}: a missing
+     * {@code tunnel:} or {@code streamer:} line is turned into zeros by
+     * {@code DungeonProfileAssembler} before it calls this. That matches C, where the parser fills
+     * a zeroed struct field by field and checks nothing beyond the builder name.
      *
-     * <p>Function CaveProfile coded before 260930, commented in full on 260930.
+     * <p>Function CaveProfile coded before 260930, commented in full on 261216.
      *
      * @param blockSize    the edge of the square block rooms are allocated in
      * @param dunRooms     how many rooms to aim for
      * @param dunUnusual   how strongly rare rooms are penalized
      * @param maxRarity    the highest room rarity allowed
-     * @param tun          how corridors are dug, or {@code null} if the file gave no tunnel line
-     * @param str          the mineral veins, or {@code null} if the file gave no streamer line
+     * @param tun          how corridors are dug; every field 0 if the file gave no tunnel line
+     * @param str          the mineral veins; every field 0 if the file gave no streamer line
      * @param roomProfiles the rooms this style may contain, in file order
      * @param minLevel     the shallowest usable depth
      * @param alloc        the selection weight

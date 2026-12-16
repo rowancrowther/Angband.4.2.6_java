@@ -109,6 +109,20 @@ class DungeonProfileReaderTest {
     }
 
     /**
+     * Asserts {@code t} is the all-zero tunnel C's {@code mem_zalloc} leaves in a profile with no
+     * {@code tunnel:} line.
+     */
+    private static void assertAllZero(TunnelProfile t, String profile) {
+        assertNotNull(t, profile + " has a tunnel profile, as C's embedded tun always exists");
+        assertAll(profile + " tunnel is C's zero-fill",
+                () -> assertEquals(0, t.getRnd()),
+                () -> assertEquals(0, t.getChg()),
+                () -> assertEquals(0, t.getCon()),
+                () -> assertEquals(0, t.getPen()),
+                () -> assertEquals(0, t.getJct()));
+    }
+
+    /**
      * Writes {@code content} to a file in the temp dir and returns its absolute path.
      */
     private String tempFile(String name, String content) throws IOException {
@@ -146,7 +160,7 @@ class DungeonProfileReaderTest {
         assertEquals(200, town.getDunUnusual());
         assertEquals(0, town.getMaxRarity());
 
-        assertNull(town.getTun(), "town has no tunnel: line");
+        assertAllZero(town.getTun(), "town");
         assertNotNull(town.getStr(), "town's streamer: line precedes its params: line");
         assertEquals(1, town.getStr().getDen());
         assertEquals(1, town.getStr().getRng());
@@ -274,8 +288,8 @@ class DungeonProfileReaderTest {
     /**
      * A profile with nothing but its {@code name:} and {@code alloc:} lines. C's
      * {@code parse_profile_name} makes the record with {@code mem_zalloc}, so the four
-     * {@code params:} numbers and {@code min_level} are 0. The streamer is all zero, as C's
-     * embedded {@code str} is; the tunnel stays null here where C has a zeroed {@code tun}.
+     * {@code params:} numbers and {@code min_level} are 0. The tunnel and the streamer are all zero,
+     * as C's embedded {@code tun} and {@code str} are.
      */
     @Test
     void absentDirectivesReadAsZeroAsInC() throws IOException {
@@ -294,8 +308,8 @@ class DungeonProfileReaderTest {
         assertEquals(0, bare.getDunUnusual());
         assertEquals(0, bare.getMaxRarity());
 
-        assertNull(bare.getTun());
-        assertAllZero(bare.getStr(), "town");
+        assertAllZero(bare.getTun(), "bare");
+        assertAllZero(bare.getStr(), "bare");
         assertTrue(bare.getRoomProfiles().isEmpty());
         assertEquals(0, bare.getMinLevel());
         assertEquals(5, bare.getAlloc());
@@ -601,7 +615,7 @@ class DungeonProfileReaderTest {
      * The tunnel and streamer lines of the three profiles that differ from {@code classic}: moria
      * has {@code jct} 30 where the others have 50, and the town has a streamer but no tunnel,
      * while labyrinth, cavern, gauntlet and hard centre have neither. Those four get C's all-zero
-     * streamer; their tunnel stays null here where C has a zeroed {@code tun}.
+     * streamer and all-zero tunnel, as {@code mem_zalloc} leaves them.
      */
     @Test
     void tunnelAndStreamerLinesAreAttachedToTheRightProfiles() throws IOException {
@@ -613,7 +627,7 @@ class DungeonProfileReaderTest {
         assertEquals(90, byName(profiles, "lair").getStr().getMc());
 
         for (String bare : List.of("labyrinth", "cavern", "gauntlet", "hard centre")) {
-            assertNull(byName(profiles, bare).getTun(), bare + " has no tunnel: line");
+            assertAllZero(byName(profiles, bare).getTun(), bare);
             assertAllZero(byName(profiles, bare).getStr(), bare);
         }
     }
@@ -848,6 +862,183 @@ class DungeonProfileReaderTest {
         String path = tempFile("x5.txt", String.join("\n", "name:town", "alloc:x5", ""));
         assertThrows(ParseCancellationException.class,
                 () -> new DungeonProfileReader().parseWithResults(path));
+    }
+
+    /**
+     * C: a {@code params:} number with no digit for {@code strtol} to read is
+     * {@code PARSE_ERROR_NOT_NUMBER}, which ends the load, whichever of the four it is. The
+     * assembler ends it with a {@link DataFileParseException} naming the field, the text and the
+     * profile's {@code name:} line.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void aParamsFieldWithNoDigitEndsTheLoadAsInC(int field) throws IOException {
+        String[] tokens = {"block size", "rooms", "unusual", "rarity"};
+        String[] values = {"11", "50", "200", "2"};
+        values[field] = "abc";
+        String path = tempFile("params-no-digit.txt", String.join("\n",
+                "name:town",
+                "alloc:1",
+                "name:classic",
+                "params:" + String.join(":", values),
+                "alloc:90",
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains(tokens[field]), e.getMessage());
+        assertTrue(e.getMessage().contains("abc"), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+    }
+
+    /**
+     * C: a {@code min-level:} number with no digit for {@code strtol} to read is
+     * {@code PARSE_ERROR_NOT_NUMBER} and ends the load, as an {@code alloc:} one does.
+     */
+    @Test
+    void aMinLevelWithNoDigitEndsTheLoadAsInC() throws IOException {
+        String path = tempFile("min-level-no-digit.txt", String.join("\n",
+                "name:town",
+                "alloc:1",
+                "name:classic",
+                "min-level:abc",
+                "alloc:90",
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains("min level"), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+    }
+
+    /**
+     * C: an {@code alloc:} number with no digit for {@code strtol} to read is
+     * {@code PARSE_ERROR_NOT_NUMBER} and ends the load. {@code DungeonProfileAssembler} reports it
+     * at the profile's {@code name:} line (3 here), not the {@code alloc:} line (4): the one-line
+     * difference from C that the class Javadoc records.
+     */
+    @Test
+    void anAllocWithNoDigitIsReportedAtTheNameLine() throws IOException {
+        String path = tempFile("alloc-no-digit.txt", String.join("\n",
+                "name:town",
+                "alloc:1",
+                "name:classic",
+                "alloc:abc",
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains("allocation"), e.getMessage());
+        assertTrue(e.getMessage().contains("abc"), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+    }
+
+    /**
+     * C: a {@code tunnel:} number with no digit for {@code strtol} to read is
+     * {@code PARSE_ERROR_NOT_NUMBER}, whichever of the five it is, and the load quits. Unlike
+     * {@code params:}, the fault is reported at the {@code tunnel:} line itself (5 here), because
+     * {@code TunnelAssembler} uses the line its own record carries, not the profile's.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4})
+    void aTunnelFieldWithNoDigitIsReportedAtTheTunnelLine(int field) throws IOException {
+        String[] tokens = {"random chance", "direction change chance", "conclude chance",
+                "door at room entrance chance", "junction chance"};
+        String[] values = {"30", "30", "15", "25", "50"};
+        values[field] = "abc";
+        String path = tempFile("tunnel-no-digit.txt", String.join("\n",
+                "name:town",
+                "alloc:1",
+                "name:classic",
+                "params:11:50:200:2",
+                "tunnel:" + String.join(":", values),
+                "alloc:90",
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains(tokens[field]), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 5"), e.getMessage());
+    }
+
+    /**
+     * C: a {@code streamer:} number with no digit for {@code strtol} to read is
+     * {@code PARSE_ERROR_NOT_NUMBER}, whichever of the six it is, and the load quits. The fault is
+     * reported at the {@code streamer:} line (5 here), as {@code StreamerAssembler} uses the line
+     * its own record carries.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5})
+    void aStreamerFieldWithNoDigitIsReportedAtTheStreamerLine(int field) throws IOException {
+        String[] tokens = {"density", "range", "magma streamers per level", "magma treasure chance",
+                "quartz streamers per level", "quartz treasure chance"};
+        String[] values = {"5", "2", "3", "90", "2", "40"};
+        values[field] = "abc";
+        String path = tempFile("streamer-no-digit.txt", String.join("\n",
+                "name:town",
+                "alloc:1",
+                "name:classic",
+                "params:11:50:200:2",
+                "streamer:" + String.join(":", values),
+                "alloc:90",
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains(tokens[field]), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 5"), e.getMessage());
+    }
+
+    /**
+     * C: a {@code room:} number with no digit for {@code strtol} to read is
+     * {@code PARSE_ERROR_NOT_NUMBER}, whichever of the seven it is, and the load quits. The fault
+     * is reported at the {@code room:} line (5 here), after the room name has been found.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6})
+    void aRoomFieldWithNoDigitIsReportedAtTheRoomLine(int field) throws IOException {
+        String[] tokens = {"rating", "height", "width", "level", "pit", "rarity", "cutoff"};
+        String[] values = {"0", "11", "33", "1", "0", "0", "100"};
+        values[field] = "abc";
+        String path = tempFile("room-no-digit.txt", String.join("\n",
+                "name:town",
+                "alloc:1",
+                "name:classic",
+                "params:11:50:200:2",
+                "room:simple room:" + String.join(":", values),
+                "alloc:90",
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains(tokens[field]), e.getMessage());
+        assertTrue(e.getMessage().contains("line: 5"), e.getMessage());
+    }
+
+    /**
+     * C stops at the first bad line in file order. The assembler stops at the first bad field in the
+     * order it checks them (name, {@code params:}, {@code tunnel:}, {@code streamer:},
+     * {@code room:}, {@code min-level:}, {@code alloc:}), whatever order the file wrote them in, so
+     * each pair here is written the other way round and the later-in-file one is reported. The load
+     * fails either way: this pins the one documented difference, which message comes first.
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "tunnel:abc:30:15:25:50 | params:abc:0:200:0 | block size",
+            "streamer:abc:2:3:90:2:40 | tunnel:abc:30:15:25:50 | random chance",
+            "min-level:abc | streamer:abc:2:3:90:2:40 | density",
+            "alloc:abc | min-level:abc | min level"})
+    void twoBadFieldsReportTheOneTheAssemblerChecksFirst(String earlierInFile, String laterInFile,
+                                                         String reported) throws IOException {
+        String path = tempFile("two-faults.txt", String.join("\n",
+                "name:classic",
+                earlierInFile,
+                laterInFile,
+                ""));
+
+        DataFileParseException e = loadAndStop(path);
+
+        assertTrue(e.getMessage().contains(reported), e.getMessage());
     }
 
     /**

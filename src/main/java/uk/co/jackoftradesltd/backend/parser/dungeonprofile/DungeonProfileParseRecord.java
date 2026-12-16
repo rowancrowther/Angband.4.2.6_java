@@ -136,9 +136,7 @@ public record DungeonProfileParseRecord(String profileName,
                            String quartzTreasureChance,
                            int lineNo) {
     }
-
-    ;
-
+    
     /**
      * One {@code room:} line — a room the enclosing profile may contain.
      *

@@ -43,10 +43,11 @@ import java.util.List;
  * {@code modified}, {@code moria} and {@code lair}, through {@code build_tunnel()} and
  * {@code try_door()} in {@code gen-cave.c}. A profile with no {@code tunnel:} line still has a
  * {@code tun} in C, left at zero by {@code mem_zalloc} in {@code parse_profile_name()}; this
- * class is never called for one, and {@link DungeonProfileAssembler} leaves the tunnel
- * {@code null} instead.
+ * class is never called for one, and {@link DungeonProfileAssembler} matches C by building a
+ * {@link TunnelProfile} with every field 0 itself, so every {@code CaveProfile} carries a
+ * {@code TunnelProfile}.
  *
- * <p>Class TunnelAssembler coded before 260915, commented in full on 261023.
+ * <p>Class TunnelAssembler coded before 260915, commented in full on 261216.
  *
  * @author Rowan Crowther
  */

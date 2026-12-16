@@ -37,15 +37,15 @@ import java.util.List;
  * {@code struct streamer_profile} in {@code struct cave_profile} by value ({@code generate.h}),
  * and it insists on exactly one record for the same reason. A profile with no {@code streamer:}
  * line still has a {@code str} in C, left at zero by {@code mem_zalloc} in
- * {@code parse_profile_name()}; {@link DungeonProfileAssembler} matches that by handing this
- * class a record of six {@code "0"}s, so every {@code CaveProfile} carries a
- * {@code StreamerProfile}.
+ * {@code parse_profile_name()}; this class is never called for one, and
+ * {@link DungeonProfileAssembler} matches C by building a {@link StreamerProfile} with every field
+ * 0 itself, so every {@code CaveProfile} carries a {@code StreamerProfile}.
  *
  * <p>Only the profiles with a {@code streamer:} line ever have it read in C: {@code town},
  * {@code classic}, {@code modified}, {@code moria} and {@code lair}, through
  * {@code build_streamer()} and the level builders in {@code gen-cave.c}.
  *
- * <p>Class StreamerAssembler coded before 260915, commented in full on 261023.
+ * <p>Class StreamerAssembler coded before 260915, commented in full on 261216.
  *
  * @author Rowan Crowther
  */

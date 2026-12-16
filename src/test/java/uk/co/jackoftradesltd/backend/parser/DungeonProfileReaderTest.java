@@ -942,7 +942,7 @@ class DungeonProfileReaderTest {
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2, 3, 4})
     void aTunnelFieldWithNoDigitIsReportedAtTheTunnelLine(int field) throws IOException {
-        String[] tokens = {"random chance", "direction change chance", "conclude chance",
+        String[] tokens = {"random chance", "direction change chance", "continue chance",
                 "door at room entrance chance", "junction chance"};
         String[] values = {"30", "30", "15", "25", "50"};
         values[field] = "abc";

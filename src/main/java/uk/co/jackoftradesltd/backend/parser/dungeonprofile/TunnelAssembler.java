@@ -116,11 +116,11 @@ public class TunnelAssembler implements Assembler<DungeonProfileParseRecord.Tunn
 
         int randomChance = ParseUtils.parseIntString("Tunnel Profile", record.randomChance(), line, filename, "random chance");
         int directionChangeChance = ParseUtils.parseIntString("Tunnel Profile", record.directionChangeChance(), line, filename, "direction change chance");
-        int concludeChance = ParseUtils.parseIntString("Tunnel Profile", record.concludeChance(), line, filename, "conclude chance");
+        int continueChance = ParseUtils.parseIntString("Tunnel Profile", record.continueChance(), line, filename, "continue chance");
         int doorAtRoomEntranceChance = ParseUtils.parseIntString("Tunnel Profile", record.doorAtRoomEntranceChance(), line, filename, "door at room entrance chance");
         int junctionChance = ParseUtils.parseIntString("Tunnel Profile", record.junctionChance(), line, filename, "junction chance");
 
         return new TunnelProfile(randomChance, directionChangeChance,
-                concludeChance, doorAtRoomEntranceChance, junctionChance);
+                continueChance, doorAtRoomEntranceChance, junctionChance);
     }
 }

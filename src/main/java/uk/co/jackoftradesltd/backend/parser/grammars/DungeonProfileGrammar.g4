@@ -102,7 +102,9 @@ params
  *
  * The C field names are terse, so they are spelled out here: rnd is the chance
  * of digging in a random direction rather than towards the target, chg of
- * changing direction at all, con of simply stopping, pen of a door where the
+ * changing direction at all, con of carrying on (C's "extra tunneling": a roll
+ * at or above it lets the tunnel stop early once it is more than ten grids from
+ * its start, so a higher value gives longer tunnels), pen of a door where the
  * tunnel pierces a room, jct of a door at a junction.
  *
  * @return tunnelRecord the five values, unparsed, plus the source line
@@ -112,18 +114,18 @@ tunnel
         @init {
             String random;
             String change;
-            String conclude;
+            String continueChance;
             String entranceDoor;
             String junction;
             int lineNo;
         }
         @after {
-            $tunnelRecord = new Tunnel(random, change, conclude, entranceDoor, junction, lineNo);
+            $tunnelRecord = new Tunnel(random, change, continueChance, entranceDoor, junction, lineNo);
         }
         :   TUNNEL r=INTEGER COLON ch=INTEGER COLON co=INTEGER COLON e=INTEGER COLON j=INTEGER {
                 random = $r.getText();
                 change = $ch.getText();
-                conclude = $co.getText();
+                continueChance = $co.getText();
                 entranceDoor = $e.getText();
                 junction = $j.getText();
                 lineNo = $start.getLine();

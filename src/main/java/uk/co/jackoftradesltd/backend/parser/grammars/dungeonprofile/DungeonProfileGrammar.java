@@ -301,7 +301,7 @@ public class DungeonProfileGrammar extends Parser {
 
 		            String random;
 		            String change;
-		            String conclude;
+		            String continueChance;
 		            String entranceDoor;
 		            String junction;
 		            int lineNo;
@@ -332,7 +332,7 @@ public class DungeonProfileGrammar extends Parser {
 
 			                random = ((TunnelContext)_localctx).r.getText();
 			                change = ((TunnelContext)_localctx).ch.getText();
-			                conclude = ((TunnelContext)_localctx).co.getText();
+			                continueChance = ((TunnelContext)_localctx).co.getText();
 			                entranceDoor = ((TunnelContext)_localctx).e.getText();
 			                junction = ((TunnelContext)_localctx).j.getText();
 			                lineNo = _localctx.start.getLine();
@@ -340,7 +340,7 @@ public class DungeonProfileGrammar extends Parser {
 			}
 			_ctx.stop = _input.LT(-1);
 
-			            ((TunnelContext)_localctx).tunnelRecord =  new Tunnel(random, change, conclude, entranceDoor, junction, lineNo);
+			            ((TunnelContext)_localctx).tunnelRecord =  new Tunnel(random, change, continueChance, entranceDoor, junction, lineNo);
 			        
 		}
 		catch (RecognitionException re) {

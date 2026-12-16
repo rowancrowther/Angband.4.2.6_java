@@ -1029,7 +1029,7 @@
 
 **record `DungeonProfileParseRecord.Tunnel`** — class Javadoc: ✔ · type stamp: —
 
-- Record components (via `@param`) (6/6 documented): ✔ `randomChance`, `directionChangeChance`, `concludeChance`, `doorAtRoomEntranceChance`, `junctionChance`, `lineNo`
+- Record components (via `@param`) (6/6 documented): ✔ `randomChance`, `directionChangeChance`, `continueChance`, `doorAtRoomEntranceChance`, `junctionChance`, `lineNo`
 
 **record `DungeonProfileParseRecord.Streamer`** — class Javadoc: ✔ · type stamp: —
 

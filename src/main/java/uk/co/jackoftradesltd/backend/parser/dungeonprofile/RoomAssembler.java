@@ -68,11 +68,18 @@ public class RoomAssembler implements Assembler<DungeonProfileParseRecord.Room, 
      *
      * <p>The load ends on a room name that matches no {@link RoomType}, as C's
      * {@code parse_profile_room} returns {@code PARSE_ERROR_NO_ROOM_FOUND}. The name is checked
-     * before any number is read, as in C. The seven numbers are then read in file order,
-     * {@code rating}, {@code height}, {@code width}, {@code level}, {@code pit}, {@code rarity},
-     * {@code cutoff}, each by {@link ParseUtils#parseIntString(String, String, int, String, String)},
-     * which reads base 0 as C's {@code parser_getint} does: {@code 010} is eight. The grammar's
-     * {@code INTEGER} token guarantees each field is an optional {@code -} and decimal digits.
+     * before any number is read, which is the reverse of C: {@code parser_parse} in {@code parser.c}
+     * converts every {@code int} field before it calls {@code parse_profile_room}, so C reports a
+     * bad number ahead of a bad name. The two only differ on a line with both faults, such as
+     * {@code room:bogus:abc:2:3:4:1:5:6}, where C reports {@code rating} as not a number and Java
+     * reports the room name; either way the load ends. This is an accepted deviation. The seven
+     * numbers are then read in file order, {@code rating}, {@code height}, {@code width},
+     * {@code level}, {@code pit}, {@code rarity}, {@code cutoff}, the same order C reads them in,
+     * each by {@link ParseUtils#parseIntString(String, String, int, String, String)}, which reads
+     * base 0 as C's {@code parser_getint} does: {@code 010} is eight. The grammar's {@code INTEGER}
+     * token is wider than decimal digits: it takes an optional sign, an optional {@code 0x}, hex
+     * letters and trailing text. Text with no digit for {@code strtol}, such as {@code abc}, lexes
+     * and is refused here, as C's {@code PARSE_ERROR_NOT_NUMBER} refuses it.
      *
      * <p>{@code pit} is the odd field out: an int in the file that C stores as a bool by comparing
      * it with 1 ({@code r->pit = (parser_getint(p, "pit") == 1)}). The comparison is on the parsed
@@ -80,7 +87,7 @@ public class RoomAssembler implements Assembler<DungeonProfileParseRecord.Room, 
      * and {@code -1} are not.
      *
      * <p>Function assemble coded before 260915, commented in full on 261023, every fault made fatal
-     * on 261023.
+     * on 261023, error order and {@code INTEGER} token notes corrected on 261216.
      *
      * @param records  the parsed room lines of one profile, in file order
      * @param filename the file being read, for the message
@@ -108,9 +115,11 @@ public class RoomAssembler implements Assembler<DungeonProfileParseRecord.Room, 
             int height = ParseUtils.parseIntString("Room profile", record.height(), line, filename, "height");
             int width = ParseUtils.parseIntString("Room profile", record.width(), line, filename, "width");
             int level = ParseUtils.parseIntString("Room profile", record.level(), line, filename, "level");
-            // ParseUtils.parseIntString used for pit as the value is specifically 1, and not non-zero!
-            int pitInt = ParseUtils.parseIntString("Room profile", record.pit(), line, filename, "pit");
-            boolean pit = pitInt == 1;
+            // C reads pit as an int and compares the parsed value with 1 (parse_profile_room), so only
+            // 1 is a pit: 2, 10 and -1 are not. ParseUtils.isTrue answers "non-zero", which is the
+            // wrong test here.
+            int isPit = ParseUtils.parseIntString("Room profile", record.pit(), line, filename, "pit");
+            boolean pit = isPit == 1;
             int rarity = ParseUtils.parseIntString("Room profile", record.rarity(), line, filename, "rarity");
             int cutoff = ParseUtils.parseIntString("Room profile", record.cutoff(), line, filename, "cutoff");
 

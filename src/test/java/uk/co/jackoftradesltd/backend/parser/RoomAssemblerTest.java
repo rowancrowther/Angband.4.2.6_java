@@ -42,7 +42,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>name resolution from {@code parse_profile_room} in {@code generate.c}, which walks
  *       {@code room_builders[]} (built from {@code list-rooms.h}, nineteen entries) with
  *       {@code streq}, so the match is exact and case-sensitive, and a miss is
- *       {@code PARSE_ERROR_NO_ROOM_FOUND}, checked before any number is read;</li>
+ *       {@code PARSE_ERROR_NO_ROOM_FOUND}. C checks it after every number has been converted by
+ *       {@code parser_parse}; the port checks it first, an accepted deviation (261216) pinned by
+ *       {@code nameIsCheckedBeforeTheNumbersAcceptedDeviation};</li>
  *   <li>number reading from {@code parser_getint}, whose field was filled by {@code strtol(tok,
  *       &z, 0)} in {@code parser.c}: base 0, so a leading {@code 0} is octal, digits after the
  *       last valid one are ignored ({@code 08} is 0), and only text with no digit at all is
@@ -53,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>the stop-the-load policy: C's first parser error ends the whole file.</li>
  * </ul>
  *
- * <p>Class RoomAssemblerTest coded on 261023, commented in full on 261023.
+ * <p>Class RoomAssemblerTest coded on 261023, commented in full on 261023, error-order and strtol cases added 261216.
  *
  * @author Rowan Crowther
  */
@@ -217,20 +219,30 @@ class RoomAssemblerTest {
     }
 
     @Test
-    void nameIsCheckedBeforeTheNumbers() {
-        // C returns PARSE_ERROR_NO_ROOM_FOUND before any parser_getint, so a bad name wins over a
-        // bad number on the same line.
+    void nameIsCheckedBeforeTheNumbersAcceptedDeviation() {
+        // Accepted deviation (261216). C's parser_parse converts every int field before it calls
+        // parse_profile_room, so C reports "rating is not a number" for this line, where the port
+        // reports the room name. Either way the load ends; this pins the port's order.
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> assemble(List.of(room("no such room", "x", "x", "x", "x", "x", "x", "x", 7))));
         assertTrue(e.getMessage().contains("room type"), e.getMessage());
     }
 
-    @Test
-    void numberWithNoDigitsEndsTheLoad() {
-        // strtol leaves z == tok, so C returns PARSE_ERROR_NOT_NUMBER. The grammar's INTEGER token
-        // keeps this out of a real load; the assembler must still refuse it.
-        assertThrows(DataFileParseException.class,
-                () -> assemble(List.of(room("simple room", "0", "11", "x", "1", "0", "0", "100", 1))));
+    @ParameterizedTest
+    @CsvSource({"0,rating", "1,height", "2,width", "3,level", "4,pit", "5,rarity", "6,cutoff"})
+    void aNumberWithNoDigitsEndsTheLoadInEveryField(int index, String field) {
+        // strtol leaves z == tok, so C returns PARSE_ERROR_NOT_NUMBER, whichever of the seven
+        // fields it is. The grammar's INTEGER token keeps this out of a real load; the assembler
+        // must still refuse it. The other six fields are valid, so only the bad one can be at fault.
+        String[] numbers = {"0", "11", "33", "1", "0", "2", "8"};
+        numbers[index] = "x";
+        Room bad = room("simple room", numbers[0], numbers[1], numbers[2], numbers[3],
+                numbers[4], numbers[5], numbers[6], 42);
+
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(bad)));
+        assertTrue(e.getMessage().contains("invalid " + field + " value"), e.getMessage());
+        assertTrue(e.getMessage().contains("42"), e.getMessage());
     }
 
     @Test
@@ -238,5 +250,73 @@ class RoomAssemblerTest {
         assertThrows(DataFileParseException.class, () -> assemble(List.of(
                 room("simple room", "0", "11", "33", "1", "0", "0", "100", 1),
                 room("bogus room", "0", "11", "33", "1", "0", "0", "100", 2))));
+    }
+
+    // ---- strtol base 0 beyond plain digits ---------------------------------
+
+    @Test
+    void hexPlusAndTrailingTextAreReadAsStrtolReadsThem() {
+        // strtol(tok, &z, 0): "0x10" is 16, "+5" is 5, "0X1f" is 31, "12abc" stops at 'a' and is
+        // 12, "0x" has no hex digit so its "0" is the number, "-0x10" is -16.
+        RoomProfile r = one(room("simple room", "0x10", "+5", "0X1f", "12abc", "0", "0x", "-0x10", 1));
+        assertEquals(16, r.getRating());
+        assertEquals(5, r.getHeight());
+        assertEquals(31, r.getWidth());
+        assertEquals(12, r.getLevel());
+        assertEquals(0, r.getRarity());
+        assertEquals(-16, r.getCutoff());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0x1", "+1", "0X01", "+01"})
+    void pitIsTrueForEveryTextThatReadsAsOne(String pit) {
+        assertTrue(withPit(pit).isPit());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0x2", "+0", "-0", "0x"})
+    void pitIsFalseWhenTheParsedValueIsNotOne(String pit) {
+        assertFalse(withPit(pit).isPit());
+    }
+
+    @Test
+    void pitReadsOnlyTheLeadingDigits() {
+        // strtol("1abc2") stops at 'a' and gives 1, so the compare with 1 is true.
+        assertTrue(withPit("1abc2").isPit());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "+", "+-5", "abc", "ff"})
+    void textWithNoDigitForStrtolEndsTheLoad(String text) {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(room("simple room", text, "11", "33", "1", "0", "0", "100", 42))));
+        // A lone sign is worded "consists solely of a sign", the rest "an invalid rating value";
+        // what matters is that the rating field is named and the load ends.
+        assertTrue(e.getMessage().contains("rating"), e.getMessage());
+        assertTrue(e.getMessage().contains("42"), e.getMessage());
+    }
+
+    // ---- Which fault is reported -------------------------------------------
+
+    @Test
+    void theLeftmostBadNumberIsTheOneReported() {
+        // C converts the fields left to right and stops at the first, so rating is fine, height is
+        // the fault named, and width is never reached.
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(List.of(room("simple room", "0", "x", "y", "1", "0", "0", "100", 5))));
+        assertTrue(e.getMessage().contains("invalid height value"), e.getMessage());
+        assertFalse(e.getMessage().contains("width"), e.getMessage());
+    }
+
+    @Test
+    void theFirstBadRecordIsTheOneReported() {
+        // Records run in file order and the first fault ends the load, as the first parser error
+        // does in C: the line named is the first bad one (3), not the later bad one (4).
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(List.of(
+                room("simple room", "0", "11", "33", "1", "0", "0", "100", 2),
+                room("bogus room", "0", "11", "33", "1", "0", "0", "100", 3),
+                room("worse room", "0", "11", "33", "1", "0", "0", "100", 4))));
+        assertTrue(e.getMessage().contains("line: 3 "), e.getMessage());
+        assertTrue(e.getMessage().contains("bogus room"), e.getMessage());
     }
 }

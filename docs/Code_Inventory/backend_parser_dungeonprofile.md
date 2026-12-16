@@ -115,24 +115,24 @@
 ### **`RoomAssembler`** — *public class (top-level)*
   - Outline: Turns the `room:` lines of one profile into `RoomProfile`s, the port of the per-field work of `parse_profile_room` in `generate.c`.
   - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RoomAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logs each fault at `FATAL` just before the `DataFileParseException` that ends the load, standing in for C's `print_error` in `datafile.c`.
   - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RoomAssembler.assemble(List<DungeonProfileParseRecord.Room>, String)`** → `List<RoomProfile>` — *public method*
   - Outline: Assemble one profile's room lines into `RoomProfile`s, in file order.
-  - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261023 · Later edits: 261216
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`StreamerAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/dungeonprofile/StreamerAssembler.java)
 

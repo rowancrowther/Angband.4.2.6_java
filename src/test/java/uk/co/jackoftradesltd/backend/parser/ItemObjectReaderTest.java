@@ -1693,17 +1693,32 @@ class ItemObjectReaderTest {
     }
 
     /**
-     * {@code grab_flag} and {@code grab_element_flag} compare with {@code streq} and
-     * {@code strncmp}, which are case-sensitive, so a lower-case flag name is no flag.
+     * {@code grab_element_flag} compares the text before the underscore with {@code strncmp} and
+     * the object and kind tables with {@code streq}, which are case-sensitive, so these lower-case
+     * and mixed-case element tokens are no flag in C and none here: {@code IGNORE} and
+     * {@code HATES} are upper-case words, and no kind flag has this shape.
      */
     @Test
-    void flagTokensAreCaseSensitiveAsInC() {
-        for (String token : List.of("easy_know", "ignore_fire", "Hates_Fire")) {
+    void elementFlagTokensAreCaseSensitiveAsInC() {
+        for (String token : List.of("ignore_fire", "Hates_Fire")) {
             Probe probe = new Probe();
             probe.flags = List.of(token);
 
             assertThrows(DataFileParseException.class, probe::build, token);
         }
+    }
+
+    /**
+     * C's {@code lookup_flag} matches with {@code streq}, so {@code easy_know} is no flag in C. Here
+     * {@code ObjectKindFlag.lookup} ignores case (the accepted "enum lookups" deviation, 261209), so
+     * the lower-case kind flag loads.
+     */
+    @Test
+    void aLowerCaseKindFlagLoadsHereWhereCRefusesIt() {
+        Probe probe = new Probe();
+        probe.flags = List.of("easy_know");
+
+        assertDoesNotThrow(probe::build);
     }
 
     /**

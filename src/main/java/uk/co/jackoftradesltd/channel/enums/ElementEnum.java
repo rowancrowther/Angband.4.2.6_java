@@ -145,6 +145,33 @@ public enum ElementEnum {
     }
 
     /**
+     * Resolves an element name as C's {@code element_names} table does: the same search as
+     * {@link #lookup(String)}, but both sentinels, {@link #ELEM_NONE} and {@link #ELEM_MAX}, are
+     * answered as "not found". C builds {@code element_names} from {@code list-elements.h} alone,
+     * which holds the real elements and neither sentinel, so a name such as {@code "NONE"} or
+     * {@code "MAX"} matches nothing there. {@code grab_element_flag} and
+     * {@code grab_index_and_int} ({@code obj-init.c}, {@code datafile.c}) search it for the part of
+     * a {@code RES_<element>} or {@code IGNORE_<element>} token after the underscore.
+     *
+     * <p>Whatever {@link #lookup(String)} accepts beyond C's exact names (the accepted "Enum
+     * lookups" deviation in {@code docs/Accepted_Deviations.md}) is accepted here too. A
+     * {@code null} argument or an unknown name gives {@code null}. {@code EgoItemAssembler} uses
+     * this form for the element named in a {@code RES_} entry of {@code values:}.
+     *
+     * <p>Method lookupNoSentinel coded before 261216, commented in full on 261216.
+     *
+     * @param key the element name as written in the data file
+     * @return the matching real element, or {@code null} for a sentinel or an unknown name
+     */
+    public static ElementEnum lookupNoSentinel(String key) {
+        ElementEnum result = lookup(key);
+        if (result == ELEM_NONE || result == ELEM_MAX)
+            result = null;
+        
+        return result;
+    }
+
+    /**
      * Whether this is a "base" element — one of the four physical damage types (acid,
      * electricity, fire, cold) that objects can ignore or be affected by as a group, such as a
      * dungeon spellbook set to ignore every base element in one flag check. Ports the ordinal

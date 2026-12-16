@@ -136,4 +136,33 @@ public enum ObjectModifier {
         return Arrays.stream(ObjectModifier.values()).filter(o -> o.name().equals(search))
                 .findFirst().orElse(null);
     }
+
+    /**
+     * Resolves a modifier name as C's {@code obj_mods} table does: the same search as
+     * {@link #lookup(String)}, but both sentinels, {@link #OM_NONE} and {@link #OM_MAX}, are
+     * answered as "not found". C's table is the stats followed by the modifiers, with no
+     * {@code NONE} and no {@code MAX}, so neither name matches there. {@code grab_rand_value},
+     * {@code grab_int_value} and {@code grab_index_and_int} ({@code datafile.c}) search it for each
+     * entry of a {@code values:} or {@code min-values:} list.
+     *
+     * <p>The {@code OM_} prefix is optional, as in {@link #lookup(String)} (the accepted deviation
+     * of 261115), so {@code "STR"} and {@code "OM_STR"} give {@link #OM_STR}. The case is not
+     * ignored: {@code "str"} gives {@code null}, as in C. A {@code null} argument or an unknown
+     * name gives {@code null}. {@code EgoItemAssembler} uses this form for the keys of
+     * {@code values:} and {@code min-values:}.
+     *
+     * <p>Method lookupNoSentinel coded before 261216, commented in full on 261216.
+     *
+     * @param key the modifier name, with or without the {@code OM_} prefix; may be {@code null}
+     * @return the matching real modifier, or {@code null} for a sentinel, an unknown name or
+     *         {@code null}
+     */
+    public static ObjectModifier lookupNoSentinel(String key) {
+        ObjectModifier result = lookup(key);
+        
+        if (result == OM_MAX || result == OM_NONE)
+            return null;
+        
+        return result;
+    }
 }

@@ -137,7 +137,7 @@ VALUE_FLAG
         ;
 
 VALUE_LBRACKET
-        :   '[' -> skip
+        :   '['
         ;
 
 VALUE_DICE
@@ -149,7 +149,7 @@ VALUE_INTEGER
         ;
 
 VALUE_RBRACKET
-        :   ']' -> skip
+        :   ']'
         ;
 
 VALUE_OR

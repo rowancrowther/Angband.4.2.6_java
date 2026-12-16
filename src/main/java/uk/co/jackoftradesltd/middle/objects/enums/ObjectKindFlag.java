@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.middle.objects.enums;
 import org.jetbrains.annotations.Contract;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Flags applied to an object <em>kind</em> (the template), to an ego item or to an artifact's
@@ -208,34 +209,84 @@ public enum ObjectKindFlag {
     }
 
     /**
-     * Resolves a {@code KF_}-prefixed constant name to its kind flag, or {@code null} when the name
-     * is not a kind flag. This is the Java side of C's {@code lookup_flag} ({@code datafile.c}) run
-     * over the {@code kind_flags} name table in {@code obj-init.c}, which {@code grab_flag} uses for
-     * each {@code flags:} token of an object kind, object base or ego item. C returns
-     * {@code FLAG_END} (0) for "not found" and the assembler turns that into an invalid-flag error;
-     * here {@code null} is the "not found" result, and the caller raises the error.
+     * Resolves a kind flag name to its constant, or {@code null} when the name is not a kind flag.
+     * This is the Java side of the name search C runs with {@code lookup_flag} ({@code datafile.c})
+     * over the {@code kind_flags} table in {@code obj-init.c}, which {@code grab_flag} uses for each
+     * {@code flags:} token of an object kind, object base or ego item. C returns {@code FLAG_END}
+     * (0) for "not found" and the assembler turns that into an invalid-flag error; here {@code null}
+     * is the "not found" result, and the caller raises the error. Unlike {@code valueOf}, nothing is
+     * thrown for an unknown name, and a {@code null} argument gives {@code null}.
      *
-     * <p>Two C details carry over. {@code lookup_flag} starts its search at {@code FLAG_START}
-     * (1), so slot 0 is never matched: {@code "KF_NONE"} returns {@code null}, as {@code "NONE"}
-     * is "not found" in C. The name table is built from the whole list, so its last entry is
-     * {@code MAX}: {@code "KF_MAX"} returns {@link #KF_MAX}, as {@code "MAX"} resolves to flag 15
-     * in C. The match is exact and case-sensitive ({@code streq} in C), and a {@code null} or
-     * unprefixed name ({@code "EASY_KNOW"}) is simply not found. Unlike {@code valueOf}, nothing
-     * is thrown for an unknown name.
+     * <p>Three accepted deviations, so do not report any of them as a mismatch (the lenient lookup
+     * is recorded in {@code docs/Accepted_Deviations.md} under "Enum lookups"):
+     * <ul>
+     * <li>The case is ignored. C compares with {@code streq}, so {@code "easy_know"} finds nothing
+     * there; here {@code "easy_know"}, {@code "Easy_Know"} and {@code "EASY_KNOW"} all give
+     * {@link #KF_EASY_KNOW}.</li>
+     * <li>The {@code KF_} prefix is optional. C's table holds the bare names, so
+     * {@code "KF_EASY_KNOW"} finds nothing there; here it and {@code "EASY_KNOW"} give the same
+     * constant. A prefix written twice finds nothing.</li>
+     * <li>{@code "NONE"} and {@code "KF_NONE"} find {@link #KF_NONE}. C's table holds {@code NONE}
+     * in slot 0, but {@code lookup_flag} starts its search at {@code FLAG_START} (1) and so never
+     * matches it. {@link #lookupNoSentinel(String)} is the form that skips it, as C does.</li>
+     * </ul>
      *
-     * <p>Rejecting the {@code NONE} and {@code MAX} sentinels is the caller's job, not this
-     * method's: {@code ItemObjectAssembler} rejects {@code NONE} before it calls here, and
-     * {@code ObjectBaseAssembler} handles both tokens itself.
+     * <p>{@code "MAX"} gives {@link #KF_MAX}, as C's table ends on a {@code MAX} entry that
+     * {@code lookup_flag} finds. Anything else, including a name with a stray blank, the bare
+     * prefix {@code "KF_"}, the empty string, or an element token such as {@code "IGNORE_FIRE"},
+     * gives {@code null}.
      *
-     * <p>Method lookup coded before 261107, commented in full on 261107.
+     * <p>Rejecting the sentinels is the caller's job when it needs to: {@code ItemObjectAssembler}
+     * refuses the exact text {@code "NONE"} before it calls here, which leaves {@code "none"} to
+     * find {@link #KF_NONE} now that the case is ignored, and {@code ObjectBaseAssembler} handles
+     * both tokens itself.
      *
-     * @param flag the constant name including its {@code KF_} prefix, e.g. {@code "KF_GOOD"}
-     * @return the matching kind flag, or {@code null} for {@code KF_NONE} or any unknown name
+     * <p>Method lookup coded before 261107, commented in full on 261216 (first commented 261107;
+     * rewritten 261216 for the case-blind, optional-prefix and {@code KF_NONE} behaviour).
+     *
+     * @param flag the flag name, with or without the {@code KF_} prefix and in any case, for example
+     *             {@code "KF_GOOD"} or {@code "good"}; may be {@code null}
+     * @return the matching constant (which may be {@link #KF_NONE} or {@link #KF_MAX}), or
+     *         {@code null} for no match
      */
     public static ObjectKindFlag lookup(String flag) {
-        ObjectKindFlag result = Arrays.stream(ObjectKindFlag.values()).filter(okf -> okf.name().equals(flag)).findFirst().orElse(null);
-        if (result == ObjectKindFlag.KF_NONE) return null;
-        return result;
+        if (flag == null) return null;
+        
+        flag = flag.toUpperCase(Locale.ROOT);
+        
+        String toFind = flag.startsWith("KF_") ? flag : "KF_" + flag;
+        
+        return Arrays.stream(ObjectKindFlag.values()).filter(okf -> okf.name().equals(toFind))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Resolves a kind flag name as C's {@code lookup_flag} ({@code datafile.c}) does: the same
+     * search as {@link #lookup(String)}, but {@link #KF_NONE} is answered as "not found". C's
+     * search starts at {@code FLAG_START} (1), past the {@code NONE} entry in slot 0 of the
+     * {@code kind_flags} table, so {@code "NONE"} is an invalid flag there. {@link #KF_MAX} is
+     * still found, because C's table ends on a {@code MAX} entry that the search reaches.
+     *
+     * <p>The case is ignored and the {@code KF_} prefix is optional, as in {@link #lookup(String)}
+     * (the accepted "Enum lookups" deviation in {@code docs/Accepted_Deviations.md}), so
+     * {@code "none"} and {@code "KF_NONE"} both give {@code null} and {@code "max"} gives
+     * {@link #KF_MAX}. A {@code null} argument or an unknown name gives {@code null}.
+     * {@code EgoItemAssembler} uses this form for each {@code flags:} token.
+     *
+     * <p>Method lookupNoSentinel coded before 261216, commented in full on 261216.
+     *
+     * @param flag the flag name, with or without the {@code KF_} prefix and in any case; may be
+     *             {@code null}
+     * @return the matching constant, which may be {@link #KF_MAX} but never {@link #KF_NONE}, or
+     *         {@code null} for no match
+     */
+    public static ObjectKindFlag lookupNoSentinel(String flag) {
+        ObjectKindFlag kindFlag = lookup(flag);
+        
+        if (kindFlag == KF_NONE)
+            return null;
+        
+        return kindFlag;
     }
 
     /**

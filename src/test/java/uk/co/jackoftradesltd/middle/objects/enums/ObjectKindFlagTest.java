@@ -136,12 +136,31 @@ class ObjectKindFlagTest {
     }
 
     /**
-     * {@code lookup_flag} starts at index 1, so slot 0 ({@code NONE}) is never matched and C
-     * reports an invalid flag; the Java "not found" is {@code null}.
+     * C's {@code lookup_flag} starts at index 1, so slot 0 ({@code NONE}) is never matched and C
+     * reports an invalid flag. {@code lookup} here finds it ({@code KF_NONE}), the accepted
+     * "enum lookups return sentinels" deviation; {@code lookupNoSentinel} is the form that
+     * answers {@code null} for it, as C does.
      */
     @Test
-    void lookupDoesNotMatchTheNoneSlot() {
-        assertNull(ObjectKindFlag.lookup("KF_NONE"));
+    void lookupFindsTheNoneSlotWhereCDoesNotButLookupNoSentinelDoesNot() {
+        assertSame(ObjectKindFlag.KF_NONE, ObjectKindFlag.lookup("KF_NONE"));
+        assertSame(ObjectKindFlag.KF_NONE, ObjectKindFlag.lookup("NONE"));
+        assertNull(ObjectKindFlag.lookupNoSentinel("KF_NONE"));
+        assertNull(ObjectKindFlag.lookupNoSentinel("none"));
+        assertSame(ObjectKindFlag.KF_MAX, ObjectKindFlag.lookupNoSentinel("KF_MAX"));
+    }
+
+    /**
+     * C matches with {@code streq}, so the prefix is required and the case exact. Here every enum
+     * {@code lookup(String)} takes the prefix as optional and ignores case (the accepted
+     * "enum lookups" deviation), so the bare and lower-case spellings resolve to the same constant.
+     */
+    @Test
+    void lookupTakesThePrefixAsOptionalAndIgnoresCaseWhereCIsExact() {
+        assertSame(ObjectKindFlag.KF_EASY_KNOW, ObjectKindFlag.lookup("EASY_KNOW"));
+        assertSame(ObjectKindFlag.KF_EASY_KNOW, ObjectKindFlag.lookup("easy_know"));
+        assertSame(ObjectKindFlag.KF_GOOD, ObjectKindFlag.lookup("kf_good"));
+        assertSame(ObjectKindFlag.KF_GOOD, ObjectKindFlag.lookup("KF_Good"));
     }
 
     /**
@@ -155,17 +174,15 @@ class ObjectKindFlagTest {
 
     /**
      * Not found is {@code null}, never an exception and never some default flag: an unknown name,
-     * the unprefixed data-file spelling, the {@code IGNORE_*} element tokens, a wrong-case name,
-     * the empty string and {@code null} (C's {@code streq} is exact and case-sensitive).
+     * the {@code IGNORE_*} element tokens, a name with a leading blank, the bare prefix, the empty
+     * string and {@code null}. (The bare and wrong-case spellings are found: see
+     * {@link #lookupTakesThePrefixAsOptionalAndIgnoresCaseWhereCIsExact()}.)
      */
     @Test
     void lookupReturnsNullForAnythingElse() {
         assertNull(ObjectKindFlag.lookup("KF_NOTAFLAG"));
-        assertNull(ObjectKindFlag.lookup("EASY_KNOW"));
         assertNull(ObjectKindFlag.lookup("KF_IGNORE_FIRE"));
         assertNull(ObjectKindFlag.lookup("IGNORE_FIRE"));
-        assertNull(ObjectKindFlag.lookup("kf_good"));
-        assertNull(ObjectKindFlag.lookup("KF_Good"));
         assertNull(ObjectKindFlag.lookup(" KF_GOOD"));
         assertNull(ObjectKindFlag.lookup("KF_"));
         assertNull(ObjectKindFlag.lookup(""));

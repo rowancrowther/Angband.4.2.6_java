@@ -48,7 +48,8 @@ import java.util.*;
  * first one that fails. Here the grammar collects a whole record first and this class resolves
  * it afterwards, but the outcome is the same: a bad field ends the load (see {@link #assemble}).
  *
- * <p>Class EgoItemAssembler coded before 260915, commented in full on 261024.
+ * <p>Class EgoItemAssembler coded before 260915, commented in full on 261216 (first commented
+ * 261024).
  *
  * @author Rowan Crowther
  */
@@ -59,6 +60,37 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      * <p>Field logger coded before 260915, commented in full on 261024.
      */
     private static final Logger logger = LogManager.getLogger();
+    
+    /**
+     * The value of a {@code min-combat:} floor that means "no minimum", C's {@code NO_MINIMUM} in
+     * {@code obj-make.h}. {@code parse_ego_name} in {@code obj-init.c} sets all three floors to it
+     * when it starts a record, so {@link #assemble} uses it as the figure for a floor the record
+     * leaves out. It is a marker and not a bonus: an ego whose floor is 255 has no floor.
+     *
+     * <p>Field NO_MINIMUM coded before 261216, commented in full on 261216.
+     */
+    private static final int NO_MINIMUM = 255;
+
+    /**
+     * The largest depth an {@code alloc:} line may name, 255. {@code parse_ego_alloc} in
+     * {@code obj-init.c} ends the load with {@code PARSE_ERROR_OUT_OF_BOUNDS} when either figure of
+     * the range is above it or below 0. This is the same number as {@link #NO_MINIMUM} but a
+     * different thing: that one marks an absent floor, this one limits a depth.
+     *
+     * <p>Field ALLOC_BOUND coded before 261216, commented in full on 261216.
+     */
+    private static final int ALLOC_BOUND = 255;
+
+    /**
+     * The size of the buffer C copies a {@code values:} dice string into, 40 characters, which
+     * includes the terminating NUL. {@code grab_rand_value} in {@code datafile.c} copies the text
+     * between the brackets into {@code char dice_string[40]}, and {@code find_value_arg} refuses
+     * text that does not fit. A string of 39 characters is the longest that loads, so {@link #assemble}
+     * refuses a length of this value or more, not only one above it.
+     *
+     * <p>Field DICE_STRING_MAX_LENGTH coded before 261216, commented in full on 261216.
+     */
+    private static final int DICE_STRING_MAX_LENGTH = 40;
     
     /**
      * Resolves every raw {@link EgoItemParseRecord} field into its domain form and builds one
@@ -129,8 +161,24 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      * {@code null}. An ego with no {@code act:} line, or one naming an unknown activation, has a
      * {@code null} activation with no error, as {@code findact} answers {@code NULL}.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261107 (updated on 261105 for
-     * the removal of the soft-error path).
+     * <p><b>Names and numbers in {@code type:} and {@code item:}.</b> C's {@code tval_find_idx} and
+     * {@code lookup_sval} take a number where a name is expected, so {@code type:9} is
+     * {@code type:sword} (a number at or above {@code TV_MAX} is no tval); {@link TValue#fromName(String)}
+     * and {@link ObjectRegistry#lookupObjectKind(TValue, String)} do the same here, the latter once
+     * the kinds have been numbered. C's
+     * {@code parse_ego_item} then reads {@code lookup_kind(tval, sval)->kidx} without a null test,
+     * so a number that names no kind crashes C where this class throws, as the project does for
+     * every C crash on a data file. The brand, slay, curse and activation names are compared with
+     * {@code streq} in C and with {@code equals} here, so they are case-sensitive in both.
+     *
+     * <p><b>Indexing.</b> {@code finish_parse_ego} allocates {@code e_max + 1} slots and leaves the
+     * last one blank, and counts {@code e_max} one higher than the number of egos. The list built
+     * here holds only the real egos, so its size is the count of records and no blank slot exists
+     * (the accepted deviation of 261009 on blank slots, with no registry of its own to record it
+     * on: the list goes to the caller).
+     *
+     * <p>Function assemble coded before 260915, commented in full on 261216 (updated on 261105 for
+     * the removal of the soft-error path; numeric forms, lookup case and indexing added 261216).
      *
      * @param records  the raw ego-item records from the grammar, in file order
      * @param filename the file the records were read from, named in the message of a failure
@@ -145,10 +193,8 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
         int index = 0;
 
         for (EgoItemParseRecord record : records) {
-            // Line number of the start of the record
             int line = record.line();
 
-            // Name of the ego item
             String name = record.name();
             
             List<ObjectKind> possItems = new ArrayList<>();
@@ -158,37 +204,21 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
             Map<ElementEnum, ElementInfo> elInfo = new HashMap<>();
             for (String flag : record.flags()) {
                 boolean eFlagFound = ParseUtils.grabElementFlag(elInfo, flag);
-                String oFlagName = "OF_" + flag;
-                String kFlagName = "KF_" + flag;
                 
-                boolean oFlagFound;
-                boolean kFlagFound;
+                boolean oFlagFound = false;
+                boolean kFlagFound = false;
 
-                ObjectFlag oFlag = ObjectFlag.OF_NONE;
-                ObjectKindFlag kFlag = ObjectKindFlag.KF_NONE;
+                ObjectFlag oFlag;
+                ObjectKindFlag kFlag;
 
-                try {
-                    oFlag = ObjectFlag.valueOf(oFlagName);
-                    if (oFlag == ObjectFlag.OF_NONE) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "a sentinel object flag name: " + flag;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
+                oFlag = ObjectFlag.lookupNoSentinel(flag);
+                if (oFlag != null)
                     oFlagFound = true;
-                } catch (DataFileParseException d) {
-                    throw d;
-                } catch (Exception e) {
-                    oFlagFound = false;
-                }
-
-                try {
-                    kFlag = ObjectKindFlag.valueOf(kFlagName);
+                
+                kFlag = ObjectKindFlag.lookupNoSentinel(flag);
+                if (kFlag != null)
                     kFlagFound = true;
-                } catch (Exception e) {
-                    kFlagFound = false;
-                }
-
+                
                 if (!eFlagFound) {
                     if (oFlagFound) {
                         oFlags.on(oFlag);
@@ -197,143 +227,85 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
                         kFlags.on(kFlag);
                     } 
                     if (!kFlagFound && !oFlagFound) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal flag value: " + flag;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError("an illegal flag value: ", line, filename, flag);
                     }
                 }
             }
             Flag<ObjectFlag> oFlagsOff = new Flag<>(ObjectFlag.class);
             for (String flag : record.flagsOff()) {
-                try {
-                    ObjectFlag oFlag = ObjectFlag.valueOf("OF_" + flag);
-                    if (oFlag == ObjectFlag.OF_NONE) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "a sentinel object flag name: " + flag;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    oFlagsOff.on(oFlag);
-                } catch (IllegalArgumentException e) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid object flag (off) name: " + flag;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                ObjectFlag oFlag = ObjectFlag.lookupNoSentinel(flag);
+                if (oFlag == null) {
+                    throw createError("an invalid object flag (off) name: ", line, filename, flag);
                 }
+                oFlagsOff.on(oFlag);
             }
             Map<ObjectModifier, Random> modifiers = new HashMap<>();
             for (String key : record.values().keySet()) {
                 String value = record.values().get(key);
                 if (key.startsWith("RES_")) {
-                    key = "ELEM_" + key.substring(4);
-                    try {
-                        ElementEnum eEnum = ElementEnum.valueOf(key);
-                        if (eEnum == ElementEnum.ELEM_NONE || eEnum == ElementEnum.ELEM_MAX) {
-                            String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                    "a sentinel element name: " + key;
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
-                        }
-                        if (ParseUtils.nonDigitFound(value, ParseUtils.Radix.DECIMAL)) {
-                            String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                    "an non digit in the element value: " + key;
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
-                        }
-                        int val = ParseUtils.parseIntString("EgoItem", value, line, filename, "element resistance", false);
-                        if (val == Integer.MIN_VALUE || val == Integer.MAX_VALUE) {
-                            String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                    "an value out of bounds: " + value;
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
-                        }
-                        short sVal = (short) val;
-                        ElementInfo info = elInfo.computeIfAbsent(eEnum, k -> new ElementInfo());
-                        info.setResLevel(sVal);
-                    } catch (IllegalArgumentException e) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid element modifier name: " + key;
-                        logger.fatal(msg, e);
-                        throw new DataFileParseException(msg);
+                    key = key.substring("RES_".length());
+                    ElementEnum eEnum = ElementEnum.lookupNoSentinel(key);
+                    if (eEnum == null) {
+                        throw createError("an illegal Element value: ", line, filename, key);
                     }
+                    if (ParseUtils.nonDigitFound(value, ParseUtils.Radix.DECIMAL)) {
+                        throw createError("a non digit in the element value: ", line, filename, value);
+                    }
+                    int val = ParseUtils.parseIntString("EgoItem", value, line, filename, "element resistance", false);
+                    if (val == Integer.MIN_VALUE || val == Integer.MAX_VALUE) {
+                        throw createError("an out of bounds value: ", line, filename, value);
+                    }
+                    // Narrowed on purpose: C stores the figure in the int16_t res_level of
+                    // struct element_info, so it keeps only its low 16 bits (40000 becomes -25536).
+                    short sVal = (short) val;
+                    ElementInfo info = elInfo.computeIfAbsent(eEnum, k -> new ElementInfo());
+                    info.setResLevel(sVal);
                 } else {
-                    if (value.length() >= 40) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "a modifier dice value that is too long: " + value;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                    // C's grab_rand_value copies the dice into char dice_string[40], so a string of
+                    // 40 characters or more does not fit and ends the load.
+                    if (value.length() >= DICE_STRING_MAX_LENGTH) {
+                        throw createError("a modifier dice value that is too long: ", line, filename, value);
                     }
                     Random dice = Random.parseStr(value);
                     if (dice == null) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid object modifier dice value: " + value;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError("an invalid object modifier dice value: ", line, filename, value);
                     } else {
-                        key = "OM_" + key;
-                        try {
-                            ObjectModifier oMod = ObjectModifier.valueOf(key);
-                            if (oMod == ObjectModifier.OM_NONE || oMod == ObjectModifier.OM_MAX) {
-                                String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                        "a sentinel object modifier name: " + key;
-                                logger.fatal(msg);
-                                throw new DataFileParseException(msg);
-                            }
-                            modifiers.put(oMod, dice);
-                        } catch (IllegalArgumentException e) {
-                            String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                    "an invalid object modifier name: " + key;
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
+                        ObjectModifier oMod = ObjectModifier.lookupNoSentinel(key);
+                        if (oMod == null) {
+                            throw createError("an invalid object modifier name: ", line, filename, key);
                         }
+                        modifiers.put(oMod, dice);
                     }
                 }
             }
             Map<ObjectModifier, Integer> minModifiers = new HashMap<>();
             for (String key : record.minValues().keySet()) {
                 String value = record.minValues().get(key);
-                try {
-                    ObjectModifier oMod = ObjectModifier.valueOf("OM_" + key);
-                    if (oMod == ObjectModifier.OM_NONE || oMod == ObjectModifier.OM_MAX) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "a sentinel object modifier name: " + key;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    if (ParseUtils.nonDigitFound(value, ParseUtils.Radix.DECIMAL)) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "an non digit in the modifier value: " + key;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    int val = ParseUtils.parseIntString("EgoItem", value, line, filename, "minimum modifier value", false);
-                    if (val == Integer.MIN_VALUE || val == Integer.MAX_VALUE) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "an out of range modifier value: " + key;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);    
-                    }
-                    minModifiers.put(oMod, val);
-                } catch (IllegalArgumentException e) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid modifier value: " + key;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                if (value.isEmpty()) value = "0";
+                ObjectModifier oMod = ObjectModifier.lookupNoSentinel(key);
+                if (oMod == null) {
+                    throw createError("an unknown modifier key: ", line, filename, key);
                 }
+                if (ParseUtils.nonDigitFound(value, ParseUtils.Radix.DECIMAL)) {
+                    throw createError("a non-digit in the modifier value: ", line, filename, value);
+                }
+                int val = ParseUtils.parseIntString("EgoItem", value, line, filename, "minimum modifier value", false);
+                if (val == Integer.MIN_VALUE || val == Integer.MAX_VALUE) {
+                    throw createError("an out of range modifier value: ", line, filename, value);    
+                }
+                minModifiers.put(oMod, val);
             }
             Set<Brand> brands = new LinkedHashSet<>();
             Set<Brand> tempBrands = new LinkedHashSet<>();
             for (String brand : record.brands()) {
                 Brand b = ObjectRegistry.lookupBrandCode(brand);
                 if (b == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid brand: " + brand;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid brand value: ", line, filename, brand);
                 } else
                     tempBrands.add(b);
             }
+            // Walk the registry, not the record: the set comes out in registry order, which is C's
+            // index order and the reverse of file order, whatever order the brand: lines came in.
             for (Brand brand : ObjectRegistry.getBrands()) {
                 if (tempBrands.contains(brand)) {
                     brands.add(brand);
@@ -344,13 +316,11 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
             for (String slay : record.slays()) {
                 Slay s = ObjectRegistry.lookupSlay(slay);
                 if (s == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid slay: " + slay;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid slay value: ", line, filename, slay);
                 } else
                     tempSlays.add(s);
             }
+            // Same as the brands: registry order, whatever order the slay: lines came in.
             for (Slay slay : ObjectRegistry.getSlays()) {
                 if (tempSlays.contains(slay)) {
                     slays.add(slay);
@@ -361,10 +331,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
                 String cursePower = curseDataRecord.power();
                 Curse c = ObjectRegistry.lookupCurse(curseDataRecord.name());
                 if (c == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid to curse name value: " + curseDataRecord.name();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid to curse name value: ", line, filename, curseDataRecord.name());
                 } else {
                     int power = ParseUtils.parseIntString("EgoItem", cursePower, line, filename, "curse power");
                     if (power > 0) {
@@ -376,114 +343,113 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
             int rating = ParseUtils.parseIntString("EgoItem", record.rating(), line, filename, "rating info");
             int commonness = ParseUtils.parseIntString("EgoItem", record.commonness(), line, filename, "alloc commonness");
             int lower = ParseUtils.parseIntString("EgoItem", record.lower(), line, filename, "alloc lower bound", false);
-            if (0 > lower || lower > 255) {
-                String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                        "an out of bounds alloc lower bound: " + record.lower();
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+            if (0 > lower || lower > ALLOC_BOUND) {
+                throw createError("an out of bounds alloc lower bound: ", line, filename, record.lower());
             }
             int upper = ParseUtils.parseIntString("EgoItem", record.upper(), line, filename, "alloc upper bound", false);
-            if (0 > upper || upper > 255) {
-                String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                        "an out of bounds alloc upper bound: " + record.upper();
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+            if (0 > upper || upper > ALLOC_BOUND) {
+                throw createError("an out of bounds alloc upper bound: ", line, filename, record.upper());
             }
             for (EgoItemParseRecord.ItemRef item : record.itemRefs()) {
                 try {
                     TValue tValue = TValue.fromName(item.tVal());
                     if (tValue == null) {
-                        String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                "an invalid tValue: " + item.tVal();
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError("an invalid tValue: ", line, filename, item.tVal());
                     }
                     ObjectKind o;
                     if (!item.sVal().isEmpty()) {
                         o = ObjectRegistry.lookupObjectKind(tValue, item.sVal());
                         if (o == null) {
-                            String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                    "an invalid sValue: " + item.sVal();
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
+                            throw createError("an invalid sValue: ", line, filename, item.sVal());
                         } else
                             possItems.add(o);
                     } else {
                         List<ObjectKind> objectKinds = ObjectRegistry.lookupObjectKind(tValue);
                         if (objectKinds.isEmpty()) {
-                            String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                                    "an invalid tvalue: " + item.tVal();
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
+                            throw createError("an invalid tValue: ", line, filename, item.tVal());
                         } else {
+                            // C pushes each kind on the head of poss_items, so a type: line's kinds
+                            // end up in reverse k_info order.
                             possItems.addAll(objectKinds.reversed());
                         }
                     }
                 } catch (IllegalArgumentException e) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid tValue/sValue pair: " + item.tVal() + "/" + item.sVal();
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid tValue/sValue pair: ", line, filename, 
+                            item.tVal() + "/" + item.sVal());
                 }
             }
             Random toH = Random.Zero();
             if (!record.toH().isEmpty()) {
                 toH = Random.parseStr(record.toH());
                 if (toH == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid to hit dice value: " + record.toH();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid to hit dice value: ", line, filename, record.toH());
                 }
             }
             Random toD = Random.Zero();
             if (!record.toD().isEmpty()) {
                 toD = Random.parseStr(record.toD());
                 if (toD == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid to damage dice value: " + record.toD();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid to damage dice value: ", line, filename, record.toD());
                 }
             }
             Random toA = Random.Zero();
             if (!record.toA().isEmpty()) {
                 toA = Random.parseStr(record.toA());
                 if (toA == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid to AC dice value: " + record.toA();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid to AC dice value: ", line, filename, record.toA());
                 }
             }
-            int minToh = ParseUtils.parseIntString("EgoItem", record.minToH(), line, filename, "min combat to hit", 255);
-            int minTod = ParseUtils.parseIntString("EgoItem", record.minToD(), line, filename, "min combat to damage", 255);
-            int minToa = ParseUtils.parseIntString("EgoItem", record.minToA(), line, filename, "min combat to AC", 255);
+            int minToh = ParseUtils.parseIntString("EgoItem", record.minToH(), line, filename, "min combat to hit", NO_MINIMUM);
+            int minTod = ParseUtils.parseIntString("EgoItem", record.minToD(), line, filename, "min combat to damage", NO_MINIMUM);
+            int minToa = ParseUtils.parseIntString("EgoItem", record.minToA(), line, filename, "min combat to AC",NO_MINIMUM);
             Activation activation = null;
             if (!record.act().isEmpty()) {
+                // An unknown name leaves this null with no error, as C's findact answers NULL.
                 activation = ObjectRegistry.lookupActivation(record.act());
             }
             Random time = Random.Zero();
             if (!record.timeout().isEmpty()) {
                 time = Random.parseStr(record.timeout());
                 if (time == null) {
-                    String msg = "EgoItem starting at line: " + line + " of file: " + filename + " has " +
-                            "an invalid time dice value: " + record.timeout();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError("an invalid time dice value: ", line, filename, record.timeout());
                 }
             }
             String desc = record.desc().isEmpty() ? null : record.desc();
+            
+            boolean hasBeenSeen = false;
 
             items.add(new EgoItem(name, desc, index,
                     cost, oFlags, oFlagsOff, kFlags,
                     modifiers, minModifiers, elInfo, brands,
                     slays, curses, rating, commonness, lower,
                     upper, possItems, toH, toD, toA, minToh,
-                    minTod, minToa, activation, time, false));
+                    minTod, minToa, activation, time, hasBeenSeen));
             index++;
         }
 
         return items;
+    }
+
+    /**
+     * Logs a fatal message and builds the {@link DataFileParseException} that ends the load, so
+     * every failed field in {@link #assemble} reports itself the same way. The message reads
+     * {@code Ego Item starting at line: N of file: F has <errorType><value>}, where {@code N} is
+     * the line of the record's {@code name:} line and not of the field that failed. The caller
+     * writes any separator between the description and the value into {@code errorType}, because
+     * this method adds none.
+     *
+     * <p>Function createError coded before 261216, commented in full on 261216.
+     *
+     * @param errorType the description of what is wrong, which follows the word "has" in the message
+     * @param line      the line of the record's {@code name:} line
+     * @param filename  the file the record was read from
+     * @param value     the offending text, appended to {@code errorType} as given
+     * @return the exception for the caller to throw; it is built here and not thrown here
+     */
+    private static DataFileParseException createError(String errorType, int line, String filename, String value) {
+        String msg = "Ego Item starting at line: "  + line + " of file: " + filename +
+                " has " + errorType + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

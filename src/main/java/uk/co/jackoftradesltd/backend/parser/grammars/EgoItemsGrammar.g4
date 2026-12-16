@@ -95,24 +95,28 @@ values
         returns[Map<String, String> valueMap]
         :   { $valueMap = new HashMap<>(); }
             VALUES (VALUE_OR+
-        |   l1=VALUE_FLAG v1=(VALUE_DICE | VALUE_INTEGER) {
-                $valueMap.put($l1.getText(), $v1.getText());
-            })?
-            (VALUE_OR+ (l2=VALUE_FLAG v2=(VALUE_DICE | VALUE_INTEGER) {
-                $valueMap.put($l2.getText(), $v2.getText());
-            })?)*
+        |   l1=VALUE_FLAG VALUE_LBRACKET
+            (   v1=(VALUE_DICE  | VALUE_INTEGER) VALUE_RBRACKET { $valueMap.put($l1.getText(), $v1.getText()); }
+            |   VALUE_RBRACKET { $valueMap.put($l1.getText(), ""); }
+            ))?
+            (VALUE_OR+ (l2=VALUE_FLAG VALUE_LBRACKET 
+            (   v2=(VALUE_DICE | VALUE_INTEGER) VALUE_RBRACKET { $valueMap.put($l2.getText(), $v2.getText()); }
+            |   VALUE_RBRACKET { $valueMap.put($l2.getText(), ""); }))?)*
         ;
 
 minValues
         returns[Map<String, String> valueMap]
         :   { $valueMap = new HashMap<>(); }
             MIN_VALUES (VALUE_OR+
-        |   l1=VALUE_FLAG v1=(VALUE_DICE | VALUE_INTEGER) {
-                $valueMap.put($l1.getText(), $v1.getText());
-            })?
-            (VALUE_OR+ (l2=VALUE_FLAG v2=(VALUE_DICE | VALUE_INTEGER) {
-                $valueMap.put($l2.getText(), $v2.getText());
-            })?)*
+        |   l1=VALUE_FLAG VALUE_LBRACKET 
+            (   v1=(VALUE_DICE | VALUE_INTEGER) VALUE_RBRACKET {
+                $valueMap.put($l1.getText(), $v1.getText()); }
+            |   VALUE_RBRACKET {  $valueMap.put($l1.getText(), ""); }
+            ))?
+            (VALUE_OR+ (l2=VALUE_FLAG VALUE_LBRACKET 
+            (   v2=(VALUE_DICE | VALUE_INTEGER) VALUE_RBRACKET {
+                $valueMap.put($l2.getText(), $v2.getText()); }
+            |   VALUE_RBRACKET { $valueMap.put($l2.getText(), ""); } ))?)*
         ;
 
 act

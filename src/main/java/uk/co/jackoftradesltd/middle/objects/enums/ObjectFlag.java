@@ -398,6 +398,36 @@ public enum ObjectFlag {
     }
 
     /**
+     * Resolves an object flag name as C's {@code lookup_flag} ({@code datafile.c}) does: the same
+     * search as {@link #lookup(String)}, but {@link #OF_NONE} is answered as "not found". C's
+     * search starts at {@code FLAG_START} (1), past the {@code "NONE"} entry in slot 0 of the
+     * {@code obj_flags} table in {@code obj-init.c}, so {@code "NONE"} is an invalid flag there.
+     * {@link #OF_MAX} is still found, because C's table ends on a {@code MAX} entry that the
+     * search reaches.
+     *
+     * <p>The {@code OF_} prefix is optional, as in {@link #lookup(String)} (the accepted deviation
+     * of 261115), so {@code "NONE"} and {@code "OF_NONE"} both give {@code null} and {@code "MAX"}
+     * gives {@link #OF_MAX}. The case is not ignored: this lookup is exact, as C's is, so
+     * {@code "free_act"} gives {@code null}. A {@code null} argument or an unknown name gives
+     * {@code null}. {@code EgoItemAssembler} uses this form for the {@code flags:} and
+     * {@code flags-off:} tokens.
+     *
+     * <p>Method lookupNoSentinel coded before 261216, commented in full on 261216.
+     *
+     * @param flag the flag name, with or without the {@code OF_} prefix; may be {@code null}
+     * @return the matching constant, which may be {@link #OF_MAX} but never {@link #OF_NONE}, or
+     *         {@code null} for no match
+     */
+    public static ObjectFlag lookupNoSentinel(String flag) {
+        ObjectFlag result = lookup(flag);
+        
+        if (result == ObjectFlag.OF_NONE)
+            return null;
+        
+        return result;
+    }
+
+    /**
      * The short display label for this flag, as C's {@code OF()} entry in
      * {@code list-object-flags.h} spells it, leading space included.
      *

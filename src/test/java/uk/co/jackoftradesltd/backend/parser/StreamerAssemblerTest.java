@@ -142,6 +142,17 @@ class StreamerAssemblerTest {
             "2, -0, 0",
             // trailing text after the digits is ignored, as strtol stops there
             "4, 12abc, 12",
+            // a leading plus is read and dropped, as strtol does
+            "1, +7, 7",
+            // hexadecimal: 0x or 0X switches base 16 and the reading stops at the first non-hex digit
+            "2, 0x1F, 31",
+            "3, 0X10, 16",
+            "4, 0x1g, 1",
+            // a consumed 0x prefix is itself the digit read, so 0x and 0xg are 0, not an error
+            "5, 0x, 0",
+            "0, 0xg, 0",
+            // a sign in front of a prefix applies to the whole figure
+            "1, -0x10, -16",
     })
     void eachFieldIsReadAsStrtolBaseZeroReadsIt(int field, String text, int expected) {
         StreamerProfile s = one(withField(field, text));
@@ -157,6 +168,11 @@ class StreamerAssemblerTest {
 
     // ---- Failures that stop the load ----------------------------------------
 
+    /** The label each field carries in the error message, in file order, as the assembler names them. */
+    private static final List<String> LABELS = List.of(
+            "density", "range", "magma streamers per level", "magma treasure chance",
+            "quartz streamers per level", "quartz treasure chance");
+
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2, 3, 4, 5})
     void aFieldWithNoDigitStopsTheLoadAsInC(int field) {
@@ -167,17 +183,47 @@ class StreamerAssemblerTest {
         assertTrue(e.getMessage().contains("90"), e.getMessage());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "+", "+-5", "- 5", " ", "x10", "abc"})
+    void textWithNoDigitStopsTheLoadWhateverTheShape(String text) {
+        // C: strtol reads no digit for each of these (z == tok), so PARSE_ERROR_NOT_NUMBER quits
+        assertThrows(DataFileParseException.class, () -> one(withField(2, text)));
+    }
+
+    @Test
+    void theFirstBadFieldEndsTheLoadAndIsTheOneNamed() {
+        // C's parser_parse reads the line's fields left to right and quits at the first bad one
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> one(streamer("5", "q", "3", "z", "2", "40")));
+        assertTrue(e.getMessage().contains("invalid range value: q"), e.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5})
+    void theMessageNamesTheFieldThatFailed(int field) {
+        // Not a C pin (C names the whole parser field list): this guards the six labels in the
+        // assembler against being swapped, so the message points at the right column
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> one(withField(field, "x")));
+        assertTrue(e.getMessage().contains("has an invalid " + LABELS.get(field) + " value: x"),
+                e.getMessage());
+    }
+
     @Test
     void anEmptyRecordListStopsTheLoad() {
         // C embeds one str per profile; there is no "no streamer" record to assemble
-        assertThrows(DataFileParseException.class, () -> assemble(List.of()));
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(List.of()));
+        assertTrue(e.getMessage().contains(FILE), e.getMessage());
+        assertTrue(e.getMessage().contains("exactly one record"), e.getMessage());
     }
 
     @Test
     void twoRecordsStopTheLoad() {
         // The grammar keeps only the last streamer: line, as C's overwrite does, so two never arrive
         Streamer s = streamer("5", "2", "3", "90", "2", "40");
-        assertThrows(DataFileParseException.class, () -> assemble(List.of(s, s)));
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(List.of(s, s)));
+        assertTrue(e.getMessage().contains(FILE), e.getMessage());
+        assertTrue(e.getMessage().contains("exactly one record"), e.getMessage());
     }
 
     // ---- Where the Java and C differ, pinned so a change is noticed --------

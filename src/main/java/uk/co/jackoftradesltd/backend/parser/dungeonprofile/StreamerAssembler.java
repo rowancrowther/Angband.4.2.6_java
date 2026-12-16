@@ -28,9 +28,10 @@ import uk.co.jackoftradesltd.middle.cave.profiles.dungeon.StreamerProfile;
 import java.util.List;
 
 /**
- * Turns one profile's {@code streamer:} line into a {@link StreamerProfile}: the port of
- * {@code generate.c}, function {@code parse_profile_streamer()}, which reads the six
- * {@code int} fields {@code den}, {@code rng}, {@code mag}, {@code mc}, {@code qua} and
+ * Turns one profile's {@code streamer:} line into a {@link StreamerProfile}.
+ *
+ * <p>It is the port of {@code generate.c}, function {@code parse_profile_streamer()}, which reads
+ * the six {@code int} fields {@code den}, {@code rng}, {@code mag}, {@code mc}, {@code qua} and
  * {@code qc} into the profile's {@code str} with {@code parser_getint}.
  *
  * <p>Like {@link TunnelAssembler} it yields a single value rather than a list, because C embeds
@@ -56,7 +57,7 @@ public class StreamerAssembler implements Assembler<DungeonProfileParseRecord.St
      * {@link ParseUtils} under its own name. C has no counterpart: it reports through
      * {@code print_error} in {@code datafile.c} and quits.
      *
-     * <p>Field logger coded before 260915, commented in full on 261023.
+     * <p>Field logger coded before 260915, commented in full on 261216.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -89,7 +90,7 @@ public class StreamerAssembler implements Assembler<DungeonProfileParseRecord.St
      * clamped, where C keeps the low 32 bits, so {@code 99999999999} is 2147483647 here and
      * 1215752191 in C. No shipped figure is near the limit.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261023.
+     * <p>Function assemble coded before 260915, commented in full on 261216.
      *
      * @param records  exactly one parsed streamer record
      * @param filename the file being read, for the error messages
@@ -102,18 +103,19 @@ public class StreamerAssembler implements Assembler<DungeonProfileParseRecord.St
                                     String filename) {
         if (records.size() != 1) {
             String msg = "Streamer profile in file: " + filename +
-                    " must not be null and must have exactly one record";
+                    " must have exactly one record";
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
         DungeonProfileParseRecord.Streamer streamer = records.getFirst();
         int line = streamer.lineNo();
-        int density = ParseUtils.parseIntString("Streamer profile", streamer.density(), line, filename, "density");
-        int range = ParseUtils.parseIntString("Streamer profile", streamer.range(), line, filename, "range");
-        int magmaStreamers = ParseUtils.parseIntString("Streamer profile", streamer.magmaStreamersPerLevel(),  line, filename, "magma streamers per level");
-        int magmaTreasure = ParseUtils.parseIntString("Streamer profile", streamer.magmaTreasureChance(), line, filename, "magma treasure chance");
-        int quartzStreamers = ParseUtils.parseIntString("Streamer profile", streamer.quartzStreamersPerLevel(),  line, filename, "quartz streamers per level");
-        int quartzTreasure = ParseUtils.parseIntString("Streamer profile", streamer.quartzTreasureChance(),  line, filename, "quartz treasure chance");
+        String profileName = "Streamer profile";
+        int density = ParseUtils.parseIntString(profileName, streamer.density(), line, filename, "density");
+        int range = ParseUtils.parseIntString(profileName, streamer.range(), line, filename, "range");
+        int magmaStreamers = ParseUtils.parseIntString(profileName, streamer.magmaStreamersPerLevel(), line, filename, "magma streamers per level");
+        int magmaTreasure = ParseUtils.parseIntString(profileName, streamer.magmaTreasureChance(), line, filename, "magma treasure chance");
+        int quartzStreamers = ParseUtils.parseIntString(profileName, streamer.quartzStreamersPerLevel(), line, filename, "quartz streamers per level");
+        int quartzTreasure = ParseUtils.parseIntString(profileName, streamer.quartzTreasureChance(), line, filename, "quartz treasure chance");
 
         return new StreamerProfile(density, range, magmaStreamers, magmaTreasure,
                 quartzStreamers, quartzTreasure);

@@ -137,26 +137,26 @@
 ## [`StreamerAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/dungeonprofile/StreamerAssembler.java)
 
 ### **`StreamerAssembler`** — *public class (top-level)*
-  - Outline: Turns one profile's `streamer:` line into a `StreamerProfile`: the port of `generate.c`, function `parse_profile_streamer()`, which reads the six `int` fields `den`, `rng`, `mag`, `mc`, `qua` and `qc` into the profile's `str` with {@code …
+  - Outline: Turns one profile's `streamer:` line into a `StreamerProfile`.
   - Coded: before 260915 · Commented: in full 261216
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`StreamerAssembler.logger`** → `Logger` — *private final static field*
   - Outline: Receives the fatal message for a record list that is not exactly one long, before the `DataFileParseException` is thrown.
-  - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261216
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`StreamerAssembler.assemble(List<DungeonProfileParseRecord.Streamer>, String)`** → `StreamerProfile` — *public method*
   - Outline: Assemble the one streamer record, as `parse_profile_streamer()` in `generate.c` fills `c->str`.
-  - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261216
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TunnelAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/dungeonprofile/TunnelAssembler.java)
 

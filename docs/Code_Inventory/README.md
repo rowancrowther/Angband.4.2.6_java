@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7269 items.
-- Checked (every one of the four boxes ticked): 96 of 633 files, 1028 of 7269 items.
+- Checked (every one of the four boxes ticked): 97 of 633 files, 1031 of 7269 items.
 
 ## Packages
 
@@ -149,10 +149,12 @@
 
 ## Last merge
 
-- 4115 ticked boxes carried over onto matching items.
+- 4127 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_dungeonprofile.md → RoomAssembler.java → RoomAssembler.assemble(List\<DungeonProfileParseRecord.Room\>, String)
+- backend_parser_dungeonprofile.md → StreamerAssembler.java → StreamerAssembler
+- backend_parser_dungeonprofile.md → StreamerAssembler.java → StreamerAssembler.logger
+- backend_parser_dungeonprofile.md → StreamerAssembler.java → StreamerAssembler.assemble(List\<DungeonProfileParseRecord.Streamer\>, String)

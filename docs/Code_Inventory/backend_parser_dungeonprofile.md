@@ -163,21 +163,21 @@
 ### **`TunnelAssembler`** — *public class (top-level)*
   - Outline: Turns one profile's `tunnel:` line into a `TunnelProfile`: the port of `generate.c`, function `parse_profile_tunnel()`, which reads the five `int` fields `rnd`, `chg`, `con`, `pen` and `jct` into the profile's `tun` with `parser_getint`.
   - Coded: before 260915 · Commented: in full 261216
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TunnelAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message for a record list that is not exactly one long, before the `DataFileParseException` is thrown.
-  - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261216
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TunnelAssembler.assemble(List<DungeonProfileParseRecord.Tunnel>, String)`** → `TunnelProfile` — *public method*
   - Outline: Assemble the one tunnel record, as `parse_profile_tunnel()` in `generate.c` fills `c->tun`.
-  - Coded: before 260915 · Commented: in full 261023
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261216
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

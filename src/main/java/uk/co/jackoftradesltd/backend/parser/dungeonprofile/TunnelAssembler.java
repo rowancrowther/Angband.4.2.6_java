@@ -58,7 +58,7 @@ public class TunnelAssembler implements Assembler<DungeonProfileParseRecord.Tunn
      * {@link ParseUtils} under its own name. C has no counterpart: it reports through
      * {@code print_error} in {@code datafile.c} and quits.
      *
-     * <p>Field logger coded before 260915, commented in full on 261023.
+     * <p>Field logger coded before 260915, commented in full on 261216.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -73,9 +73,8 @@ public class TunnelAssembler implements Assembler<DungeonProfileParseRecord.Tunn
      * read. The values are stored as given, with no range check, as C stores them; the
      * percentage reading is left to {@code gen-cave.c}, which clamps {@code chg} and {@code rnd}
      * to 0 to 100 only where {@code build_tunnel()} biases its choice of room exit. Empty text
-     * gives 0, the
-     * {@code mem_zalloc} value; C has no empty {@code int} field and the grammar's
-     * {@code INTEGER} token holds at least one digit, so only a caller building a record by hand
+     * gives 0, the {@code mem_zalloc} value; C has no empty {@code int} field and the grammar's
+     * {@code INTEGER} token holds at least one character, so only a caller building a record by hand
      * reaches it.
      *
      * <p>Two failures stop the load. A field with no leading digit throws, as C's
@@ -94,7 +93,7 @@ public class TunnelAssembler implements Assembler<DungeonProfileParseRecord.Tunn
      * clamped, where C keeps the low 32 bits, so {@code 99999999999} is 2147483647 here and
      * 1215752191 in C. No shipped figure is near the limit.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261023.
+     * <p>Function assemble coded before 260915, commented in full on 261216.
      *
      * @param records  exactly one parsed tunnel record
      * @param filename the file being read, for the error messages

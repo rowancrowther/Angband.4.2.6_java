@@ -135,6 +135,10 @@ class TunnelAssemblerTest {
             "1, -3, -3",
             "4, -010, -8",
             "3, -0, 0",
+            // hexadecimal: 0x or 0X switches base, as strtol does in base 0 (the lexer admits both)
+            "3, 0x1F, 31",
+            "0, 0X10, 16",
+            "4, -0x1F, -31",
             // trailing text after the digits is ignored, as strtol stops there
             "2, 12abc, 12",
     })

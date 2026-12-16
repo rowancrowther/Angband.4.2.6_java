@@ -1408,8 +1408,10 @@ Found 2026-10-19 during `/port DungeonProfileReader.java`. Partly fixed 26-10-21
   "fails closed" wording in `TunnelAssembler.java` and `StreamerAssembler.java` is stale for the same reason.
 - `DungeonProfileReaderTest.anAbsentAllocIsMinusOneHereWhereCLeavesZero`, `absentDirectivesLeaveSentinelsRatherThanZeroes` and
   `aPitWrittenWithALeadingZeroIsNotAPitHereWhereCReadsOne` pin the open divergences. The closed ones are pinned as C does by
-  `unknownRoomNameStopsTheLoadAsInC`, `aNearMissRoomNameStopsTheLoadAfterAGoodRoom`, `anUnknownProfileNameStopsTheLoadAsInC`,
-  `anOverflowingTunnelFieldStopsTheLoadAsInC` and `anOverflowingStreamerFieldStopsTheLoadAsInC`, and `DungeonLoaderTest.unknownProfileNameStopsTheLoad`.
+  `unknownRoomNameStopsTheLoadAsInC`, `aNearMissRoomNameStopsTheLoadAfterAGoodRoom` and `anUnknownProfileNameStopsTheLoadAsInC`, and
+  `DungeonLoaderTest.unknownProfileNameStopsTheLoad`. An overflowing tunnel or streamer field no longer stops the load: it is clamped,
+  under the accepted "integer too big for its C type" entry in `Accepted_Deviations.md`, and pinned by
+  `DungeonProfileReaderTest.anOverflowingTunnelFieldIsClampedWhereCWraps` and `anOverflowingStreamerFieldIsClampedWhereCWraps`.
 
 ### Impact
 

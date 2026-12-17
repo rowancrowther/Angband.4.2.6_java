@@ -66,7 +66,7 @@
   - [ ] Class javadoc created and checked
 ### **`ColourEnum.fromCode(String)`** → `ColourEnum` — *public static method*
   - Outline: Resolve a data-file colour to its constant, accepting either spelling: a single character is the index code (`"y"`), anything longer is the display name (`"Light Green"`), matched without regard to case.
-  - Coded: unstamped · Commented: unstamped
+  - Coded: unstamped · Commented: in full 261217
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

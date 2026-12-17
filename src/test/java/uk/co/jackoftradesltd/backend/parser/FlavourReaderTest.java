@@ -554,7 +554,9 @@ class FlavourReaderTest {
     /**
      * {@code color_text_to_attr} falls back to {@code COLOUR_WHITE} for a name it does not know, so
      * C paints {@code flavor:2:Notacolour:Foo} white, and so does the port: both flavours are kept
-     * and no error is raised. This is the one unknown-colour pin in this class.
+     * and no error is raised. Rows 28 to 31 of {@code color_table[]} hold an empty name, since the
+     * field is a char array, so the loop in {@code z-color.c} falls through to its default. This is
+     * the one unknown-colour pin in this class.
      *
      * <p>Function anUnknownColourNameIsPaintedWhiteAsCDoes coded before 261211, updated on 261211
      * when the duplicate anUnknownColourIsKeptAsWhite was removed.

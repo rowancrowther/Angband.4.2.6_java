@@ -196,15 +196,14 @@ public enum ColourEnum {
      * {@code color_text_to_attr()} ({@code [C] src/z-color.c}) behind one entry point, since a
      * data file may use either.
      *
-     * <p>An unrecognized name yields {@code null}, which is the whole point: it is what lets a
-     * reader report {@code unknown colour} against the offending line. This is a deliberate
-     * departure from C, whose {@code color_text_to_attr()} ends with {@code "Default to white"}
-     * and so cannot tell a caller that a name failed to match. Here the caller decides what an
-     * unknown colour means, and one that wants white says so itself.
-     *
-     * <p>This once returned {@code COLOUR_WHITE} for an unmatched name, as C does. That took the
-     * choice away from every caller and silently recoloured bad data instead of rejecting it,
-     * and left the readers unable to detect a colour they could not resolve.
+     * <p>An unrecognized name yields {@code null}, so the caller can tell a miss from a match. C
+     * gives a caller no such answer: {@code color_text_to_attr()} walks all 32 rows of
+     * {@code color_table[]}, compares the name with each row's {@code name} (a {@code char[32]},
+     * empty in rows 28 to 31, so it never matches) and, when nothing matches, answers
+     * {@code COLOUR_WHITE} ({@code "Default to white"} in the source). It does not crash. Here the
+     * caller decides what a miss means. {@code FlavourAssembler}, for one, turns it into white, so
+     * its result equals C's; {@code color_char_to_attr()} answers white for a one-character miss
+     * in the same way.
      *
      * <p>A one-character string is handed to {@link #fromCode(char)}, so the blank handling
      * described there applies to it as well.
@@ -212,7 +211,9 @@ public enum ColourEnum {
      * @param code a one-character index code, or a full display name
      * @return the matching colour, or {@code null} if the code names none
      *
-     * <p>Function fromCode(String) coded before 2026-10-20, commented in full on 2026-10-20.
+     * <p>Function fromCode(String) coded before 2026-10-20, commented in full on 261217, updated on
+     * 261217 for what C's {@code color_text_to_attr()} does on a miss, and corrected on 261217
+     * because C answers white there and does not crash.
      */
     @Nullable
     @CheckReturnValue

@@ -45,25 +45,31 @@ import java.util.List;
  * <ul>
  *   <li>An index that is not a number, or that starts with {@code -}, ends the load with
  *       {@link DataFileParseException}, as C's {@code PARSE_ERROR_NOT_NUMBER} does.</li>
- *   <li>A colour that matches nothing is not an error: C's {@code color_char_to_attr()} and
- *       {@code color_text_to_attr()} both answer white, so the flavour is kept and painted
- *       white. {@code PARSE_ERROR_INVALID_COLOR} in C is reachable only for a negative
- *       {@code char}, which the data files do not contain.</li>
- *   <li>The name {@code Shade} also becomes white, since no {@code color_table[]} row in C carries
- *       it, and {@link ColourEnum} has no constant for it.</li>
+ *   <li>A one-character colour that matches nothing is not an error: C's
+ *       {@code color_char_to_attr()} answers white, so the flavour is kept and painted white.
+ *       {@code PARSE_ERROR_INVALID_COLOR} in C is reachable only for a negative {@code char},
+ *       which the data files do not contain.</li>
+ *   <li>A colour name longer than one character that matches nothing is not an error either:
+ *       {@code color_text_to_attr()} in {@code z-color.c} compares the name with all 32 rows of
+ *       {@code color_table[]}, whose {@code name} is a {@code char[32]}, empty in the unfilled
+ *       rows 28 to 31 so that it never matches, and then answers white ({@code "Default to
+ *       white"}). The flavour is kept and painted white. The name {@code Shade} is one such name:
+ *       {@link ColourEnum} has no constant for it and the C table has no row for it.</li>
  * </ul>
  *
- * <p>Class FlavourAssembler coded before 260915, commented in full on 261025, updated on 261105 for
- * the removal of the soft-error path, and on 261120 for the removal of {@code COLOUR_SHADE}.
+ * <p>Class FlavourAssembler coded before 260915, commented in full on 261217, updated on 261105 for
+ * the removal of the soft-error path, on 261120 for the removal of {@code COLOUR_SHADE}, and on
+ * 261217 to remove the throw on an unmatched colour name, which C does not make.
  *
  * @author Rowan Crowther
  */
 public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flavour>> {
     /**
-     * The log the fatal index messages are written to just before {@link DataFileParseException}
-     * is thrown. Nothing else is logged here.
+     * The log the fatal index message is written to just before
+     * {@link DataFileParseException} is thrown, from {@link #createError}. Nothing else is logged
+     * here.
      *
-     * <p>Field logger coded before 260915, commented in full on 261025.
+     * <p>Field logger coded before 260915, commented in full on 261217.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -74,11 +80,18 @@ public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flav
      * the constructor: a {@code null} sval is a plain {@code flavor:} line and a non-null one a
      * {@code fixed:} line, which keeps the symbol text for {@link FlavourKindAssembler} to resolve.
      *
-     * <p>No record is skipped: a bad index throws and a bad colour becomes white, so the list has
-     * as many flavours as there are records.
+     * <p>No record is skipped: a bad index throws, and a colour that matches nothing, whether one
+     * character or a longer name, becomes white, so a list that is returned has as many flavours as
+     * there are records.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261025, updated on 261105 for
-     * the removal of the soft-error path.
+     * <p>The list is in file order. C's {@code parse_flavor_flavor} puts each new {@code struct flavor}
+     * at the head of {@code flavors}, so C's list runs newest-first; that order is restored by the
+     * {@link uk.co.jackoftradesltd.middle.objects.FlavourKind} constructor, which copies the list in
+     * reverse, so nothing is reversed here.
+     *
+     * <p>Function assemble coded before 260915, commented in full on 261217, updated on 261105 for
+     * the removal of the soft-error path, on 261217 to remove the throw on an unmatched colour
+     * name, which C does not make, and on 261217 to record where C's newest-first order is restored.
      *
      * @param records  the raw flavour/fixed records of a single {@code kind:} block
      * @param filename the file being read, for the messages
@@ -92,9 +105,7 @@ public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flav
         List<Flavour> flavours = new ArrayList<>();
 
         for (FlavourParseRecord record : records) {
-            int line = record.line();
-            storeFlavour(flavours, line, filename, record.text(), record.sVal(), record.attr(),
-                    record.index());
+            storeFlavour(flavours, filename, record);
         }
 
         return flavours;
@@ -119,46 +130,80 @@ public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flav
      *
      * <p>The colour goes through {@link ColourEnum#fromCode(String)}, which sends a one-character
      * {@code attr} to C's {@code color_char_to_attr()} and a longer one to
-     * {@code color_text_to_attr()} (case-insensitive on the name). Both C functions answer white for
-     * a miss, where {@code fromCode} answers {@code null}, so a {@code null} becomes
-     * {@link ColourEnum#COLOUR_WHITE} here. The name {@code "Shade"} is one such miss: no name in
-     * C's table matches it, and {@code fromCode} has no constant to give. A
-     * blank {@code attr} is {@link ColourEnum#COLOUR_DARK}, as in C.
+     * {@code color_text_to_attr()} (case-insensitive on the name). {@code fromCode} answers
+     * {@code null} for a miss, and what that means depends on the length of {@code attr}:
+     * <ul>
+     *   <li>One character: {@code color_char_to_attr()} answers white for a miss, so the
+     *       {@code null} becomes {@link ColourEnum#COLOUR_WHITE}. {@code attr} {@code x} is white.
+     *       A blank {@code attr} is {@link ColourEnum#COLOUR_DARK}, as in C.</li>
+     *   <li>Longer: {@code color_text_to_attr()} compares the name with all 32 rows of
+     *       {@code color_table[]}, whose {@code name} is a {@code char[32]}, empty in the unfilled
+     *       rows 28 to 31 so that it never matches, and then answers white ({@code "Default to
+     *       white"}), so the {@code null} becomes {@link ColourEnum#COLOUR_WHITE} here too.
+     *       {@code Mauve}, {@code Shade} and a near miss such as {@code Gre} are all white. A name
+     *       that does match, such as {@code Green} or {@code light BLUE}, is found.</li>
+     * </ul>
      *
      * <p>{@code text} may be {@code null}: C only appends {@code desc} when it is present, which
      * is how scroll flavours come through, and the {@link Flavour} gets the {@code null}.
      *
-     * <p>Function storeFlavour coded before 260915, commented in full on 261025, updated on 261120
-     * for the removal of {@code COLOUR_SHADE}.
+     * <p>Function storeFlavour coded before 260915, commented in full on 261217, updated on 261120
+     * for the removal of {@code COLOUR_SHADE}, and on 261217 to remove the throw on an unmatched
+     * colour name, which C does not make, and for taking the {@code record} whole.
      *
      * @param flavours the list being built, appended to
-     * @param line     the line the record starts on, for the messages
      * @param filename the file being read, for the messages
-     * @param text     the flavour description, or {@code null} when the line has none
-     * @param sVal     the sval symbol of a {@code fixed:} line, or {@code null} for {@code flavor:}
-     * @param attr     the colour, a one-character code or a name
-     * @param indexStr the raw index text
-     * @throws DataFileParseException if {@code indexStr} starts with {@code -} or has no leading
+     * @param record   the raw record: its index text, its colour (a one-character code or a name),
+     *                 its {@code text}, which is {@code null} when the line has none, and its
+     *                 sval symbol, which is {@code null} for {@code flavor:} and set for
+     *                 {@code fixed:}
+     * @throws DataFileParseException if the record's index starts with {@code -} or has no leading
      *                                digits
      */
-    private void storeFlavour(List<Flavour> flavours, int line, String filename, 
-                              String text, String sVal, String attr, String indexStr) {
+    private void storeFlavour(List<Flavour> flavours, String filename, FlavourParseRecord record) {
+        String text = record.text();
+        String sVal = record.sVal();
+        String attr = record.attr();
+        String indexStr = record.index();
+        int line = record.line();
         if (ParseUtils.minusFound(indexStr)) {
-            String msg = "Flavour starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal index value: " + indexStr;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an illegal negative index value: ", line, filename, indexStr);
         }
         int index = ParseUtils.parseIntString("Flavour", indexStr, line, filename, "index");
         
         ColourEnum colour = ColourEnum.fromCode(attr);
+        // C answers white for a miss on both paths: color_char_to_attr() for a one-character attr and
+        // color_text_to_attr() ("Default to white") for a longer name. fromCode returns null for
+        // either, so the fall-back to white is made here.
         if (colour == null) {
             colour = ColourEnum.COLOUR_WHITE;
         }
+        
         if (sVal == null) {
             flavours.add(new Flavour(text, colour, index));
         } else {
             flavours.add(new Flavour(text, sVal, colour, index));
         }
+    }
+
+    /**
+     * Builds the exception for a refused record, after logging the message as fatal. The message
+     * reads "Flavour starting at line: N of file: F has " then {@code prefix} then {@code value},
+     * so {@code prefix} carries its own trailing {@code ": "}. The caller throws the result.
+     *
+     * <p>Function createError coded on 261217, commented in full on 261217.
+     *
+     * @param prefix   the reason, ending in {@code ": "}, for example {@code "an illegal negative
+     *                 index value: "}
+     * @param line     the line the record starts on
+     * @param filename the file being read
+     * @param value    the offending text, quoted at the end of the message
+     * @return the exception to throw
+     */
+    private static DataFileParseException createError(String prefix, int line, String filename, String value) {
+        String msg = "Flavour starting at line: "  + line + " of file: " + filename + " has " +
+                prefix + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

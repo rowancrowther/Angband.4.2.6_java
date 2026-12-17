@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7356 items.
-- Checked (every one of the four boxes ticked): 100 of 633 files, 1065 of 7356 items.
+- 633 files, 7357 items.
+- Checked (every one of the four boxes ticked): 100 of 633 files, 1068 of 7357 items.
 
 ## Packages
 
@@ -38,7 +38,7 @@
 - [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
 - [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 31 items
-- [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
+- [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
 - [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
 - [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
 - [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
@@ -149,14 +149,16 @@
 
 ## Last merge
 
-- 4263 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4275 ticked boxes carried over onto matching items.
+- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler.storeFlavour(List\<Flavour\>, int, String, String, String, String, String)#1
 
 ### Ticked but changed since
 
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.NO_MINIMUM
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.DICE_STRING_MAX_LENGTH
-- backend_parser_egoitem.md → EgoItemParseRecord.java → EgoItemParseRecord
-- backend_parser_egoitem.md → EgoItemParseRecord.java → EgoItemParseRecord components
+- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler
+- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler.logger
+- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler.assemble(List\<FlavourParseRecord\>, String)

@@ -89,7 +89,11 @@ class FlavourAssemblerTest {
         assertEquals(ColourEnum.COLOUR_WHITE, one("1", null, "q", "Foo").getColour());
     }
 
-    /** color_text_to_attr: source says "Default to white" (see the stage 1 note on NULL names). */
+    /**
+     * color_text_to_attr: source says "Default to white". Rows 28 to 31 of color_table[] hold an
+     * empty name (the field is a char array), which matches no name, so the loop falls through to
+     * white. C's own projection.txt relies on this with "color:L_DARK".
+     */
     @Test
     void anUnknownColourNameIsWhite() {
         assertEquals(ColourEnum.COLOUR_WHITE, one("1", null, "Mauve", "Foo").getColour());
@@ -137,6 +141,62 @@ class FlavourAssemblerTest {
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> one("-5", null, "Green", "Foo"));
         assertTrue(e.getMessage().contains("line: 7"));
         assertTrue(e.getMessage().contains("flavor.txt"));
+    }
+
+    /**
+     * strtoul reads no digit from a lone sign, from a sign followed by a space, or from nothing
+     * but whitespace, so parser_parse gives PARSE_ERROR_NOT_NUMBER for each. A lone "-" is refused
+     * by the leading-minus test as well.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"-", "+", "+ 5", "- 5", " ", "+-5", "+x10"})
+    void aSignWithNoDigitAfterItStopsTheLoad(String text) {
+        assertThrows(DataFileParseException.class, () -> one(text, null, "Green", "Foo"));
+    }
+
+    /**
+     * color_text_to_attr compares the whole name with my_stricmp, so a prefix, an extra letter or a
+     * doubled space is no match and the answer is "Default to white".
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"Gre", "Greens", "Light  Blue", "Light", "Lightblue", "Dark Green"})
+    void aNearMissColourNameIsWhite(String attr) {
+        assertEquals(ColourEnum.COLOUR_WHITE, one("1", null, attr, "Foo").getColour());
+    }
+
+    /** The last filled row of color_table[] (row 27) is reachable by character and by name. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Z", "Deep Light Blue", "deep light blue"})
+    void theLastColourRowResolves(String attr) {
+        assertEquals(ColourEnum.COLOUR_DEEP_LIGHT_BLUE, one("1", null, attr, "Foo").getColour());
+    }
+
+    /**
+     * Rows 28 to 31 of color_table[] are zero-filled, so a NUL character is the early "space or
+     * '\0'" return of color_char_to_attr (dark), not a search that would match their empty
+     * index_char.
+     */
+    @Test
+    void aNulColourCharacterIsDark() {
+        assertEquals(ColourEnum.COLOUR_DARK, one("1", null, "\0", "Foo").getColour());
+    }
+
+    /** The colour rules are the same for a fixed: line, which registers the same callback. */
+    @Test
+    void aFixedRecordGetsTheSameColourAndIndexRules() {
+        Flavour fixed = one("0x10", "Some Ring", "Mauve", "Plain");
+        assertTrue(fixed.isFixed());
+        assertEquals(16, fixed.getIndex());
+        assertEquals(ColourEnum.COLOUR_WHITE, fixed.getColour());
+    }
+
+    /** A record after a refused one is never reached: the load stops, no partial list comes back. */
+    @Test
+    void aBadIndexAnywhereInTheBlockStopsTheWholeBlock() {
+        assertThrows(DataFileParseException.class, () -> new FlavourAssembler().assemble(List.of(
+                new FlavourParseRecord("1", null, "Green", "A", 3),
+                new FlavourParseRecord("-1", null, "Green", "B", 4),
+                new FlavourParseRecord("3", null, "Green", "C", 5)), "flavor.txt"));
     }
 
     @Test

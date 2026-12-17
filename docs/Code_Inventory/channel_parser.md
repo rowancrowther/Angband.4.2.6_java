@@ -249,7 +249,7 @@
   - [ ] Class javadoc created and checked
 ### **`ParseUtils.parseIntString(String, String, int, String, String, int)`** → `int` — *public static method*
   - Outline: Read the text of an `int` field as C's `parser_getint` does (`strtol` in base 0, from `parser_parse` in `parser.c`), but give `def` for empty text instead of the five-argument form's 0.
-  - Coded: on 261023 · Commented: in full 261107 · Later edits: 261211
+  - Coded: on 261023 · Commented: in full 261107 · Later edits: 261211, 261217
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

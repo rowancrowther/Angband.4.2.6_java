@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7356 items.
-- Checked (every one of the four boxes ticked): 98 of 633 files, 1041 of 7356 items.
+- Checked (every one of the four boxes ticked): 100 of 633 files, 1065 of 7356 items.
 
 ## Packages
 
@@ -37,7 +37,7 @@
 - [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
 - [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
-- [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 31 items
+- [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 31 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
 - [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
 - [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
@@ -149,13 +149,14 @@
 
 ## Last merge
 
-- 4167 ticked boxes carried over onto matching items.
+- 4263 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
+- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler
 - backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.NO_MINIMUM
 - backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.DICE_STRING_MAX_LENGTH
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.assemble(List\<EgoItemParseRecord\>, String)
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.createError(String, int, String, String)
+- backend_parser_egoitem.md → EgoItemParseRecord.java → EgoItemParseRecord
+- backend_parser_egoitem.md → EgoItemParseRecord.java → EgoItemParseRecord components

@@ -55,6 +55,8 @@ import java.util.*;
  * @author Rowan Crowther
  */
 public class EgoItem {
+    private static final int NO_MINIMUM = 255;
+    
     /**
      * The ego type's name, the port of C's {@code ego->name}, from the {@code name:} line of
      * {@code ego_item.txt}. Most carry the leading "of" ("of Shadows"); a few are bracketed
@@ -315,6 +317,37 @@ public class EgoItem {
      * <p>Field ignoreTypes coded before 261014, commented in full on 261014.
      */
     private Map<IgnoreType, Boolean> ignoreTypes;
+    
+    public EgoItem() {
+        this.name = null;
+        this.text = null;
+        this.egoIndex = 0;
+        this.cost = 0;
+        this.flags = new Flag<>(ObjectFlag.class);
+        this.flagsOff = new Flag<>(ObjectFlag.class);
+        this.kindFlags = new Flag<>(ObjectKindFlag.class);
+        this.modifiers = new HashMap<>();
+        this.minModifiers = new HashMap<>();
+        this.elInfo = new HashMap<>();
+        this.brands = new LinkedHashSet<>();
+        this.slays = new LinkedHashSet<>();
+        this.curses = new TreeMap<>(Curse.CURSE_ORDER);
+        this.rating = 0;
+        this.allocProb = 0;
+        this.allocMin = 0;
+        this.allocMax = 0;
+        this.possItems = new ArrayList<>();
+        this.toHit = Random.Zero();
+        this.toDam = Random.Zero();
+        this.toAC = Random.Zero();
+        this.minToHit = NO_MINIMUM;
+        this.minToDam = NO_MINIMUM;
+        this.minToAC = NO_MINIMUM;
+        this.activation = null;
+        this.time = Random.Zero();
+        this.everSeen = false;
+        this.ignoreTypes = new HashMap<>();
+    }
 
     /**
      * Build an ego-item template from its parsed data-file fields.
@@ -777,5 +810,201 @@ public class EgoItem {
         }
 
         return false;
+    }
+
+    public Activation getActivation() {
+        return activation;
+    }
+
+    public void setActivation(Activation activation) {
+        this.activation = activation;
+    }
+
+    public int getAllocMax() {
+        return allocMax;
+    }
+
+    public void setAllocMax(int allocMax) {
+        this.allocMax = allocMax;
+    }
+
+    public int getAllocMin() {
+        return allocMin;
+    }
+
+    public void setAllocMin(int allocMin) {
+        this.allocMin = allocMin;
+    }
+
+    public int getAllocProb() {
+        return allocProb;
+    }
+
+    public void setAllocProb(int allocProb) {
+        this.allocProb = allocProb;
+    }
+
+    public void setBrands(Set<Brand> brands) {
+        this.brands = brands;
+    }
+
+    public int getCost() {
+        return cost;
+    }
+
+    public void setCost(int cost) {
+        this.cost = cost;
+    }
+
+    public void setCurses(Map<Curse, CurseData> curses) {
+        this.curses = (TreeMap<Curse, CurseData>) curses;
+    }
+
+    public int getEgoIndex() {
+        return egoIndex;
+    }
+
+    public void setEgoIndex(int egoIndex) {
+        this.egoIndex = egoIndex;
+    }
+
+    public void setElInfo(Map<ElementEnum, ElementInfo> elInfo) {
+        this.elInfo = elInfo;
+    }
+
+    public void setFlags(Flag<ObjectFlag> flags) {
+        this.flags = flags;
+    }
+
+    public Flag<ObjectFlag> getFlagsOff() {
+        return flagsOff;
+    }
+
+    public void setFlagsOff(Flag<ObjectFlag> flagsOff) {
+        this.flagsOff = flagsOff;
+    }
+
+    public Map<IgnoreType, Boolean> getIgnoreTypes() {
+        return ignoreTypes;
+    }
+
+    public void setIgnoreTypes(Map<IgnoreType, Boolean> ignoreTypes) {
+        this.ignoreTypes = ignoreTypes;
+    }
+
+    public Flag<ObjectKindFlag> getKindFlags() {
+        return kindFlags;
+    }
+
+    public void setKindFlags(Flag<ObjectKindFlag> kindFlags) {
+        this.kindFlags = kindFlags;
+    }
+
+    public Map<ObjectModifier, Integer> getMinModifiers() {
+        return minModifiers;
+    }
+
+    public void setMinModifiers(Map<ObjectModifier, Integer> minModifiers) {
+        this.minModifiers = minModifiers;
+    }
+
+    public int getMinToAC() {
+        return minToAC;
+    }
+
+    public void setMinToAC(int minToAC) {
+        this.minToAC = minToAC;
+    }
+
+    public int getMinToDam() {
+        return minToDam;
+    }
+
+    public void setMinToDam(int minToDam) {
+        this.minToDam = minToDam;
+    }
+
+    public int getMinToHit() {
+        return minToHit;
+    }
+
+    public void setMinToHit(int minToHit) {
+        this.minToHit = minToHit;
+    }
+
+    public Map<ObjectModifier, Random> getModifiers() {
+        return modifiers;
+    }
+
+    public void setModifiers(Map<ObjectModifier, Random> modifiers) {
+        this.modifiers = modifiers;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public List<ObjectKind> getPossItems() {
+        return possItems;
+    }
+
+    public void setPossItems(List<ObjectKind> possItems) {
+        this.possItems = possItems;
+    }
+
+    public int getRating() {
+        return rating;
+    }
+
+    public void setRating(int rating) {
+        this.rating = rating;
+    }
+
+    public void setSlays(Set<Slay> slays) {
+        this.slays = slays;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    public Random getTime() {
+        return time;
+    }
+
+    public void setTime(Random time) {
+        this.time = time;
+    }
+
+    public Random getToAC() {
+        return toAC;
+    }
+
+    public void setToAC(Random toAC) {
+        this.toAC = toAC;
+    }
+
+    public Random getToDam() {
+        return toDam;
+    }
+
+    public void setToDam(Random toDam) {
+        this.toDam = toDam;
+    }
+
+    public Random getToHit() {
+        return toHit;
+    }
+
+    public void setToHit(Random toHit) {
+        this.toHit = toHit;
     }
 }

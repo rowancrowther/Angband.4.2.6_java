@@ -427,6 +427,14 @@ public enum ObjectFlag {
         return result;
     }
 
+    public static boolean isFlag(String flag) {
+        return lookup(flag) != null;
+    }
+    
+    public static boolean isFlagNoSentinel(String flag) {
+        return lookupNoSentinel(flag) != null;
+    }
+
     /**
      * The short display label for this flag, as C's {@code OF()} entry in
      * {@code list-object-flags.h} spells it, leading space included.

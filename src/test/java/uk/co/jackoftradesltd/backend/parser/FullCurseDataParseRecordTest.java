@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.artifact.ArtifactParseRecord;
 import uk.co.jackoftradesltd.backend.parser.curse.FullCurseDataParseRecord;
 import uk.co.jackoftradesltd.backend.parser.egoitem.EgoItemParseRecord;
+import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 import uk.co.jackoftradesltd.backend.parser.grammars.artifact.ArtifactGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.artifact.ArtifactLexer;
 import uk.co.jackoftradesltd.backend.parser.grammars.egoitems.EgoItemsGrammar;
@@ -37,10 +38,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests of {@link FullCurseDataParseRecord}: the record's own shape, and what each of the three
- * grammars that build it ({@code ItemObjectGrammar}, {@code EgoItemsGrammar} and
- * {@code ArtifactGrammar}) puts in each component for a {@code curse:<name>:<power>} line. The
- * grammars are driven directly, so no registry is seeded and no curse is looked up.
+ * Tests of {@link FullCurseDataParseRecord}: the record's own shape, and what each of the two
+ * grammars that build it ({@code ItemObjectGrammar} and {@code ArtifactGrammar}) puts in each
+ * component for a {@code curse:<name>:<power>} line. {@code EgoItemsGrammar} no longer builds
+ * the record: it hands each {@code curse:} line to {@code EgoItemAssembler} as a
+ * {@link Directive} holding the name and the power, and the test for that is here beside the
+ * other two. The grammars are driven directly, so no registry is seeded and no curse is looked up.
  *
  * <p>The expected name and power come from the data-file line, which C reads as
  * {@code "curse sym name int power"} in {@code init_parse_object} and the matching ego and
@@ -50,7 +53,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * placeholder for a later requirement, and every grammar fills it with the fixed text
  * {@code "0"}, which these tests pin as the present behaviour.
  *
- * <p>Class FullCurseDataParseRecordTest coded on 261215, commented in full on 261215.
+ * <p>Class FullCurseDataParseRecordTest coded on 261215, commented in full on 261215 (ego grammar
+ * test moved to {@link Directive} on 261217).
  *
  * @author Rowan Crowther
  */
@@ -92,14 +96,17 @@ class FullCurseDataParseRecordTest {
 
     /**
      * Runs {@code EgoItemsLexer} and {@code EgoItemsGrammar} over {@code text} and returns the
-     * {@code curse:} records of the first ego entry, in file order.
+     * {@code curse:} directives of the first ego entry, in file order. The ego grammar does not
+     * build a {@link FullCurseDataParseRecord}: each line stays a {@link Directive} named
+     * {@code curse}, whose values are the name and then the power, as written.
      *
-     * <p>Function egoCurses coded on 261215, commented in full on 261215.
+     * <p>Function egoCurses coded on 261215, commented in full on 261215 (returns directives
+     * since 261217, when the ego parse record became a list of directives).
      *
      * @param text the ego_item file text
-     * @return the first entry's curse records
+     * @return the first entry's {@code curse} directives
      */
-    private static List<FullCurseDataParseRecord> egoCurses(String text) {
+    private static List<Directive> egoCurses(String text) {
         EgoItemsLexer lexer = new EgoItemsLexer(CharStreams.fromString(text));
         lexer.removeErrorListeners();
         lexer.addErrorListener(THROWING);
@@ -107,7 +114,9 @@ class FullCurseDataParseRecordTest {
         parser.removeErrorListeners();
         parser.addErrorListener(THROWING);
         List<EgoItemParseRecord> records = parser.file().items;
-        return records.getFirst().curses();
+        return records.getFirst().directives().stream()
+                .filter(directive -> directive.name().equals("curse"))
+                .toList();
     }
 
     /**
@@ -245,20 +254,24 @@ class FullCurseDataParseRecordTest {
     }
 
     /**
-     * An {@code ego_item.txt} {@code curse:} line gives the name and the power as written and
-     * the fixed timeout {@code "0"}. A zero or negative power is still a record, because C's
-     * {@code parse_ego_curse} drops it and the assembler does the same. Lines accumulate in file
-     * order, and an entry with no {@code curse:} line has an empty list.
+     * An {@code ego_item.txt} {@code curse:} line becomes a directive named {@code curse} whose
+     * values are the name and then the power, as written. There is no timeout value, because the
+     * ego grammar no longer builds a {@link FullCurseDataParseRecord}. A zero or negative power
+     * is still a directive, because C's {@code parse_ego_curse} drops it and the assembler does
+     * the same. Lines accumulate in file order, and an entry with no {@code curse:} line has no
+     * curse directive.
      *
-     * <p>Function egoGrammarFillsNamePowerAndTimeout coded on 261215, commented in full on
-     * 261215.
+     * <p>Function egoGrammarGivesCurseDirectivesWithNameAndPower coded on 261217, commented in
+     * full on 261217 (replaces {@code egoGrammarFillsNamePowerAndTimeout}).
      */
     @Test
-    void egoGrammarFillsNamePowerAndTimeout() {
-        assertEquals(
-                List.of(new FullCurseDataParseRecord("teleportation", "100", "0"),
-                        new FullCurseDataParseRecord("vulnerability", "-3", "0")),
-                egoCurses("name:of Many\ntype:sword\ncurse:teleportation:100\ncurse:vulnerability:-3\n"));
+    void egoGrammarGivesCurseDirectivesWithNameAndPower() {
+        List<Directive> curses =
+                egoCurses("name:of Many\ntype:sword\ncurse:teleportation:100\ncurse:vulnerability:-3\n");
+
+        assertEquals(List.of(List.of("teleportation", "100"), List.of("vulnerability", "-3")),
+                curses.stream().map(Directive::values).toList());
+        assertEquals(List.of(3, 4), curses.stream().map(Directive::line).toList());
         assertEquals(List.of(), egoCurses("name:of Plain\ntype:sword\n"));
     }
 

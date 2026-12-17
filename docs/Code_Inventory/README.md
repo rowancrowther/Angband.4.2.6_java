@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-16
+**Date:** 2026-12-17
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7277 items.
-- Checked (every one of the four boxes ticked): 99 of 633 files, 1041 of 7277 items.
+- 633 files, 7356 items.
+- Checked (every one of the four boxes ticked): 98 of 633 files, 1041 of 7356 items.
 
 ## Packages
 
@@ -37,7 +37,7 @@
 - [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
 - [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
-- [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 11 items
+- [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 31 items
 - [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 12 items
 - [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
 - [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
@@ -72,11 +72,11 @@
 - [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [ ] [`channel/directories`](channel_directories.md) — 1 files, 29 items
-- [ ] [`channel/enums`](channel_enums.md) — 8 files, 32 items
+- [ ] [`channel/enums`](channel_enums.md) — 8 files, 34 items
 - [ ] [`channel/globals`](channel_globals.md) — 2 files, 12 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
-- [ ] [`channel/parser`](channel_parser.md) — 7 files, 66 items
+- [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
 - [ ] [`channel/utils`](channel_utils.md) — 6 files, 121 items
@@ -138,8 +138,8 @@
 - [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 366 items
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 61 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
-- [ ] [`middle/objects`](middle_objects.md) — 35 files, 1051 items
-- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 185 items
+- [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
+- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 189 items
 - [ ] [`middle/player`](middle_player.md) — 32 files, 896 items
 - [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 66 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
@@ -151,9 +151,11 @@
 
 - 4167 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler
+- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.NO_MINIMUM
+- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.DICE_STRING_MAX_LENGTH
 - backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.assemble(List\<EgoItemParseRecord\>, String)
+- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.createError(String, int, String, String)

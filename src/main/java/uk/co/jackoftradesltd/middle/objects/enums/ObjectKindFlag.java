@@ -289,6 +289,14 @@ public enum ObjectKindFlag {
         return kindFlag;
     }
 
+    public static boolean isFlagNoSentinel(String flag) {
+        return lookupNoSentinel(flag) != null;
+    }
+    
+    public static boolean isFlag(String flag) {
+        return lookup(flag) != null;
+    }
+
     /**
      * Returns the flag's message string — the port of reading the second column of a
      * {@code KF()} entry. Always the empty string for a kind flag, and nothing in {@code src/main}

@@ -235,21 +235,21 @@ class EgoItemReaderTest {
     @Test
     void unknownTypeTvalStopsTheLoadAsInC() {
         // parse_ego_type returns PARSE_ERROR_UNRECOGNISED_TVAL.
-        assertStopsTheLoad("bad-type.txt", "type:no such tval\n", "invalid tValue: no such tval");
+        assertStopsTheLoad("bad-type.txt", "type:no such tval\n", "invalid tValue value for type: no such tval");
     }
 
     @Test
     void unknownItemTvalStopsTheLoadAsInC() {
         // parse_ego_item returns PARSE_ERROR_UNRECOGNISED_TVAL.
         assertStopsTheLoad("bad-item-tval.txt", "item:no such tval:Whatever\n",
-                "invalid tValue: no such tval");
+                "invalid tValue value for type: no such tval");
     }
 
     @Test
     void unknownItemSvalStopsTheLoadAsInC() {
         // parse_ego_item returns PARSE_ERROR_UNRECOGNISED_SVAL.
         assertStopsTheLoad("bad-item-sval.txt", "item:light:No Such Lantern\n",
-                "invalid sValue: No Such Lantern");
+                "no object for the type tValue: light and sValue: No Such Lantern");
     }
 
     @Test
@@ -259,7 +259,8 @@ class EgoItemReaderTest {
         // a numeric sval finds nothing and the load stops. (In a running game
         // ObjectDataLoader numbers the kinds first, and the registry reads an all-digit reference as
         // a number, as C does.)
-        assertStopsTheLoad("numeric-sval.txt", "item:light:3\n", "invalid sValue: 3");
+        assertStopsTheLoad("numeric-sval.txt", "item:light:3\n",
+                "no object for the type tValue: light and sValue: 3");
     }
 
     /**
@@ -287,8 +288,8 @@ class EgoItemReaderTest {
      */
     @Test
     void aNumericTvalPastTheLastTvalStopsTheLoadAsInC() {
-        assertStopsTheLoad("tval-too-big.txt", "type:100\n", "invalid tValue: 100");
-        assertStopsTheLoad("tval-too-big-item.txt", "item:100:Lantern\n", "invalid tValue: 100");
+        assertStopsTheLoad("tval-too-big.txt", "type:100\n", "invalid tValue value for type: 100");
+        assertStopsTheLoad("tval-too-big-item.txt", "item:100:Lantern\n", "invalid tValue value for type: 100");
     }
 
     /**
@@ -344,9 +345,9 @@ class EgoItemReaderTest {
     @Test
     void anEmptyBracketOnAModifierDiceStopsTheLoadAsInC() {
         assertStopsTheLoad("empty-dice.txt", "type:sword\nvalues:STEALTH[]\n",
-                "invalid object modifier dice value");
+                "illegal property value for property: STEALTH []");
         assertStopsTheLoad("empty-dice-later.txt", "type:sword\nvalues:LIGHT[2] | STEALTH[]\n",
-                "invalid object modifier dice value");
+                "illegal property value for property: STEALTH []");
     }
 
     /**
@@ -393,7 +394,7 @@ class EgoItemReaderTest {
     void unknownFlagStopsTheLoadAsInC() {
         // None of grab_flag (object), grab_flag (kind) and grab_element_flag knows it, so
         // parse_ego_flags returns PARSE_ERROR_INVALID_FLAG.
-        assertStopsTheLoad("bad-flag.txt", "type:sword\nflags:NOTAFLAG\n", "has an illegal flag value: NOTAFLAG");
+        assertStopsTheLoad("bad-flag.txt", "type:sword\nflags:NOTAFLAG\n", "unknown flag", "NOTAFLAG");
     }
 
     @Test
@@ -408,7 +409,7 @@ class EgoItemReaderTest {
     void unknownFlagOffStopsTheLoadAsInC() {
         // parse_ego_flags_off returns PARSE_ERROR_INVALID_FLAG on the first token grab_flag refuses.
         assertStopsTheLoad("bad-flag-off.txt", "type:sword\nflags-off:NOTAFLAG\n",
-                "invalid object flag (off) name: NOTAFLAG");
+                "unknown object flag", "NOTAFLAG");
     }
 
     // ---- values: dice-vs-RES_-int split, and min-values ints -------------
@@ -441,7 +442,7 @@ class EgoItemReaderTest {
     void unknownModifierStopsTheLoadAsInC() {
         // Neither grab_rand_value nor grab_index_and_int knows the name: PARSE_ERROR_INVALID_VALUE.
         assertStopsTheLoad("bad-mod.txt", "type:sword\nvalues:NOTAMOD[1]\n",
-                "invalid object modifier name: NOTAMOD");
+                "illegal modifier name: NOTAMOD");
     }
 
     // ---- combat / min-combat ---------------------------------------------
@@ -546,27 +547,27 @@ class EgoItemReaderTest {
     @Test
     void unknownBrandStopsTheLoadAsInC() {
         // parse_ego_brand returns PARSE_ERROR_UNRECOGNISED_BRAND.
-        assertStopsTheLoad("bad-brand.txt", "type:sword\nbrand:NOTABRAND\n", "invalid brand value: NOTABRAND");
+        assertStopsTheLoad("bad-brand.txt", "type:sword\nbrand:NOTABRAND\n", "unknown brand name: NOTABRAND");
     }
 
     @Test
     void unknownSlayStopsTheLoadAsInC() {
         // parse_ego_slay returns PARSE_ERROR_UNRECOGNISED_SLAY.
-        assertStopsTheLoad("bad-slay.txt", "type:sword\nslay:NOTASLAY\n", "invalid slay value: NOTASLAY");
+        assertStopsTheLoad("bad-slay.txt", "type:sword\nslay:NOTASLAY\n", "unknown slay name: NOTASLAY");
     }
 
     @Test
     void unknownCurseStopsTheLoadAsInC() {
         // parse_ego_curse returns PARSE_ERROR_UNRECOGNISED_CURSE.
         assertStopsTheLoad("bad-curse.txt", "type:sword\ncurse:no such curse:10\n",
-                "invalid to curse name value: no such curse");
+                "unknown curse: no such curse");
     }
 
     @Test
     void anUnknownCurseWithNoPowerStillStopsTheLoadAsInC() {
         // parse_ego_curse looks the name up before it tests the power, so power 0 does not excuse it.
         assertStopsTheLoad("bad-curse-zero.txt", "type:sword\ncurse:no such curse:0\n",
-                "invalid to curse name value: no such curse");
+                "unknown curse: no such curse");
     }
 
     // ---- desc + latent act: (unused in real data, kept for futureproofing) -
@@ -729,15 +730,55 @@ class EgoItemReaderTest {
 
     /**
      * A bad field ends the load, as every parse error does in C ({@code print_error} in
-     * {@code datafile.c}): the assembler throws a {@link DataFileParseException} whose message names
-     * the record's {@code name:} line and the file, and nothing is returned.
+     * {@code datafile.c}): the assembler throws a {@link DataFileParseException} whose message
+     * gives the line of the failing directive, as C reports {@code p->lineno}, and the file, and
+     * nothing is returned. This form does not pin which line; {@link #assertStopsTheLoadAtLine}
+     * does, and {@link #theMessageNamesTheLineOfTheFailingDirective} pins it once for the whole
+     * class.
+     *
+     * <p>Function assertStopsTheLoad coded on 261215, commented in full on 261217 (the line
+     * check changed from the record's {@code name:} line to any line, and one message became
+     * several, 261217).
      */
-    private void assertStopsTheLoad(String fileName, String body, String message) {
+    private void assertStopsTheLoad(String fileName, String body, String... messages) {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load(fileName, ego("test", body)));
+        for (String message : messages) {
+            assertTrue(thrown.getMessage().contains(message), thrown::getMessage);
+        }
+        assertTrue(thrown.getMessage().matches("(?s).* at line: \\d+ of file: .*"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains(fileName), thrown::getMessage);
+    }
+
+    /**
+     * As {@link #assertStopsTheLoad} and also requires the message to give {@code line} as the
+     * line of the failing directive, counting the {@code name:} line that {@link #ego} writes
+     * first as line 1.
+     *
+     * <p>Function assertStopsTheLoadAtLine coded on 261217, commented in full on 261217.
+     */
+    private void assertStopsTheLoadAtLine(String fileName, String body, String message, int line) {
         DataFileParseException thrown = assertThrows(DataFileParseException.class,
                 () -> load(fileName, ego("test", body)));
         assertTrue(thrown.getMessage().contains(message), thrown::getMessage);
-        assertTrue(thrown.getMessage().contains("line: 1"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains(" at line: " + line + " of file: "), thrown::getMessage);
         assertTrue(thrown.getMessage().contains(fileName), thrown::getMessage);
+    }
+
+    /**
+     * C reports a parse error at the line of the directive that failed ({@code p->lineno} in
+     * {@code print_error}), not at the {@code name:} line of its record. A bad {@code flags:} on
+     * line 3, after the {@code name:} on line 1 and a good {@code type:} on line 2, is reported at
+     * line 3, and so is an unknown curse name.
+     *
+     * <p>Function theMessageNamesTheLineOfTheFailingDirective coded on 261217, commented in full
+     * on 261217.
+     */
+    @Test
+    void theMessageNamesTheLineOfTheFailingDirective() {
+        assertStopsTheLoadAtLine("line-flags.txt", "type:sword\nflags:NOTAFLAG\n", "NOTAFLAG", 3);
+        assertStopsTheLoadAtLine("line-curse.txt", "type:sword\ncurse:no such curse:5\n", "unknown curse", 3);
+        assertStopsTheLoadAtLine("line-first.txt", "flags:NOTAFLAG\n", "NOTAFLAG", 2);
     }
 
     @Test
@@ -794,8 +835,9 @@ class EgoItemReaderTest {
 
     /**
      * C numbers by place in the file, and a parse error there ends the whole load, so no gap can
-     * appear. Here a bad record in the middle does the same: the load stops at it, names its
-     * {@code name:} line, and the records before and after it come back from nowhere.
+     * appear. Here a bad record in the middle does the same: the load stops at it, names the line
+     * of the directive that failed, as C does, and the records before and after it come back from
+     * nowhere.
      */
     @Test
     void aBadRecordInTheMiddleStopsTheWholeLoadAndNamesItsLine() {
@@ -804,8 +846,8 @@ class EgoItemReaderTest {
                                 + ego("second", "type:sword\nflags:NOTAFLAG\n")
                                 + ego("third", "type:sword\n")));
 
-        // "first" is lines 1-2, so "second" opens on line 3.
-        assertTrue(thrown.getMessage().contains("line: 3"), thrown::getMessage);
+        // "first" is lines 1-2, "second" opens on line 3, and its bad flags: line is line 5.
+        assertTrue(thrown.getMessage().contains(" at line: 5 of file: "), thrown::getMessage);
         assertTrue(thrown.getMessage().contains("skip-index.txt"), thrown::getMessage);
         assertTrue(thrown.getMessage().contains("NOTAFLAG"), thrown::getMessage);
     }
@@ -1005,14 +1047,14 @@ class EgoItemReaderTest {
     @Test
     void aTrailingSpaceAfterATvalIsNotIgnoredAsInC() {
         // The sym token keeps the space, so my_stricmp("sword ", "sword") fails in C as well.
-        assertStopsTheLoad("tval-space.txt", "type:sword \n", "invalid tValue: sword ");
+        assertStopsTheLoad("tval-space.txt", "type:sword \n", "invalid tValue value for type: sword ");
     }
 
     @Test
     void aTvalWithNoKindsInObjectTxtIsRejected() {
         // The books are created by class.txt, so no kind of this tval exists when the egos load.
         // parse_ego_type returns PARSE_ERROR_NO_KIND_FOR_EGO_TYPE.
-        assertStopsTheLoad("no-kinds.txt", "type:magic book\n", "invalid tValue: magic book");
+        assertStopsTheLoad("no-kinds.txt", "type:magic book\n", "no object kinds for type: magic book");
     }
 
     // ---- flags:, flags-off: and values: --------------------------------------
@@ -1066,26 +1108,27 @@ class EgoItemReaderTest {
      */
     @Test
     void aDiceFigureInAResistanceIsRejectedAsInC() {
-        assertStopsTheLoad("res-dice.txt", "type:sword\nvalues:RES_FIRE[d2]\n", "non digit in the element value");
+        assertStopsTheLoad("res-dice.txt", "type:sword\nvalues:RES_FIRE[d2]\n",
+                "non-digit found in what should be an integer: d2");
         assertStopsTheLoad("res-dice-digit.txt", "type:sword\nvalues:RES_FIRE[1d2]\n",
-                "non digit in the element value");
+                "non-digit found in what should be an integer: 1d2");
     }
 
     @Test
     void aDiceFigureInAMinValueIsRejectedAsInC() {
         assertStopsTheLoad("minval-dice.txt", "type:sword\nmin-values:STEALTH[d2]\n",
-                "non-digit in the modifier value");
+                "non-digit found in an integer value: d2");
         assertStopsTheLoad("minval-dice-digit.txt", "type:sword\nmin-values:STEALTH[1d2]\n",
-                "non-digit in the modifier value");
+                "non-digit found in an integer value: 1d2");
     }
 
     @Test
     void aNegatedDiceFigureInABracketIsRejectedAsInC() {
         // strtol takes the minus and the 1, then finds 'd' where the ']' should be.
         assertStopsTheLoad("res-neg-dice.txt", "type:sword\nvalues:RES_FIRE[-1d2]\n",
-                "non digit in the element value");
+                "non-digit found in what should be an integer: -1d2");
         assertStopsTheLoad("minval-neg-dice.txt", "type:sword\nmin-values:STEALTH[-1d2]\n",
-                "non-digit in the modifier value");
+                "non-digit found in an integer value: -1d2");
     }
 
     /**
@@ -1132,15 +1175,43 @@ class EgoItemReaderTest {
     }
 
     /**
+     * {@code grab_index_and_int} reads a {@code RES_} figure with {@code strtol} and no buffer, so
+     * the 40-byte {@code dice_string} limit of {@code grab_rand_value} never applies to it. Leading
+     * zeros can make the bracket as long as you like: 40 characters, which would stop the load for a
+     * modifier, and 60, load as the figure 1.
+     */
+    @Test
+    void aResistanceFigureOfFortyOrMoreCharactersLoadsAsInC() throws Exception {
+        EgoItem e = loadOne("res-long.txt",
+                "type:sword\nvalues:RES_FIRE[" + "0".repeat(39) + "1] | RES_COLD[" + "0".repeat(59) + "1]\n");
+
+        Map<ElementEnum, ElementInfo> el = field(e, "elInfo");
+        assertEquals(1, el.get(ElementEnum.ELEM_FIRE).getResLevel());
+        assertEquals(1, el.get(ElementEnum.ELEM_COLD).getResLevel());
+    }
+
+    /**
+     * C refuses this line too: {@code grab_rand_value} ends it with {@code PARSE_ERROR_INVALID_VALUE}
+     * at the length test of {@code find_value_arg}, before it looks at the name. Both end the load
+     * on the same line; only the reason differs, and here the unknown name is reported before the
+     * length is looked at.
+     */
+    @Test
+    void anUnknownModifierWithAFortyCharacterBracketIsNamedForTheModifier() {
+        assertStopsTheLoad("nosuch-long.txt", "type:sword\nvalues:NOSUCH[" + "0".repeat(40) + "]\n",
+                "illegal modifier name", "NOSUCH");
+    }
+
+    /**
      * {@code grab_int_value} stores the figure in an {@code int} with no narrowing, so one step
      * inside {@code INT_MAX} and {@code INT_MIN} is kept whole, and the limits themselves end the load.
      */
     @Test
     void aMinValueFigureAtTheIntLimitsFollowsFindValueArg() throws Exception {
         assertStopsTheLoad("minval-int-max.txt", "type:sword\nmin-values:STEALTH[2147483647]\n",
-                "out of range modifier value");
+                "out of range value: 2147483647");
         assertStopsTheLoad("minval-int-min.txt", "type:sword\nmin-values:STEALTH[-2147483648]\n",
-                "out of range modifier value");
+                "out of range value: -2147483648");
 
         EgoItem e = loadOne("minval-edge.txt",
                 "type:sword\nmin-values:STEALTH[2147483646] | LIGHT[-2147483647]\n");
@@ -1175,7 +1246,7 @@ class EgoItemReaderTest {
     @Test
     void anUnknownMinValueNameIsRejected() {
         assertStopsTheLoad("minval-name.txt", "type:sword\nmin-values:NOTAMOD[1]\n",
-                "unknown modifier key: NOTAMOD");
+                "illegal min-modifier name: NOTAMOD");
     }
 
     // ---- slay:, brand: and curse: ----------------------------------------------
@@ -1183,10 +1254,10 @@ class EgoItemReaderTest {
     @Test
     void slayBrandAndCurseNamesAreMatchedExactly() {
         // All three lookups in C are streq.
-        assertStopsTheLoad("slay-case.txt", "type:sword\nslay:evil_2\n", "invalid slay value: evil_2");
-        assertStopsTheLoad("brand-case.txt", "type:sword\nbrand:acid_3\n", "invalid brand value: acid_3");
+        assertStopsTheLoad("slay-case.txt", "type:sword\nslay:evil_2\n", "unknown slay name: evil_2");
+        assertStopsTheLoad("brand-case.txt", "type:sword\nbrand:acid_3\n", "unknown brand name: acid_3");
         assertStopsTheLoad("curse-case.txt", "type:sword\ncurse:Vulnerability:5\n",
-                "invalid to curse name value: Vulnerability");
+                "unknown curse: Vulnerability");
     }
 
     @Test
@@ -1548,7 +1619,7 @@ class EgoItemReaderTest {
     @Test
     void aPlusSignOnAModifierValueIsRefusedAsInCsDiceParser() {
         assertStopsTheLoad("val-plus.txt", "type:sword\nvalues:STEALTH[+2]\n",
-                "invalid object modifier dice value: +2");
+                "illegal property value for property: STEALTH [+2]");
     }
 
     /**
@@ -1562,11 +1633,11 @@ class EgoItemReaderTest {
     @Test
     void aBadCombatDiceStringStopsTheLoadAsInC() {
         assertStopsTheLoad("combat-bad-th.txt", "type:sword\ncombat:99999999999:0:0\n",
-                "invalid to hit dice value: 99999999999");
+                "incorrect to-H, to-D or to AC value", "to-H: 99999999999");
         assertStopsTheLoad("combat-bad-td.txt", "type:sword\ncombat:0:99999999999:0\n",
-                "invalid to damage dice value: 99999999999");
+                "incorrect to-H, to-D or to AC value", "to-D: 99999999999");
         assertStopsTheLoad("combat-bad-ta.txt", "type:sword\ncombat:0:0:99999999999\n",
-                "invalid to AC dice value: 99999999999");
+                "incorrect to-H, to-D or to AC value", "to-A: 99999999999");
     }
 
     /**
@@ -1577,7 +1648,7 @@ class EgoItemReaderTest {
      */
     @Test
     void aBadTimeDiceStringStopsTheLoadAsInC() {
-        assertStopsTheLoad("time-bad.txt", "type:sword\ntime:99999999999\n", "invalid time dice value");
+        assertStopsTheLoad("time-bad.txt", "type:sword\ntime:99999999999\n", "illegal time value: 99999999999");
     }
 
     /**
@@ -1590,7 +1661,7 @@ class EgoItemReaderTest {
      */
     @Test
     void anUnknownElementAfterResStopsTheLoadAsInC() {
-        assertStopsTheLoad("res-bogus.txt", "type:sword\nvalues:RES_BOGUS[1]\n", "illegal Element value: BOGUS");
+        assertStopsTheLoad("res-bogus.txt", "type:sword\nvalues:RES_BOGUS[1]\n", "illegal element name: RES_BOGUS");
     }
 
     @Test
@@ -1612,7 +1683,7 @@ class EgoItemReaderTest {
      */
     @Test
     void allocFiguresOutsideZeroTo255StopTheLoadAsInC() {
-        assertStopsTheLoad("alloc-above.txt", "alloc:10:256 to 300\n", "out of bounds alloc lower bound: 256");
+        assertStopsTheLoad("alloc-above.txt", "alloc:10:256 to 300\n", "out of bounds alloc upper bound: 300");
         assertStopsTheLoad("alloc-below.txt", "alloc:10:-1 to 5\n", "out of bounds alloc lower bound: -1");
         assertStopsTheLoad("alloc-upper-above.txt", "alloc:10:5 to 256\n", "out of bounds alloc upper bound: 256");
         assertStopsTheLoad("alloc-upper-below.txt", "alloc:10:5 to -1\n", "out of bounds alloc upper bound: -1");
@@ -1724,15 +1795,15 @@ class EgoItemReaderTest {
         // "HATESX" against "HATES" over six characters reaches the NUL, so strncmp differs and
         // the token goes to the object and kind flag lookups, which refuse it.
         assertStopsTheLoad("hates-long.txt", "type:sword\nflags:HATESX_FIRE\n",
-                "has an illegal flag value: HATESX_FIRE");
+                "unknown flag", "HATESX_FIRE");
     }
 
     @Test
     void anElementFlagNamingNoElementStopsTheLoadAsInC() {
         assertStopsTheLoad("hates-bogus.txt", "type:sword\nflags:HATES_BOGUS\n",
-                "has an illegal flag value: HATES_BOGUS");
+                "unknown flag", "HATES_BOGUS");
         assertStopsTheLoad("ignore-bogus.txt", "type:sword\nflags:IGNORE_BOGUS\n",
-                "has an illegal flag value: IGNORE_BOGUS");
+                "unknown flag", "IGNORE_BOGUS");
     }
 
     @Test
@@ -1753,24 +1824,24 @@ class EgoItemReaderTest {
      * the general flag message, not a sentinel one.
      *
      * <p>Method sentinelElementAndModifierNamesStopTheLoadAsInC coded before 261105, commented in
-     * full on 261105 (flag-word message moved to "illegal flag value" on 261105).
+     * full on 261105 (flag-word message moved to "illegal flag value" on 261105, and to "unknown flag" on 261217).
      */
     @Test
     void sentinelElementAndModifierNamesStopTheLoadAsInC() {
-        assertStopsTheLoad("sentinel-ignore-none.txt", "type:sword\nflags:IGNORE_NONE\n", "illegal flag value");
-        assertStopsTheLoad("sentinel-ignore-max.txt", "type:sword\nflags:IGNORE_MAX\n", "illegal flag value");
-        assertStopsTheLoad("sentinel-hates-none.txt", "type:sword\nflags:HATES_NONE\n", "illegal flag value");
-        assertStopsTheLoad("sentinel-hates-max.txt", "type:sword\nflags:HATES_MAX\n", "illegal flag value");
-        assertStopsTheLoad("sentinel-res-none.txt", "type:sword\nvalues:RES_NONE[1]\n", "illegal Element value: NONE");
-        assertStopsTheLoad("sentinel-res-max.txt", "type:sword\nvalues:RES_MAX[1]\n", "illegal Element value: MAX");
+        assertStopsTheLoad("sentinel-ignore-none.txt", "type:sword\nflags:IGNORE_NONE\n", "unknown flag", "IGNORE_NONE");
+        assertStopsTheLoad("sentinel-ignore-max.txt", "type:sword\nflags:IGNORE_MAX\n", "unknown flag", "IGNORE_MAX");
+        assertStopsTheLoad("sentinel-hates-none.txt", "type:sword\nflags:HATES_NONE\n", "unknown flag", "HATES_NONE");
+        assertStopsTheLoad("sentinel-hates-max.txt", "type:sword\nflags:HATES_MAX\n", "unknown flag", "HATES_MAX");
+        assertStopsTheLoad("sentinel-res-none.txt", "type:sword\nvalues:RES_NONE[1]\n", "illegal element name: RES_NONE");
+        assertStopsTheLoad("sentinel-res-max.txt", "type:sword\nvalues:RES_MAX[1]\n", "illegal element name: RES_MAX");
         assertStopsTheLoad("sentinel-mod-none.txt", "type:sword\nvalues:NONE[1]\n",
-                "invalid object modifier name: NONE");
+                "illegal modifier name: NONE");
         assertStopsTheLoad("sentinel-mod-max.txt", "type:sword\nvalues:MAX[1]\n",
-                "invalid object modifier name: MAX");
+                "illegal modifier name: MAX");
         assertStopsTheLoad("sentinel-min-none.txt", "type:sword\nmin-values:NONE[1]\n",
-                "unknown modifier key: NONE");
+                "illegal min-modifier name: NONE");
         assertStopsTheLoad("sentinel-min-max.txt", "type:sword\nmin-values:MAX[1]\n",
-                "unknown modifier key: MAX");
+                "illegal min-modifier name: MAX");
     }
 
     /**
@@ -1780,9 +1851,9 @@ class EgoItemReaderTest {
      */
     @Test
     void flagNoneStopsTheLoadAsInC() {
-        assertStopsTheLoad("flag-none.txt", "type:sword\nflags:NONE\n", "illegal flag value: NONE");
+        assertStopsTheLoad("flag-none.txt", "type:sword\nflags:NONE\n", "unknown flag", "NONE");
         assertStopsTheLoad("flag-off-none.txt", "type:sword\nflags-off:NONE\n",
-                "invalid object flag (off) name: NONE");
+                "unknown object flag", "NONE");
     }
 
     @Test

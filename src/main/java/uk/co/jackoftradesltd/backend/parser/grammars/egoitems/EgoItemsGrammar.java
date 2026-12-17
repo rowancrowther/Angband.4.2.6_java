@@ -27,14 +27,11 @@ import org.antlr.v4.runtime.dfa.DFA;
 import org.antlr.v4.runtime.tree.ParseTreeListener;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.antlr.v4.runtime.tree.TerminalNode;
-import uk.co.jackoftradesltd.backend.parser.curse.FullCurseDataParseRecord;
 import uk.co.jackoftradesltd.backend.parser.egoitem.EgoItemParseRecord;
-import uk.co.jackoftradesltd.backend.parser.egoitem.EgoItemParseRecord.ItemRef;
+import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast", "CheckReturnValue", "this-escape"})
 public class EgoItemsGrammar extends Parser {
@@ -143,9 +140,8 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class NameContext extends ParserRuleContext {
-		public String nameStr;
-		public int lineNo;
-		public Token STRING;
+		public Directive directive;
+		public Token v;
 		public TerminalNode NAME() { return getToken(EgoItemsGrammar.NAME, 0); }
 		public TerminalNode STRING() { return getToken(EgoItemsGrammar.STRING, 0); }
 		public NameContext(ParserRuleContext parent, int invokingState) {
@@ -176,9 +172,13 @@ public class EgoItemsGrammar extends Parser {
 			setState(38);
 			match(NAME);
 			setState(39);
-			((NameContext)_localctx).STRING = match(STRING);
-			 ((NameContext)_localctx).nameStr =  ((NameContext)_localctx).STRING.getText();
-			                          ((NameContext)_localctx).lineNo =  _localctx.start.getLine(); 
+			((NameContext)_localctx).v = match(STRING);
+
+			                String value = ((NameContext)_localctx).v.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(value);
+			                ((NameContext)_localctx).directive =  new Directive("name", values, _localctx.start.getLine());
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -194,8 +194,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class InfoContext extends ParserRuleContext {
-		public String cost;
-		public String rating;
+		public Directive directive;
 		public Token c;
 		public Token r;
 		public TerminalNode INFO() { return getToken(EgoItemsGrammar.INFO, 0); }
@@ -238,8 +237,12 @@ public class EgoItemsGrammar extends Parser {
 			setState(45);
 			((InfoContext)_localctx).r = match(INTEGER);
 
-			                ((InfoContext)_localctx).cost =  ((InfoContext)_localctx).c.getText();
-			                ((InfoContext)_localctx).rating =  ((InfoContext)_localctx).r.getText();
+			                String cost = ((InfoContext)_localctx).c.getText();
+			                String rating = ((InfoContext)_localctx).r.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(cost);
+			                values.add(rating);
+			                ((InfoContext)_localctx).directive =  new Directive("info", values, _localctx.start.getLine());
 			            
 			}
 		}
@@ -256,9 +259,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class AllocContext extends ParserRuleContext {
-		public String common;
-		public String lower;
-		public String upper;
+		public Directive directive;
 		public Token c;
 		public Token l;
 		public Token u;
@@ -308,9 +309,14 @@ public class EgoItemsGrammar extends Parser {
 			setState(53);
 			((AllocContext)_localctx).u = match(ALLOC_UINT);
 
-			                ((AllocContext)_localctx).common =  ((AllocContext)_localctx).c.getText();
-			                ((AllocContext)_localctx).lower =  ((AllocContext)_localctx).l.getText();
-			                ((AllocContext)_localctx).upper =  ((AllocContext)_localctx).u.getText();
+			                String common = ((AllocContext)_localctx).c.getText();
+			                String lower  = ((AllocContext)_localctx).l.getText();
+			                String upper  = ((AllocContext)_localctx).u.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(common);
+			                values.add(lower);
+			                values.add(upper);
+			                ((AllocContext)_localctx).directive =  new Directive("alloc", values, _localctx.start.getLine());
 			            
 			}
 		}
@@ -327,9 +333,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class CombatContext extends ParserRuleContext {
-		public String toh;
-		public String tod;
-		public String toa;
+		public Directive directive;
 		public Token h;
 		public Token d;
 		public Token a;
@@ -380,9 +384,14 @@ public class EgoItemsGrammar extends Parser {
 			setState(61);
 			((CombatContext)_localctx).a = match(COMBAT_DICE);
 
-			                ((CombatContext)_localctx).toh =  ((CombatContext)_localctx).h.getText();
-			                ((CombatContext)_localctx).tod =  ((CombatContext)_localctx).d.getText();
-			                ((CombatContext)_localctx).toa =  ((CombatContext)_localctx).a.getText();
+			                String toh = ((CombatContext)_localctx).h.getText();
+			                String tod = ((CombatContext)_localctx).d.getText();
+			                String toa = ((CombatContext)_localctx).a.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(toh);
+			                values.add(tod);
+			                values.add(toa);
+			                ((CombatContext)_localctx).directive =  new Directive("combat", values, _localctx.start.getLine());
 			            
 			}
 		}
@@ -399,9 +408,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class MinCombatContext extends ParserRuleContext {
-		public String minToh;
-		public String minTod;
-		public String minToa;
+		public Directive directive;
 		public Token h;
 		public Token d;
 		public Token a;
@@ -452,9 +459,14 @@ public class EgoItemsGrammar extends Parser {
 			setState(69);
 			((MinCombatContext)_localctx).a = match(INTEGER);
 
-			                ((MinCombatContext)_localctx).minToh =  ((MinCombatContext)_localctx).h.getText();
-			                ((MinCombatContext)_localctx).minTod =  ((MinCombatContext)_localctx).d.getText();
-			                ((MinCombatContext)_localctx).minToa =  ((MinCombatContext)_localctx).a.getText();
+			                String toh = ((MinCombatContext)_localctx).h.getText();
+			                String tod = ((MinCombatContext)_localctx).d.getText();
+			                String toa = ((MinCombatContext)_localctx).a.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(toh);
+			                values.add(tod);
+			                values.add(toa);
+			                ((MinCombatContext)_localctx).directive =  new Directive("min-combat", values, _localctx.start.getLine());
 			            
 			}
 		}
@@ -471,7 +483,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class TypeContext extends ParserRuleContext {
-		public String tVal;
+		public Directive directive;
 		public Token STRING;
 		public TerminalNode TYPE() { return getToken(EgoItemsGrammar.TYPE, 0); }
 		public TerminalNode STRING() { return getToken(EgoItemsGrammar.STRING, 0); }
@@ -504,7 +516,12 @@ public class EgoItemsGrammar extends Parser {
 			match(TYPE);
 			setState(73);
 			((TypeContext)_localctx).STRING = match(STRING);
-			 ((TypeContext)_localctx).tVal =  ((TypeContext)_localctx).STRING.getText(); 
+
+			                String tVal = ((TypeContext)_localctx).STRING.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(tVal);
+			                ((TypeContext)_localctx).directive =  new Directive("type", values, _localctx.start.getLine()); 
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -520,8 +537,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class ItemContext extends ParserRuleContext {
-		public String tVal;
-		public String sVal;
+		public Directive directive;
 		public Token t;
 		public Token s;
 		public TerminalNode ITEM() { return getToken(EgoItemsGrammar.ITEM, 0); }
@@ -564,8 +580,12 @@ public class EgoItemsGrammar extends Parser {
 			setState(79);
 			((ItemContext)_localctx).s = match(ITEM_STRING);
 
-			                ((ItemContext)_localctx).tVal =  ((ItemContext)_localctx).t.getText();
-			                ((ItemContext)_localctx).sVal =  ((ItemContext)_localctx).s.getText();
+			                String tVal = ((ItemContext)_localctx).t.getText();
+			                String sVal = ((ItemContext)_localctx).s.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(tVal);
+			                values.add(sVal);
+			                ((ItemContext)_localctx).directive =  new Directive("item", values, _localctx.start.getLine());
 			            
 			}
 		}
@@ -582,7 +602,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class FlagsContext extends ParserRuleContext {
-		public List<String> flagList;
+		public Directive directive;
 		public Token f1;
 		public Token f2;
 		public TerminalNode FLAGS() { return getToken(EgoItemsGrammar.FLAGS, 0); }
@@ -616,20 +636,22 @@ public class EgoItemsGrammar extends Parser {
 	public final FlagsContext flags() throws RecognitionException {
 		FlagsContext _localctx = new FlagsContext(_ctx, getState());
 		enterRule(_localctx, 14, RULE_flags);
+
+		            List<String> flagList = new ArrayList<>();
+		        
 		int _la;
 		try {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			 ((FlagsContext)_localctx).flagList =  new ArrayList<>(); 
-			setState(83);
+			setState(82);
 			match(FLAGS);
-			setState(91);
+			setState(90);
 			_errHandler.sync(this);
 			switch ( getInterpreter().adaptivePredict(_input,1,_ctx) ) {
 			case 1:
 				{
-				setState(85); 
+				setState(84); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -637,7 +659,7 @@ public class EgoItemsGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(84);
+						setState(83);
 						match(FLAG_OR);
 						}
 						}
@@ -645,7 +667,7 @@ public class EgoItemsGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(87); 
+					setState(86); 
 					_errHandler.sync(this);
 					_alt = getInterpreter().adaptivePredict(_input,0,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
@@ -653,41 +675,44 @@ public class EgoItemsGrammar extends Parser {
 				break;
 			case 2:
 				{
-				setState(89);
+				setState(88);
 				((FlagsContext)_localctx).f1 = match(FLAG);
 
-				               _localctx.flagList.add(((FlagsContext)_localctx).f1.getText().trim());
+				               flagList.add(((FlagsContext)_localctx).f1.getText().trim());
 				            
 				}
 				break;
 			}
-			setState(100);
+			setState(99);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==FLAG_OR) {
 				{
 				{
-				setState(93);
+				setState(92);
 				match(FLAG_OR);
-				setState(96);
+				setState(95);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 				if (_la==FLAG) {
 					{
-					setState(94);
+					setState(93);
 					((FlagsContext)_localctx).f2 = match(FLAG);
 
-					               _localctx.flagList.add(((FlagsContext)_localctx).f2.getText().trim());
+					               flagList.add(((FlagsContext)_localctx).f2.getText().trim());
 					            
 					}
 				}
 
 				}
 				}
-				setState(102);
+				setState(101);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
+
+			                ((FlagsContext)_localctx).directive =  new Directive("flags", flagList, _localctx.start.getLine());
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -703,7 +728,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class FlagsOffContext extends ParserRuleContext {
-		public List<String> flagList;
+		public Directive directive;
 		public Token f1;
 		public Token f2;
 		public TerminalNode FLAGS_OFF() { return getToken(EgoItemsGrammar.FLAGS_OFF, 0); }
@@ -737,12 +762,14 @@ public class EgoItemsGrammar extends Parser {
 	public final FlagsOffContext flagsOff() throws RecognitionException {
 		FlagsOffContext _localctx = new FlagsOffContext(_ctx, getState());
 		enterRule(_localctx, 16, RULE_flagsOff);
+
+		            List<String> flagList = new ArrayList<>();
+		        
 		int _la;
 		try {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			 ((FlagsOffContext)_localctx).flagList =  new ArrayList<>(); 
 			setState(104);
 			match(FLAGS_OFF);
 			setState(112);
@@ -777,7 +804,7 @@ public class EgoItemsGrammar extends Parser {
 				setState(110);
 				((FlagsOffContext)_localctx).f1 = match(FLAG);
 
-				               _localctx.flagList.add(((FlagsOffContext)_localctx).f1.getText().trim());
+				               flagList.add(((FlagsOffContext)_localctx).f1.getText().trim());
 				            
 				}
 				break;
@@ -798,7 +825,7 @@ public class EgoItemsGrammar extends Parser {
 					setState(115);
 					((FlagsOffContext)_localctx).f2 = match(FLAG);
 
-					               _localctx.flagList.add(((FlagsOffContext)_localctx).f2.getText().trim());
+					               flagList.add(((FlagsOffContext)_localctx).f2.getText().trim());
 					            
 					}
 				}
@@ -809,6 +836,9 @@ public class EgoItemsGrammar extends Parser {
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
+
+			                ((FlagsOffContext)_localctx).directive =  new Directive("flags-off", flagList, _localctx.start.getLine());
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -824,7 +854,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class ValuesContext extends ParserRuleContext {
-		public Map<String, String> valueMap;
+		public Directive directive;
 		public Token l1;
 		public Token v1;
 		public Token l2;
@@ -876,20 +906,22 @@ public class EgoItemsGrammar extends Parser {
 	public final ValuesContext values() throws RecognitionException {
 		ValuesContext _localctx = new ValuesContext(_ctx, getState());
 		enterRule(_localctx, 18, RULE_values);
+
+		            List<String> values = new ArrayList<>();
+		        
 		int _la;
 		try {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			 ((ValuesContext)_localctx).valueMap =  new HashMap<>(); 
-			setState(125);
+			setState(126);
 			match(VALUES);
-			setState(140);
+			setState(141);
 			_errHandler.sync(this);
 			switch ( getInterpreter().adaptivePredict(_input,10,_ctx) ) {
 			case 1:
 				{
-				setState(127); 
+				setState(128); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -897,7 +929,7 @@ public class EgoItemsGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(126);
+						setState(127);
 						match(VALUE_OR);
 						}
 						}
@@ -905,7 +937,7 @@ public class EgoItemsGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(129); 
+					setState(130); 
 					_errHandler.sync(this);
 					_alt = getInterpreter().adaptivePredict(_input,8,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
@@ -913,17 +945,17 @@ public class EgoItemsGrammar extends Parser {
 				break;
 			case 2:
 				{
-				setState(131);
-				((ValuesContext)_localctx).l1 = match(VALUE_FLAG);
 				setState(132);
+				((ValuesContext)_localctx).l1 = match(VALUE_FLAG);
+				setState(133);
 				match(VALUE_LBRACKET);
-				setState(138);
+				setState(139);
 				_errHandler.sync(this);
 				switch (_input.LA(1)) {
 				case VALUE_DICE:
 				case VALUE_INTEGER:
 					{
-					setState(133);
+					setState(134);
 					((ValuesContext)_localctx).v1 = _input.LT(1);
 					_la = _input.LA(1);
 					if ( !(_la==VALUE_DICE || _la==VALUE_INTEGER) ) {
@@ -934,16 +966,22 @@ public class EgoItemsGrammar extends Parser {
 						_errHandler.reportMatch(this);
 						consume();
 					}
-					setState(134);
+					setState(135);
 					match(VALUE_RBRACKET);
-					 _localctx.valueMap.put(((ValuesContext)_localctx).l1.getText(), ((ValuesContext)_localctx).v1.getText()); 
+					 
+					                    values.add(((ValuesContext)_localctx).l1.getText());
+					                    values.add(((ValuesContext)_localctx).v1.getText()); 
+					                
 					}
 					break;
 				case VALUE_RBRACKET:
 					{
-					setState(136);
+					setState(137);
 					match(VALUE_RBRACKET);
-					 _localctx.valueMap.put(((ValuesContext)_localctx).l1.getText(), ""); 
+					 
+					                    values.add(((ValuesContext)_localctx).l1.getText());
+					                    values.add("");
+					                
 					}
 					break;
 				default:
@@ -952,13 +990,13 @@ public class EgoItemsGrammar extends Parser {
 				}
 				break;
 			}
-			setState(160);
+			setState(161);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==VALUE_OR) {
 				{
 				{
-				setState(143); 
+				setState(144); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -966,7 +1004,7 @@ public class EgoItemsGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(142);
+						setState(143);
 						match(VALUE_OR);
 						}
 						}
@@ -974,26 +1012,26 @@ public class EgoItemsGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(145); 
+					setState(146); 
 					_errHandler.sync(this);
 					_alt = getInterpreter().adaptivePredict(_input,11,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
-				setState(156);
+				setState(157);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 				if (_la==VALUE_FLAG) {
 					{
-					setState(147);
-					((ValuesContext)_localctx).l2 = match(VALUE_FLAG);
 					setState(148);
+					((ValuesContext)_localctx).l2 = match(VALUE_FLAG);
+					setState(149);
 					match(VALUE_LBRACKET);
-					setState(154);
+					setState(155);
 					_errHandler.sync(this);
 					switch (_input.LA(1)) {
 					case VALUE_DICE:
 					case VALUE_INTEGER:
 						{
-						setState(149);
+						setState(150);
 						((ValuesContext)_localctx).v2 = _input.LT(1);
 						_la = _input.LA(1);
 						if ( !(_la==VALUE_DICE || _la==VALUE_INTEGER) ) {
@@ -1004,16 +1042,22 @@ public class EgoItemsGrammar extends Parser {
 							_errHandler.reportMatch(this);
 							consume();
 						}
-						setState(150);
+						setState(151);
 						match(VALUE_RBRACKET);
-						 _localctx.valueMap.put(((ValuesContext)_localctx).l2.getText(), ((ValuesContext)_localctx).v2.getText()); 
+						 
+						                    values.add(((ValuesContext)_localctx).l2.getText());
+						                    values.add(((ValuesContext)_localctx).v2.getText()); 
+						                
 						}
 						break;
 					case VALUE_RBRACKET:
 						{
-						setState(152);
+						setState(153);
 						match(VALUE_RBRACKET);
-						 _localctx.valueMap.put(((ValuesContext)_localctx).l2.getText(), ""); 
+
+						                    values.add(((ValuesContext)_localctx).l2.getText());
+						                    values.add("");
+						                
 						}
 						break;
 					default:
@@ -1024,10 +1068,11 @@ public class EgoItemsGrammar extends Parser {
 
 				}
 				}
-				setState(162);
+				setState(163);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
+			 ((ValuesContext)_localctx).directive =  new Directive("values", values, _localctx.start.getLine()); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -1043,7 +1088,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class MinValuesContext extends ParserRuleContext {
-		public Map<String, String> valueMap;
+		public Directive directive;
 		public Token l1;
 		public Token v1;
 		public Token l2;
@@ -1095,20 +1140,22 @@ public class EgoItemsGrammar extends Parser {
 	public final MinValuesContext minValues() throws RecognitionException {
 		MinValuesContext _localctx = new MinValuesContext(_ctx, getState());
 		enterRule(_localctx, 20, RULE_minValues);
+
+		            List<String> values = new ArrayList<>();
+		        
 		int _la;
 		try {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			 ((MinValuesContext)_localctx).valueMap =  new HashMap<>(); 
-			setState(164);
+			setState(166);
 			match(MIN_VALUES);
-			setState(179);
+			setState(181);
 			_errHandler.sync(this);
 			switch ( getInterpreter().adaptivePredict(_input,17,_ctx) ) {
 			case 1:
 				{
-				setState(166); 
+				setState(168); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -1116,7 +1163,7 @@ public class EgoItemsGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(165);
+						setState(167);
 						match(VALUE_OR);
 						}
 						}
@@ -1124,7 +1171,7 @@ public class EgoItemsGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(168); 
+					setState(170); 
 					_errHandler.sync(this);
 					_alt = getInterpreter().adaptivePredict(_input,15,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
@@ -1132,17 +1179,17 @@ public class EgoItemsGrammar extends Parser {
 				break;
 			case 2:
 				{
-				setState(170);
+				setState(172);
 				((MinValuesContext)_localctx).l1 = match(VALUE_FLAG);
-				setState(171);
+				setState(173);
 				match(VALUE_LBRACKET);
-				setState(177);
+				setState(179);
 				_errHandler.sync(this);
 				switch (_input.LA(1)) {
 				case VALUE_DICE:
 				case VALUE_INTEGER:
 					{
-					setState(172);
+					setState(174);
 					((MinValuesContext)_localctx).v1 = _input.LT(1);
 					_la = _input.LA(1);
 					if ( !(_la==VALUE_DICE || _la==VALUE_INTEGER) ) {
@@ -1153,17 +1200,22 @@ public class EgoItemsGrammar extends Parser {
 						_errHandler.reportMatch(this);
 						consume();
 					}
-					setState(173);
+					setState(175);
 					match(VALUE_RBRACKET);
 
-					                _localctx.valueMap.put(((MinValuesContext)_localctx).l1.getText(), ((MinValuesContext)_localctx).v1.getText()); 
+					                    values.add(((MinValuesContext)_localctx).l1.getText());
+					                    values.add(((MinValuesContext)_localctx).v1.getText()); 
+					                
 					}
 					break;
 				case VALUE_RBRACKET:
 					{
-					setState(175);
+					setState(177);
 					match(VALUE_RBRACKET);
-					  _localctx.valueMap.put(((MinValuesContext)_localctx).l1.getText(), ""); 
+
+					                    values.add(((MinValuesContext)_localctx).l1.getText());
+					                    values.add("");
+					                
 					}
 					break;
 				default:
@@ -1172,13 +1224,13 @@ public class EgoItemsGrammar extends Parser {
 				}
 				break;
 			}
-			setState(199);
+			setState(201);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==VALUE_OR) {
 				{
 				{
-				setState(182); 
+				setState(184); 
 				_errHandler.sync(this);
 				_alt = 1;
 				do {
@@ -1186,7 +1238,7 @@ public class EgoItemsGrammar extends Parser {
 					case 1:
 						{
 						{
-						setState(181);
+						setState(183);
 						match(VALUE_OR);
 						}
 						}
@@ -1194,26 +1246,26 @@ public class EgoItemsGrammar extends Parser {
 					default:
 						throw new NoViableAltException(this);
 					}
-					setState(184); 
+					setState(186); 
 					_errHandler.sync(this);
 					_alt = getInterpreter().adaptivePredict(_input,18,_ctx);
 				} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
-				setState(195);
+				setState(197);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 				if (_la==VALUE_FLAG) {
 					{
-					setState(186);
+					setState(188);
 					((MinValuesContext)_localctx).l2 = match(VALUE_FLAG);
-					setState(187);
+					setState(189);
 					match(VALUE_LBRACKET);
-					setState(193);
+					setState(195);
 					_errHandler.sync(this);
 					switch (_input.LA(1)) {
 					case VALUE_DICE:
 					case VALUE_INTEGER:
 						{
-						setState(188);
+						setState(190);
 						((MinValuesContext)_localctx).v2 = _input.LT(1);
 						_la = _input.LA(1);
 						if ( !(_la==VALUE_DICE || _la==VALUE_INTEGER) ) {
@@ -1224,17 +1276,22 @@ public class EgoItemsGrammar extends Parser {
 							_errHandler.reportMatch(this);
 							consume();
 						}
-						setState(189);
+						setState(191);
 						match(VALUE_RBRACKET);
 
-						                _localctx.valueMap.put(((MinValuesContext)_localctx).l2.getText(), ((MinValuesContext)_localctx).v2.getText()); 
+						                    values.add(((MinValuesContext)_localctx).l2.getText());
+						                    values.add(((MinValuesContext)_localctx).v2.getText()); 
+						                
 						}
 						break;
 					case VALUE_RBRACKET:
 						{
-						setState(191);
+						setState(193);
 						match(VALUE_RBRACKET);
-						 _localctx.valueMap.put(((MinValuesContext)_localctx).l2.getText(), ""); 
+
+						                    values.add(((MinValuesContext)_localctx).l2.getText());
+						                    values.add(""); 
+						                
 						}
 						break;
 					default:
@@ -1245,10 +1302,11 @@ public class EgoItemsGrammar extends Parser {
 
 				}
 				}
-				setState(201);
+				setState(203);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
+			 ((MinValuesContext)_localctx).directive =  new Directive("min-values", values, _localctx.start.getLine()); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -1264,7 +1322,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class ActContext extends ParserRuleContext {
-		public String activation;
+		public Directive directive;
 		public Token STRING;
 		public TerminalNode ACT() { return getToken(EgoItemsGrammar.ACT, 0); }
 		public TerminalNode STRING() { return getToken(EgoItemsGrammar.STRING, 0); }
@@ -1293,11 +1351,16 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(202);
+			setState(206);
 			match(ACT);
-			setState(203);
+			setState(207);
 			((ActContext)_localctx).STRING = match(STRING);
-			 ((ActContext)_localctx).activation =  ((ActContext)_localctx).STRING.getText(); 
+
+			                String activation = ((ActContext)_localctx).STRING.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(activation);
+			                ((ActContext)_localctx).directive =  new Directive("act", values, _localctx.start.getLine()); 
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -1313,7 +1376,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class TimeContext extends ParserRuleContext {
-		public String timeStr;
+		public Directive directive;
 		public Token t;
 		public TerminalNode TIME() { return getToken(EgoItemsGrammar.TIME, 0); }
 		public TerminalNode COMBAT_DICE() { return getToken(EgoItemsGrammar.COMBAT_DICE, 0); }
@@ -1342,11 +1405,16 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(206);
+			setState(210);
 			match(TIME);
-			setState(207);
+			setState(211);
 			((TimeContext)_localctx).t = match(COMBAT_DICE);
-			 ((TimeContext)_localctx).timeStr =  ((TimeContext)_localctx).t.getText(); 
+
+			                String timeStr = ((TimeContext)_localctx).t.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(timeStr);
+			                ((TimeContext)_localctx).directive =  new Directive("time", values, _localctx.start.getLine()); 
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -1362,7 +1430,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class BrandContext extends ParserRuleContext {
-		public String brandStr;
+		public Directive directive;
 		public Token STRING;
 		public TerminalNode BRAND() { return getToken(EgoItemsGrammar.BRAND, 0); }
 		public TerminalNode STRING() { return getToken(EgoItemsGrammar.STRING, 0); }
@@ -1391,11 +1459,16 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(210);
+			setState(214);
 			match(BRAND);
-			setState(211);
+			setState(215);
 			((BrandContext)_localctx).STRING = match(STRING);
-			 ((BrandContext)_localctx).brandStr =  ((BrandContext)_localctx).STRING.getText(); 
+			 
+			                String brandStr = ((BrandContext)_localctx).STRING.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(brandStr);
+			                ((BrandContext)_localctx).directive =  new Directive("brand", values, _localctx.start.getLine()); 
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -1411,7 +1484,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class SlayContext extends ParserRuleContext {
-		public String slayStr;
+		public Directive directive;
 		public Token STRING;
 		public TerminalNode SLAY() { return getToken(EgoItemsGrammar.SLAY, 0); }
 		public TerminalNode STRING() { return getToken(EgoItemsGrammar.STRING, 0); }
@@ -1440,11 +1513,16 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(214);
+			setState(218);
 			match(SLAY);
-			setState(215);
+			setState(219);
 			((SlayContext)_localctx).STRING = match(STRING);
-			 ((SlayContext)_localctx).slayStr =  ((SlayContext)_localctx).STRING.getText(); 
+
+			                String slayStr = ((SlayContext)_localctx).STRING.getText();
+			                List<String> values = new ArrayList<>();
+			                values.add(slayStr);
+			                ((SlayContext)_localctx).directive =  new Directive("slay", values, _localctx.start.getLine()); 
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -1460,7 +1538,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class CurseContext extends ParserRuleContext {
-		public FullCurseDataParseRecord curseData;
+		public Directive directive;
 		public Token n;
 		public Token p;
 		public TerminalNode CURSE() { return getToken(EgoItemsGrammar.CURSE, 0); }
@@ -1494,18 +1572,21 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(218);
+			setState(222);
 			match(CURSE);
-			setState(219);
+			setState(223);
 			((CurseContext)_localctx).n = match(CURSE_NAME);
-			setState(220);
+			setState(224);
 			match(CURSE_COLON);
-			setState(221);
+			setState(225);
 			((CurseContext)_localctx).p = match(CURSE_NAME);
 
 			                String curseName = ((CurseContext)_localctx).n.getText();
 			                String cursePower = ((CurseContext)_localctx).p.getText();
-			                ((CurseContext)_localctx).curseData =  new FullCurseDataParseRecord(curseName, cursePower, "0");
+			                List<String> values = new ArrayList<>();
+			                values.add(curseName);
+			                values.add(cursePower);
+			                ((CurseContext)_localctx).directive =  new Directive("curse", values, _localctx.start.getLine());
 			            
 			}
 		}
@@ -1522,7 +1603,7 @@ public class EgoItemsGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class DescContext extends ParserRuleContext {
-		public String descStr;
+		public Directive directive;
 		public Token STRING;
 		public TerminalNode DESC() { return getToken(EgoItemsGrammar.DESC, 0); }
 		public TerminalNode STRING() { return getToken(EgoItemsGrammar.STRING, 0); }
@@ -1551,11 +1632,15 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(224);
+			setState(228);
 			match(DESC);
-			setState(225);
+			setState(229);
 			((DescContext)_localctx).STRING = match(STRING);
-			 ((DescContext)_localctx).descStr =  ((DescContext)_localctx).STRING.getText(); 
+			 
+			                List<String> values = new ArrayList<>();
+			                values.add(((DescContext)_localctx).STRING.getText());
+			                ((DescContext)_localctx).directive =  new Directive("desc", values, _localctx.start.getLine());
+			            
 			}
 		}
 		catch (RecognitionException re) {
@@ -1711,185 +1796,147 @@ public class EgoItemsGrammar extends Parser {
 		EgoItemContext _localctx = new EgoItemContext(_ctx, getState());
 		enterRule(_localctx, 34, RULE_egoItem);
 
-		            String nameInit = "";
-		            String costInit = "";
-		            String ratingInit = "";
-		            String commonInit = "";
-		            String lowerInit = "";
-		            String upperInit = "";
-		            String tohInit = "";
-		            String todInit = "";
-		            String toaInit = "";
-		            String minTohInit = "";
-		            String minTodInit = "";
-		            String minToaInit = "";
-		            List<EgoItemParseRecord.ItemRef> itemRefsInit = new ArrayList<>();
-		            List<String> flagsInit = new ArrayList<>();
-		            List<String> flagsOffInit = new ArrayList<>();
-		            Map<String, String> valuesInit = new HashMap<>();
-		            Map<String, String> minValuesInit = new HashMap<>();
-		            String actInit = "";
-		            String timeoutInit = "";
-		            List<String> brandsInit = new ArrayList<>();
-		            List<String> slaysInit = new ArrayList<>();
-		            List<FullCurseDataParseRecord> cursesInit = new ArrayList<>();
-		            String descInit = "";
-		            StringBuilder sb = new StringBuilder();
-		            int line = 0;
+		            List<Directive> directives = new ArrayList<>();
 		        
 		int _la;
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(228);
+			setState(232);
 			((EgoItemContext)_localctx).name = name();
-			 line = ((EgoItemContext)_localctx).name.lineNo;
-			                   nameInit = ((EgoItemContext)_localctx).name.nameStr; 
-			setState(280);
+			 directives.add(((EgoItemContext)_localctx).name.directive); 
+			setState(284);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while ((((_la) & ~0x3f) == 0 && ((1L << _la) & 262140L) != 0)) {
 				{
-				setState(278);
+				setState(282);
 				_errHandler.sync(this);
 				switch (_input.LA(1)) {
 				case INFO:
 					{
-					setState(230);
+					setState(234);
 					((EgoItemContext)_localctx).info = info();
-					 costInit = ((EgoItemContext)_localctx).info.cost;
-					                   ratingInit = ((EgoItemContext)_localctx).info.rating; 
+					 directives.add(((EgoItemContext)_localctx).info.directive); 
 					}
 					break;
 				case ALLOC:
 					{
-					setState(233);
+					setState(237);
 					((EgoItemContext)_localctx).alloc = alloc();
-					 commonInit = ((EgoItemContext)_localctx).alloc.common;
-					                    lowerInit = ((EgoItemContext)_localctx).alloc.lower;
-					                    upperInit = ((EgoItemContext)_localctx).alloc.upper; 
+					 directives.add(((EgoItemContext)_localctx).alloc.directive); 
 					}
 					break;
 				case COMBAT:
 					{
-					setState(236);
+					setState(240);
 					((EgoItemContext)_localctx).combat = combat();
-					 tohInit = ((EgoItemContext)_localctx).combat.toh;
-					                     todInit = ((EgoItemContext)_localctx).combat.tod;
-					                     toaInit = ((EgoItemContext)_localctx).combat.toa; 
+					 directives.add(((EgoItemContext)_localctx).combat.directive); 
 					}
 					break;
 				case MIN_COMBAT:
 					{
-					setState(239);
+					setState(243);
 					((EgoItemContext)_localctx).minCombat = minCombat();
-					 minTohInit = ((EgoItemContext)_localctx).minCombat.minToh;
-					                        minTodInit = ((EgoItemContext)_localctx).minCombat.minTod;
-					                        minToaInit = ((EgoItemContext)_localctx).minCombat.minToa; 
+					 directives.add(((EgoItemContext)_localctx).minCombat.directive); 
 					}
 					break;
 				case TYPE:
 					{
-					setState(242);
+					setState(246);
 					((EgoItemContext)_localctx).type = type();
-					 itemRefsInit.addFirst(new ItemRef(((EgoItemContext)_localctx).type.tVal, "")); 
+					 directives.add(((EgoItemContext)_localctx).type.directive); 
 					}
 					break;
 				case ITEM:
 					{
-					setState(245);
+					setState(249);
 					((EgoItemContext)_localctx).item = item();
-					 itemRefsInit.addFirst(new ItemRef(((EgoItemContext)_localctx).item.tVal, ((EgoItemContext)_localctx).item.sVal)); 
+					 directives.add(((EgoItemContext)_localctx).item.directive); 
 					}
 					break;
 				case FLAGS:
 					{
-					setState(248);
+					setState(252);
 					((EgoItemContext)_localctx).flags = flags();
-					 flagsInit.addAll(((EgoItemContext)_localctx).flags.flagList); 
+					 directives.add(((EgoItemContext)_localctx).flags.directive); 
 					}
 					break;
 				case FLAGS_OFF:
 					{
-					setState(251);
+					setState(255);
 					((EgoItemContext)_localctx).flagsOff = flagsOff();
-					 flagsOffInit.addAll(((EgoItemContext)_localctx).flagsOff.flagList); 
+					 directives.add(((EgoItemContext)_localctx).flagsOff.directive); 
 					}
 					break;
 				case VALUES:
 					{
-					setState(254);
+					setState(258);
 					((EgoItemContext)_localctx).values = values();
-					 valuesInit.putAll(((EgoItemContext)_localctx).values.valueMap); 
+					 directives.add(((EgoItemContext)_localctx).values.directive); 
 					}
 					break;
 				case MIN_VALUES:
 					{
-					setState(257);
+					setState(261);
 					((EgoItemContext)_localctx).minValues = minValues();
-					 minValuesInit.putAll(((EgoItemContext)_localctx).minValues.valueMap); 
+					 directives.add(((EgoItemContext)_localctx).minValues.directive); 
 					}
 					break;
 				case ACT:
 					{
-					setState(260);
+					setState(264);
 					((EgoItemContext)_localctx).act = act();
-					 actInit = ((EgoItemContext)_localctx).act.activation; 
+					 directives.add(((EgoItemContext)_localctx).act.directive); 
 					}
 					break;
 				case TIME:
 					{
-					setState(263);
+					setState(267);
 					((EgoItemContext)_localctx).time = time();
-					 timeoutInit = ((EgoItemContext)_localctx).time.timeStr; 
+					 directives.add(((EgoItemContext)_localctx).time.directive); 
 					}
 					break;
 				case BRAND:
 					{
-					setState(266);
+					setState(270);
 					((EgoItemContext)_localctx).brand = brand();
-					 brandsInit.add(((EgoItemContext)_localctx).brand.brandStr); 
+					 directives.add(((EgoItemContext)_localctx).brand.directive); 
 					}
 					break;
 				case SLAY:
 					{
-					setState(269);
+					setState(273);
 					((EgoItemContext)_localctx).slay = slay();
-					 slaysInit.add(((EgoItemContext)_localctx).slay.slayStr); 
+					 directives.add(((EgoItemContext)_localctx).slay.directive); 
 					}
 					break;
 				case CURSE:
 					{
-					setState(272);
+					setState(276);
 					((EgoItemContext)_localctx).curse = curse();
-					 cursesInit.add(((EgoItemContext)_localctx).curse.curseData); 
+					 directives.add(((EgoItemContext)_localctx).curse.directive); 
 					}
 					break;
 				case DESC:
 					{
-					setState(275);
+					setState(279);
 					((EgoItemContext)_localctx).desc = desc();
-					 sb.append(((EgoItemContext)_localctx).desc.descStr); 
+					 directives.add(((EgoItemContext)_localctx).desc.directive); 
 					}
 					break;
 				default:
 					throw new NoViableAltException(this);
 				}
 				}
-				setState(282);
+				setState(286);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
 			}
 			_ctx.stop = _input.LT(-1);
 
-			            descInit = sb.toString();
-			            ((EgoItemContext)_localctx).record =  new EgoItemParseRecord(nameInit,
-			            costInit, ratingInit, commonInit, lowerInit, upperInit,
-			            tohInit, todInit, toaInit, minTohInit, minTodInit, minToaInit,
-			            itemRefsInit, flagsInit, flagsOffInit,
-			            valuesInit, minValuesInit, actInit, timeoutInit,
-			            brandsInit, slaysInit, cursesInit, descInit, line);
+			            ((EgoItemContext)_localctx).record =  new EgoItemParseRecord(directives);
 			        
 		}
 		catch (RecognitionException re) {
@@ -1943,22 +1990,22 @@ public class EgoItemsGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(288);
+			setState(292);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==NAME) {
 				{
 				{
-				setState(283);
+				setState(287);
 				((FileContext)_localctx).egoItem = egoItem();
 				 _localctx.items.add(((FileContext)_localctx).egoItem.record); 
 				}
 				}
-				setState(290);
+				setState(294);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
-			setState(291);
+			setState(295);
 			match(EOF);
 			}
 		}
@@ -1974,7 +2021,7 @@ public class EgoItemsGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u00012\u0126\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u00012\u012a\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0002\u0006\u0007\u0006\u0002\u0007\u0007\u0007\u0002"+
 		"\b\u0007\b\u0002\t\u0007\t\u0002\n\u0007\n\u0002\u000b\u0007\u000b\u0002"+
@@ -1987,25 +2034,25 @@ public class EgoItemsGrammar extends Parser {
 		"\u0001\u0003\u0001\u0003\u0001\u0004\u0001\u0004\u0001\u0004\u0001\u0004"+
 		"\u0001\u0004\u0001\u0004\u0001\u0004\u0001\u0004\u0001\u0005\u0001\u0005"+
 		"\u0001\u0005\u0001\u0005\u0001\u0006\u0001\u0006\u0001\u0006\u0001\u0006"+
-		"\u0001\u0006\u0001\u0006\u0001\u0007\u0001\u0007\u0001\u0007\u0004\u0007"+
-		"V\b\u0007\u000b\u0007\f\u0007W\u0001\u0007\u0001\u0007\u0003\u0007\\\b"+
-		"\u0007\u0001\u0007\u0001\u0007\u0001\u0007\u0003\u0007a\b\u0007\u0005"+
-		"\u0007c\b\u0007\n\u0007\f\u0007f\t\u0007\u0001\b\u0001\b\u0001\b\u0004"+
+		"\u0001\u0006\u0001\u0006\u0001\u0007\u0001\u0007\u0004\u0007U\b\u0007"+
+		"\u000b\u0007\f\u0007V\u0001\u0007\u0001\u0007\u0003\u0007[\b\u0007\u0001"+
+		"\u0007\u0001\u0007\u0001\u0007\u0003\u0007`\b\u0007\u0005\u0007b\b\u0007"+
+		"\n\u0007\f\u0007e\t\u0007\u0001\u0007\u0001\u0007\u0001\b\u0001\b\u0004"+
 		"\bk\b\b\u000b\b\f\bl\u0001\b\u0001\b\u0003\bq\b\b\u0001\b\u0001\b\u0001"+
-		"\b\u0003\bv\b\b\u0005\bx\b\b\n\b\f\b{\t\b\u0001\t\u0001\t\u0001\t\u0004"+
-		"\t\u0080\b\t\u000b\t\f\t\u0081\u0001\t\u0001\t\u0001\t\u0001\t\u0001\t"+
-		"\u0001\t\u0001\t\u0003\t\u008b\b\t\u0003\t\u008d\b\t\u0001\t\u0004\t\u0090"+
-		"\b\t\u000b\t\f\t\u0091\u0001\t\u0001\t\u0001\t\u0001\t\u0001\t\u0001\t"+
-		"\u0001\t\u0003\t\u009b\b\t\u0003\t\u009d\b\t\u0005\t\u009f\b\t\n\t\f\t"+
-		"\u00a2\t\t\u0001\n\u0001\n\u0001\n\u0004\n\u00a7\b\n\u000b\n\f\n\u00a8"+
-		"\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0003\n\u00b2"+
-		"\b\n\u0003\n\u00b4\b\n\u0001\n\u0004\n\u00b7\b\n\u000b\n\f\n\u00b8\u0001"+
-		"\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0003\n\u00c2\b\n\u0003"+
-		"\n\u00c4\b\n\u0005\n\u00c6\b\n\n\n\f\n\u00c9\t\n\u0001\u000b\u0001\u000b"+
-		"\u0001\u000b\u0001\u000b\u0001\f\u0001\f\u0001\f\u0001\f\u0001\r\u0001"+
-		"\r\u0001\r\u0001\r\u0001\u000e\u0001\u000e\u0001\u000e\u0001\u000e\u0001"+
-		"\u000f\u0001\u000f\u0001\u000f\u0001\u000f\u0001\u000f\u0001\u000f\u0001"+
-		"\u0010\u0001\u0010\u0001\u0010\u0001\u0010\u0001\u0011\u0001\u0011\u0001"+
+		"\b\u0003\bv\b\b\u0005\bx\b\b\n\b\f\b{\t\b\u0001\b\u0001\b\u0001\t\u0001"+
+		"\t\u0004\t\u0081\b\t\u000b\t\f\t\u0082\u0001\t\u0001\t\u0001\t\u0001\t"+
+		"\u0001\t\u0001\t\u0001\t\u0003\t\u008c\b\t\u0003\t\u008e\b\t\u0001\t\u0004"+
+		"\t\u0091\b\t\u000b\t\f\t\u0092\u0001\t\u0001\t\u0001\t\u0001\t\u0001\t"+
+		"\u0001\t\u0001\t\u0003\t\u009c\b\t\u0003\t\u009e\b\t\u0005\t\u00a0\b\t"+
+		"\n\t\f\t\u00a3\t\t\u0001\t\u0001\t\u0001\n\u0001\n\u0004\n\u00a9\b\n\u000b"+
+		"\n\f\n\u00aa\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0003"+
+		"\n\u00b4\b\n\u0003\n\u00b6\b\n\u0001\n\u0004\n\u00b9\b\n\u000b\n\f\n\u00ba"+
+		"\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0001\n\u0003\n\u00c4"+
+		"\b\n\u0003\n\u00c6\b\n\u0005\n\u00c8\b\n\n\n\f\n\u00cb\t\n\u0001\n\u0001"+
+		"\n\u0001\u000b\u0001\u000b\u0001\u000b\u0001\u000b\u0001\f\u0001\f\u0001"+
+		"\f\u0001\f\u0001\r\u0001\r\u0001\r\u0001\r\u0001\u000e\u0001\u000e\u0001"+
+		"\u000e\u0001\u000e\u0001\u000f\u0001\u000f\u0001\u000f\u0001\u000f\u0001"+
+		"\u000f\u0001\u000f\u0001\u0010\u0001\u0010\u0001\u0010\u0001\u0010\u0001"+
 		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
 		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
 		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
@@ -2013,157 +2060,159 @@ public class EgoItemsGrammar extends Parser {
 		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
 		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
 		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
-		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0005"+
-		"\u0011\u0117\b\u0011\n\u0011\f\u0011\u011a\t\u0011\u0001\u0012\u0001\u0012"+
-		"\u0001\u0012\u0005\u0012\u011f\b\u0012\n\u0012\f\u0012\u0122\t\u0012\u0001"+
-		"\u0012\u0001\u0012\u0001\u0012\u0000\u0000\u0013\u0000\u0002\u0004\u0006"+
-		"\b\n\f\u000e\u0010\u0012\u0014\u0016\u0018\u001a\u001c\u001e \"$\u0000"+
-		"\u0001\u0001\u0000&\'\u013d\u0000&\u0001\u0000\u0000\u0000\u0002*\u0001"+
-		"\u0000\u0000\u0000\u00040\u0001\u0000\u0000\u0000\u00068\u0001\u0000\u0000"+
-		"\u0000\b@\u0001\u0000\u0000\u0000\nH\u0001\u0000\u0000\u0000\fL\u0001"+
-		"\u0000\u0000\u0000\u000eR\u0001\u0000\u0000\u0000\u0010g\u0001\u0000\u0000"+
-		"\u0000\u0012|\u0001\u0000\u0000\u0000\u0014\u00a3\u0001\u0000\u0000\u0000"+
-		"\u0016\u00ca\u0001\u0000\u0000\u0000\u0018\u00ce\u0001\u0000\u0000\u0000"+
-		"\u001a\u00d2\u0001\u0000\u0000\u0000\u001c\u00d6\u0001\u0000\u0000\u0000"+
-		"\u001e\u00da\u0001\u0000\u0000\u0000 \u00e0\u0001\u0000\u0000\u0000\""+
-		"\u00e4\u0001\u0000\u0000\u0000$\u0120\u0001\u0000\u0000\u0000&\'\u0005"+
-		"\u0001\u0000\u0000\'(\u0005.\u0000\u0000()\u0006\u0000\uffff\uffff\u0000"+
-		")\u0001\u0001\u0000\u0000\u0000*+\u0005\u0002\u0000\u0000+,\u0005\u0012"+
-		"\u0000\u0000,-\u0005\u0013\u0000\u0000-.\u0005\u0012\u0000\u0000./\u0006"+
-		"\u0001\uffff\uffff\u0000/\u0003\u0001\u0000\u0000\u000001\u0005\u0003"+
-		"\u0000\u000012\u0005#\u0000\u000023\u0005 \u0000\u000034\u0005\u001f\u0000"+
-		"\u000045\u0005!\u0000\u000056\u0005\u001f\u0000\u000067\u0006\u0002\uffff"+
-		"\uffff\u00007\u0005\u0001\u0000\u0000\u000089\u0005\u0004\u0000\u0000"+
-		"9:\u0005\u001c\u0000\u0000:;\u0005\u001d\u0000\u0000;<\u0005\u001c\u0000"+
-		"\u0000<=\u0005\u001d\u0000\u0000=>\u0005\u001c\u0000\u0000>?\u0006\u0003"+
-		"\uffff\uffff\u0000?\u0007\u0001\u0000\u0000\u0000@A\u0005\u0005\u0000"+
-		"\u0000AB\u0005\u0012\u0000\u0000BC\u0005\u0013\u0000\u0000CD\u0005\u0012"+
-		"\u0000\u0000DE\u0005\u0013\u0000\u0000EF\u0005\u0012\u0000\u0000FG\u0006"+
-		"\u0004\uffff\uffff\u0000G\t\u0001\u0000\u0000\u0000HI\u0005\u0006\u0000"+
-		"\u0000IJ\u0005.\u0000\u0000JK\u0006\u0005\uffff\uffff\u0000K\u000b\u0001"+
-		"\u0000\u0000\u0000LM\u0005\u0007\u0000\u0000MN\u00050\u0000\u0000NO\u0005"+
-		"1\u0000\u0000OP\u00050\u0000\u0000PQ\u0006\u0006\uffff\uffff\u0000Q\r"+
-		"\u0001\u0000\u0000\u0000RS\u0006\u0007\uffff\uffff\u0000S[\u0005\b\u0000"+
-		"\u0000TV\u0005,\u0000\u0000UT\u0001\u0000\u0000\u0000VW\u0001\u0000\u0000"+
-		"\u0000WU\u0001\u0000\u0000\u0000WX\u0001\u0000\u0000\u0000X\\\u0001\u0000"+
-		"\u0000\u0000YZ\u0005+\u0000\u0000Z\\\u0006\u0007\uffff\uffff\u0000[U\u0001"+
-		"\u0000\u0000\u0000[Y\u0001\u0000\u0000\u0000[\\\u0001\u0000\u0000\u0000"+
-		"\\d\u0001\u0000\u0000\u0000]`\u0005,\u0000\u0000^_\u0005+\u0000\u0000"+
-		"_a\u0006\u0007\uffff\uffff\u0000`^\u0001\u0000\u0000\u0000`a\u0001\u0000"+
-		"\u0000\u0000ac\u0001\u0000\u0000\u0000b]\u0001\u0000\u0000\u0000cf\u0001"+
-		"\u0000\u0000\u0000db\u0001\u0000\u0000\u0000de\u0001\u0000\u0000\u0000"+
-		"e\u000f\u0001\u0000\u0000\u0000fd\u0001\u0000\u0000\u0000gh\u0006\b\uffff"+
-		"\uffff\u0000hp\u0005\t\u0000\u0000ik\u0005,\u0000\u0000ji\u0001\u0000"+
-		"\u0000\u0000kl\u0001\u0000\u0000\u0000lj\u0001\u0000\u0000\u0000lm\u0001"+
-		"\u0000\u0000\u0000mq\u0001\u0000\u0000\u0000no\u0005+\u0000\u0000oq\u0006"+
-		"\b\uffff\uffff\u0000pj\u0001\u0000\u0000\u0000pn\u0001\u0000\u0000\u0000"+
-		"pq\u0001\u0000\u0000\u0000qy\u0001\u0000\u0000\u0000ru\u0005,\u0000\u0000"+
-		"st\u0005+\u0000\u0000tv\u0006\b\uffff\uffff\u0000us\u0001\u0000\u0000"+
-		"\u0000uv\u0001\u0000\u0000\u0000vx\u0001\u0000\u0000\u0000wr\u0001\u0000"+
-		"\u0000\u0000x{\u0001\u0000\u0000\u0000yw\u0001\u0000\u0000\u0000yz\u0001"+
-		"\u0000\u0000\u0000z\u0011\u0001\u0000\u0000\u0000{y\u0001\u0000\u0000"+
-		"\u0000|}\u0006\t\uffff\uffff\u0000}\u008c\u0005\n\u0000\u0000~\u0080\u0005"+
-		")\u0000\u0000\u007f~\u0001\u0000\u0000\u0000\u0080\u0081\u0001\u0000\u0000"+
-		"\u0000\u0081\u007f\u0001\u0000\u0000\u0000\u0081\u0082\u0001\u0000\u0000"+
-		"\u0000\u0082\u008d\u0001\u0000\u0000\u0000\u0083\u0084\u0005$\u0000\u0000"+
-		"\u0084\u008a\u0005%\u0000\u0000\u0085\u0086\u0007\u0000\u0000\u0000\u0086"+
-		"\u0087\u0005(\u0000\u0000\u0087\u008b\u0006\t\uffff\uffff\u0000\u0088"+
-		"\u0089\u0005(\u0000\u0000\u0089\u008b\u0006\t\uffff\uffff\u0000\u008a"+
-		"\u0085\u0001\u0000\u0000\u0000\u008a\u0088\u0001\u0000\u0000\u0000\u008b"+
-		"\u008d\u0001\u0000\u0000\u0000\u008c\u007f\u0001\u0000\u0000\u0000\u008c"+
-		"\u0083\u0001\u0000\u0000\u0000\u008c\u008d\u0001\u0000\u0000\u0000\u008d"+
-		"\u00a0\u0001\u0000\u0000\u0000\u008e\u0090\u0005)\u0000\u0000\u008f\u008e"+
-		"\u0001\u0000\u0000\u0000\u0090\u0091\u0001\u0000\u0000\u0000\u0091\u008f"+
-		"\u0001\u0000\u0000\u0000\u0091\u0092\u0001\u0000\u0000\u0000\u0092\u009c"+
-		"\u0001\u0000\u0000\u0000\u0093\u0094\u0005$\u0000\u0000\u0094\u009a\u0005"+
-		"%\u0000\u0000\u0095\u0096\u0007\u0000\u0000\u0000\u0096\u0097\u0005(\u0000"+
-		"\u0000\u0097\u009b\u0006\t\uffff\uffff\u0000\u0098\u0099\u0005(\u0000"+
-		"\u0000\u0099\u009b\u0006\t\uffff\uffff\u0000\u009a\u0095\u0001\u0000\u0000"+
-		"\u0000\u009a\u0098\u0001\u0000\u0000\u0000\u009b\u009d\u0001\u0000\u0000"+
-		"\u0000\u009c\u0093\u0001\u0000\u0000\u0000\u009c\u009d\u0001\u0000\u0000"+
-		"\u0000\u009d\u009f\u0001\u0000\u0000\u0000\u009e\u008f\u0001\u0000\u0000"+
-		"\u0000\u009f\u00a2\u0001\u0000\u0000\u0000\u00a0\u009e\u0001\u0000\u0000"+
-		"\u0000\u00a0\u00a1\u0001\u0000\u0000\u0000\u00a1\u0013\u0001\u0000\u0000"+
-		"\u0000\u00a2\u00a0\u0001\u0000\u0000\u0000\u00a3\u00a4\u0006\n\uffff\uffff"+
-		"\u0000\u00a4\u00b3\u0005\u000b\u0000\u0000\u00a5\u00a7\u0005)\u0000\u0000"+
-		"\u00a6\u00a5\u0001\u0000\u0000\u0000\u00a7\u00a8\u0001\u0000\u0000\u0000"+
-		"\u00a8\u00a6\u0001\u0000\u0000\u0000\u00a8\u00a9\u0001\u0000\u0000\u0000"+
-		"\u00a9\u00b4\u0001\u0000\u0000\u0000\u00aa\u00ab\u0005$\u0000\u0000\u00ab"+
-		"\u00b1\u0005%\u0000\u0000\u00ac\u00ad\u0007\u0000\u0000\u0000\u00ad\u00ae"+
-		"\u0005(\u0000\u0000\u00ae\u00b2\u0006\n\uffff\uffff\u0000\u00af\u00b0"+
-		"\u0005(\u0000\u0000\u00b0\u00b2\u0006\n\uffff\uffff\u0000\u00b1\u00ac"+
-		"\u0001\u0000\u0000\u0000\u00b1\u00af\u0001\u0000\u0000\u0000\u00b2\u00b4"+
-		"\u0001\u0000\u0000\u0000\u00b3\u00a6\u0001\u0000\u0000\u0000\u00b3\u00aa"+
-		"\u0001\u0000\u0000\u0000\u00b3\u00b4\u0001\u0000\u0000\u0000\u00b4\u00c7"+
-		"\u0001\u0000\u0000\u0000\u00b5\u00b7\u0005)\u0000\u0000\u00b6\u00b5\u0001"+
-		"\u0000\u0000\u0000\u00b7\u00b8\u0001\u0000\u0000\u0000\u00b8\u00b6\u0001"+
-		"\u0000\u0000\u0000\u00b8\u00b9\u0001\u0000\u0000\u0000\u00b9\u00c3\u0001"+
-		"\u0000\u0000\u0000\u00ba\u00bb\u0005$\u0000\u0000\u00bb\u00c1\u0005%\u0000"+
-		"\u0000\u00bc\u00bd\u0007\u0000\u0000\u0000\u00bd\u00be\u0005(\u0000\u0000"+
-		"\u00be\u00c2\u0006\n\uffff\uffff\u0000\u00bf\u00c0\u0005(\u0000\u0000"+
-		"\u00c0\u00c2\u0006\n\uffff\uffff\u0000\u00c1\u00bc\u0001\u0000\u0000\u0000"+
-		"\u00c1\u00bf\u0001\u0000\u0000\u0000\u00c2\u00c4\u0001\u0000\u0000\u0000"+
-		"\u00c3\u00ba\u0001\u0000\u0000\u0000\u00c3\u00c4\u0001\u0000\u0000\u0000"+
-		"\u00c4\u00c6\u0001\u0000\u0000\u0000\u00c5\u00b6\u0001\u0000\u0000\u0000"+
-		"\u00c6\u00c9\u0001\u0000\u0000\u0000\u00c7\u00c5\u0001\u0000\u0000\u0000"+
-		"\u00c7\u00c8\u0001\u0000\u0000\u0000\u00c8\u0015\u0001\u0000\u0000\u0000"+
-		"\u00c9\u00c7\u0001\u0000\u0000\u0000\u00ca\u00cb\u0005\f\u0000\u0000\u00cb"+
-		"\u00cc\u0005.\u0000\u0000\u00cc\u00cd\u0006\u000b\uffff\uffff\u0000\u00cd"+
-		"\u0017\u0001\u0000\u0000\u0000\u00ce\u00cf\u0005\r\u0000\u0000\u00cf\u00d0"+
-		"\u0005\u001c\u0000\u0000\u00d0\u00d1\u0006\f\uffff\uffff\u0000\u00d1\u0019"+
-		"\u0001\u0000\u0000\u0000\u00d2\u00d3\u0005\u000e\u0000\u0000\u00d3\u00d4"+
-		"\u0005.\u0000\u0000\u00d4\u00d5\u0006\r\uffff\uffff\u0000\u00d5\u001b"+
-		"\u0001\u0000\u0000\u0000\u00d6\u00d7\u0005\u000f\u0000\u0000\u00d7\u00d8"+
-		"\u0005.\u0000\u0000\u00d8\u00d9\u0006\u000e\uffff\uffff\u0000\u00d9\u001d"+
-		"\u0001\u0000\u0000\u0000\u00da\u00db\u0005\u0010\u0000\u0000\u00db\u00dc"+
-		"\u0005\u0019\u0000\u0000\u00dc\u00dd\u0005\u001a\u0000\u0000\u00dd\u00de"+
-		"\u0005\u0019\u0000\u0000\u00de\u00df\u0006\u000f\uffff\uffff\u0000\u00df"+
-		"\u001f\u0001\u0000\u0000\u0000\u00e0\u00e1\u0005\u0011\u0000\u0000\u00e1"+
-		"\u00e2\u0005.\u0000\u0000\u00e2\u00e3\u0006\u0010\uffff\uffff\u0000\u00e3"+
-		"!\u0001\u0000\u0000\u0000\u00e4\u00e5\u0003\u0000\u0000\u0000\u00e5\u0118"+
-		"\u0006\u0011\uffff\uffff\u0000\u00e6\u00e7\u0003\u0002\u0001\u0000\u00e7"+
-		"\u00e8\u0006\u0011\uffff\uffff\u0000\u00e8\u0117\u0001\u0000\u0000\u0000"+
-		"\u00e9\u00ea\u0003\u0004\u0002\u0000\u00ea\u00eb\u0006\u0011\uffff\uffff"+
-		"\u0000\u00eb\u0117\u0001\u0000\u0000\u0000\u00ec\u00ed\u0003\u0006\u0003"+
-		"\u0000\u00ed\u00ee\u0006\u0011\uffff\uffff\u0000\u00ee\u0117\u0001\u0000"+
-		"\u0000\u0000\u00ef\u00f0\u0003\b\u0004\u0000\u00f0\u00f1\u0006\u0011\uffff"+
-		"\uffff\u0000\u00f1\u0117\u0001\u0000\u0000\u0000\u00f2\u00f3\u0003\n\u0005"+
-		"\u0000\u00f3\u00f4\u0006\u0011\uffff\uffff\u0000\u00f4\u0117\u0001\u0000"+
-		"\u0000\u0000\u00f5\u00f6\u0003\f\u0006\u0000\u00f6\u00f7\u0006\u0011\uffff"+
-		"\uffff\u0000\u00f7\u0117\u0001\u0000\u0000\u0000\u00f8\u00f9\u0003\u000e"+
-		"\u0007\u0000\u00f9\u00fa\u0006\u0011\uffff\uffff\u0000\u00fa\u0117\u0001"+
-		"\u0000\u0000\u0000\u00fb\u00fc\u0003\u0010\b\u0000\u00fc\u00fd\u0006\u0011"+
-		"\uffff\uffff\u0000\u00fd\u0117\u0001\u0000\u0000\u0000\u00fe\u00ff\u0003"+
-		"\u0012\t\u0000\u00ff\u0100\u0006\u0011\uffff\uffff\u0000\u0100\u0117\u0001"+
-		"\u0000\u0000\u0000\u0101\u0102\u0003\u0014\n\u0000\u0102\u0103\u0006\u0011"+
-		"\uffff\uffff\u0000\u0103\u0117\u0001\u0000\u0000\u0000\u0104\u0105\u0003"+
-		"\u0016\u000b\u0000\u0105\u0106\u0006\u0011\uffff\uffff\u0000\u0106\u0117"+
-		"\u0001\u0000\u0000\u0000\u0107\u0108\u0003\u0018\f\u0000\u0108\u0109\u0006"+
-		"\u0011\uffff\uffff\u0000\u0109\u0117\u0001\u0000\u0000\u0000\u010a\u010b"+
-		"\u0003\u001a\r\u0000\u010b\u010c\u0006\u0011\uffff\uffff\u0000\u010c\u0117"+
-		"\u0001\u0000\u0000\u0000\u010d\u010e\u0003\u001c\u000e\u0000\u010e\u010f"+
-		"\u0006\u0011\uffff\uffff\u0000\u010f\u0117\u0001\u0000\u0000\u0000\u0110"+
-		"\u0111\u0003\u001e\u000f\u0000\u0111\u0112\u0006\u0011\uffff\uffff\u0000"+
-		"\u0112\u0117\u0001\u0000\u0000\u0000\u0113\u0114\u0003 \u0010\u0000\u0114"+
-		"\u0115\u0006\u0011\uffff\uffff\u0000\u0115\u0117\u0001\u0000\u0000\u0000"+
-		"\u0116\u00e6\u0001\u0000\u0000\u0000\u0116\u00e9\u0001\u0000\u0000\u0000"+
-		"\u0116\u00ec\u0001\u0000\u0000\u0000\u0116\u00ef\u0001\u0000\u0000\u0000"+
-		"\u0116\u00f2\u0001\u0000\u0000\u0000\u0116\u00f5\u0001\u0000\u0000\u0000"+
-		"\u0116\u00f8\u0001\u0000\u0000\u0000\u0116\u00fb\u0001\u0000\u0000\u0000"+
-		"\u0116\u00fe\u0001\u0000\u0000\u0000\u0116\u0101\u0001\u0000\u0000\u0000"+
-		"\u0116\u0104\u0001\u0000\u0000\u0000\u0116\u0107\u0001\u0000\u0000\u0000"+
-		"\u0116\u010a\u0001\u0000\u0000\u0000\u0116\u010d\u0001\u0000\u0000\u0000"+
-		"\u0116\u0110\u0001\u0000\u0000\u0000\u0116\u0113\u0001\u0000\u0000\u0000"+
-		"\u0117\u011a\u0001\u0000\u0000\u0000\u0118\u0116\u0001\u0000\u0000\u0000"+
-		"\u0118\u0119\u0001\u0000\u0000\u0000\u0119#\u0001\u0000\u0000\u0000\u011a"+
-		"\u0118\u0001\u0000\u0000\u0000\u011b\u011c\u0003\"\u0011\u0000\u011c\u011d"+
-		"\u0006\u0012\uffff\uffff\u0000\u011d\u011f\u0001\u0000\u0000\u0000\u011e"+
-		"\u011b\u0001\u0000\u0000\u0000\u011f\u0122\u0001\u0000\u0000\u0000\u0120"+
-		"\u011e\u0001\u0000\u0000\u0000\u0120\u0121\u0001\u0000\u0000\u0000\u0121"+
-		"\u0123\u0001\u0000\u0000\u0000\u0122\u0120\u0001\u0000\u0000\u0000\u0123"+
-		"\u0124\u0005\u0000\u0000\u0001\u0124%\u0001\u0000\u0000\u0000\u0019W["+
-		"`dlpuy\u0081\u008a\u008c\u0091\u009a\u009c\u00a0\u00a8\u00b1\u00b3\u00b8"+
-		"\u00c1\u00c3\u00c7\u0116\u0118\u0120";
+		"\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001\u0011\u0001"+
+		"\u0011\u0001\u0011\u0005\u0011\u011b\b\u0011\n\u0011\f\u0011\u011e\t\u0011"+
+		"\u0001\u0012\u0001\u0012\u0001\u0012\u0005\u0012\u0123\b\u0012\n\u0012"+
+		"\f\u0012\u0126\t\u0012\u0001\u0012\u0001\u0012\u0001\u0012\u0000\u0000"+
+		"\u0013\u0000\u0002\u0004\u0006\b\n\f\u000e\u0010\u0012\u0014\u0016\u0018"+
+		"\u001a\u001c\u001e \"$\u0000\u0001\u0001\u0000&\'\u0141\u0000&\u0001\u0000"+
+		"\u0000\u0000\u0002*\u0001\u0000\u0000\u0000\u00040\u0001\u0000\u0000\u0000"+
+		"\u00068\u0001\u0000\u0000\u0000\b@\u0001\u0000\u0000\u0000\nH\u0001\u0000"+
+		"\u0000\u0000\fL\u0001\u0000\u0000\u0000\u000eR\u0001\u0000\u0000\u0000"+
+		"\u0010h\u0001\u0000\u0000\u0000\u0012~\u0001\u0000\u0000\u0000\u0014\u00a6"+
+		"\u0001\u0000\u0000\u0000\u0016\u00ce\u0001\u0000\u0000\u0000\u0018\u00d2"+
+		"\u0001\u0000\u0000\u0000\u001a\u00d6\u0001\u0000\u0000\u0000\u001c\u00da"+
+		"\u0001\u0000\u0000\u0000\u001e\u00de\u0001\u0000\u0000\u0000 \u00e4\u0001"+
+		"\u0000\u0000\u0000\"\u00e8\u0001\u0000\u0000\u0000$\u0124\u0001\u0000"+
+		"\u0000\u0000&\'\u0005\u0001\u0000\u0000\'(\u0005.\u0000\u0000()\u0006"+
+		"\u0000\uffff\uffff\u0000)\u0001\u0001\u0000\u0000\u0000*+\u0005\u0002"+
+		"\u0000\u0000+,\u0005\u0012\u0000\u0000,-\u0005\u0013\u0000\u0000-.\u0005"+
+		"\u0012\u0000\u0000./\u0006\u0001\uffff\uffff\u0000/\u0003\u0001\u0000"+
+		"\u0000\u000001\u0005\u0003\u0000\u000012\u0005#\u0000\u000023\u0005 \u0000"+
+		"\u000034\u0005\u001f\u0000\u000045\u0005!\u0000\u000056\u0005\u001f\u0000"+
+		"\u000067\u0006\u0002\uffff\uffff\u00007\u0005\u0001\u0000\u0000\u0000"+
+		"89\u0005\u0004\u0000\u00009:\u0005\u001c\u0000\u0000:;\u0005\u001d\u0000"+
+		"\u0000;<\u0005\u001c\u0000\u0000<=\u0005\u001d\u0000\u0000=>\u0005\u001c"+
+		"\u0000\u0000>?\u0006\u0003\uffff\uffff\u0000?\u0007\u0001\u0000\u0000"+
+		"\u0000@A\u0005\u0005\u0000\u0000AB\u0005\u0012\u0000\u0000BC\u0005\u0013"+
+		"\u0000\u0000CD\u0005\u0012\u0000\u0000DE\u0005\u0013\u0000\u0000EF\u0005"+
+		"\u0012\u0000\u0000FG\u0006\u0004\uffff\uffff\u0000G\t\u0001\u0000\u0000"+
+		"\u0000HI\u0005\u0006\u0000\u0000IJ\u0005.\u0000\u0000JK\u0006\u0005\uffff"+
+		"\uffff\u0000K\u000b\u0001\u0000\u0000\u0000LM\u0005\u0007\u0000\u0000"+
+		"MN\u00050\u0000\u0000NO\u00051\u0000\u0000OP\u00050\u0000\u0000PQ\u0006"+
+		"\u0006\uffff\uffff\u0000Q\r\u0001\u0000\u0000\u0000RZ\u0005\b\u0000\u0000"+
+		"SU\u0005,\u0000\u0000TS\u0001\u0000\u0000\u0000UV\u0001\u0000\u0000\u0000"+
+		"VT\u0001\u0000\u0000\u0000VW\u0001\u0000\u0000\u0000W[\u0001\u0000\u0000"+
+		"\u0000XY\u0005+\u0000\u0000Y[\u0006\u0007\uffff\uffff\u0000ZT\u0001\u0000"+
+		"\u0000\u0000ZX\u0001\u0000\u0000\u0000Z[\u0001\u0000\u0000\u0000[c\u0001"+
+		"\u0000\u0000\u0000\\_\u0005,\u0000\u0000]^\u0005+\u0000\u0000^`\u0006"+
+		"\u0007\uffff\uffff\u0000_]\u0001\u0000\u0000\u0000_`\u0001\u0000\u0000"+
+		"\u0000`b\u0001\u0000\u0000\u0000a\\\u0001\u0000\u0000\u0000be\u0001\u0000"+
+		"\u0000\u0000ca\u0001\u0000\u0000\u0000cd\u0001\u0000\u0000\u0000df\u0001"+
+		"\u0000\u0000\u0000ec\u0001\u0000\u0000\u0000fg\u0006\u0007\uffff\uffff"+
+		"\u0000g\u000f\u0001\u0000\u0000\u0000hp\u0005\t\u0000\u0000ik\u0005,\u0000"+
+		"\u0000ji\u0001\u0000\u0000\u0000kl\u0001\u0000\u0000\u0000lj\u0001\u0000"+
+		"\u0000\u0000lm\u0001\u0000\u0000\u0000mq\u0001\u0000\u0000\u0000no\u0005"+
+		"+\u0000\u0000oq\u0006\b\uffff\uffff\u0000pj\u0001\u0000\u0000\u0000pn"+
+		"\u0001\u0000\u0000\u0000pq\u0001\u0000\u0000\u0000qy\u0001\u0000\u0000"+
+		"\u0000ru\u0005,\u0000\u0000st\u0005+\u0000\u0000tv\u0006\b\uffff\uffff"+
+		"\u0000us\u0001\u0000\u0000\u0000uv\u0001\u0000\u0000\u0000vx\u0001\u0000"+
+		"\u0000\u0000wr\u0001\u0000\u0000\u0000x{\u0001\u0000\u0000\u0000yw\u0001"+
+		"\u0000\u0000\u0000yz\u0001\u0000\u0000\u0000z|\u0001\u0000\u0000\u0000"+
+		"{y\u0001\u0000\u0000\u0000|}\u0006\b\uffff\uffff\u0000}\u0011\u0001\u0000"+
+		"\u0000\u0000~\u008d\u0005\n\u0000\u0000\u007f\u0081\u0005)\u0000\u0000"+
+		"\u0080\u007f\u0001\u0000\u0000\u0000\u0081\u0082\u0001\u0000\u0000\u0000"+
+		"\u0082\u0080\u0001\u0000\u0000\u0000\u0082\u0083\u0001\u0000\u0000\u0000"+
+		"\u0083\u008e\u0001\u0000\u0000\u0000\u0084\u0085\u0005$\u0000\u0000\u0085"+
+		"\u008b\u0005%\u0000\u0000\u0086\u0087\u0007\u0000\u0000\u0000\u0087\u0088"+
+		"\u0005(\u0000\u0000\u0088\u008c\u0006\t\uffff\uffff\u0000\u0089\u008a"+
+		"\u0005(\u0000\u0000\u008a\u008c\u0006\t\uffff\uffff\u0000\u008b\u0086"+
+		"\u0001\u0000\u0000\u0000\u008b\u0089\u0001\u0000\u0000\u0000\u008c\u008e"+
+		"\u0001\u0000\u0000\u0000\u008d\u0080\u0001\u0000\u0000\u0000\u008d\u0084"+
+		"\u0001\u0000\u0000\u0000\u008d\u008e\u0001\u0000\u0000\u0000\u008e\u00a1"+
+		"\u0001\u0000\u0000\u0000\u008f\u0091\u0005)\u0000\u0000\u0090\u008f\u0001"+
+		"\u0000\u0000\u0000\u0091\u0092\u0001\u0000\u0000\u0000\u0092\u0090\u0001"+
+		"\u0000\u0000\u0000\u0092\u0093\u0001\u0000\u0000\u0000\u0093\u009d\u0001"+
+		"\u0000\u0000\u0000\u0094\u0095\u0005$\u0000\u0000\u0095\u009b\u0005%\u0000"+
+		"\u0000\u0096\u0097\u0007\u0000\u0000\u0000\u0097\u0098\u0005(\u0000\u0000"+
+		"\u0098\u009c\u0006\t\uffff\uffff\u0000\u0099\u009a\u0005(\u0000\u0000"+
+		"\u009a\u009c\u0006\t\uffff\uffff\u0000\u009b\u0096\u0001\u0000\u0000\u0000"+
+		"\u009b\u0099\u0001\u0000\u0000\u0000\u009c\u009e\u0001\u0000\u0000\u0000"+
+		"\u009d\u0094\u0001\u0000\u0000\u0000\u009d\u009e\u0001\u0000\u0000\u0000"+
+		"\u009e\u00a0\u0001\u0000\u0000\u0000\u009f\u0090\u0001\u0000\u0000\u0000"+
+		"\u00a0\u00a3\u0001\u0000\u0000\u0000\u00a1\u009f\u0001\u0000\u0000\u0000"+
+		"\u00a1\u00a2\u0001\u0000\u0000\u0000\u00a2\u00a4\u0001\u0000\u0000\u0000"+
+		"\u00a3\u00a1\u0001\u0000\u0000\u0000\u00a4\u00a5\u0006\t\uffff\uffff\u0000"+
+		"\u00a5\u0013\u0001\u0000\u0000\u0000\u00a6\u00b5\u0005\u000b\u0000\u0000"+
+		"\u00a7\u00a9\u0005)\u0000\u0000\u00a8\u00a7\u0001\u0000\u0000\u0000\u00a9"+
+		"\u00aa\u0001\u0000\u0000\u0000\u00aa\u00a8\u0001\u0000\u0000\u0000\u00aa"+
+		"\u00ab\u0001\u0000\u0000\u0000\u00ab\u00b6\u0001\u0000\u0000\u0000\u00ac"+
+		"\u00ad\u0005$\u0000\u0000\u00ad\u00b3\u0005%\u0000\u0000\u00ae\u00af\u0007"+
+		"\u0000\u0000\u0000\u00af\u00b0\u0005(\u0000\u0000\u00b0\u00b4\u0006\n"+
+		"\uffff\uffff\u0000\u00b1\u00b2\u0005(\u0000\u0000\u00b2\u00b4\u0006\n"+
+		"\uffff\uffff\u0000\u00b3\u00ae\u0001\u0000\u0000\u0000\u00b3\u00b1\u0001"+
+		"\u0000\u0000\u0000\u00b4\u00b6\u0001\u0000\u0000\u0000\u00b5\u00a8\u0001"+
+		"\u0000\u0000\u0000\u00b5\u00ac\u0001\u0000\u0000\u0000\u00b5\u00b6\u0001"+
+		"\u0000\u0000\u0000\u00b6\u00c9\u0001\u0000\u0000\u0000\u00b7\u00b9\u0005"+
+		")\u0000\u0000\u00b8\u00b7\u0001\u0000\u0000\u0000\u00b9\u00ba\u0001\u0000"+
+		"\u0000\u0000\u00ba\u00b8\u0001\u0000\u0000\u0000\u00ba\u00bb\u0001\u0000"+
+		"\u0000\u0000\u00bb\u00c5\u0001\u0000\u0000\u0000\u00bc\u00bd\u0005$\u0000"+
+		"\u0000\u00bd\u00c3\u0005%\u0000\u0000\u00be\u00bf\u0007\u0000\u0000\u0000"+
+		"\u00bf\u00c0\u0005(\u0000\u0000\u00c0\u00c4\u0006\n\uffff\uffff\u0000"+
+		"\u00c1\u00c2\u0005(\u0000\u0000\u00c2\u00c4\u0006\n\uffff\uffff\u0000"+
+		"\u00c3\u00be\u0001\u0000\u0000\u0000\u00c3\u00c1\u0001\u0000\u0000\u0000"+
+		"\u00c4\u00c6\u0001\u0000\u0000\u0000\u00c5\u00bc\u0001\u0000\u0000\u0000"+
+		"\u00c5\u00c6\u0001\u0000\u0000\u0000\u00c6\u00c8\u0001\u0000\u0000\u0000"+
+		"\u00c7\u00b8\u0001\u0000\u0000\u0000\u00c8\u00cb\u0001\u0000\u0000\u0000"+
+		"\u00c9\u00c7\u0001\u0000\u0000\u0000\u00c9\u00ca\u0001\u0000\u0000\u0000"+
+		"\u00ca\u00cc\u0001\u0000\u0000\u0000\u00cb\u00c9\u0001\u0000\u0000\u0000"+
+		"\u00cc\u00cd\u0006\n\uffff\uffff\u0000\u00cd\u0015\u0001\u0000\u0000\u0000"+
+		"\u00ce\u00cf\u0005\f\u0000\u0000\u00cf\u00d0\u0005.\u0000\u0000\u00d0"+
+		"\u00d1\u0006\u000b\uffff\uffff\u0000\u00d1\u0017\u0001\u0000\u0000\u0000"+
+		"\u00d2\u00d3\u0005\r\u0000\u0000\u00d3\u00d4\u0005\u001c\u0000\u0000\u00d4"+
+		"\u00d5\u0006\f\uffff\uffff\u0000\u00d5\u0019\u0001\u0000\u0000\u0000\u00d6"+
+		"\u00d7\u0005\u000e\u0000\u0000\u00d7\u00d8\u0005.\u0000\u0000\u00d8\u00d9"+
+		"\u0006\r\uffff\uffff\u0000\u00d9\u001b\u0001\u0000\u0000\u0000\u00da\u00db"+
+		"\u0005\u000f\u0000\u0000\u00db\u00dc\u0005.\u0000\u0000\u00dc\u00dd\u0006"+
+		"\u000e\uffff\uffff\u0000\u00dd\u001d\u0001\u0000\u0000\u0000\u00de\u00df"+
+		"\u0005\u0010\u0000\u0000\u00df\u00e0\u0005\u0019\u0000\u0000\u00e0\u00e1"+
+		"\u0005\u001a\u0000\u0000\u00e1\u00e2\u0005\u0019\u0000\u0000\u00e2\u00e3"+
+		"\u0006\u000f\uffff\uffff\u0000\u00e3\u001f\u0001\u0000\u0000\u0000\u00e4"+
+		"\u00e5\u0005\u0011\u0000\u0000\u00e5\u00e6\u0005.\u0000\u0000\u00e6\u00e7"+
+		"\u0006\u0010\uffff\uffff\u0000\u00e7!\u0001\u0000\u0000\u0000\u00e8\u00e9"+
+		"\u0003\u0000\u0000\u0000\u00e9\u011c\u0006\u0011\uffff\uffff\u0000\u00ea"+
+		"\u00eb\u0003\u0002\u0001\u0000\u00eb\u00ec\u0006\u0011\uffff\uffff\u0000"+
+		"\u00ec\u011b\u0001\u0000\u0000\u0000\u00ed\u00ee\u0003\u0004\u0002\u0000"+
+		"\u00ee\u00ef\u0006\u0011\uffff\uffff\u0000\u00ef\u011b\u0001\u0000\u0000"+
+		"\u0000\u00f0\u00f1\u0003\u0006\u0003\u0000\u00f1\u00f2\u0006\u0011\uffff"+
+		"\uffff\u0000\u00f2\u011b\u0001\u0000\u0000\u0000\u00f3\u00f4\u0003\b\u0004"+
+		"\u0000\u00f4\u00f5\u0006\u0011\uffff\uffff\u0000\u00f5\u011b\u0001\u0000"+
+		"\u0000\u0000\u00f6\u00f7\u0003\n\u0005\u0000\u00f7\u00f8\u0006\u0011\uffff"+
+		"\uffff\u0000\u00f8\u011b\u0001\u0000\u0000\u0000\u00f9\u00fa\u0003\f\u0006"+
+		"\u0000\u00fa\u00fb\u0006\u0011\uffff\uffff\u0000\u00fb\u011b\u0001\u0000"+
+		"\u0000\u0000\u00fc\u00fd\u0003\u000e\u0007\u0000\u00fd\u00fe\u0006\u0011"+
+		"\uffff\uffff\u0000\u00fe\u011b\u0001\u0000\u0000\u0000\u00ff\u0100\u0003"+
+		"\u0010\b\u0000\u0100\u0101\u0006\u0011\uffff\uffff\u0000\u0101\u011b\u0001"+
+		"\u0000\u0000\u0000\u0102\u0103\u0003\u0012\t\u0000\u0103\u0104\u0006\u0011"+
+		"\uffff\uffff\u0000\u0104\u011b\u0001\u0000\u0000\u0000\u0105\u0106\u0003"+
+		"\u0014\n\u0000\u0106\u0107\u0006\u0011\uffff\uffff\u0000\u0107\u011b\u0001"+
+		"\u0000\u0000\u0000\u0108\u0109\u0003\u0016\u000b\u0000\u0109\u010a\u0006"+
+		"\u0011\uffff\uffff\u0000\u010a\u011b\u0001\u0000\u0000\u0000\u010b\u010c"+
+		"\u0003\u0018\f\u0000\u010c\u010d\u0006\u0011\uffff\uffff\u0000\u010d\u011b"+
+		"\u0001\u0000\u0000\u0000\u010e\u010f\u0003\u001a\r\u0000\u010f\u0110\u0006"+
+		"\u0011\uffff\uffff\u0000\u0110\u011b\u0001\u0000\u0000\u0000\u0111\u0112"+
+		"\u0003\u001c\u000e\u0000\u0112\u0113\u0006\u0011\uffff\uffff\u0000\u0113"+
+		"\u011b\u0001\u0000\u0000\u0000\u0114\u0115\u0003\u001e\u000f\u0000\u0115"+
+		"\u0116\u0006\u0011\uffff\uffff\u0000\u0116\u011b\u0001\u0000\u0000\u0000"+
+		"\u0117\u0118\u0003 \u0010\u0000\u0118\u0119\u0006\u0011\uffff\uffff\u0000"+
+		"\u0119\u011b\u0001\u0000\u0000\u0000\u011a\u00ea\u0001\u0000\u0000\u0000"+
+		"\u011a\u00ed\u0001\u0000\u0000\u0000\u011a\u00f0\u0001\u0000\u0000\u0000"+
+		"\u011a\u00f3\u0001\u0000\u0000\u0000\u011a\u00f6\u0001\u0000\u0000\u0000"+
+		"\u011a\u00f9\u0001\u0000\u0000\u0000\u011a\u00fc\u0001\u0000\u0000\u0000"+
+		"\u011a\u00ff\u0001\u0000\u0000\u0000\u011a\u0102\u0001\u0000\u0000\u0000"+
+		"\u011a\u0105\u0001\u0000\u0000\u0000\u011a\u0108\u0001\u0000\u0000\u0000"+
+		"\u011a\u010b\u0001\u0000\u0000\u0000\u011a\u010e\u0001\u0000\u0000\u0000"+
+		"\u011a\u0111\u0001\u0000\u0000\u0000\u011a\u0114\u0001\u0000\u0000\u0000"+
+		"\u011a\u0117\u0001\u0000\u0000\u0000\u011b\u011e\u0001\u0000\u0000\u0000"+
+		"\u011c\u011a\u0001\u0000\u0000\u0000\u011c\u011d\u0001\u0000\u0000\u0000"+
+		"\u011d#\u0001\u0000\u0000\u0000\u011e\u011c\u0001\u0000\u0000\u0000\u011f"+
+		"\u0120\u0003\"\u0011\u0000\u0120\u0121\u0006\u0012\uffff\uffff\u0000\u0121"+
+		"\u0123\u0001\u0000\u0000\u0000\u0122\u011f\u0001\u0000\u0000\u0000\u0123"+
+		"\u0126\u0001\u0000\u0000\u0000\u0124\u0122\u0001\u0000\u0000\u0000\u0124"+
+		"\u0125\u0001\u0000\u0000\u0000\u0125\u0127\u0001\u0000\u0000\u0000\u0126"+
+		"\u0124\u0001\u0000\u0000\u0000\u0127\u0128\u0005\u0000\u0000\u0001\u0128"+
+		"%\u0001\u0000\u0000\u0000\u0019VZ_clpuy\u0082\u008b\u008d\u0092\u009b"+
+		"\u009d\u00a1\u00aa\u00b3\u00b5\u00ba\u00c3\u00c5\u00c9\u011a\u011c\u0124";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

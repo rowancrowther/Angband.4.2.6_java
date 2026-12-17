@@ -574,10 +574,12 @@ public class ParseUtils {
      * <p>C has no empty {@code int} field: a missing one fails the line before the callback runs.
      * Here empty text is how a grammar can hand over a directive the record does not have, and
      * {@code def} stands for the value C's record already holds without it.
-     * {@code EgoItemAssembler} passes 255 for the three figures of {@code min-combat:}: the
-     * ego-item grammar starts them as {@code ""}, and C's {@code parse_ego_name} in
-     * {@code obj-init.c} sets them to {@code NO_MINIMUM} ({@code obj-make.h}), which is 255.
-     * {@code DungeonProfileAssembler} passes 0, the value {@code mem_zalloc} leaves in C's field.
+     * {@code EgoItemAssembler} passes 255 for the three figures of {@code min-combat:}, the value
+     * C's {@code parse_ego_name} in {@code obj-init.c} gives them ({@code NO_MINIMUM} in
+     * {@code obj-make.h}). That default does not fire for the ego-item grammar: the {@code INTEGER}
+     * rule of {@code EgoItemsLexer.g4} needs at least one digit, so a {@code min-combat:} figure is
+     * never empty, and an ego with no {@code min-combat:} line keeps the 255 that
+     * {@code EgoItem}'s constructor holds. {@code DungeonProfileAssembler} passes 0, the value {@code mem_zalloc} leaves in C's field.
      * Some grammars give an absent optional directive as {@code null}, not empty, and the caller
      * has to deal with that before calling, as {@code DungeonProfileAssembler} does for
      * {@code min-level:} and {@code alloc:}.
@@ -586,7 +588,8 @@ public class ParseUtils {
      * throws, as the five-argument form does, because {@code strtol} reads no digits from it.
      *
      * <p>Function parseIntString (with default) coded on 261023, commented in full on 261107
-     * (whitespace-only text noted 261107, {@code EgoItemAssembler}'s 255 described 261211).
+     * (whitespace-only text noted 261107, {@code EgoItemAssembler}'s 255 described 261211 and
+     * corrected on 261217: the ego-item grammar never hands over empty text).
      *
      * @param type     the kind of record being read, for the message ({@code "Dungeon profile"})
      * @param string   the raw text from the parse record, not {@code null}
@@ -1341,7 +1344,49 @@ public class ParseUtils {
 
         return isNumber ? r.intValueExact() : -1;
     }
-    
+
+    public static boolean isElementNoSentinel(String flag) {
+        if (!flag.contains("_")) return false;
+
+        int underscorePosition = flag.indexOf("_");
+        String token = flag.substring(0, underscorePosition);
+        String name = flag.substring(underscorePosition + 1);
+
+        if (!ElementEnum.isFlagNoSentinel("ELEM_" + name))
+            return false;
+
+        return "IGNORE".startsWith(token) || "HATES".startsWith(token);
+    }
+
+    public static boolean dropElementFlag(Map<ElementEnum, ElementInfo> eInfo, String flag) {
+        if (!flag.contains("_")) return false;
+
+        int underscorePosition = flag.indexOf("_");
+        String token = flag.substring(0, underscorePosition);
+        String name = flag.substring(underscorePosition + 1);
+
+        ElementEnum element = ElementEnum.lookup("ELEM_" + name);
+        if (element == null || element == ElementEnum.ELEM_NONE || element == ElementEnum.ELEM_MAX) return false;
+        
+        boolean ignore = "IGNORE".startsWith(token);
+        boolean hates  = "HATES".startsWith(token);
+
+        if (ignore || hates) {
+            if (!eInfo.containsKey(element))
+                return false;
+            
+            if (hates)
+                eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_HATES);
+            
+            if (ignore)
+                eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_IGNORE);
+            
+            return true;
+        }
+
+        return false;
+    }
+
     /**
      * The bases the readers work in. {@code strtol} base 0 chooses between {@link #HEX},
      * {@link #OCTAL} and {@link #DECIMAL}; {@link #BINARY} is not a base C reads and is here for

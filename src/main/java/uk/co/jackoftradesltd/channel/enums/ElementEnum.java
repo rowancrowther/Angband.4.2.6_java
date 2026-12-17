@@ -171,6 +171,14 @@ public enum ElementEnum {
         return result;
     }
 
+    public static boolean isFlagNoSentinel(String flag) {
+        return lookupNoSentinel(flag) != null;
+    }
+    
+    public static boolean isFlag(String flag) {
+        return lookup(flag) != null;
+    }
+
     /**
      * Whether this is a "base" element — one of the four physical damage types (acid,
      * electricity, fire, cold) that objects can ignore or be affected by as a group, such as a

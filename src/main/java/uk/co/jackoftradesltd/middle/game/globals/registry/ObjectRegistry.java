@@ -1514,7 +1514,8 @@ public class ObjectRegistry {
      * <p>Function lookupActivation coded before 261008, commented in full on 261008.
      *
      * @param name The name of the activation we are searching for
-     * @return the Activation in the List activations with the name equal to the incoming parameter
+     * @return  the Activation in the List activations with the name equal to the incoming parameter
+     *          or {@code null} if no activation with that name is found
      * @throws IllegalStateException if {@link #setActivations} has not run
      */
     @Nullable

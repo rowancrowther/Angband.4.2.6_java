@@ -1979,6 +1979,43 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   `tieKeepsDestsSlayHereWhereCKeepsTheHigherIndex` in `ObjectUtilsCopySlaysTest`.
 - **Accepted:** 2026-11-08. Marked in the `copyBrands` and `copySlays` Javadoc.
 
+## Game constants
+
+### A blank before a minus on an O-combat chance or dice wraps by `INT_MAX`, where C wraps to unsigned
+
+- **Java:** `GameConstantsAssembler.oMeleeCriticalLevel` and `oRangedCriticalLevel`, through `wrapUint`, with
+  `ParseUtils.minusFound` on the raw field. **C:** `parse_constants_o_melee_critical_level` and
+  `parse_constants_o_ranged_critical_level` (`init.c`), reading `uint chance uint dice` through the `PARSE_T_UINT`
+  branch of `parser_parse` (`parser.c`) into the `unsigned int` fields of `struct o_critical_level` (`init.h`).
+- **Differs:** C refuses a `uint` field only when its first character is `-`. A blank or tab in front of the minus gets
+  past that test, and `strtoul` skips the blank and wraps the negative to an unsigned value. Java has no unsigned
+  `int`, so it reads the signed value and, if it is negative, adds `Integer.MAX_VALUE`. The C values were checked by
+  compiling C's `uint` read on 2026-12-18.
+  - `o-melee-critical-level: -5:1:HIT_GOOD`    C loads chance 4294967291, Java loads 2147483642
+  - `o-ranged-critical-level:1: -5:HIT_GOOD`    C loads dice 4294967291, Java loads 2147483642
+  - `o-melee-critical-level:\t-5:1:HIT_GOOD` (a tab)    C loads chance 4294967291, Java loads 2147483642
+  - `o-melee-critical-level: -1:1:HIT_GOOD`    C loads chance 4294967295, Java loads 2147483646
+  - `o-melee-critical-level: -2147483647:1:HIT_GOOD`    C loads chance 2147483649, Java refuses (wraps to 0)
+  - `o-melee-critical-level: -99999999999:1:HIT_GOOD`    C loads chance 3079215105, Java refuses (clamps to
+    `Integer.MIN_VALUE`, wraps to -1)
+- **Agrees:** a leading minus with no blank is refused by both, `-0` included (`-5:1`, `1:-0`), and the Java message
+  names the line. ` -0` reads as 0 in both: a chance of 0 is refused, a dice of 0 loads.
+- **Why:** ruled by Rowan on 2026-12-18. The wrapped value only has to be large. A chance is "one in chance", so 1 in
+  2147483642 and 1 in 4294967291 both mean never in play, and storing C's exact value would mean widening the two
+  record types to `long`. The two refused edges are the price of wrapping by `INT_MAX` rather than by 2^32, and were
+  accepted with it. The two refusals come from the builder (`addOMeleeCriticalLevelData`, `addORangedCriticalLevel`),
+  so their message names neither the line nor the file.
+- **Related:** a number above the `int` range with no minus is clamped, not wrapped (`4294967291` loads as
+  2147483647). That is the ParseUtils entry "An integer too big for its C type is clamped, where C wraps it", which
+  covers this field already, and is pinned there.
+- **Reach:** none from shipped data. Every O-combat chance and dice in `lib/gamedata/constants.txt` is a small
+  positive number with no blank in front. It takes a hand-edited file.
+- **Revisit:** if the O-combat records are ever widened to `long`, or if the builder's checks move into the assembler
+  so that the two edge refusals can name the line. The pin then goes red, which is the prompt to update this entry.
+- **Pinned by:** `aBlankBeforeAMinusOnAnOCombatFieldAddsIntMaxHereWhereCWrapsToUnsigned` in
+  `GameConstantsReaderTest`, for both directives.
+- **Accepted:** 2026-12-18, during the `GameConstantsAssembler.java` onceover (Finding 1).
+
 ## Numbers in every data file
 
 These four entries cover every game data file and its lexer, not one (the fourth is one file's case of the third's shape). They are about the text of a number field, which

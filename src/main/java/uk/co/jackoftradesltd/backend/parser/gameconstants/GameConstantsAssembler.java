@@ -73,6 +73,10 @@ import java.util.List;
  *   nor the file.</li>
  *   <li>Integers are clamped to the range of an {@code int} by {@link ParseUtils}, where C keeps the
  *   low bits of the {@code strtol} result.</li>
+ *   <li>On the O-combat level lines, a blank or tab in front of a minus ({@code " -5"}) gets past
+ *   C's {@code *tok == '-'} test, and C loads the wrapped unsigned number. Java wraps by
+ *   {@link Integer#MAX_VALUE} in {@code wrapUint} instead (accepted 261218), so the value differs
+ *   and two edges end in a builder refusal. A bare {@code -5} is refused in both.</li>
  *   <li>The builder also refuses a {@code -1} cutoff in the middle of the melee or ranged list, a
  *   Java-only rule confirmed on 261002 (see {@link GameConstantsData}).</li>
  *   <li>The file name for the messages is kept in an instance field, so one assembler must not be
@@ -80,7 +84,7 @@ import java.util.List;
  * </ul>
  *
  * <p>Class GameConstantsAssembler coded before 260915, commented in full on 261025, updated on
- * 261105 for the removal of the soft-error path.
+ * 261105 for the removal of the soft-error path and on 261218 for the O-combat wrap.
  *
  * @author Rowan Crowther
  */
@@ -158,7 +162,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
      * @param b      The builder to build the records from
      */
     private void dispatch(@NotNull GameConstantsParseRecord rec, @NotNull GameConstantsData.GameConstantsBuilder b) {
-        switch (ParseUtils.trimFrontOnlySpaceAndTab(rec.getCategory())) {
+        switch (rec.getCategory()) {
             case "level-max" -> levelMax(rec, b);
             case "mon-gen" -> monGen(rec, b);
             case "mon-play" -> monPlay(rec, b);
@@ -205,8 +209,15 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
      * {@code INVALID_VALUE} before it looks at the message, so a line with both faults reports the
      * message here. A {@code dice} of 0 is accepted.
      *
+     * <p>Only a {@code -} in the first character of the raw field is refused, which is what C's
+     * {@code *tok == '-'} test sees. A blank or tab in front of the minus ({@code " -5"}) gets past
+     * it in C, because {@code strtoul} skips the blank and wraps the number to an unsigned value
+     * (4294967291). Here {@link #coerceInt} reads -5 and {@link #wrapUint} adds
+     * {@link Integer#MAX_VALUE}, giving 2147483642. Accepted 261218; see {@link #wrapUint} for the
+     * two edges the builder then refuses.
+     *
      * <p>Function oRangedCriticalLevel coded before 260915, commented in full on 261025, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path and on 261218 for the blank-before-minus wrap.
      *
      * @param rec    The entry from the list
      * @param b      The builder responsible for building the game data
@@ -222,32 +233,21 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
             throw new DataFileParseException(msg);
         }
 
-        int chance = coerceInt(f.get(0), line);
-        int dice = coerceInt(f.get(1), line);
+        String chanceString = f.get(0);        
+        String diceString = f.get(1);
+        
+        int chance = wrapUint(coerceInt(chanceString, line));
+        int dice = wrapUint(coerceInt(diceString, line));
 
         if (ParseUtils.minusFound(f.get(0)) || ParseUtils.minusFound(f.get(1))) {
             String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal chance or dice value: " + rec.getCategory() + ":" + f.get(0) + ":" + f.get(1) +
+                    "an illegal minus in its chance or dice value: " + rec.getCategory() + ":" + f.get(0) + ":" + f.get(1) +
                     ":" + f.get(2);
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
 
-        if (chance < 0 || dice < 0) {
-            String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal negative o-ranged-critical field value: " + rec.getCategory() + ":" + f.get(0) + ":"
-                    + f.get(1) + ":" + f.get(2);
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-
-        StringBuilder messageBuilder = new StringBuilder();
-        for (int index = 2; index < f.size(); index++) {
-            messageBuilder.append(f.get(index));
-            messageBuilder.append(":");
-        }
-
-        String messageType = messageBuilder.substring(0, messageBuilder.toString().length() - 1);
+        String messageType = String.join(":", f.subList(2, f.size()));
         MessageType messageTypeEnum;
 
         messageTypeEnum = MessageType.lookupByName(messageType);
@@ -351,8 +351,15 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
      * {@code INVALID_VALUE} before it looks at the message, so a line with both faults reports the
      * message here. A {@code dice} of 0 is accepted.
      *
+     * <p>Only a {@code -} in the first character of the raw field is refused, which is what C's
+     * {@code *tok == '-'} test sees. A blank or tab in front of the minus ({@code " -5"}) gets past
+     * it in C, because {@code strtoul} skips the blank and wraps the number to an unsigned value
+     * (4294967291). Here {@link #coerceInt} reads -5 and {@link #wrapUint} adds
+     * {@link Integer#MAX_VALUE}, giving 2147483642. Accepted 261218; see {@link #wrapUint} for the
+     * two edges the builder then refuses.
+     *
      * <p>Function oMeleeCriticalLevel coded before 260915, commented in full on 261025, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path and on 261218 for the blank-before-minus wrap.
      *
      * @param rec    The entry from the list
      * @param b      The builder responsible for building the game data
@@ -367,25 +374,22 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
+        
+        String chanceString = f.get(0);
+        String diceString = f.get(1);
 
-        int chance = coerceInt(f.get(0), line);
-        int dice = coerceInt(f.get(1), line);
+        int chance = wrapUint(coerceInt(chanceString, line));
+        int dice = wrapUint(coerceInt(diceString, line));
         
         if (ParseUtils.minusFound(f.get(0)) || ParseUtils.minusFound(f.get(1))) {
             String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal chance or dice value: " + rec.getCategory() + ":" + f.get(0) + ":" + f.get(1) +
+                    "an illegal minus in its chance or dice value: " + rec.getCategory() + ":" + f.get(0) + ":" + f.get(1) +
                     ":" + f.get(2);
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
 
-        StringBuilder messageBuilder = new StringBuilder();
-        for (int index = 2; index < f.size(); index++) {
-            messageBuilder.append(f.get(index));
-            messageBuilder.append(":");
-        }
-
-        String messageType = messageBuilder.substring(0, messageBuilder.toString().length() - 1);
+        String messageType = String.join(":", f.subList(2, f.size()));
         MessageType messageTypeEnum;
 
         messageTypeEnum = MessageType.lookupByName(messageType);
@@ -488,7 +492,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
 
         if (f.size() < 4) {
             String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal number of ranged-critical fields. Expected 4 got " + f.size();
+                    "an illegal number of ranged-critical-level fields. Expected 4 got " + f.size();
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
@@ -497,13 +501,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
         int damageMultiplier = coerceInt(f.get(1), line);
         int damageAdded = coerceInt(f.get(2), line);
 
-        StringBuilder messageBuilder = new StringBuilder();
-        for (int index = 3; index < f.size(); index++) {
-            messageBuilder.append(f.get(index));
-            messageBuilder.append(":");
-        }
-
-        String messageType = messageBuilder.substring(0, messageBuilder.toString().length() - 1);
+        String messageType = String.join(":", f.subList(3, f.size()));
         MessageType messageTypeEnum;
 
         messageTypeEnum = MessageType.lookupByName(messageType);
@@ -620,7 +618,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
 
         if (f.size() < 4) {
             String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal number of melee critical fields. Expected 4 got " + f.size();
+                    "an illegal number of melee-critical-level fields. Expected 4 got " + f.size();
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
@@ -628,14 +626,8 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
         int cutoff = coerceInt(f.get(0), line);
         int damageMultiplier = coerceInt(f.get(1), line);
         int damageAddition = coerceInt(f.get(2), line);
-
-        StringBuilder messageBuilder = new StringBuilder();
-        for (int index = 3; index < f.size(); index++) {
-            messageBuilder.append(f.get(index));
-            messageBuilder.append(":");
-        }
-
-        String messageType = messageBuilder.substring(0, messageBuilder.toString().length() - 1);
+        
+        String messageType = String.join(":", f.subList(3, f.size()));
         MessageType messageTypeEnum;
 
         messageTypeEnum = MessageType.lookupByName(messageType);
@@ -1281,7 +1273,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
 
         if (f.size() < 2) {
             String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
-                    "an illegal number of mon-max fields. Expected 2 got " + f.size();
+                    "an illegal number of level-max fields. Expected 2 got " + f.size();
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
@@ -1294,7 +1286,6 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
         } else {
             String msg = "Game constant starting at line: " + line + " of file: " + filename + " has " +
                     "an illegal max monster value: " + f.get(0) + ":" + f.get(1);
-            ;
             logger.fatal(msg);
             throw new DataFileParseException(msg);
         }
@@ -1307,7 +1298,7 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
      * This stands in for the {@code PARSE_T_INT} (and, with {@link ParseUtils#minusFound} in the
      * caller, {@code PARSE_T_UINT}) branch of {@code parser_parse()} in {@code parser.c}.
      *
-     * <p>Despite the {@link Nullable} annotation it never returns {@code null}. Text with no digits
+     * <p>It never returns {@code null}. Text with no digits
      * makes {@code parseIntString} throw a {@link DataFileParseException}, as C returns
      * {@code PARSE_ERROR_NOT_NUMBER}, and the {@code == null} tests in the handlers cannot be true.
      *
@@ -1320,7 +1311,36 @@ public class GameConstantsAssembler implements Assembler<GameConstantsParseRecor
      * @throws DataFileParseException if {@code raw} has no digits
      */
     @CheckReturnValue
-    private @NotNull int coerceInt(@NotNull String raw, int line) {
+    private int coerceInt(@NotNull String raw, int line) {
         return ParseUtils.parseIntString("Game constant", raw, line, filename, "integer");
+    }
+    
+    /**
+     * Stands in for C's {@code unsigned int} on the {@code chance} and {@code dice} of the O-combat
+     * level lines: a negative reading has {@link Integer#MAX_VALUE} added, and anything else comes
+     * back as it was. The caller has already read the field through {@link #coerceInt}, which gives
+     * a signed {@code int}.
+     *
+     * <p>Worked inputs. {@code "5"} stays 5. A bare {@code "-5"} also reaches here as -5, but the
+     * caller's {@link ParseUtils#minusFound} test on the raw text then throws, so the wrapped value is
+     * never used. {@code " -5"} (a blank before the minus) is not caught by that test, as in C, and
+     * wraps to 2147483642 where C loads 4294967291. A chance is "one in chance", so any huge value
+     * means "never", and exact C values would need {@code long} records.
+     *
+     * <p>Two edges are accepted with it (261218). {@code " -2147483647"} wraps to 0 and
+     * {@code " -99999999999"} is clamped to {@code Integer.MIN_VALUE} by {@link ParseUtils} and
+     * wraps to -1; the builder refuses both for a {@code chance} (and the second for a {@code dice})
+     * with a message that names no line, where C loads 2147483649 and 3079215105. Values of
+     * {@code 2147483648} and over are clamped to {@code Integer.MAX_VALUE} on the way in, so they
+     * never reach the negative branch.
+     *
+     * <p>Function wrapUint coded before 261218, commented in full on 261218.
+     *
+     * @param value the signed reading of an O-combat {@code chance} or {@code dice}
+     * @return {@code value}, or {@code value + Integer.MAX_VALUE} when {@code value} is negative
+     */
+    @CheckReturnValue
+    private int wrapUint(int value) {
+        return value < 0 ? value + Integer.MAX_VALUE : value;
     }
 }

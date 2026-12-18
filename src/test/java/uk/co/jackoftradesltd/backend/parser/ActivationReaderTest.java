@@ -1190,6 +1190,63 @@ class ActivationReaderTest {
     }
 
     /**
+     * {@code effect_subtype} ({@code effects.c}) reads a numeric sub-type with
+     * {@code strtol(type, &pe, 10)}, base 10, so a leading zero is only a zero digit: {@code 012} is
+     * twelve and {@code 09} is nine. This is not the base 0 that {@code parser_getint} uses for the
+     * radius, where {@code 010} is eight.
+     *
+     * <p>Enchant reads the number as bits. 12 is {@code 0x0C}, so the only bit of the three that is
+     * set is {@code ENCH_TOAC}; read as octal, {@code 012} would be ten, which is to-damage. 9 is
+     * {@code 0x09}, so the only one set is {@code ENCH_TOHIT}; read as octal, {@code 09} would stop
+     * at the 9 and give an empty set.
+     *
+     * <p>For nourish, stat and glyph, C stores 8 unchanged. That is past the end of each list, so
+     * Java refuses it (the accepted deviation for numeric sub-types). Read as octal, {@code 08} was
+     * 0 and gave {@code INC_BY}, {@code STR} or no glyph, so these lines loaded where they should be
+     * refused.
+     *
+     * <p>Function aNumericSubTypeIsReadInBaseTenAsInC coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void aNumericSubTypeIsReadInBaseTenAsInC() throws Exception {
+        Flag<EffectEnchant> twelve = effectOf("effect:ENCHANT:012").getValue().getEnchantWrapper();
+        assertFalse(twelve.has(EffectEnchant.EE_TOHIT), "012 to-hit");
+        assertFalse(twelve.has(EffectEnchant.EE_TODAM), "012 to-damage");
+        assertTrue(twelve.has(EffectEnchant.EE_TOAC), "012 armour");
+
+        Flag<EffectEnchant> nine = effectOf("effect:ENCHANT:09").getValue().getEnchantWrapper();
+        assertTrue(nine.has(EffectEnchant.EE_TOHIT), "09 to-hit");
+        assertFalse(nine.has(EffectEnchant.EE_TODAM), "09 to-damage");
+        assertFalse(nine.has(EffectEnchant.EE_TOAC), "09 armour");
+
+        assertRefused("effect:NOURISH:08", "08");
+        assertRefused("effect:GAIN_STAT:08", "08");
+        assertRefused("effect:GLYPH:08", "08");
+    }
+
+    /**
+     * C stores a numeric enchant sub-type unchanged, and {@code effect_handler_ENCHANT}
+     * ({@code effect-handler-general.c}) tests its bits one at a time: {@code ENCH_TOHIT}
+     * ({@code 0x01}), {@code ENCH_TODAM} ({@code 0x02}) and {@code ENCH_TOAC} ({@code 0x04}), from
+     * {@code effect-handler.h}. So each of the three flags is on exactly when its bit is set, and a
+     * higher bit changes nothing. Walking 0 to 15 covers all eight combinations twice, once with
+     * the {@code 0x08} bit clear and once with it set.
+     *
+     * <p>Function everyEnchantNumberFromZeroToFifteenSetsTheFlagsOfItsBitsAsInC coded on 261218,
+     * commented in full on 261218.
+     */
+    @Test
+    void everyEnchantNumberFromZeroToFifteenSetsTheFlagsOfItsBitsAsInC() throws Exception {
+        for (int n = 0; n <= 15; n++) {
+            Flag<EffectEnchant> flags = effectOf("effect:ENCHANT:" + n).getValue().getEnchantWrapper();
+
+            assertEquals((n & 0x01) != 0, flags.has(EffectEnchant.EE_TOHIT), n + " to-hit");
+            assertEquals((n & 0x02) != 0, flags.has(EffectEnchant.EE_TODAM), n + " to-damage");
+            assertEquals((n & 0x04) != 0, flags.has(EffectEnchant.EE_TOAC), n + " armour");
+        }
+    }
+
+    /**
      * Runs {@code body} with the monster pain, monster base, summon and player shape registries
      * seeded from the shipped files, and puts back whatever they held, so no global state leaks to
      * other suites. A summon or shape sub-type is looked up by name in its registry, so a test of

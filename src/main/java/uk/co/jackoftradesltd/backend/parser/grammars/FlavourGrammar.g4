@@ -46,14 +46,17 @@ kind
             { $tVal = $t.getText(); $glyph = $g.getText(); }
         ;
 
-// A "fixed:<index>:<sval>:<colour>:<text>" line - a flavour bound to a named
-// sub-type. Unlike flavour, it carries an sval symbol and always a description.
+// A "fixed:<index>:<sval>:<colour>:<text?>" line - a flavour bound to a named
+// sub-type. Unlike flavour, it carries an sval symbol. The description is
+// optional, as C's "?str desc" is: with no colon after the colour, or nothing
+// after it, text stays null.
 fixed
         returns[String index, String sval, String colour, String text]
+        @init { $text = null; }
         :   FIXED i=FF_STRING FF_COLON s=FS_STRING FS_COLON
-            c=FT_STRING FT_COLON t=FL_STRING
+            c=FT_STRING (FT_COLON (t=FL_STRING { $text = $t.getText(); })?)?
             { $index = $i.getText(); $sval = $s.getText();
-              $colour = $c.getText(); $text = $t.getText(); }
+              $colour = $c.getText(); }
         ;
 
 // A "flavor:<index>:<colour>:<text?>" line - a randomly-assigned flavour. The

@@ -73,7 +73,7 @@ Found 2026-10-18 during `/port backend/parser/ProjectionReader.java`. Not fixed 
 
 Found 2026-10-18 during `/port backend/parser/FlavourReader.java`. Partly fixed.
 
-**Status 2026-11-25.** A bare `kind:`, an indented line, an empty file, a colon in the description and a trailing colon after the colour all load as in C (stamp below, `aKindWithNoFlavoursLoadsAsInC`, `anIndentedLineLoadsAsInC`, `anEmptyFileLoadsNothingAsInC`, `aTrailingColonAfterTheColourLoadsWithNoTextAsInC` in `FlavourReaderTest`), and the header no longer cites a C line number. Text after the glyph is the accepted deviation (`textAfterTheGlyphIsRefusedByTheAssemblerHereWhereCIgnoresIt`). One difference is open: a `flavor:` before any `kind:` is a hard error where C accepts it, pinned by `aFlavourBeforeAnyKindIsAHardErrorHereWhereCAcceptsIt`.
+**Status 2026-11-25.** A bare `kind:`, an indented line, an empty file, a colon in the description and a trailing colon after the colour all load as in C (stamp below, `aKindWithNoFlavoursLoadsAsInC`, `anIndentedLineLoadsAsInC`, `anEmptyFileLoadsNothingAsInC`, `aTrailingColonAfterTheColourLoadsWithNoTextAsInC` in `FlavourReaderTest`), and the header no longer cites a C line number. Text after the glyph is the accepted deviation (`textAfterTheGlyphIsRefusedByTheAssemblerHereWhereCIgnoresIt`). One difference is open: a `flavor:` before any `kind:` is a hard error where C accepts it, pinned by `aFlavourBeforeAnyKindIsAHardErrorHereWhereCAcceptsIt`. **Update 2026-12-18:** a `fixed:` line with no description, found that day, now loads as in C (stamp below), pinned by `aFixedLineWithNoDescriptionHasNullTextAsInC`.
 
 ### What C does
 
@@ -82,6 +82,10 @@ Found 2026-10-18 during `/port backend/parser/FlavourReader.java`. Partly fixed.
 - `desc` is a `str`, and `parser_parse` in `parser.c` does not tokenize a `str`, so `flavor:2:Green:A: B` has the description
   `A: B`. With nothing after the last colon, as in `flavor:2:Green:`, there is no token for the optional `desc`, so the line is a
   flavour with no description.
+- `fixed:` is registered as `fixed uint index sym sval sym attr ?str desc`, so its description is optional too. In
+  `parse_flavor_flavor` in `init.c`, `f` comes from `mem_zalloc` and `f->text` is set only `if (parser_hasval(p, "desc"))`, so
+  both `fixed:1:Plain Gold:Yellow` and `fixed:1:Plain Gold:Yellow:` give a fixed flavour with `NULL` text. For the second,
+  `strtok(sp, "")` in `parser_parse` returns `NULL` on the empty rest of the line.
 - `glyph` is a `char`: `parser_parse` takes one character, skips a colon after it, and ignores the rest of the line, so
   `kind:ring:=:extra` has the glyph `=`. A second character that is not a colon is `PARSE_ERROR_FIELD_TOO_LONG`.
 - `parser_parse` skips leading whitespace, so an indented directive is read.
@@ -93,6 +97,7 @@ Found 2026-10-18 during `/port backend/parser/FlavourReader.java`. Partly fixed.
   rule is one or more sections after the header. A bare `kind:`, a leading `flavor:` and `record-count:0` with no sections are
   hard errors, and so the whole file gives no items.
 - [<span style="color:#006400">**CLOSED**</span> 26-11-22] The colon in a description and the trailing colon: `FlavourLexer.g4` now has a mode per field, so the description is read from the last colon to the end of the line and the `flavour` rule takes it as optional. Text after the glyph's colon is no longer a syntax error either: the glyph is read to the end of the line and `FlavourKindAssembler` refuses `=:extra`, which is accepted (`Accepted_Deviations.md`, "Flavour").
+- [<span style="color:#006400">**CLOSED**</span> 26-12-18] A `fixed:` line with no description: found 2026-12-18 during the `FlavourParseRecord.java` onceover. The `fixed` rule in `FlavourGrammar.g4` required `FT_COLON FL_STRING` and `FIXED_THIRD` in `FlavourLexer.g4` had no end-of-line rule, so `fixed:1:Plain Gold:Yellow` was a syntax error. `FIXED_THIRD` now has `FT_EOL`, and the `fixed` rule takes `(FT_COLON (FL_STRING)?)?` with `text` starting at `null`, as the `flavour` rule does. Run through the regenerated parser on 2026-12-18: with no colon, with a trailing colon, and at end of file without a newline, the text is `null`; `A: B` is kept whole. Pinned by `aFixedLineWithNoDescriptionHasNullTextAsInC` in `FlavourReaderTest`, over both the no-colon and the trailing-colon form.
 - `CommentsAndEol.g4` is shared, and does not skip indentation. The gap is written up under `RealmGrammar.g4` and `RealmLexer.g4`.
 - Both `.g4` headers cite `src/init.c:4242-4249` for the directive table; `init_parse_flavor` has moved since, and no line number
   should be recorded.

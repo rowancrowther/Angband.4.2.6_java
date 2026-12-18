@@ -21,54 +21,72 @@ import java.util.List;
 
 /**
  * Thin parse-DTO produced by the GameConstantsGrammar grammar for a single
- * category/field values in lib/gamedata/constants.txt.
+ * line of lib/gamedata/constants.txt: its category, its field values and its line number.
+ *
+ * <p>C has no such object. {@code init.c} registers one format string per category in
+ * {@code init_parse_constants()} (for example {@code "mon-gen sym label int value"} or
+ * {@code "melee-critical-level int cutoff int mult int add str msg"}) and its parser splits and
+ * converts each line in one step. Here the split is separated from the conversion: the
+ * category is the leading token and {@code fields} holds every token after it, untouched, in
+ * file order. A {@code sym label int value} line therefore arrives as two strings and a
+ * {@code melee-critical-level} line as four.</p>
  *
  * <p>This class is the boundary between the grammar layer and the reader layer.
  * The grammar's only job is to extract raw text from the data file and populate
- * this record — no enum resolution, no domain-object construction, no calls to
- * GameConstants.</p>
+ * this record — no enum resolution, no number conversion, no domain-object construction, no
+ * calls to GameConstants. Whether a category is known, how many fields it needs, whether a
+ * label or number is valid and whether a message name exists are all decided later by
+ * GameConstantsAssembler, which is where the {@code parse_constants_*()} handlers live.</p>
  *
- * <p>A DTO rather than returning the domain values directly
- * from the grammar, as the domain model is still being ported and its
- * constructors change frequently. Design decision to un-coupling a grammar
- * from a changing constructor. The DTO decouples the two: the grammar is
- * "done" once it parses correctly, regardless of whether the domain class
- * it feeds is ready.</p>
+ * <p>A DTO is used rather than returning domain values directly from the grammar, because the
+ * domain model was still being ported and its constructors changed frequently. This is a
+ * deliberate design decision, to uncouple a grammar from a changing constructor: the grammar is
+ * "done" once it parses correctly, regardless of whether the domain class it feeds is ready.</p>
  *
- * <p>Field types are kept as primitives and Strings wherever possible.
+ * <p>Field types are kept as Strings and primitives. The record is immutable only in its
+ * references: the constructor stores the list it is given without copying it.</p>
+ *
+ * <p>Class GameConstantsParseRecord coded before 261218 / commented in full on 261218.
  *
  * @author Rowan Crowther
  */
 public class GameConstantsParseRecord {
     /**
-     * Holder for the line that any error occurred on
+     * The line of constants.txt this record starts on, taken from the first token of the line
+     * ({@code $start.getLine()} in the grammar's {@code line} rule), counting from 1.
+     * Comment and blank lines are skipped but still counted, so it is the line number as seen in
+     * an editor. Error messages quote it; it does not mark where an error occurred.
      *
-     * <p>Field lineNumber commented in full on 260915.
+     * <p>Field lineNumber coded on or before 260915 / commented in full on 261218.
      */
     private final int lineNumber;
 
     /**
-     * The category for this group of fields, i.e. 'mon-gen'
+     * The category for this group of fields, e.g. 'mon-gen'. This is the leading token of the
+     * line, exactly as written; it is not checked against the categories C registers.
      *
-     * <p>Field category commented in full on 260915.
+     * <p>Field category coded on or before 260915 / commented in full on 261218.
      */
     private final String category;
 
     /**
-     * A list of string fields for this group, i.e. 'chance', '500'
+     * The strings that followed the category on the line, in file order, e.g. 'chance', '500'.
+     * The grammar guarantees at least one entry; it does not check the count against what the
+     * category needs, and it does not convert numbers: '-1' is the text '-1'.
      *
-     * <p>Field fields commented in full on 260915.
+     * <p>Field fields coded on or before 260915 / commented in full on 261218.
      */
     private final List<String> fields;
 
     /**
-     * Constructor - takes in the three parameters and assigns them to private members
+     * Builds the record for one line of constants.txt. Called once per line by the {@code file}
+     * rule of GameConstantsGrammar. Nothing is validated or copied: all three arguments are
+     * stored as given.
      *
-     * <p>Constructor GameConstantsParseRecord commented in full before 260915, provenance stamp
-     * added on 260915.
+     * <p>Constructor GameConstantsParseRecord coded before 260915 / commented in full on 261218.
      *
      * @param category   the main category for this group of fields
-     * @param fields     the remaining strings in this group of files
+     * @param fields     the remaining strings in this group of fields
      * @param lineNumber the line number of this line - used in error handling
      */
     public GameConstantsParseRecord(String category, List<String> fields, int lineNumber) {
@@ -78,21 +96,20 @@ public class GameConstantsParseRecord {
     }
 
     /**
-     * Accessor
+     * Returns the line of constants.txt this record starts on, for use in error messages.
      *
-     * <p>Function getLineNumber commented in full before 260915, provenance stamp added on
-     * 260915.
+     * <p>Function getLineNumber coded before 260915 / commented in full on 261218.
      *
-     * @return the line this group of fields was on in the datafile 'contants.txt'
+     * @return the line this group of fields was on in the datafile 'constants.txt'
      */
     public int getLineNumber() {
         return lineNumber;
     }
 
     /**
-     * Accessor
+     * Returns the category of the line, e.g. 'mon-gen'; GameConstantsAssembler dispatches on it.
      *
-     * <p>Function getCategory commented in full before 260915, provenance stamp added on 260915.
+     * <p>Function getCategory coded before 260915 / commented in full on 261218.
      *
      * @return the main category for this group of fields, designated by the token at the start
      * of the line.
@@ -102,9 +119,10 @@ public class GameConstantsParseRecord {
     }
 
     /**
-     * Accessor
+     * Returns the fields after the category, in file order, as raw strings; e.g. 'chance', '500'.
+     * This is the grammar's own list, not a copy, so a caller that changes it changes the record.
      *
-     * <p>Function getFields commented in full before 260915, provenance stamp added on 260915.
+     * <p>Function getFields coded before 260915 / commented in full on 261218.
      *
      * @return the fields of this line, separated into a List of Strings.
      */

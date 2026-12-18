@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.grammars.Directive;
 import uk.co.jackoftradesltd.backend.parser.grammars.Effect2Assembler;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
+import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.effect.Effect;
 import uk.co.jackoftradesltd.middle.effect.EffectSubTypeEnum;
 import uk.co.jackoftradesltd.middle.effect.Expression;
@@ -208,21 +209,22 @@ class Effect2AssemblerTest {
      * refused with the values listed.
      *
      * <p>Function aDirectiveWithTheWrongNumberOfValuesIsRefused coded on 261209, commented in full on
-     * 261209.
+     * 261209 (expected wording updated to {@code checkDirectiveValueCount}'s "Expected N received:"
+     * 261218).
      */
     @Test
     void aDirectiveWithTheWrongNumberOfValuesIsRefused() {
         Directive effect = d("effect", 1, "DAMAGE");
 
         DataFileParseException yx = refused(effect, d("effect-yx", 2, "1"));
-        assertTrue(yx.getMessage().contains("effect-yx values (should be 2)"), yx.getMessage());
+        assertTrue(yx.getMessage().contains("effect-yx values. Expected 2 received: 1"), yx.getMessage());
 
         DataFileParseException dice = refused(effect, d("dice", 2, "1", "2"));
-        assertTrue(dice.getMessage().contains("dice values (should be 1)"), dice.getMessage());
+        assertTrue(dice.getMessage().contains("dice values. Expected 1"), dice.getMessage());
         assertTrue(dice.getMessage().endsWith("1, 2"), dice.getMessage());
 
         DataFileParseException expr = refused(effect, d("dice", 2, "$B"), d("expr", 3, "B", "PLAYER_LEVEL"));
-        assertTrue(expr.getMessage().contains("expression values (should be 3)"), expr.getMessage());
+        assertTrue(expr.getMessage().contains("expression values. Expected 3"), expr.getMessage());
     }
 
     /**
@@ -407,5 +409,88 @@ class Effect2AssemblerTest {
                 e.getExpression().get(0));
         assertEquals(new Expression("C", EffectBaseType.lookup("DUNGEON_LEVEL"), "+ 1"),
                 e.getExpression().get(1));
+    }
+
+    private static Flag<EffectEnchant> enchant(String token) throws Exception {
+        return assemble(d("effect", 1, "ENCHANT", token)).getFirst().getValue().getEnchantWrapper();
+    }
+
+    private static Flag<EffectEnchant> set(EffectEnchant... flags) {
+        Flag<EffectEnchant> f = new Flag<>(EffectEnchant.class);
+        for (EffectEnchant e : flags) f.on(e);
+        return f;
+    }
+
+    /**
+     * An all-digit enchant token is read as bits, as {@code effect_handler_ENCHANT}
+     * ({@code effect-handler-general.c}) tests them against {@code ENCH_TOHIT} 1, {@code ENCH_TODAM}
+     * 2 and {@code ENCH_TOAC} 4 ({@code effect-handler.h}). Higher bits are ignored, so {@code 8}
+     * enchants nothing, and the digits are base 10, so {@code 012} is twelve, which is armour only.
+     *
+     * <p>Function enchantDigitsAreReadAsCsBits coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void enchantDigitsAreReadAsCsBits() throws Exception {
+        assertTrue(enchant("0").isEqual(set()));
+        assertTrue(enchant("1").isEqual(set(EffectEnchant.EE_TOHIT)));
+        assertTrue(enchant("2").isEqual(set(EffectEnchant.EE_TODAM)));
+        assertTrue(enchant("3").isEqual(set(EffectEnchant.EE_TOHIT, EffectEnchant.EE_TODAM)));
+        assertTrue(enchant("4").isEqual(set(EffectEnchant.EE_TOAC)));
+        assertTrue(enchant("7").isEqual(
+                set(EffectEnchant.EE_TOHIT, EffectEnchant.EE_TODAM, EffectEnchant.EE_TOAC)));
+        assertTrue(enchant("8").isEqual(set()));
+        assertTrue(enchant("012").isEqual(set(EffectEnchant.EE_TOAC)));
+    }
+
+    /**
+     * The enchant names match {@code effect_subtype} ({@code effects.c}): {@code TOBOTH} is
+     * {@code ENCH_TOBOTH}, to-hit and to-damage; the match is exact, so {@code tohit} is refused.
+     *
+     * <p>Function enchantNamesMatchCsFour coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void enchantNamesMatchCsFour() throws Exception {
+        assertTrue(enchant("TOHIT").isEqual(set(EffectEnchant.EE_TOHIT)));
+        assertTrue(enchant("TODAM").isEqual(set(EffectEnchant.EE_TODAM)));
+        assertTrue(enchant("TOAC").isEqual(set(EffectEnchant.EE_TOAC)));
+        assertTrue(enchant("TOBOTH").isEqual(set(EffectEnchant.EE_TOHIT, EffectEnchant.EE_TODAM)));
+        refused(d("effect", 1, "ENCHANT", "tohit"));
+        refused(d("effect", 1, "ENCHANT", "TOALL"));
+    }
+
+    /**
+     * C's {@code effect_subtype} ({@code effects.c}) keeps a number only when
+     * {@code lv < INT_MAX && lv > INT_MIN}, and returns -1 otherwise, which
+     * {@code grab_effect_data} ({@code init.c}) refuses. So {@code 2147483646} is the largest enchant
+     * figure accepted (bits 2 and 4: to-damage and armour), and {@code INT_MAX} itself and every
+     * larger figure are refused. Before the 261218 fix Java clamped these to {@code INT_MAX} and read
+     * them as all three enchantments.
+     *
+     * <p>Function enchantFigureOfIntMaxOrMoreIsRefused coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void enchantFigureOfIntMaxOrMoreIsRefused() throws Exception {
+        assertTrue(enchant("2147483646").isEqual(set(EffectEnchant.EE_TODAM, EffectEnchant.EE_TOAC)));
+        assertTrue(refused(d("effect", 4, "ENCHANT", "2147483647")).getMessage().contains("line: 4"));
+        refused(d("effect", 1, "ENCHANT", "2147483648"));
+        refused(d("effect", 1, "ENCHANT", "99999999999"));
+    }
+
+    /**
+     * The same C bound applied to the index kinds: a stat, nourish or glyph figure of
+     * {@code INT_MAX} or more is refused, as {@code effect_subtype} ({@code effects.c}) refuses it.
+     * In C an in-range figure is stored as it is, but these are past the end of every list, so the
+     * port refuses them anyway; this pins that the clamp does not wrap any of them into range.
+     *
+     * <p>Function indexKindFigureOfIntMaxOrMoreIsRefused coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void indexKindFigureOfIntMaxOrMoreIsRefused() {
+        for (String effect : List.of("GAIN_STAT", "NOURISH", "GLYPH")) {
+            for (String token : List.of("2147483647", "2147483648", "99999999999")) {
+                refused(d("effect", 1, effect, token));
+            }
+        }
     }
 }

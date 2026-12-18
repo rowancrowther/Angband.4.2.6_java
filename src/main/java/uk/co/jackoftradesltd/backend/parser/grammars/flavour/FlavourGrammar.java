@@ -43,9 +43,9 @@ public class FlavourGrammar extends Parser {
 	public static final int
 		KIND=1, FIXED=2, FLAVOUR=3, INTEGER=4, COMMENT=5, INDENT=6, EOL=7, TVALUE=8, 
 		KIND_COLON=9, GLYPH=10, KIND_GLYPH_EOL=11, FL_STRING=12, FL_EOL=13, FT_STRING=14, 
-		FT_COLON=15, FS_STRING=16, FS_COLON=17, FF_STRING=18, FF_COLON=19, FIRST_STRING=20, 
-		FIRST_COLON=21, FIRST_DELIM_EOL=22, SECOND_COLON=23, SECOND_STRING=24, 
-		SECOND_DELIM_EOL=25, THIRD_STRING=26, THIRD_DELIM_EOL=27;
+		FT_COLON=15, FT_EOL=16, FS_STRING=17, FS_COLON=18, FF_STRING=19, FF_COLON=20, 
+		FIRST_STRING=21, FIRST_COLON=22, FIRST_DELIM_EOL=23, SECOND_COLON=24, 
+		SECOND_STRING=25, SECOND_DELIM_EOL=26, THIRD_STRING=27, THIRD_DELIM_EOL=28;
 	public static final int
 		RULE_kind = 0, RULE_fixed = 1, RULE_flavour = 2, RULE_fixedOrFlavourBlock = 3, 
 		RULE_section = 4, RULE_file = 5;
@@ -66,9 +66,9 @@ public class FlavourGrammar extends Parser {
 		return new String[] {
 			null, "KIND", "FIXED", "FLAVOUR", "INTEGER", "COMMENT", "INDENT", "EOL", 
 			"TVALUE", "KIND_COLON", "GLYPH", "KIND_GLYPH_EOL", "FL_STRING", "FL_EOL", 
-			"FT_STRING", "FT_COLON", "FS_STRING", "FS_COLON", "FF_STRING", "FF_COLON", 
-			"FIRST_STRING", "FIRST_COLON", "FIRST_DELIM_EOL", "SECOND_COLON", "SECOND_STRING", 
-			"SECOND_DELIM_EOL", "THIRD_STRING", "THIRD_DELIM_EOL"
+			"FT_STRING", "FT_COLON", "FT_EOL", "FS_STRING", "FS_COLON", "FF_STRING", 
+			"FF_COLON", "FIRST_STRING", "FIRST_COLON", "FIRST_DELIM_EOL", "SECOND_COLON", 
+			"SECOND_STRING", "SECOND_DELIM_EOL", "THIRD_STRING", "THIRD_DELIM_EOL"
 		};
 	}
 	private static final String[] _SYMBOLIC_NAMES = makeSymbolicNames();
@@ -192,10 +192,10 @@ public class FlavourGrammar extends Parser {
 		public TerminalNode FIXED() { return getToken(FlavourGrammar.FIXED, 0); }
 		public TerminalNode FF_COLON() { return getToken(FlavourGrammar.FF_COLON, 0); }
 		public TerminalNode FS_COLON() { return getToken(FlavourGrammar.FS_COLON, 0); }
-		public TerminalNode FT_COLON() { return getToken(FlavourGrammar.FT_COLON, 0); }
 		public TerminalNode FF_STRING() { return getToken(FlavourGrammar.FF_STRING, 0); }
 		public TerminalNode FS_STRING() { return getToken(FlavourGrammar.FS_STRING, 0); }
 		public TerminalNode FT_STRING() { return getToken(FlavourGrammar.FT_STRING, 0); }
+		public TerminalNode FT_COLON() { return getToken(FlavourGrammar.FT_COLON, 0); }
 		public TerminalNode FL_STRING() { return getToken(FlavourGrammar.FL_STRING, 0); }
 		public FixedContext(ParserRuleContext parent, int invokingState) {
 			super(parent, invokingState);
@@ -219,6 +219,8 @@ public class FlavourGrammar extends Parser {
 	public final FixedContext fixed() throws RecognitionException {
 		FixedContext _localctx = new FixedContext(_ctx, getState());
 		enterRule(_localctx, 2, RULE_fixed);
+		 ((FixedContext)_localctx).text =  null; 
+		int _la;
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
@@ -234,12 +236,29 @@ public class FlavourGrammar extends Parser {
 			match(FS_COLON);
 			setState(23);
 			((FixedContext)_localctx).c = match(FT_STRING);
-			setState(24);
-			match(FT_COLON);
-			setState(25);
-			((FixedContext)_localctx).t = match(FL_STRING);
+			setState(29);
+			_errHandler.sync(this);
+			_la = _input.LA(1);
+			if (_la==FT_COLON) {
+				{
+				setState(24);
+				match(FT_COLON);
+				setState(27);
+				_errHandler.sync(this);
+				_la = _input.LA(1);
+				if (_la==FL_STRING) {
+					{
+					setState(25);
+					((FixedContext)_localctx).t = match(FL_STRING);
+					 ((FixedContext)_localctx).text =  ((FixedContext)_localctx).t.getText(); 
+					}
+				}
+
+				}
+			}
+
 			 ((FixedContext)_localctx).index =  ((FixedContext)_localctx).i.getText(); ((FixedContext)_localctx).sval =  ((FixedContext)_localctx).s.getText();
-			              ((FixedContext)_localctx).colour =  ((FixedContext)_localctx).c.getText(); ((FixedContext)_localctx).text =  ((FixedContext)_localctx).t.getText(); 
+			              ((FixedContext)_localctx).colour =  ((FixedContext)_localctx).c.getText(); 
 			}
 		}
 		catch (RecognitionException re) {
@@ -294,29 +313,29 @@ public class FlavourGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(28);
+			setState(33);
 			match(FLAVOUR);
-			setState(29);
+			setState(34);
 			((FlavourContext)_localctx).i = match(FIRST_STRING);
-			setState(30);
+			setState(35);
 			match(FIRST_COLON);
-			setState(31);
+			setState(36);
 			((FlavourContext)_localctx).c = match(SECOND_STRING);
 			 ((FlavourContext)_localctx).index =  ((FlavourContext)_localctx).i.getText();
 			                       ((FlavourContext)_localctx).colour =  ((FlavourContext)_localctx).c.getText(); 
-			setState(38);
+			setState(43);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			if (_la==SECOND_COLON) {
 				{
-				setState(33);
+				setState(38);
 				match(SECOND_COLON);
-				setState(36);
+				setState(41);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 				if (_la==THIRD_STRING) {
 					{
-					setState(34);
+					setState(39);
 					((FlavourContext)_localctx).t = match(THIRD_STRING);
 					 ((FlavourContext)_localctx).text =  ((FlavourContext)_localctx).t.getText(); 
 					}
@@ -382,19 +401,19 @@ public class FlavourGrammar extends Parser {
 			int _alt;
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(46); 
+			setState(51); 
 			_errHandler.sync(this);
 			_alt = 1;
 			do {
 				switch (_alt) {
 				case 1:
 					{
-					setState(46);
+					setState(51);
 					_errHandler.sync(this);
 					switch (_input.LA(1)) {
 					case FIXED:
 						{
-						setState(40);
+						setState(45);
 						((FixedOrFlavourBlockContext)_localctx).fixed = fixed();
 						 _localctx.flavours.add(new FlavourParseRecord(((FixedOrFlavourBlockContext)_localctx).fixed.index,
 						                    ((FixedOrFlavourBlockContext)_localctx).fixed.sval, ((FixedOrFlavourBlockContext)_localctx).fixed.colour, ((FixedOrFlavourBlockContext)_localctx).fixed.text,
@@ -403,7 +422,7 @@ public class FlavourGrammar extends Parser {
 						break;
 					case FLAVOUR:
 						{
-						setState(43);
+						setState(48);
 						((FixedOrFlavourBlockContext)_localctx).flavour = flavour();
 						 _localctx.flavours.add(new FlavourParseRecord(((FixedOrFlavourBlockContext)_localctx).flavour.index,
 						                    null, ((FixedOrFlavourBlockContext)_localctx).flavour.colour, ((FixedOrFlavourBlockContext)_localctx).flavour.text,
@@ -418,9 +437,9 @@ public class FlavourGrammar extends Parser {
 				default:
 					throw new NoViableAltException(this);
 				}
-				setState(48); 
+				setState(53); 
 				_errHandler.sync(this);
-				_alt = getInterpreter().adaptivePredict(_input,3,_ctx);
+				_alt = getInterpreter().adaptivePredict(_input,5,_ctx);
 			} while ( _alt!=2 && _alt!=org.antlr.v4.runtime.atn.ATN.INVALID_ALT_NUMBER );
 			}
 		}
@@ -475,25 +494,25 @@ public class FlavourGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(50);
+			setState(55);
 			((SectionContext)_localctx).kind = kind();
 			((SectionContext)_localctx).kinds =  new FlavourKindParseRecord(((SectionContext)_localctx).kind.tVal, ((SectionContext)_localctx).kind.glyph,
 			                                                      new ArrayList<>(),
 			                                                      (((SectionContext)_localctx).kind!=null?(((SectionContext)_localctx).kind.start):null).getLine());
-			setState(57);
+			setState(62);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==FIXED || _la==FLAVOUR) {
 				{
 				{
-				setState(52);
+				setState(57);
 				((SectionContext)_localctx).fixedOrFlavourBlock = fixedOrFlavourBlock();
 
 				                ((SectionContext)_localctx).kinds =  _localctx.kinds.appendFlavours(((SectionContext)_localctx).fixedOrFlavourBlock.flavours);
 				            
 				}
 				}
-				setState(59);
+				setState(64);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
@@ -548,22 +567,22 @@ public class FlavourGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(65);
+			setState(70);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
 			while (_la==KIND) {
 				{
 				{
-				setState(60);
+				setState(65);
 				((FileContext)_localctx).section = section();
 				 _localctx.sections.add(((FileContext)_localctx).section.kinds); 
 				}
 				}
-				setState(67);
+				setState(72);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
 			}
-			setState(68);
+			setState(73);
 			match(EOF);
 			}
 		}
@@ -579,48 +598,52 @@ public class FlavourGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u0001\u001bG\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u0001\u001cL\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0000\u0001"+
 		"\u0000\u0001\u0000\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001"+
-		"\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001"+
-		"\u0002\u0001\u0002\u0001\u0002\u0001\u0002\u0001\u0002\u0001\u0002\u0001"+
-		"\u0002\u0001\u0002\u0003\u0002%\b\u0002\u0003\u0002\'\b\u0002\u0001\u0003"+
-		"\u0001\u0003\u0001\u0003\u0001\u0003\u0001\u0003\u0001\u0003\u0004\u0003"+
-		"/\b\u0003\u000b\u0003\f\u00030\u0001\u0004\u0001\u0004\u0001\u0004\u0001"+
-		"\u0004\u0001\u0004\u0005\u00048\b\u0004\n\u0004\f\u0004;\t\u0004\u0001"+
-		"\u0005\u0001\u0005\u0001\u0005\u0005\u0005@\b\u0005\n\u0005\f\u0005C\t"+
+		"\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0001\u0003\u0001\u001c"+
+		"\b\u0001\u0003\u0001\u001e\b\u0001\u0001\u0001\u0001\u0001\u0001\u0002"+
+		"\u0001\u0002\u0001\u0002\u0001\u0002\u0001\u0002\u0001\u0002\u0001\u0002"+
+		"\u0001\u0002\u0003\u0002*\b\u0002\u0003\u0002,\b\u0002\u0001\u0003\u0001"+
+		"\u0003\u0001\u0003\u0001\u0003\u0001\u0003\u0001\u0003\u0004\u00034\b"+
+		"\u0003\u000b\u0003\f\u00035\u0001\u0004\u0001\u0004\u0001\u0004\u0001"+
+		"\u0004\u0001\u0004\u0005\u0004=\b\u0004\n\u0004\f\u0004@\t\u0004\u0001"+
+		"\u0005\u0001\u0005\u0001\u0005\u0005\u0005E\b\u0005\n\u0005\f\u0005H\t"+
 		"\u0005\u0001\u0005\u0001\u0005\u0001\u0005\u0000\u0000\u0006\u0000\u0002"+
-		"\u0004\u0006\b\n\u0000\u0000F\u0000\f\u0001\u0000\u0000\u0000\u0002\u0012"+
-		"\u0001\u0000\u0000\u0000\u0004\u001c\u0001\u0000\u0000\u0000\u0006.\u0001"+
-		"\u0000\u0000\u0000\b2\u0001\u0000\u0000\u0000\nA\u0001\u0000\u0000\u0000"+
-		"\f\r\u0005\u0001\u0000\u0000\r\u000e\u0005\b\u0000\u0000\u000e\u000f\u0005"+
+		"\u0004\u0006\b\n\u0000\u0000M\u0000\f\u0001\u0000\u0000\u0000\u0002\u0012"+
+		"\u0001\u0000\u0000\u0000\u0004!\u0001\u0000\u0000\u0000\u00063\u0001\u0000"+
+		"\u0000\u0000\b7\u0001\u0000\u0000\u0000\nF\u0001\u0000\u0000\u0000\f\r"+
+		"\u0005\u0001\u0000\u0000\r\u000e\u0005\b\u0000\u0000\u000e\u000f\u0005"+
 		"\t\u0000\u0000\u000f\u0010\u0005\n\u0000\u0000\u0010\u0011\u0006\u0000"+
 		"\uffff\uffff\u0000\u0011\u0001\u0001\u0000\u0000\u0000\u0012\u0013\u0005"+
-		"\u0002\u0000\u0000\u0013\u0014\u0005\u0012\u0000\u0000\u0014\u0015\u0005"+
-		"\u0013\u0000\u0000\u0015\u0016\u0005\u0010\u0000\u0000\u0016\u0017\u0005"+
-		"\u0011\u0000\u0000\u0017\u0018\u0005\u000e\u0000\u0000\u0018\u0019\u0005"+
-		"\u000f\u0000\u0000\u0019\u001a\u0005\f\u0000\u0000\u001a\u001b\u0006\u0001"+
-		"\uffff\uffff\u0000\u001b\u0003\u0001\u0000\u0000\u0000\u001c\u001d\u0005"+
-		"\u0003\u0000\u0000\u001d\u001e\u0005\u0014\u0000\u0000\u001e\u001f\u0005"+
-		"\u0015\u0000\u0000\u001f \u0005\u0018\u0000\u0000 &\u0006\u0002\uffff"+
-		"\uffff\u0000!$\u0005\u0017\u0000\u0000\"#\u0005\u001a\u0000\u0000#%\u0006"+
-		"\u0002\uffff\uffff\u0000$\"\u0001\u0000\u0000\u0000$%\u0001\u0000\u0000"+
-		"\u0000%\'\u0001\u0000\u0000\u0000&!\u0001\u0000\u0000\u0000&\'\u0001\u0000"+
-		"\u0000\u0000\'\u0005\u0001\u0000\u0000\u0000()\u0003\u0002\u0001\u0000"+
-		")*\u0006\u0003\uffff\uffff\u0000*/\u0001\u0000\u0000\u0000+,\u0003\u0004"+
-		"\u0002\u0000,-\u0006\u0003\uffff\uffff\u0000-/\u0001\u0000\u0000\u0000"+
-		".(\u0001\u0000\u0000\u0000.+\u0001\u0000\u0000\u0000/0\u0001\u0000\u0000"+
-		"\u00000.\u0001\u0000\u0000\u000001\u0001\u0000\u0000\u00001\u0007\u0001"+
-		"\u0000\u0000\u000023\u0003\u0000\u0000\u000039\u0006\u0004\uffff\uffff"+
-		"\u000045\u0003\u0006\u0003\u000056\u0006\u0004\uffff\uffff\u000068\u0001"+
-		"\u0000\u0000\u000074\u0001\u0000\u0000\u00008;\u0001\u0000\u0000\u0000"+
-		"97\u0001\u0000\u0000\u00009:\u0001\u0000\u0000\u0000:\t\u0001\u0000\u0000"+
-		"\u0000;9\u0001\u0000\u0000\u0000<=\u0003\b\u0004\u0000=>\u0006\u0005\uffff"+
-		"\uffff\u0000>@\u0001\u0000\u0000\u0000?<\u0001\u0000\u0000\u0000@C\u0001"+
-		"\u0000\u0000\u0000A?\u0001\u0000\u0000\u0000AB\u0001\u0000\u0000\u0000"+
-		"BD\u0001\u0000\u0000\u0000CA\u0001\u0000\u0000\u0000DE\u0005\u0000\u0000"+
-		"\u0001E\u000b\u0001\u0000\u0000\u0000\u0006$&.09A";
+		"\u0002\u0000\u0000\u0013\u0014\u0005\u0013\u0000\u0000\u0014\u0015\u0005"+
+		"\u0014\u0000\u0000\u0015\u0016\u0005\u0011\u0000\u0000\u0016\u0017\u0005"+
+		"\u0012\u0000\u0000\u0017\u001d\u0005\u000e\u0000\u0000\u0018\u001b\u0005"+
+		"\u000f\u0000\u0000\u0019\u001a\u0005\f\u0000\u0000\u001a\u001c\u0006\u0001"+
+		"\uffff\uffff\u0000\u001b\u0019\u0001\u0000\u0000\u0000\u001b\u001c\u0001"+
+		"\u0000\u0000\u0000\u001c\u001e\u0001\u0000\u0000\u0000\u001d\u0018\u0001"+
+		"\u0000\u0000\u0000\u001d\u001e\u0001\u0000\u0000\u0000\u001e\u001f\u0001"+
+		"\u0000\u0000\u0000\u001f \u0006\u0001\uffff\uffff\u0000 \u0003\u0001\u0000"+
+		"\u0000\u0000!\"\u0005\u0003\u0000\u0000\"#\u0005\u0015\u0000\u0000#$\u0005"+
+		"\u0016\u0000\u0000$%\u0005\u0019\u0000\u0000%+\u0006\u0002\uffff\uffff"+
+		"\u0000&)\u0005\u0018\u0000\u0000\'(\u0005\u001b\u0000\u0000(*\u0006\u0002"+
+		"\uffff\uffff\u0000)\'\u0001\u0000\u0000\u0000)*\u0001\u0000\u0000\u0000"+
+		"*,\u0001\u0000\u0000\u0000+&\u0001\u0000\u0000\u0000+,\u0001\u0000\u0000"+
+		"\u0000,\u0005\u0001\u0000\u0000\u0000-.\u0003\u0002\u0001\u0000./\u0006"+
+		"\u0003\uffff\uffff\u0000/4\u0001\u0000\u0000\u000001\u0003\u0004\u0002"+
+		"\u000012\u0006\u0003\uffff\uffff\u000024\u0001\u0000\u0000\u00003-\u0001"+
+		"\u0000\u0000\u000030\u0001\u0000\u0000\u000045\u0001\u0000\u0000\u0000"+
+		"53\u0001\u0000\u0000\u000056\u0001\u0000\u0000\u00006\u0007\u0001\u0000"+
+		"\u0000\u000078\u0003\u0000\u0000\u00008>\u0006\u0004\uffff\uffff\u0000"+
+		"9:\u0003\u0006\u0003\u0000:;\u0006\u0004\uffff\uffff\u0000;=\u0001\u0000"+
+		"\u0000\u0000<9\u0001\u0000\u0000\u0000=@\u0001\u0000\u0000\u0000><\u0001"+
+		"\u0000\u0000\u0000>?\u0001\u0000\u0000\u0000?\t\u0001\u0000\u0000\u0000"+
+		"@>\u0001\u0000\u0000\u0000AB\u0003\b\u0004\u0000BC\u0006\u0005\uffff\uffff"+
+		"\u0000CE\u0001\u0000\u0000\u0000DA\u0001\u0000\u0000\u0000EH\u0001\u0000"+
+		"\u0000\u0000FD\u0001\u0000\u0000\u0000FG\u0001\u0000\u0000\u0000GI\u0001"+
+		"\u0000\u0000\u0000HF\u0001\u0000\u0000\u0000IJ\u0005\u0000\u0000\u0001"+
+		"J\u000b\u0001\u0000\u0000\u0000\b\u001b\u001d)+35>F";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

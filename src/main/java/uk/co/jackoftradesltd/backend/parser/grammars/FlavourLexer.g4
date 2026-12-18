@@ -45,9 +45,10 @@ KIND
         :   'kind:' -> pushMode(KIND_MODE)
         ;
 
-// "fixed:<index>:<sval>:<colour>:<text>" - a flavour pinned to one specific
+// "fixed:<index>:<sval>:<colour>:<text?>" - a flavour pinned to one specific
 // sub-type (e.g. the One Ring always looks like "Plain Gold"). The extra sval
-// field is what distinguishes it from a plain flavor: line.
+// field is what distinguishes it from a plain flavor: line. The description is
+// optional, as in C, so FIXED_THIRD ends the line at FT_EOL as well as at FT_COLON.
 FIXED
         :   'fixed:' -> mode(FIXED_FIRST)
         ;
@@ -103,6 +104,10 @@ FT_STRING
 
 FT_COLON
         :   ':' -> mode(FIXED_LAST)
+        ;
+
+FT_EOL
+        :   NL -> skip, mode(DEFAULT_MODE)
         ;
 
 mode FIXED_SECOND;

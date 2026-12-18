@@ -69,7 +69,11 @@ import java.util.List;
  * and as bits for the enchant kind; every other kind looks the text up by name, so a number there
  * is refused. A number past the end of a list is refused where C stores any {@code int} (accepted
  * deviation 261025, "for the time being", entry "A sub-type written as a number on an effect line
- * is refused, where C stores the number" in {@code docs/Accepted_Deviations.md}).
+ * is refused, where C stores the number" in {@code docs/Accepted_Deviations.md}). The digits are
+ * read in base 10, as {@code effect_subtype}'s {@code strtol(type, &pe, 10)} reads them, so
+ * {@code 012} is twelve and {@code 08} is eight. That is not the base 0 used for the numbers below.
+ * As in C, a figure of {@code 2147483647} ({@code INT_MAX}) or more is refused for every kind,
+ * not clamped.
  *
  * <p><b>The numbers.</b> The radius, other parameter, {@code y} and {@code x} are read by
  * {@code ParseUtils} as {@code strtol} base 0 reads them, so {@code 010} is 8 and {@code 0x10} is
@@ -90,8 +94,9 @@ import java.util.List;
  * {@code docs/Parked.md}). A
  * new {@code dice:} replaces the effect's old dice and every expression bound to them. An
  * {@code expr:} is dropped when the effect has no dice and refused when its dice are plain, as
- * C's unbound-expression refusal does. A base name that is not one of C's seven is kept as a
- * {@code null} base type, which C's {@code expression_evaluate} reads as zero.
+ * C's unbound-expression refusal does. A base name that is not one of C's seven is kept, not
+ * refused. C keeps it with a {@code NULL} base, which {@code expression_evaluate} reads as zero.
+ * Java stores {@code EFB_NONE} in its place (see {@link #parseExpr}).
  *
  * <p><b>Failures.</b> Every bad directive stops the load with a {@link DataFileParseException}
  * naming the line, as a C parse error does. The shape and summon kinds are resolved against
@@ -102,7 +107,9 @@ import java.util.List;
  * first does not arise.
  *
  * <p>Class Effect2Assembler coded before 261209 (adapted from {@code EffectAssembler}, coded
- * before 260915, to read directives), commented in full on 261209.
+ * before 260915, to read directives), commented in full on 261209 (numeric sub-types read in
+ * base 10, the expression base corrected to {@code EFB_NONE}, and an enchant figure of
+ * {@code INT_MAX} or more refused, 261218).
  *
  * @author Rowan Crowther
  */
@@ -180,30 +187,33 @@ public class Effect2Assembler {
     }
     
     /**
-     * Stops the load unless the directive has exactly {@code correctValue} values, listing the
-     * values it has after {@code msg}. The grammar always gives the right count ({@code effect-yx}
-     * two, {@code dice} one, {@code expr} three), so this guards a hand-built {@link Directive}.
+     * Stops the load unless the directive has exactly {@code expected} values. The message names
+     * the line and file, the kind of value by {@code noun}, the count expected, and the values the
+     * directive has, joined with {@code ", "}. For example:
+     * {@code Effect at line: 2 of file: F has an invalid number of effect-yx values. Expected 2
+     * received: 1}. It is logged at {@code fatal} before the throw.
      *
-     * <p>Method checkValues coded before 261209, commented in full on 261209.
+     * <p>The grammar always gives the right count ({@code effect-yx} two, {@code dice} one,
+     * {@code expr} three, as the {@code parser_reg} formats in {@code obj-init.c} say), so only a
+     * hand-built {@link Directive} reaches the throw. C has no such check, because its parser
+     * refuses a line with a missing field before any handler runs.
      *
-     * @param msg          the start of the message, which the values are added to
-     * @param directive    the directive to count
-     * @param correctValue the number of values it must have
+     * <p>Method checkDirectiveValueCount coded on 261218 (reworked from {@code checkValues}, coded before 261209),
+     * commented in full on 261218.
+     *
+     * @param directive the directive to count
+     * @param filename  the data file, for the message
+     * @param expected  the number of values the directive must have
+     * @param noun      the kind of value, for the message: {@code "expression"}, {@code "dice"} or
+     *                  {@code "effect-yx"}
      * @throws DataFileParseException if the count is different
      */
-    private static void checkValues(String msg, Directive directive, int correctValue) {
-        if (directive.values().size() != correctValue) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-
-            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
-
-            msg = msg + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+    private static void checkDirectiveValueCount(Directive directive, String filename, int expected, String noun) {
+        if (directive.values().size() != expected) {
+            String values = String.join(", ", directive.values());
+            
+            String message = "an invalid number of " + noun + " values. Expected " + expected + " received: ";
+            throw createError(message, directive.line(), filename, values);
         }
     }
     
@@ -241,9 +251,7 @@ public class Effect2Assembler {
      *                                a plain string
      */
     private static void parseExpr(@NotNull Directive directive, @NotNull String filename, Effect prevEffect) {
-        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                "an invalid number of expression values (should be 3): ";
-        checkValues(msg, directive, 3);
+        checkDirectiveValueCount(directive, filename, 3, "expression");
 
         // C's parse_act_expr returns PARSE_ERROR_NONE when the effect has no dice, so the line is dropped,
         // not refused.
@@ -255,10 +263,8 @@ public class Effect2Assembler {
         if (prevEffect.getDiceString() == null) {
             String fullDirective = "expr:" + directive.values().getFirst() + ":" + directive.values().get(1) +
                     ":" + directive.values().get(2);
-            msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a simple dice string before an expression: " + fullDirective;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("a simple dice string before an expression: ", 
+                    directive.line(), filename, fullDirective);
         }
 
         String exprLetter = directive.values().get(0);
@@ -296,9 +302,7 @@ public class Effect2Assembler {
      *                                cannot be read
      */
     private static void parseDice(Directive directive, String filename, Effect prevEffect) {
-        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                "an invalid number of dice values (should be 1): ";
-        checkValues(msg, directive, 1);
+        checkDirectiveValueCount(directive, filename, 1, "dice");
         
         String diceString = directive.values().getFirst();
         // A string with a $ variable cannot be rolled until its expr: lines are bound and the roll engine
@@ -311,10 +315,7 @@ public class Effect2Assembler {
         } else {
             Random dice = Random.parseStr(diceString);
             if (dice == null) {
-                msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an invalid dice string: " + diceString;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);    
+                throw createError("an invalid dice string: ", directive.line(), filename, diceString);
             }
             prevEffect.resetExpressions();
             prevEffect.setDiceString(null);
@@ -345,29 +346,18 @@ public class Effect2Assembler {
      */
     private static void parseName(@NotNull Directive directive, @NotNull String filename, Effect prevEffect) {
         if (directive.values().size() > 4) {
-            StringBuilder values = new StringBuilder();
-            for (String value : directive.values()) {
-                values.append(value);
-                values.append(", ");
-            }
-            if (values.length() > 1) values = new StringBuilder(values.substring(0, values.length() - 2));
-
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of name values (should be no more than 4): " + values;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            String valueString = String.join(", ", directive.values());
+            throw createError("an incorrect number of name values (should be no more than 4): ", directive.line(), filename, valueString);
         }
         
         String index = directive.values().getFirst();
         EffectEnum indexEnum = EffectEnum.lookup(index);
         if (indexEnum == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid effect index value: " + index;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid effect index value: ", directive.line(), filename, index);
         }
         
-        // Deal with a null subtype (only 1 value in the directive.values list)
+        // With no second value C's parser_hasval(p, "type") is false and the sub-type stays 0; here the
+        // kind is EST_NONE and the payload stays null.
         EffectSubTypeEnum subtype = EffectSubTypeEnum.EST_NONE;
         prevEffect.setIndex(indexEnum);
         prevEffect.setSubType(subtype);
@@ -411,9 +401,7 @@ public class Effect2Assembler {
      * @throws DataFileParseException if the directive has not two values, or a value is not a number
      */
     private static void parseEffectYX(@NotNull Directive directive, @NotNull String filename, Effect prevEffect) {
-        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                "an invalid number of effect-yx values (should be 2): ";
-        checkValues(msg, directive, 2);
+        checkDirectiveValueCount(directive, filename, 2, "effect-yx");
         
         String yStr = directive.values().get(0);
         String xStr = directive.values().get(1);
@@ -525,10 +513,7 @@ public class Effect2Assembler {
                 return new EffectSubTypeWrapper(buildNone(value, directive, filename));
             }
             default -> {
-                String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an illegal effect sub-type value: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("an illegal effect sub-type value: ", directive.line(), filename, value);
             }
         }
     }
@@ -549,10 +534,7 @@ public class Effect2Assembler {
      */
     private static EffectSubTypeEnum buildNone(String value, Directive directive, String filename) {
         if (value != null && !value.equals("NONE") && !value.isEmpty()) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid effect value: ", directive.line(), filename, value);
         }
         
         return EffectSubTypeEnum.EST_NONE;
@@ -579,10 +561,7 @@ public class Effect2Assembler {
         }
         if ("SELF".equals(value)) return EffectSubTypeWrapper.teleportTo(true);
 
-        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                "an invalid teleport to effect value: " + value;
-        logger.fatal(msg);
-        throw new DataFileParseException(msg);
+        throw createError("an invalid teleport to effect value: ", directive.line(), filename, value);
     }
     
     /**
@@ -607,10 +586,7 @@ public class Effect2Assembler {
         if ("AWAY".equals(value)) 
             return EffectSubTypeWrapper.teleport(true);
 
-        String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                "an invalid teleport effect value: " + value;
-        logger.fatal(msg);
-        throw new DataFileParseException(msg);
+        throw createError("an invalid teleport effect value: ", directive.line(), filename, value);
     }
 
     /**
@@ -641,10 +617,7 @@ public class Effect2Assembler {
 
         glyphType = GlyphType.lookup(value);
         if (glyphType == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid glyph effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid glyph effect value: ", directive.line(), filename, value);
         }
         
         return glyphType;
@@ -658,9 +631,12 @@ public class Effect2Assembler {
      * {@code GLYPH_NONE}, {@code 1} {@code GLYPH_WARDING} and {@code 2} {@code GLYPH_DECOY}. A number
      * past {@code GLYPH_DECOY} is refused where C stores it (accepted deviation, see the class
      * Javadoc). A leading minus never reaches this method, because the caller sends only all-digit
-     * tokens here; {@code -1} is read as a name and refused, as C refuses a negative sub-type.
+     * tokens here; {@code -1} is read as a name and refused, as C refuses a negative sub-type. The
+     * digits are read in base 10, as {@code effect_subtype} reads them, so {@code 01} is warding and
+     * {@code 08} is eight, which is refused.
      *
-     * <p>Method buildNumericGlyphType coded before 261209, commented in full on 261209.
+     * <p>Method buildNumericGlyphType coded before 261209, commented in full on 261209 (digits read in
+     * base 10, 261218).
      *
      * @param value     the sub-type token, digits only
      * @param directive the {@code effect:} directive, for the line in error messages
@@ -669,12 +645,9 @@ public class Effect2Assembler {
      * @throws DataFileParseException if the number is not a glyph's value
      */
     private static GlyphType buildNumericGlyphType(String value, Directive directive, String filename) {
-        int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "glyph effect");
+        int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "glyph effect", ParseUtils.Radix.DECIMAL);
         if (val < 0 || val >= GlyphType.values().length) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an out of bounds glyph effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an out of bounds glyph effect value: ", directive.line(), filename, value);
         }
 
         return GlyphType.values()[val];
@@ -698,10 +671,7 @@ public class Effect2Assembler {
     private static Earthquake buildEarthquake(String value, Directive directive, String filename) {
         Earthquake earthquake = Earthquake.lookup(value);
         if (earthquake == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid earthquake effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid earthquake effect value: ", directive.line(), filename, value);
         }
         
         return earthquake;
@@ -725,10 +695,7 @@ public class Effect2Assembler {
     private static Summon buildSummon(String value, Directive directive, String filename) {
         Summon summon = MonsterRegistry.lookupSummon(value);
         if (summon == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid summon effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid summon effect value: ", directive.line(), filename, value);
         }
         
         return summon;
@@ -754,21 +721,14 @@ public class Effect2Assembler {
         if (value.isEmpty()) {
             shape = PlayerRegistry.lookupPlayerShape(0);
             if (shape == null) {
-                String msg = "Effect at line: " + directive.line() + " of file: " + filename +
-                        " is null and has " +
-                        "caused a null player shape violation: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("caused a null player shape violation: ", directive.line(), filename + " is null and has ", value);
             }
             return shape;
         }
         
         shape = PlayerRegistry.lookupPlayerShape(value);
         if (shape == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "caused an unknown player shape violation: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("caused an unknown player shape violation: ", directive.line(), filename, value);
         }
         return shape;
     }
@@ -790,10 +750,7 @@ public class Effect2Assembler {
     private static MonTimed buildMonTimedEffect(String value, Directive directive, String filename) {
         MonTimed monTimedEffect = MonTimed.lookup(value);
         if (monTimedEffect == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid mon timed effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid mon timed effect value: ", directive.line(), filename, value);
         }
         
         return monTimedEffect;
@@ -816,10 +773,7 @@ public class Effect2Assembler {
     private static TimedEffect buildTimedEffect(String value, Directive directive, String filename) {
         TimedEffect timedEffect = TimedEffect.lookup(value);
         if (timedEffect == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid timed effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid timed effect value: ", directive.line(), filename, value);
         }
         
         return timedEffect;
@@ -842,10 +796,7 @@ public class Effect2Assembler {
     private static ProjectionEnum buildProjection(String value, Directive directive, String filename) {
         ProjectionEnum proj = ProjectionEnum.lookup(value);
         if (proj == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an invalid projection effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid projection effect value: ", directive.line(), filename, value);
         }
         
         return proj;
@@ -856,10 +807,16 @@ public class Effect2Assembler {
      * {@code effect_subtype} ({@code effects.c}) knows {@code INC_BY} (0), {@code DEC_BY} (1),
      * {@code SET_TO} (2) and {@code INC_TO} (3). A name is found with {@code EffectNourish.lookup}.
      * A token of digits is read as an index in that order, allowing for the {@code EN_NONE} constant
-     * that Java puts before {@code INC_BY}, and an index past {@code INC_TO} is refused. An empty
+     * that Java puts before {@code INC_BY}, and an index past {@code INC_TO} is refused. The digits
+     * are read in base 10, as {@code effect_subtype} reads them, so {@code 08} is eight. An empty
      * token, which the grammar never gives, is {@code INC_BY}.
      *
-     * <p>Method buildNourish coded before 261209, commented in full on 261209.
+     * <p>A figure of {@code 2147483647} or more is refused, as C refuses it, but only by way of
+     * overflow: {@code parseIntString} clamps it to {@code Integer.MAX_VALUE}, the {@code ++} wraps
+     * that to {@code Integer.MIN_VALUE}, and the {@code < 1} test catches it.
+     *
+     * <p>Method buildNourish coded before 261209, commented in full on 261209 (digits read in base
+     * 10, 261218; overflow path noted 261218).
      *
      * @param value     the sub-type token as written
      * @param directive the {@code effect:} directive, for the line in error messages
@@ -873,24 +830,18 @@ public class Effect2Assembler {
         }
 
         if (ParseUtils.onlyDigits(value)) {
-            int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "nourish effect");
+            int val = ParseUtils.parseIntString("Effect", value, directive.line(), filename, "nourish effect", ParseUtils.Radix.DECIMAL);
             // increment to deal with Java sentinels
             val++;
             if (val < 1 || val >= EffectNourish.values().length) {
-                String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an out of bounds integer nourish effect value: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("an out of bounds integer nourish effect value: ", directive.line(), filename, value);
             }
             return EffectNourish.values()[val];
         }
         
         EffectNourish nourish = EffectNourish.lookup(value);
         if (nourish == null) {
-            String msg = "Effect at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an unknown nourish effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an unknown nourish effect value: ", directive.line(), filename, value);
         }
         
         return nourish;
@@ -901,9 +852,15 @@ public class Effect2Assembler {
      * {@code effect_subtype} cases of the stat effects ({@code effects.c}). A name is found with
      * {@code Stats.lookup}; a token of digits is read as an index into the stats in C's order,
      * {@code STR} first, allowing for the {@code STAT_NONE} constant that Java puts before
-     * {@code STR}; an empty token gives {@code STR}.
+     * {@code STR}; an empty token gives {@code STR}. The digits are read in base 10, as
+     * {@code effect_subtype} reads them, so {@code 08} is eight, which is refused.
      *
-     * <p>Method buildStat coded before 261209, commented in full on 261209.
+     * <p>A figure of {@code 2147483647} or more is refused, as C refuses it, but only by way of
+     * overflow: {@code parseIntString} clamps it to {@code Integer.MAX_VALUE}, the {@code ++} wraps
+     * that to {@code Integer.MIN_VALUE}, and the {@code < 1} test catches it.
+     *
+     * <p>Method buildStat coded before 261209, commented in full on 261209 (digits read in base 10,
+     * 261218; overflow path noted 261218).
      *
      * @param value     the sub-type token as written
      * @param directive the directive, for error messages
@@ -917,15 +874,13 @@ public class Effect2Assembler {
         
         int line = directive.line();
         if (ParseUtils.onlyDigits(value)) {
-            int statVal = ParseUtils.parseIntString("Effect", value, line, filename, "stat effect");
-            // ensure NONE sentinel value is removed
+            int statVal = ParseUtils.parseIntString("Effect", value, line, filename, "stat effect", ParseUtils.Radix.DECIMAL);
+            // C's stat 0 is STR, which is Java's index 1 after STAT_NONE. The "- 1" in the bound below
+            // leaves out STAT_MAX, which, unlike the nourish list, Stats carries at its end.
             statVal++;
             
             if (statVal < 1 || statVal >= Stats.values().length - 1) {
-                String msg = "Effect at line: " + line + " of file: " + filename + " has " +
-                        "an out of bounds stat effect value: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+                throw createError("an out of bounds stat effect value: ", line, filename, value);
             }
             
             return Stats.values()[statVal];
@@ -934,10 +889,7 @@ public class Effect2Assembler {
         stat = Stats.lookup(value);
         
         if (stat == null) {
-            String msg = "Effect at line: " + line + " of file: " + filename + " has " +
-                    "an invalid stat effect value: " + value;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError("an invalid stat effect value: ", line, filename, value);
         }
         
         return stat;
@@ -949,15 +901,28 @@ public class Effect2Assembler {
      * {@code TOHIT}, {@code TODAM}, {@code TOAC} and {@code TOBOTH} (to-hit and to-damage), matched
      * exactly. A token of digits is read as bits, as C's enchant handler tests them: {@code 1}
      * to-hit, {@code 2} to-damage, {@code 4} armour, and only the bottom three bits count, so
-     * {@code 8} is an empty set. An empty token gives an empty set.
+     * {@code 8} is an empty set. The digits are read in base 10, as {@code effect_subtype} reads
+     * them, so {@code 012} is twelve, which is armour only. An empty token gives an empty set.
      *
-     * <p>Method buildEnchant coded before 261209, commented in full on 261209.
+     * <p>C keeps a number only when it lies strictly between {@code INT_MIN} and {@code INT_MAX}
+     * ({@code effect_subtype} returns -1 otherwise, and {@code grab_effect_data} refuses the line).
+     * {@code ParseUtils.parseIntString} clamps a figure that is too big to {@code INT_MAX}, whose
+     * bottom three bits are all set, so without a check {@code 2147483647} or
+     * {@code 99999999999} would be read as to-hit, to-damage and armour. The value is therefore
+     * refused when it comes back as {@code Integer.MAX_VALUE}, which covers {@code INT_MAX} itself
+     * and every larger figure, as C refuses them. The {@code Integer.MIN_VALUE} half of the test
+     * cannot fire, because only all-digit tokens get here; it mirrors C's lower bound.
+     * {@code 2147483646} is still accepted, as to-damage and armour.
+     *
+     * <p>Method buildEnchant coded before 261209, commented in full on 261209 (digits read in base 10,
+     * 261218; {@code INT_MAX} and above refused, 261218).
      *
      * @param value     the sub-type token as written
      * @param directive the directive, for error messages
      * @param filename  the data file, for error messages
      * @return the set of enchantments; never {@code null}
-     * @throws DataFileParseException if the token is not one of the four names or a number
+     * @throws DataFileParseException if the token is not one of the four names or a number, or the
+     *                                number is {@code 2147483647} or more
      */
     private static Flag<EffectEnchant> buildEnchant(String value, Directive directive, String filename) {
         Flag<EffectEnchant> enchant = new Flag<>(EffectEnchant.class);
@@ -965,24 +930,20 @@ public class Effect2Assembler {
         int line = directive.line();
         
         if (ParseUtils.onlyDigits(value)) {
-            int valInt = ParseUtils.parseIntString("Effect", value, line, filename, "enchant effect");
-            int bottomBits = Math.floorMod(valInt, 8);
-            switch (bottomBits) {
-                case 0 -> {}
-                case 1 ->   enchant.on(EffectEnchant.EE_TOHIT);
-                case 2 ->   enchant.on(EffectEnchant.EE_TODAM);
-                case 3 -> { enchant.on(EffectEnchant.EE_TOHIT);
-                            enchant.on(EffectEnchant.EE_TODAM); }
-                case 4 ->   enchant.on(EffectEnchant.EE_TOAC);
-                case 5 -> { enchant.on(EffectEnchant.EE_TOHIT);
-                            enchant.on(EffectEnchant.EE_TOAC); }
-                case 6 -> { enchant.on(EffectEnchant.EE_TODAM); 
-                            enchant.on(EffectEnchant.EE_TOAC); }
-                case 7 -> { enchant.on(EffectEnchant.EE_TOHIT); 
-                            enchant.on(EffectEnchant.EE_TODAM); 
-                            enchant.on(EffectEnchant.EE_TOAC); }
-                
+            int valInt = ParseUtils.parseIntString("Effect", value, line, filename, "enchant effect", ParseUtils.Radix.DECIMAL);
+            
+            if (valInt == Integer.MIN_VALUE || valInt == Integer.MAX_VALUE) {
+                throw createError("an out-of-range enchant integer value: ", line, filename, value);
             }
+            
+            if ((valInt & 1) != 0)
+                enchant.on(EffectEnchant.EE_TOHIT);
+            
+            if ((valInt & 2) != 0)
+                enchant.on(EffectEnchant.EE_TODAM);
+            
+            if ((valInt & 4) != 0)
+                enchant.on(EffectEnchant.EE_TOAC);
         
             return enchant;
         }
@@ -993,14 +954,31 @@ public class Effect2Assembler {
             case "TOAC"   ->   enchant.on(EffectEnchant.EE_TOAC);
             case "TOBOTH" -> { enchant.on(EffectEnchant.EE_TOHIT);
                                enchant.on(EffectEnchant.EE_TODAM); }
-            default       -> {
-                String msg = "Effect at line: " + line + " of file: " + filename + " has " +
-                        "an invalid enchant effect value: " + value;
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
-            }
+            default       -> throw createError("an invalid enchant effect value: ", line, filename, value);
         }
         
         return enchant;
+    }
+
+    /**
+     * Builds the exception for a refused directive and logs its message at {@code fatal}. The
+     * message reads {@code Effect at line: N of file: F has <problem><value>}. The exception is
+     * returned, not thrown, so the caller writes {@code throw createError(...)}. Without the
+     * {@code throw}, the error is logged but the load goes on.
+     *
+     * <p>Function createError coded on 261218, commented in full on 261218.
+     *
+     * @param prefix   the problem, which follows "has " in the message and ends with its own
+     *                 separator, for example {@code "an invalid stat effect value: "}
+     * @param line     the line of the directive
+     * @param filename the data file, for the message
+     * @param value    the offending text, which ends the message
+     * @return the exception, for the caller to throw
+     */
+    private static DataFileParseException createError(String prefix, int line, String filename, String value) {
+        String message = "Effect at line: "  + line + " of file: " + filename + " has " +
+                prefix + value;
+        logger.fatal(message);
+        return new DataFileParseException(message);
     }
 }

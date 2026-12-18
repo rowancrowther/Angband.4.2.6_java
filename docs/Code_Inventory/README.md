@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-17
+**Date:** 2026-12-18
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7357 items.
-- Checked (every one of the four boxes ticked): 101 of 633 files, 1070 of 7357 items.
+- 633 files, 7359 items.
+- Checked (every one of the four boxes ticked): 107 of 633 files, 1134 of 7359 items.
 
 ## Packages
 
@@ -38,9 +38,9 @@
 - [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
 - [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 31 items
-- [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
-- [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 31 items
-- [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 59 items
+- [x] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
+- [x] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
+- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
 - [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
 - [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
 - [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 5 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 4283 ticked boxes carried over onto matching items.
+- 4539 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

@@ -83,7 +83,7 @@ line
 /*
  * @author Rowan Crowther
  *
- * Top level, returns a DTO of WorldParseRecord, which consists of
+ * Top level, returns a list of GameConstantsParseRecord DTOs, each of which consists of
  * three fields: String category, List<String> fields, int lineNo.
  * Contents of this are parsed to the GameConstantsReader which parses
  * the list of field values.

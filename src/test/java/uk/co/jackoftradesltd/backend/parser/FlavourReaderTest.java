@@ -22,6 +22,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
@@ -498,6 +500,40 @@ class FlavourReaderTest {
         ParseResult<FlavourKind> result = load("trailingcolon.txt", "kind:ring:=\nflavor:2:Green:\n");
 
         assertNull(result.items().getFirst().getFlavours().getFirst().getText());
+    }
+
+    /**
+     * C registers {@code fixed uint index sym sval sym attr ?str desc}, so a {@code fixed:} line's
+     * description is optional. {@code parse_flavor_flavor} in {@code init.c} sets {@code f->text}
+     * only {@code if (parser_hasval(p, "desc"))}, and {@code f} comes from {@code mem_zalloc}, so
+     * with no description the text is {@code NULL}. That holds both with no colon after the colour
+     * and with a trailing colon, where {@code strtok(sp, "")} in {@code parser_parse} finds nothing
+     * left on the line. The {@code flavor:} line after it shows the {@code fixed:} line ended
+     * cleanly and the block still has both flavours.
+     *
+     * <p>Function aFixedLineWithNoDescriptionHasNullTextAsInC coded on 261218, commented in full on
+     * 261218.
+     *
+     * @param fixedLine the {@code fixed:} line under test, without its newline
+     * @throws IOException if the temporary file cannot be written
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"fixed:1:Ring of Power:Yellow", "fixed:1:Ring of Power:Yellow:"})
+    void aFixedLineWithNoDescriptionHasNullTextAsInC(String fixedLine) throws IOException {
+        ParseResult<FlavourKind> r = load("fixednodesc.txt",
+                "kind:ring:=\n" + fixedLine + "\nflavor:2:Green:Bar\n");
+
+        assertEquals(1, r.items().size());
+        FlavourKind block = r.items().getFirst();
+        assertEquals(2, block.getFlavours().size(), "the fixed: line and the flavor: line after it");
+
+        Flavour fixed = block.getFlavours().stream().filter(Flavour::isFixed).findFirst().orElseThrow();
+        assertNull(fixed.getText());
+        assertEquals(1, fixed.getIndex());
+        assertEquals("Ring of Power", fixed.getsValStr());
+        assertSame(ColourEnum.COLOUR_YELLOW, fixed.getColour());
+
+        assertNotNull(byText(block, "Bar"), "the flavor: line after it is read as its own line");
     }
 
     /**

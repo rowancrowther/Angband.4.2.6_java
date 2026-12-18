@@ -257,7 +257,8 @@ class GameConstantsReaderTest {
      * {@code PARSE_ERROR_MISSING_FIELD}.
      *
      * <p>Function wrongArityCriticalLevelLineIsReportedWithItsLine coded before 261002, rewritten on
-     * 261025 for the throw.
+     * 261025 for the throw, updated on 261218 for the message naming the directive
+     * ({@code melee-critical-level}).
      */
     @Test
     void wrongArityCriticalLevelLineIsReportedWithItsLine() throws IOException {
@@ -267,7 +268,7 @@ class GameConstantsReaderTest {
         String message = refusal(base + "melee-critical-level:400:2:5\n");
 
         assertTrue(message.contains("line: " + badLine + " "), message);
-        assertTrue(message.contains("melee critical fields. Expected 4 got 3"), message);
+        assertTrue(message.contains("melee-critical-level fields. Expected 4 got 3"), message);
     }
 
     /**
@@ -610,6 +611,22 @@ class GameConstantsReaderTest {
             case "o-melee-critical-level" -> data.oMeleeCriticalLevel().getFirst().messageType();
             case "o-ranged-critical-level" -> data.oRangedCriticalLevel().getFirst().messageType();
             default -> throw new IllegalArgumentException(levelCategory);
+        };
+    }
+
+    /**
+     * The chance and the dice, in that order, of the only row an O-combat level line produced, from
+     * whichever of the two O-combat lists the line's category fills.
+     *
+     * <p>Function chanceAndDiceOf coded on 261218, commented in full on 261218.
+     */
+    private static int[] chanceAndDiceOf(String oLevelCategory, GameConstantsData data) {
+        return switch (oLevelCategory) {
+            case "o-melee-critical-level" -> new int[]{data.oMeleeCriticalLevel().getFirst().chance(),
+                    data.oMeleeCriticalLevel().getFirst().dice()};
+            case "o-ranged-critical-level" -> new int[]{data.oRangedCriticalLevel().getFirst().chance(),
+                    data.oRangedCriticalLevel().getFirst().dice()};
+            default -> throw new IllegalArgumentException(oLevelCategory);
         };
     }
 
@@ -977,6 +994,40 @@ class GameConstantsReaderTest {
     }
 
     /**
+     * Pins the accepted deviation "A blank before a minus on an O-combat chance or dice wraps by
+     * {@code INT_MAX}, where C wraps to unsigned" in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>C's {@code parser_parse()} in {@code parser.c} refuses a {@code uint} field only when its
+     * first character is {@code -}, so a blank or tab in front of the minus gets past it, and
+     * {@code strtoul} wraps the negative to an unsigned value. Java adds {@code Integer.MAX_VALUE}
+     * to the negative instead. The C values below come from compiling C's {@code uint} read.
+     *
+     * <ul>
+     *   <li>{@code " -5"} (chance or dice) and {@code "\t-5"}: C 4294967291, Java 2147483642.</li>
+     *   <li>{@code " -1"}: C 4294967295, Java 2147483646.</li>
+     *   <li>{@code " -2147483647"}: C 2147483649, Java wraps to 0, which the builder refuses as a
+     *   zero chance.</li>
+     *   <li>{@code " -99999999999"}: C 3079215105, Java clamps to {@code Integer.MIN_VALUE}, wraps to
+     *   -1, which the builder refuses.</li>
+     * </ul>
+     *
+     * <p>Function aBlankBeforeAMinusOnAnOCombatFieldAddsIntMaxHereWhereCWrapsToUnsigned coded on
+     * 261218, commented in full on 261218.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"o-melee-critical-level", "o-ranged-critical-level"})
+    void aBlankBeforeAMinusOnAnOCombatFieldAddsIntMaxHereWhereCWrapsToUnsigned(String category)
+            throws IOException {
+        assertArrayEquals(new int[]{2147483642, 1}, chanceAndDiceOf(category, load(category + ": -5:1:HIT_GOOD\n")));
+        assertArrayEquals(new int[]{1, 2147483642}, chanceAndDiceOf(category, load(category + ":1: -5:HIT_GOOD\n")));
+        assertArrayEquals(new int[]{2147483642, 1}, chanceAndDiceOf(category, load(category + ":\t-5:1:HIT_GOOD\n")));
+        assertArrayEquals(new int[]{2147483646, 1}, chanceAndDiceOf(category, load(category + ": -1:1:HIT_GOOD\n")));
+
+        refusal(category + ": -2147483647:1:HIT_GOOD\n");
+        refusal(category + ": -99999999999:1:HIT_GOOD\n");
+    }
+
+    /**
      * On the O-combat level lines a {@code dice} of 0 loads, and a {@code chance} of 0 does not. C
      * refuses the 0 chance with {@code PARSE_ERROR_INVALID_VALUE}, and here the builder throws, so
      * the load ends either way.
@@ -994,6 +1045,33 @@ class GameConstantsReaderTest {
         String message = refusal(category + ":0:1:HIT_GOOD\n");
 
         assertTrue(message.contains("chance"), message);
+    }
+
+    /**
+     * A {@code chance} or {@code dice} past the range of an {@code int} is clamped to
+     * {@code Integer.MAX_VALUE} here, where C keeps an {@code unsigned int}. The C values come from
+     * compiling {@code strtoul} into an {@code unsigned int}, as {@code parser_parse()} in
+     * {@code parser.c} stores it.
+     *
+     * <ul>
+     *   <li>{@code 3000000000}: C 3000000000, Java 2147483647.</li>
+     *   <li>{@code 4294967295}: C 4294967295, Java 2147483647.</li>
+     *   <li>{@code 4294967296}: C 0, which C refuses as a zero chance (and loads as a dice of 0);
+     *   Java 2147483647, which loads for both.</li>
+     * </ul>
+     *
+     * <p>Function anOCombatFieldPastIntRangeIsClampedWhereCKeepsTheLowBits coded on 261218, commented
+     * in full on 261218.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"o-melee-critical-level", "o-ranged-critical-level"})
+    void anOCombatFieldPastIntRangeIsClampedWhereCKeepsTheLowBits(String category) throws IOException {
+        for (String big : new String[]{"3000000000", "4294967295", "4294967296"}) {
+            assertArrayEquals(new int[]{Integer.MAX_VALUE, 1},
+                    chanceAndDiceOf(category, load(category + ":" + big + ":1:HIT_GOOD\n")), big);
+            assertArrayEquals(new int[]{1, Integer.MAX_VALUE},
+                    chanceAndDiceOf(category, load(category + ":1:" + big + ":HIT_GOOD\n")), big);
+        }
     }
 
     /**

@@ -177,21 +177,39 @@ class ItemObjectReaderTest {
 
     /**
      * {@code parse_object_type} returns {@code PARSE_ERROR_UNRECOGNISED_TVAL} for a tval
-     * {@code tval_find_idx} does not know, and C stops the load on a parse error. Here the assembler
-     * throws {@link DataFileParseException} naming the tval, the line and the file.
+     * {@code tval_find_idx} does not know, and C stops the load on a parse error, naming the
+     * {@code type:} line, line 2. Here the assembler throws {@link DataFileParseException} naming
+     * the tval and the file, but the line it names is the record's {@code name:} line, line 1,
+     * because {@code ItemObjectParseRecord} keeps only that one line number. Parked in
+     * {@code docs/Parked.md} ("A directive-style {@code ItemObjectGrammar.g4} and
+     * {@code ItemObjectAssembler}"); this flips to line 2 when that lands.
+     *
+     * <p>Function unknownTypeNamesTheNameLineHereWhereCNamesTheTypeLine coded before 261218, renamed
+     * and its line assertion tightened on 261218, commented in full on 261218.
      */
     @Test
-    void unknownTypeStopsTheLoadAsCDoes() {
+    void unknownTypeNamesTheNameLineHereWhereCNamesTheTypeLine() {
         assertLoadIsFatal("bad-type.txt",
                 obj("weird", "type:no such tval\ngraphics:|:w\n"),
-                "no such tval", "bad-type.txt", "line: 1");
+                "no such tval", " at line: 1 of file: ", "bad-type.txt");
     }
 
+    /**
+     * {@code parse_object_flags} returns {@code PARSE_ERROR_INVALID_FLAG} for a token no table
+     * takes, and C names the {@code flags:} line, line 4 (after {@code name:}, {@code type:} and
+     * {@code graphics:}). Here the message names the flag and the file, but the line is the
+     * record's {@code name:} line, line 1. The same parked difference as
+     * {@link #unknownTypeNamesTheNameLineHereWhereCNamesTheTypeLine()}; this flips to line 4 when it
+     * lands.
+     *
+     * <p>Function unknownFlagNamesTheNameLineHereWhereCNamesTheFlagsLine coded before 261218,
+     * renamed and its line assertion tightened on 261218, commented in full on 261218.
+     */
     @Test
-    void unknownFlagStopsTheLoad() {
+    void unknownFlagNamesTheNameLineHereWhereCNamesTheFlagsLine() {
         assertLoadIsFatal("bad-flag.txt",
                 obj("weird", HEAD + "flags:NOTAFLAG\n"),
-                "unknown flag: NOTAFLAG", "bad-flag.txt", "line: 1");
+                "unknown flag: NOTAFLAG", " at line: 1 of file: ", "bad-flag.txt");
     }
 
     @Test
@@ -1633,6 +1651,13 @@ class ItemObjectReaderTest {
         String pileChance = "";
         String pileNumber = "";
         String attackBase = "";
+        String attackTod = "";
+        String armourToa = "";
+        String allocCommon = "";
+        String allocLower = "";
+        String allocUpper = "";
+        String charges = "";
+        String time = "";
         List<String> flags = List.of();
         Map<String, String> values = Map.of();
         List<String> brand = List.of();
@@ -1641,8 +1666,9 @@ class ItemObjectReaderTest {
 
         ObjectKind build() {
             return new ItemObjectAssembler().assemble(List.of(new ItemObjectParseRecord("probe", "|", colour,
-                    tval, "", weight, cost, attackBase, "", "", "", "", "", "", "", "", pileChance, pileNumber,
-                    power, "", "", List.of(), flags, values, brand, slay, curse, "", "", "", 7)), "probe.txt").get(0);
+                    tval, "", weight, cost, attackBase, "", attackTod, "", armourToa, allocCommon, allocLower,
+                    allocUpper, charges, pileChance, pileNumber, power, "", "", List.of(), flags, values, brand,
+                    slay, curse, "", "", time, 7)), "probe.txt").get(0);
         }
     }
 
@@ -1915,6 +1941,111 @@ class ItemObjectReaderTest {
         fine.pileChance = "25";
         fine.pileNumber = "2d3";
         assertDoesNotThrow(fine::build);
+    }
+
+    /**
+     * {@code to-d} ({@code attack:}), {@code to-a} ({@code armor:}), {@code charges:} and
+     * {@code time:} are {@code rand} fields, so {@code parser_getrand} refuses text that is not
+     * dice with {@code PARSE_ERROR_NOT_RANDOM} and C stops the load. Each message names its own
+     * field and the text at fault.
+     *
+     * <p>Function aRandFieldThatIsNotDiceStopsTheLoadAndIsNamed coded on 261218, commented in full
+     * on 261218.
+     */
+    @Test
+    void aRandFieldThatIsNotDiceStopsTheLoadAndIsNamed() {
+        Probe toDam = new Probe();
+        toDam.attackTod = "bad dam";
+        Probe toArmour = new Probe();
+        toArmour.armourToa = "bad ac";
+        Probe charges = new Probe();
+        charges.charges = "bad charges";
+        Probe time = new Probe();
+        time.time = "bad time";
+
+        Map<Probe, String> expected = new LinkedHashMap<>();
+        expected.put(toDam, "attack-to-damage value: bad dam");
+        expected.put(toArmour, "to ac value: bad ac");
+        expected.put(charges, "charges value: bad charges");
+        expected.put(time, "time value: bad time");
+        for (Map.Entry<Probe, String> entry : expected.entrySet()) {
+            DataFileParseException thrown = assertThrows(DataFileParseException.class, entry.getKey()::build,
+                    entry.getValue());
+            assertTrue(thrown.getMessage().contains(entry.getValue()), thrown.getMessage());
+        }
+    }
+
+    /**
+     * {@code grab_int_range} ({@code datafile.c}) reads each end of the {@code alloc:} range with
+     * {@code strtol} in base 10 and refuses one {@code <= INT_MIN} or {@code >= INT_MAX}, which
+     * {@code parse_object_alloc} turns into {@code PARSE_ERROR_INVALID_ALLOCATION}. So
+     * {@code 2147483647} and {@code -2147483648} are refused at either end, and one inside them
+     * loads. The commonness is read by {@code parser_getint}, which has no such limit, so a
+     * commonness of {@code 2147483647} loads.
+     *
+     * <p>Function anAllocRangeEndAtIntMinOrIntMaxIsRefusedAsInC coded on 261218, commented in full
+     * on 261218.
+     */
+    @Test
+    void anAllocRangeEndAtIntMinOrIntMaxIsRefusedAsInC() throws Exception {
+        for (String[] range : new String[][]{{"1", "2147483647"}, {"1", "-2147483648"},
+                {"2147483647", "5"}, {"-2147483648", "5"}}) {
+            Probe probe = new Probe();
+            probe.allocCommon = "20";
+            probe.allocLower = range[0];
+            probe.allocUpper = range[1];
+
+            DataFileParseException thrown = assertThrows(DataFileParseException.class, probe::build,
+                    range[0] + " to " + range[1]);
+            assertTrue(thrown.getMessage().contains("out of bounds"), thrown.getMessage());
+        }
+
+        Probe inside = new Probe();
+        inside.allocCommon = "2147483647";
+        inside.allocLower = "-2147483647";
+        inside.allocUpper = "2147483646";
+        ObjectKind kind = inside.build();
+        assertEquals(2147483647, (int) kindField(kind, "alloc_prob"));
+        assertEquals(-2147483647, (int) kindField(kind, "alloc_min"));
+        assertEquals(2147483646, (int) kindField(kind, "alloc_max"));
+    }
+
+    /**
+     * {@code grab_index_and_int} builds {@code RES_} plus each name in {@code element_names},
+     * which holds neither {@code NONE} nor {@code MAX}, so {@code RES_NONE[1]} and
+     * {@code RES_MAX[1]} match no element, and no modifier either, and
+     * {@code parse_object_values} returns {@code PARSE_ERROR_INVALID_VALUE}.
+     *
+     * <p>Function aResistanceNamingASentinelElementIsRefusedAsInC coded on 261218, commented in
+     * full on 261218.
+     */
+    @Test
+    void aResistanceNamingASentinelElementIsRefusedAsInC() {
+        for (String key : List.of("RES_NONE", "RES_MAX")) {
+            Probe probe = new Probe();
+            probe.values = Map.of(key, "1");
+
+            DataFileParseException thrown = assertThrows(DataFileParseException.class, probe::build, key);
+            assertTrue(thrown.getMessage().contains(key), thrown.getMessage());
+        }
+    }
+
+    /**
+     * {@code grab_rand_value} finds {@code STR} in {@code obj_mods} but its figure is not dice, so
+     * {@code dice_parse_string} fails and it returns {@code PARSE_ERROR_NOT_RANDOM};
+     * {@code grab_index_and_int} does not take it either, so {@code parse_object_values} returns
+     * {@code PARSE_ERROR_INVALID_VALUE} and C stops the load.
+     *
+     * <p>Function aModifierFigureThatIsNotDiceStopsTheLoad coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void aModifierFigureThatIsNotDiceStopsTheLoad() {
+        Probe probe = new Probe();
+        probe.values = Map.of("STR", "not dice");
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, probe::build);
+        assertTrue(thrown.getMessage().contains("object modifier value: not dice"), thrown.getMessage());
     }
 
     // ---- Stage 6 item 1: the mode newline rules take the shared blanks, tabs and \r ------------
@@ -2247,5 +2378,97 @@ class ItemObjectReaderTest {
 
         first.clear();
         assertEquals(2, second.size());
+    }
+
+    // ---- values: the modifier dice-length limit (grab_rand_value's 40-byte buffer) -------
+
+    /**
+     * Thirty-nine characters: the base, dice and sides tokens are each 16 characters or fewer, so
+     * C's {@code dice_parse_string} ({@code z-dice.c}) truncates none of them, and every digit is
+     * below 8, so the octal reading of {@code strtol(token, NULL, 0)} agrees with decimal.
+     */
+    private static final String DICE_39 = "0000000000000001+000000000000002d000003";
+
+    /**
+     * Forty characters: {@link #DICE_39} with one more leading zero on the sides.
+     */
+    private static final String DICE_40 = "0000000000000001+000000000000002d0000003";
+
+    /**
+     * C's {@code grab_rand_value} ({@code datafile.c}) copies the bracket text into
+     * {@code char dice_string[40]}, and {@code find_value_arg} refuses text that does not fit with
+     * its NUL. Thirty-nine characters fit, so {@code STR[<39 characters>]} loads as base 1, two
+     * dice of three sides.
+     *
+     * <p>Function aModifierDiceStringOf39CharactersLoadsAsInC coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void aModifierDiceStringOf39CharactersLoadsAsInC() throws Exception {
+        assertEquals(39, DICE_39.length());
+        ParseResult<ObjectKind> result = load("dice-39.txt", obj("fits", HEAD + "values:STR[" + DICE_39 + "]\n"));
+
+        assertEquals("1+2d3m0", dice(result.items().get(0).getModifier(ObjectModifier.OM_STR)));
+    }
+
+    /**
+     * Forty characters do not fit C's 40-byte {@code dice_string} with its NUL, so
+     * {@code find_value_arg} fails, {@code grab_rand_value} returns {@code PARSE_ERROR_INVALID_VALUE}
+     * and {@code parse_object_values} stops the load. Here the assembler refuses it before
+     * {@code Random.parseStr} runs, naming the text and the file.
+     *
+     * <p>Function aModifierDiceStringOf40CharactersStopsTheLoadAsInC coded on 261218, commented in
+     * full on 261218.
+     */
+    @Test
+    void aModifierDiceStringOf40CharactersStopsTheLoadAsInC() {
+        assertEquals(40, DICE_40.length());
+        assertLoadIsFatal("dice-40.txt",
+                obj("long", HEAD + "values:STR[" + DICE_40 + "]\n"),
+                "dice string that is too long: " + DICE_40, " at line: 1 of file: ", "dice-40.txt");
+    }
+
+    /**
+     * The limit is the shared constant, and it is C's buffer size.
+     *
+     * <p>Function theDiceLengthLimitIsCsFortyByteBuffer coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void theDiceLengthLimitIsCsFortyByteBuffer() {
+        assertEquals(40, uk.co.jackoftradesltd.middle.game.globals.GameConstants.MAX_DICE_STRING_LENGTH);
+    }
+
+    /**
+     * The length test comes before the dice reading: a 40-character text that is not dice at all is
+     * refused as too long, as C's {@code find_value_arg} fails before {@code dice_parse_string} runs.
+     *
+     * <p>Function aLongTextIsRefusedForItsLengthBeforeItIsReadAsDice coded on 261218, commented in
+     * full on 261218.
+     */
+    @Test
+    void aLongTextIsRefusedForItsLengthBeforeItIsReadAsDice() {
+        String junk = "x".repeat(40);
+        ItemObjectParseRecord record = new ItemObjectParseRecord("probe", "|", "w", "sword", "", "", "",
+                "", "", "", "", "", "", "", "", "", "", "", "",
+                "", "", List.of(), List.of(), Map.of("STR", junk), List.of(), List.of(), List.of(), "", "", "", 7);
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> assembleOne(record));
+        assertTrue(thrown.getMessage().contains("dice string that is too long: " + junk), thrown.getMessage());
+    }
+
+    /**
+     * C reads a {@code RES_} figure with {@code grab_index_and_int}, an integer through
+     * {@code strtol} that uses no buffer, so a 40-digit figure with leading zeros loads as its
+     * value. The dice limit does not reach it.
+     *
+     * <p>Function aResistanceFigureOf40DigitsIsNotLimitedAsInC coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void aResistanceFigureOf40DigitsIsNotLimitedAsInC() throws Exception {
+        String figure = "0".repeat(39) + "1";
+        ParseResult<ObjectKind> result = load("res-40.txt", obj("res", HEAD + "values:RES_FIRE[" + figure + "]\n"));
+
+        assertEquals(1, result.items().get(0).getElInfo(ElementEnum.ELEM_FIRE).getResLevel());
     }
 }

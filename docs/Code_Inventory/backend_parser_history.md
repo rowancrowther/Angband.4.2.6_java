@@ -10,39 +10,39 @@
 
 ### **`HistoryAssembler`** — *public class (top-level)*
   - Outline: Turns the flat stream of `HistoryParseRecord`s parsed from `history.txt` into the `PlayerHistoryChart` graph the game walks when generating a character's background.
-  - Coded: before 260915 · Commented: in full 261026 · Later edits: 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261026 · Later edits: 261108, 261218
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HistoryAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message before each `DataFileParseException` is thrown.
   - Coded: before 260915 · Commented: in full 261026
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HistoryAssembler.assemble(List<HistoryParseRecord>, String)`** → `List<PlayerHistoryChart>` — *public method*
   - Outline: Assembles the parsed records into the resolved chart graph, in two passes.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261218 · Commented: in full 261218 · Later edits: 260915, 261026, 261108
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`HistoryParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/history/HistoryParseRecord.java)
 
 ### **`HistoryParseRecord`** — *public record (top-level)*
   - Outline: Immutable extraction record for one `history.txt` entry: the raw, still-unresolved fields of a background-history chart link, later turned into the `PlayerHistoryChart` domain type by `HistoryAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261218
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HistoryParseRecord components`** — *record components (5)*
   - Outline: 5 of 5 have an `@param` in the record's Javadoc. Components: `String currentChart, String nextChart, String percentage, String phrase, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

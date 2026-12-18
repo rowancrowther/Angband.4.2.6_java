@@ -108,6 +108,23 @@ public class GameConstants {
     private static final Logger logger = LogManager.getLogger();
 
     /**
+     * The size of C's {@code char dice_string[40]} in {@code grab_rand_value} ({@code datafile.c}),
+     * the buffer that holds the text between the brackets of a {@code values:} modifier such as
+     * {@code STR[1+d2]}. C's {@code find_value_arg} refuses text that will not fit with its
+     * terminating NUL, so 39 characters is the longest that loads and 40 or more is refused. A caller
+     * tests {@code length() >= MAX_DICE_STRING_LENGTH}.
+     *
+     * <p>Only the modifier half of a {@code values:} line is limited: C reads a {@code RES_} figure
+     * as an integer through {@code grab_index_and_int}, which uses no buffer. The two C callers of
+     * {@code grab_rand_value} are {@code parse_object_values} and {@code parse_ego_values} in
+     * {@code obj-init.c}, so {@code ItemObjectAssembler} and {@code EgoItemAssembler} are the
+     * readers here. It is not loaded from {@code constants.txt}.
+     *
+     * <p>Field MAX_DICE_STRING_LENGTH coded on or before 261218, commented in full on 261218.
+     */
+    public static final int MAX_DICE_STRING_LENGTH = 40;
+    
+    /**
      * Records the number of cave profiles loaded from {@code dungeon_profile.txt}, which C keeps in
      * {@code z_info->profile_max}. Called by {@code DungeonLoader} once the profiles are parsed; read
      * back through {@link #getCaveProfileMax()}.

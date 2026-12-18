@@ -27,15 +27,15 @@
 
 ### **`HintParseRecord`** — *public record (top-level)*
   - Outline: The raw form of a single `hints.txt` record - one `H:` line - produced by `HintGrammar` and consumed by `HintAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261218 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HintParseRecord components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `String hint, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

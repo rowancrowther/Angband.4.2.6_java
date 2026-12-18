@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.Activation;
+import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 import uk.co.jackoftradesltd.middle.numerics.Random;
 import uk.co.jackoftradesltd.middle.objects.*;
@@ -87,22 +88,6 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      * <p>Field ALLOC_BOUND coded before 261216, commented in full on 261216.
      */
     private static final int ALLOC_BOUND = 255;
-
-    /**
-     * The size of the buffer C copies a {@code values:} dice string into, 40 characters, which
-     * includes the terminating NUL. {@code grab_rand_value} in {@code datafile.c} copies the text
-     * between the brackets into {@code char dice_string[40]}, and {@code find_value_arg} refuses
-     * text that does not fit. A string of 39 characters is the longest that loads, so
-     * {@link #parseValues} refuses a length of this value or more, not only one above it. The
-     * limit belongs to the dice of a {@code values:} modifier alone. A {@code RES_} figure in the
-     * same directive is read by {@code grab_index_and_int}, which has no buffer, so it meets no
-     * length test here. {@code time:} goes through {@code parse_random} in {@code parser.c}, which
-     * has no length limit either, so {@link #parseTime} does not test it.
-     *
-     * <p>Field DICE_STRING_MAX_LENGTH coded before 261216, commented in full on 261217 (limit
-     * narrowed to modifier dice on 261217; {@code time:} note added on 261217).
-     */
-    private static final int DICE_STRING_MAX_LENGTH = 40;
     
     /**
      * The name of the thing being assembled, which opens every failure message ({@code Ego Item at
@@ -507,14 +492,15 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      * keeps only its low 16 bits ({@code 40000} becomes {@code -25536}). The element name must be
      * one of C's, so {@code NONE} and {@code MAX} are refused. A modifier name must be one of C's
      * modifier names too, with the same refusal, and its dice text must be one {@link Random} can
-     * read. A modifier's bracket of {@link #DICE_STRING_MAX_LENGTH} characters or more is refused,
+     * read. A modifier's bracket of {@link GameConstants#MAX_DICE_STRING_LENGTH} characters or more is refused,
      * because C's {@code char dice_string[40]} in {@code grab_rand_value} cannot hold it. The limit
      * belongs to the dice reading only, so a {@code RES_} figure of any length loads, as in C, so
      * long as it is digits (leading zeros can make one 40 characters or more). A repeated key
      * keeps its last line.
      *
      * <p>Function parseValues coded before 261217, commented in full on 261217 (length limit
-     * moved into the modifier branch on 261217).
+     * moved into the modifier branch on 261217, and its constant into {@link GameConstants} on
+     * 261218).
      *
      * @param directive the {@code values} directive: name and bracket text, repeated
      * @param filename  the file being read, named in a failure message
@@ -565,7 +551,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
                     throw createError("an illegal modifier name: ", directive.line(), filename, keyStr);
                 }
 
-                if (valStr.length() >= DICE_STRING_MAX_LENGTH) {
+                if (valStr.length() >= GameConstants.MAX_DICE_STRING_LENGTH) {
                     throw createError("a modifier dice value that is too long: ", directive.line(), filename, valStr);
                 }
                 

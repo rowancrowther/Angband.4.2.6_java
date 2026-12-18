@@ -214,12 +214,19 @@ class HistoryReaderTest {
     @Test
     void aChartRepeatedWithTheSameSuccessorKeepsEveryEntryInFileOrder() throws IOException {
         // findchart reuses chart 5, and finish_parse_history puts the entries back in file order.
+        // parse_history_chart moves parser_priv only when it creates a chart, so it is still chart 6
+        // when the second chart:5 line is read, and parse_history_phrase appends "b" to chart 6's
+        // newest entry. Chart 5's second entry keeps no text: NULL in C, "" here (see
+        // aChartWithNoPhraseHasEmptyTextHereWhereCHasNull). Checked against the compiled init.c
+        // history functions and parser.c: chart 6 [100 "zb"], chart 5 [10 "a"] [100 NULL].
         ParseResult<PlayerHistoryChart> result = load("repeat.txt", record(5, 0, 10, "a") + record(6, 0, 100, "z") + record(5, 0, 100, "b"));
 
         assertEquals(2, result.items().size());
         List<PlayerHistoryEntry> entries = entriesOf(byNumber(result.items(), 5));
-        assertEquals(List.of("a", "b"), entries.stream().map(PlayerHistoryEntry::getText).toList());
+        assertEquals(List.of("a", ""), entries.stream().map(PlayerHistoryEntry::getText).toList());
         assertEquals(List.of(10, 100), entries.stream().map(PlayerHistoryEntry::getRoll).toList());
+        assertEquals(List.of("zb"),
+                entriesOf(byNumber(result.items(), 6)).stream().map(PlayerHistoryEntry::getText).toList());
     }
 
     @Test
@@ -372,13 +379,69 @@ class HistoryReaderTest {
     @Test
     void aRepeatedChartKeepsItsFirstPlaceInTheNewestFirstList() throws IOException {
         // findchart reuses chart 7 on its second line, so only the first line creates the chart and
-        // chart 7 is the oldest, however many lines follow, and the last in the list.
+        // chart 7 is the oldest, however many lines follow, and the last in the list. The reuse
+        // leaves parser_priv on chart 3, so parse_history_phrase appends "c" to chart 3's newest
+        // entry and chart 7's second entry keeps no text (NULL in C, "" here). Checked against the
+        // compiled init.c history functions and parser.c: chart 3 [100 "bc"], chart 7 [50 "a"]
+        // [100 NULL].
         ParseResult<PlayerHistoryChart> result = load("order-repeat.txt",
                 record(7, 0, 50, "a") + record(3, 0, 100, "b") + record(7, 0, 100, "c"));
 
         assertEquals(List.of(3, 7),
                 result.items().stream().map(PlayerHistoryChart::getChartNumber).toList());
-        assertEquals(List.of("a", "c"),
+        assertEquals(List.of("a", ""),
+                entriesOf(byNumber(result.items(), 7)).stream().map(PlayerHistoryEntry::getText).toList());
+        assertEquals(List.of("bc"),
+                entriesOf(byNumber(result.items(), 3)).stream().map(PlayerHistoryEntry::getText).toList());
+    }
+
+    @Test
+    void everyPhraseLineAfterARepeatedChartJoinsTheNewestChartsNewestEntry() throws IOException {
+        // Hand-derived from init.c. chart:7 creates chart 7 (priv = 7), "a" joins its entry. chart:3
+        // creates chart 3 (priv = 3), "b" joins its entry. chart:7 finds chart 7, adds an entry
+        // with no text and leaves priv on chart 3, so BOTH phrase lines "c" and "d" are string_appended
+        // onto chart 3's newest entry: chart 3 [100 "bcd"], chart 7 [50 "a"] [100 NULL].
+        ParseResult<PlayerHistoryChart> result = load("repeat-two-phrases.txt",
+                "chart:7:0:50\nphrase:a\nchart:3:0:100\nphrase:b\nchart:7:0:100\nphrase:c\nphrase:d\n");
+
+        assertEquals(List.of("bcd"),
+                entriesOf(byNumber(result.items(), 3)).stream().map(PlayerHistoryEntry::getText).toList());
+        assertEquals(List.of("a", ""),
+                entriesOf(byNumber(result.items(), 7)).stream().map(PlayerHistoryEntry::getText).toList());
+    }
+
+    @Test
+    void aChartRepeatedWhileItIsTheNewestKeepsEachPhraseOnItsOwnEntry() throws IOException {
+        // Hand-derived from init.c. chart:3 is created last, so priv is chart 3 when the second
+        // chart:3 line finds it; the new entry becomes chart 3's newest and "c" joins it, not "b":
+        // chart 3 [10 "b"] [100 "c"], chart 7 [50 "a"].
+        ParseResult<PlayerHistoryChart> result = load("repeat-newest.txt",
+                record(7, 0, 50, "a") + record(3, 0, 10, "b") + record(3, 0, 100, "c"));
+
+        List<PlayerHistoryEntry> three = entriesOf(byNumber(result.items(), 3));
+        assertEquals(List.of("b", "c"), three.stream().map(PlayerHistoryEntry::getText).toList());
+        assertEquals(List.of(10, 100), three.stream().map(PlayerHistoryEntry::getRoll).toList());
+        assertEquals(List.of("a"),
+                entriesOf(byNumber(result.items(), 7)).stream().map(PlayerHistoryEntry::getText).toList());
+    }
+
+    @Test
+    void aChartCreatedAfterARepeatTakesOverThePhrasesFromThenOn() throws IOException {
+        // Hand-derived from init.c. chart 7 then chart 3 are created; chart:7 repeats (phrase "c"
+        // goes to chart 3); chart 5 is created, so priv moves to chart 5 and "d" joins its entry;
+        // chart:3 repeats, priv stays on chart 5, so "e" is appended to chart 5's entry too:
+        // chart 5 [100 "de"], chart 3 [100 "bc"] [100 NULL], chart 7 [50 "a"] [100 NULL], newest first.
+        ParseResult<PlayerHistoryChart> result = load("repeat-then-new.txt",
+                record(7, 0, 50, "a") + record(3, 0, 100, "b") + record(7, 0, 100, "c")
+                        + record(5, 0, 100, "d") + record(3, 0, 100, "e"));
+
+        assertEquals(List.of(5, 3, 7),
+                result.items().stream().map(PlayerHistoryChart::getChartNumber).toList());
+        assertEquals(List.of("de"),
+                entriesOf(byNumber(result.items(), 5)).stream().map(PlayerHistoryEntry::getText).toList());
+        assertEquals(List.of("bc", ""),
+                entriesOf(byNumber(result.items(), 3)).stream().map(PlayerHistoryEntry::getText).toList());
+        assertEquals(List.of("a", ""),
                 entriesOf(byNumber(result.items(), 7)).stream().map(PlayerHistoryEntry::getText).toList());
     }
 

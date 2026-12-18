@@ -90,12 +90,14 @@ public class PlayerHistoryChart {
      * assembler's second pass — C's {@code succ}, held per chart here and per entry there.
      * {@code null} for a terminal chart (successor number {@code 0}) or before resolution has run.
      *
-     * <p>A {@code null} here does not by itself mean end-of-chain. If the assembler cannot find the
-     * chart a non-zero {@link #successorNumber} names, it records an error and leaves this
-     * {@code null}, where C's {@code finish_parse_history} fails the whole load; only a successor
-     * number of {@code 0} makes the null genuine.
+     * <p>A {@code null} here means end-of-chain only for a finished chart. If the assembler cannot
+     * find the chart a non-zero {@link #successorNumber} names, it throws a
+     * {@code DataFileParseException} and no chart is returned, as C's {@code finish_parse_history}
+     * fails the whole load; so a chart that comes back from the assembler has a {@code null}
+     * successor only when its successor number is {@code 0}.
      *
-     * <p>Field successor commented in full on 261011.
+     * <p>Field successor commented in full on 261011, updated on 261218 once an unresolved
+     * successor threw.
      */
     private PlayerHistoryChart successor;
 

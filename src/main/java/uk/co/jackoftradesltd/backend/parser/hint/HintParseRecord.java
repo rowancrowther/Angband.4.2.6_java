@@ -26,6 +26,8 @@ package uk.co.jackoftradesltd.backend.parser.hint;
  * DTO shape consistent with the other readers (and to locate a record should a future check need to
  * report against it).
  *
+ * <p>Class HintParseRecord coded before 261218.
+ *
  * @param hint the advice text as written after {@code H:}
  * @param line the source line this record was parsed from
  * @author Rowan Crowther

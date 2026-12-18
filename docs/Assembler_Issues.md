@@ -62,14 +62,6 @@ Projection entry of its own, and what `parseIntString` does on overflow was not 
 
 # Open: everything else
 
-## `itemobject/ItemObjectAssembler.java`: an `alloc:` depth of 2147483647 or more loads, C refuses it
-
-Found 2026-11-07 during `/port` of the open assemblers. Not fixed. Line numbers refreshed 2026-11-24.
-
-- C: `parse_object_alloc` calls `grab_int_range` in `datafile.c`, which returns `PARSE_ERROR_INVALID_VALUE` for either end at or beyond `INT_MIN` or `INT_MAX`. `parse_object_alloc` turns that into `PARSE_ERROR_INVALID_ALLOCATION`. There is no 0 to 255 check for objects.
-- Java: `ItemObjectAssembler.java:276-279` reads both ends with `ParseUtils.parseIntString` and never tests for the `Integer.MIN_VALUE`/`Integer.MAX_VALUE` mark that the clamp leaves, so `alloc:1:5 to 2147483647` loads. `EgoItemAssembler.java` and `ArtifactAssembler.java` are not affected, since their 0 to 255 check catches it.
-- None on the shipped data.
-
 ## `itemobject/ItemObjectAssembler.java` and `ArtifactAssembler.java`: a tval with no `object_base.txt` record has a `null` base, C has a zeroed one
 
 Found 2026-11-07 during `/port` of the open assemblers. Not fixed. Line numbers refreshed 2026-11-24.
@@ -77,14 +69,6 @@ Found 2026-11-07 during `/port` of the open assemblers. Not fixed. Line numbers 
 - C: `kb_info` is zero-filled for every tval, so `type:` on a valid tval the file never declares still gives the kind `&kb_info[tval]`. Its `num_svals` counts up and the kind gets a real sval. An artifact's `base-object:` on that tval loads too.
 - Java: `ObjectRegistry.getBaseFromTVal` answers `null`. `ItemObjectAssembler.java:195` then registers the kind as base-less (sval 0, no counter), and `ArtifactAssembler.java:440-446` refuses the record as an unknown object type.
 - None on the shipped data, where `object_base.txt` declares every tval that `object.txt` and `artifact.txt` use.
-
-## `itemobject/ItemObjectAssembler.java` and `egoitem/EgoItemAssembler.java`: a `values:` dice string of 40 characters or more is accepted, C refuses it
-
-Found 2026-11-07 during `/port` of the open assemblers. Not fixed for `ItemObjectAssembler.java`; the ego half is fixed 26-11-24 (`EgoItemAssembler.java:261` refuses a value of 40 characters or more).
-
-- C: `grab_rand_value` in `datafile.c` copies the text between the brackets into a 40-byte `dice_string`, and `find_value_arg` returns false when it does not fit, so the token is `PARSE_ERROR_INVALID_VALUE`.
-- Java: `ItemObjectAssembler.java:388` passes the whole text to `Random.parseStr` with no length test. `EgoItemAssembler.java` had the same gap and now tests the length before parsing.
-- None on the shipped data. Only a modded file with a padded dice string could show it.
 
 # Closed: `ObjectProperty` and `Projection`
 
@@ -177,6 +161,22 @@ Found 2026-10-18 during `/port backend/parser/ProjectionReader.java`. [<span sty
 - None on the shipped data. The assembler's `resolveCode` Javadoc already says C does not look the code up.
 
 # Closed: everything else
+
+## `itemobject/ItemObjectAssembler.java`: an `alloc:` depth of 2147483647 or more loads, C refuses it
+
+Found 2026-11-07 during `/port` of the open assemblers. [<span style="color:#006400">**CLOSED**</span> 26-12-18: `ItemObjectAssembler.java` refuses either range end at `Integer.MIN_VALUE` or `Integer.MAX_VALUE` after reading it in base 10, as `grab_int_range` does; checked by reading the assembler that day. The bullets below describe the state before the fix.]
+
+- C: `parse_object_alloc` calls `grab_int_range` in `datafile.c`, which returns `PARSE_ERROR_INVALID_VALUE` for either end at or beyond `INT_MIN` or `INT_MAX`. `parse_object_alloc` turns that into `PARSE_ERROR_INVALID_ALLOCATION`. There is no 0 to 255 check for objects.
+- Java: `ItemObjectAssembler.java:276-279` reads both ends with `ParseUtils.parseIntString` and never tests for the `Integer.MIN_VALUE`/`Integer.MAX_VALUE` mark that the clamp leaves, so `alloc:1:5 to 2147483647` loads. `EgoItemAssembler.java` and `ArtifactAssembler.java` are not affected, since their 0 to 255 check catches it.
+- None on the shipped data.
+
+## `itemobject/ItemObjectAssembler.java` and `egoitem/EgoItemAssembler.java`: a `values:` dice string of 40 characters or more is accepted, C refuses it
+
+Found 2026-11-07 during `/port` of the open assemblers. [<span style="color:#006400">**CLOSED**</span> 26-12-18: the ego half was fixed 26-11-24; `ItemObjectAssembler.java` now refuses a modifier text of `GameConstants.MAX_DICE_STRING_LENGTH` (40) characters or more before `Random.parseStr`, and both assemblers share that constant. `ItemObjectReaderTest` pins 39 characters loading, 40 refused, and a 40-digit `RES_` figure loading. The bullets below describe the state before the fix.]
+
+- C: `grab_rand_value` in `datafile.c` copies the text between the brackets into a 40-byte `dice_string`, and `find_value_arg` returns false when it does not fit, so the token is `PARSE_ERROR_INVALID_VALUE`.
+- Java: `ItemObjectAssembler.java:388` passes the whole text to `Random.parseStr` with no length test. `EgoItemAssembler.java` had the same gap and now tests the length before parsing.
+- None on the shipped data. Only a modded file with a padded dice string could show it.
 
 ## `blowmethod/BlowMethodAssembler.java`: `msg:` lookup is exact-case and name-only
 

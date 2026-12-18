@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7359 items.
-- Checked (every one of the four boxes ticked): 108 of 633 files, 1136 of 7359 items.
+- 633 files, 7361 items.
+- Checked (every one of the four boxes ticked): 111 of 633 files, 1145 of 7361 items.
 
 ## Packages
 
@@ -37,13 +37,13 @@
 - [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
 - [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
 - [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
-- [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 31 items
+- [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
 - [x] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
 - [x] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
 - [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
-- [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
-- [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
-- [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 5 items
+- [x] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
+- [x] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
+- [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
 - [ ] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 15 items
 - [ ] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
 - [ ] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
@@ -128,7 +128,7 @@
 - [ ] [`middle/game/event/projection`](middle_game_event_projection.md) — 4 files, 44 items
 - [ ] [`middle/game/gameengine`](middle_game_gameengine.md) — 13 files, 152 items
 - [ ] [`middle/game/gameengine/argumentdata`](middle_game_gameengine_argumentdata.md) — 7 files, 34 items
-- [ ] [`middle/game/globals`](middle_game_globals.md) — 1 files, 114 items
+- [ ] [`middle/game/globals`](middle_game_globals.md) — 1 files, 115 items
 - [ ] [`middle/game/globals/cached`](middle_game_globals_cached.md) — 1 files, 13 items
 - [ ] [`middle/game/globals/data`](middle_game_globals_data.md) — 18 files, 218 items
 - [ ] [`middle/game/globals/loaders`](middle_game_globals_loaders.md) — 7 files, 55 items
@@ -140,7 +140,7 @@
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
 - [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 189 items
-- [ ] [`middle/player`](middle_player.md) — 32 files, 896 items
+- [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
 - [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 66 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
@@ -149,11 +149,16 @@
 
 ## Last merge
 
-- 4547 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4583 ticked boxes carried over onto matching items.
+- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.DICE_STRING_MAX_LENGTH#1
 
 ### Ticked but changed since
 
-- backend_parser_hint.md → HintAssembler.java → HintAssembler
-- backend_parser_hint.md → HintAssembler.java → HintAssembler.assemble(List\<HintParseRecord\>, String)
+- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.parseValues(Directive, String, EgoItem)
+- backend_parser_itemobject.md → ItemObjectAssembler.java → ItemObjectAssembler
+- backend_parser_itemobject.md → ItemObjectAssembler.java → ItemObjectAssembler.assemble(List\<ItemObjectParseRecord\>, String)

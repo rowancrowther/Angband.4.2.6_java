@@ -97,17 +97,21 @@ public class PlayerHistoryEntry {
      * the file gives them, trailing space included (see the class comment for why that space
      * matters). C leaves {@code text} as {@code NULL} for a {@code chart:} line with no phrase
      * after it; the loader gives the empty string instead, which adds the same nothing to the
-     * biography. Set at construction and never changed afterwards.
+     * biography. Set at construction, and added to afterwards only by {@link #appendText(String)},
+     * which {@code HistoryAssembler} calls once per record, so the entry's text is complete when
+     * the assembler returns.
      *
      * <p>Field text coded on 260902, commented in full on 261012, updated on 261211 for the
-     * zero-or-more {@code phrase:} grammar.
+     * zero-or-more {@code phrase:} grammar, and on 261218 once {@code appendText} could change it.
      */
     private String text;
 
     /**
      * Creates a history entry. The part of C's {@code parse_history_chart} that fills in
      * {@code e->roll} and of {@code parse_history_phrase} that fills in {@code e->text}, done in
-     * one call because the port's parse record already holds both. The {@code next}, {@code succ}
+     * one call. {@code HistoryAssembler} passes the empty string for {@code text} and then adds the
+     * record's phrase with {@link #appendText(String)}, because C adds each phrase to the newest
+     * entry of the newest chart, which is not always the entry just made. The {@code next}, {@code succ}
      * and {@code isucc} fields that C sets here or later have no counterpart; the owning
      * {@link PlayerHistoryChart} holds them, and {@link PlayerHistoryChart#addEntry} links the
      * entry into its list.
@@ -146,5 +150,22 @@ public class PlayerHistoryEntry {
      */
     public int getRoll() {
         return roll;
+    }
+
+    /**
+     * Adds text to the end of this entry's text, with no separator — C's
+     * {@code h->entries->text = string_append(h->entries->text, parser_getstr(p, "text"))} in
+     * {@code parse_history_phrase}, {@code init.c}. C starts from {@code NULL} and
+     * {@code string_append} makes a copy of the first piece; here the text starts as the empty string
+     * and the first piece is joined onto it, giving the same characters. Called only by
+     * {@code HistoryAssembler} while it builds the charts; the argument must not be {@code null},
+     * because {@code +} would write the four letters {@code null} into the biography.
+     *
+     * <p>Method appendText coded on 261218, commented in full on 261218.
+     *
+     * @param more the text to add, trailing space included; the empty string adds nothing
+     */
+    public void appendText(String more) {
+        text = text + more;
     }
 }

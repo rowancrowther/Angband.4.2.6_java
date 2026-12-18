@@ -448,7 +448,7 @@ class PlayerWipeTest {
     class LeftForPlayerInit {
 
         /**
-         * Class, shape, calculated state, known state and the remembered level are all null after a
+         * Class, shapes, calculated state, known state and the remembered level are all null after a
          * wipe. The object knowledge is not: C's {@code memset} is followed by {@code init_player}'s
          * allocation, which the wipe repeats with {@code new KnownObject()}, so the player ends with
          * a new, empty object rather than the dirtied one. The fixture can dirty only that member,
@@ -459,7 +459,7 @@ class PlayerWipeTest {
          * @throws Exception if a field cannot be reached
          */
         @Test
-        @DisplayName("class, shape, state and known state are null; object knowledge is a new empty object")
+        @DisplayName("class, shapes, state and known state are null; object knowledge is a new empty object")
         void unassignedMembersAreNull() throws Exception {
             dirty();
             KnownObject dirtied = player.getItemKnowledge();
@@ -489,12 +489,12 @@ class PlayerWipeTest {
         }
 
         /**
-         * A wiped player with no shape is not shapechanged: the null guard in {@code isShapeChanged}
-         * is the port's, where C would dereference a missing shape, and this is the state it exists
+         * A wiped player with no shapes is not shapechanged: the null guard in {@code isShapeChanged}
+         * is the port's, where C would dereference a missing shapes, and this is the state it exists
          * for.
          */
         @Test
-        @DisplayName("a wiped player is not shapechanged, though it has no shape")
+        @DisplayName("a wiped player is not shapechanged, though it has no shapes")
         void wipedPlayerIsNotShapechanged() {
             player.wipe();
 

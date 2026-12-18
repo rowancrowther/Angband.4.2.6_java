@@ -336,7 +336,7 @@ class EffectAssemblerSubTypeTest {
     void shapeKindAgainstAnEmptyShapeList() throws Exception {
         Object saved = set(PlayerRegistry.class, "playerShapes", List.of());
         try {
-            // a named miss is C's shape_name_to_idx returning -1; an absent token is the first shape
+            // a named miss is C's shape_name_to_idx returning -1; an absent token is the first shapes
             // in the list, which an empty list cannot give (C would fail later, the port stops here)
             refused(EffectSubTypeEnum.EST_SHAPECHANGE, "normal");
             refused(EffectSubTypeEnum.EST_SHAPECHANGE, "");

@@ -91,7 +91,7 @@ loreColourBase
         :   LORE_COLOUR_BASE STRING { $colourBase = $STRING.getText(); }
         ;
 
-// "lore-color-resist:<colour>" - the tier's lore colour when the spell is resisted. Same shape
+// "lore-color-resist:<colour>" - the tier's lore colour when the spell is resisted. Same shapes
 // as loreColourBase.
 //
 // Rule loreColourResist coded before 261112, commented in full on 261112.
@@ -100,7 +100,7 @@ loreColourResist
         :   LORE_COLOUR_RESIST STRING { $colourResist = $STRING.getText(); }
         ;
 
-// "lore-color-immune:<colour>" - the tier's lore colour when the player is immune. Same shape
+// "lore-color-immune:<colour>" - the tier's lore colour when the player is immune. Same shapes
 // as loreColourBase.
 //
 // Rule loreColourImmune coded before 261112, commented in full on 261112.

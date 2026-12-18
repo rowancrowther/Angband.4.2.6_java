@@ -277,7 +277,7 @@ class PlayerBirthGetStatsTest {
 
     /**
      * Reads one of {@link Player}'s private stat maps. The scramble map and the birth record have
-     * getters in neither the port nor a shape the test could use, so they are read directly.
+     * getters in neither the port nor a shapes the test could use, so they are read directly.
      *
      * @param fieldName the map to read
      * @return that map

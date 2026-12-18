@@ -204,7 +204,7 @@ mode BINDUI_INTRO_MODE;
 // included, because C's sym is any text up to the colon. A '<' ends the name so that the tag after it can
 // be read separately; a name with a stray '<' of its own is refused (an accepted deviation).
 //
-// Token BINDUI_STRING coded on 261114, commented in full on 261114 (name and shape corrected 261114).
+// Token BINDUI_STRING coded on 261114, commented in full on 261114 (name and shapes corrected 261114).
 BINDUI_STRING
         :   ~('\n' | '\r' | ':' | '<')+
         ;
@@ -232,7 +232,7 @@ mode BINDUI_TAG_MODE;
 // The tag between '<' and '>' (e.g. STR, ACID): any text up to a ':' or a '>', so it is not limited to
 // upper case. At least one character, so an empty "<>" gives no tag token.
 //
-// Token BINDUI_TAG coded on 261114, commented in full on 261114 (name and shape corrected 261114).
+// Token BINDUI_TAG coded on 261114, commented in full on 261114 (name and shapes corrected 261114).
 BINDUI_TAG
         :   ~('\n' | '\r' | ':' | '>')+
         ;
@@ -281,7 +281,7 @@ BINDUI_NL
 // Mode INTEGER_MODE coded on 261114, commented in full on 261114.
 mode INTEGER_MODE;
 
-// The value of power: or mult:, in the same shape as BINDUI_INTEGER. It is a single token,
+// The value of power: or mult:, in the same shapes as BINDUI_INTEGER. It is a single token,
 // so the lexer pops back to the default mode straight after it.
 //
 // Token INTEGER coded on 261114, commented in full on 261114.
@@ -342,7 +342,7 @@ DELIM_INTRO_COLON
 // Mode DELIMITER_POWER coded on 261114, commented in full on 261115.
 mode DELIMITER_POWER;
 
-// The multiplier after the colon, in the same shape as INTEGER and BINDUI_INTEGER: a sign, an optional
+// The multiplier after the colon, in the same shapes as INTEGER and BINDUI_INTEGER: a sign, an optional
 // 0x prefix, then digits or hex letters. Whether it is a number C's strtol would read is decided later,
 // in the assembler.
 //

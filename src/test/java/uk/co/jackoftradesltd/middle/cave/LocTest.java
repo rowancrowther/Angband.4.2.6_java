@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * used as {@link java.util.HashMap} keys and {@link java.util.HashSet} members throughout
  * level generation and pathfinding, and the natural key set there is a dense rectangular
  * block of small coordinates - the worst case for a naive hash. Both are tested against
- * that shape rather than against a handful of scattered pairs.
+ * that shapes rather than against a handful of scattered pairs.
  *
  * @author Rowan Crowther
  */

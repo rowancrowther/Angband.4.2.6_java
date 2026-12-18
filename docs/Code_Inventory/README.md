@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7361 items.
-- Checked (every one of the four boxes ticked): 113 of 633 files, 1148 of 7361 items.
+- 633 files, 7364 items.
+- Checked (every one of the four boxes ticked): 114 of 633 files, 1162 of 7364 items.
 
 ## Packages
 
@@ -44,7 +44,7 @@
 - [x] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
 - [x] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
 - [x] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
-- [ ] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 15 items
+- [x] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
 - [ ] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
 - [ ] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
 - [ ] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
@@ -136,7 +136,7 @@
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
 - [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 366 items
-- [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 61 items
+- [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 63 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
 - [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 189 items
@@ -149,10 +149,23 @@
 
 ## Last merge
 
-- 4595 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4651 ticked boxes carried over onto matching items.
+- 2 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MessageTypeParseRecord#1
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MessageTypeParseRecord components#1
 
 ### Ticked but changed since
 
-- backend_parser_itemobject.md → ItemObjectParseRecord.java → ItemObjectParseRecord
+- backend_parser_grammars.md → Effect2Assembler.java → Effect2Assembler.getWrapper(EffectSubTypeEnum, String, Directive, String)
+- backend_parser_grammars.md → Effect2Assembler.java → Effect2Assembler.buildPlayerShape(String, Directive, String)
+- backend_parser_monster.md → MonsterAssembler.java → MonsterAssembler.assemble(List\<MonsterParseRecord\>, String)
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord components
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterMimicParseRecord
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterBlowParseRecord
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterDropParseRecord
+- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterFriendsParseRecord

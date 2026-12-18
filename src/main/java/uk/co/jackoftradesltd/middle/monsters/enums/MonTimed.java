@@ -143,9 +143,9 @@ public enum MonTimed {
      */
     MON_TMD_COMMAND(false, MonTimedStack.MTS_MAX, MonsterRaceFlag.RF_NONE, 50, MonsterMessage.MON_MSG_COMMAND, MonsterMessage.MON_MSG_NOT_COMMAND, MonsterMessage.MON_MSG_NONE),
     /**
-     * C's {@code CHANGED} row (a monster in another shape): no saving throw, stacks to the larger
+     * C's {@code CHANGED} row (a monster in another shapes): no saving throw, stacks to the larger
      * timer, no race flag, a cap of 50 turns, and no messages at all. {@code mon_set_timed} gives
-     * it a special case, changing the shape when the timer rises and reverting it when the timer
+     * it a special case, changing the shapes when the timer rises and reverting it when the timer
      * reaches zero.
      *
      * <p>Constant MON_TMD_CHANGED coded before 261014, commented in full on 261014.

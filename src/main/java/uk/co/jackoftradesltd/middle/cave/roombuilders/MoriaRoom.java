@@ -23,7 +23,7 @@ import uk.co.jackoftradesltd.middle.cave.Loc;
 /**
  * Builds a moria room — the port of C's {@code build_moria}, taken from Oangband.
  *
- * <p>Uses the starburst room code, giving the large, ragged-edged, roughly oval shape that
+ * <p>Uses the starburst room code, giving the large, ragged-edged, roughly oval shapes that
  * characterizes a {@link uk.co.jackoftradesltd.middle.cave.chunkbuilders.MoriaBuilder} level. Ignores
  * the rating.
  *

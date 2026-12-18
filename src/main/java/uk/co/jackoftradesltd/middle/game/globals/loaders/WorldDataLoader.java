@@ -44,7 +44,7 @@ import java.util.List;
  *
  * <p>The three loaders stand in for C's {@code world_parser} ({@code init.c}), {@code projection_parser}
  * ({@code obj-init.c}) and {@code quests_parser} ({@code player-quest.c}), which {@code init_arrays()}
- * runs. Each follows the same shape: build the reader, parse the file under {@code lib/gamedata}, and
+ * runs. Each follows the same shapes: build the reader, parse the file under {@code lib/gamedata}, and
  * install the assembled list.
  *
  * <p>Every error is fatal, as in C, where {@code run_parser} quits on a bad line and

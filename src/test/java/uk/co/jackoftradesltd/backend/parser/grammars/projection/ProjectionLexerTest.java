@@ -77,7 +77,7 @@ class ProjectionLexerTest {
 
     @Test
     void aWholeRecordExercisesFlagFreeTextDiceAndInteger() {
-        // One directive of each interesting shape, showing the FREE_TEXT and DICE_MODE push/pop
+        // One directive of each interesting shapes, showing the FREE_TEXT and DICE_MODE push/pop
         // return cleanly to the default mode between directives.
         assertEquals(
                 List.of("CODE=code:", "FLAG=ACID",

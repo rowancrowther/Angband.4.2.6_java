@@ -375,11 +375,11 @@ public enum MonsterMessage {
      */
     MON_MSG_BRIEF_PUZZLE(MessageType.MSG_GENERIC, false, "look[s] briefly puzzled."),
     /**
-     * Template {@code "maintain[s] the same shape."}, category {@link MessageType#MSG_GENERIC}.
+     * Template {@code "maintain[s] the same shapes."}, category {@link MessageType#MSG_GENERIC}.
      *
      * <p>Constant MON_MSG_MAINTAIN_SHAPE coded before 261014, commented in full on 261014.
      */
-    MON_MSG_MAINTAIN_SHAPE(MessageType.MSG_GENERIC, false, "maintain[s] the same shape."),
+    MON_MSG_MAINTAIN_SHAPE(MessageType.MSG_GENERIC, false, "maintain[s] the same shapes."),
     /**
      * Template {@code "[is|are] unharmed."}, category {@link MessageType#MSG_GENERIC}.
      *

@@ -24,9 +24,7 @@ import org.junit.jupiter.api.Timeout;
 import java.lang.reflect.Field;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link TermWin#setCx}, {@link TermWin#setCy} and {@link TermWin#setCu}: blind field writes,
@@ -36,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * these accept any {@code int}, in or out of any terminal's range.
  *
  * <p>Read back by reflection, since {@link TermWin} has no getters of its own -
- * {@link TermGotoXYTest} uses the same helper shape.
+ * {@link TermGotoXYTest} uses the same helper shapes.
  *
  * @author Rowan Crowther
  */

@@ -25,7 +25,7 @@
  *
  * It has no @header instructions or java-domain-type coupling - it exports
  * only fragments, so importing it contributes NO token types of its own.
- * Each consumer wraps these fragments in whatever token shape it needs
+ * Each consumer wraps these fragments in whatever token shapes it needs
  * (a single COLOUR_CHAR, a one-or-more COLOURCHARS palette, a char-or-name
  * graphics colour, ...), matching the pattern DiceStrings uses for its
  * dice-string bodies. This keeps every grammar in control of its own token

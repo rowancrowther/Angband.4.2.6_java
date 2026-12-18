@@ -343,7 +343,7 @@ public class SplashScreen {
      *
      * <p>No caller yet, and the reason is on the wire rather than here: nothing in the message says
      * whether a note is a birth note or a load note, so there is nothing for {@code UILoop} to
-     * dispatch on. C's discriminator is {@code MSG_BIRTH} on the message payload, which is the shape
+     * dispatch on. C's discriminator is {@code MSG_BIRTH} on the message payload, which is the shapes
      * the port will probably follow. The painting below is written and waiting.
      *
      * <p>Method splashScreenBirthNote coded on 260813, commented in full on 260916.

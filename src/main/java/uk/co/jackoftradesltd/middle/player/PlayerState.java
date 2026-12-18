@@ -20,12 +20,12 @@ package uk.co.jackoftradesltd.middle.player;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.utils.FlagView;
 import uk.co.jackoftradesltd.middle.enums.Stats;
 import uk.co.jackoftradesltd.middle.game.globals.registry.StatTables;
 import uk.co.jackoftradesltd.middle.objects.ElementInfo;
-import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
@@ -519,7 +519,7 @@ public class PlayerState {
     }
 
     /**
-     * Accumulates a stat bonus from equipment or a shape — C's {@code state.stat_add[stat] += n}.
+     * Accumulates a stat bonus from equipment or a shapes — C's {@code state.stat_add[stat] += n}.
      *
      * <p>Points, not stat values: the total is applied through {@code modifyStatValue} at the end of
      * the calculation, because a point is worth one below 18 and ten above it.
@@ -1005,7 +1005,7 @@ public class PlayerState {
      * {@code state.stat_top[stat]}, the stat as it would be with nothing draining it.
      *
      * <p>Unboxes the map's value directly, so it throws for a stat the state has no entry for - the
-     * same shape as {@link #getResLevel(ElementEnum)} above.
+     * same shapes as {@link #getResLevel(ElementEnum)} above.
      *
      * <p>Function getStatTop commented in full on 260827.
      *
@@ -1157,7 +1157,7 @@ public class PlayerState {
      * <p>Idempotent, and the return value is the report of whether it did anything: {@code false} when
      * the flag was already held and nothing changed, {@code true} when the set gained it. C's
      * {@code flag_on} answers the same way, which is what lets the calculation fold the same flag in
-     * from race, class, shape and every piece of gear without the order of the folds mattering.
+     * from race, class, shapes and every piece of gear without the order of the folds mattering.
      *
      * <p>Function oFlagOn commented in full on 260831.
      *

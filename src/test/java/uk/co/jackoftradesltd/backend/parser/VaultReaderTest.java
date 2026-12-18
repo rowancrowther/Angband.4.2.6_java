@@ -970,7 +970,7 @@ class VaultReaderTest {
      * Pinned difference: a prefix with no digit after it ({@code rows:0x}) or text that is not a
      * hex digit after a figure ({@code rows:3x}) is a lexer error here, where C's {@code strtoul}
      * reads the digits it can and ignores the rest. This is the accepted "text after a number"
-     * shape, not a base 0 fault.
+     * shapes, not a base 0 fault.
      */
     @Test
     void aBarePrefixOrTextAfterTheFigureIsRefusedHereWhereCIgnoresIt() {

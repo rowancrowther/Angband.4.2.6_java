@@ -180,7 +180,7 @@ public class ObjectUtils {
      * <p>Takes the curse and the item, and nothing else. The curse's per-object
      * {@link CurseData} is not wanted: the effect is a property of the curse itself, read from the
      * template's own object ({@code curse->obj->effect} and its message), while the timeout that
-     * brought us here has already been dealt with by the caller. C's signature is the same shape,
+     * brought us here has already been dealt with by the caller. C's signature is the same shapes,
      * taking a curse index rather than the instance data.
      *
      * <p>C also notes whether the player already knows the curse, picks a random direction from 1 to
@@ -934,7 +934,7 @@ public class ObjectUtils {
      * Records whether the given artifact has been seen this game, the port of C's
      * {@code mark_artifact_seen} ({@code obj-util.c}).
      *
-     * <p>Same shape as {@link #markArtifactCreated}: C writes into the parallel {@code aup_info}
+     * <p>Same shapes as {@link #markArtifactCreated}: C writes into the parallel {@code aup_info}
      * array behind an {@code aidx} assert, and the port writes straight into the artifact's own
      * {@link ArtifactUpkeep}, for which see {@link ArtifactUpkeep}'s class Javadoc.
      *
@@ -958,7 +958,7 @@ public class ObjectUtils {
      * not a behavioural one.
      *
      * <p>A miss is reported through {@link Message#message}, the port of C's {@code msg}, before
-     * {@code null} is returned — matching C's {@code msg(...); return NULL;} shape. Only the wording
+     * {@code null} is returned — matching C's {@code msg(...); return NULL;} shapes. Only the wording
      * differs: C's message names the tval numerically with a parenthetical name
      * ({@code "No object: %d:%d (%s)"}); the port names it by {@link TValue#getName()} alone.
      *
@@ -1328,7 +1328,7 @@ public class ObjectUtils {
      * Adds every slay a kind carries to an item, keeping only the stronger of two slays that kill
      * the same monsters - the port of C's {@code copy_slays} ({@code obj-slays.c}).
      *
-     * <p>Same shape as {@link #copyBrands}, and for the same reason: C's array-and-index dedup
+     * <p>Same shapes as {@link #copyBrands}, and for the same reason: C's array-and-index dedup
      * becomes a scan of the item's slays for a {@link Slay#sameMonsterSlain} match, with the
      * stronger of the pair kept by comparing {@link Slay#getMultiplier()} directly rather than by
      * table position. The two approaches agree wherever {@code slay.txt} does not declare two slays

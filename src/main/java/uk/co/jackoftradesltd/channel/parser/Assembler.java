@@ -29,7 +29,7 @@ import java.util.List;
  * into the finished result type the rest of the game uses. Implementations decide
  * how the records map onto {@code T} (for example, resolving names to registry
  * entries, or indexing a list of records by id); this interface only fixes the
- * shape of that step so {@link GrammarDriver#run} can drive every list-shaped
+ * shapes of that step so {@link GrammarDriver#run} can drive every list-shaped
  * reader the same way.
  * <p>
  * The C counterpart is the {@code finish} hook of {@code struct file_parser} in
@@ -37,7 +37,7 @@ import java.util.List;
  * once the whole file has parsed without error. In C the hook takes the
  * {@code struct parser} (whose private data holds the records) and returns an
  * {@code errr}; any non-zero value makes {@code run_parser()} print
- * "Parser finish error in &lt;file&gt;" and quit the game. The Java shape is the same
+ * "Parser finish error in &lt;file&gt;" and quit the game. The Java shapes is the same
  * step with the records handed over directly and the result returned as a value,
  * since the C hook writes into a global such as {@code k_info} instead.
  * <p>

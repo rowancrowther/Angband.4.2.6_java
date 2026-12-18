@@ -71,7 +71,7 @@ class PowerTablesTest {
 
         /**
          * The three real rows differ in ammo damage and multiplier but share a launcher bonus of 9,
-         * which is the shape of C's table and worth pinning: a row that came back all-equal would
+         * which is the shapes of C's table and worth pinning: a row that came back all-equal would
          * mean the wrong field was being read.
          */
         @Test

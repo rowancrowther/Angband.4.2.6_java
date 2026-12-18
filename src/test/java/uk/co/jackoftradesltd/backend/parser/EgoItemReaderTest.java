@@ -1505,7 +1505,7 @@ class EgoItemReaderTest {
     /**
      * {@code grab_int_range} in {@code datafile.c} reads each figure with {@code strtol}, which
      * skips leading white space, takes any run of spaces or tabs before {@code to}, and allows only
-     * spaces or tabs after the second figure. So C loads every shape below as 10, 5, 20. The
+     * spaces or tabs after the second figure. So C loads every shapes below as 10, 5, 20. The
      * lexer's {@code ALLOC_COLON} takes blanks or tabs after the colon, {@code ALLOC_TO} takes any
      * run of them on each side of {@code to}, and {@code ALLOC_EOL} takes them before the newline
      * (see also {@link #aTrailingBlankAfterTheAllocRangeIsIgnoredAsInC}).

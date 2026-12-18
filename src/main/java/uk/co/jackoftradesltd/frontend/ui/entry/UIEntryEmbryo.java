@@ -18,7 +18,6 @@
 package uk.co.jackoftradesltd.frontend.ui.entry;
 
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
-import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryNameParameter;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
@@ -43,7 +42,7 @@ import java.util.List;
  * {@code last_category_index} position within the category array - a plain index has nothing to
  * point at here since {@link #categories} is a {@link List} rather than a hand-managed C array.
  *
- * <p>Live, but not in the shape the paragraph above describes: {@link UIEntryAssembler}'s create
+ * <p>Live, but not in the shapes the paragraph above describes: {@link UIEntryAssembler}'s create
  * path ({@code parseEachEntry}) does build one of these per record, but in a single call from an
  * already-fully-parsed {@code UIEntryParseRecord} rather than by accumulating it field-by-field
  * across successive parser calls the way C's {@code parser_priv}-carried struct does - the object

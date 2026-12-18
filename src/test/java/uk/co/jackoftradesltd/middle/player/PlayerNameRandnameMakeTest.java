@@ -17,22 +17,14 @@
 
 package uk.co.jackoftradesltd.middle.player;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.*;
 import uk.co.jackoftradesltd.middle.game.Name;
 import uk.co.jackoftradesltd.middle.game.NameCreator;
 import uk.co.jackoftradesltd.middle.game.globals.registry.MiscRegistry;
 import uk.co.jackoftradesltd.middle.numerics.RandomValueUtils;
 import uk.co.jackoftradesltd.middle.player.enums.RandnameType;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -155,7 +147,7 @@ public class PlayerNameRandnameMakeTest {
         /**
          * A doubled letter makes {@code (a,a)} the end-of-word pair without making the walk
          * ambiguous — {@code (26,26)→a}, {@code (26,a)→a}, {@code (a,a)→end}. It is worth its own
-         * case because it is the one shape where {@code c_cur} and {@code c_next} coincide.
+         * case because it is the one shapes where {@code c_cur} and {@code c_next} coincide.
          */
         @Test
         @DisplayName("handles a repeated letter in the only walk")

@@ -20,10 +20,10 @@ package uk.co.jackoftradesltd.channel.messages.data;
 /**
  * Immutable snapshot of the character-sheet values the still-unported {@code display_panel}
  * family in {@code src/ui-player.c} reads directly from {@code player}/{@code player->upkeep} —
- * the same boundary-crossing shape as {@link PlayerStatusView}, split out into its own record
+ * the same boundary-crossing shapes as {@link PlayerStatusView}, split out into its own record
  * because these fields have nothing to do with the {@code prt_*} sidebar family
  * {@link PlayerStatusView} otherwise mirrors. As with {@link PlayerStatusView}, there is no
- * single C struct behind this shape; {@link PlayerEventStatusUpdate} accumulates the pushed
+ * single C struct behind this shapes; {@link PlayerEventStatusUpdate} accumulates the pushed
  * values into one {@code PlayerCharSheetView} per change and hands the whole snapshot to the UI
  * thread through {@link PlayerEventStatusUpdate#getPlayerCharSheetView()}.
  *

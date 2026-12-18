@@ -282,7 +282,7 @@ class UIEntryGrammarTest {
     }
 
     /**
-     * A {@code flags:} line that ends the file with no final newline loads, in every shape, as C's
+     * A {@code flags:} line that ends the file with no final newline loads, in every shapes, as C's
      * {@code file_getl} hands an unterminated last line to the parser.
      *
      * <p>Function aFlagsLineWithNoFinalNewlineLoadsAsInC coded on 261120, commented in full on 261120.

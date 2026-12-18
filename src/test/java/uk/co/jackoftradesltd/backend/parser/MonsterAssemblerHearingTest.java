@@ -48,7 +48,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Pins {@code hearing} as C's {@code parse_monster_hearing} ({@code mon-init.c}) leaves it: the
- * {@code hearing:} value times {@code z_info->max_sight}, divided by 20, in integer arithmetic.
+ * {@code hearing:} value times {@code z_info->max_sight}, divided by 20, in integer arithmetic. The last
+ * test pins {@code smell} the same way, as {@code parse_monster_smell} uses the same expression (added
+ * 261218).
  *
  * <p>C's own comment says it assumes {@code max_sight} is 20, which is why the shipped file cannot tell
  * the formula from a pass-through. These tests swap {@code player:max-sight} for other values after
@@ -184,5 +186,41 @@ class MonsterAssemblerHearingTest {
     void truncatesLikeC() throws Exception {
         assertEquals(4, hearingFor(6, 15));
         assertEquals(1, hearingFor(1, 25));
+    }
+
+    /**
+     * Parses a one-race file whose only {@code smell:} line is {@code value}, with {@code player:max-sight}
+     * set to {@code maxSight} for the duration, and returns the stored {@code smell}.
+     *
+     * <p>Function smellFor coded on 261218, commented in full on 261218.
+     */
+    private int smellFor(int value, int maxSight) throws Exception {
+        setConstants(withMaxSight(maxSight));
+        try {
+            Path file = tempDir.resolve("smell.txt");
+            Files.writeString(file, "name:test\nbase:townsfolk\ncolor:w\nglyph:t\nsmell:" + value + "\n");
+            ParseResult<MonsterRace> r = new MonsterReader().parseWithResults(file.toString());
+            Field f = MonsterRace.class.getDeclaredField("smell");
+            f.setAccessible(true);
+            return f.getInt(r.items().get(0));
+        } finally {
+            setConstants(loaded);
+        }
+    }
+
+    /**
+     * {@code parse_monster_smell} uses the same expression as hearing, {@code smell * max_sight / 20}, so the
+     * hand-worked hearing values apply: 30 at 20 is 30, 30 at 25 is 37 (750 / 20), 3 at 25 is 3 (75 / 20, not
+     * 0) and 30 at 10 is 15.
+     *
+     * <p>Function smellIsScaledLikeHearing coded on 261218, commented in full on 261218.
+     */
+    @Test
+    @DisplayName("smell is scaled as hearing is: 30 at 25 is 37, 3 at 25 is 3, 30 at 10 is 15")
+    void smellIsScaledLikeHearing() throws Exception {
+        assertEquals(30, smellFor(30, 20));
+        assertEquals(37, smellFor(30, 25));
+        assertEquals(3, smellFor(3, 25));
+        assertEquals(15, smellFor(30, 10));
     }
 }

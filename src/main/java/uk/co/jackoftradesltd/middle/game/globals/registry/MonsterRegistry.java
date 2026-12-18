@@ -345,7 +345,7 @@ public class MonsterRegistry {
     /**
      * Find a monster race by name, mirroring C's {@code lookup_monster}: an exact case-insensitive
      * match wins, and failing that the first race whose name <em>contains</em> the query (also
-     * case-insensitive) is returned as the closest match. Used to resolve friend and shape references,
+     * case-insensitive) is returned as the closest match. Used to resolve friend and shapes references,
      * and by the lore and pit parsers.
      *
      * <p>The scan covers every race, including the {@code <player>} record at element 0, so the query

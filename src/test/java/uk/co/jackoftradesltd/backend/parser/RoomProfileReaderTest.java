@@ -108,7 +108,7 @@ class RoomProfileReaderTest {
     }
 
     /**
-     * The first record in the file (the tail of C's reverse-ordered list), pinned field by field — the plainest shape in the file: numeric
+     * The first record in the file (the tail of C's reverse-ordered list), pinned field by field — the plainest shapes in the file: numeric
      * {@code tval:0}, no {@code flags:} line, a square map.
      */
     @Test

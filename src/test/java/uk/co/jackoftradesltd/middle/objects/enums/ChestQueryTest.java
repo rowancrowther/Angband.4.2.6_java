@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Tests {@link ChestQuery}, the port of C's {@code enum chest_query} ({@code obj-chest.h:26-30}).
  *
- * <p>A three-constant enum with no behaviour, so what is testable is its shape — and the shape is
+ * <p>A three-constant enum with no behaviour, so what is testable is its shapes — and the shapes is
  * what matters here. C's {@code chest_check} switches on this value ({@code obj-chest.c:434-447})
  * and the port will do the same, so a constant added, removed or reordered changes which branch a
  * caller means. Pinning the set and the order makes that a test failure rather than a silent change

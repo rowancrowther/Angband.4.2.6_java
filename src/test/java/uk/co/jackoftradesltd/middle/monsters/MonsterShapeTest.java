@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code parse_monster_shape} in {@code mon-init.c}.
  *
  * <p>The class is a plain holder, so the tests state what C's zero-filled record and plain pointer
- * assignments give: a new shape has its name and nothing else, and setting the race or the base
+ * assignments give: a new shapes has its name and nothing else, and setting the race or the base
  * leaves the other field alone. {@code tests/parse/r-info.c} ({@code test_shape0}) is the source of
  * the two example names: {@code townsfolk}, which is a base, and {@code blubbering idiot}, which is
  * a race. Resolving a name to a base or a race is {@link MonsterRace#resolveShapes()}'s job and is
@@ -42,11 +42,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class MonsterShapeTest {
 
     /**
-     * A new shape carries its name, with both targets unset as in C's {@code mem_zalloc} record
+     * A new shapes carries its name, with both targets unset as in C's {@code mem_zalloc} record
      * (C's {@code test_shape0} checks {@code name} and, for a race name, a {@code NULL} base).
      */
     @Test
-    @DisplayName("a new shape has its name and no base or race")
+    @DisplayName("a new shapes has its name and no base or race")
     void newShapeIsUnresolved() {
         MonsterShape shape = new MonsterShape("blubbering idiot");
 
@@ -100,7 +100,7 @@ class MonsterShapeTest {
     }
 
     /**
-     * The two setters are independent plain assignments: a shape given both keeps both, and it is
+     * The two setters are independent plain assignments: a shapes given both keeps both, and it is
      * the caller's job (as {@link MonsterRace#resolveShapes()} does) to clear the other one.
      */
     @Test

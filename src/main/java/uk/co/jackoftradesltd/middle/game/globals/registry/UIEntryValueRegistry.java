@@ -452,13 +452,13 @@ public class UIEntryValueRegistry {
      * {@code cachedPlayerData} carries the corresponding {@link ObjectFlag} untimed (and, if the
      * entry is {@link ChannelEntryFlag#ENTRY_FLAG_TIMED_AS_AUX}, whether it carries it timed, as the
      * auxiliary value), then separately accumulates a further contribution if the player's current
-     * shape grants the flag and the player can identify it. A {@code PROP_TYPE_ELEMENT} property does
+     * shapes grants the flag and the player can identify it. A {@code PROP_TYPE_ELEMENT} property does
      * the same for the player's racial resistance level and, if applicable, the shape's element
      * modifier.
      *
      * <p>The entry's bound {@link ObjectProperty} list is then walked a second time for stat/modifier
      * properties only (C: {@code entry->n_obj_prop}, since stats and modifiers are not recorded as
-     * abilities); each contributes the player's current shape modifier, plus — via
+     * abilities); each contributes the player's current shapes modifier, plus — via
      * {@link #modifierToSkill} — any racial skill this modifier maps to, plus, for {@code OM_INFRA},
      * the race's own infravision, each as a separate combiner contribution.
      *

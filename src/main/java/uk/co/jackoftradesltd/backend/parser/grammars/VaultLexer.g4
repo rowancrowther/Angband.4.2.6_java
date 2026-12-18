@@ -16,7 +16,7 @@
  * D: matters more than it looks. C requires every layout line to be exactly `columns` characters
  * (strlen(desc) != v->wid, [C] src/generate.c, parse_vault_d), and the real data pads short rows with
  * trailing spaces to reach that width. STRING therefore runs to the line ending and keeps that
- * padding verbatim; anything that trimmed it would silently corrupt the vault's shape.
+ * padding verbatim; anything that trimmed it would silently corrupt the vault's shapes.
  *
  * Comments and blank lines are handled by the imported CommentsAndEol rules, which only apply in
  * the default mode — inside REST_OF_LINE or FLAG_MODE a leading '#' is just ordinary text. That

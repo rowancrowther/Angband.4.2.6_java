@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EventDataTest {
 
     /**
-     * Every payload shape is a {@link GameEventData}, which is what lets the bus carry them all
+     * Every payload shapes is a {@link GameEventData}, which is what lets the bus carry them all
      * through one dispatch signature.
      */
     @Test
@@ -333,7 +333,7 @@ class EventDataTest {
          * Every component read back individually, with the three booleans set to a pattern no
          * permutation of them reproduces (true, false, true would survive a swap of the outer
          * two; true, true, false does not survive any single swap that matters here, so each is
-         * asserted by name rather than trusting the shape).
+         * asserted by name rather than trusting the shapes).
          */
         @Test
         void aBoltCarriesEveryComponentInOrder() {

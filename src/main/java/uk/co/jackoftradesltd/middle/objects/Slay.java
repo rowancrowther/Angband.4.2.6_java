@@ -49,12 +49,12 @@ import java.util.Objects;
 public class Slay {
     /**
      * The slay's code as written in {@code slay.txt}, such as {@code EVIL_2}. Every code in 4.2.6's
-     * file is a flag name, an underscore and a number, but nothing reads that shape: the text is a
+     * file is a flag name, an underscore and a number, but nothing reads that shapes: the text is a
      * key and is compared whole. Other data files name the slay by this string. Ports C's
      * {@code slay->code}.
      *
      * <p>Field code coded before 261005, commented in full on 261005, updated on 261021 once the
-     * shape of the code stopped mattering.
+     * shapes of the code stopped mattering.
      */
     private String code;
     /**

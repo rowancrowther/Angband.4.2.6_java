@@ -362,14 +362,14 @@ class PlayerRuneLearningTest {
     }
 
     /**
-     * A shape whose only interesting property is its armour class.
+     * A shapes whose only interesting property is its armour class.
      */
     private static PlayerShape shapeWithToAc(int toAc) {
         return shapeWith(toAc, 0, 0);
     }
 
     /**
-     * A shape with the three combat figures set. Unlike an item's, these are flat parsed
+     * A shapes with the three combat figures set. Unlike an item's, these are flat parsed
      * {@code int}s on the definition — a bear's claws are simply better than a hand, with no dice
      * and no roll behind it.
      */
@@ -1185,7 +1185,7 @@ class PlayerRuneLearningTest {
      *
      * <p>A property announces itself when it does its job, so an armour-class bonus is learned by
      * being hit rather than by being examined. Three sources are checked in order and the first
-     * success ends the method: the item's own bonus, its curses, and the player's assumed shape. The
+     * success ends the method: the item's own bonus, its curses, and the player's assumed shapes. The
      * first of those was stubbed while {@link ItemObject} carried dice rather than a rolled figure;
      * it now reads {@link ItemObject#getToAC} and a plain non-zero test is the faithful port of C's
      * {@code if (obj->to_a)}.
@@ -1318,7 +1318,7 @@ class PlayerRuneLearningTest {
         }
 
         @Test
-        @DisplayName("a shape with no armour class teaches nothing")
+        @DisplayName("a shapes with no armour class teaches nothing")
         void shapeWithoutArmourClass() throws Exception {
             player.setBody(emptyBody());
             player.setShape(shapeWithToAc(0));
@@ -1329,10 +1329,10 @@ class PlayerRuneLearningTest {
         }
 
         /**
-         * Being in no shape at all is the normal case, and C's {@code if (p->shape)} says so.
+         * Being in no shapes at all is the normal case, and C's {@code if (p->shapes)} says so.
          */
         @Test
-        @DisplayName("no shape is not an error")
+        @DisplayName("no shapes is not an error")
         void noShape() throws Exception {
             player.setBody(emptyBody());
 
@@ -1668,7 +1668,7 @@ class PlayerRuneLearningTest {
         }
 
         @Test
-        @DisplayName("no shape is not an error")
+        @DisplayName("no shapes is not an error")
         void noShape() throws Exception {
             player.setBody(emptyBody());
 
@@ -1933,11 +1933,11 @@ class PlayerRuneLearningTest {
         }
 
         /**
-         * The shape's two figures are tested independently rather than as alternatives, so a shape
+         * The shape's two figures are tested independently rather than as alternatives, so a shapes
          * granting both teaches both.
          */
         @Test
-        @DisplayName("an assumed shape teaches both its figures")
+        @DisplayName("an assumed shapes teaches both its figures")
         void shapeTeachesBoth() throws Exception {
             player.setBody(emptyBody());
             player.setShape(shapeWith(0, 5, 7));
@@ -1950,11 +1950,11 @@ class PlayerRuneLearningTest {
         }
 
         /**
-         * And a shape granting one teaches only that one — the two branches are not an
+         * And a shapes granting one teaches only that one — the two branches are not an
          * if/else pair.
          */
         @Test
-        @DisplayName("a shape with only one of the two teaches only that one")
+        @DisplayName("a shapes with only one of the two teaches only that one")
         void shapeWithOneFigureTeachesOnlyIt() throws Exception {
             player.setBody(emptyBody());
             player.setShape(shapeWith(0, 0, 7));
@@ -1967,7 +1967,7 @@ class PlayerRuneLearningTest {
         }
 
         @Test
-        @DisplayName("no shape is not an error")
+        @DisplayName("no shapes is not an error")
         void noShape() throws Exception {
             player.setBody(emptyBody());
 

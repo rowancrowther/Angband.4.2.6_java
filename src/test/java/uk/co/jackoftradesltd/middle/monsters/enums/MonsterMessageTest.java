@@ -101,7 +101,7 @@ class MonsterMessageTest {
             new Row("FREEZE_SHATTER", MessageType.MSG_KILL, false, "freeze[s] and shatter[s]!"),
             new Row("MANA_DRAIN", MessageType.MSG_GENERIC, false, "lose[s] some mana!"),
             new Row("BRIEF_PUZZLE", MessageType.MSG_GENERIC, false, "look[s] briefly puzzled."),
-            new Row("MAINTAIN_SHAPE", MessageType.MSG_GENERIC, false, "maintain[s] the same shape."),
+            new Row("MAINTAIN_SHAPE", MessageType.MSG_GENERIC, false, "maintain[s] the same shapes."),
             new Row("UNHARMED", MessageType.MSG_GENERIC, false, "[is|are] unharmed."),
             new Row("APPEAR", MessageType.MSG_GENERIC, false, "appear[s]!"),
             new Row("HIT_AND_RUN", MessageType.MSG_GENERIC, true, "There is a puff of smoke!"),

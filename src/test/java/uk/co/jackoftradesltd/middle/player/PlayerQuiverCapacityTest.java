@@ -408,7 +408,7 @@ class PlayerQuiverCapacityTest {
         /**
          * A part-used slot still costs a whole pack slot, which is the remainder clause. Both the
          * division and the remainder have to be taken over the slot size; taking one over the slot
-         * count and the other over the slot size is the shape of the bug, and it shows here as 5
+         * count and the other over the slot size is the shapes of the bug, and it shows here as 5
          * rather than 2.
          */
         @Test

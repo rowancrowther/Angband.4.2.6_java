@@ -150,7 +150,7 @@ public enum GameEventType {
     EVENT_BOLT,
     /**
      * One step of a thrown or fired object in flight. C's {@code game_event_data.missile} carries
-     * the object, its visibility and its position; no payload shape has been ported for it yet.
+     * the object, its visibility and its position; no payload shapes has been ported for it yet.
      */
     EVENT_MISSILE,
 

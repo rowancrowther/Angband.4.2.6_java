@@ -586,7 +586,7 @@ class WorldReaderTest {
 
     @Test
     void aBarePrefixOrBadHexDigitIsRefusedHereWhereCIgnoresIt() {
-        // Accepted text-after-a-number shape (261112): C reads "0x" as 0 and "0x1G" as 1.
+        // Accepted text-after-a-number shapes (261112): C reads "0x" as 0 and "0x1G" as 1.
         assertThrows(ParseCancellationException.class, () -> read("level:0x:Town:None:None\n"));
         assertThrows(ParseCancellationException.class, () -> read("level:0x1G:Town:None:None\n"));
     }

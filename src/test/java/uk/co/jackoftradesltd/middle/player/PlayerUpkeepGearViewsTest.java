@@ -24,15 +24,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
-import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerNotice;
+import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the {@link PlayerUpkeep} members around the pack and quiver: the notice-flag request queue
@@ -47,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * what lets the label code walk them by index and see the pack as it currently stands; a defensive
  * copy in either would be correct-looking and wrong, so both are asserted by identity. The two
  * setters are the one place the port does something C never does — replace the array reference
- * outright rather than write through a slot — so what they're tested against is the shape of that
+ * outright rather than write through a slot — so what they're tested against is the shapes of that
  * difference rather than a C-derived value.
  *
  * <p>Class PlayerUpkeepGearViewsTest coded on 260816, commented in full on 260816, gear-replacement
@@ -143,7 +138,7 @@ class PlayerUpkeepGearViewsTest {
         }
 
         /**
-         * The pack is the same shape as the quiver: pack-size slots, every one empty. C's
+         * The pack is the same shapes as the quiver: pack-size slots, every one empty. C's
          * {@code p->upkeep->inven} is an array of that length with {@code NULL} for an empty slot,
          * and the rebuild in {@code calcInventory} writes into it by index.
          */

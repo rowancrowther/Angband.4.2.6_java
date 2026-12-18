@@ -314,7 +314,7 @@ class PlayerClassReaderTest {
     @Test
     void druidCastsAndItsShapechangeSpellsResolved() throws Exception {
         // The Druid's books contain Fox Form / Bear Form / Eagle's Flight etc. — each an
-        // EF_SHAPECHANGE whose target must resolve against the seeded shape registry. Reaching a
+        // EF_SHAPECHANGE whose target must resolve against the seeded shapes registry. Reaching a
         // caster here with the suite-wide no-error assertion intact proves those resolved.
         PlayerClass druid = byName("Druid");
         assertNotNull(druid);
@@ -622,11 +622,11 @@ class PlayerClassReaderTest {
                         + "effect:SHAPECHANGE:notashape\n";
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("bad-shape.txt", file));
 
-        // As in C, the sub-type token reaches the case-exact shape lookup as written in the file,
+        // As in C, the sub-type token reaches the case-exact shapes lookup as written in the file,
         // so the message carries the name in its original case.
         assertTrue(e.getMessage().contains("Effect starting at line: "
                 + lineOf(file, "effect:SHAPECHANGE:notashape")), e::getMessage);
-        assertTrue(e.getMessage().contains("illegal shape name value: notashape"), e::getMessage);
+        assertTrue(e.getMessage().contains("illegal shapes name value: notashape"), e::getMessage);
     }
 
     @Test

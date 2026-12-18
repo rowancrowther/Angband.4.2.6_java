@@ -373,7 +373,7 @@ public class SwingUI {
      * calling {@code receive()} here rather than on there being no way to. Worth settling when the
      * boundary test arrives. Note that simply switching to {@link #edtChannel} would not do it:
      * that end writes to this half's own inbox, not the core's, so the EDT would be telling the UI
-     * thread to tell the core - the shape the close request already has, and a defensible answer,
+     * thread to tell the core - the shapes the close request already has, and a defensible answer,
      * but a different one from what this line does today.
      */
     private void sendStartToCore() {
@@ -596,7 +596,7 @@ public class SwingUI {
          * <p>The array is taken by reference, not copied, so the caller must not keep writing to it
          * afterwards - the panel would repaint mid-change.
          *
-         * <p>Both dimensions are checked, so a grid of the wrong shape is rejected here rather than
+         * <p>Both dimensions are checked, so a grid of the wrong shapes is rejected here rather than
          * overrunning on the next repaint. This is the only write path into the panel that is
          * bounds-checked - {@link #put} is not.
          *

@@ -721,7 +721,7 @@
 ## [`UIEntryCombinerState.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/UIEntryCombinerState.java)
 
 ### **`UIEntryCombinerState`** — *public class (top-level)*
-  - Outline: The running fold state passed between the four methods of a `Combiner`: the Java shape of the C original's `struct ui_entry_combiner_state` (`ui-entry-combiner.h`), which holds a value channel and an auxiliary channel accumulator (`accum`, `accum_aux`) plus a `void *work` scratch …
+  - Outline: The running fold state passed between the four methods of a `Combiner`: the Java shapes of the C original's `struct ui_entry_combiner_state` (`ui-entry-combiner.h`), which holds a value channel and an auxiliary channel accumulator (`accum`, `accum_aux`) plus a `void *work` scratch …
   - Coded: unstamped · Commented: unstamped
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

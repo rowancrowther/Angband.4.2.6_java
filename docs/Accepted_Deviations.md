@@ -56,7 +56,9 @@ recorded here as the summary states them; fill in the detail when you next touch
   `lookupFindsTheSentinels` (`NONE` and `MAX`) in `EquipmentSlotsEnumTest` (both added 2026-12-14); for
   `MonsterRaceFlag`, `thePrefixIsOptional` and `caseIsIgnored` (all 85 names of `list-mon-race-flags.h`, bare,
   prefixed and lower case) and `noneIsFound` (`NONE` finds `RF_NONE`; the header has no `MAX` row, so `MAX` finds
-  nothing, pinned by `aNameWithNoRowFindsNothing`) in `MonsterRaceFlagTest` (added 2026-12-14), and, through the
+  nothing, pinned by `aNameWithNoRowFindsNothing`) in `MonsterRaceFlagTest` (added 2026-12-14), through the Monster
+  assembler, `anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt` in `MonsterReaderTest` (`flags:RF_MALE` and
+  `flags-off:RF_SPIRIT`; prefix only, as the lexer takes no lower case; added 2026-12-18), and, through the
   Brand assembler, `aResistFlagIsCaseAndPrefixLenient` and `aVulnFlagIsCaseAndPrefixLenient` in
   `BrandAssemblerTest` (`im_fire`, `RF_IM_FIRE`, `Im_Fire` and `rf_im_fire` for the resist flag and the matching four
   for the vuln flag, all found where C refuses them; recorded 2026-12-15). The other lookups on the list above have no
@@ -1127,7 +1129,9 @@ recorded here as the summary states them; fill in the detail when you next touch
   `old forest tree` are the only races with a `same` friend, and each is the only race of its name.
 - **Revisit:** if a modded `monster.txt` ever repeats a race name, or the friend is made to keep a reference to its
   owner.
-- **Accepted:** 2026-10-26, during the `MonsterAssembler` port pass.
+- **Accepted:** 2026-10-26, during the `MonsterAssembler` port pass. Marked in the `MonsterAssembler` comment at the
+  `same` substitution (added 2026-12-18). Pinned by
+  `MonsterReaderTest.aSameFriendOfARepeatedNameResolvesToTheFirstRaceHereWhereCPointsAtItself` (added 2026-12-18).
 
 ### A `flags-off:` or `glyph:` line before `base:` is not overridden by the base, where C overrides it
 
@@ -1167,7 +1171,9 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Why:** the parse record holds each directive once. A race with two bases is not something the data format means.
 - **Reach:** none from shipped data. All 624 records in `monster.txt` have at most one `base:` line (checked 2026-10-26).
 - **Revisit:** if a modded `monster.txt` ever gives one race two `base:` lines, or the record is made to keep line order.
-- **Accepted:** 2026-10-26, during the `MonsterAssembler` port pass.
+- **Accepted:** 2026-10-26, during the `MonsterAssembler` port pass. Marked in the `MonsterAssembler` comment above the
+  base lookup (added 2026-12-18). Pinned by
+  `MonsterReaderTest.aSecondBaseLineReplacesTheFirstHereWhereCKeepsTheFlagsOfBoth` (added 2026-12-18).
 
 ### A `color-cycle:` line gives its race the cycle, where C stores every cycle in slot 0
 
@@ -1189,8 +1195,8 @@ recorded here as the summary states them; fill in the detail when you next touch
 ### A `spell-power:` line with a minus is accepted when a later `depth:` line overwrites it, where C refuses it
 
 - **Java:** `MonsterAssembler.assemble` (the spell power block) and the `monster` rule in `MonsterGrammar.g4`, which keeps
-  the text of the last `depth:` or `spell-power:` line in `spellPower` and tags which one it was in
-  `spellPowerOrDepth`. **C:** `parse_monster_depth` and `parse_monster_spell_power` (`mon-init.c`), and the `uint` branch
+  the text of the last `depth:` or `spell-power:` line in `spellPower` and sets
+  `spellPowerFromSpellLine` when it was `spell-power:` (a string tag, `spellPowerOrDepth`, until 2026-12-18). **C:** `parse_monster_depth` and `parse_monster_spell_power` (`mon-init.c`), and the `uint` branch
   of `parser_parse` (`parser.c`).
 - **Differs:** C refuses a `uint` token that starts with `-` (`-0` included) as the line is read, whatever follows, so
   `spell-power:-1` ends the load even if a `depth:` line comes later. Java tests the sign only on the winning line, so

@@ -26,11 +26,7 @@ import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
 import java.lang.reflect.Field;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the accessors {@link PlayerCalcs} writes the recalculated character through: the hit-point
@@ -306,7 +302,7 @@ class PlayerVitalsAccessorTest {
 
         /**
          * Both are stored by identity, not copied. That is what makes the calculate-into-a-copy,
-         * swap-at-the-end shape of {@code updateBonuses} work: the state the player answers from
+         * swap-at-the-end shapes of {@code updateBonuses} work: the state the player answers from
          * after the swap must be the object the calculation filled.
          */
         @Test

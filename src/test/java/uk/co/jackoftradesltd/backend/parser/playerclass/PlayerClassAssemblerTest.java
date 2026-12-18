@@ -96,7 +96,7 @@ class PlayerClassAssemblerTest {
 
     // ---- builders ------------------------------------------------------------------------------
 
-    /** A record whose every optional part is absent: the shape of a class with only a name. */
+    /** A record whose every optional part is absent: the shapes of a class with only a name. */
     private static PlayerClassParseRecord bare(String name) {
         return new PlayerClassParseRecord(name, new HashMap<>(), new HashMap<>(), new HashMap<>(),
                 "", "", "", "", "", List.of(), List.of(), List.of(), List.of(), null, LINE);

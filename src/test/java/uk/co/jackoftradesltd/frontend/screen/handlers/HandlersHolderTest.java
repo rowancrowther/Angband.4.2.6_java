@@ -682,7 +682,7 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code fmt_title}: the shapechanged branch capitalises the shape name's first letter, the
+     * {@code fmt_title}: the shapechanged branch capitalises the shapes name's first letter, the
      * port of C's {@code my_strcap(buf)}, and leaves the rest of the name as given.
      */
     @Test
@@ -700,7 +700,7 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code fmt_title}: a shape name shorter than {@code size} must round-trip unchanged rather
+     * {@code fmt_title}: a shapes name shorter than {@code size} must round-trip unchanged rather
      * than throw - C's {@code my_strcpy(buf, src, max)} copies a short {@code src} unchanged, and a
      * bare {@code substring(0, size)} would instead throw
      * {@code StringIndexOutOfBoundsException} here.

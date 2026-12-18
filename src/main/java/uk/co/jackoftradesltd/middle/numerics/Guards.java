@@ -78,7 +78,7 @@ public class Guards {
      * Subtracts one integer from another, stopping at the end of the range rather than wrapping
      * round it - the port of C's {@code sub_guardi}.
      *
-     * <p>Same widen-clamp-narrow shape as {@link #addGuardI}. Used by the curse pricing to take the
+     * <p>Same widen-clamp-narrow shapes as {@link #addGuardI}. Used by the curse pricing to take the
      * difference between two power figures, where either may itself already be saturated.
      *
      * <p>Function subGuardI commented in full on 260827.

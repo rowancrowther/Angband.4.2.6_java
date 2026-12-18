@@ -211,7 +211,7 @@ class PlayerBirthPlayerInitTest {
         savedMonsterRaces = MonsterRegistry.monsterRaces;
         savedTurn = GameState.getTurn();
 
-        // PlayerRegistry: a body, a race, a class, and the "normal" shape playerInit looks up.
+        // PlayerRegistry: a body, a race, a class, and the "normal" shapes playerInit looks up.
         PlayerBody body = SeededPlayerRegistry.humanoidBody();
         writeStatic(PlayerRegistry.class, "playerBodies", List.of(body));
         writeStatic(PlayerRegistry.class, "playerRaces", List.of(SeededPlayerRegistry.plainRace(body)));
@@ -433,7 +433,7 @@ class PlayerBirthPlayerInitTest {
      * registry's shared record. Two entries per list keep "first" and "last" apart.
      */
     @Test
-    @DisplayName("race and class default to copies of the last entries (C's list heads), shape to normal")
+    @DisplayName("race and class default to copies of the last entries (C's list heads), shapes to normal")
     void defaultsAssigned() throws Exception {
         PlayerBody body = SeededPlayerRegistry.humanoidBody();
         PlayerRace first = new PlayerRace("Human", 0, 10, 100, 14, 6, 69, 10, 165, 35, 0, body,
@@ -452,6 +452,6 @@ class PlayerBirthPlayerInitTest {
         assertNotSame(PlayerRegistry.getPlayerClasses().getLast(), player.getPlayerClass(),
                 "class is the registry's shared record, not a copy");
         assertSame(PlayerRegistry.lookupPlayerShape("normal"), player.getShape(),
-                "shape not set to \"normal\"");
+                "shapes not set to \"normal\"");
     }
 }

@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * Everything the UI side can say, to the core and to itself.
  * <p>
- * Same rule as {@link CoreMessage} — one record per payload shape, not one per occasion — but the
+ * Same rule as {@link CoreMessage} — one record per payload shapes, not one per occasion — but the
  * population is organized on a different axis, because the UI side has two senders rather than
  * one:
  * <ul>
@@ -95,7 +95,7 @@ public sealed interface UIMessage extends ChannelMessage permits UIMessage.Lifec
 
     /**
      * A game event with no data beyond the fact that it happened, sent from the UI side rather than
-     * the core's - {@link CoreMessage.SimpleCoreMessage}'s counterpart, same shape, opposite
+     * the core's - {@link CoreMessage.SimpleCoreMessage}'s counterpart, same shapes, opposite
      * direction.
      * <p>
      * Today's only sender is {@code UILoop} and its only occasion is

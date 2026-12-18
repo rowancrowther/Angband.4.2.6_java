@@ -17,11 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.objects.enums;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 
@@ -31,9 +27,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link TValue}'s classification predicates — the port of the {@code tval_is_*} family in C's
@@ -277,7 +271,7 @@ class TValueClassificationTest {
 
     /**
      * The two helpers that count and list the object kinds of a given type. Both read the object
-     * registry, so the tests seed it with three kinds of known shape and put it back afterwards.
+     * registry, so the tests seed it with three kinds of known shapes and put it back afterwards.
      */
     @Nested
     @DisplayName("registry-backed lookups")

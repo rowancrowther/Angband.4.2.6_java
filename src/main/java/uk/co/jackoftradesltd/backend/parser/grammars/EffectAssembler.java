@@ -56,7 +56,7 @@ import static uk.co.jackoftradesltd.middle.effect.EffectSubTypeWrapper.teleportT
  * ({@code effects.c}); and reads the optional radius and other parameter as plain integers. The
  * port maps the name to an {@link EffectEnum}, resolves the second token through
  * {@link #getWrapperSubType} into whichever payload that effect expects (a projection, timed
- * effect, summon, shape, stat, …) wrapped in an {@link EffectSubTypeWrapper}, and parses the
+ * effect, summon, shapes, stat, …) wrapped in an {@link EffectSubTypeWrapper}, and parses the
  * numbers with {@code ParseUtils}. The {@code effect-yx:} pair and the {@code dice:} and
  * {@code expr:} lines are read by the sibling C handlers and are carried across here too. An
  * {@code expr:} name is one letter only, where C takes any name the dice string binds (accepted
@@ -239,7 +239,7 @@ public class EffectAssembler {
         // zero. Each kind in getWrapperSubType turns the empty value into its own index 0: the
         // first projection, the first timed effect, a teleport flag that is off (which the
         // handlers read as "a monster may not cast this at the player"), and so on. So every
-        // effect of a kind comes out the same shape whether or not the data file gave it a
+        // effect of a kind comes out the same shapes whether or not the data file gave it a
         // sub-type.
         EffectSubTypeEnum kind = effectEnum.getSubType();
         EffectSubTypeWrapper wrapper = getWrapperSubType(kind, record.subTypeWrapper());
@@ -334,7 +334,7 @@ public class EffectAssembler {
      *       {@link MonsterRegistry#lookupSummon}.</li>
      *   <li>{@code EST_SHAPECHANGE} - {@code shape_name_to_idx}, case-exact, against
      *       {@link PlayerRegistry#lookupPlayerShape(String)}. A miss shows the player
-     *       {@code "Could not find %s shape!"}, as C does, and then stops the load.</li>
+     *       {@code "Could not find %s shapes!"}, as C does, and then stops the load.</li>
      *   <li>{@code EST_TELEPORT} and {@code EST_TELEPORT_TO} - a flag, set by the one token
      *       {@code AWAY} or {@code SELF} respectively and off when the token is absent.</li>
      *   <li>{@code EST_NONE} - every other effect, which accepts only {@code NONE}.</li>
@@ -345,10 +345,10 @@ public class EffectAssembler {
      * {@code effect_subtype} and leaves the sub-type at 0, so an empty {@code value} gives the
      * kind's index 0 - {@code ACID}, {@code FAST}, {@code STR}, {@code SLEEP}, {@code INC_BY},
      * the first summon in {@code summon.txt}, {@code NONE} for earthquake and glyph, an empty
-     * set of bits for enchant (C's 0 sets none of the three), and the first shape in
-     * {@code shape.txt}. The shape is the one place the port differs in what it holds: C stores
-     * the index and looks the shape up when the effect fires, and the port stores the
-     * {@link PlayerShape} itself, so an empty shape list stops the load here where C would fail
+     * set of bits for enchant (C's 0 sets none of the three), and the first shapes in
+     * {@code shape.txt}. The shapes is the one place the port differs in what it holds: C stores
+     * the index and looks the shapes up when the effect fires, and the port stores the
+     * {@link PlayerShape} itself, so an empty shapes list stops the load here where C would fail
      * later. The shipped {@code shape.txt} is never empty.
      *
      * <p>C also reads a sub-type written as a number, stores it as it is, and accepts any
@@ -380,8 +380,8 @@ public class EffectAssembler {
      * @param value  the raw sub-type token from the data file, or empty if the line gave none
      * @return the resolved wrapper; never {@code null}
      * @throws DataFileParseException if {@code value} is not in the list for {@code type}, or it
-     *                                is empty and the shape list is empty
-     * @throws IllegalStateException  if a summon or shape is resolved before its registry is
+     *                                is empty and the shapes list is empty
+     * @throws IllegalStateException  if a summon or shapes is resolved before its registry is
      *                                loaded, or {@code value} is empty and the summon list is empty
      */
     static EffectSubTypeWrapper getWrapperSubType(EffectSubTypeEnum type, @NotNull String value) {
@@ -638,20 +638,20 @@ public class EffectAssembler {
     
     /**
      * Resolves the sub-type of {@code SHAPECHANGE} effects, C's {@code shape_name_to_idx}. The
-     * token is a shape name, matched case-exactly against the loaded shapes in
+     * token is a shapes name, matched case-exactly against the loaded shapes in
      * {@link PlayerRegistry#lookupPlayerShape(String)}, which shows the player
-     * {@code "Could not find %s shape!"} on a miss. An empty token is the first shape, C's index 0,
+     * {@code "Could not find %s shapes!"} on a miss. An empty token is the first shapes, C's index 0,
      * read through {@link PlayerRegistry#lookupPlayerShape(int)}. C stores the index and looks the
-     * shape up when the effect fires; the port stores the {@link PlayerShape}, so an empty shape
+     * shapes up when the effect fires; the port stores the {@link PlayerShape}, so an empty shapes
      * list stops the load here where C would fail later.
      *
      * <p>Function buildShapeChange coded on 261125 (split out of {@code getWrapperSubType}),
      * commented in full on 261125.
      *
      * @param value the raw sub-type token, or empty if the line gave none
-     * @return the shape wrapped; never {@code null}
-     * @throws DataFileParseException if the name is not a loaded shape, or the token is empty and
-     *                                the shape list is empty
+     * @return the shapes wrapped; never {@code null}
+     * @throws DataFileParseException if the name is not a loaded shapes, or the token is empty and
+     *                                the shapes list is empty
      * @throws IllegalStateException  if the shapes have not been loaded
      */
     @Contract("_ -> new")
@@ -659,17 +659,17 @@ public class EffectAssembler {
     @CheckReturnValue
     private static EffectSubTypeWrapper buildShapeChange(@NotNull String value) {
         // Unlike the enum-backed sub-types, a shapechange target is a
-        // shape *name* resolved against the loaded shape registry (C's
+        // shapes *name* resolved against the loaded shapes registry (C's
         // shape_name_to_idx). The grammar passes the sub-type token through as
         // written, and the lookup matches it case-exactly as C's streq does, so
-        // the data must spell the shape as shape.txt does (e.g. "Pukel-man").
+        // the data must spell the shapes as shape.txt does (e.g. "Pukel-man").
         // This requires the shapes to already be loaded when effects are assembled.
         PlayerShape sp;
         if (value.isEmpty()) {
             sp = PlayerRegistry.lookupPlayerShape(0);
             if (sp == null) {
                 throw throwError(errorMsgStart + line + " of file: " + filename + " has " +
-                        "an empty shape name value and the global player shapes array is empty");
+                        "an empty shapes name value and the global player shapes array is empty");
             } else {
                 return new EffectSubTypeWrapper(sp);
             }
@@ -679,7 +679,7 @@ public class EffectAssembler {
             return new EffectSubTypeWrapper(sp);
         } else {
             throw throwError(errorMsgStart + line + " of file: " + filename + " either has " +
-                    "an illegal shape name value: " + value + " or the global player shapes array is empty");
+                    "an illegal shapes name value: " + value + " or the global player shapes array is empty");
         }
     }
     

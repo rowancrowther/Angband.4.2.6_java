@@ -59,7 +59,7 @@ import java.util.List;
  *
  * <p><b>The sub-type.</b> The second token is read as the kind of sub-type the effect takes
  * ({@code EffectEnum.getSubType}): a projection, timed effect, monster timed effect, summon,
- * shape, earthquake, nourish mode, stat, enchant set, glyph, or a teleport flag. The payload is
+ * shapes, earthquake, nourish mode, stat, enchant set, glyph, or a teleport flag. The payload is
  * wrapped in an {@link EffectSubTypeWrapper}. A line with no second token leaves the effect's
  * payload {@code null} and its sub-type kind {@code EST_NONE}, where C leaves the sub-type 0 (see
  * {@code Effect()}).
@@ -99,7 +99,7 @@ import java.util.List;
  * Java stores {@code EFB_NONE} in its place (see {@link #parseExpr}).
  *
  * <p><b>Failures.</b> Every bad directive stops the load with a {@link DataFileParseException}
- * naming the line, as a C parse error does. The shape and summon kinds are resolved against
+ * naming the line, as a C parse error does. The shapes and summon kinds are resolved against
  * {@link PlayerRegistry} and {@link MonsterRegistry} as the effect is assembled, so both must
  * already be loaded; an unloaded registry throws {@link IllegalStateException}, not a
  * {@link DataFileParseException}. The timed-effect, projection, stat and monster timed-effect names
@@ -144,7 +144,7 @@ public class Effect2Assembler {
      * @param filename   the data file the directives came from, for error messages
      * @return the resolved effects in order; empty if no {@code effect:} directive is given
      * @throws DataFileParseException if any directive fails to resolve
-     * @throws IllegalStateException  if a shape or summon sub-type is named and its registry has not
+     * @throws IllegalStateException  if a shapes or summon sub-type is named and its registry has not
      *                                been loaded
      * @author Rowan Crowther
      */
@@ -415,7 +415,7 @@ public class Effect2Assembler {
     
     /**
      * Turns an effect's sub-type token into the payload for its kind, as {@code effect_subtype}
-     * ({@code effects.c}) does: a projection, timed effect, monster timed effect, summon, shape or
+     * ({@code effects.c}) does: a projection, timed effect, monster timed effect, summon, shapes or
      * earthquake by name; a nourish mode by its four names; a stat, glyph or enchant set by name;
      * the {@code AWAY} flag for a teleport and the {@code SELF} flag for a teleport-to; and only
      * {@code NONE} for an effect that takes no sub-type. The payload is wrapped in an
@@ -425,7 +425,7 @@ public class Effect2Assembler {
      * the enchant kind (see the class Javadoc for the accepted deviation from C). The enum lookups
      * also find their {@code NONE} and {@code MAX} constants, where C refuses them (decided 261206).
      * An empty token, which the grammar never gives, resolves to a default for the kind (the first
-     * nourish mode, the first shape, {@code STR}, no glyph, no enchantment, or a teleport flag that
+     * nourish mode, the first shapes, {@code STR}, no glyph, no enchantment, or a teleport flag that
      * is off); only a hand-built {@link Directive} reaches that. A kind with no case here is
      * refused.
      *
@@ -437,7 +437,7 @@ public class Effect2Assembler {
      * @param filename  the data file, for error messages
      * @return the payload wrapped with its kind; never {@code null}
      * @throws DataFileParseException if the token does not resolve for the kind
-     * @throws IllegalStateException  if the kind is shape or summon and its registry has not been
+     * @throws IllegalStateException  if the kind is shapes or summon and its registry has not been
      *                                loaded
      */
     private static EffectSubTypeWrapper getWrapper(EffectSubTypeEnum subType, String value, Directive directive, String filename) {
@@ -703,17 +703,17 @@ public class Effect2Assembler {
 
     /**
      * Resolves the sub-type token of a shapechange effect: {@code effect_subtype}
-     * ({@code effects.c}) calls {@code shape_name_to_idx}, which finds a shape by its name in
+     * ({@code effects.c}) calls {@code shape_name_to_idx}, which finds a shapes by its name in
      * {@code shape.txt}. The name is looked up in {@code PlayerRegistry}, so the shapes must already
-     * be loaded. An empty token, which the grammar never gives, is the first shape in the list.
+     * be loaded. An empty token, which the grammar never gives, is the first shapes in the list.
      *
      * <p>Method buildPlayerShape coded before 261209, commented in full on 261209.
      *
      * @param value     the sub-type token as written
      * @param directive the {@code effect:} directive, for the line in error messages
      * @param filename  the data file, for error messages
-     * @return the shape; never {@code null}
-     * @throws DataFileParseException if no shape has that name, or an empty token finds no first shape
+     * @return the shapes; never {@code null}
+     * @throws DataFileParseException if no shapes has that name, or an empty token finds no first shapes
      * @throws IllegalStateException  if the shapes have not been loaded
      */
     private static PlayerShape buildPlayerShape(String value, Directive directive, String filename) {
@@ -721,14 +721,14 @@ public class Effect2Assembler {
         if (value.isEmpty()) {
             shape = PlayerRegistry.lookupPlayerShape(0);
             if (shape == null) {
-                throw createError("caused a null player shape violation: ", directive.line(), filename + " is null and has ", value);
+                throw createError("caused a null player shapes violation: ", directive.line(), filename + " is null and has ", value);
             }
             return shape;
         }
         
         shape = PlayerRegistry.lookupPlayerShape(value);
         if (shape == null) {
-            throw createError("caused an unknown player shape violation: ", directive.line(), filename, value);
+            throw createError("caused an unknown player shapes violation: ", directive.line(), filename, value);
         }
         return shape;
     }

@@ -40,7 +40,7 @@ import java.util.List;
  * stands in for {@code shape_parser} in the C original's {@code init.c}: {@code init_parse_shape}
  * (the directives {@code name}, {@code combat}, the eight {@code skill-*} lines, {@code obj-flags},
  * {@code player-flags}, {@code values}, the effect lines and {@code blow}, which the grammar's
- * {@code shape} rule takes), {@code run_parse_shape} (a single call to
+ * {@code shapes} rule takes), {@code run_parse_shape} (a single call to
  * {@code parse_file_quit_not_found}) and the list-building half of {@code finish_parse_shape}.
  *
  * <p>The rest of C's work is done elsewhere. The {@code parse_shape_*} handlers live in
@@ -51,14 +51,14 @@ import java.util.List;
  * {@code cleanup_shape} is not ported, as the garbage collector frees the shapes.
  *
  * <p>The list comes back in reverse file order, as C's {@code shapes} does. C's
- * {@code parse_shape_name} pushes each new shape onto the head of its list, while each shape's
+ * {@code parse_shape_name} pushes each new shapes onto the head of its list, while each shape's
  * {@code sidx} counts up in file order. {@code ShapeAssembler} reverses the list and stores the
  * {@code sidx}, and {@code PlayerRegistry} looks shapes up first-match, so of two shapes with
  * the same name the later one in the file is found, as in C. The shipped file has nine shapes
  * with unique names.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a shape whose flags, values
+ * from {@link #extract} as a {@code ParseCancellationException}, and a shapes whose flags, values
  * or effects do not resolve is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no shapes are returned. A file that cannot be opened is an {@link IOException}, where C quits.
@@ -93,7 +93,7 @@ public class ShapeReader implements Reader<PlayerShape> {
      * the removal of the soft-error path, and on 261212 for the reversed list order.
      *
      * @param filename the data file to read
-     * @return every player shape in the file, in reverse file order, each holding its place in the
+     * @return every player shapes in the file, in reverse file order, each holding its place in the
      *         file as its {@code sidx}
      * @throws IOException if the file cannot be opened or read
      */
@@ -115,7 +115,7 @@ public class ShapeReader implements Reader<PlayerShape> {
      * {@code player-flags}, {@code values}, {@code blow} and each effect block accumulate. The
      * rule accepts an empty file, as C does, and drops an {@code effect-msg:}, {@code dice:},
      * {@code effect-yx:} or {@code expr:} line that comes before the first {@code effect:} line, as
-     * C's handlers do when the shape has no effect yet.
+     * C's handlers do when the shapes has no effect yet.
      *
      * <p>The records come back in file order and are not reversed here; the reversal that matches
      * C's head-first list is {@link ShapeAssembler}'s. Nothing in this method reads the file, so the
@@ -127,7 +127,7 @@ public class ShapeReader implements Reader<PlayerShape> {
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the records are used
-     * @return the raw shape parse records, one per {@code name:} line, in file order
+     * @return the raw shapes parse records, one per {@code name:} line, in file order
      * @throws IOException declared by the extractor contract; never thrown here
      */
     private static List<ShapeParseRecord> extract(
@@ -146,7 +146,7 @@ public class ShapeReader implements Reader<PlayerShape> {
      * {@code run_parse_shape} followed by {@code finish_parse_shape}.
      *
      * <p>A clean file gives nine shapes for the shipped data. A lexer or grammar error throws a
-     * {@code ParseCancellationException}. A shape whose flags, values or effects do not resolve
+     * {@code ParseCancellationException}. A shapes whose flags, values or effects do not resolve
      * throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, as C raises a
      * parse error and quits. A file that cannot be opened is an {@link IOException}. No result is
      * returned for a file that fails.
@@ -154,8 +154,8 @@ public class ShapeReader implements Reader<PlayerShape> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for the reversed list order.
      *
-     * @param filename the shape data file to read
-     * @return every player shape in the file, in reverse file order, each holding its place in the
+     * @param filename the shapes data file to read
+     * @return every player shapes in the file, in reverse file order, each holding its place in the
      *         file as its {@code sidx}
      * @throws IOException if the file cannot be opened or read
      */

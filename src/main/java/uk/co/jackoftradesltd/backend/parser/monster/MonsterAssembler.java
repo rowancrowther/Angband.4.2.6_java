@@ -42,6 +42,7 @@ import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -59,19 +60,26 @@ import java.util.Map;
  * {@link MonsterBase} template is applied first, so a monster's own flags and glyph layer on top of
  * the ones it inherits from its base.
  *
- * <p>Friend and shape references to other <em>races</em> are deliberately not resolved here: those
+ * <p>Friend and shapes references to other <em>races</em> are deliberately not resolved here: those
  * names may point forward to races not yet loaded, so they are carried as strings and resolved in a
  * second pass ({@link MonsterRace#resolveFriends()} / {@link MonsterRace#resolveShapes()}) once every
  * race exists. References to <em>bases</em>, which are all loaded before monsters, are resolved inline.
  *
  * <p>The assembler sees a finished {@link MonsterParseRecord} with no line order, so it differs from
- * C, which acts on one line at a time, in four recorded ways (all in {@code docs/Accepted_Deviations.md},
- * "Monster"): the base's flags and glyph are applied first whatever the line order, a second
- * {@code base:} line replaces the first, a {@code spell-power:} line a later {@code depth:} line
- * overwrites is not checked for a minus, and a {@code friends:} name of {@code same} is resolved by
- * name. It also gives each race its own {@code color-cycle:} where C stores every cycle in slot 0.
+ * C, which acts on one line at a time, in five recorded ways (all in {@code docs/Accepted_Deviations.md},
+ * "Monster"): the base's flags and glyph are applied first whatever the line order, every
+ * {@code flags:} entry is applied before every {@code flags-off:} entry, a second {@code base:} line
+ * replaces the first, a {@code spell-power:} line a later {@code depth:} line overwrites is not checked
+ * for a minus, and a {@code friends:} name of {@code same} is resolved by name. It also gives each race
+ * its own {@code color-cycle:} where C stores every cycle in slot 0.
  *
- * <p>Class MonsterAssembler coded before 260915, commented in full on 261026, updated on 261105 for
+ * <p>Some of C's line-level refusals happen before this class runs, in {@code MonsterGrammar.g4} and
+ * {@code MonsterLexer.g4}, and end the load through {@code ParseErrors} rather than here. The glyph
+ * is one: C's {@code parser_parse} ({@code parser.c}) reads one character for {@code glyph:}, skips
+ * a colon after it and ignores the rest, and refuses any other second character. The lexer does the
+ * same, so {@code glyph:x:junk} reaches this class as {@code x} and {@code glyph:xy} never reaches it.
+ *
+ * <p>Class MonsterAssembler coded before 260915, commented in full on 261218, updated on 261105 for
  * the removal of the soft-error path.
  *
  * @author Rowan Crowther
@@ -87,9 +95,13 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
 
     /**
      * Assemble each parsed record into a {@link MonsterRace}, standing in for the {@code parse_monster_*}
-     * functions of {@code mon-init.c} (and the friend and shape conversion in {@code finish_parse_monster},
+     * functions of {@code mon-init.c} (and the friend and shapes conversion in {@code finish_parse_monster},
      * which {@link MonsterRace} finishes in its second pass). Per record, in this order:
      * <ul>
+     *   <li>the name and plural are passed on as the record holds them. A record with no
+     *       {@code plural:} line has a {@code null} plural, as C leaves {@code plural} NULL. The
+     *       {@code desc:} text, which the grammar joins as C's {@code string_append} does, becomes
+     *       {@code null} when there is none.</li>
      *   <li>the {@code base:} name is looked up exactly (case-sensitively); an unknown base throws, and
      *       an absent one leaves the base {@code null}, as C does. The base's flags seed the flag set.</li>
      *   <li>{@code hit-points:}, {@code armor-class:}, {@code sleepiness:}, {@code hearing:},
@@ -106,27 +118,37 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
      *   <li>{@code flags:} adds and {@code flags-off:} removes race flags, then {@code spells:} adds spell
      *       flags. {@code NONE} is refused for all three, as C's flag lookup starts after it. A race
      *       flag called {@code MAX} does not exist; a spell called {@code MAX} does and is accepted.</li>
-     *   <li>each {@code blow:} needs a known method. An omitted effect is the {@code NONE} effect and an
-     *       omitted damage is a {@code 0d0} die.</li>
-     *   <li>the colour is dark when there is no {@code color:} line and white when its letter is unknown.
-     *       The glyph is the {@code glyph:} line, else the base's, and must be exactly one code point.</li>
-     *   <li>{@code message-vis:}, {@code message-invis:} and {@code message-miss:} name a spell by its
-     *       {@code RSF_} name; {@code NONE} and {@code MAX} are both accepted, as C's {@code grab_name}
-     *       scans every row. A message of only spaces and tabs becomes {@code ""}.</li>
+     *   <li>each {@code blow:} needs a known method, compared exactly as C's {@code findmeth} does. An
+     *       omitted effect is the {@code NONE} effect and an omitted damage is a {@code 0d0} die. The
+     *       grammar only allows a damage after an effect, so a blow with no effect never has a damage
+     *       to lose.</li>
+     *   <li>the colour is dark when there is no {@code color:} line. A one-character code is matched
+     *       case-sensitively and a longer one is matched as a colour name in any case. Either one gives
+     *       white when it matches nothing, as {@code color_char_to_attr} and
+     *       {@code color_text_to_attr} do.</li>
+     *   <li>the glyph is the {@code glyph:} line, else the base's, else none. The lexer hands over
+     *       exactly one code point, so the check for one code point here cannot fail on a file the
+     *       grammar has accepted. A glyph outside the Basic Multilingual Plane goes in the wide half of
+     *       the display character, as C keeps it whole in a {@code wchar_t}.</li>
+     *   <li>{@code message-vis:}, {@code message-invis:} and {@code message-miss:} name a spell as C's
+     *       {@code r_info_spell_flags} table writes it, without the {@code RSF_} prefix and in the same
+     *       case ({@code BLINK}, not {@code blink} or {@code RSF_BLINK}), because C's {@code grab_name}
+     *       compares with {@code streq}. {@code NONE} and {@code MAX} are both accepted, as
+     *       {@code grab_name} scans every row. A message of only spaces and tabs becomes {@code ""}.</li>
      *   <li>{@code drop:} needs a known tval and kind, {@code drop-base:} a known tval only. The chance,
      *       minimum and maximum refuse a leading minus and the minimum and maximum must be 0 to 99.</li>
      *   <li>{@code friends:} and {@code friends-base:} refuse a leading minus on the chance, need a die,
      *       and take a role of exactly {@code servant} or {@code bodyguard}; a {@code friends-base:}
      *       name must be a known base. {@code mimic:} needs a known tval and kind.</li>
-     *   <li>{@code shape:} names are carried unresolved, and a {@code color-cycle:} that names no known
+     *   <li>{@code shapes:} names are carried unresolved, and a {@code color-cycle:} that names no known
      *       group or cycle is silently left {@code null}, as {@code visuals_cycler_set_cycle_for_race}
      *       leaves it.</li>
      * </ul>
-     * The drop, friend, friend-base, mimic, shape and message lists keep the order the grammar built,
+     * The drop, friend, friend-base, mimic, shapes and message lists keep the order the grammar built,
      * which is C's head-pushed (reverse file) order. Every failure logs and throws a
      * {@link DataFileParseException}.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261026, updated on 261105 for
+     * <p>Function assemble coded before 260915, commented in full on 261218, updated on 261105 for
      * the removal of the soft-error path.
      *
      * @param records  the parsed monster records, in file order
@@ -144,15 +166,15 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             String name = record.name();
             String text = record.desc().isEmpty() ? null : record.desc();
             String plural = record.plural();
+            // ACCEPTED DEVIATION (2026-10-26, docs/Accepted_Deviations.md, "Monster"): C runs
+            // parse_monster_base for every base: line, so a second one unions its flags with the first
+            // base's. The record keeps only the last base: line, so only that base is applied here.
             String baseType = record.base();
             MonsterBase base;
             if (!baseType.isEmpty()) {
                 base = MonsterRegistry.lookupMonsterBase(baseType);
                 if (base == null) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal base value: " + baseType;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal base value: ", baseType);
                 }
             } else {
                 base = null;
@@ -182,10 +204,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             if (!record.innateFreq().isEmpty()) {
                 int freqInnate = ParseUtils.parseIntString("Monster", record.innateFreq(), line, filename, "innate frequency");
                 if (freqInnate < 1 || freqInnate > 100) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal out of range innate frequency value: " + record.innateFreq();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal out of range innate frequency value: ", record.innateFreq());
                 }
                 innatePct = 100 / freqInnate;
             }
@@ -193,10 +212,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             if (!record.spellFreq().isEmpty()) {
                 int freqSpell = ParseUtils.parseIntString("Monster", record.spellFreq(), line, filename, "spell frequency");
                 if (freqSpell < 1 || freqSpell > 100) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal out of range spell frequency value: " + record.spellFreq();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal out of range spell frequency value: ", record.spellFreq());
                 }
                 spellPct = 100 / freqSpell;
             }
@@ -207,65 +223,32 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             // looks only at the winning line, so "spell-power:-1" followed by "depth:20" loads here,
             // where C refused the spell-power: line as it read it.
             int spellPower;
-            if (record.spellPowerOrDepth().equals("spell") && ParseUtils.minusFound(record.spellPower())) {
-                String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal spell power value: " + record.spellPower();
-                logger.fatal(msg);
-                throw new DataFileParseException(msg);
+            if (record.spellPowerFromSpellLine() && ParseUtils.minusFound(record.spellPower())) {
+                throw createError(line, filename, "an illegal spell power value: ", record.spellPower());
             } else {
                 spellPower = ParseUtils.parseIntString("Monster", record.spellPower(), line, filename, "depth");
             }
             for (String flagString : record.flagsOn()) {
-                try {
-                    MonsterRaceFlag flag = MonsterRaceFlag.valueOf("RF_" + flagString);
-                    if (flag == MonsterRaceFlag.RF_NONE) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "a sentinel monster race flag value: " + flagString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    flags.on(MonsterRaceFlag.valueOf("RF_" + flagString));
-                } catch (IllegalArgumentException e) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal flag on value: " + flagString;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                MonsterRaceFlag flag = MonsterRaceFlag.lookupNoSentinel(flagString);
+                if (flag == null) {
+                    throw createError(line, filename, "an illegal flag on value: ", flagString);
                 }
+                flags.on(flag);
             }
             for (String flagString : record.flagsOff()) {
-                try {
-                    MonsterRaceFlag flag = MonsterRaceFlag.valueOf("RF_" + flagString);
-                    if (flag == MonsterRaceFlag.RF_NONE) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "a sentinel monster race flag value: " + flagString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    flags.off(flag);
-                } catch (IllegalArgumentException e) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal flag off value: " + flagString;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                MonsterRaceFlag flag = MonsterRaceFlag.lookupNoSentinel(flagString);
+                if (flag == null) {
+                    throw createError(line, filename, "an illegal flag off value: ", flagString);
                 }
+                flags.off(flag);
             }
             Flag<MonsterSpell> spells = new Flag<>(MonsterSpell.class);
             for (String spellString : record.spells()) {
-                try {
-                    MonsterSpell spellFlag = MonsterSpell.valueOf("RSF_" + spellString);
-                    if (spellFlag == MonsterSpell.RSF_NONE) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "a sentinel monster spell value: " + spellString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);                        
-                    }
-                    spells.on(spellFlag);
-                } catch (IllegalArgumentException e) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal spell value: " + spellString;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                MonsterSpell spellFlag = MonsterSpell.lookupNoSentinel(spellString);
+                if (spellFlag == null) {
+                    throw createError(line, filename, "an illegal spell value: ", spellString);
                 }
+                spells.on(spellFlag);
             }
             List<MonsterBlow> blows = new ArrayList<>();
             for (MonsterParseRecord.MonsterBlowParseRecord blow : record.blows()) {
@@ -273,10 +256,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 Random blowDamage;
                 BlowMethod method = MonsterRegistry.lookupBlowMethod(blow.method());
                 if (method == null) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal blow method value: " + blow.method();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal blow method value: ", blow.method());
                 }
                 // Effect and damage are both optional. An omitted effect resolves to the "NONE"
                 // effect and an omitted damage to a 0d0 Random, so every assembled blow ends up with a
@@ -284,18 +264,12 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 if (!blow.effect().isEmpty()) {
                     effect = MonsterRegistry.lookupBlowEffect(blow.effect());
                     if (effect == null) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal blow effect value: " + blow.effect();
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal blow effect value: ", blow.effect());
                     }
                     if (!blow.damage().isEmpty()) {
                         blowDamage = Random.parseStr(blow.damage());
                         if (blowDamage == null) {
-                            String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal blow damage value: " + blow.damage();
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
+                            throw createError(line, filename, "an illegal blow damage value: ", blow.damage());
                         }
                     } else {
                         blowDamage = new Random(0, 0, 0, 0, false);
@@ -318,6 +292,9 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             int wideGlyph = 0;
             AngbandDisplayCharacter adc = null;
             ColourEnum colour;
+            // No color: line leaves C's d_attr at 0, which is dark. A letter or name that matches no
+            // colour is white rather than an error, because C's color_char_to_attr and
+            // color_text_to_attr both fall back to COLOUR_WHITE for a colour they do not know.
             if (record.colour().isEmpty()) {
                 colour = ColourEnum.COLOUR_DARK;
             } else {
@@ -328,10 +305,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             }
             if (!glyphStr.isEmpty()) {
                 if (glyphStr.codePointCount(0, glyphStr.length()) != 1) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal glyph value: " + glyphStr;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal glyph value: ", glyphStr);
                 }
                 if (Character.isSupplementaryCodePoint(glyphStr.codePointAt(0))) {
                     wideGlyph = glyphStr.codePointAt(0);
@@ -347,28 +321,24 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             } else {
                 adc = new AngbandDisplayCharacter(wideGlyph, colour);
             }
-            // Per-record message map keyed by spell name -- one MonsterSpellMessage per spell the
-            // monster casts, holding its optional vis/invis/miss lines. Built fresh each record so
-            // messages never leak between monsters.
+            // One MonsterSpellText per message-vis:, message-invis: or message-miss: line, in the order
+            // the grammar built them. A message may name a spell the race does not cast, as in C. The
+            // list is built fresh for each record, so messages never leak between monsters.
             List<MonsterSpellText> spellMessages = new ArrayList<>();
-            for (MonsterParseRecord.MessageTypeParseRecord messageType : record.spellMessages()) {
+            for (MonsterParseRecord.SpellMessageParseRecord spell : record.spellMessages()) {
                 try {
-                    String visInvisMiss = (messageType.messageType() == null || ParseUtils.onlySpaceAndTab(messageType.messageType())) ? "" : messageType.messageType();
-                    String spellName = (messageType.spellName() == null || ParseUtils.onlySpaceAndTab(messageType.spellName())) ? "" : messageType.spellName();
-                    String messageString = (messageType.messageString() == null || ParseUtils.onlySpaceAndTab(messageType.messageString())) ? "" : messageType.messageString();
+                    String spellName = (spell.spellName() == null || ParseUtils.onlySpaceAndTab(spell.spellName())) ? "" : spell.spellName();
+                    String messageString = (spell.messageString() == null || ParseUtils.onlySpaceAndTab(spell.messageString())) ? "" : spell.messageString();
                     
                     MonsterSpell damageType = MonsterSpell.valueOf("RSF_" + spellName);
-                    MonsterSpellText.MonsterSpellMessageType visType = 
-                            MonsterSpellText.MonsterSpellMessageType.valueOf(visInvisMiss.toUpperCase());
+                    MonsterSpellText.MonsterSpellMessageType visType = spell.messageType();
                     
                     MonsterSpellText monMessage = new MonsterSpellText(visType, damageType, messageString);
                     spellMessages.add(monMessage);
                 } catch (IllegalArgumentException e) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal spell message: message-" + messageType.messageType() + ":"
-                            + messageType.spellName() + ":" + messageType.messageString();
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal spell message: ", "message-" + 
+                            spell.messageType().name().toLowerCase(Locale.ROOT) +
+                            ":" + spell.spellName() + ":" + spell.messageString());
                 }
             }
             // drop: and drop-base: both feed this single list. A drop: resolves to a specific
@@ -384,10 +354,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 if (!chance.isEmpty() && !minStr.isEmpty() && !maxStr.isEmpty()) {
                     TValue tValue = TValue.fromName(dropTvalStr);
                     if (tValue == null) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal drop type value: " + dropTvalStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "anillegal drop type value: ", dropTvalStr);
                     }
                     ObjectKind kind;
                     if (dropName.isEmpty())
@@ -395,60 +362,37 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                     else
                         kind = ObjectRegistry.lookupObjectKind(tValue, dropName);
                     if (kind == null && !dropName.isEmpty()) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal drop base value: " + dropName;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal drop base value: ", dropName);
                     }
                     if (ParseUtils.minusFound(chance)) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal percentage value: " + chance;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal percentage value: ", chance);
                     }
                     int percentage = ParseUtils.parseIntString("Monster", chance, line, filename, "percentage");
                     if (ParseUtils.minusFound(minStr)) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal minimum value: " + minStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal minimum value: ", minStr);
                     }
                     int min = ParseUtils.parseIntString("Monster", minStr, line, filename, "minimum");
                     if (ParseUtils.minusFound(maxStr)) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal maximum value: " + maxStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal maximum value: ", maxStr);
                     }
                     int max = ParseUtils.parseIntString("Monster", maxStr, line, filename, "maximum");
                     if (percentage < 0) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "a negative percentage value: " + chance;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "a negative percentage value: ", chance);
                     }
                     if (min < 0 || min > 99) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an out of bounds minimum value: " + minStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an out of bounds minimum value: ", minStr);
                     }
                     if (max < 0 || max > 99) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an out of bounds maximum value: " + maxStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an out of bounds maximum value: ", maxStr);
                     }
                     if (kind != null)
                         drops.add(new MonsterDrop(tValue, kind, percentage, min, max));
                     else
                         drops.add(new MonsterDrop(tValue, percentage, min, max));
                 } else {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal drops value: " + drop.type() + ":" + drop.name() + ":" + drop.chance() 
-                            + ":" + drop.min() + ":" + drop.max();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal drops value: ",
+                            drop.type() + ":" + drop.name() + ":" + drop.chance() 
+                            + ":" + drop.min() + ":" + drop.max());
                 }
             }
             List<MonsterFriends> friends = new ArrayList<>();
@@ -458,30 +402,25 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 String nameStr = friend.name();
                 // A "same" friend (any case) refers to this race. Substitute its actual name now, so
                 // the second-pass lookup in resolveFriends treats it like any other race reference.
+                // ACCEPTED DEVIATION (2026-10-26, docs/Accepted_Deviations.md, "Monster"): C's
+                // finish_parse_monster points a "same" friend at the race itself. Looking it up by
+                // name finds the first race of that name, so where two races share a name, the
+                // later one's "same" friend is the earlier race.
                 if (nameStr.equalsIgnoreCase("same"))
                     nameStr = name;
                 String roleStr = friend.role();
                 if (ParseUtils.minusFound(chanceStr)) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal chance value: " + chanceStr;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal chance value: ", chanceStr);
                 }
                 int chance = ParseUtils.parseIntString("Monster", chanceStr, line, filename, "friends chance");
                 if (chance < 0) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal chance value: " + chanceStr;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal chance value: ", chanceStr);
                 }
                 Random numberDie = null;
                 if (!numberStr.isEmpty()) {
                     numberDie = Random.parseStr(numberStr);
                     if (numberDie == null) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal friend die value: " + numberStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal friend die value: ", numberStr);
                     }
                 }
                 MonsterGroupRole role = MonsterGroupRole.MON_GROUP_MEMBER;
@@ -491,10 +430,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                     else if (roleStr.equals("bodyguard"))
                         role = MonsterGroupRole.MON_GROUP_BODYGUARD;
                     else {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal friends role value: " + roleStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal friends role value: ", roleStr);
                     }
                 }
                 if (numberDie != null) {
@@ -502,10 +438,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                     int sides = numberDie.getSides();
                     friends.add(new MonsterFriends(nameStr, role, chance, dice, sides));
                 } else {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal friends die value: " + numberStr;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal friends die value: ", numberStr);
                 }
             }
             List<MonsterFriendsBase> friendsBase = new ArrayList<>();
@@ -515,33 +448,21 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 String baseKind = friend.name();
                 String roleStr = friend.role();
                 if (ParseUtils.minusFound(friend.chance())) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal chance value: " + friend.chance();
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal chance value: ", friend.chance());
                 }
                 int chance = ParseUtils.parseIntString("Monster", friend.chance(), line, filename, "chance");
                 if (chance < 0) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal chance value: " + chanceStr;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal chance value: ", chanceStr);
                 }
                 MonsterBase monsterBase = MonsterRegistry.lookupMonsterBase(baseKind);
                 if (monsterBase == null) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal friends base value: " + baseKind;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal friends base value: ", baseKind);
                 }
                 Random numberDie = null;
                 if (!numberStr.isEmpty()) {
                     numberDie = Random.parseStr(numberStr);
                     if (numberDie == null) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal friends base die value: " + numberStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal friends base die value: ", numberStr);
                     }
                 }
                 MonsterGroupRole role = MonsterGroupRole.MON_GROUP_MEMBER;
@@ -551,17 +472,11 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                     else if (roleStr.equals("bodyguard"))
                         role = MonsterGroupRole.MON_GROUP_BODYGUARD;
                     else {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal friends role value: " + roleStr;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal friends role value: ", roleStr);
                     }
                 }
                 if (numberDie == null) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal number die value: " + numberStr;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal number die value: ", numberStr);
                 } else {
                     friendsBase.add(new MonsterFriendsBase(monsterBase, role, chance, numberDie.getDice(),
                             numberDie.getSides()));
@@ -574,25 +489,19 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 String sVal = mimic.sVal();
                 TValue tValue = TValue.fromName(tVal);
                 if (tValue == null) {
-                    String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal mimic value: " + tVal;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
+                    throw createError(line, filename, "an illegal mimic value: ", tVal);
                 } else {
                     mimicKind = ObjectRegistry.lookupObjectKind(tValue, sVal);
                     if (mimicKind == null) {
-                        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal mimic value: " + sVal;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
+                        throw createError(line, filename, "an illegal mimic value: ", sVal);
                     }
                 }
                 mimics.add(mimicKind);
             }
             // Shape names are kept as bare strings and resolved (to a base or a race) in the second
-            // pass, since a shape may name a race defined later in the file.
+            // pass, since a shapes may name a race defined later in the file.
             List<MonsterShape> shapes = new ArrayList<>();
-            for (String shapeBase : record.shape()) {
+            for (String shapeBase : record.shapes()) {
                 shapes.add(new MonsterShape(shapeBase));
             }
             // ACCEPTED DEVIATION (2026-10-26, docs/Accepted_Deviations.md, "Monster"): C stores the
@@ -608,7 +517,10 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                     visualsCycler = group.get(colourCycleName);
                 }
             }
-            
+
+            // parse_monster_spells' rule: a race that has an innate spell but no innate-freq: line
+            // gets an innate frequency of 4, and one with a spell that is neither innate nor a breath
+            // but no spell-freq: line gets a spell frequency of 4. An explicit line always wins.
             boolean hasSpell = false;
             boolean hasInnate = false;
             
@@ -630,5 +542,27 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
         }
 
         return monsters;
+    }
+
+    /**
+     * Builds the exception for a record C's parser would refuse, and logs its message at {@code fatal}.
+     * The message reads {@code Monster starting at line: <line> of file: <filename> has <prefix><value>}.
+     * The caller throws what this returns, so the compiler can see that the {@code throw} ends the path.
+     *
+     * <p>The line is the record's {@code name:} line, not the line of the directive that failed, as
+     * {@link MonsterParseRecord} keeps only that one. C's parser error names the failing line itself.
+     *
+     * <p>Function createError coded on or before 261218, commented in full on 261218.
+     *
+     * @param line     the line of the record's {@code name:} directive
+     * @param filename the file the record was read from
+     * @param prefix   the description of the fault, ending with {@code ": "}
+     * @param value    the offending text, as written in the file
+     * @return the exception to throw, carrying the logged message
+     */
+    private DataFileParseException createError(int line, String filename, String prefix, String value) {
+        String msg = "Monster starting at line: " + line + " of file: " + filename + " has " + prefix + value;
+        logger.fatal(msg);
+        return new DataFileParseException(msg);
     }
 }

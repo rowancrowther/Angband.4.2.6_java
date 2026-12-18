@@ -21,9 +21,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import uk.co.jackoftradesltd.channel.StartupOptions;
 import uk.co.jackoftradesltd.channel.Channels;
 import uk.co.jackoftradesltd.channel.Receiver;
+import uk.co.jackoftradesltd.channel.StartupOptions;
 import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.ChannelMessage;
@@ -92,7 +92,7 @@ class CoreTest {
 
     /**
      * Defaults for every switch, since none of them reaches the loop yet. Passed rather than
-     * {@code null} so that the day one of them is read, these tests exercise the same shape
+     * {@code null} so that the day one of them is read, these tests exercise the same shapes
      * {@code main()} builds.
      */
     private static final StartupOptions NO_OPTIONS =

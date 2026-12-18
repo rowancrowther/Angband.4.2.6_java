@@ -320,7 +320,7 @@ class UIEntryAssemblerTest {
 
         assertEquals(25, out.size());
         // parse_entry_flags sets the flag on the embryo, and hatch_embryo copies flags to each
-        // parameterised entry, so all 25 carry it (this is resist_ui_compact_0's shape).
+        // parameterised entry, so all 25 carry it (this is resist_ui_compact_0's shapes).
         assertTrue(out.stream().allMatch(e -> e.getEntryFlag().has(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX)));
     }
 

@@ -35,7 +35,7 @@ import java.util.Arrays;
  * defaults, copied into the constants once when the enum initializes. Nothing else may hold a
  * path, and that is the whole design: an earlier version had the mapping written in three places -
  * these fields, the enum, and a {@code switch} in {@link #setDirectory} - and produced two bugs of
- * the same shape. One name was spelled {@code "archives"} in the switch and {@code "archive"} in
+ * the same shapes. One name was spelled {@code "archives"} in the switch and {@code "archive"} in
  * the enum, so that override was accepted and silently dropped; and because the enum copied the
  * fields at class-init and {@code setDirectory} wrote the fields, an override never reached the
  * only copy anyone read. Both vanish once there is one place to write and one place to read.

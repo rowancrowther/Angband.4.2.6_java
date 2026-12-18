@@ -218,7 +218,7 @@ class EffectBlockTest {
 
     @Test
     void simpleBasePlusMBonusDice() {
-        // "base + M-bonus, no dice" (e.g. 300+m35) is a real gamedata shape; the value must survive whole.
+        // "base + M-bonus, no dice" (e.g. 300+m35) is a real gamedata shapes; the value must survive whole.
         Errors errors = new Errors();
         EffectBlock.EffectBlockContext ctx = parser("effect:DAMAGE\ndice:300+m35\n", errors).effectBlock();
 
@@ -228,7 +228,7 @@ class EffectBlockTest {
 
     @Test
     void complexBasePlusMBonusDice() {
-        // The same shape with variable base and bonus (e.g. $B+m$M) is the complex form; needs its expr: lines.
+        // The same shapes with variable base and bonus (e.g. $B+m$M) is the complex form; needs its expr: lines.
         Errors errors = new Errors();
         EffectBlock.EffectBlockContext ctx = parser(
                 "effect:DAMAGE\n"
@@ -242,7 +242,7 @@ class EffectBlockTest {
     }
 
     /**
-     * Radius and other come through as the text written, whatever the shape: sign, 0x prefix,
+     * Radius and other come through as the text written, whatever the shapes: sign, 0x prefix,
      * leading zero, hex letters, trailing text. Turning the text into a number is the assembler's
      * job, so nothing is refused here.
      *
@@ -279,7 +279,7 @@ class EffectBlockTest {
     }
 
     /**
-     * {@code effect-yx:} values come through as the text written, whatever the shape.
+     * {@code effect-yx:} values come through as the text written, whatever the shapes.
      *
      * <p>Function effectYxKeepsTheTextAsWritten coded on 261112, commented in full on 261112.
      */

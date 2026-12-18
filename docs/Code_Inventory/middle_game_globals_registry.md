@@ -1599,14 +1599,14 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRegistry.lookupPlayerShape(String)`** → `PlayerShape` — *public static method*
-  - Outline: Look up a player shape by name, matching case exactly.
+  - Outline: Look up a player shapes by name, matching case exactly.
   - Coded: unstamped · Commented: in full 261026 · Later edits: 261108
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerRegistry.lookupPlayerShape(int)`** → `PlayerShape` — *public static method*
-  - Outline: Look up a player shape by its `sidx`, the number its place in `shape.txt` gave it.
+  - Outline: Look up a player shapes by its `sidx`, the number its place in `shape.txt` gave it.
   - Coded: on 261026 · Commented: in full 261026 · Later edits: 261108
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

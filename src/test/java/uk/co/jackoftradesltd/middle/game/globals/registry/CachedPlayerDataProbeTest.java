@@ -31,11 +31,7 @@ import uk.co.jackoftradesltd.middle.objects.ElementInfo;
 import uk.co.jackoftradesltd.middle.objects.KnownObject;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectModifier;
-import uk.co.jackoftradesltd.middle.player.Player;
-import uk.co.jackoftradesltd.middle.player.PlayerClass;
-import uk.co.jackoftradesltd.middle.player.PlayerProperty;
-import uk.co.jackoftradesltd.middle.player.PlayerRace;
-import uk.co.jackoftradesltd.middle.player.PlayerShape;
+import uk.co.jackoftradesltd.middle.player.*;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerSkill;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
@@ -45,9 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Probe for the cache-fill block of C's {@code compute_ui_entry_values_for_player}: when
@@ -175,7 +169,7 @@ class CachedPlayerDataProbeTest {
         CachedPlayerData cache = new CachedPlayerData();
         UIEntryValue result = UIEntryValueRegistry.computeForPlayer(ENTRY, player, cache);
 
-        assertEquals(1, result.val(), "race grants OF_FREE_ACT; shape contributes nothing");
+        assertEquals(1, result.val(), "race grants OF_FREE_ACT; shapes contributes nothing");
         assertTrue(cache.hasUntimedFlag(ObjectFlag.OF_FREE_ACT), "the caller keeps the filled cache");
     }
 

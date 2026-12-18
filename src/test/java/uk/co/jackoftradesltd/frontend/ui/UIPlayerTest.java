@@ -256,7 +256,7 @@ class UIPlayerTest {
 
         /**
          * The case C's own comment names: the layout was cached for the player's body as it stood,
-         * then the body changed shape — standing in for a race switch mid-game, which can bring a
+         * then the body changed shapes — standing in for a race switch mid-game, which can bring a
          * different equipment slot count. The cache is now stale and must fail even though nothing
          * about the config itself was touched.
          *
@@ -870,7 +870,7 @@ class UIPlayerTest {
      * same comparison a second time ({@code ui-player.c:504-508}). The method is private, so
      * every test reaches it by reflection, and cell contents are read back from the
      * {@link CellGrid} a hand-built {@link Term}/{@link TermData} pair writes into, the same
-     * fixture shape {@code TermPutStrTest} uses.
+     * fixture shapes {@code TermPutStrTest} uses.
      *
      * <p>The five fixture stats are chosen to each exercise a different combination: index 0
      * (STR) is undrained with an ordinary maximum; index 1 (INT) is drained with the natural
@@ -1126,7 +1126,7 @@ class UIPlayerTest {
      * {@link UIPlayer} can construct without reflection, and its three methods are direct field
      * pass-throughs (a {@link java.util.function.Supplier#get()} delegation for {@code getPanel}) with
      * no C-derived computation of their own to check against {@code ui-player.c} — the value worth
-     * fixing was the {@code panelFunc} field's shape, already covered by the stage-1 review rather
+     * fixing was the {@code panelFunc} field's shapes, already covered by the stage-1 review rather
      * than a test.
      */
     @Nested

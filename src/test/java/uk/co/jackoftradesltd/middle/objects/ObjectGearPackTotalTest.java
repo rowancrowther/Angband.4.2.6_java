@@ -399,7 +399,7 @@ class ObjectGearPackTotalTest {
 
         /**
          * The gear list holds the 'b'-labelled stack before the 'a'-labelled one, so a search that
-         * stopped comparing after its first match - the shape of the regression this suite guards
+         * stopped comparing after its first match - the shapes of the regression this suite guards
          * against - would report 'b' instead.
          */
         @Test

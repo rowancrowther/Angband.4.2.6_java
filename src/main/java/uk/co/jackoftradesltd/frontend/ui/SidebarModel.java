@@ -40,7 +40,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * being architected out in their favour. Today this class holds the HP and SP pairs, the
  * hit-point warning option, whether the class has spells and its first-spell level, the player's
  * level and maximum level, title, race name, class name, full name, wizard and total-winner flags,
- * shape name and shapechanged status, current and displayed experience, gold, armour class, and the
+ * shapes name and shapechanged status, current and displayed experience, gold, armour class, and the
  * five stats' current/maximum/displayed-use values, and the tracked monster's
  * health-bar state (hit points, visibility, seven timed-effect flags, and whether the player is
  * hallucinating), and the player's speed with the effective-speed option and the two energy-table
@@ -148,7 +148,7 @@ public class SidebarModel {
     private static boolean isTotalWinner;
 
     /**
-     * The name of the player's current shape, C's {@code player->shape->name}, written each time an
+     * The name of the player's current shapes, C's {@code player->shapes->name}, written each time an
      * {@code EVENT_PLAYERTITLE} message is routed and read whenever the sidebar's title row is
      * drawn.
      *
@@ -208,7 +208,7 @@ public class SidebarModel {
      */
     private static long maxXp;
     /**
-     * Whether the player is currently in a non-normal shape, C's {@code player_is_shapechanged}
+     * Whether the player is currently in a non-normal shapes, C's {@code player_is_shapechanged}
      * ({@code [C] player-util.c}) — the port of what {@code prt_race} and {@code prt_class}
      * ({@code [C] ui-display.c}) each re-check against the live global at draw time, so that a
      * shapechanged player's race and class fields are blanked rather than shown.
@@ -1328,25 +1328,25 @@ public class SidebarModel {
     }
 
     /**
-     * Read the shape name last written by {@link #setShapeName(String)}, for the sidebar's title
+     * Read the shapes name last written by {@link #setShapeName(String)}, for the sidebar's title
      * row - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code fmt_title} ({@code [C] ui-display.c}) is today's only reader.
      *
      * <p>Method getShapeName coded on 260927, commented in full on 260927.
      *
-     * @return the name of the player's current shape, C's {@code player->shape->name}
+     * @return the name of the player's current shapes, C's {@code player->shapes->name}
      */
     public static String getShapeName() {
         return shapeName;
     }
 
     /**
-     * Write the shape name. Package-private, so only {@link RedrawRouter#setTitle} - the only class
+     * Write the shapes name. Package-private, so only {@link RedrawRouter#setTitle} - the only class
      * in this package today - can write the model directly.
      *
      * <p>Method setShapeName coded on 260927, commented in full on 260927.
      *
-     * @param shapeName the name of the player's current shape, C's {@code player->shape->name}
+     * @param shapeName the name of the player's current shapes, C's {@code player->shapes->name}
      */
     static void setShapeName(String shapeName) {
         SidebarModel.shapeName = shapeName;

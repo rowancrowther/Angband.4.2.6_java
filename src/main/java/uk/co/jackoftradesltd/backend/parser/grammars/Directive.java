@@ -54,7 +54,7 @@ import java.util.List;
  *
  * <p>Nothing here stops a caller passing an empty or mutable list, or a name that matches no hook.
  * The grammars always pass a list they have just built, so a hand-built {@code Directive} (as the
- * tests build) is the only way to reach an unusual shape.
+ * tests build) is the only way to reach an unusual shapes.
  *
  * <p>Coded on 261114, commented in full on 261115, name description corrected on 261125 and cross-referenced to the vault entry on 261125.
  *

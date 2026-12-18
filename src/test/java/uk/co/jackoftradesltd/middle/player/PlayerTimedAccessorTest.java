@@ -31,10 +31,7 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Player#getTimedEffectOrDefault(TimedEffect, int)} and
@@ -90,7 +87,7 @@ class PlayerTimedAccessorTest {
     }
 
     /**
-     * Empties the timed table, leaving a character in the shape a hand-built fixture has: no key for
+     * Empties the timed table, leaving a character in the shapes a hand-built fixture has: no key for
      * any effect at all.
      *
      * @throws Exception if the field cannot be reached

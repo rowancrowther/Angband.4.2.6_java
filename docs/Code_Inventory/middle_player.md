@@ -847,7 +847,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`Player.shape`** → `PlayerShape` — *private field*
-  - Outline: The player's current shape, if shapechanged - the port of C's `p->shape`.
+  - Outline: The player's current shapes, if shapechanged - the port of C's `p->shapes`.
   - Coded: before 260815 · Commented: in full 261008
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -945,7 +945,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`Player.getShape()`** → `PlayerShape` — *public method*
-  - Outline: The shape the player is currently in — the port of C's `p->shape`.
+  - Outline: The shapes the player is currently in — the port of C's `p->shapes`.
   - Coded: unstamped · Commented: in full 260901 · Later edits: 261008
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -987,7 +987,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`Player.isShapeChanged()`** → `boolean` — *public method*
-  - Outline: Reports whether the player is currently in a non-normal shape - the port of C's `player_is_shapechanged` (`player-util.c`), which is `streq(p->shape->name, "normal") ? false : true`.
+  - Outline: Reports whether the player is currently in a non-normal shapes - the port of C's `player_is_shapechanged` (`player-util.c`), which is `streq(p->shapes->name, "normal") ? false : true`.
   - Coded: before 260815 · Commented: in full 261008
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -1596,7 +1596,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`Player.setShape(PlayerShape)`** → `void` — *public method*
-  - Outline: Replaces the shape the player is currently in - the port of writing C's `p->shape` (`player.h`).
+  - Outline: Replaces the shapes the player is currently in - the port of writing C's `p->shapes` (`player.h`).
   - Coded: unstamped · Commented: in full 260903
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -2127,42 +2127,42 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerBirthStateRegistry.getStats()`** → `Map<Stats,Integer>` — *public static method*
-  - Outline: The point-buy value for every stat, keyed by `Stats` - the port of the whole-array form of reading C's `stats` (`player-birth.c`), the shape callers like `reset_stats`, `generate_stats` and `get_stats` use when they take the array by reference rather than one stat at a time.
+  - Outline: The point-buy value for every stat, keyed by `Stats` - the port of the whole-array form of reading C's `stats` (`player-birth.c`), the shapes callers like `reset_stats`, `generate_stats` and `get_stats` use when they take the array by reference rather than one stat at a time.
   - Coded: on 260907 · Commented: in full 261011
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerBirthStateRegistry.setStats(Map<Stats,Integer>)`** → `void` — *public static method*
-  - Outline: Writes the point-buy value for every stat, replacing the map wholesale - the port of the whole-array form of writing C's `stats`, the shape a caller like `reset_stats` or `generate_stats` uses when it fills the array afresh.
+  - Outline: Writes the point-buy value for every stat, replacing the map wholesale - the port of the whole-array form of writing C's `stats`, the shapes a caller like `reset_stats` or `generate_stats` uses when it fills the array afresh.
   - Coded: on 260907 · Commented: in full 261011
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerBirthStateRegistry.getPointsSpent()`** → `Map<Stats,Integer>` — *public static method*
-  - Outline: The points spent raising every stat so far, keyed by `Stats` - the port of the whole-array form of reading C's `points_spent` (`player-birth.c`), the shape `reset_stats`, `generate_stats`, `buy_stat` and `sell_stat` use when they take the array by reference.
+  - Outline: The points spent raising every stat so far, keyed by `Stats` - the port of the whole-array form of reading C's `points_spent` (`player-birth.c`), the shapes `reset_stats`, `generate_stats`, `buy_stat` and `sell_stat` use when they take the array by reference.
   - Coded: on 260907 · Commented: in full 261011
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerBirthStateRegistry.setPointsSpent(Map<Stats,Integer>)`** → `void` — *public static method*
-  - Outline: Writes the points spent raising every stat so far, replacing the map wholesale - the port of the whole-array form of writing C's `points_spent`, the shape a caller like `reset_stats` or `generate_stats` uses when it fills the array afresh.
+  - Outline: Writes the points spent raising every stat so far, replacing the map wholesale - the port of the whole-array form of writing C's `points_spent`, the shapes a caller like `reset_stats` or `generate_stats` uses when it fills the array afresh.
   - Coded: on 260907 · Commented: in full 261011
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerBirthStateRegistry.getPointsInc()`** → `Map<Stats,Integer>` — *public static method*
-  - Outline: The cost of the next point-buy point on every stat, keyed by `Stats` - the port of the whole-array form of reading C's `points_inc` (`player-birth.c`), the shape `reset_stats`, `generate_stats`, `buy_stat` and `sell_stat` use when they take the array by reference.
+  - Outline: The cost of the next point-buy point on every stat, keyed by `Stats` - the port of the whole-array form of reading C's `points_inc` (`player-birth.c`), the shapes `reset_stats`, `generate_stats`, `buy_stat` and `sell_stat` use when they take the array by reference.
   - Coded: on 260907 · Commented: in full 261011
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerBirthStateRegistry.setPointsInc(Map<Stats,Integer>)`** → `void` — *public static method*
-  - Outline: Writes the cost of the next point-buy point on every stat, replacing the map wholesale - the port of the whole-array form of writing C's `points_inc`, the shape a caller like `reset_stats` or `generate_stats` uses when it fills the array afresh.
+  - Outline: Writes the cost of the next point-buy point on every stat, replacing the map wholesale - the port of the whole-array form of writing C's `points_inc`, the shapes a caller like `reset_stats` or `generate_stats` uses when it fills the array afresh.
   - Coded: on 260907 · Commented: in full 261011
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -2430,7 +2430,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerCalcs.calcBonuses(Player, PlayerState, boolean, boolean)`** → `void` — *public static method*
-  - Outline: Recomputes everything about the character that is derived rather than stored, filling `state` from the player's race, class, level, equipment, shape and running statuses — the port of C's `calc_bonuses` (`player-calcs.c`).
+  - Outline: Recomputes everything about the character that is derived rather than stored, filling `state` from the player's race, class, level, equipment, shapes and running statuses — the port of C's `calc_bonuses` (`player-calcs.c`).
   - Coded: unstamped · Commented: in full 261014
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -3999,49 +3999,49 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.name`** → `String` — *private field*
-  - Outline: Display name of the shape, e.g. `"bat"` (C: `player_shape.name`, set by the `name:` line of `shape.txt`).
+  - Outline: Display name of the shapes, e.g. `"bat"` (C: `player_shape.name`, set by the `name:` line of `shape.txt`).
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.toAc`** → `int` — *private field*
-  - Outline: Armour-class bonus granted while in this shape (C: `player_shape.to_a`, the `to-a` field of the `combat:` line).
+  - Outline: Armour-class bonus granted while in this shapes (C: `player_shape.to_a`, the `to-a` field of the `combat:` line).
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.toHit`** → `int` — *private field*
-  - Outline: To-hit bonus granted while in this shape (C: `player_shape.to_h`, the `to-h` field of the `combat:` line).
+  - Outline: To-hit bonus granted while in this shapes (C: `player_shape.to_h`, the `to-h` field of the `combat:` line).
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.toDam`** → `int` — *private field*
-  - Outline: To-damage bonus granted while in this shape (C: `player_shape.to_d`, the `to-d` field of the `combat:` line).
+  - Outline: To-damage bonus granted while in this shapes (C: `player_shape.to_d`, the `to-d` field of the `combat:` line).
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.skills`** → `Map<PlayerSkill,Integer>` — *private field*
-  - Outline: Per-skill adjustments applied while in this shape (C: `player_shape.skills`).
+  - Outline: Per-skill adjustments applied while in this shapes (C: `player_shape.skills`).
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.flags`** → `Flag<ObjectFlag>` — *private field*
-  - Outline: Object flags conferred while in this shape (C: `player_shape.flags`, from the `obj-flags:` line), merged into the player's flags when the shape is worn.
+  - Outline: Object flags conferred while in this shapes (C: `player_shape.flags`, from the `obj-flags:` line), merged into the player's flags when the shapes is worn.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.pflags`** → `Flag<PlayerFlag>` — *private field*
-  - Outline: Player (class/race) flags conferred while in this shape (C: `player_shape.pflags`, from the `player-flags:` line), merged into the player's flags when the shape is worn.
+  - Outline: Player (class/race) flags conferred while in this shapes (C: `player_shape.pflags`, from the `player-flags:` line), merged into the player's flags when the shapes is worn.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4062,21 +4062,21 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.effect`** → `List<Effect>` — *private field*
-  - Outline: Effects fired when this shape is assumed (C: `player_shape.effect`, a linked chain built by the `effect:` / `dice:` / `expr:` lines); empty if none.
+  - Outline: Effects fired when this shapes is assumed (C: `player_shape.effect`, a linked chain built by the `effect:` / `dice:` / `expr:` lines); empty if none.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.numBlows`** → `int` — *private field*
-  - Outline: Number of `blow:` lines the shape carries (C: `player_shape.num_blows`), which is the size of `#playerBlow`.
+  - Outline: Number of `blow:` lines the shapes carries (C: `player_shape.num_blows`), which is the size of `#playerBlow`.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.playerBlow`** → `List<PlayerBlow>` — *private field*
-  - Outline: The named unarmed blows available in this shape (C: `player_shape.blows`, see `PlayerBlow`).
+  - Outline: The named unarmed blows available in this shapes (C: `player_shape.blows`, see `PlayerBlow`).
   - Coded: before 260820 · Commented: in full 261009 · Later edits: 261108
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4090,14 +4090,14 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.PlayerShape(String, int, int, int, Map<PlayerSkill,Integer>, Flag<ObjectFlag>, Flag<PlayerFlag>, Map<ObjectModifier,Integer>, Map<ElementEnum,ElementInfo>, List<Effect>, int, List<PlayerBlow>)`** — *public constructor*
-  - Outline: Creates a fully-specified shape from its parsed attributes.
+  - Outline: Creates a fully-specified shapes from its parsed attributes.
   - Coded: before 260820 · Commented: in full 261009 · Later edits: 261108
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.toString()`** → `String` — *public method*
-  - Outline: Returns a debug representation of this shape.
+  - Outline: Returns a debug representation of this shapes.
   - Coded: before 260820 · Commented: in full 261009 · Later edits: 261108
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4132,7 +4132,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.getSkills()`** → `Map<PlayerSkill,Integer>` — *public method*
-  - Outline: Reads `#skills`; the live map is returned, not a copy, and a skill the shape does not adjust is absent.
+  - Outline: Reads `#skills`; the live map is returned, not a copy, and a skill the shapes does not adjust is absent.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4153,14 +4153,14 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.getObjectValueModifiers()`** → `Map<ObjectModifier,Integer>` — *public method*
-  - Outline: Reads `#objectValueModifiers`; the live map is returned, not a copy, and a modifier the shape does not adjust is absent.
+  - Outline: Reads `#objectValueModifiers`; the live map is returned, not a copy, and a modifier the shapes does not adjust is absent.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.getElementValueModifiers()`** → `Map<ElementEnum,ElementInfo>` — *public method*
-  - Outline: Reads `#elementValueModifiers`; the live map is returned, not a copy, and an element the shape does not touch is absent.
+  - Outline: Reads `#elementValueModifiers`; the live map is returned, not a copy, and an element the shapes does not touch is absent.
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4188,7 +4188,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.getModifier(Stats)`** → `int` — *public method*
-  - Outline: This shape's adjustment to one stat — the port of reading C's `shape->modifiers[i]` for `i < STAT_MAX` (the stats loop in `calc_shapechange`, `player-calcs.c`).
+  - Outline: This shape's adjustment to one stat — the port of reading C's `shapes->modifiers[i]` for `i < STAT_MAX` (the stats loop in `calc_shapechange`, `player-calcs.c`).
   - Coded: before 260820 · Commented: in full 261009
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4209,7 +4209,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerShape.equals(Object)`** → `boolean` — *public method*
-  - Outline: Tests two shapes for equality: the name, the three combat bonuses, the blow count, the shape index, the skills, both flag sets, both modifier lists, the effects and the blow must all match.
+  - Outline: Tests two shapes for equality: the name, the three combat bonuses, the blow count, the shapes index, the skills, both flag sets, both modifier lists, the effects and the blow must all match.
   - Coded: on 261203 · Commented: in full 261203
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -4527,7 +4527,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`PlayerState.statAdd(Stats, int)`** → `void` — *public method*
-  - Outline: Accumulates a stat bonus from equipment or a shape — C's `state.stat_add[stat] += n`.
+  - Outline: Accumulates a stat bonus from equipment or a shapes — C's `state.stat_add[stat] += n`.
   - Coded: unstamped · Commented: in full 261008
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

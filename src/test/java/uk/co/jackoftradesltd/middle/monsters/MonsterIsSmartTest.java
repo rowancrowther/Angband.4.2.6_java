@@ -127,13 +127,13 @@ class MonsterIsSmartTest {
     }
 
     /**
-     * The "or was" half of C's comment: a smart monster wearing a dull shape. The first clause
+     * The "or was" half of C's comment: a smart monster wearing a dull shapes. The first clause
      * fires on {@code original_race} and the current race is never reached, so it stays smart for
-     * as long as the shape holds. This is the case that would fail if the port read
+     * as long as the shapes holds. This is the case that would fail if the port read
      * {@code mon->race} alone, the way {@code monster_is_stupid} does.
      */
     @Test
-    @DisplayName("a smart monster in a dull shape is still smart")
+    @DisplayName("a smart monster in a dull shapes is still smart")
     void originalRaceSmartCurrentNot() throws Exception {
         Monster mon = monsterOf(raceWith(), raceWith(MonsterRaceFlag.RF_SMART));
 
@@ -141,13 +141,13 @@ class MonsterIsSmartTest {
     }
 
     /**
-     * The mirror case: a dull monster wearing a clever shape. The first clause fails, so the
-     * current race decides and the monster is smart while the shape holds. A port that preferred
-     * {@code original_race} outright — the shape of {@code monster_is_unique} — would wrongly
+     * The mirror case: a dull monster wearing a clever shapes. The first clause fails, so the
+     * current race decides and the monster is smart while the shapes holds. A port that preferred
+     * {@code original_race} outright — the shapes of {@code monster_is_unique} — would wrongly
      * answer false.
      */
     @Test
-    @DisplayName("a dull monster in a clever shape is smart")
+    @DisplayName("a dull monster in a clever shapes is smart")
     void currentRaceSmartOriginalNot() throws Exception {
         Monster mon = monsterOf(raceWith(MonsterRaceFlag.RF_SMART), raceWith());
 

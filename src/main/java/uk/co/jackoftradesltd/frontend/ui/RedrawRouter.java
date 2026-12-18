@@ -109,17 +109,17 @@ public class RedrawRouter {
      * Unpacks an {@code EVENT_PLAYERTITLE} payload and writes its four parts into
      * {@link SidebarModel}, C's {@code prt_title} ({@code [C] ui-display.c}, function
      * {@code prt_title}) reading {@code player->wizard}, {@code player->total_winner},
-     * {@code player->shape->name} and the class title table directly by comparison. Guarded on the
-     * payload shape: a signal for {@code EVENT_PLAYERTITLE} carrying anything other than an
+     * {@code player->shapes->name} and the class title table directly by comparison. Guarded on the
+     * payload shapes: a signal for {@code EVENT_PLAYERTITLE} carrying anything other than an
      * {@link EventDataStrings} of exactly four strings is dropped rather than written -
      * {@code strings[0]} is always taken as the title text, {@code strings[1]} as the wizard flag,
-     * {@code strings[2]} as the total-winner flag and {@code strings[3]} as the shape name, matching
+     * {@code strings[2]} as the total-winner flag and {@code strings[3]} as the shapes name, matching
      * the order {@code PlayerCalcs.redrawStuff}'s {@code PR_TITLE} arm sends them in.
      *
      * <p>Method setTitle coded before 260926, commented in full on 260927.
      *
      * @param gameEventData the routed payload; must be an {@link EventDataStrings} of (title,
-     *                      wizard flag, total-winner flag, shape name) or nothing is written
+     *                      wizard flag, total-winner flag, shapes name) or nothing is written
      */
     public static void setTitle(GameEventData gameEventData) {
         if (gameEventData instanceof EventDataStrings(String[] strings)) {
@@ -135,7 +135,7 @@ public class RedrawRouter {
      * is no single C handler this mirrors - {@code get_panel_topleft} ({@code [C] ui-player.c})
      * reads {@code player->full_name} directly rather than through a redraw event, and
      * {@code EVENT_PLAYER_NAME} itself is a port-only addition for the reason its own Javadoc gives.
-     * Guarded on the payload shape, the same way {@link #setTitle} is guarded.
+     * Guarded on the payload shapes, the same way {@link #setTitle} is guarded.
      *
      * <p>Method setName coded before 260926, commented in full on 260926.
      *
@@ -153,7 +153,7 @@ public class RedrawRouter {
      * {@link SidebarModel}, C's {@code prt_race}/{@code prt_class} ({@code [C] ui-display.c},
      * functions {@code prt_race} and {@code prt_class}) reading {@code player->race->name},
      * {@code class->name} and {@code player_is_shapechanged(player)} directly by comparison.
-     * Guarded on the payload shape: a signal for {@code EVENT_RACE_CLASS} carrying anything other
+     * Guarded on the payload shapes: a signal for {@code EVENT_RACE_CLASS} carrying anything other
      * than an {@link EventDataStrings} of exactly a race name, a class name and a shapechanged flag
      * is dropped rather than written - {@code raceClass[0]} is always taken as the race,
      * {@code raceClass[1]} as the class and {@code raceClass[2]} as the shapechanged flag, matching
@@ -175,7 +175,7 @@ public class RedrawRouter {
     /**
      * Unpacks an {@code EVENT_PLAYERLEVEL} payload and writes its pair into {@link SidebarModel},
      * C's {@code prt_level} ({@code [C] ui-display.c}, function {@code prt_level}) reading
-     * {@code player->lev}/{@code max_lev} directly by comparison. Guarded on the payload shape: a
+     * {@code player->lev}/{@code max_lev} directly by comparison. Guarded on the payload shapes: a
      * signal for {@code EVENT_PLAYERLEVEL} carrying anything other than an {@link EventDataStat} is
      * dropped rather than written, mirroring the same guard {@link #setHP} and {@link #setSP} apply.
      *
@@ -199,7 +199,7 @@ public class RedrawRouter {
      *
      * <p><b>Unlike this class's other routing methods, {@code EVENT_EXPERIENCE} carries two
      * separate payloads on two separate dispatches</b>, because a single number and a pair of
-     * numbers cannot share one payload shape. {@code PlayerCalcs.redrawStuff}'s {@code PR_EXP}
+     * numbers cannot share one payload shapes. {@code PlayerCalcs.redrawStuff}'s {@code PR_EXP}
      * arm sends an {@link EventDataLongStat} of (current, maximum) experience first, then a lone
      * {@link EventDataLong} carrying whichever figure C's local {@code xp} would hold - the
      * experience to the next level, or the current total at level fifty. This method is routed
@@ -227,7 +227,7 @@ public class RedrawRouter {
     /**
      * Unpacks an {@code EVENT_GOLD} payload and writes it into {@link SidebarModel}, C's
      * {@code prt_gold} ({@code [C] ui-display.c}, function {@code prt_gold}) reading
-     * {@code player->au} directly by comparison. Guarded on the payload shape, the same way
+     * {@code player->au} directly by comparison. Guarded on the payload shapes, the same way
      * {@link #setName} is guarded.
      *
      * <p>Method setGold coded on 260927, commented in full on 260928.
@@ -245,7 +245,7 @@ public class RedrawRouter {
      * Unpacks an {@code EVENT_EQUIPMENT} payload and writes it into {@link SidebarModel}, C's
      * {@code prt_equippy} ({@code [C] ui-display.c}, function {@code prt_equippy}) reading
      * {@code player->body} and calling {@code object_attr}/{@code object_char} on each slot's
-     * object directly by comparison. Guarded on the payload shape, the same way {@link #setGold}
+     * object directly by comparison. Guarded on the payload shapes, the same way {@link #setGold}
      * is guarded.
      *
      * <p>Method setEquippy coded on 260927, commented in full on 260928.
@@ -264,7 +264,7 @@ public class RedrawRouter {
      * Unpacks an {@code EVENT_STATS} payload and writes one stat row into {@link SidebarModel},
      * C's {@code prt_stat} ({@code [C] ui-display.c}, function {@code prt_stat}) reading
      * {@code player->stat_cur}/{@code stat_max}/{@code state.stat_use}, indexed by stat, directly
-     * by comparison. Guarded on the payload shape, the same way {@link #setGold} is guarded.
+     * by comparison. Guarded on the payload shapes, the same way {@link #setGold} is guarded.
      *
      * <p>Unlike this class's other routing methods, a single call here only ever updates one of
      * the five stats: C's {@code PR_STATS} flag is serviced by five independent {@code prt_stat}
@@ -289,7 +289,7 @@ public class RedrawRouter {
      * Unpacks an {@code EVENT_AC} payload and writes it into {@link SidebarModel}, C's
      * {@code prt_ac} ({@code [C] ui-display.c}, function {@code prt_ac}) reading
      * {@code player->known_state.ac}/{@code to_a} directly by comparison. Guarded on the payload
-     * shape, the same way {@link #setGold} is guarded.
+     * shapes, the same way {@link #setGold} is guarded.
      *
      * <p>Method setAC coded on 260927, commented in full on 260928.
      *
@@ -307,7 +307,7 @@ public class RedrawRouter {
      * {@link SidebarModel}, C's {@code prt_health_aux} and {@code monster_health_attr}
      * ({@code [C] ui-display.c}) reading {@code player->upkeep->health_who}, the monster it points
      * at, and {@code player->timed[TMD_IMAGE]} directly by comparison. Guarded on the payload
-     * shape, the same way {@link #setGold} is guarded.
+     * shapes, the same way {@link #setGold} is guarded.
      *
      * <p>Unlike {@link #setHP} and its siblings this is one dispatch carrying everything, sent by
      * {@code PlayerCalcs.redrawStuff}'s {@code PR_HEALTH} arm. When no monster is tracked the
@@ -346,7 +346,7 @@ public class RedrawRouter {
      * Unpacks an {@code EVENT_PLAYERSPEED} payload and writes its four parts into
      * {@link SidebarModel}, C's {@code prt_speed_aux} ({@code [C] ui-display.c}, function
      * {@code prt_speed_aux}) reading {@code player->state.speed}, the {@code effective_speed}
-     * option and {@code extract_energy[]} directly by comparison. Guarded on the payload shape, the
+     * option and {@code extract_energy[]} directly by comparison. Guarded on the payload shapes, the
      * same way {@link #setGold} is guarded.
      *
      * <p>All four parts are written every time, whether or not the effective-speed option is on;
@@ -373,7 +373,7 @@ public class RedrawRouter {
      * Unpacks an {@code EVENT_DUNGEONLEVEL} payload and writes it into {@link SidebarModel}, C's
      * {@code prt_depth} and {@code fmt_depth} ({@code [C] ui-display.c}, functions
      * {@code prt_depth} and {@code fmt_depth}) reading {@code player->depth} directly by
-     * comparison. Guarded on the payload shape, the same way {@link #setGold} is guarded.
+     * comparison. Guarded on the payload shapes, the same way {@link #setGold} is guarded.
      *
      * <p>The payload is the dungeon level, not the depth in feet: the {@code * 50} that turns one
      * into the other is {@code HandlersHolder.prtDepth}'s job at draw time, as in C. Level

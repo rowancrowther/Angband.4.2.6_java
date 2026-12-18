@@ -37,7 +37,7 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
  * the far side of the boundary, so each redraw event that carries data has to be re-sent as a
  * message whose payload holds the values a C handler would have read for itself.
  *
- * <p>This class exists to hold that translation in one place, following the same shape
+ * <p>This class exists to hold that translation in one place, following the same shapes
  * {@link InitHandlers} already uses: a {@link Sender} handed in at construction,
  * {@link #initHandlers()} subscribing bound method references against the live bus at call time,
  * and a private handler per event that is guarded on the payload it expects. Today it wires
@@ -110,7 +110,7 @@ public class RedrawHandlers {
      * {@code EVENT_HP} with the player's current and maximum hit points already attached as an
      * {@link EventDataStat}. This forwards that record unchanged onto the core channel - unlike
      * {@code InitHandlers.splashScreenNote}, which unwraps a string payload before resending it,
-     * there is nothing here to unwrap: the shape {@code EventDataStat} arrives in is the shape the
+     * there is nothing here to unwrap: the shapes {@code EventDataStat} arrives in is the shapes the
      * front end needs it in.
      *
      * <p>Guarded on the payload: a signal for {@code EVENT_HP} carrying anything other than an

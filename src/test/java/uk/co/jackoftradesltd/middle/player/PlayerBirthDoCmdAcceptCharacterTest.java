@@ -250,7 +250,7 @@ class PlayerBirthDoCmdAcceptCharacterTest {
 
     /**
      * An {@link EventsHandler} that keeps every dispatch instead of delivering it, so
-     * {@code EVENT_LEAVE_BIRTH} can be asserted without a display attached - the same shape
+     * {@code EVENT_LEAVE_BIRTH} can be asserted without a display attached - the same shapes
      * {@code PlayerBirthDoCmdBirthInitTest} uses. The three registration methods are unused here and
      * left empty.
      */

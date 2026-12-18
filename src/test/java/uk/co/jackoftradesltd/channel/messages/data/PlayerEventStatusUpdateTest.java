@@ -30,9 +30,7 @@ import java.lang.reflect.RecordComponent;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link PlayerEventStatusUpdate#getPlayerStatusView()}/{@link PlayerEventStatusUpdate#getPlayerCharSheetView()},
@@ -80,9 +78,9 @@ class PlayerEventStatusUpdateTest {
      * every {@code updatePlayerCharSheet*} setter currently resets to its type's zero value —
      * {@code 0} or {@code false} — instead of carrying forward from
      * {@link PlayerEventStatusUpdate#cachedPlayerCharSheetView}, unlike the other 24 fields. Added
-     * with the fields themselves ahead of the record shape {@code getPanelSkills()} is really meant
+     * with the fields themselves ahead of the record shapes {@code getPanelSkills()} is really meant
      * to arrive through, a placeholder Rowan chose deliberately over building throw-away plumbing
-     * for a shape about to change again. {@link #assertOnlyFieldChanged} treats every name in this
+     * for a shapes about to change again. {@link #assertOnlyFieldChanged} treats every name in this
      * set as "resets to default" rather than "must equal the baseline", so
      * {@link #updatingOneCharSheetFieldLeavesEveryOtherFieldUntouched} documents today's real
      * behaviour instead of asserting the untouched-field invariant the other 24 fields keep. When

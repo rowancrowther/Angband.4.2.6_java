@@ -371,7 +371,7 @@ class ChunkMarkWasSeenTest {
 
         /**
          * The snapshot lands on the grid that was seen, and not on its transpose. On a level this
-         * shape {@code (row 1, col 4)} and {@code (row 4, col 1)} are both valid grids, so an
+         * shapes {@code (row 1, col 4)} and {@code (row 4, col 1)} are both valid grids, so an
          * {@code x}/{@code y} swap would be silent everywhere except a test that names both.
          */
         @Test

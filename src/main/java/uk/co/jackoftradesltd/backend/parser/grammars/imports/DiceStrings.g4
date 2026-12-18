@@ -39,7 +39,7 @@
  * reach the alternative in question - which is not always the obvious one. See
  * "Simple vs complex" and "Where the two C parsers disagree" below.
  *
- * === The dice-string shape ===
+ * === The dice-string shapes ===
  *
  * Ignoring the two features no gamedata file currently uses (see "Deliberate
  * omissions" below), the format is:
@@ -238,7 +238,7 @@ fragment DICE_ANY_NUMBER
 /*
  * @author Rowan Crowther
  *
- * The complex-dice-string body: the canonical dice shape with every numeric
+ * The complex-dice-string body: the canonical dice shapes with every numeric
  * slot widened to DICE_ANY_NUMBER (integer OR '$'-variable). The four
  * alternatives are:
  *
@@ -274,7 +274,7 @@ fragment COMPLEX_DICE_STRING_BODY
 /*
  * @author Rowan Crowther
  *
- * The simple-dice-string body: the canonical dice shape of
+ * The simple-dice-string body: the canonical dice shapes of
  * COMPLEX_DICE_STRING_BODY with every numeric slot restricted to a literal
  * integer (DICE_SIMPLE_NUMBER) - i.e. no '$'-variables. Exposed as a fragment so
  * all grammars can reuse this exact body in their own mode-scoped wrapper

@@ -25,17 +25,14 @@ import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerRedraw;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the redraw-flag half of {@link PlayerUpkeep} — the port of C's
  * {@code p->upkeep->redraw} and the take/clear pair {@code redraw_stuff} uses on it
  * ({@code player-calcs.c:2678-2711}).
  *
- * <p>C's repaint pass has a shape these three methods exist to support, and each step of it is a
+ * <p>C's repaint pass has a shapes these three methods exist to support, and each step of it is a
  * separate thing that can be got wrong:
  *
  * <ol>

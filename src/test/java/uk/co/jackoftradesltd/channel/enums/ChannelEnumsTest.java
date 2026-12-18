@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for the vocabularies the channel messages are written in — the enums that say what a
- * message <em>means</em>, as against the records that say what shape it is.
+ * message <em>means</em>, as against the records that say what shapes it is.
  *
  * <p>Every one of these is a transcription of a list in the C source, and a transcription has one
  * interesting failure mode: something dropped, duplicated or mistyped in the middle, where nobody

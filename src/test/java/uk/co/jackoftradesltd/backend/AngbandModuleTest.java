@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link AngbandModule}, the port of the C {@code struct init_module}
  * ({@code init.h}).
  *
- * <p>An interface has no behaviour of its own, so these tests pin the shape of the contract
+ * <p>An interface has no behaviour of its own, so these tests pin the shapes of the contract
  * against the C struct (a name plus an {@code init} and a {@code cleanup} entry) and the way
  * {@code init_angband()} and {@code cleanup_angband()} in {@code init.c} use it: both loops
  * walk the {@code modules[]} roster forwards, and {@code cleanup} is never walked in reverse.

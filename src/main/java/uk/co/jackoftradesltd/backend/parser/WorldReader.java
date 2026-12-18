@@ -126,7 +126,7 @@ public class WorldReader implements Reader<World> {
      * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
      * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
      * the file name arriving as a parameter, where it was read from a static field, and for the
-     * shape of each grammar result.
+     * shapes of each grammar result.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts on a grammar error

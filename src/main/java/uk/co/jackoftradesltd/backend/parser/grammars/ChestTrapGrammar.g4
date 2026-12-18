@@ -159,7 +159,7 @@ msgDeath
  *
  * One whole trap record, gathered into a ChestTrapParseRecord.
  *
- * The shape is "name:, then any number of the rest in any order". name: has
+ * The shapes is "name:, then any number of the rest in any order". name: has
  * to lead because it is what tells one record from the next - it is the
  * directive C allocates on (parse_chest_trap_name).
  *

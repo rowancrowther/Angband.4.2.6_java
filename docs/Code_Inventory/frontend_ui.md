@@ -30,7 +30,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`RedrawRouter.setTitle(GameEventData)`** → `void` — *public static method*
-  - Outline: Unpacks an `EVENT_PLAYERTITLE` payload and writes its four parts into `SidebarModel`, C's `prt_title` (`[C] ui-display.c`, function `prt_title`) reading `player->wizard`, `player->total_winner`, `player->shape->name` and the class title table directly by comparison.
+  - Outline: Unpacks an `EVENT_PLAYERTITLE` payload and writes its four parts into `SidebarModel`, C's `prt_title` (`[C] ui-display.c`, function `prt_title`) reading `player->wizard`, `player->total_winner`, `player->shapes->name` and the class title table directly by comparison.
   - Coded: before 260926 · Commented: in full 260927
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -201,7 +201,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`SidebarModel.shapeName`** → `String` — *private static field*
-  - Outline: The name of the player's current shape, C's `player->shape->name`, written each time an `EVENT_PLAYERTITLE` message is routed and read whenever the sidebar's title row is drawn.
+  - Outline: The name of the player's current shapes, C's `player->shapes->name`, written each time an `EVENT_PLAYERTITLE` message is routed and read whenever the sidebar's title row is drawn.
   - Coded: on 260927 · Commented: in full 260927
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -243,7 +243,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`SidebarModel.playerIsShapechanged`** → `boolean` — *private static field*
-  - Outline: Whether the player is currently in a non-normal shape, C's `player_is_shapechanged` (`[C] player-util.c`) — the port of what `prt_race` and `prt_class` (`[C] ui-display.c`) each re-check against the live global at draw time, so that a shapechanged player's race and class fields are blanked …
+  - Outline: Whether the player is currently in a non-normal shapes, C's `player_is_shapechanged` (`[C] player-util.c`) — the port of what `prt_race` and `prt_class` (`[C] ui-display.c`) each re-check against the live global at draw time, so that a shapechanged player's race and class fields are …
   - Coded: on 260927 · Commented: in full 260927
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -866,14 +866,14 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`SidebarModel.getShapeName()`** → `String` — *public static method*
-  - Outline: Read the shape name last written by `#setShapeName(String)`, for the sidebar's title row - `uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder`'s port of C's `fmt_title` (`[C] ui-display.c`) is today's only reader.
+  - Outline: Read the shapes name last written by `#setShapeName(String)`, for the sidebar's title row - `uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder`'s port of C's `fmt_title` (`[C] ui-display.c`) is today's only reader.
   - Coded: on 260927 · Commented: in full 260927
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`SidebarModel.setShapeName(String)`** → `void` — *static method*
-  - Outline: Write the shape name.
+  - Outline: Write the shapes name.
   - Coded: on 260927 · Commented: in full 260927
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

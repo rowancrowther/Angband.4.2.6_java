@@ -21,14 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataBoolean;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataColourString;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataFullStat;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataInt;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataLong;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStat;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataString;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStrings;
+import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -162,7 +155,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed - the same guard
+     * A payload of the wrong shapes is dropped rather than routed - the same guard
      * {@code RedrawHandlers.eventHP} applies on the sending side. Nothing sends {@code EVENT_HP}
      * this way today, but the model must be left exactly as it was rather than reading garbage
      * out of an unrelated record.
@@ -179,7 +172,7 @@ class RedrawRouterTest {
 
     /**
      * {@link EventDataStat#current()} becomes {@link SidebarModel#getCurrentSP()} and
-     * {@link EventDataStat#other()} becomes {@link SidebarModel#getMaxSP()} - the same shape as
+     * {@link EventDataStat#other()} becomes {@link SidebarModel#getMaxSP()} - the same shapes as
      * {@link #currentAndMaxAreNotSwapped()}, for {@code EVENT_MANA} rather than {@code EVENT_HP}.
      */
     @Test
@@ -204,7 +197,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed - the same guard
+     * A payload of the wrong shapes is dropped rather than routed - the same guard
      * {@code RedrawHandlers.eventSP} applies on the sending side.
      */
     @Test
@@ -234,7 +227,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
+     * A payload of the wrong shapes is dropped rather than routed, the same guard {@link #setHP}'s
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test
@@ -258,7 +251,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed.
+     * A payload of the wrong shapes is dropped rather than routed.
      */
     @Test
     void aNonStringNamePayloadLeavesTheModelUntouched() {
@@ -285,7 +278,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed.
+     * A payload of the wrong shapes is dropped rather than routed.
      */
     @Test
     void aNonStringsRaceClassPayloadLeavesTheModelUntouched() {
@@ -326,7 +319,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
+     * A payload of the wrong shapes is dropped rather than routed, the same guard {@link #setHP}'s
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test
@@ -362,7 +355,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
+     * A payload of the wrong shapes is dropped rather than routed, the same guard {@link #setHP}'s
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test
@@ -397,7 +390,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
+     * A payload of the wrong shapes is dropped rather than routed, the same guard {@link #setHP}'s
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test
@@ -445,7 +438,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
+     * A payload of the wrong shapes is dropped rather than routed, the same guard {@link #setHP}'s
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test
@@ -509,7 +502,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
+     * A payload of the wrong shapes is dropped rather than routed, the same guard {@link #setHP}'s
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test

@@ -52,9 +52,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerShapeTest {
 
     /**
-     * A shape with every attribute distinct, so a crossed assignment cannot pass.
+     * A shapes with every attribute distinct, so a crossed assignment cannot pass.
      *
-     * @return the shape
+     * @return the shapes
      */
     private static PlayerShape fullShape() {
         Flag<ObjectFlag> of = new Flag<>(ObjectFlag.class);
@@ -113,11 +113,11 @@ class PlayerShapeTest {
     }
 
     /**
-     * A shape whose data file had no {@code blow:} lines has zero blows and an empty list;
+     * A shapes whose data file had no {@code blow:} lines has zero blows and an empty list;
      * C's {@code blows} is NULL and {@code num_blows} zero.
      */
     @Test
-    @DisplayName("a shape with no blow lines has none")
+    @DisplayName("a shapes with no blow lines has none")
     void noBlows() {
         PlayerShape s = new PlayerShape("plain", 0, 0, 0, Map.of(),
                 new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),
@@ -146,8 +146,8 @@ class PlayerShapeTest {
     }
 
     /**
-     * Nothing is stored for the modifiers a shape does not name, and C's zero-filled
-     * {@code modifiers[]} reads as zero for every one of them. Every stat of a shape with an empty
+     * Nothing is stored for the modifiers a shapes does not name, and C's zero-filled
+     * {@code modifiers[]} reads as zero for every one of them. Every stat of a shapes with an empty
      * modifier map reads zero.
      */
     @Test

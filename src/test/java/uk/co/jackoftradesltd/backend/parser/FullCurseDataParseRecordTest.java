@@ -38,7 +38,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests of {@link FullCurseDataParseRecord}: the record's own shape, and what each of the two
+ * Tests of {@link FullCurseDataParseRecord}: the record's own shapes, and what each of the two
  * grammars that build it ({@code ItemObjectGrammar} and {@code ArtifactGrammar}) puts in each
  * component for a {@code curse:<name>:<power>} line. {@code EgoItemsGrammar} no longer builds
  * the record: it hands each {@code curse:} line to {@code EgoItemAssembler} as a

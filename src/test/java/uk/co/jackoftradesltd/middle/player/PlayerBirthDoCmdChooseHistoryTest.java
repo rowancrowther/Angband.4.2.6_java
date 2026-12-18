@@ -58,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * on the arg-missing path {@code str} is left uninitialised and {@code string_make} would read
  * through a garbage pointer - undefined behaviour, not a designed fallback. The port guards it
  * explicitly with {@code if (history.isEmpty()) return;} rather than following C's fallthrough, the
- * same shape used by the sibling command {@link PlayerBirth#doCmdChooseName}.
+ * same shapes used by the sibling command {@link PlayerBirth#doCmdChooseName}.
  * {@link #argMissingDoesNothing} pins that guard down.
  *
  * <p><b>The free guard.</b> C frees the old string first, guarded by {@code if (player->history)},

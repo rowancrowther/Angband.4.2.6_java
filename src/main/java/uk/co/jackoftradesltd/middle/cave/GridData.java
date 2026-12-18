@@ -48,7 +48,7 @@ import java.util.List;
  * filler {@code map_info()} ({@code cave-map.c}), which the display layer consults to decide
  * each cell's glyph and colour.
  *
- * <p>Two C fields change shape. {@code m_idx} is split in two: {@link #monster} holds the real
+ * <p>Two C fields change shapes. {@code m_idx} is split in two: {@link #monster} holds the real
  * visible occupant, and {@link #monsterIndex} is only C's hallucination marker (1). {@code f_idx}
  * is a {@link Feature} object rather than an index into {@code f_info}. Every other field has a
  * same-meaning counterpart.

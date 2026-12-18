@@ -137,7 +137,7 @@ class PlayerFullNameTest {
     }
 
     /**
-     * Writing twice keeps the second value, the shape every C writer's {@code my_strcpy} assumes:
+     * Writing twice keeps the second value, the shapes every C writer's {@code my_strcpy} assumes:
      * the in-play rename command ({@code ui-player.c:1254}) and quickstart's roller restore
      * ({@code player-birth.c:214}) both overwrite a name set earlier in the same session.
      */

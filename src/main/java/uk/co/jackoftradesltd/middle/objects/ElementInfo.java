@@ -29,7 +29,7 @@ import uk.co.jackoftradesltd.middle.enums.ElementInfoEnum;
  *
  * <p>C declares an {@code el_info[ELEM_MAX]} array on eight different structs — in
  * {@code object.h} the object base, object kind, artifact, ego item and object, and in
- * {@code player.h} the player race, player shape and player state — so the same pair of fields
+ * {@code player.h} the player race, player shapes and player state — so the same pair of fields
  * serves both "this armour ignores acid" and "this player resists fire". Instances here are
  * correspondingly held one per element by whatever owns them, keyed by {@code ElementEnum} rather
  * than indexed by it.

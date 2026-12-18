@@ -205,7 +205,7 @@ public class SmallestCombiner implements Combiner, Cloneable {
      *
      * <p>Each channel is seeded from element {@code 0} <em>verbatim</em> and the
      * loops run from {@code 1}, exactly as {@code init} seeds the streaming path
-     * and {@code accum} continues it. That is the arithmetic rows' shape, not the
+     * and {@code accum} continues it. That is the arithmetic rows' shapes, not the
      * logical ones', which start from NOT_PRESENT and fold every element. The
      * consequence is that the two paths agree element for element, and that an
      * {@code n == 0} run needs the explicit NOT_PRESENT fallback in the seeding

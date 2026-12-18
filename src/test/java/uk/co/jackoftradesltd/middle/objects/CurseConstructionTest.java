@@ -24,9 +24,7 @@ import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests what {@link Curse}'s constructor does with the object it is handed, and the plain accessors
@@ -34,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
  *
  * <p>C's {@code struct curse} carries a pointer to the curse's own {@code struct object}
  * ({@code curse->obj}), and {@code modify_weight_for_curse()} in {@code obj-curse.c} reads the
- * weight and flags through that pointer each time it runs. The port keeps that shape: the object is
+ * weight and flags through that pointer each time it runs. The port keeps that shapes: the object is
  * built by the caller, stored by reference and read live. These tests pin both halves — that the
  * very instance comes back, and that a change made to it after construction is what the weight
  * calculation sees — because a constructor that copied the object, or a method that cached its

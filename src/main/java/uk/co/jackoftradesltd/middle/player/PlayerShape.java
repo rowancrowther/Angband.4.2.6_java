@@ -40,9 +40,9 @@ import java.util.Objects;
  *
  * <p>Ports the C {@code struct player_shape} ({@code player.h}), defined by {@code shape.txt}.
  * While shapechanged the player's effective profile is the base character adjusted by this
- * form's contributions, and an optional {@link Effect} can fire on assuming the shape.
+ * form's contributions, and an optional {@link Effect} can fire on assuming the shapes.
  *
- * <p><b>Why a self-contained bundle:</b> a shape overrides or augments many disparate parts of
+ * <p><b>Why a self-contained bundle:</b> a shapes overrides or augments many disparate parts of
  * the character at once (to-hit / to-dam / AC, per-skill values, object and player flags,
  * elemental resists, arbitrary value modifiers, blow count and named blows). Collecting them on
  * one object lets the form be applied and removed as a single unit.
@@ -50,13 +50,13 @@ import java.util.Objects;
  * <p><b>Deliberate differences from the C struct.</b>
  * <ul>
  *   <li>{@code sidx}, the shape's index, is held in {@link #shapeIndex} but is not a constructor
- *       argument. C numbers a shape as its {@code name:} line is parsed ({@code z_info->shape_max++}),
- *       so the first shape in {@code shape.txt} is 0; here {@code ShapeAssembler} numbers each
- *       shape by calling {@link #setShapeIndex} after construction. The list the shapes sit in is
+ *       argument. C numbers a shapes as its {@code name:} line is parsed ({@code z_info->shape_max++}),
+ *       so the first shapes in {@code shape.txt} is 0; here {@code ShapeAssembler} numbers each
+ *       shapes by calling {@link #setShapeIndex} after construction. The list the shapes sit in is
  *       in reverse file order, as C's is, so the number is what
  *       {@code PlayerRegistry.lookupPlayerShape(int)} matches on. Lookup by name goes through
  *       {@code PlayerRegistry.lookupPlayerShape(String)}, and {@code Player} keeps a reference to
- *       the shape itself.</li>
+ *       the shapes itself.</li>
  *   <li>The fixed C arrays ({@code skills[SKILL_MAX]}, {@code modifiers[OBJ_MOD_MAX]},
  *       {@code el_info[ELEM_MAX]}) become maps holding only the entries the data file named.
  *       An absent key reads as zero, which is what C's zero-filled array holds for it.</li>
@@ -82,7 +82,7 @@ public class PlayerShape {
     private final Logger logger = LogManager.getLogger();
 
     /**
-     * Display name of the shape, e.g. {@code "bat"} (C: {@code player_shape.name}, set by the
+     * Display name of the shapes, e.g. {@code "bat"} (C: {@code player_shape.name}, set by the
      * {@code name:} line of {@code shape.txt}). It is the key {@code PlayerRegistry} looks shapes
      * up by.
      *
@@ -90,21 +90,21 @@ public class PlayerShape {
      */
     private String name;
     /**
-     * Armour-class bonus granted while in this shape (C: {@code player_shape.to_a}, the
+     * Armour-class bonus granted while in this shapes (C: {@code player_shape.to_a}, the
      * {@code to-a} field of the {@code combat:} line).
      *
      * <p>Field toAc coded before 260820, commented in full on 261009.
      */
     private int toAc;
     /**
-     * To-hit bonus granted while in this shape (C: {@code player_shape.to_h}, the {@code to-h}
+     * To-hit bonus granted while in this shapes (C: {@code player_shape.to_h}, the {@code to-h}
      * field of the {@code combat:} line).
      *
      * <p>Field toHit coded before 260820, commented in full on 261009.
      */
     private int toHit;
     /**
-     * To-damage bonus granted while in this shape (C: {@code player_shape.to_d}, the {@code to-d}
+     * To-damage bonus granted while in this shapes (C: {@code player_shape.to_d}, the {@code to-d}
      * field of the {@code combat:} line).
      *
      * <p>Field toDam coded before 260820, commented in full on 261009.
@@ -112,22 +112,22 @@ public class PlayerShape {
     private int toDam;
 
     /**
-     * Per-skill adjustments applied while in this shape (C: {@code player_shape.skills}). Only
+     * Per-skill adjustments applied while in this shapes (C: {@code player_shape.skills}). Only
      * the skills a {@code skill-*:} line set are present; the rest read as zero.
      *
      * <p>Field skills coded before 260820, commented in full on 261009.
      */
     private Map<PlayerSkill, Integer> skills;
     /**
-     * Object flags conferred while in this shape (C: {@code player_shape.flags}, from the
-     * {@code obj-flags:} line), merged into the player's flags when the shape is worn.
+     * Object flags conferred while in this shapes (C: {@code player_shape.flags}, from the
+     * {@code obj-flags:} line), merged into the player's flags when the shapes is worn.
      *
      * <p>Field flags coded before 260820, commented in full on 261009.
      */
     private Flag<ObjectFlag> flags;
     /**
-     * Player (class/race) flags conferred while in this shape (C: {@code player_shape.pflags},
-     * from the {@code player-flags:} line), merged into the player's flags when the shape is worn.
+     * Player (class/race) flags conferred while in this shapes (C: {@code player_shape.pflags},
+     * from the {@code player-flags:} line), merged into the player's flags when the shapes is worn.
      *
      * <p>Field pflags coded before 260820, commented in full on 261009.
      */
@@ -156,7 +156,7 @@ public class PlayerShape {
     private Map<ElementEnum, ElementInfo> elementValueModifiers;
 
     /**
-     * Effects fired when this shape is assumed (C: {@code player_shape.effect}, a linked chain
+     * Effects fired when this shapes is assumed (C: {@code player_shape.effect}, a linked chain
      * built by the {@code effect:} / {@code dice:} / {@code expr:} lines); empty if none. The
      * assembler always supplies a list, never {@code null}.
      *
@@ -165,7 +165,7 @@ public class PlayerShape {
     private List<Effect> effect;
 
     /**
-     * Number of {@code blow:} lines the shape carries (C: {@code player_shape.num_blows}), which
+     * Number of {@code blow:} lines the shapes carries (C: {@code player_shape.num_blows}), which
      * is the size of {@link #playerBlow}. Duplicate names count separately, so a name repeated
      * in the data file is picked proportionally more often when a blow name is chosen at random.
      *
@@ -173,7 +173,7 @@ public class PlayerShape {
      */
     private int numBlows;
     /**
-     * The named unarmed blows available in this shape (C: {@code player_shape.blows}, see
+     * The named unarmed blows available in this shapes (C: {@code player_shape.blows}, see
      * {@link PlayerBlow}). Held in reverse file order, as C holds them, so index 0 is the last
      * {@code blow:} line.
      *
@@ -184,14 +184,14 @@ public class PlayerShape {
     /**
      * The shape's {@code sidx} (C: {@code player_shape.sidx}): its place in {@code shape.txt},
      * counted from 0, so {@code normal} is 0. {@code ShapeAssembler} sets it through
-     * {@link #setShapeIndex}; a shape built any other way holds 0.
+     * {@link #setShapeIndex}; a shapes built any other way holds 0.
      *
      * <p>Field shapeIndex coded on 261108, commented in full on 261108.
      */
     private int shapeIndex;
 
     /**
-     * Creates a fully-specified shape from its parsed attributes.
+     * Creates a fully-specified shapes from its parsed attributes.
      *
      * <p>All the form's contributions are supplied at once and stored as given, with no copying
      * or validation. The only setter is {@link #setShapeIndex}, so the object is an immutable
@@ -212,7 +212,7 @@ public class PlayerShape {
      * @param pflags         player flags conferred
      * @param objectValueModifiers the additive modifiers from the {@code values:} line
      * @param elementValueModifiers the {@code RES_} levels from the {@code values:} line
-     * @param effect         effects fired on assuming the shape (empty if none)
+     * @param effect         effects fired on assuming the shapes (empty if none)
      * @param numBlows       number of unarmed blows granted
      * @param playerBlow     the named unarmed blows
      */
@@ -243,7 +243,7 @@ public class PlayerShape {
     }
 
     /**
-     * Returns a debug representation of this shape.
+     * Returns a debug representation of this shapes.
      *
      * <p>Lists the logger, name, the three combat bonuses, skills, both flag sets, effects, blow
      * count and blow names. It does not list {@link #objectValueModifiers} or
@@ -291,7 +291,7 @@ public class PlayerShape {
      *
      * <p>Function getToAc coded before 260820, commented in full on 261009.
      *
-     * @return the armour-class bonus granted while in this shape
+     * @return the armour-class bonus granted while in this shapes
      */
     public int getToAc() {
         return toAc;
@@ -302,7 +302,7 @@ public class PlayerShape {
      *
      * <p>Function getToHit coded before 260820, commented in full on 261009.
      *
-     * @return the to-hit bonus granted while in this shape
+     * @return the to-hit bonus granted while in this shapes
      */
     public int getToHit() {
         return toHit;
@@ -313,19 +313,19 @@ public class PlayerShape {
      *
      * <p>Function getToDam coded before 260820, commented in full on 261009.
      *
-     * @return the to-damage bonus granted while in this shape
+     * @return the to-damage bonus granted while in this shapes
      */
     public int getToDam() {
         return toDam;
     }
 
     /**
-     * Reads {@link #skills}; the live map is returned, not a copy, and a skill the shape does
+     * Reads {@link #skills}; the live map is returned, not a copy, and a skill the shapes does
      * not adjust is absent.
      *
      * <p>Function getSkills coded before 260820, commented in full on 261009.
      *
-     * @return the per-skill adjustments applied while in this shape
+     * @return the per-skill adjustments applied while in this shapes
      */
     public Map<PlayerSkill, Integer> getSkills() {
         return skills;
@@ -336,7 +336,7 @@ public class PlayerShape {
      *
      * <p>Function getFlags coded before 260820, commented in full on 261009.
      *
-     * @return the object flags conferred while in this shape
+     * @return the object flags conferred while in this shapes
      */
     public Flag<ObjectFlag> getFlags() {
         return flags;
@@ -347,7 +347,7 @@ public class PlayerShape {
      *
      * <p>Function getPflags coded before 260820, commented in full on 261009.
      *
-     * @return the player flags conferred while in this shape
+     * @return the player flags conferred while in this shapes
      */
     public Flag<PlayerFlag> getPflags() {
         return pflags;
@@ -355,13 +355,13 @@ public class PlayerShape {
 
     /**
      * Reads {@link #objectValueModifiers}; the live map is returned, not a copy, and a modifier
-     * the shape does not adjust is absent. Stats are read through {@link #getModifier(Stats)}
+     * the shapes does not adjust is absent. Stats are read through {@link #getModifier(Stats)}
      * instead.
      *
      * <p>Function getObjectValueModifiers coded before 260820, commented in full on 261009.
      *
      * @return the additive stat/modifier adjustments (the {@code obj_mods} half of the
-     * {@code values:} line) applied while in this shape
+     * {@code values:} line) applied while in this shapes
      */
     public Map<ObjectModifier, Integer> getObjectValueModifiers() {
         return objectValueModifiers;
@@ -369,12 +369,12 @@ public class PlayerShape {
 
     /**
      * Reads {@link #elementValueModifiers}; the live map is returned, not a copy, and an element
-     * the shape does not touch is absent.
+     * the shapes does not touch is absent.
      *
      * <p>Function getElementValueModifiers coded before 260820, commented in full on 261009.
      *
      * @return the per-element resistance levels (the {@code RES_} half of the
-     * {@code values:} line) applied while in this shape
+     * {@code values:} line) applied while in this shapes
      */
     public Map<ElementEnum, ElementInfo> getElementValueModifiers() {
         return elementValueModifiers;
@@ -385,7 +385,7 @@ public class PlayerShape {
      *
      * <p>Function getEffect coded before 260820, commented in full on 261009.
      *
-     * @return the effects fired when this shape is assumed (empty if the shape has none)
+     * @return the effects fired when this shapes is assumed (empty if the shapes has none)
      */
     public List<Effect> getEffect() {
         return effect;
@@ -396,7 +396,7 @@ public class PlayerShape {
      *
      * <p>Function getNumBlows coded before 260820, commented in full on 261009.
      *
-     * @return the number of unarmed blows this shape grants (blow lines counted with
+     * @return the number of unarmed blows this shapes grants (blow lines counted with
      * duplicates, which weight selection frequency)
      */
     public int getNumBlows() {
@@ -408,14 +408,14 @@ public class PlayerShape {
      *
      * <p>Function getPlayerBlow coded before 260820, commented in full on 261009.
      *
-     * @return the named unarmed blows available in this shape
+     * @return the named unarmed blows available in this shapes
      */
     public List<PlayerBlow> getPlayerBlow() {
         return playerBlow;
     }
 
     /**
-     * This shape's adjustment to one stat — the port of reading C's {@code shape->modifiers[i]} for
+     * This shape's adjustment to one stat — the port of reading C's {@code shapes->modifiers[i]} for
      * {@code i < STAT_MAX} (the stats loop in {@code calc_shapechange}, {@code player-calcs.c}).
      *
      * <p>C can subscript the modifier array with a stat because the two lists start alike:
@@ -428,14 +428,14 @@ public class PlayerShape {
      *
      * <p>The name is built as {@code "OM_"} plus the stat's name without its {@code STAT_} prefix.
      * The two sentinels therefore resolve too, to {@code OM_NONE} and {@code OM_MAX}, which are
-     * sentinels in {@link ObjectModifier} as well. A shape never carries a value for either, so
+     * sentinels in {@link ObjectModifier} as well. A shapes never carries a value for either, so
      * they read as zero rather than throwing. C would subscript outside the stat range there, so
      * callers (the stats loop in {@code PlayerCalcs}) skip both.
      *
      * <p>Function getModifier coded before 260820, commented in full on 261009.
      *
      * @param stat the stat to read; pass one of the five real stats
-     * @return the shape's adjustment for that stat, or zero if the shape names none (which is
+     * @return the shape's adjustment for that stat, or zero if the shapes names none (which is
      *         also what the {@code STAT_NONE} and {@code STAT_MAX} sentinels return)
      * @throws NullPointerException if {@code stat} is {@code null}
      */
@@ -451,8 +451,8 @@ public class PlayerShape {
      *
      * <p>This is what {@code PlayerRegistry.lookupPlayerShape(int)} compares with, as C's
      * {@code player_shape_by_idx} compares {@code sidx}. It is 0 until {@code ShapeAssembler} has
-     * numbered the shape, so a shape built by hand and never numbered answers 0 like the first
-     * shape in the file.
+     * numbered the shapes, so a shapes built by hand and never numbered answers 0 like the first
+     * shapes in the file.
      *
      * <p>Function getShapeIndex coded on 261108, commented in full on 261108.
      *
@@ -465,7 +465,7 @@ public class PlayerShape {
     /**
      * Sets {@link #shapeIndex}.
      *
-     * <p>Called by {@code ShapeAssembler} once per shape, with the number of shapes built before
+     * <p>Called by {@code ShapeAssembler} once per shapes, with the number of shapes built before
      * this one, because the {@code sidx} follows file order and the list the shapes end up in is
      * the other way round. The value is stored as given: it is not checked for a negative number
      * or for a clash with another shape's.
@@ -479,10 +479,10 @@ public class PlayerShape {
     }
 
     /**
-     * Tests two shapes for equality: the name, the three combat bonuses, the blow count, the shape index,
+     * Tests two shapes for equality: the name, the three combat bonuses, the blow count, the shapes index,
      * the skills, both flag sets, both modifier lists, the effects and the blow must all match. The effects
      * compare by position with {@link Effect#equals(Object)}. The logger is left out on purpose: it is not
-     * part of what a shape is.
+     * part of what a shapes is.
      *
      * <p>Java-only. C has no function that compares two {@code struct player_shape}.
      *

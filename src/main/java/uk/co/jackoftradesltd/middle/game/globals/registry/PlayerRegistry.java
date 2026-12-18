@@ -46,7 +46,7 @@ import java.util.Map;
  * class but keeps them static, so a caller still reaches them as globals rather than through an
  * instance.
  *
- * <p>Two differences of shape run through the whole class. First, C builds every parsed list by
+ * <p>Two differences of shapes run through the whole class. First, C builds every parsed list by
  * prepending, so its lists run in reverse file order; the port keeps file order, except for the
  * magic realms, which are kept in C's reverse order. Every lookup here
  * is a first-match search over names or numbers that are unique in the shipped data, so the order
@@ -267,10 +267,10 @@ public class PlayerRegistry {
     /**
      * The number of loaded player shapes - the port of C's {@code z_info->shape_max}.
      *
-     * <p>C increments that counter once per {@code name:} line in {@code shape.txt}, as each shape
+     * <p>C increments that counter once per {@code name:} line in {@code shape.txt}, as each shapes
      * is parsed ({@code parse_shape_name} in {@code init.c}); the port takes the size of the
      * assembled list in {@link #setPlayerShape}. The two agree because every parsed name yields
-     * one shape. It is zero until the shapes are loaded.
+     * one shapes. It is zero until the shapes are loaded.
      *
      * <p>Field playerShapeMax commented in full on 261008.
      */
@@ -388,7 +388,7 @@ public class PlayerRegistry {
      * by reference, not copied.
      *
      * <p>C counts the shapes one at a time as it parses them; counting the assembled list once
-     * gives the same total, since each parsed shape becomes one list entry.
+     * gives the same total, since each parsed shapes becomes one list entry.
      *
      * <p>Function setPlayerShape commented in full on 261008.
      *
@@ -776,13 +776,13 @@ public class PlayerRegistry {
     }
 
     /**
-     * Look up a player shape by name, matching case exactly.
+     * Look up a player shapes by name, matching case exactly.
      *
      * <p>The port of C's {@code lookup_player_shape} in {@code player-util.c}, which walks the
      * {@code shapes} list comparing with {@code streq} and returns the first match. On a miss C
-     * shows the player {@code "Could not find %s shape!"} through {@code msg} and returns
+     * shows the player {@code "Could not find %s shapes!"} through {@code msg} and returns
      * {@code NULL}; the port sends the same text through {@link Message#message} and returns
-     * {@code null}. The miss is not fatal in either version, so callers must guard. The shape
+     * {@code null}. The miss is not fatal in either version, so callers must guard. The shapes
      * returned is the shared original, not a copy, as in C. The list is in reverse file order, as
      * C's is, so of two shapes with one name the one later in {@code shape.txt} is found.
      *
@@ -792,7 +792,7 @@ public class PlayerRegistry {
      * <p>Function lookupPlayerShape commented in full on 261026, updated on 261108 for the
      * reversed list.
      *
-     * @param name the shape name, e.g. {@code "normal"} or {@code "bear"}
+     * @param name the shapes name, e.g. {@code "normal"} or {@code "bear"}
      * @return the matching {@link PlayerShape}, or {@code null} if none matches
      * @throws IllegalStateException if player shapes have not been loaded
      */
@@ -809,32 +809,32 @@ public class PlayerRegistry {
                 .findFirst().orElse(null);
 
         if (shape == null)
-            Message.message("Could not find %s shape!", name);
+            Message.message("Could not find %s shapes!", name);
 
         return shape;
     }
     
     /**
-     * Look up a player shape by its {@code sidx}, the number its place in {@code shape.txt} gave it.
+     * Look up a player shapes by its {@code sidx}, the number its place in {@code shape.txt} gave it.
      *
      * <p>The port of C's {@code player_shape_by_idx} in {@code player-util.c}, which walks the
-     * {@code shapes} list for the shape whose {@code sidx} equals the index asked for and returns
+     * {@code shapes} list for the shapes whose {@code sidx} equals the index asked for and returns
      * it. C hands out {@code sidx} as it parses ({@code z_info->shape_max++} in
      * {@code parse_shape_name}, {@code init.c}), so the first {@code name:} line in
      * {@code shape.txt} is 0, the next 1, and so on. The port's list is in reverse file order, so
      * a position in it is not the {@code sidx}; the search matches on
-     * {@link PlayerShape#getShapeIndex()}, which {@code ShapeAssembler} sets. The shape
+     * {@link PlayerShape#getShapeIndex()}, which {@code ShapeAssembler} sets. The shapes
      * returned is the shared original, not a copy, as in C.
      *
      * <p>On a miss, which means a negative number or one at or beyond {@link #getPlayerShapeMax},
-     * C shows the player {@code "Could not find shape %d!"} through {@code msg} and returns
+     * C shows the player {@code "Could not find shapes %d!"} through {@code msg} and returns
      * {@code NULL}; the port sends the same text through {@link Message#message} and returns
      * {@code null}. The miss is not fatal in either version, so callers must guard.
      *
      * <p>C's only run-time caller is {@code effect_handler_SHAPECHANGE}
-     * ({@code effect-handler-general.c}), which looks the shape up from the sub-type index
+     * ({@code effect-handler-general.c}), which looks the shapes up from the sub-type index
      * {@code effect_subtype} stored at load. The port has no such index to look up, because
-     * {@code EffectAssembler} resolves the shape by name when the effect is assembled and keeps the
+     * {@code EffectAssembler} resolves the shapes by name when the effect is assembled and keeps the
      * {@link PlayerShape} itself. The one use is an {@code effect:SHAPECHANGE} line with no
      * sub-type, which C leaves at sub-type 0 and the port resolves to {@code lookupPlayerShape(0)}.
      *
@@ -854,7 +854,7 @@ public class PlayerRegistry {
         }
         
         if (number < 0 || number >= playerShapes.size())
-            Message.message("Could not find shape %d!", number);
+            Message.message("Could not find shapes %d!", number);
         else
             return playerShapes.stream().filter(ps -> ps.getShapeIndex() == number)
                     .findFirst().orElse(null);
@@ -887,7 +887,7 @@ public class PlayerRegistry {
     /**
      * Look up a timed effect's static definition by its {@link TimedEffect} identity.
      *
-     * <p>This is the port of C's {@code &timed_effects[idx]}, and the difference in shape is worth
+     * <p>This is the port of C's {@code &timed_effects[idx]}, and the difference in shapes is worth
      * seeing. C's effects live in a fixed array indexed by the {@code TMD_*} constant itself, so
      * the lookup is an array subscript that cannot fail. The port keys them by enum identity and
      * searches the loaded list, because the two are only tied together by name when

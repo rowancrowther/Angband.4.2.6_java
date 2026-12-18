@@ -23,7 +23,7 @@
  * tables, dungeon-generation limits, etc). Cf. the C parser in src/init.c:
  * struct file_parser constants_parser, whose directive table
  * is registered in init_parse_constants(). Every directive
- * there has the shape "<category> sym label int value" EXCEPT the 4
+ * there has the shapes "<category> sym label int value" EXCEPT the 4
  * critical-hit-level ones, which instead carry several int fields plus a
  * trailing str message.
  *

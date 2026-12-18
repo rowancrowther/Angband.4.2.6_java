@@ -239,7 +239,7 @@ class PlayerRaceCopyTest {
 
     /**
      * Nothing mutable is shared with the source. Each case writes to the source after copying,
-     * which is the shape the bug would actually take: the registry's template being edited through
+     * which is the shapes the bug would actually take: the registry's template being edited through
      * a character that was handed a shallow copy of it.
      */
     @Nested

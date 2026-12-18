@@ -27,10 +27,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.Arrays;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the static initializer that seeds {@link PlayerEventStatusUpdate}'s
@@ -131,7 +128,7 @@ class PlayerEventStatusUpdateDefaultTest {
      * {@code playerIsPlaying} is the one field the static initializer does not seed at its
      * zero-equivalent: it starts {@code true}, since nothing has ended the session at class load.
      * The four stat-bonus arrays and {@code playerCurrModStat} are each seeded as a five-element
-     * all-zero array, the same shape as {@code currentStats}/{@code maxStats}, rather than
+     * all-zero array, the same shapes as {@code currentStats}/{@code maxStats}, rather than
      * {@code null}.
      */
     @Test

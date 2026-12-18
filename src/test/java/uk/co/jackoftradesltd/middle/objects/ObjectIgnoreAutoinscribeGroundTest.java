@@ -52,7 +52,7 @@ import static uk.co.jackoftradesltd.testsupport.ItemFixture.set;
  * {@code noteAware}/{@code noteUnaware} can never land on a floor object through this method -
  * {@link Guards#aKindNoteIsNeverAppliedToAFloorItem} pins that. What the loop here actually
  * exercises in the ordinary case is the rune side, which runs before the carried guard is even
- * reached - {@link Success} covers that, the same fixture shape as
+ * reached - {@link Success} covers that, the same fixture shapes as
  * {@code ObjectIgnoreApplyAutoinscriptionTest.RuneOrdering}.
  *
  * <p>{@link Bounds#doesNothingWhenTheGridIsOutOfBounds} pins the guard this method didn't
@@ -137,7 +137,7 @@ class ObjectIgnoreAutoinscribeGroundTest {
 
     /**
      * A ring carrying the given modifier at a nonzero value, built by hand rather than through
-     * {@link ItemFixture} so the modifier map holds exactly one entry - the shape
+     * {@link ItemFixture} so the modifier map holds exactly one entry - the shapes
      * {@code ObjectIgnoreApplyAutoinscriptionTest.RuneOrdering} uses.
      *
      * @param modifier the modifier the ring carries

@@ -850,14 +850,14 @@ public class HandlersHolder {
      * matching C's {@code player->total_winner || (player->lev > PY_MAX_LEVEL)} - a character can be
      * a winner either by the flag or by having somehow exceeded the level cap.
      *
-     * <p>The shapechanged branch capitalizes the shape name's first letter with
+     * <p>The shapechanged branch capitalizes the shapes name's first letter with
      * {@code toUpperCase()}, the port of C's {@code my_strcap(buf)} ({@code z-util.c}), which
      * uppercases {@code buf[0]} and leaves the rest of the string untouched.
      *
      * <p>Both the shapechanged and plain-title branches clamp {@code size} down to the string's own
      * length before calling {@code substring(0, size)}. C's {@code my_strcpy(buf, src, max)} simply
      * copies a {@code src} shorter than {@code max} unchanged; a bare {@code substring(0, size)}
-     * would instead throw {@code StringIndexOutOfBoundsException} whenever the shape name or class
+     * would instead throw {@code StringIndexOutOfBoundsException} whenever the shapes name or class
      * title (routinely under the 32-character {@code size} {@link #prtTitle} passes) is shorter than
      * {@code size} - the clamp is what makes the port behave like C's safe copy rather than crash.
      *
@@ -969,7 +969,7 @@ public class HandlersHolder {
      * literal names its hook function directly.
      *
      * <p>A bespoke type rather than {@link java.util.function.BiConsumer}, which would serve the
-     * same shape; this predates a check of whether the JDK's own two-argument, void-returning
+     * same shapes; this predates a check of whether the JDK's own two-argument, void-returning
      * interface would have done as well.
      *
      * <p>Interface prtFunction coded on 260927, commented in full on 260928.

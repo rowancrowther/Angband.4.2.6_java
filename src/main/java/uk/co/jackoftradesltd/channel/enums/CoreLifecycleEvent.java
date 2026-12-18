@@ -25,7 +25,7 @@ package uk.co.jackoftradesltd.channel.enums;
  * {@link GameEventType} constants: C has no equivalent, because a single-threaded
  * game needs no way to say "I have finished". Two threads do.
  *
- * <p>One constant today. It is an enum rather than an empty marker record so that the shape stays
+ * <p>One constant today. It is an enum rather than an empty marker record so that the shapes stays
  * right as the handshake grows — a core that can also report having failed to start, or having
  * saved, adds a constant here rather than a message type to the protocol.
  *

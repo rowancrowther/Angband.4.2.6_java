@@ -49,7 +49,7 @@ import java.util.List;
  *       C's {@code spell_flags} bitfield is the {@link Flag} of {@link MonsterSpell} called
  *       {@code spells}.</li>
  *   <li>C's singly linked lists become {@link List}s. C builds the blow list by appending, so blows
- *       run in file order, but it builds the friends, friends-base, drops, mimic, shape and spell
+ *       run in file order, but it builds the friends, friends-base, drops, mimic, shapes and spell
  *       message lists by prepending, so a walk from the head runs in <em>reverse</em> file order. The
  *       Java lists keep C's order: {@code MonsterGrammar.g4} pushes each of those six onto the front
  *       as it reads the line, so they too run in reverse file order, and only the blow list runs in
@@ -58,7 +58,7 @@ import java.util.List;
  *   <li>C's {@code spell_msgs} chain holds one {@code monster_altmsg} for each {@code message-vis:},
  *       {@code message-invis:} and {@code message-miss:} line, carrying the message, which of the
  *       spell's messages it overrides and the spell's index. {@link #spellMessages} keeps that
- *       shape: one {@link MonsterSpellText} per line, holding the type, the {@link MonsterSpell} and
+ *       shapes: one {@link MonsterSpellText} per line, holding the type, the {@link MonsterSpell} and
  *       the message text.</li>
  *   <li>C's {@code finish_parse_monster} copies each race's blows into an array padded with blank
  *       records out to {@code mon_blows_max}. The Java blow list holds only the real blows.</li>
@@ -162,7 +162,7 @@ public class MonsterRace {
      * <p>It is also not a port of anything in C. C's {@code monster_altmsg} holds <em>one</em>
      * message per record, with a {@code msg_type} saying which of the spell's messages it overrides
      * and an {@code index} saying which spell, so a spell with three overrides is three records.
-     * {@link MonsterSpellText} has that shape.
+     * {@link MonsterSpellText} has that shapes.
      *
      * <p>Record MonsterSpellMessages coded before 261010, commented in full on 261020.
      *
@@ -429,7 +429,7 @@ public class MonsterRace {
     private List<MonsterShape> shapes;
     /**
      * The number of shapes, C's {@code race->num_shapes}, which C increments once per
-     * {@code shape:} line. The assembler passes {@code shapes.size()}, so this always equals the
+     * {@code shapes:} line. The assembler passes {@code shapes.size()}, so this always equals the
      * size of {@link #shapes}.
      *
      * <p>Field numShapes coded before 261010, commented in full on 261010.
@@ -464,10 +464,10 @@ public class MonsterRace {
      * Build a fully-specified monster race from its parsed data-file fields. Every argument is
      * stored as given: nothing is validated, scaled or defaulted here (the assembler does the
      * defaulting), and the lists and flag sets are kept by reference, not copied. The lore record
-     * is not an argument; attach it with {@link #setLore(MonsterLore)}. Friend and shape names are
+     * is not an argument; attach it with {@link #setLore(MonsterLore)}. Friend and shapes names are
      * still unresolved text, to be resolved by {@link #resolveFriends()} and
      * {@link #resolveShapes()}. The lists are stored in the order they are given, and the assembler
-     * gives the drops, friends, friends-base, mimic, shape and spell message lists in reverse file
+     * gives the drops, friends, friends-base, mimic, shapes and spell message lists in reverse file
      * order and the blows in file order, to match C (see the class block).
      *
      * <p>Constructor coded before 261010, commented in full on 261020.
@@ -498,7 +498,7 @@ public class MonsterRace {
      * @param friends       companion races, in reverse file order
      * @param friendsBase   companion base types, in reverse file order
      * @param mimicKinds    mimic object kinds, in reverse file order
-     * @param shapes        shape names, in reverse file order
+     * @param shapes        shapes names, in reverse file order
      * @param numShapes     number of shapes
      * @param cycler        colour-cycling animation for the display glyph, or {@code null} if it does
      *                      not animate
@@ -674,17 +674,17 @@ public class MonsterRace {
     }
 
     /**
-     * Resolve each shape entry, now that every base and race has loaded. Each shape name is tried
+     * Resolve each shapes entry, now that every base and race has loaded. Each shapes name is tried
      * first as a monster base (a generic, whole-family shapechange) and, failing that, as a specific
      * race; a name that is neither is a fatal data error. Like {@link #resolveFriends()} this is a
-     * second pass, since a shape may name a race defined later in {@code monster.txt}.
+     * second pass, since a shapes may name a race defined later in {@code monster.txt}.
      *
      * <p>This is the shapes half of the conversion loop in C's {@code finish_parse_monster}. C looks
      * the base up at parse time, with {@code lookup_monster_base} (an exact, case-sensitive match
      * with no substring fallback), and in the second pass looks up a race with {@code lookup_monster}
-     * only for a shape whose base came back {@code NULL}. Doing both lookups here gives the same
-     * answer, because every base is loaded before the races. A shape that names a base ends with
-     * its base set and its race {@code null}; a shape that names a race ends with its race set and
+     * only for a shapes whose base came back {@code NULL}. Doing both lookups here gives the same
+     * answer, because every base is loaded before the races. A shapes that names a base ends with
+     * its base set and its race {@code null}; a shapes that names a race ends with its race set and
      * its base {@code null}. Both agree with C's zero-filled record.
      *
      * <p>A name that is neither throws {@link InvalidTokenFoundDuringParse}, standing in for C's
@@ -698,7 +698,7 @@ public class MonsterRace {
             if (base == null) {
                 MonsterRace race = MonsterRegistry.lookupMonsterRace(s.getName());
                 if (race == null) {
-                    String message = "Unknown shape name: " + s.getName();
+                    String message = "Unknown shapes name: " + s.getName();
                     throw new InvalidTokenFoundDuringParse(message);
                 } else {
                     s.setRace(race);

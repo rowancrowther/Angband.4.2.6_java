@@ -142,7 +142,7 @@ class PlayerBirthStateRegistryTest {
 
     /**
      * {@link PlayerBirthStateRegistry#getStats()} / {@link PlayerBirthStateRegistry#setStats(Map)}
-     * - the whole-array form of C's {@code stats}, the shape {@code reset_stats}, {@code
+     * - the whole-array form of C's {@code stats}, the shapes {@code reset_stats}, {@code
      * generate_stats} and {@code get_stats} use when they take the array by reference rather than
      * one stat at a time ({@code player-birth.c}).
      */
@@ -204,7 +204,7 @@ class PlayerBirthStateRegistryTest {
 
         /**
          * Mutating the map handed back by {@link PlayerBirthStateRegistry#getStats()} directly is
-         * visible through {@link PlayerBirthStateRegistry#getStat(Stats)} - the shape a ported
+         * visible through {@link PlayerBirthStateRegistry#getStat(Stats)} - the shapes a ported
          * {@code generate_stats} or {@code reset_stats} would use, filling the array in place
          * through the reference it was handed rather than replacing it.
          */
@@ -263,7 +263,7 @@ class PlayerBirthStateRegistryTest {
     /**
      * {@link PlayerBirthStateRegistry#getPointsSpent()} / {@link
      * PlayerBirthStateRegistry#setPointsSpent(Map)} - the whole-array form of C's {@code
-     * points_spent}, the shape {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and
+     * points_spent}, the shapes {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and
      * {@code sell_stat} use when they take the array by reference ({@code player-birth.c,
      * 829, 1137, 1148}).
      */
@@ -357,7 +357,7 @@ class PlayerBirthStateRegistryTest {
     /**
      * {@link PlayerBirthStateRegistry#getPointsInc()} / {@link
      * PlayerBirthStateRegistry#setPointsInc(Map)} - the whole-array form of C's {@code
-     * points_inc}, the shape {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and
+     * points_inc}, the shapes {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and
      * {@code sell_stat} use when they take the array by reference ({@code player-birth.c,
      * 829, 1137, 1148}).
      */
@@ -570,7 +570,7 @@ class PlayerBirthStateRegistryTest {
     /**
      * {@link PlayerBirthStateRegistry#initPlayerBirthStateRegistry()}, which has no C equivalent: C's
      * {@code stats}, {@code points_spent} and {@code points_inc} are zeroed once by the loader and
-     * never need recreating. The port's {@code inited} guard gives it the matching one-shot shape:
+     * never need recreating. The port's {@code inited} guard gives it the matching one-shot shapes:
      * the three maps are created once, ever, and a later call is a no-op rather than a reset.
      */
     @Nested

@@ -41,7 +41,7 @@ import java.io.IOException;
  * loader/registry refactor.
  *
  * <p>The two loaders stand in for C's {@code feat_parser} and {@code trap_parser} in {@code init.c},
- * which {@code init_arrays()} runs. Each follows the same shape: build the reader, parse the file
+ * which {@code init_arrays()} runs. Each follows the same shapes: build the reader, parse the file
  * under {@code lib/gamedata}, and install the assembled list.
  *
  * <p>Every error is fatal, as in C, where a missing file quits in

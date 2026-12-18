@@ -17,11 +17,7 @@
 
 package uk.co.jackoftradesltd.frontend.inputfromuser;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.*;
 import uk.co.jackoftradesltd.channel.Channels;
 import uk.co.jackoftradesltd.channel.directories.AngbandDirs;
 import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
@@ -36,8 +32,8 @@ import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 import uk.co.jackoftradesltd.frontend.ui.RedrawRouter;
 import uk.co.jackoftradesltd.frontend.ui.SidebarModel;
 
-import javax.swing.SwingUtilities;
-import java.awt.GraphicsEnvironment;
+import javax.swing.*;
+import java.awt.*;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -49,11 +45,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
@@ -475,7 +467,7 @@ class UILoopTest {
         /**
          * An {@code EVENT_MANA} message's current/maximum pair lands in {@link SidebarModel} in
          * the same order C's {@code get_panel_topleft} ({@code [C] ui-player.c}) reads
-         * {@code player->csp} then {@code player->msp} - the same shape as
+         * {@code player->csp} then {@code player->msp} - the same shapes as
          * {@link #anEventHpMessageWritesIntoTheSidebarModel()}, for mana rather than hit points.
          */
         @Test

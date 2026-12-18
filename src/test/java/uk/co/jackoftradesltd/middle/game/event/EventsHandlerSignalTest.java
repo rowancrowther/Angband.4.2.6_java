@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for the {@code eventSignal*} family on {@link EventsHandler} — the port of C's
  * {@code event_signal_*} functions ({@code src/game-event.c}). Each takes the caller's loose
- * arguments, wraps them in the matching {@link GameEventData} shape and dispatches.
+ * arguments, wraps them in the matching {@link GameEventData} shapes and dispatches.
  *
  * <p>Wrapping is the whole job, so the only thing that can go wrong is <b>wrapping them in the
  * wrong order</b> — and every one of these signatures has a run of same-typed parameters that
@@ -60,7 +60,7 @@ class EventsHandlerSignalTest {
 
     /**
      * The payload-free signal sends a null payload, which the bus is required to deliver as-is.
-     * This is the shape most of the 65 event types travel in.
+     * This is the shapes most of the 65 event types travel in.
      */
     @Test
     void aBareSignalCarriesTheEventTypeAndNoPayload() {

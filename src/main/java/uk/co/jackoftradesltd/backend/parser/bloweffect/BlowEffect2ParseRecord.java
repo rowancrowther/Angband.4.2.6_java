@@ -26,7 +26,7 @@ import java.util.List;
  * line, in the order the lines appeared, and nothing else. Nothing in it has been checked, parsed
  * or resolved into an enum or a domain object; that is the assembler's work.
  *
- * <p>The list is the point of this shape. C's {@code parse_eff_*} handlers in {@code mon-init.c}
+ * <p>The list is the point of this shapes. C's {@code parse_eff_*} handlers in {@code mon-init.c}
  * read the record as it stands when each line arrives. {@code parse_eff_resist} looks at the
  * {@code effect_type} that an earlier {@code effect-type:} line stored, and reads it as
  * {@code element} (the resist is a projection index) or {@code flag} (the resist is an object-flag
@@ -44,11 +44,11 @@ import java.util.List;
  * record has no line of its own: it starts at the line of its first entry, and each
  * {@link Directive} carries the line it was read from, which is the line the assembler's error
  * messages name. The record does not enforce any of this; it holds whatever list it is given. The
- * {@code blowEffect} rule of {@code BlowEffect2Grammar} always gives it that shape, because the
+ * {@code blowEffect} rule of {@code BlowEffect2Grammar} always gives it that shapes, because the
  * rule matches {@code name:} first and builds a fresh list for every record.
  *
  * <p>C's own answer to a record that does not start with {@code name:} is not uniform, which is
- * why the shape is only "meant": with no {@code name:} line yet, the parser's record pointer is
+ * why the shapes is only "meant": with no {@code name:} line yet, the parser's record pointer is
  * null. The three {@code lore-color-*} handlers test it and return
  * {@code PARSE_ERROR_MISSING_RECORD_HEADER}; {@code parse_eff_power}, {@code parse_eff_eval},
  * {@code parse_eff_desc}, {@code parse_eff_effect_type}, {@code parse_eff_resist} and

@@ -622,7 +622,7 @@ public class PlayerBirth {
      * records are then rebuilt to size.
      *
      * <p>Last, the player is given a default race and class and the unshapechanged
-     * {@code "normal"} shape. C sets {@code p->race = races} and {@code p->class = classes}, the
+     * {@code "normal"} shapes. C sets {@code p->race = races} and {@code p->class = classes}, the
      * heads of its lists, and its comment calls them "the first race/class in the edit file". They
      * are not: C builds both lists by prepending and never reverses them, so each head is the
      * <em>last</em> entry in its file, Kobold and Blackguard with the shipped data. The port keeps
@@ -2437,7 +2437,7 @@ public class PlayerBirth {
      * would read through a garbage pointer - undefined behaviour, not a
      * designed fallback. The port's {@link Command#getArgString} returns an {@link Optional} instead,
      * and this method guards on {@link Optional#isEmpty()} to return without touching the player's
-     * history - a deliberate divergence from C's unchecked read, not an oversight, and the same shape
+     * history - a deliberate divergence from C's unchecked read, not an oversight, and the same shapes
      * used by the sibling command {@link #doCmdChooseName}. There is no known Java caller yet: C's own
      * dispatch runs through the {@code CMD_HISTORY_CHOICE} table entry in {@code cmd-core.c}, pushed
      * from the UI layer ({@code ui-birth.c}), which this port has not reached.
@@ -2468,7 +2468,7 @@ public class PlayerBirth {
      * artifact table, seeds flavours, then flips the game to "playing" and fires
      * {@link GameEventType#EVENT_LEAVE_BIRTH}.
      *
-     * <p>Like its C original, {@code cmd} is accepted only to match the command-dispatch shape - the
+     * <p>Like its C original, {@code cmd} is accepted only to match the command-dispatch shapes - the
      * body never reads it, the same as {@code do_cmd_accept_character} itself never touches its own
      * {@code cmd}.
      *

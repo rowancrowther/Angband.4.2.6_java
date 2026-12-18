@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * End-to-end throughput tests for the player-timed pipeline: file text -> {@code PlayerTimedLexer}/
  * {@code PlayerTimedGrammar} -> {@code PlayerTimedParseRecord} -> {@code PlayerTimedAssembler} ->
- * {@link PlayerTimedEffect}. These pin both the grammar (every directive shape, the optional
+ * {@link PlayerTimedEffect}. These pin both the grammar (every directive shapes, the optional
  * fifth grade field, the repeatable {@code fail:}) and the assembler (enum/brand/slay resolution,
  * the {@code flag-synonym} dup/exact split, {@code NONSTACKING}). A syntax error ends the load with
  * a {@code ParseCancellationException}, and a value the assembler cannot resolve

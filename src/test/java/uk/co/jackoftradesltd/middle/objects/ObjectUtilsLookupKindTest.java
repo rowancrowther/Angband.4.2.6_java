@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * digit-or-name {@code lookup_sval} resolution). What is specific to {@link ObjectUtils} — and so
  * what these tests are for — is the miss behaviour: a "No object" message signalled through
  * {@link uk.co.jackoftradesltd.middle.Message} before {@code null} comes back, matching C's
- * {@code msg(...); return NULL;} shape.
+ * {@code msg(...); return NULL;} shapes.
  *
  * <p>The registry is global static state also touched by other suites, so {@link #snapshot()} and
  * {@link #restore()} save and put back every field {@link #isolate()} writes.
@@ -186,7 +186,7 @@ class ObjectUtilsLookupKindTest {
 
     /**
      * Records every dispatch so assertions can be made about what {@link ObjectUtils#lookupKind}
-     * signalled on a miss — the same capture shape {@code MessageTest} uses.
+     * signalled on a miss — the same capture shapes {@code MessageTest} uses.
      *
      * @author Rowan Crowther
      */

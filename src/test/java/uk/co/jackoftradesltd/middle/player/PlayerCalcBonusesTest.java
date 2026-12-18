@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * ({@code player-calcs.c}) — the derivation every other number about a character rests on.
  *
  * <p><b>Absolute totals are mostly not what is asserted.</b> Almost every quantity here is a sum of
- * race, class, level, gear, shape, statuses and a stat-table adjustment, so pinning a total means
+ * race, class, level, gear, shapes, statuses and a stat-table adjustment, so pinning a total means
  * pinning all of them and the test breaks whenever any is touched for an unrelated reason. Where a
  * test asks what one thing contributes, it runs the calculation twice and compares — once without
  * the thing and once with — so the assertion is about the difference the thing makes. Where the

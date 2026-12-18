@@ -92,7 +92,7 @@ class SlayTest {
     @Test
     @DisplayName("any code is stored as given and never taken apart, as in C")
     void constructorStoresAnyCodeAsGivenAsInC() {
-        // C's parse_slay_code keeps the text and nothing reads its shape, so none of these may throw.
+        // C's parse_slay_code keeps the text and nothing reads its shapes, so none of these may throw.
         String[] codes = {"EVIL", "BANE", "NOSUCHFLAG_2", "EVIL_X", "EVIL_2_3", "EVIL_", "_2", "",
                 "RF_EVIL", "evil"};
         for (String code : codes) {

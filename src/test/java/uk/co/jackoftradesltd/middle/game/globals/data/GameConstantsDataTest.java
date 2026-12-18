@@ -650,7 +650,7 @@ class GameConstantsDataTest {
 
         /**
          * Intentional divergence (Rowan, 261002): a middle {@code -1} is rejected with the sentinel
-         * message. With the shape [400, -1, 900, -1], C also fails, but with
+         * message. With the shapes [400, -1, 900, -1], C also fails, but with
          * {@code PARSE_ERROR_NON_SEQUENTIAL_RECORDS}. With [-5, -1, 10, -1], C passes and Java fails.
          * Both are pinned here so a later change to the rule is a visible decision.
          *

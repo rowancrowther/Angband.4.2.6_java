@@ -40,9 +40,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link PlayerCalcs#calcShapechange}, the port of C's {@code calc_shapechange}
- * ({@code player-calcs.c}): what a shape adds to a state that the equipment walk has already filled.
+ * ({@code player-calcs.c}): what a shapes adds to a state that the equipment walk has already filled.
  *
- * <p>Each case sets up a state with a known starting figure and a shape with a known contribution,
+ * <p>Each case sets up a state with a known starting figure and a shapes with a known contribution,
  * and the expected value is the sum C's function would leave: every line of
  * {@code calc_shapechange} is an {@code +=} or, for resistances, a "better of the two" and a
  * remembered vulnerability.
@@ -54,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerCalcShapechangeTest {
 
     /**
-     * The state the shape adds to, wiped so every figure starts at zero.
+     * The state the shapes adds to, wiped so every figure starts at zero.
      */
     private PlayerState state;
 
@@ -87,7 +87,7 @@ class PlayerCalcShapechangeTest {
     }
 
     /**
-     * A shape that contributes only what the test passes in.
+     * A shapes that contributes only what the test passes in.
      *
      * @param toAc      armour bonus
      * @param toHit     to-hit bonus
@@ -97,22 +97,22 @@ class PlayerCalcShapechangeTest {
      * @param pflags    player flags
      * @param modifiers object modifiers
      * @param elements  element levels
-     * @return the shape
+     * @return the shapes
      */
     private static PlayerShape shape(int toAc, int toHit, int toDam,
                                      Map<PlayerSkill, Integer> skills,
                                      Flag<ObjectFlag> flags, Flag<PlayerFlag> pflags,
                                      Map<ObjectModifier, Integer> modifiers,
                                      Map<ElementEnum, ElementInfo> elements) {
-        return new PlayerShape("test shape", toAc, toHit, toDam, skills, flags, pflags,
+        return new PlayerShape("test shapes", toAc, toHit, toDam, skills, flags, pflags,
                 modifiers, elements, List.of(), 0, List.of());
     }
 
     /**
-     * A shape with only modifiers.
+     * A shapes with only modifiers.
      *
      * @param modifiers the object modifiers
-     * @return the shape
+     * @return the shapes
      */
     private static PlayerShape withModifiers(Map<ObjectModifier, Integer> modifiers) {
         return shape(0, 0, 0, Map.of(), new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),
@@ -120,10 +120,10 @@ class PlayerCalcShapechangeTest {
     }
 
     /**
-     * A shape with only element levels.
+     * A shapes with only element levels.
      *
-     * @param levels each element and the level the shape gives it
-     * @return the shape
+     * @param levels each element and the level the shapes gives it
+     * @return the shapes
      */
     private static PlayerShape withElements(Map<ElementEnum, Integer> levels) {
         Map<ElementEnum, ElementInfo> elements = new HashMap<>();
@@ -142,15 +142,15 @@ class PlayerCalcShapechangeTest {
      * @author Rowan Crowther
      */
     @Nested
-    @DisplayName("no shape")
+    @DisplayName("no shapes")
     class NoShape {
 
         /**
-         * Port-only: C always has a shape ("normal"); the port may have none, and then the totals come
+         * Port-only: C always has a shapes ("normal"); the port may have none, and then the totals come
          * back as they went in and the state is untouched.
          */
         @Test
-        @DisplayName("a null shape returns the totals untouched")
+        @DisplayName("a null shapes returns the totals untouched")
         void nullShape() {
             Extras incoming = new Extras(1, 2, 3, 4);
             state.setSpeed(110);
@@ -164,11 +164,11 @@ class PlayerCalcShapechangeTest {
         }
 
         /**
-         * The "normal" shape C gives every character contributes nothing: every figure it adds is
+         * The "normal" shapes C gives every character contributes nothing: every figure it adds is
          * zero.
          */
         @Test
-        @DisplayName("a shape that contributes nothing changes nothing")
+        @DisplayName("a shapes that contributes nothing changes nothing")
         void emptyShape() throws Exception {
             state.setSpeed(110);
 
@@ -190,11 +190,11 @@ class PlayerCalcShapechangeTest {
      * @author Rowan Crowther
      */
     @Nested
-    @DisplayName("what a shape adds")
+    @DisplayName("what a shapes adds")
     class WhatItAdds {
 
         /**
-         * C's three combat lines are {@code +=}: a shape of +3 armour, -2 to-hit and +5 to-dam
+         * C's three combat lines are {@code +=}: a shapes of +3 armour, -2 to-hit and +5 to-dam
          * added to a state already holding 10, 10 and 10 leaves 13, 8 and 15.
          */
         @Test
@@ -216,7 +216,7 @@ class PlayerCalcShapechangeTest {
 
         /**
          * A shape's skills add to the state's: stealth 4 on a starting 10 is 14, and a skill the
-         * shape does not list is left as it was.
+         * shapes does not list is left as it was.
          */
         @Test
         @DisplayName("skills are added, and unlisted skills are untouched")
@@ -386,7 +386,7 @@ class PlayerCalcShapechangeTest {
         }
 
         /**
-         * An element the shape gives level 0 is neither a vulnerability nor an improvement.
+         * An element the shapes gives level 0 is neither a vulnerability nor an improvement.
          */
         @Test
         @DisplayName("a neutral element changes nothing")
@@ -400,7 +400,7 @@ class PlayerCalcShapechangeTest {
         }
 
         /**
-         * Elements the shape does not mention are untouched, and the existing vulnerabilities are
+         * Elements the shapes does not mention are untouched, and the existing vulnerabilities are
          * kept: the set is added to, never rebuilt.
          */
         @Test

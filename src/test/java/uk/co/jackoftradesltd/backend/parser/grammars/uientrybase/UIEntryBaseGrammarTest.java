@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code record-count} (a {@code String}) and the list of {@link UIEntryBaseParseRecord}s, each a DTO
  * carrying the record's fields verbatim (name/renderer/combine/flags/desc, the collected categories,
  * and the source line number). All values are raw strings; enum resolution and defaulting are the
- * reader/assembler's job. The record's fixed shape is
+ * reader/assembler's job. The record's fixed shapes is
  * {@code name renderer combine category+ flags desc+}.
  *
  * <p>Class UIEntryBaseGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed.

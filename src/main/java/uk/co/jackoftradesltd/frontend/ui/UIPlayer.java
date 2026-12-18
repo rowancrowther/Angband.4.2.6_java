@@ -116,7 +116,7 @@ public class UIPlayer {
      * <p>{@code null} until the first {@link #configureCharSheet()} call, mirroring C's
      * {@code static struct char_sheet_config *cached_config = NULL;} initialization. Once built,
      * it is reused across draws for as long as {@link #haveValidCharSheetConfig()} reports the
-     * layout still matches the player's current body shape; when it does not, a fresh
+     * layout still matches the player's current body shapes; when it does not, a fresh
      * {@link CharSheetConfig} replaces this field outright rather than being mutated in place.
      *
      * <p>Field cachedConfig coded before 260925, commented in full on 260925.
@@ -1240,7 +1240,7 @@ public class UIPlayer {
      * narrower: it only re-derives {@code resCols} from {@code resNLabel} and the player's
      * current body part count and compares that against the cached value. C computes
      * {@code res_cols} the same way in {@code configure_char_sheet} ({@code ui-player.c:223-224}),
-     * so the two can only disagree when the player's body shape has changed since the
+     * so the two can only disagree when the player's body shapes has changed since the
      * layout was cached — a race switch mid-game being the case that matters, since a
      * different race can bring a different equipment slot count.
      *

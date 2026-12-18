@@ -36,7 +36,7 @@ import java.util.*;
  * A builder for the character {@code calcBonuses} needs, and the state it fills.
  *
  * <p><b>Why a fixture rather than a helper method.</b> {@code calcBonuses} derives everything at
- * once from race, class, level, stats, every worn item and its curses, the shape and the running
+ * once from race, class, level, stats, every worn item and its curses, the shapes and the running
  * statuses. A test that wants to ask one question — what does a speed ring give? — still has to
  * supply all of it, and most of what it supplies must contribute <em>nothing</em>, or the answer is
  * buried in a total. So the default character here is deliberately null: an empty race, an empty
@@ -295,9 +295,9 @@ public final class CalcBonusesFixture {
     }
 
     /**
-     * Puts the character into a shape.
+     * Puts the character into a shapes.
      *
-     * @param shape the shape, or {@code null} for none
+     * @param shape the shapes, or {@code null} for none
      * @return this fixture
      */
     public CalcBonusesFixture shape(PlayerShape shape) {

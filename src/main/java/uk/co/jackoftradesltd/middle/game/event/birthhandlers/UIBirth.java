@@ -40,7 +40,7 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
  *
  * <p><b>Instance-shaped, and holding a sender it does not use yet.</b> Stage 5 turned the start-up
  * handlers from statics reaching {@code StatusDisplayHolder} into objects holding the channel end
- * they report on, and this follows {@code InitHandlers} into that shape rather than being left
+ * they report on, and this follows {@code InitHandlers} into that shapes rather than being left
  * behind - the two are one subsystem, and a half-converted one is harder to read than either
  * whole. The field is unused until these handlers do more than log, which is Chapter 3.
  *
@@ -59,7 +59,7 @@ public class UIBirth {
      * <p>Nothing reads it yet - the birth screen is where the input boundary lands, and that is
      * Chapter 3's design set piece: the core sends a request and blocks on the UI channel for the
      * reply, rather than narrating one way as the init handlers do. The field is here because the
-     * shape of this class was being decided anyway, not as a guess at what that will need.
+     * shapes of this class was being decided anyway, not as a guess at what that will need.
      *
      * <p>Typed as {@link Sender} rather than the concrete {@code CoreSender} for the reason
      * {@code InitHandlers} records on its own field: one {@code send} is the whole requirement, and

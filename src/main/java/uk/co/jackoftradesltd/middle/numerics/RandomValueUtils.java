@@ -20,7 +20,6 @@ package uk.co.jackoftradesltd.middle.numerics;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.CheckReturnValue;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.middle.enums.DamageAspect;
 
@@ -436,7 +435,7 @@ public class RandomValueUtils {
      * deviation, then the normal value.
      *
      * <p>Because {@link #normal} is Box-Muller rather than C's table, the distribution is the same
-     * shape but not the same figures as the sample table in the C comment above {@code m_bonus}.
+     * shapes but not the same figures as the sample table in the C comment above {@code m_bonus}.
      * The result is an {@code int} where C returns an {@code int16_t}.
      *
      * <p>Function mBonus coded before 261005, reworked on 261005, commented in full on 261005.

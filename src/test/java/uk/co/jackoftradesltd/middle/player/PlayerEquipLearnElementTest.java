@@ -58,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code object_curses_find_element}; the else branch marking a not-fully-known item as having had
  * its chance; and the curse search, which runs for every item whichever branch was taken.
  *
- * <p>Two cases exist because the port's data shape differs from C's. C reads
+ * <p>Two cases exist because the port's data shapes differs from C's. C reads
  * {@code obj->el_info[element]} out of an array of length {@code ELEM_MAX} ({@code object.h:451}),
  * so an element the object's data line never mentioned still reads back as a zero resistance level
  * and an empty flag set. {@link ItemObject#getElInfo()} is a map holding only the elements that
@@ -509,7 +509,7 @@ class PlayerEquipLearnElementTest {
         @DisplayName("no entry for the element lands where C's zero lands")
         void absentEntry() throws Exception {
             // C reads el_info[ELEM_FIRE] out of a full array and finds a zero. The port's map has no
-            // entry to read, and that has to mean the same thing — a sparse map is the normal shape
+            // entry to read, and that has to mean the same thing — a sparse map is the normal shapes
             // for a parsed item, not an edge case.
             ItemObject armour = item(Map.of(ElementEnum.ELEM_COLD, elementInfo(1)));
             makeUnknown(armour);

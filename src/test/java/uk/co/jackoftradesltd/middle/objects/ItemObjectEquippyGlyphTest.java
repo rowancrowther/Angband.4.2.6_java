@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * <p>C's condition is {@code kind->flavor && !(kind->tval == TV_SCROLL && kind->aware)}: a
  * flavoured kind is drawn by its flavour's glyph/colour unless it is <em>both</em> a scroll and
  * identified, the one case where the kind's own glyph wins back out. Distributing the negation
- * gives {@code flavor && (!isScroll || !isAware)} - a shape easy to mis-transcribe as
+ * gives {@code flavor && (!isScroll || !isAware)} - a shapes easy to mis-transcribe as
  * {@code flavor && (!isScroll && isAware)}, which agrees with C only on two of the four
  * (scroll, aware) combinations. All four are exercised here for exactly that reason.
  *

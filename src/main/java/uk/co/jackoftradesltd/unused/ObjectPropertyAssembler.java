@@ -340,7 +340,7 @@ public class ObjectPropertyAssembler implements Assembler<ObjectPropertyParseRec
             String description = record.desc();
             // bindui: -> at most one UI-entry binding. Guarded so a record with no bindui line
             // keeps an empty list rather than a binding to nothing (C only pushes a bound
-            // property when the directive is present). The list shape allows more than one bind
+            // property when the directive is present). The list shapes allows more than one bind
             // as the file format permits, but the parse record carries a single bindui line, so
             // a repeated directive keeps only the last (see the class comment). A bindui on a
             // record with no type has already ended the load, above.

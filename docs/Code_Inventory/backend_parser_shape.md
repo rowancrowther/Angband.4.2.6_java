@@ -23,7 +23,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`ShapeAssembler.assemble(List<ShapeParseRecord>, String)`** → `List<PlayerShape>` — *public method*
-  - Outline: Assembles every parsed shape record into a `PlayerShape`, returned in reverse file order as C's list is.
+  - Outline: Assembles every parsed shapes record into a `PlayerShape`, returned in reverse file order as C's list is.
   - Coded: before 260915 · Commented: in full 261105 · Later edits: 261108
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

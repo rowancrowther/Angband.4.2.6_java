@@ -313,7 +313,7 @@ class ChunkSquareForgetTest {
         }
 
         /**
-         * The write lands on the grid asked for, and not on its transpose. On a level this shape
+         * The write lands on the grid asked for, and not on its transpose. On a level this shapes
          * {@code (row 1, col 4)} and {@code (row 4, col 1)} are both valid grids, so an
          * {@code x}/{@code y} swap would be silent everywhere except a test that names both.
          */

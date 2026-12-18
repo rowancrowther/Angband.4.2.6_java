@@ -329,7 +329,7 @@ class PlayerRedrawStuffTest {
          * {@code EVENT_RACE_CLASS} - see that constant's own Javadoc for why C's table has no
          * equivalent entry for it. {@code PR_EXP} dispatches twice as well, but under its own
          * single event type rather than a second one - a (current, maximum) pair and a lone
-         * display figure cannot share one payload shape, so
+         * display figure cannot share one payload shapes, so
          * {@code eventSignalLongStat}/{@code eventSignalLong} each fire once under
          * {@code EVENT_EXPERIENCE} (see {@code RedrawRouter.setExperience}'s Javadoc) - one raw
          * dispatch beyond its one distinct event type. {@code PR_STATS} dispatches five times under
@@ -483,13 +483,13 @@ class PlayerRedrawStuffTest {
         }
 
         /**
-         * {@code PR_TITLE} must not throw when the player has no shape - the ordinary state today,
+         * {@code PR_TITLE} must not throw when the player has no shapes - the ordinary state today,
          * since nothing has ported the shapechange effect yet (see {@link Player#getShape}'s own
-         * Javadoc). The guard sends an empty string for the shape name rather than letting
+         * Javadoc). The guard sends an empty string for the shapes name rather than letting
          * {@code getShape().getName()} NPE.
          */
         @Test
-        @DisplayName("the title event does not NPE and sends an empty shape name when the player has no shape")
+        @DisplayName("the title event does not NPE and sends an empty shapes name when the player has no shapes")
         void titleArmDoesNotNpeWithNoShape() {
             raise(PlayerRedraw.PR_TITLE);
 
@@ -497,16 +497,16 @@ class PlayerRedrawStuffTest {
 
             int title = bus.events.indexOf(GameEventType.EVENT_PLAYERTITLE);
             EventDataStrings payload = (EventDataStrings) bus.data.get(title);
-            assertEquals("", payload.strings()[3], "no shape means an empty shape name, not an NPE");
+            assertEquals("", payload.strings()[3], "no shapes means an empty shapes name, not an NPE");
         }
 
         /**
-         * Once a shape is set, {@code PR_TITLE} carries its real name as the fourth string -
+         * Once a shapes is set, {@code PR_TITLE} carries its real name as the fourth string -
          * the port's substitute for C's {@code prt_title}/{@code fmt_title} reading
-         * {@code player->shape->name} off the shared global.
+         * {@code player->shapes->name} off the shared global.
          */
         @Test
-        @DisplayName("the title event carries the real shape name once one is set")
+        @DisplayName("the title event carries the real shapes name once one is set")
         void titleArmCarriesTheRealShapeName() {
             player.setShape(new PlayerShape("bat", 0, 0, 0, Map.of(),
                     new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),

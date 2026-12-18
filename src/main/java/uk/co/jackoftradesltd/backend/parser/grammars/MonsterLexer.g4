@@ -15,7 +15,7 @@ BASE
         ;
 
 GLYPH
-        :   'glyph:' -> pushMode(REST_OF_LINE)
+        :   'glyph:' -> pushMode(GLYPH_MODE)
         ;
 
 COLOUR
@@ -136,6 +136,22 @@ COLOUR_CYCLE
 
 MON_UINT
         :   ('-' | '+')? ('0x' | '0X')? ('0'..'9' | 'a'..'f' | 'A'..'F')+ ~('\r' | '\n' | ':')*
+        ;
+
+mode GLYPH_MODE;
+
+GLYPH_STRING
+        :   ~('\r' | '\n') -> mode(GLYPH_PRE_COLON)
+        ;
+
+mode GLYPH_PRE_COLON;
+
+GLYPH_COLON
+        :   ':' -> mode(REST_OF_LINE)
+        ;
+
+GLYPH_EOL
+        :   NL -> skip, popMode
         ;
 
 mode REST_OF_LINE;

@@ -82,7 +82,7 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`Effect2Assembler.getWrapper(EffectSubTypeEnum, String, Directive, String)`** → `EffectSubTypeWrapper` — *private static method*
-  - Outline: Turns an effect's sub-type token into the payload for its kind, as `effect_subtype` (`effects.c`) does: a projection, timed effect, monster timed effect, summon, shape or earthquake by name; a nourish mode by its four names; a stat, glyph or enchant set by name; the `AWAY` flag for a teleport and the …
+  - Outline: Turns an effect's sub-type token into the payload for its kind, as `effect_subtype` (`effects.c`) does: a projection, timed effect, monster timed effect, summon, shapes or earthquake by name; a nourish mode by its four names; a stat, glyph or enchant set by name; the `AWAY` flag for a teleport and the …
   - Coded: before 261209 · Commented: in full 261209
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
@@ -138,7 +138,7 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`Effect2Assembler.buildPlayerShape(String, Directive, String)`** → `PlayerShape` — *private static method*
-  - Outline: Resolves the sub-type token of a shapechange effect: `effect_subtype` (`effects.c`) calls `shape_name_to_idx`, which finds a shape by its name in `shape.txt`.
+  - Outline: Resolves the sub-type token of a shapechange effect: `effect_subtype` (`effects.c`) calls `shape_name_to_idx`, which finds a shapes by its name in `shape.txt`.
   - Coded: before 261209 · Commented: in full 261209
   - [x] Onceover by Claude
   - [x] Onceover by Rowan

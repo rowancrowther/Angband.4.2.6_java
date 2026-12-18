@@ -17,13 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.player;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
@@ -31,7 +28,6 @@ import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
-import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 
@@ -41,10 +37,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@code PlayerTimed.playerClearTimed}, the port of C's {@code player_clear_timed}
@@ -52,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>Every expectation below is read off that C. The function is one line - two assertions and
  * {@code player_set_timed(p, idx, 0, notify, can_disturb)} - so there is no arithmetic of its own
- * to test. What there is to test is the shape of the delegation, and one point where a reader can
+ * to test. What there is to test is the shapes of the delegation, and one point where a reader can
  * reasonably guess wrong.
  *
  * <p><b>The guess worth pinning is the notify flag.</b> Its sibling {@code player_dec_timed}

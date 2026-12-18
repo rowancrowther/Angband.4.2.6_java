@@ -113,7 +113,7 @@ public class CharSheetConfig {
      * player's current body-part count — the Java form of C's {@code res_cols}
      * ({@code [C] ui-player.c}, {@code struct char_sheet_config} and function
      * {@code configure_char_sheet}). Re-derived and compared against this cached value
-     * by {@code have_valid_char_sheet_config} to detect a stale layout after a body-shape change.
+     * by {@code have_valid_char_sheet_config} to detect a stale layout after a body-shapes change.
      *
      * <p>Field resCols coded on 260925, commented in full on 260929.
      */

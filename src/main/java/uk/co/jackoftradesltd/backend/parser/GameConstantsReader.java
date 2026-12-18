@@ -64,7 +64,7 @@ import java.util.List;
  *   comes first. With {@code nonsense:foo:1} on line 1 and {@code LEVEL-MAX:monsters:1} on line 2,
  *   C names line 1 (no {@code nonsense} directive) and Java names line 2 (no upper-case category).
  *   Accepted: see "Load order in every data file" in {@code docs/Accepted_Deviations.md}.</li>
- *   <li>The grammar is stricter than C's line parser about the shape of a line. See
+ *   <li>The grammar is stricter than C's line parser about the shapes of a line. See
  *   {@code docs/grammar_issues.md}.</li>
  *   <li>A file that cannot be read throws, where C quits.</li>
  *   <li>The reader opens exactly the path it is given. C's {@code parse_file} ({@code datafile.c})

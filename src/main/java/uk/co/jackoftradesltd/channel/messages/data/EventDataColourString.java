@@ -24,7 +24,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * displayed cell — used today only by {@code EVENT_EQUIPMENT}, the equippy row
  * {@code HandlersHolder.prtEquippy} draws.
  *
- * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's {@code prt_equippy}
+ * <p>There is no {@code event_signal_*} counterpart for this shapes in C: C's {@code prt_equippy}
  * ({@code [C] ui-display.c}) reads {@code player->body} and calls {@code object_attr}/
  * {@code object_char} on each slot's object directly at draw time. A handler on the far side of
  * the core-to-front-end boundary has no such global to read, so {@code PlayerCalcs.redrawStuff}'s

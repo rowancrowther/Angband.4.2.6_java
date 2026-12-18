@@ -65,14 +65,14 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`AngbandDisplayCharacter.AngbandDisplayCharacter(char, String)`** — *public constructor*
-  - Outline: Builds a display cell from a data-file colour spec of either shape: a single character is the index code, anything longer is treated as the colour's display name.
+  - Outline: Builds a display cell from a data-file colour spec of either shapes: a single character is the index code, anything longer is treated as the colour's display name.
   - Coded: unstamped · Commented: unstamped
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`AngbandDisplayCharacter.AngbandDisplayCharacter(int, String)`** — *public constructor*
-  - Outline: Builds a display cell from a code point and a data-file colour spec of either shape, as `#AngbandDisplayCharacter(char, String)` does for the colour.
+  - Outline: Builds a display cell from a code point and a data-file colour spec of either shapes, as `#AngbandDisplayCharacter(char, String)` does for the colour.
   - Coded: unstamped · Commented: unstamped
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

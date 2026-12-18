@@ -65,7 +65,7 @@ public class ShapeGrammar extends Parser {
 		return new String[] {
 			"name", "combat", "skillDisarmP", "skillDisarmM", "skillSave", "skillStealth", 
 			"skillSearch", "skillMelee", "skillThrow", "skillDig", "objFlags", "playerFlags", 
-			"values", "blow", "shape", "file", "effect", "effectYX", "dice", "expr", 
+			"values", "blow", "shapes", "file", "effect", "effectYX", "dice", "expr", 
 			"effectMsg", "time", "strayEffectLine", "effectBlock"
 		};
 	}

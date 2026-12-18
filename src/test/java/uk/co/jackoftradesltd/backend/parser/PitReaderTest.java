@@ -859,7 +859,7 @@ class PitReaderTest {
 
     /**
      * Shapes that put a delimiter before or after one code, each with a {@code %s} for the code. C's
-     * {@code strtok} skips a leading run and a trailing one, so every shape gives the one code.
+     * {@code strtok} skips a leading run and a trailing one, so every shapes gives the one code.
      *
      * <p>Field EDGE_SHAPES coded on 261120, commented in full on 261120.
      */
@@ -1110,7 +1110,7 @@ class PitReaderTest {
 
     /**
      * Pin for the accepted deviation "Text after a number, or an extra ':' field, is an error, where
-     * C ignores it", first shape: text on the number itself. {@code strtoul} and {@code strtol} stop
+     * C ignores it", first shapes: text on the number itself. {@code strtoul} and {@code strtol} stop
      * at the first character they cannot use, so {@code 5xyz} is 5 in C. The three {@code uint}
      * rules take the whole field up to a ':' or the line end, so they agree and the value loads.
      * {@code PIT_INTEGER} has no tail, so the {@code xyz} is left over and the load stops.
@@ -1136,7 +1136,7 @@ class PitReaderTest {
     }
 
     /**
-     * Pin for the second shape of the same deviation: a ':' after the last field. {@code parser_parse}
+     * Pin for the second shapes of the same deviation: a ':' after the last field. {@code parser_parse}
      * drops anything left on the line once the last registered field is read, so {@code room:3:x}
      * is 3 and {@code alloc:1:2:3} is 1 and 2 in C. Here the {@code UINT} tail stops at the ':', which
      * has no rule in that mode (after {@code alloc:}, it is read as one more field), so the load

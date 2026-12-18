@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests {@link ItemObject#similar}, the port of C's {@code object_similar} ({@code obj-util.c}) —
  * the rule deciding whether two items may occupy one stack.
  *
- * <p>It is a long chain of veto clauses ending in a per-tval branch, and the shape of it is what
+ * <p>It is a long chain of veto clauses ending in a per-tval branch, and the shapes of it is what
  * makes it worth testing exhaustively: every clause can only ever refuse, so a clause accidentally
  * dropped shows up not as an error but as items merging that should not. Two potions of different
  * strengths silently becoming one stack is the kind of bug that survives a long time.

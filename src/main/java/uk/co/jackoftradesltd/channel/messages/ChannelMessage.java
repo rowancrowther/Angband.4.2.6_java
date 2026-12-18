@@ -27,7 +27,7 @@ package uk.co.jackoftradesltd.channel.messages;
  * <p>
  * This interface deliberately declares nothing. There is no member every message could usefully
  * share — no timestamp, no common {@code apply}, no {@code type()} — and adding one would be the
- * first step back towards a single message class with a tag field, which is the shape sealing is
+ * first step back towards a single message class with a tag field, which is the shapes sealing is
  * here to replace. Its whole job is to be the type a queue and a {@code switch} can be written
  * against.
  * <p>

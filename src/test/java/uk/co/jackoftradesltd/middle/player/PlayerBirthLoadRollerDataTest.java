@@ -407,7 +407,7 @@ class PlayerBirthLoadRollerDataTest {
     }
 
     /**
-     * C's documented, and only real, caller shape: the same struct for both parameters
+     * C's documented, and only real, caller shapes: the same struct for both parameters
      * ({@code player-birth.c}) - a swap of {@code saved}'s contents onto the player and
      * the player's own outgoing state back onto the very same object.
      */

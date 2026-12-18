@@ -479,7 +479,7 @@
 ## [`PlayerCharSheetView.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/PlayerCharSheetView.java)
 
 ### **`PlayerCharSheetView`** — *public record (top-level)*
-  - Outline: Immutable snapshot of the character-sheet values the still-unported `display_panel` family in `src/ui-player.c` reads directly from `player`/`player->upkeep` — the same boundary-crossing shape as `PlayerStatusView`, split out into its own record because these fields have nothing to do with …
+  - Outline: Immutable snapshot of the character-sheet values the still-unported `display_panel` family in `src/ui-player.c` reads directly from `player`/`player->upkeep` — the same boundary-crossing shapes as `PlayerStatusView`, split out into its own record because these fields have nothing to do …
   - Coded: on 260925 · Commented: in full 260925
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

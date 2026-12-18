@@ -25,7 +25,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
  * {@code struct flavor} ({@code object.h}), read from {@code flavor.txt} by the
  * {@code flavor} parser in {@code init.c}.
  *
- * <p>The port changes the shape of the record in three ways, none of which change what a flavour
+ * <p>The port changes the shapes of the record in three ways, none of which change what a flavour
  * means:
  * <ul>
  *   <li>C's {@code tval} and {@code d_char} are copied onto every {@code struct flavor} from its

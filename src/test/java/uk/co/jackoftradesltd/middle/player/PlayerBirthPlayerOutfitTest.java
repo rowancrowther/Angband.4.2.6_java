@@ -61,7 +61,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * are reset before every test, following {@code ObjectUtilsLookupKindTest}'s snapshot/restore
  * pattern, since {@code playerOutfit} reads both through {@link ObjectRegistry#lookupObjectProperty}
  * and {@link uk.co.jackoftradesltd.middle.objects.ObjectUtils#lookupKind}. The player itself is
- * built through {@link CalcBonusesFixture}, whose {@code plainClass()} shape is reused here with the
+ * built through {@link CalcBonusesFixture}, whose {@code plainClass()} shapes is reused here with the
  * test's own {@link StartItem} list stitched in, and {@link GameState#setPlayer} is set before any
  * item is constructed — every {@link ItemObject} constructor reads it, as
  * {@code PlayerBirthWieldAllTest} already documents.
@@ -101,7 +101,7 @@ class PlayerBirthPlayerOutfitTest {
 
     /**
      * A fixed-price kind, registered so {@link uk.co.jackoftradesltd.middle.objects.ObjectUtils#lookupKind}
-     * can find it by tval and sval name — the shape {@code ObjectUtilsLookupKindTest} already
+     * can find it by tval and sval name — the shapes {@code ObjectUtilsLookupKindTest} already
      * establishes, built with {@link ItemFixture#kindWithDice}'s trivial dice so
      * {@code ObjectUtils.objectPrep} has non-null {@code toH}/{@code toD}/{@code toA}/{@code pVal}
      * to read regardless of tval.
@@ -131,7 +131,7 @@ class PlayerBirthPlayerOutfitTest {
     }
 
     /**
-     * A class that contributes nothing beyond the given starting equipment — the same neutral shape
+     * A class that contributes nothing beyond the given starting equipment — the same neutral shapes
      * as {@link CalcBonusesFixture#plainClass()}, with the test's own {@link StartItem} list.
      */
     private static PlayerClass classWithItems(List<StartItem> items) {

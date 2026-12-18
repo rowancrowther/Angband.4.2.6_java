@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests {@link Curse}'s definition-side accessors — the ones describing what a curse may attach to
  * and what it will not sit alongside, rather than what it does to an object once attached.
  *
- * <p>These carry the two-pass shape of the curse loader. {@code curse.txt} names conflicting curses
+ * <p>These carry the two-pass shapes of the curse loader. {@code curse.txt} names conflicting curses
  * as strings, because a curse may name one defined later in the file; the assembler's second pass
  * resolves those names into curses once every curse exists. So a curse is legitimately half-built
  * for a while, and the tests below cover both states.

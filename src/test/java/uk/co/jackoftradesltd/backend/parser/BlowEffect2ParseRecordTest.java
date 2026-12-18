@@ -141,7 +141,7 @@ class BlowEffect2ParseRecordTest {
     }
 
     /**
-     * The record enforces no shape. A list with no {@code name:} first is held as given, because
+     * The record enforces no shapes. A list with no {@code name:} first is held as given, because
      * C's refusal of it ({@code PARSE_ERROR_MISSING_RECORD_HEADER} from the colour handlers, a
      * crash from the rest) belongs to the assembler.
      *

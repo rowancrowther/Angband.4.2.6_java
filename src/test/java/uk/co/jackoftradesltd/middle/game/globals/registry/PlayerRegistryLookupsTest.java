@@ -42,7 +42,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the shape, body, race and history-chart side of {@link PlayerRegistry}, added on 261008:
+ * Tests the shapes, body, race and history-chart side of {@link PlayerRegistry}, added on 261008:
  * the two derived counters, the four lookups, and the list getters. Realms, timed effects and the
  * food thresholds have suites of their own.
  *
@@ -52,14 +52,14 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>{@code finish_parse_body} ({@code init.c}) resets {@code z_info->equip_slots_max} to zero
  *       and raises it to any body's larger {@code count}, so the result is the largest count, and
  *       zero for no bodies.</li>
- *   <li>{@code parse_shape_name} ({@code init.c}) adds one to {@code z_info->shape_max} per shape,
+ *   <li>{@code parse_shape_name} ({@code init.c}) adds one to {@code z_info->shape_max} per shapes,
  *       so the counter is the number of shapes; {@code shape.txt} ships nine.</li>
  *   <li>{@code lookup_player_shape} ({@code player-util.c}) takes the first exact {@code streq}
- *       match, and on a miss sends {@code "Could not find %s shape!"} through {@code msg} and
- *       returns {@code NULL}. The shape returned is the list's own record.</li>
- *   <li>{@code player_shape_by_idx} ({@code player-util.c}) returns the shape whose {@code sidx}
+ *       match, and on a miss sends {@code "Could not find %s shapes!"} through {@code msg} and
+ *       returns {@code NULL}. The shapes returned is the list's own record.</li>
+ *   <li>{@code player_shape_by_idx} ({@code player-util.c}) returns the shapes whose {@code sidx}
  *       equals the index, which {@code parse_shape_name} hands out from 0 in file order, and on a
- *       miss sends {@code "Could not find shape %d!"} through {@code msg} and returns
+ *       miss sends {@code "Could not find shapes %d!"} through {@code msg} and returns
  *       {@code NULL}.</li>
  *   <li>The race loop in {@code rd_player} ({@code load.c}) takes the first exact {@code streq}
  *       match and leaves {@code NULL} on a miss.</li>
@@ -127,7 +127,7 @@ class PlayerRegistryLookupsTest {
 
     /**
      * @param name the shape's name; nothing else about it is read by the registry
-     * @return the shape
+     * @return the shapes
      */
     private static PlayerShape shape(String name) {
         return new PlayerShape(name, 0, 0, 0, new HashMap<>(), new Flag<>(ObjectFlag.class),
@@ -155,8 +155,8 @@ class PlayerRegistryLookupsTest {
 
     /**
      * @param shapes a list from {@link #theGameShapes()}
-     * @param name   a shape name from {@code shape.txt}
-     * @return the shape of that name in the list, whatever its position
+     * @param name   a shapes name from {@code shape.txt}
+     * @return the shapes of that name in the list, whatever its position
      */
     private static PlayerShape named(List<PlayerShape> shapes, String name) {
         return shapes.stream().filter(s -> s.getName().equals(name)).findFirst().orElseThrow();
@@ -299,7 +299,7 @@ class PlayerRegistryLookupsTest {
 
         assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
         EventDataMessage sent = assertInstanceOf(EventDataMessage.class, bus.payloads.get(0));
-        assertEquals("Could not find dragon shape!", sent.message());
+        assertEquals("Could not find dragon shapes!", sent.message());
     }
 
     @Test
@@ -355,7 +355,7 @@ class PlayerRegistryLookupsTest {
 
         assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
         EventDataMessage sent = assertInstanceOf(EventDataMessage.class, bus.payloads.get(0));
-        assertEquals("Could not find shape -1!", sent.message());
+        assertEquals("Could not find shapes -1!", sent.message());
     }
 
     @Test
@@ -366,7 +366,7 @@ class PlayerRegistryLookupsTest {
 
         assertEquals(List.of(GameEventType.EVENT_MESSAGE), bus.types);
         EventDataMessage sent = assertInstanceOf(EventDataMessage.class, bus.payloads.get(0));
-        assertEquals("Could not find shape 9!", sent.message());
+        assertEquals("Could not find shapes 9!", sent.message());
     }
 
     @Test
@@ -376,7 +376,7 @@ class PlayerRegistryLookupsTest {
         assertNull(PlayerRegistry.lookupPlayerShape(0));
 
         EventDataMessage sent = assertInstanceOf(EventDataMessage.class, bus.payloads.get(0));
-        assertEquals("Could not find shape 0!", sent.message());
+        assertEquals("Could not find shapes 0!", sent.message());
     }
 
     @Test

@@ -103,7 +103,7 @@ class EffectBlockLexerTest {
     }
 
     /**
-     * Every shape in {@link #NUMBER_SHAPES} is one {@code R_P_EFFECT_INTEGER} holding the text as
+     * Every shapes in {@link #NUMBER_SHAPES} is one {@code R_P_EFFECT_INTEGER} holding the text as
      * written, as the radius and as the other parameter.
      *
      * <p>Function effectRadiusAndOtherReadEveryShapeOfNumber coded on 261112, commented in full on 261112.
@@ -132,7 +132,7 @@ class EffectBlockLexerTest {
     }
 
     /**
-     * {@code effect-yx:} gives two {@code YX_INTEGER} tokens, each of every shape in
+     * {@code effect-yx:} gives two {@code YX_INTEGER} tokens, each of every shapes in
      * {@link #NUMBER_SHAPES}.
      *
      * <p>Function effectYxReadsEveryShapeOfNumberForYAndX coded on 261112, commented in full on 261112.

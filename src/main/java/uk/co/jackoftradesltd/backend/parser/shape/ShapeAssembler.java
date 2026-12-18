@@ -54,16 +54,16 @@ import java.util.Map;
  * <p><b>Error policy:</b> the first thing that does not resolve ends the load. A number that does
  * not parse, an unknown or sentinel flag name, an unknown or sentinel {@code values:} name, or an
  * effect that does not resolve throws a {@link DataFileParseException} naming the file and the
- * line the shape starts on, and no shape is returned. This is C's behaviour: each
+ * line the shapes starts on, and no shapes is returned. This is C's behaviour: each
  * {@code parse_shape_*} handler returns a parse error and {@code init.c} quits on the first one.
  * Hard grammar and lexer errors are handled upstream by {@code GrammarDriver}.
  *
  * <p><b>Order:</b> the shapes come back in reverse file order, as C's {@code shapes} list is
- * ({@code parse_shape_name} in {@code init.c} sets {@code shape->next} to the list so far, so
- * each new shape goes on the head). The last shape in {@code shape.txt} is therefore at index 0,
+ * ({@code parse_shape_name} in {@code init.c} sets {@code shapes->next} to the list so far, so
+ * each new shapes goes on the head). The last shapes in {@code shape.txt} is therefore at index 0,
  * and of two shapes with one name the later one comes first, which is the one C's
  * {@code lookup_player_shape} finds. A shape's position in the list is not its {@code sidx}:
- * each shape is numbered from its place in the file ({@code z_info->shape_max++}, so the first
+ * each shapes is numbered from its place in the file ({@code z_info->shape_max++}, so the first
  * {@code name:} line is 0) and holds that number in {@link PlayerShape#getShapeIndex()}, which
  * is what {@code PlayerRegistry.lookupPlayerShape(int)} matches on, as {@code player_shape_by_idx}
  * does. Each shape's blows are held the same way round: {@code parse_shape_blow} pushes every
@@ -85,7 +85,7 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Assembles every parsed shape record into a {@link PlayerShape}, returned in reverse file
+     * Assembles every parsed shapes record into a {@link PlayerShape}, returned in reverse file
      * order as C's list is. The port of the {@code parse_shape_*} handlers in {@code init.c}, run
      * record by record.
      *
@@ -116,7 +116,7 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
      * commented in full on 261105, updated on 261108 to return the list reversed and to set the
      * {@code sidx}.
      *
-     * @param records  the raw shape records captured by the grammar
+     * @param records  the raw shapes records captured by the grammar
      * @param filename the data file the records came from, for the error messages
      * @return the assembled shapes in reverse file order, one per record, each holding its file
      *         position as its {@code sidx}
@@ -234,7 +234,7 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
                 }
             }
             // EffectAssembler is all-or-nothing: the first effect that fails to resolve throws,
-            // so a shape is never built with an effect silently missing.
+            // so a shapes is never built with an effect silently missing.
             List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
             List<PlayerBlow> blowList = new ArrayList<>();
             for (String blow : record.blowMethod()) {

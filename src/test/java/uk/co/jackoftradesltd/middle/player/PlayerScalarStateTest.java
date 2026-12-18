@@ -204,7 +204,7 @@ class PlayerScalarStateTest {
         }
 
         /**
-         * A new player is alive, not resting, not on a quest level and in their own shape — every
+         * A new player is alive, not resting, not on a quest level and in their own shapes — every
          * one of these reads false to begin with.
          */
         @Test
@@ -234,11 +234,11 @@ class PlayerScalarStateTest {
         }
 
         /**
-         * The shape test is not a null check: a player in the "normal" shape has one, and is not
+         * The shapes test is not a null check: a player in the "normal" shapes has one, and is not
          * changed. That is why the method compares the name rather than the reference.
          */
         @Test
-        @DisplayName("the normal shape does not count as changed")
+        @DisplayName("the normal shapes does not count as changed")
         void normalShapeIsNotChanged() {
             player.setShape(shapeNamed("normal"));
             assertFalse(player.isShapeChanged());
@@ -248,25 +248,25 @@ class PlayerScalarStateTest {
         }
 
         /**
-         * A freshly constructed player has no shape at all, which is a state C never reaches:
-         * {@code player_init} ({@code player-birth.c}) assigns the "normal" shape. In the port that
+         * A freshly constructed player has no shapes at all, which is a state C never reaches:
+         * {@code player_init} ({@code player-birth.c}) assigns the "normal" shapes. In the port that
          * assignment is {@code PlayerBirth.playerInit}'s, not the constructor's, so {@code getShape}
          * answering null on a player that has not been through it is the port's normal condition, not
          * an error case, and everything that reads it has to cope.
          */
         @Test
-        @DisplayName("a new player has no shape")
+        @DisplayName("a new player has no shapes")
         void newPlayerHasNoShape() {
             assertNull(player.getShape());
         }
 
         /**
-         * The shape is handed back by identity, not copied. It is the registry's own description of
-         * the form — C's {@code p->shape} points into the {@code shapes} list — so a caller that
+         * The shapes is handed back by identity, not copied. It is the registry's own description of
+         * the form — C's {@code p->shapes} points into the {@code shapes} list — so a caller that
          * wrote through it would change that form for every character assuming it.
          */
         @Test
-        @DisplayName("the shape is handed back by identity")
+        @DisplayName("the shapes is handed back by identity")
         void shapeIsHandedBackByIdentity() {
             PlayerShape bat = shapeNamed("bat");
 
@@ -276,10 +276,10 @@ class PlayerScalarStateTest {
         }
 
         /**
-         * Builds a shape with only its name filled in.
+         * Builds a shapes with only its name filled in.
          *
          * @param name the shape's name
-         * @return the shape
+         * @return the shapes
          */
         private PlayerShape shapeNamed(String name) {
             return new PlayerShape(name, 0, 0, 0, Map.of(),
@@ -385,7 +385,7 @@ class PlayerScalarStateTest {
 
         /**
          * Current and maximum experience are separate fields, the pair most likely to be crossed -
-         * the same shape as {@link StateOfPlay#hitPointsAreSeparate()}.
+         * the same shapes as {@link StateOfPlay#hitPointsAreSeparate()}.
          */
         @Test
         @DisplayName("current and maximum experience are separate")
@@ -415,7 +415,7 @@ class PlayerScalarStateTest {
         /**
          * {@code isWizard} and {@code isWinner} are independent booleans - setting one must not
          * disturb the other. Neither has a public setter, so both are reached by reflection, the
-         * same way {@link StateOfPlay#normalShapeIsNotChanged()} reaches {@code shape}.
+         * same way {@link StateOfPlay#normalShapeIsNotChanged()} reaches {@code shapes}.
          *
          * @throws Exception if a field cannot be reached
          */

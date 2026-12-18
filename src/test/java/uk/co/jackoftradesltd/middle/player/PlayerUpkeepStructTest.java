@@ -134,7 +134,7 @@ class PlayerUpkeepStructTest {
     }
 
     /**
-     * The shape of the struct, and the state a fresh one starts in.
+     * The shapes of the struct, and the state a fresh one starts in.
      */
     @Nested
     @DisplayName("the struct")

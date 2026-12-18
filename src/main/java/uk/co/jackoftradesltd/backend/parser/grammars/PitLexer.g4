@@ -75,7 +75,7 @@ INNATE_FREQ
         ;
 
 // "spell-req:<FLAG> | ..." / "spell-ban:..." - '|'-separated spell-flag codes,
-// same shape as the flag directives above.
+// same shapes as the flag directives above.
 SPELL_REQ
         :   'spell-req:' -> pushMode(FLAG_MODE)
         ;
@@ -86,7 +86,7 @@ SPELL_BAN
 
 // The value of "room:<n>" - C registers it as "room uint type", read by
 // parser_parse in parser.c with strtoul in base 0. (OBJ_RARITY_UINT below has
-// the same shape for obj-rarity:.) The token follows that reading:
+// the same shapes for obj-rarity:.) The token follows that reading:
 //  - an optional '-' or '+' sign. A '-' is kept so the assembler can refuse it,
 //    "-0" included, as C does for a uint.
 //  - an optional 0x or 0X prefix, then one or more digits. a-f are allowed with
@@ -109,7 +109,7 @@ mode INNATE_FREQ_MODE;
 
 // The value of "innate-freq:<n>" - C's "int" field, read by parser_parse in
 // parser.c with strtol in base 0 (no check for a '-', unlike the uint fields).
-// The token has the same shape as UINT without the tail:
+// The token has the same shapes as UINT without the tail:
 //  - an optional '-' or '+' sign.
 //  - an optional 0x or 0X prefix, then one or more digits. a-f are allowed with
 //    or without the prefix, so "ff" lexes here; the assembler refuses it
@@ -129,7 +129,7 @@ INNATE_FREQ_EOL
 // --- FLAG_MODE: the '|'-separated flag/spell lists ------------------------
 mode FLAG_MODE;
 
-// One flag/spell code (FLAG_BODY is the shared upper-case-code shape from Flags).
+// One flag/spell code (FLAG_BODY is the shared upper-case-code shapes from Flags).
 FLAG
         :   FLAG_BODY
         ;
@@ -168,7 +168,7 @@ ALLOC_COLON
 
 // A rarity or level in "alloc:<rarity>:<level>" - C registers both as uint
 // ("alloc uint rarity uint level"), read by parser_parse in parser.c with
-// strtoul in base 0. The token has the same shape as UINT, and its tail stops
+// strtoul in base 0. The token has the same shapes as UINT, and its tail stops
 // at ':' so the first field ends where the ALLOC_COLON begins. The token follows
 // that reading:
 //  - an optional '-' or '+' sign. A '-' is kept so the assembler can refuse it,
@@ -192,7 +192,7 @@ mode OBJ_RARITY_MODE;
 
 // The value of "obj-rarity:<n>" - C registers it as "obj-rarity uint obj_rarity",
 // read by parser_parse in parser.c with strtoul in base 0. The token has the
-// same shape as UINT and follows the same reading:
+// same shapes as UINT and follows the same reading:
 //  - an optional '-' or '+' sign. A '-' is kept so the assembler can refuse it,
 //    "-0" included, as C does for a uint.
 //  - an optional 0x or 0X prefix, then one or more digits. a-f are allowed with

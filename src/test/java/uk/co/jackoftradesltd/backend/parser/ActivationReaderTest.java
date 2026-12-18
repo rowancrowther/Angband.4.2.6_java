@@ -1155,7 +1155,7 @@ class ActivationReaderTest {
      * Accepted deviation: C stores any number that fits an {@code int} as the sub-type, so
      * {@code effect:BOLT:5} is projection 5 and {@code effect:NOURISH:4} is a nourish mode past the
      * end. Java refuses a number for a kind it looks up by name (projection, timed effect, monster
-     * timed effect, earthquake, summon, shape) and a number past the end of the nourish, stat and
+     * timed effect, earthquake, summon, shapes) and a number past the end of the nourish, stat and
      * glyph lists. This is the pin for the entry "A sub-type written as a number on an effect line
      * is refused, where C stores the number" in {@code docs/Accepted_Deviations.md}.
      *
@@ -1247,9 +1247,9 @@ class ActivationReaderTest {
     }
 
     /**
-     * Runs {@code body} with the monster pain, monster base, summon and player shape registries
+     * Runs {@code body} with the monster pain, monster base, summon and player shapes registries
      * seeded from the shipped files, and puts back whatever they held, so no global state leaks to
-     * other suites. A summon or shape sub-type is looked up by name in its registry, so a test of
+     * other suites. A summon or shapes sub-type is looked up by name in its registry, so a test of
      * one needs them loaded.
      */
     private static void withSummonsAndShapes(Executable body) throws Throwable {
@@ -1282,8 +1282,8 @@ class ActivationReaderTest {
 
     /**
      * {@code effect_subtype} ({@code effects.c}) reads the second token with {@code strtol}
-     * first, so in C {@code effect:SUMMON:1} is summon 1 and {@code effect:SHAPECHANGE:1} is shape
-     * 1, and 0 loads too. A summon or shape is found only by name here, so a number finds nothing
+     * first, so in C {@code effect:SUMMON:1} is summon 1 and {@code effect:SHAPECHANGE:1} is shapes
+     * 1, and 0 loads too. A summon or shapes is found only by name here, so a number finds nothing
      * and stops the load (the accepted deviation for numeric sub-types). The same lines with a
      * name, {@code KIN} and {@code fox}, load.
      *
@@ -1298,8 +1298,8 @@ class ActivationReaderTest {
 
             assertRefused("effect:SUMMON:0", "an invalid summon effect value: 0");
             assertRefused("effect:SUMMON:1", "an invalid summon effect value: 1");
-            assertRefused("effect:SHAPECHANGE:0", "an unknown player shape violation: 0");
-            assertRefused("effect:SHAPECHANGE:1", "an unknown player shape violation: 1");
+            assertRefused("effect:SHAPECHANGE:0", "an unknown player shapes violation: 0");
+            assertRefused("effect:SHAPECHANGE:1", "an unknown player shapes violation: 1");
         });
     }
 

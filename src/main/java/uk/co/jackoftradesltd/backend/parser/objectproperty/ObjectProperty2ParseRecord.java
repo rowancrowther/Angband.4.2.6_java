@@ -27,7 +27,7 @@ import java.util.List;
  * appeared, and nothing else. The grammar does extraction only, so every value is raw text
  * and nothing has been checked, parsed or resolved; that is the assembler's work.
  *
- * <p>The list is the point of this shape. C's {@code parse_object_property_*} handlers read the
+ * <p>The list is the point of this shapes. C's {@code parse_object_property_*} handlers read the
  * record as it stands when each line arrives. {@code code:} and {@code bindui:} look at the type
  * held at that moment and refuse a record whose type is still 0
  * ({@code PARSE_ERROR_MISSING_OBJ_PROP_TYPE}), {@code code:} is resolved against the table that

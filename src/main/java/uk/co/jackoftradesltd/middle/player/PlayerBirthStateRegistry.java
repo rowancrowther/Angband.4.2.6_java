@@ -165,7 +165,7 @@ public class PlayerBirthStateRegistry {
 
     /**
      * The point-buy value for every stat, keyed by {@link Stats} - the port of the whole-array
-     * form of reading C's {@code stats} ({@code player-birth.c}), the shape callers like
+     * form of reading C's {@code stats} ({@code player-birth.c}), the shapes callers like
      * {@code reset_stats}, {@code generate_stats} and {@code get_stats} use when they take the
      * array by reference rather than one stat at a time.
      *
@@ -189,7 +189,7 @@ public class PlayerBirthStateRegistry {
 
     /**
      * Writes the point-buy value for every stat, replacing the map wholesale - the port of the
-     * whole-array form of writing C's {@code stats}, the shape a caller like {@code reset_stats}
+     * whole-array form of writing C's {@code stats}, the shapes a caller like {@code reset_stats}
      * or {@code generate_stats} uses when it fills the array afresh. Nothing in {@code src/main}
      * calls it: {@link PlayerBirth} mutates the map {@link #getStats()} hands out instead.
      *
@@ -212,7 +212,7 @@ public class PlayerBirthStateRegistry {
     /**
      * The points spent raising every stat so far, keyed by {@link Stats} - the port of the
      * whole-array form of reading C's {@code points_spent} ({@code player-birth.c}), the
-     * shape {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and {@code sell_stat}
+     * shapes {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and {@code sell_stat}
      * use when they take the array by reference.
      *
      * <p>The map returned is the live one, not a copy, mutated in place by the same five {@link
@@ -234,7 +234,7 @@ public class PlayerBirthStateRegistry {
 
     /**
      * Writes the points spent raising every stat so far, replacing the map wholesale - the port
-     * of the whole-array form of writing C's {@code points_spent}, the shape a caller like
+     * of the whole-array form of writing C's {@code points_spent}, the shapes a caller like
      * {@code reset_stats} or {@code generate_stats} uses when it fills the array afresh. Nothing in
      * {@code src/main} calls it.
      *
@@ -254,7 +254,7 @@ public class PlayerBirthStateRegistry {
     /**
      * The cost of the next point-buy point on every stat, keyed by {@link Stats} - the port of
      * the whole-array form of reading C's {@code points_inc} ({@code player-birth.c}), the
-     * shape {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and {@code sell_stat}
+     * shapes {@code reset_stats}, {@code generate_stats}, {@code buy_stat} and {@code sell_stat}
      * use when they take the array by reference.
      *
      * <p>The map returned is the live one, not a copy, mutated in place by the same {@link
@@ -276,7 +276,7 @@ public class PlayerBirthStateRegistry {
 
     /**
      * Writes the cost of the next point-buy point on every stat, replacing the map wholesale -
-     * the port of the whole-array form of writing C's {@code points_inc}, the shape a caller
+     * the port of the whole-array form of writing C's {@code points_inc}, the shapes a caller
      * like {@code reset_stats} or {@code generate_stats} uses when it fills the array afresh.
      * Nothing in {@code src/main} calls it.
      *

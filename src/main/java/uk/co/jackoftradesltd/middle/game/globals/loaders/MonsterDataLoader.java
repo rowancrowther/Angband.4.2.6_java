@@ -94,7 +94,7 @@ public class MonsterDataLoader {
      * The second pass does three things for each race, in this order, now that every race exists:
      * <ol>
      *   <li>{@link MonsterRace#resolveFriends()} points each friend entry at its race.</li>
-     *   <li>{@link MonsterRace#resolveShapes()} points each shape entry at its base or race.</li>
+     *   <li>{@link MonsterRace#resolveShapes()} points each shapes entry at its base or race.</li>
      *   <li>The race is given a blank {@link MonsterLore} if it has none, and
      *       {@link MonsterLore#initblows(int)} gives that lore one blank blow per blow the race has.
      *       This is the Java form of C's {@code l_list} allocation, which gives every race a lore
@@ -109,7 +109,7 @@ public class MonsterDataLoader {
      * <p>
      * Any error in the file is fatal and nothing is registered (see the class block). The second
      * pass is the exception to "nothing registered": it runs after the races are registered, and a
-     * friend or shape reference that cannot be resolved throws from
+     * friend or shapes reference that cannot be resolved throws from
      * {@link MonsterRace#resolveFriends()} or {@link MonsterRace#resolveShapes()}. That is not caught
      * here, so it stops the load part-way, with the races registered and only those before it given
      * lore.
@@ -131,7 +131,7 @@ public class MonsterDataLoader {
 
             MonsterRegistry.setMonsterRaces(result.items());
             
-            // Second pass: friend and shape references to other races can only be resolved once every
+            // Second pass: friend and shapes references to other races can only be resolved once every
             // race exists (a monster may reference one defined later in the file). Mirrors C's
             // finish_parse_monster.
             for (MonsterRace race : MonsterRegistry.getMonsterRaces()) {

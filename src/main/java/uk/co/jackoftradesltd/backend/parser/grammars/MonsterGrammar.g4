@@ -5,6 +5,7 @@ options { tokenVocab = MonsterLexer; }
 @header {
     import uk.co.jackoftradesltd.backend.parser.monster.MonsterParseRecord;
     import uk.co.jackoftradesltd.backend.parser.monster.MonsterParseRecord.*;
+    import uk.co.jackoftradesltd.middle.monsters.MonsterSpellText.MonsterSpellMessageType;
 
     import java.util.List;
     import java.util.ArrayList;
@@ -29,7 +30,8 @@ base
 
 glyph
         returns[String glyphStr]
-        :   GLYPH STRING { $glyphStr = $STRING.getText(); }
+        :   GLYPH g=GLYPH_STRING (GLYPH_COLON (STRING)?)? 
+            { $glyphStr = $g.getText(); }
         ;
 
 colour
@@ -273,20 +275,20 @@ monster
             String spellFreqInit = "";
             String spellPowerInit = "";
             List<String> spellsList = new ArrayList<>();
-            List<MessageTypeParseRecord> messagesInit = new ArrayList<>();
+            List<SpellMessageParseRecord> messagesInit = new ArrayList<>();
             StringBuilder descSB = new StringBuilder();
             List<MonsterDropParseRecord> dropsList = new ArrayList<>();
             List<MonsterMimicParseRecord> mimics = new ArrayList();
             List<MonsterFriendsParseRecord> friendsList = new ArrayList<>();
             List<MonsterFriendsParseRecord> friendsBaseList = new ArrayList<>();
-            String spellPowerOrDepthInit = "";
+            boolean spellPowerFromSpellLine = false;
             int line = 0;
         }
         @after {
             $monsterRecord = new MonsterParseRecord(nameInit, pluralInit, baseInit,
                 glyphInit, colourInit, speedInit, hitPointsInit, lightInit, hearingInit,
                 smellInit, shapeInit, colourCycleGroupInit, colourCycleNameInit,
-                armourClassInit, sleepinessInit, depthInit, spellPowerOrDepthInit, rarityInit, experienceInit,
+                armourClassInit, sleepinessInit, depthInit, spellPowerFromSpellLine, rarityInit, experienceInit,
                 blowsList, flagsList, flagsOffList, innateFreqInit, spellFreqInit,
                 spellPowerInit, spellsList, messagesInit,
                 descSB.toString(), dropsList, mimics, friendsList,
@@ -309,7 +311,7 @@ monster
         |   sleepiness { sleepinessInit = $sleepiness.sleepinessVal; }
         |   depthLevel { depthInit = $depthLevel.depthVal; 
                          spellPowerInit = $depthLevel.depthVal;
-                         spellPowerOrDepthInit = "depth"; }
+                         spellPowerFromSpellLine = false; }
         |   rarity { rarityInit = $rarity.rarityVal; }
         |   experience { experienceInit = $experience.experienceVal; }
         |   blow { blowsList.add(new MonsterParseRecord.MonsterBlowParseRecord($blow.blowType,
@@ -319,11 +321,11 @@ monster
         |   innateFreq { innateFreqInit = $innateFreq.innateFreqVal; }
         |   spellFreq { spellFreqInit = $spellFreq.spellFreqVal; }
         |   spellPower { spellPowerInit = $spellPower.spellPowerVal; 
-                         spellPowerOrDepthInit = "spell"; }
+                         spellPowerFromSpellLine = true; }
         |   spells { spellsList.addAll($spells.spellList); }
-        |   messageVis { messagesInit.addFirst(new MessageTypeParseRecord("vis", $messageVis.spell, $messageVis.line)); }
-        |   messageInvis { messagesInit.addFirst(new MessageTypeParseRecord("invis", $messageInvis.spell, $messageInvis.line)); }
-        |   messageMiss { messagesInit.addFirst(new MessageTypeParseRecord("miss", $messageMiss.spell, $messageMiss.line)); }
+        |   messageVis { messagesInit.addFirst(new SpellMessageParseRecord(MonsterSpellMessageType.VIS, $messageVis.spell, $messageVis.line)); }
+        |   messageInvis { messagesInit.addFirst(new SpellMessageParseRecord(MonsterSpellMessageType.INVIS, $messageInvis.spell, $messageInvis.line)); }
+        |   messageMiss { messagesInit.addFirst(new SpellMessageParseRecord(MonsterSpellMessageType.MISS, $messageMiss.spell, $messageMiss.line)); }
         |   desc { descSB.append($desc.line); }
         |   drop { dropsList.addFirst(new MonsterDropParseRecord($drop.typeStr,
                 $drop.nameStr, $drop.chanceVal, $drop.min, $drop.max)); }

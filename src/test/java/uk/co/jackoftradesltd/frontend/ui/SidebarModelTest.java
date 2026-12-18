@@ -288,7 +288,7 @@ class SidebarModelTest {
     /**
      * A written shapechanged flag is the flag read back, unrelated to the race/class/title/name
      * quartet - and {@code false} round-trips as faithfully as {@code true} does, since a player
-     * who has resumed their normal shape is a real, not an "unset", state.
+     * who has resumed their normal shapes is a real, not an "unset", state.
      */
     @Test
     void playerIsShapechangedRoundTrips() {
@@ -337,7 +337,7 @@ class SidebarModelTest {
     }
 
     /**
-     * A written shape name is the name read back, unrelated to the wizard/total-winner pair.
+     * A written shapes name is the name read back, unrelated to the wizard/total-winner pair.
      */
     @Test
     void shapeNameRoundTrips() {

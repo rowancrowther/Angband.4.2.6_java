@@ -31,10 +31,7 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the redraw chain {@link RedrawHandlers} owns: bus signal, to handler, to the sending end of
@@ -46,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>What is worth pinning is therefore the translation itself: that a redraw event carrying the
  * expected payload is forwarded as a {@link CoreMessage.GameEventCoreMessage} with that payload
- * unchanged, and that a signal carrying the wrong shape is dropped rather than forwarded.
+ * unchanged, and that a signal carrying the wrong shapes is dropped rather than forwarded.
  *
  * <p><b>A fake {@link Sender}, not a real channel</b> - the same reason {@code InitHandlersTest}
  * uses one: this asks what the handler does and can see the answer synchronously, with no queue and
@@ -82,7 +79,7 @@ class RedrawHandlersTest {
 
     /**
      * A bare {@code eventSignal} carries no payload, so the guard on
-     * {@link RedrawHandlers#initHandlers()}'s handler rejects it - the same shape of guard
+     * {@link RedrawHandlers#initHandlers()}'s handler rejects it - the same shapes of guard
      * {@code InitHandlers.enterInit} uses, and for the same reason: a caller that used
      * {@code eventSignal} instead of {@code eventSignalStat} would otherwise send a message with no
      * data to forward.
@@ -96,7 +93,7 @@ class RedrawHandlersTest {
 
     /**
      * An {@code EVENT_MANA} signal carrying an {@link EventDataStat} is forwarded whole, as the
-     * message's payload, with the event type it was signalled under - the same shape as
+     * message's payload, with the event type it was signalled under - the same shapes as
      * {@link #hpSignalReachesTheSenderAsAGameEventCoreMessage()}, for {@link RedrawHandlers#eventSP}
      * rather than {@link RedrawHandlers#eventHP}.
      */
@@ -123,7 +120,7 @@ class RedrawHandlersTest {
 
     /**
      * An {@code EVENT_PLAYERTITLE} signal carrying an {@link EventDataString} is forwarded whole,
-     * as the message's payload, with the event type it was signalled under - the same shape as
+     * as the message's payload, with the event type it was signalled under - the same shapes as
      * {@link #hpSignalReachesTheSenderAsAGameEventCoreMessage()}, for
      * {@link RedrawHandlers#eventTitle} rather than {@link RedrawHandlers#eventHP}.
      */
@@ -149,7 +146,7 @@ class RedrawHandlersTest {
 
     /**
      * An {@code EVENT_PLAYER_NAME} signal carrying an {@link EventDataString} is forwarded whole,
-     * as the message's payload, with the event type it was signalled under - the same shape as
+     * as the message's payload, with the event type it was signalled under - the same shapes as
      * {@link #hpSignalReachesTheSenderAsAGameEventCoreMessage()}, for
      * {@link RedrawHandlers#eventName} rather than {@link RedrawHandlers#eventHP}.
      */
@@ -175,7 +172,7 @@ class RedrawHandlersTest {
 
     /**
      * An {@code EVENT_RACE_CLASS} signal carrying an {@link EventDataStrings} is forwarded whole,
-     * as the message's payload, with the event type it was signalled under - the same shape as
+     * as the message's payload, with the event type it was signalled under - the same shapes as
      * {@link #hpSignalReachesTheSenderAsAGameEventCoreMessage()}, for
      * {@link RedrawHandlers#eventRaceClass} rather than {@link RedrawHandlers#eventHP}.
      *

@@ -131,7 +131,7 @@ public abstract class NumberUtils {
     /**
      * Returns {@code a + b}, clamped to the range -32768 to 32767 (C's {@code int16_t}). This is C's
      * {@code add_guardi16} ({@code z-util.c}), which curse application uses on the armour class, the to-hit and
-     * to-damage bonuses and the modifiers of an object. The method is the same shape as {@link #addGuardI} with the
+     * to-damage bonuses and the modifiers of an object. The method is the same shapes as {@link #addGuardI} with the
      * 16-bit limits written as literals.
      *
      * <p>C's parameters are {@code int16_t}, so a caller cannot hand it a value outside the range. These parameters are
@@ -165,7 +165,7 @@ public abstract class NumberUtils {
 
     /**
      * Returns {@code a - b}, clamped to the range -32768 to 32767 (C's {@code int16_t}). This is C's
-     * {@code sub_guardi16} ({@code z-util.c}) and is the same shape as {@link #subGuardI} with the 16-bit limits written
+     * {@code sub_guardi16} ({@code z-util.c}) and is the same shapes as {@link #subGuardI} with the 16-bit limits written
      * as literals. As with {@link #addGuardI16}, the arguments are {@code int} and are not narrowed to 16 bits, so
      * callers must pass values that are already in range.
      *

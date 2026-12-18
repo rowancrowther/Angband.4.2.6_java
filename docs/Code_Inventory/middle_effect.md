@@ -452,7 +452,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EffectSubTypeWrapper.shapeWrapper`** → `PlayerShape` — *private field*
-  - Outline: Payload for `EST_SHAPECHANGE`: the target shape.
+  - Outline: Payload for `EST_SHAPECHANGE`: the target shapes.
   - Coded: before 261001 · Commented: in full 261001
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -627,7 +627,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EffectSubTypeWrapper.setValue(PlayerShape)`** → `void` — *public method*
-  - Outline: Store a shape payload and set the `EST_SHAPECHANGE` discriminator.
+  - Outline: Store a shapes payload and set the `EST_SHAPECHANGE` discriminator.
   - Coded: before 261001 · Commented: in full 261001
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
@@ -767,7 +767,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EffectSubTypeWrapper.getShapeWrapper()`** → `PlayerShape` — *public method*
-  - Outline: Retrieve the shape payload, refusing unless the discriminator is `EST_SHAPECHANGE`.
+  - Outline: Retrieve the shapes payload, refusing unless the discriminator is `EST_SHAPECHANGE`.
   - Coded: before 261001 · Commented: in full 261001
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

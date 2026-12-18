@@ -23,7 +23,7 @@ package uk.co.jackoftradesltd.backend.parser.hint;
  *
  * <p>There is nothing to interpret: a hint is already just text, so the assembler copies it straight
  * into a {@link uk.co.jackoftradesltd.middle.game.Hint}. The {@code line} is carried only to keep the
- * DTO shape consistent with the other readers (and to locate a record should a future check need to
+ * DTO shapes consistent with the other readers (and to locate a record should a future check need to
  * report against it).
  *
  * <p>Class HintParseRecord coded before 261218.

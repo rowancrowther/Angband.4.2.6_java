@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link BlowEffect2Assembler}.
  *
  * <p>These build {@link BlowEffect2ParseRecord}s by hand, with no grammar and no reader, so a
- * {@link Directive} shape that the lexer can never produce (no values at all, two values, a
+ * {@link Directive} shapes that the lexer can never produce (no values at all, two values, a
  * directive name the grammar does not write) still reaches the assembler. End-to-end cases, which
  * go through {@code blow_effects.txt} text, live in {@code BlowEffectReaderTest}.
  *
@@ -160,7 +160,7 @@ class BlowEffect2AssemblerTest {
      * required field with no text ({@code PARSE_ERROR_MISSING_FIELD}). Before the guard on the
      * message builder this threw {@link StringIndexOutOfBoundsException} instead, from
      * {@code substring(0, -2)} on an empty builder, so the fatal log line and the quoted line number
-     * never appeared. The lexer cannot produce this shape, because {@code STRING} and {@code INTEGER}
+     * never appeared. The lexer cannot produce this shapes, because {@code STRING} and {@code INTEGER}
      * each need at least one character, so only a hand-built record reaches it.
      *
      * <p>Function aDirectiveWithNoValuesIsRefusedNotCrashed coded on 261117, commented in full on
@@ -187,7 +187,7 @@ class BlowEffect2AssemblerTest {
 
     /**
      * Two values, or three, are refused too, and the message lists them in file order, separated by
-     * a comma and a space, with no trailing separator. C cannot reach this shape: a {@code str} or
+     * a comma and a space, with no trailing separator. C cannot reach this shapes: a {@code str} or
      * {@code sym} field takes one value, and the rest of the line is text after it.
      *
      * <p>Function moreThanOneValueIsRefusedAndListed coded on 261117, commented in full on 261117.
@@ -431,7 +431,7 @@ class BlowEffect2AssemblerTest {
 
     /**
      * An empty list of records gives an empty list, and a record with no directives gives one
-     * default effect with an empty name, the shape {@code new BlowEffect()} has. The grammar cannot
+     * default effect with an empty name, the shapes {@code new BlowEffect()} has. The grammar cannot
      * write a record without {@code name:}, so only a hand-built record reaches the second.
      *
      * <p>Function emptyInputShapesGiveWhatTheJavadocSays coded on 261117, commented in full on

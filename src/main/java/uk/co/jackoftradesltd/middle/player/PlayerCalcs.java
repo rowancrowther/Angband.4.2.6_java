@@ -52,7 +52,7 @@ import java.util.*;
  * <p>Two families of method live here and they meet in the middle. The {@code calc*} family works
  * out everything about a character that is derived rather than stored:
  * {@link #calcBonuses} rebuilds a whole {@link PlayerState} out of race, class, level, equipment,
- * curses, shape and running statuses, and {@link #calcMana}, {@link #calcHitpoints},
+ * curses, shapes and running statuses, and {@link #calcMana}, {@link #calcHitpoints},
  * {@link #calcLight}, {@link #calcBlows}, {@link #calcInventory} and {@link #calcSpells} derive the
  * quantities that hang off it. The {@code *Stuff} family decides when any of that happens.
  *
@@ -98,7 +98,7 @@ public class PlayerCalcs {
 
     /**
      * Recomputes everything about the character that is derived rather than stored, filling
-     * {@code state} from the player's race, class, level, equipment, shape and running statuses —
+     * {@code state} from the player's race, class, level, equipment, shapes and running statuses —
      * the port of C's {@code calc_bonuses} ({@code player-calcs.c}).
      *
      * <p>This is the game's central derivation. Nothing here is remembered between calls: the state
@@ -113,7 +113,7 @@ public class PlayerCalcs {
      *       innate resistances and the player flags.</li>
      *   <li>Every worn item, and every curse on it, contributing flags, modifiers, resistances and
      *       combat bonuses.</li>
-     *   <li>The shape, which adds to all of the above.</li>
+     *   <li>The shapes, which adds to all of the above.</li>
      *   <li>Vulnerabilities, held back until now so that a resistance from any source is compared
      *       against the unpenalized level rather than a lowered one.</li>
      *   <li>Light, the environment-dependent resistances, and the stats — converted here from raw
@@ -164,7 +164,7 @@ public class PlayerCalcs {
      *
      * <p>Function calcBonuses commented in full on 261014.
      *
-     * @param player    the character being measured: race, class, level, equipment, curses, shape,
+     * @param player    the character being measured: race, class, level, equipment, curses, shapes,
      *                  hunger and timed effects are all read from them
      * @param state     the state to fill; wiped on entry and wholly rewritten
      * @param knownOnly {@code true} to count only what the player has learned
@@ -898,8 +898,8 @@ public class PlayerCalcs {
      * {@code eventSignalFlag} carrying whether the class has any spells at all; {@code PR_LEV} does the same for the current and maximum character level;
      * {@code PR_GOLD} calls {@code eventSignalLong} with the player's current gold total, C's
      * {@code player->au}; {@code PR_TITLE} calls {@code eventSignalStrings} with the class title, the wizard flag, the
-     * total-winner flag and the shape name, guarding {@link Player#getShape} against {@code null}
-     * first, since nothing has ported the shapechange effect yet and a null shape has no name to
+     * total-winner flag and the shapes name, guarding {@link Player#getShape} against {@code null}
+     * first, since nothing has ported the shapechange effect yet and a null shapes has no name to
      * read; and {@code PR_MISC} sends two signals under two events, {@code eventSignalStrings} under
      * {@code EVENT_RACE_CLASS} with the race name, class name and shapechanged flag, then
      * {@code eventSignalString} under {@code EVENT_PLAYER_NAME} with the full name. {@code PR_EXP} is the one flag that dispatches twice under
@@ -1292,7 +1292,7 @@ public class PlayerCalcs {
      * @param item       the weapon, or {@code null} for unarmed — which weighs nothing and so gets
      *                   the class minimum as its divisor
      * @param state      the state whose strength and dexterity indices to read
-     * @param extraBlows extra blows gathered from equipment, shape and statuses
+     * @param extraBlows extra blows gathered from equipment, shapes and statuses
      * @return blows per turn, multiplied by 100
      */
     public static int calcBlows(Player player, ItemObject item, PlayerState state, int extraBlows) {
@@ -1325,7 +1325,7 @@ public class PlayerCalcs {
      * Adds the player's current shape's contribution to the state — the port of C's
      * {@code calc_shapechange} ({@code player-calcs.c}).
      *
-     * <p>A shape contributes on the same terms as a piece of equipment: combat bonuses, skills,
+     * <p>A shapes contributes on the same terms as a piece of equipment: combat bonuses, skills,
      * object and player flags, stats, the seven other modifiers, and resistances. It is applied
      * after the equipment walk and before vulnerabilities are settled, so a shape's resistance is
      * weighed against the gear's on equal footing and its vulnerability is remembered for later
@@ -1334,24 +1334,24 @@ public class PlayerCalcs {
      * <p>Two departures from C, both forced by the port's shapes:
      *
      * <ul>
-     *   <li><b>A null shape returns the totals untouched.</b> C cannot reach this state — a player
-     *       always has a shape, "normal", assigned at birth and restored on changing back
+     *   <li><b>A null shapes returns the totals untouched.</b> C cannot reach this state — a player
+     *       always has a shapes, "normal", assigned at birth and restored on changing back
      *       ({@code player-birth.c}, function {@code player_init()}; {@code player-util.c}, function
      *       {@code player_resume_normal_shape()}) — but the port allows the field to be absent, and
-     *       an absent shape must contribute nothing rather than throw.</li>
+     *       an absent shapes must contribute nothing rather than throw.</li>
      *   <li><b>The extra blows, shots, might and moves travel by value.</b> C passes four pointers
      *       and adds into the caller's storage; see {@link Extras}.</li>
      * </ul>
      *
-     * <p>A shape that lacks an entry for a skill, modifier or element contributes zero for it, where
+     * <p>A shapes that lacks an entry for a skill, modifier or element contributes zero for it, where
      * C reads the zeroed array slot.
      *
      * <p>Function calcShapechange commented in full on 261014.
      *
      * @param state           the state being filled, mutated in place
      * @param vulnerabilities the running set of elements something has made the player vulnerable
-     *                        to, added to if the shape carries a vulnerability
-     * @param shape           the player's current shape, or {@code null} if none is set
+     *                        to, added to if the shapes carries a vulnerability
+     * @param shape           the player's current shapes, or {@code null} if none is set
      * @param incoming        the blow, shot, might and move totals gathered so far
      * @return the same four totals with the shape's contribution added
      */
@@ -1359,7 +1359,7 @@ public class PlayerCalcs {
                                          Map<ElementEnum, Boolean> vulnerabilities,
                                          PlayerShape shape,
                                          Extras incoming) {
-        // If shape == null, not shape changed
+        // If shapes == null, not shapes changed
         if (shape == null) return incoming;
 
         // Combat stats

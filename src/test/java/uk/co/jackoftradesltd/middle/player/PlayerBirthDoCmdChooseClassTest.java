@@ -133,7 +133,7 @@ class PlayerBirthDoCmdChooseClassTest {
     private static final String OTHER_CLASS_NAME = "Mage";
 
     /**
-     * The class at registry index 1 - the one every "ordinary path" test chooses. Same shape as
+     * The class at registry index 1 - the one every "ordinary path" test chooses. Same shapes as
      * {@code PlayerBirthGenerateStatsTest.WarriorFullRun}'s class: {@code maxAttacks} above 5
      * selects C's warrior branch, and {@code minWeight}/{@code attMultiplier} are irrelevant here
      * since nothing in this suite reads {@code calcBlows}'s breakpoint tracking.

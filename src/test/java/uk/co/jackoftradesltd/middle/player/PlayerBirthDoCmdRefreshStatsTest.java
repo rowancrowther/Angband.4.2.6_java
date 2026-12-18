@@ -55,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * }</pre>
  *
  * <p><b>What is actually under test.</b> There is no computation here to verify beyond the
- * two-branch shape itself: with {@code rolled_stats} true, the method must return without
+ * two-branch shapes itself: with {@code rolled_stats} true, the method must return without
  * touching the event bus at all; with it false, the method must re-signal {@code
  * EVENT_BIRTHPOINTS} carrying exactly {@link PlayerBirthStateRegistry}'s current {@code
  * pointsSpent}/{@code pointsInc}/{@code pointsLeft} - the same three values, not recomputed

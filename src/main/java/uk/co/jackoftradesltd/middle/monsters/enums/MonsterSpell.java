@@ -17,7 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.monsters.enums;
 
+import org.apache.commons.lang3.stream.Streams;
 import uk.co.jackoftradesltd.channel.utils.Flag;
+
+import java.util.Locale;
 
 import static uk.co.jackoftradesltd.middle.monsters.enums.MonsterSpellTypeEnum.*;
 
@@ -199,7 +202,7 @@ public enum MonsterSpell {
     RSF_TRAPS(new MonsterSpellTypeEnum[]{RST_ANNOY}),
     /** Cause amnesia. */
     RSF_FORGET(new MonsterSpellTypeEnum[]{RST_ANNOY}),
-    /** Change shape. */
+    /** Change shapes. */
     RSF_SHAPECHANGE(new MonsterSpellTypeEnum[]{RST_TACTIC}),
     /** Summon similar monsters. */
     RSF_S_KIN(new MonsterSpellTypeEnum[]{RST_SUMMON}),
@@ -264,6 +267,25 @@ public enum MonsterSpell {
         for (MonsterSpellTypeEnum type : types) {
             spellTypes.on(type);
         }
+    }
+
+    public static MonsterSpell lookup(String flag) {
+        flag = flag.toUpperCase(Locale.ROOT);
+        if (!flag.startsWith("RSF_"))
+            flag = "RSF_" + flag;
+        
+        String searchFlag = flag;
+        
+        return Streams.of(values()).filter(s -> searchFlag.equals(s.name())).findFirst().orElse(null);
+    }
+    
+    public static MonsterSpell lookupNoSentinel(String flag) {
+        MonsterSpell result = lookup(flag);
+        
+        if (result == RSF_NONE)
+            result = null;
+        
+        return result;
     }
 
     /**

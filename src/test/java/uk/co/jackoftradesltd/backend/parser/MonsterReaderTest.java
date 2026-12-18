@@ -438,7 +438,7 @@ class MonsterReaderTest {
 
     @Test
     void aSpecificRaceShapeResolvesToARaceAndNotABase() throws Exception {
-        // Sauron, the Sorcerer: shape:Wolf-Sauron / Vampire-Sauron / Serpent-Sauron -- each a specific
+        // Sauron, the Sorcerer: shapes:Wolf-Sauron / Vampire-Sauron / Serpent-Sauron -- each a specific
         // unique race (not a base), and each defined LATER in the file, so this also exercises the
         // deferred forward-ref resolution.
         MonsterRace sauron = MonsterRegistry.lookupMonsterRace("Sauron, the Sorcerer");
@@ -450,7 +450,7 @@ class MonsterReaderTest {
         List<String> raceNames = new ArrayList<>();
         for (Object o : shapes) {
             MonsterShape s = (MonsterShape) o;
-            assertNull(s.getBase(), "a specific-race shape must not resolve to a base");
+            assertNull(s.getBase(), "a specific-race shapes must not resolve to a base");
             assertNotNull(s.getRace(), "so it must resolve to a race");
             raceNames.add(s.getRace().getName());
         }
@@ -459,7 +459,7 @@ class MonsterReaderTest {
 
     @Test
     void aBaseShapeResolvesToABaseAndNotARace() throws Exception {
-        // Maia of Varda: shape:elemental and shape:vortex -- both base families (generic shapechange),
+        // Maia of Varda: shapes:elemental and shapes:vortex -- both base families (generic shapechange),
         // resolved by name against the monster bases, never to a race.
         MonsterRace maia = MonsterRegistry.lookupMonsterRace("Maia of Varda");
         assertNotNull(maia);
@@ -470,7 +470,7 @@ class MonsterReaderTest {
         List<String> baseCodeNames = new ArrayList<>();
         for (Object o : shapes) {
             MonsterShape s = (MonsterShape) o;
-            assertNull(s.getRace(), "a base shape must not resolve to a race");
+            assertNull(s.getRace(), "a base shapes must not resolve to a race");
             assertNotNull(s.getBase(), "elemental/vortex are bases");
             baseCodeNames.add(s.getBase().getCodeName());
         }
@@ -658,15 +658,40 @@ class MonsterReaderTest {
     @Test
     void aRaceFlagNamedNoneIsRefusedAsInCsFlagLookupStartsAfterIt() {
         // lookup_flag starts at FLAG_START (1), past the NONE row, so grab_flag and remove_flag both fail.
-        assertRefusedWith("flag-none.txt", rec("Nope", "flags:NONE"), "sentinel monster race flag value: NONE");
+        assertRefusedWith("flag-none.txt", rec("Nope", "flags:NONE"), "illegal flag on value: NONE");
         assertRefusedWith("flagoff-none.txt", rec("Nope", "flags-off:NONE"),
-                "sentinel monster race flag value: NONE");
+                "illegal flag off value: NONE");
     }
 
     @Test
     void aRaceFlagNamedMaxIsRefusedAsInCsTableHasNoMaxRow() {
         // list-mon-race-flags.h has no RF(MAX) row, so the name matches nothing in C either.
         assertRefusedWith("flag-max.txt", rec("Nope", "flags:MAX"), "illegal flag on value: MAX");
+    }
+
+    /**
+     * {@code flags:RF_MALE} sets {@code RF_MALE} and {@code flags-off:RF_SPIRIT} clears the {@code SPIRIT} the
+     * townsfolk base gave, where C refuses both: {@code r_info_flags} holds the bare names, so
+     * {@code lookup_flag} finds no {@code RF_MALE} row and {@code grab_flag} and {@code remove_flag} return
+     * {@code PARSE_ERROR_INVALID_FLAG}. Accepted 261209: every enum lookup takes the prefix as optional
+     * ({@code docs/Accepted_Deviations.md}, the first entry). The lexer's flag token takes only upper case, so a
+     * lower-case flag is a syntax error before it reaches the assembler, and only the prefix is pinned here.
+     * Until 261218 {@code MonsterAssembler} rebuilt the flag with {@code valueOf("RF_" + name)}, so
+     * {@code flags:RF_MALE} ended the load with a bare {@code IllegalArgumentException}.
+     *
+     * <p>Function anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt() throws Exception {
+        ParseResult<MonsterRace> on = load("flag-prefix.txt", rec("Solo", "flags:RF_MALE"));
+        assertTrue(byName(on, "Solo").hasMonsterRaceFlag(MonsterRaceFlag.RF_MALE));
+
+        assertTrue(MonsterRegistry.lookupMonsterBase("townsfolk").getFlags().has(MonsterRaceFlag.RF_SPIRIT),
+                "precondition: townsfolk gives SPIRIT");
+        ParseResult<MonsterRace> off = load("flagoff-prefix.txt", rec("Solo", "flags-off:RF_SPIRIT"));
+        assertFalse(byName(off, "Solo").hasMonsterRaceFlag(MonsterRaceFlag.RF_SPIRIT));
+        assertTrue(byName(off, "Solo").hasMonsterRaceFlag(MonsterRaceFlag.RF_CLEAR_WEB),
+                "the other townsfolk flag is untouched");
     }
 
     @Test
@@ -676,7 +701,7 @@ class MonsterReaderTest {
 
     @Test
     void aSpellNamedNoneIsRefusedAsInCsFlagLookupStartsAfterIt() {
-        assertRefusedWith("spell-none.txt", rec("Nope", "spells:NONE"), "sentinel monster spell value: NONE");
+        assertRefusedWith("spell-none.txt", rec("Nope", "spells:NONE"), "illegal spell value: NONE");
     }
 
     @Test
@@ -772,10 +797,48 @@ class MonsterReaderTest {
     }
 
     @Test
-    void aGlyphThatIsNotExactlyOneCharacterEndsTheLoad() {
-        // parse_monster_glyph reads one character, and parser_parse refuses a longer field.
-        DataFileParseException e = refused("bad-glyph.txt", "name:Nope\nbase:townsfolk\ncolor:w\nglyph:xy\n");
-        assertTrue(e.getMessage().contains("illegal glyph value: xy"), e::getMessage);
+    void aGlyphOfTwoCharactersEndsTheLoad() {
+        // parser_parse (parser.c, the char branch) reads one UTF-8 character and refuses the field
+        // (PARSE_ERROR_FIELD_TOO_LONG) when the next character is neither a colon nor the end of the
+        // line. GLYPH_PRE_COLON in MonsterLexer.g4 has no rule for a second character, so the lexer
+        // reports it and the load ends before the assembler runs.
+        for (String value : new String[]{"xy", "xy:z"}) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("two-char-glyph.txt", "name:Nope\nbase:townsfolk\ncolor:w\nglyph:" + value + "\n"),
+                    "glyph:" + value);
+        }
+    }
+
+    @Test
+    void aGlyphFollowedByAColonLoadsTheFirstCharacterAsInC() throws Exception {
+        // parser_parse skips one colon after the character and never reads what follows it, because
+        // glyph is the directive's last field. So C loads the first character in each case.
+        String[][] cases = {{"x:", "x"}, {"x:junk", "x"}, {"x:y:z", "x"}, {":", ":"}, {"::", ":"},
+                {"é:", "é"}, {" ", " "}};
+        for (String[] c : cases) {
+            ParseResult<MonsterRace> r = load("glyph-colon.txt",
+                    "name:Colon\nbase:townsfolk\ncolor:w\nglyph:" + c[0] + "\n");
+            AngbandDisplayCharacter adc = field(byName(r, "Colon"), "adc");
+            assertEquals(c[1].charAt(0), adc.getNarrowCharacter(), "glyph:" + c[0]);
+        }
+    }
+
+    @Test
+    void aGlyphOutsideTheBasicMultilingualPlaneFollowedByAColonLoadsWhole() throws Exception {
+        // The character C reads is one UTF-8 character, however many bytes, so U+1F409 then ":z" loads
+        // the dragon. The lexer reads code points, so the surrogate pair is one GLYPH_STRING.
+        ParseResult<MonsterRace> r = load("astral-glyph-colon.txt",
+                "name:Dragonfly\nbase:townsfolk\ncolor:w\nglyph:🐉:z\n");
+        AngbandDisplayCharacter adc = field(byName(r, "Dragonfly"), "adc");
+        assertEquals(0x1F409, adc.getWideCharacter());
+        assertEquals('\0', adc.getNarrowCharacter());
+    }
+
+    @Test
+    void anEmptyGlyphLineEndsTheLoad() {
+        // parser_parse finds no token for the non-optional char field: PARSE_ERROR_MISSING_FIELD.
+        assertThrows(ParseCancellationException.class,
+                () -> load("empty-glyph.txt", "name:Nope\nbase:townsfolk\ncolor:w\nglyph:\n"));
     }
 
     // =====================================================================
@@ -1031,7 +1094,7 @@ class MonsterReaderTest {
 
     /**
      * Shapes that put a delimiter before or after one name, each with a {@code %s} for the name. C's
-     * {@code strtok} skips a leading run and a trailing one, so every shape gives the one name.
+     * {@code strtok} skips a leading run and a trailing one, so every shapes gives the one name.
      *
      * <p>Field EDGE_SHAPES coded on 261120, commented in full on 261120.
      */
@@ -1511,6 +1574,17 @@ class MonsterReaderTest {
     }
 
     @Test
+    void aMessageSpellNameInLowerCaseOrWithThePrefixEndsTheLoadAsInCsStreq() {
+        // grab_name compares with streq against r_info_spell_flags, whose rows are the bare upper-case
+        // names ("BLINK"). So "blink" and "RSF_BLINK" match no row: PARSE_ERROR_INVALID_SPELL_NAME.
+        // (The spells: line is lenient on both, an accepted deviation; message lines are not.)
+        assertRefusedWith("msg-lower.txt", rec("Solo", "message-vis:blink:Hello"),
+                "illegal spell message: message-vis:blink:Hello");
+        assertRefusedWith("msg-prefix.txt", rec("Solo", "message-invis:RSF_BLINK:Hello"),
+                "illegal spell message: message-invis:RSF_BLINK:Hello");
+    }
+
+    @Test
     void aMessageForTheNoneAndMaxRowsIsAcceptedAsInCsGrabName() throws Exception {
         // grab_name scans N_ELEMENTS(r_info_spell_flags) - 1 rows, which is every row from NONE to MAX.
         ParseResult<MonsterRace> r = load("msg-sentinels.txt", rec("Solo",
@@ -1667,7 +1741,7 @@ class MonsterReaderTest {
     void shapesAreInReverseFileOrderAsInCsChain() throws Exception {
         // parse_monster_shape pushes on the head of r->shapes, so C walks the later line first. The
         // names stay unresolved here: resolveShapes runs only once every race is loaded.
-        ParseResult<MonsterRace> r = load("shape-order.txt", rec("Solo",
+        ParseResult<MonsterRace> r = load("shapes-order.txt", rec("Solo",
                 "shape:Alpha", "shape:Beta", "shape:Gamma"));
         List<?> shapes = field(byName(r, "Solo"), "shapes");
         assertEquals(3, shapes.size());
@@ -1772,6 +1846,66 @@ class MonsterReaderTest {
         assertFalse(byName(r, "Solo").hasMonsterRaceFlag(MonsterRaceFlag.RF_EVIL));
     }
 
+    /**
+     * {@code base:townsfolk} then {@code base:mold} gives a race with only the mold's flags and glyph. C runs
+     * {@code parse_monster_base} for each line, so the {@code rf_union} of the first keeps townsfolk's
+     * {@code SPIRIT} and {@code CLEAR_WEB} alongside mold's flags; both take the last base's glyph {@code m} and
+     * point {@code r->base} at mold. Accepted 2026-10-26 ({@code docs/Accepted_Deviations.md}, "A second
+     * {@code base:} line replaces the first").
+     *
+     * <p>Function aSecondBaseLineReplacesTheFirstHereWhereCKeepsTheFlagsOfBoth coded on 261218, commented in full
+     * on 261218.
+     */
+    @Test
+    void aSecondBaseLineReplacesTheFirstHereWhereCKeepsTheFlagsOfBoth() throws Exception {
+        ParseResult<MonsterRace> r = load("two-bases.txt", "name:Solo\nbase:townsfolk\nbase:mold\ncolor:w\n");
+        MonsterRace solo = byName(r, "Solo");
+        assertSame(MonsterRegistry.lookupMonsterBase("mold"), field(solo, "base"));
+        assertTrue(solo.hasMonsterRaceFlag(MonsterRaceFlag.RF_HURT_FIRE), "mold's flag");
+        assertTrue(solo.hasMonsterRaceFlag(MonsterRaceFlag.RF_NEVER_MOVE), "mold's flag");
+        assertFalse(solo.hasMonsterRaceFlag(MonsterRaceFlag.RF_SPIRIT), "townsfolk's flag, which C keeps");
+        assertFalse(solo.hasMonsterRaceFlag(MonsterRaceFlag.RF_CLEAR_WEB), "townsfolk's flag, which C keeps");
+        AngbandDisplayCharacter adc = field(solo, "adc");
+        assertEquals('m', adc.getNarrowCharacter(), "the last base's glyph, as in C");
+    }
+
+    /**
+     * Two races named {@code Twin}, the second with {@code friends:100:1d2:same}: its friend resolves to the
+     * first {@code Twin}. C's {@code finish_parse_monster} matches {@code same} with {@code my_stricmp} and points
+     * the friend at the race being converted, so in C it is the second {@code Twin} itself. Java swaps
+     * {@code same} for the race's name and looks that up, which finds the first race of that name. Accepted
+     * 2026-10-26 ({@code docs/Accepted_Deviations.md}, "A {@code friends:} name of {@code same} is resolved by
+     * name").
+     *
+     * <p>Resolution looks races up in {@link MonsterRegistry}, so the test swaps the two races in for the
+     * loaded list, runs the second pass as {@code MonsterDataLoader.loadMonsters} does, and puts the loaded
+     * list back afterwards.
+     *
+     * <p>Function aSameFriendOfARepeatedNameResolvesToTheFirstRaceHereWhereCPointsAtItself coded on 261218,
+     * commented in full on 261218.
+     */
+    @Test
+    void aSameFriendOfARepeatedNameResolvesToTheFirstRaceHereWhereCPointsAtItself() throws Exception {
+        ParseResult<MonsterRace> r = load("twins.txt",
+                rec("Twin") + rec("Twin", "friends:100:1d2:same"));
+        MonsterRace first = r.items().get(0);
+        MonsterRace second = r.items().get(1);
+        assertEquals("Twin", first.getName());
+        assertEquals("Twin", second.getName());
+
+        List<MonsterRace> loaded = new ArrayList<>(MonsterRegistry.getMonsterRaces());
+        try {
+            MonsterRegistry.setMonsterRaces(r.items());
+            second.resolveFriends();
+            List<?> friends = field(second, "friends");
+            assertEquals(1, friends.size());
+            assertSame(first, declaredField(friends.get(0), "race"), "Java: the first Twin");
+            assertNotSame(second, declaredField(friends.get(0), "race"), "C: the second Twin itself");
+        } finally {
+            MonsterRegistry.setMonsterRaces(loaded);
+        }
+    }
+
     // =====================================================================
     // (7) SPELL POWER: parse_monster_depth AND parse_monster_spell_power
     // =====================================================================
@@ -1820,7 +1954,7 @@ class MonsterReaderTest {
         // spells: goes through grab_flag, which refuses NONE wherever it falls in the list; message-*:
         // goes through grab_name, which accepts it (pinned above).
         assertRefusedWith("spells-none-again.txt", rec("Solo", "spells:SHRIEK | NONE"),
-                "sentinel monster spell value: NONE");
+                "illegal spell value: NONE");
     }
 
     @Test

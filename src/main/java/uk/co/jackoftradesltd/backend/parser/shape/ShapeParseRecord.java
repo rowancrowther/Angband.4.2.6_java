@@ -35,7 +35,7 @@ import java.util.Map;
  *
  * <p>The repeatable directives ({@code obj-flags}, {@code player-flags}, {@code values},
  * {@code blow}, and each effect block) are already flattened into their respective collections by
- * the grammar's per-shape accumulation, so a record carries the union of every such line.
+ * the grammar's per-shapes accumulation, so a record carries the union of every such line.
  *
  * @param name             the shape's display name (the record header; the only required field)
  * @param combatToh        raw to-hit modifier from the {@code combat:} line, or {@code ""}
@@ -53,7 +53,7 @@ import java.util.Map;
  * @param pFlags           player-flag tokens from every {@code player-flags:} line, unprefixed
  * @param values           {@code values:} entries as token -> int-string (both {@code obj_mods}
  *                         and {@code RES_}-prefixed elements; the assembler splits the two)
- * @param effects          one raw {@link EffectParseRecord} per effect block on the shape
+ * @param effects          one raw {@link EffectParseRecord} per effect block on the shapes
  * @param blowMethod       every {@code blow:} verb in order, duplicates preserved (they weight
  *                         selection frequency)
  * @param line             1-based source line of the {@code name:} header, for error reporting

@@ -37,7 +37,7 @@ import java.util.List;
  * The C original keeps two parallel arrays, {@code wchar_t *text} and {@code uint8_t *attrs},
  * plus a length and a capacity that it grows by hand. This class keeps a single list of
  * {@link AngbandDisplayCharacter} pairs instead, so the glyph and its colour cannot drift out
- * of step and there is no capacity to manage. That changes the shape of the API at the
+ * of step and there is no capacity to manage. That changes the shapes of the API at the
  * boundary:
  * <ul>
  *   <li>{@code textblock_new()} and {@code textblock_free()} become the constructor and the

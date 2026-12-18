@@ -31,8 +31,16 @@ import java.util.List;
  * so this is a straight one-to-one copy of each record's text into a {@link Hint}. It has nothing to
  * check and never throws.
  *
+ * <p>In C there is no separate assembly step. {@code parse_hint} in {@code init.c} runs once per
+ * {@code H:} line, copies the text ({@code string_make}, so no trimming) into a new {@code struct hint}
+ * and links it in front of the list built so far, and {@code finish_parse_hints} then publishes the
+ * head of that list as the global {@code hints}. The port splits the same work in two: {@code HintGrammar}
+ * builds the {@link HintParseRecord}s with the newest at the front, and this class turns them into
+ * {@link Hint}s. Only the assembler's own half is ported here, so it keeps the order it is handed
+ * and does not reverse anything itself.
+ *
  * <p>Class HintAssembler coded before 260915, updated on 261105 for the removal of the soft-error
- * path.
+ * path, commented in full on 261218.
  *
  * @author Rowan Crowther
  */
@@ -42,10 +50,19 @@ public class HintAssembler implements Assembler<HintParseRecord, List<Hint>> {
      * in. {@code HintGrammar} builds them in C's order, the reverse of the file's, so the hints
      * come out that way too.
      *
-     * <p>Function assemble coded before 260915, commented in full on 260915, updated on 261211 for
-     * C's reverse order.
+     * <p>Mirrors the body of C {@code parse_hint} in {@code init.c}: each text is copied unchanged,
+     * so trailing whitespace and an empty string survive, and duplicates are never merged. The
+     * linking half of {@code parse_hint} (setting {@code next}) is not ported: list membership
+     * replaces the pointer, and the prepending happens earlier, in {@code HintGrammar}. An empty
+     * {@code records} list gives an empty list here, where C leaves {@code hints} as {@code NULL}
+     * (the check in {@code ui-store.c} is on the pointer), so a caller must test for emptiness.
      *
-     * @param records the raw hint records, last line of the file first
+     * <p>Function assemble coded before 260915, commented in full on 261218, updated on 261211 for
+     * C's reverse order, {@code filename} documented on 261218.
+     *
+     * @param records  the raw hint records, last line of the file first
+     * @param filename unused: a hint cannot fail assembly, so there is no error message to name the
+     *                 file in
      * @return the hints, one per record, in the same order as {@code records}
      */
     @Override

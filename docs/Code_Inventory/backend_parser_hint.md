@@ -10,18 +10,18 @@
 
 ### **`HintAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `HintParseRecord`s from `hints.txt` into domain `Hint`s.
-  - Coded: before 260915 · Commented: unstamped · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261218 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HintAssembler.assemble(List<HintParseRecord>, String)`** → `List<Hint>` — *public method*
   - Outline: Copy every parsed record straight into a `Hint`, keeping the order the records come in.
-  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261211
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261218 · Later edits: 261211
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`HintParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/hint/HintParseRecord.java)
 

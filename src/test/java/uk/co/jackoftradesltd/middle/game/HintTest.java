@@ -24,7 +24,7 @@ import uk.co.jackoftradesltd.backend.parser.hint.HintParseRecord;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for {@link Hint}, the port of C {@code struct hint} ({@code hint.h}): one line of text, with
@@ -71,14 +71,17 @@ class HintTest {
     }
 
     /**
-     * C builds its list by prepending (reverse file order) but {@code random_hint} is a uniform
-     * reservoir sample, so order is immaterial there; the port's contract is file order, one hint per
-     * record, with no merging of duplicates.
+     * C's {@code parse_hint} ({@code init.c}) builds its list by prepending, so it holds the hints
+     * in reverse file order. In the port that reversal is done by {@code HintGrammar}, and
+     * {@code HintReader} hands the records over last line first. The assembler's contract is
+     * therefore to keep whatever order it is given: one hint per record, in record order, with no
+     * merging of duplicates.
      *
-     * <p>Test written on 261001.
+     * <p>Test written on 261001, renamed and reworded on 261218 for C's reverse order (it was
+     * assemblerKeepsFileOrderAndDuplicates).
      */
     @Test
-    void assemblerKeepsFileOrderAndDuplicates() {
+    void assemblerKeepsRecordOrderAndDuplicates() {
         List<HintParseRecord> records = new ArrayList<>();
         records.add(new HintParseRecord("one", 1));
         records.add(new HintParseRecord("two", 1));
@@ -90,5 +93,62 @@ class HintTest {
         assertEquals("one", hints.get(0).getHint());
         assertEquals("two", hints.get(1).getHint());
         assertEquals("one", hints.get(2).getHint());
+    }
+
+    /**
+     * With no {@code H:} lines C's {@code parse_hint} never runs, so {@code finish_parse_hints}
+     * publishes a {@code NULL} list. The port's equivalent is an empty list, not null.
+     *
+     * <p>Test written on 261218.
+     */
+    @Test
+    void emptyRecordListGivesEmptyList() {
+        List<Hint> hints = new HintAssembler().assemble(new ArrayList<>(), "test.txt");
+
+        assertNotNull(hints);
+        assertTrue(hints.isEmpty());
+    }
+
+    /**
+     * C's {@code parse_hint} copies each text with {@code string_make} - no trim, no default for an
+     * empty string. Run through the assembler, a trailing space, a leading space and an empty text
+     * must each come out unchanged.
+     *
+     * <p>Test written on 261218.
+     */
+    @Test
+    void assemblerCopiesTextVerbatimIncludingWhitespaceAndEmpty() {
+        List<HintParseRecord> records = new ArrayList<>();
+        records.add(new HintParseRecord("scared. ", 3));
+        records.add(new HintParseRecord(" indented", 2));
+        records.add(new HintParseRecord("", 1));
+
+        List<Hint> hints = new HintAssembler().assemble(records, "test.txt");
+
+        assertEquals(3, hints.size());
+        assertEquals("scared. ", hints.get(0).getHint());
+        assertEquals(" indented", hints.get(1).getHint());
+        assertEquals("", hints.get(2).getHint());
+    }
+
+    /**
+     * A hint cannot fail assembly, so the file name is only a parameter of the shared
+     * {@code Assembler} contract: a null name must not throw, and the input list must be left
+     * alone (the assembler neither reverses nor consumes it).
+     *
+     * <p>Test written on 261218.
+     */
+    @Test
+    void nullFilenameIsAcceptedAndRecordsAreLeftUntouched() {
+        List<HintParseRecord> records = new ArrayList<>();
+        records.add(new HintParseRecord("b", 2));
+        records.add(new HintParseRecord("a", 1));
+
+        List<Hint> hints = new HintAssembler().assemble(records, null);
+
+        assertEquals(2, records.size());
+        assertEquals("b", records.get(0).hint());
+        assertEquals("b", hints.get(0).getHint());
+        assertEquals("a", hints.get(1).getHint());
     }
 }

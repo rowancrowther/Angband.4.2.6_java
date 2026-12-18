@@ -19,6 +19,7 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.flavour.FlavourKindAssembler;
 import uk.co.jackoftradesltd.backend.parser.flavour.FlavourKindParseRecord;
@@ -79,6 +80,51 @@ class FlavourKindAssemblerBlockTest {
         assertTrue(e.getMessage().contains("line: 7"), e.getMessage());
         assertTrue(e.getMessage().contains(FILE), e.getMessage());
         assertTrue(e.getMessage().contains("TValue"), e.getMessage());
+    }
+
+    /**
+     * {@code tval_find_idx} reads a number with {@code strtoul} and accepts it when only spaces and
+     * tabs follow and it is below {@code TV_MAX}. {@code list-tvals.h} has 36 rows, so {@code TV_MAX} is
+     * 36: 21 is {@code ring}, 35 is {@code gold}, 1 is {@code chest}. A leading {@code +} and the blanks
+     * around the digits are read as C reads them. Names compare without regard to case ({@code my_stricmp}).
+     */
+    @ParameterizedTest(name = "tval [{0}] is {1}")
+    @CsvSource(value = {"21,TV_RING", "35,TV_GOLD", "1,TV_CHEST", "+21,TV_RING", "' 21',TV_RING",
+            "'21 ',TV_RING", "'21\t',TV_RING", "RING,TV_RING", "Ring,TV_RING",
+            "dragon armour,TV_DRAG_ARMOR", "magic book,TV_MAGIC_BOOK"})
+    void aTvalIsReadAsCReadsIt(String tval, TValue expected) {
+        assertEquals(expected, assemble(block(tval, "=", 1, random("1"))).getFirst().getValue());
+    }
+
+    /**
+     * C answers -1 for each of these. {@code 36} is {@code TV_MAX}; {@code 21x} has text after the digits;
+     * {@code TV_RING} is not a display name; and blanks around a name are not skipped, as only the number
+     * path allows them.
+     */
+    @ParameterizedTest(name = "tval [{0}] ends the load")
+    @ValueSource(strings = {"36", "21x", "21 x", "TV_RING", "ring ", " ring", "+-21", "ring:"})
+    void aTvalCRefusesEndsTheLoad(String tval) {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(block(tval, "=", 4, random("1"))));
+        assertTrue(e.getMessage().contains("line: 4"), e.getMessage());
+        assertTrue(e.getMessage().contains("TValue"), e.getMessage());
+    }
+
+    /**
+     * A {@code kind:} line with both a bad tval and a glyph of more than one character. C's
+     * {@code parser_parse} ({@code parser.c}) reads every field before {@code parse_flavor_kind} runs,
+     * so it stops on the glyph ({@code PARSE_ERROR_FIELD_TOO_LONG}) and never reaches the tval check.
+     * The assembler checks the tval first and names the tval. Both end the load at the same line;
+     * accepted 261217, "Flavour" in {@code docs/Accepted_Deviations.md}. A bad tval with a good glyph,
+     * and a good tval with a bad glyph, are refused the same way by both and are pinned above and below.
+     */
+    @Test
+    void aBadTvalWithABadGlyphNamesTheTvalHereWhereCNamesTheGlyph() {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assemble(block("bogus", "xx", 6, random("1"))));
+        assertTrue(e.getMessage().contains("line: 6"), e.getMessage());
+        assertTrue(e.getMessage().contains("illegal TValue value: bogus"), e.getMessage());
+        assertFalse(e.getMessage().contains("glyph"), e.getMessage());
     }
 
     /** More than one character, or none, ends the load. */

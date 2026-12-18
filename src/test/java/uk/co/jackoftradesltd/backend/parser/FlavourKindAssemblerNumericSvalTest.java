@@ -19,6 +19,7 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import uk.co.jackoftradesltd.backend.parser.flavour.FlavourKindAssembler;
@@ -35,7 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link FlavourKindAssembler}'s reading of a numeric {@code fixed:} sval against C's
@@ -51,7 +52,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@code addObjectKind} gives sval 0 (the index is keyed on that, so the sval is left alone), and
  * restored afterwards. Every other figure therefore has no kind behind it.
  *
- * <p>Class FlavourKindAssemblerNumericSvalTest coded on 261025, commented in full on 261025.
+ * <p>Class FlavourKindAssemblerNumericSvalTest coded on 261025, commented in full on 261025, updated
+ * on 261217 for the trailing-blank pin that no longer pins a deviation, {@code -0}, and the empty
+ * kind table.
  *
  * @author Rowan Crowther
  */
@@ -125,25 +128,52 @@ class FlavourKindAssemblerNumericSvalTest {
             "+5|5",
             "12abc|255",
             "-1|255",
-            "-5|255"
+            "-5|255",
+            "-0|0"
     }, delimiter = '|')
     void textStrtoulReadsAsANumber(String symbol, int expected) {
         assertEquals(expected, svalOf(symbol));
     }
 
     /**
-     * Accepted deviation (2026-10-25, "A {@code fixed:} sval with trailing spaces or tabs is looked up
-     * as a name" in {@code docs/Accepted_Deviations.md}). C's {@code contains_only_spaces} lets a tail
-     * of spaces and tabs through, so {@code lookup_sval} answers 5 for {@code "5 "}; Java's
-     * {@code Integer.parseInt} refuses the tail, the symbol is matched as a name, and the flavour
-     * stores 255. The expected values here are Java's, not C's.
+     * Blanks around the digits. {@code strtoul} skips whitespace before the digits and
+     * {@code contains_only_spaces} lets a tail of spaces and tabs through, so {@code lookup_sval}
+     * answers the number itself, whether or not a kind carries it ({@code 99} has none here). Any
+     * other tail, even after blanks, makes the answer -1, which is 255. The expected values are C's.
+     * This replaces the pin of the old accepted deviation, in which Java read the tail as a name and
+     * answered 255; it was removed when the number test became {@code ParseUtils.isTextNumber}.
      */
-    @ParameterizedTest(name = "[{0}] -> 255")
+    @ParameterizedTest(name = "[{0}] -> {1}")
     @CsvSource(value = {
-            "'5 '",
-            "'5\t'"
-    })
-    void aTailOfSpacesOrTabsMakesTheSymbolANameNotANumber(String symbol) {
-        assertEquals(255, svalOf(symbol));
+            "'5 '|5",
+            "'5\t'|5",
+            "' 5'|5",
+            "'99 '|99",
+            "'99 x'|255"
+    }, delimiter = '|')
+    void blanksAroundTheDigitsDoNotMakeANameOfTheNumber(String symbol, int expected) {
+        assertEquals(expected, svalOf(symbol));
+    }
+
+    /**
+     * With an empty kind table a number still loads, as in C where a number needs no table at all
+     * ({@code "5"} is 5, {@code "300"} is 44), but a name is refused with
+     * {@link IllegalStateException}. C has no such refusal for a name: its loop over an empty
+     * {@code k_info} answers -1. That refusal is Java's own rule, set out in the Javadoc of
+     * {@link FlavourKindAssembler#assemble}. A block of random flavours never touches the table,
+     * so it loads.
+     */
+    @Test
+    void anEmptyKindTableRefusesAFixedNameButNotAFixedNumber() throws Exception {
+        setStatic("objectKinds", new ArrayList<ObjectKind>());
+        setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
+
+        assertEquals(5, svalOf("5"));
+        assertEquals(44, svalOf("300"));
+        assertThrows(IllegalStateException.class, () -> svalOf("Ring of Power"));
+
+        FlavourParseRecord random = new FlavourParseRecord("1", null, "Green", "Bar", 3);
+        FlavourKindParseRecord record = new FlavourKindParseRecord("ring", "=", List.of(random), 1);
+        assertDoesNotThrow(() -> new FlavourKindAssembler().assemble(List.of(record), "flavor.txt"));
     }
 }

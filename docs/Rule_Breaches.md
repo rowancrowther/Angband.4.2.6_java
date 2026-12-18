@@ -30,3 +30,6 @@
 
 ## 2026-12-15
 - **`CurseAssembler.java:299` and `:300`.** Closed the `Too many` fix turn with "Still yours: I did not touch `CurseAssembler.java:299` (`numCurses - 1`) or the brace indent at line 300", with no `Read` of the file that turn. The claim came from the previous turn's read. Rowan had edited the file in between: both lines were already fixed. Cost: Rowan had to ask whether the lines had been read at all.
+
+## 2026-12-17
+- **`FlavourKindAssembler.java:189`.** After adding the four-line glyph comment to the file, closed the turn citing line numbers from the read taken before that edit: the redundant lookup at `:189`, the throwaway kinds at `:180-182` and `:191-193`, the bare 255 at `:182` and `finalSVal` at `:186`. The edit had moved every line below `:152` down by four, so the lookup was at `:193`, the kinds at `:184-186` and `:195-197`, the 255 at `:186` and `finalSVal` at `:190`. Line 189 is a comment. The file was not re-read after my own edit. Cost: Rowan opened `:189`, found a comment, and had to ask whether the file had been read.

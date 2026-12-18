@@ -1065,18 +1065,6 @@ recorded here as the summary states them; fill in the detail when you next touch
 
 ## Flavour
 
-### A `fixed:` sval with trailing spaces or tabs is looked up as a name, where C reads it as a number
-
-- **Java:** `FlavourKindAssembler.assemble` (the `fixed:` sval resolution). **C:** `lookup_sval` (`obj-util.c`), as
-  called from `parse_flavor_flavor` (`init.c`).
-- **Differs:** C reads the symbol with `strtoul` in base 10 and, if any digits were read, accepts a tail of spaces and
-  tabs (`contains_only_spaces`), so `5 ` is 5. Java reads it with `Integer.parseInt`, which throws on the tail, so the
-  symbol is matched against kind names instead, finds none, and the flavour stores 255 (C's -1 in a `uint8_t`).
-- **Reach:** none from shipped data. All 8 `fixed:` lines in `flavor.txt` name their kind in words.
-- **Revisit:** if a modded `flavor.txt` ever pins a flavour by number with a space or tab after it.
-- **Accepted:** 2026-10-25, during the `FlavourKindAssembler` port pass. Pinned by
-  `FlavourKindAssemblerNumericSvalTest.aTailOfSpacesOrTabsMakesTheSymbolANameNotANumber`.
-
 ### Text after the glyph's colon on a `kind:` line is refused by the assembler, where C ignores it
 
 - **Java:** `FlavourKindAssembler` (the glyph check), fed by the `GLYPH` token in `FlavourLexer.g4`. **C:**
@@ -1089,6 +1077,21 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Accepted:** 2026-11-22, closing the Flavour bullet of Stage 7i of `Old Docs/Issue_Approach_Order.md`; the exception comes
   from the assembler, not the parser. Pinned by `textAfterTheGlyphIsRefusedByTheAssemblerHereWhereCIgnoresIt` in
   `FlavourReaderTest`.
+
+### A `kind:` line with a bad tval and a bad glyph names the tval, where C names the glyph
+
+- **Java:** `FlavourKindAssembler.assemble`, which checks the tval and then the glyph. **C:** `parser_parse` in
+  `parser.c` and `parse_flavor_kind` in `init.c`.
+- **Differs:** C reads every field of the line before the handler runs, so a glyph of more than one character stops the
+  line with `PARSE_ERROR_FIELD_TOO_LONG` (and a missing glyph with `PARSE_ERROR_MISSING_FIELD`) before `parse_flavor_kind`
+  checks the tval. `kind:bogus:xx` therefore fails in C on the glyph. Java checks the tval first, so the same line throws
+  "illegal TValue value: bogus". A line with only one fault is refused by both with that fault's message, and both end
+  the load at the same line.
+- **Reach:** none from shipped data. No `kind:` line in `flavor.txt` has either fault. Only a line with both faults shows
+  it.
+- **Revisit:** if the order of the messages ever matters, put the glyph block before the tval block in `assemble`.
+- **Accepted:** 2026-12-17, during the `FlavourKindAssembler` port pass. Pinned by
+  `aBadTvalWithABadGlyphNamesTheTvalHereWhereCNamesTheGlyph` in `FlavourKindAssemblerBlockTest`.
 
 ## History
 

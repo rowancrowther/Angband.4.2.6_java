@@ -32,41 +32,41 @@
 ### **`FlavourAssembler.storeFlavour(List<Flavour>, String, FlavourParseRecord)`** → `void` — *private method*
   - Outline: Builds the one `Flavour` for a record and appends it to `flavours`: C's `parse_flavor_flavor` in `init.c`, less the sval lookup and the tval and glyph, which come from the enclosing `kind:` block.
   - Coded: before 260915 · Commented: in full 261217 · Later edits: 261120
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlavourAssembler.createError(String, int, String, String)`** → `DataFileParseException` — *private static method*
   - Outline: Builds the exception for a refused record, after logging the message as fatal.
   - Coded: on 261217 · Commented: in full 261217
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`FlavourKindAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/flavour/FlavourKindAssembler.java)
 
 ### **`FlavourKindAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `FlavourKindParseRecord`s of `flavor.txt` into `FlavourKind` domain objects.
-  - Coded: before 260915 · Commented: in full 261025 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261025 · Later edits: 261105, 261217
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`FlavourKindAssembler.logger`** → `Logger` — *private static final field*
   - Outline: The log the fatal tval and glyph messages are written to just before `DataFileParseException` is thrown.
   - Coded: before 260915 · Commented: in full 261025
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`FlavourKindAssembler.assemble(List<FlavourKindParseRecord>, String)`** → `List<FlavourKind>` — *public method*
   - Outline: Assembles every kind block in the file, in file order.
-  - Coded: before 260915 · Commented: in full 261025
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261025 · Later edits: 261217
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`FlavourKindParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/flavour/FlavourKindParseRecord.java)
 

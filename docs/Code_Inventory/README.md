@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7357 items.
-- Checked (every one of the four boxes ticked): 100 of 633 files, 1068 of 7357 items.
+- Checked (every one of the four boxes ticked): 101 of 633 files, 1070 of 7357 items.
 
 ## Packages
 
@@ -149,16 +149,6 @@
 
 ## Last merge
 
-- 4275 ticked boxes carried over onto matching items.
-- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler.storeFlavour(List\<Flavour\>, int, String, String, String, String, String)#1
-
-### Ticked but changed since
-
-- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler
-- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler.logger
-- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler.assemble(List\<FlavourParseRecord\>, String)
+- 4283 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

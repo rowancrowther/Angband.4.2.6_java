@@ -10,25 +10,25 @@
 
 ### **`MonsterBaseAssembler`** — *public class (top-level)*
   - Outline: Assembles the raw `MonsterBaseParseRecord`s parsed from `monster_base.txt` into the finished `MonsterBase` domain objects (reader &rarr; ParseRecord &rarr; assembler &rarr; domain).
-  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261105, 261218
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterBaseAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logger that records the reason just before a `DataFileParseException` is thrown, so the failing record's line and value are in the log as well as in the exception.
   - Coded: before 260915 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterBaseAssembler.assemble(List<MonsterBaseParseRecord>, String)`** → `List<MonsterBase>` — *public method*
   - Outline: Resolve every parsed `monster_base.txt` record into a `MonsterBase`.
-  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261113
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261113, 261218
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterBaseParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/monsterbase/MonsterBaseParseRecord.java)
 

@@ -56,17 +56,17 @@
 ### **`MonsterParseRecord.SpellMessageParseRecord`** — *public record (nested)*
   - Outline: One `message-vis:`, `message-invis:` or `message-miss:` entry: the text that replaces one spell's standard message when the player sees the monster, cannot see it, or the spell misses.
   - Coded: before 261218 · Commented: in full 261218
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterParseRecord.SpellMessageParseRecord components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `MonsterSpellText.MonsterSpellMessageType messageType, String spellName, String messageString`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterMimicParseRecord`** — *public record (nested)*
   - Outline: One `mimic:` entry: the tval/sval pair of an object kind this monster can disguise itself as, unresolved.
   - Coded: before 261218 · Commented: in full 261218

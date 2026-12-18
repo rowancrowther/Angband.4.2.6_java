@@ -153,14 +153,42 @@ class MonsterBaseReaderTest {
         assertTrue(e.getMessage().contains("illegal monster race value: NOTAFLAG"), e::getMessage);
     }
 
+    /**
+     * {@code NONE} is row 0 of {@code r_info_flags}, but {@code lookup_flag} in {@code datafile.c}
+     * starts its search at {@code FLAG_START} (1), so it never reaches that row; {@code grab_flag}
+     * returns {@code PARSE_ERROR_INVALID_FLAG} and C's load stops. Checked on 261218 by compiling
+     * the real {@code lookup_flag} against {@code list-mon-race-flags.h}: {@code NONE} is refused,
+     * {@code ANIMAL} is found.
+     *
+     * <p>Function theNoneFlagIsRefusedAsInC coded on 261218, commented in full on 261218 (renamed
+     * and flipped from theNoneFlagIsAccepted, whose comment claimed C accepts it).
+     */
     @Test
-    void theNoneFlagIsAccepted() throws IOException {
-        // NONE is the first row of list-mon-race-flags.h, so r_info_flags holds it and grab_flag
-        // accepts it.
-        ParseResult<MonsterBase> result =
-                load("none-flag.txt", entry("orc", 'o', 3, "Orc", "NONE"));
+    void theNoneFlagIsRefusedAsInC() {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("none-flag.txt", entry("orc", 'o', 3, "Orc", "NONE")));
 
-        assertEquals(1, result.items().size());
+        assertTrue(e.getMessage().contains("illegal monster race value: NONE"), e::getMessage);
+    }
+
+    /**
+     * {@code flags:RF_ANIMAL} loads with {@code RF_ANIMAL} set, where C refuses it:
+     * {@code r_info_flags} holds the bare names, so {@code lookup_flag} finds no {@code RF_ANIMAL}
+     * row and {@code grab_flag} returns {@code PARSE_ERROR_INVALID_FLAG}. Accepted 261209: every
+     * enum lookup takes the prefix as optional ({@code docs/Accepted_Deviations.md}). The lexer's
+     * flag token takes only upper case, so only the prefix is pinned here. Until 261218
+     * {@code MonsterBaseAssembler} built the name with {@code valueOf("RF_" + code)} and refused
+     * the prefixed form, as C does.
+     *
+     * <p>Function anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt coded on 261218, commented in full
+     * on 261218.
+     */
+    @Test
+    void anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt() throws IOException {
+        ParseResult<MonsterBase> result =
+                load("rf-prefix.txt", entry("orc", 'o', 3, "Orc", "RF_ANIMAL | EVIL"));
+
+        assertEquals(List.of("RF_ANIMAL", "RF_EVIL"), flagNamesOf(result.items().get(0)));
     }
 
     @Test
@@ -208,9 +236,10 @@ class MonsterBaseReaderTest {
     }
 
     @Test
-    void overflowingPainIndexIsAFatalLoadError() {
-        // pain: is an INTEGER token, so the only route into the NumberFormatException branch is a
-        // value too large for int.
+    void overflowingPainIndexIsAFatalLoadErrorAsInC() {
+        // C's strtoul gives a value far above z_info->mp_max (13), so parse_mon_base_pain returns
+        // PARSE_ERROR_OUT_OF_BOUNDS. ParseUtils clamps the text to Integer.MAX_VALUE (the accepted
+        // out-of-int-range deviation), which no loaded pain set carries, so the port refuses it too.
         String oversized = "name:orc\nglyph:o\npain:99999999999999999999\nflags:ANIMAL\ndesc:Orc\n";
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> load("overflow-pain.txt", oversized));
@@ -395,6 +424,27 @@ class MonsterBaseReaderTest {
         assertTrue(e.getMessage().contains("starting at line: 9"), e::getMessage);
         assertTrue(e.getMessage().contains("direct.txt"), e::getMessage);
         assertTrue(e.getMessage().contains("illegal glyph value: oo"), e::getMessage);
+    }
+
+    /**
+     * An empty in-game name or description is stored as {@code null}, the same as an absent one.
+     * C's {@code desc} is a {@code str} field, which {@code parser_parse} refuses when empty
+     * ({@code PARSE_ERROR_MISSING_FIELD}), so C's {@code text} is either NULL or holds text; the
+     * grammar refuses a bare {@code desc:} too, so this branch is reached only with a record built
+     * directly.
+     *
+     * <p>Function anEmptyDescIsStoredAsNullLikeAnAbsentOne coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void anEmptyDescIsStoredAsNullLikeAnAbsentOne() throws Exception {
+        var record = new uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseParseRecord(
+                "orc", "", List.of(), "", "", "", 4);
+        List<MonsterBase> bases = new uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseAssembler()
+                .assemble(List.of(record), "direct.txt");
+
+        assertNull(inGameNameOf(bases.get(0)));
+        assertNull(descOf(bases.get(0)));
     }
 
     @Test
@@ -920,5 +970,44 @@ class MonsterBaseReaderTest {
             assertThrows(RuntimeException.class, () -> load("bare.txt", body),
                     "C refuses a bare " + directive + " but the port loaded it");
         }
+    }
+
+    /**
+     * A record with two bad fields is refused by both, but the message can name a different one.
+     * C checks each directive as its line is read ({@code parse_mon_base_glyph},
+     * {@code parse_mon_base_pain}, {@code parse_mon_base_flags} in {@code mon-init.c}), so a record
+     * written {@code pain:99} then {@code flags:BOGUS} stops at the pain. {@code MonsterBaseAssembler}
+     * works from a finished record and checks flags, then glyph, then pain, so it names the flag.
+     * Built directly, as the grammar would pass the same values on. The load ends either way; only
+     * the field named differs, so this pins the order and is not an error.
+     *
+     * <p>Function aRecordWithTwoBadFieldsNamesFlagThenGlyphThenPainHereWhereCNamesTheEarlierLine coded on
+     * 261218, commented in full on 261218.
+     */
+    @Test
+    void aRecordWithTwoBadFieldsNamesFlagThenGlyphThenPainHereWhereCNamesTheEarlierLine() {
+        var assembler = new uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseAssembler();
+
+        // Flag and pain both bad: C, reading pain:99 first, names the pain; Java names the flag.
+        var flagAndPain = new uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseParseRecord(
+                "orc", "Orc", List.of("BOGUS"), "o", "99", "Orc", 3);
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> assembler.assemble(List.of(flagAndPain), "two.txt"));
+        assertTrue(e.getMessage().contains("illegal monster race value: BOGUS"), e::getMessage);
+
+        // Glyph and pain both bad: Java names the glyph.
+        var glyphAndPain = new uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseParseRecord(
+                "orc", "Orc", List.of(), "oo", "99", "Orc", 3);
+        e = assertThrows(DataFileParseException.class,
+                () -> assembler.assemble(List.of(glyphAndPain), "two.txt"));
+        assertTrue(e.getMessage().contains("illegal glyph value: oo"), e::getMessage);
+
+        // Only the pain bad: the pain is named, and 13 is the first serial past the twelve sets
+        // (C: mp_max is 13, so 13 >= mp_max is PARSE_ERROR_OUT_OF_BOUNDS).
+        var painOnly = new uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseParseRecord(
+                "orc", "Orc", List.of(), "o", "13", "Orc", 3);
+        e = assertThrows(DataFileParseException.class,
+                () -> assembler.assemble(List.of(painOnly), "two.txt"));
+        assertTrue(e.getMessage().contains("illegal pain value: 13"), e::getMessage);
     }
 }

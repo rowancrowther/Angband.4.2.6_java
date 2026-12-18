@@ -354,7 +354,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 if (!chance.isEmpty() && !minStr.isEmpty() && !maxStr.isEmpty()) {
                     TValue tValue = TValue.fromName(dropTvalStr);
                     if (tValue == null) {
-                        throw createError(line, filename, "anillegal drop type value: ", dropTvalStr);
+                        throw createError(line, filename, "an illegal drop type value: ", dropTvalStr);
                     }
                     ObjectKind kind;
                     if (dropName.isEmpty())

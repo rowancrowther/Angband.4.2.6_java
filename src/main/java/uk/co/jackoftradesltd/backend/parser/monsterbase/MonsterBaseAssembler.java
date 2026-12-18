@@ -55,7 +55,8 @@ import java.util.List;
  * answers the later record, and a first-match search over this list does the same.
  *
  * <p>Class MonsterBaseAssembler coded before 260915, commented in full on 261027, updated on 261105
- * for the removal of the soft-error path.
+ * for the removal of the soft-error path, and on 261218 for the port check of
+ * {@code assemble}.
  *
  * @author Rowan Crowther
  */
@@ -72,13 +73,15 @@ public class MonsterBaseAssembler implements Assembler<MonsterBaseParseRecord, L
      * Resolve every parsed {@code monster_base.txt} record into a {@link MonsterBase}. None of C's
      * {@code parse_mon_base_*} handlers is required after the name, so a directive the record left
      * out arrives from the grammar as {@code ""} ({@code null} for the text, an empty list for the
-     * flags) and takes the zeroed
-     * default that {@code mem_zalloc} gives C's record:
+     * flags) and takes the zeroed default that {@code mem_zalloc} gives C's record:
      * <ul>
-     *   <li><b>Flags.</b> Each code gets {@code RF_} put in front and is looked up in
-     *       {@link MonsterRaceFlag}, the match being case-sensitive as C's {@code grab_flag} is.
-     *       {@code NONE} resolves, as it is a row of {@code list-mon-race-flags.h}; a code with no
-     *       row is fatal, as C's {@code PARSE_ERROR_INVALID_FLAG} is. A record with no
+     *   <li><b>Flags.</b> Each code goes to {@code Flag.grab} with
+     *       {@link MonsterRaceFlag#lookupNoSentinel}, as C hands it to {@code grab_flag}. A code
+     *       with no row is fatal, as C's {@code PARSE_ERROR_INVALID_FLAG} is, and so is
+     *       {@code NONE}: C's {@code lookup_flag} starts at {@code FLAG_START} (1) and never
+     *       reaches row 0. The lookup takes an optional {@code RF_} prefix, so
+     *       {@code flags:RF_ANIMAL} loads where C refuses it (accepted 261209); the lexer takes
+     *       upper case only, so the lookup's case-blindness never shows here. A record with no
      *       {@code flags:} line, or only empty ones, gets an empty set, and several lines
      *       accumulate into one.</li>
      *   <li><b>Glyph.</b> A record with no {@code glyph:} line gets glyph 0 in both halves, as C's
@@ -108,15 +111,40 @@ public class MonsterBaseAssembler implements Assembler<MonsterBaseParseRecord, L
      * the front, so it ends up in the reverse of file order, which is the order of C's
      * {@code rb_info} chain.
      *
+     * <p>Within one record the fields are checked in a fixed order: flags, then glyph, then pain.
+     * C checks each directive as its line is read, so a record with two bad directives is refused
+     * at whichever comes first in the file. Both versions end the load; only the field named in the
+     * message can differ, as in {@code flags:BOGUS} written after {@code pain:99} (C names the
+     * pain, Java names the flag).
+     *
+     * <p>Worked examples, each against C ({@code parse_mon_base_*} in {@code mon-init.c}):
+     * <ul>
+     *   <li>{@code flags:ANIMAL | EVIL}, {@code glyph:a}, {@code pain:1}: loads in both, with two
+     *       flags, glyph {@code 'a'} and the first loaded pain set.</li>
+     *   <li>{@code pain:0x0C} and {@code pain:012}: both read as C's {@code strtoul} base 0 does,
+     *       as 12 and 10.</li>
+     *   <li>{@code pain:13} with twelve sets loaded: C's {@code mp_max} is 13, so
+     *       {@code PARSE_ERROR_OUT_OF_BOUNDS}; here no set carries 13, so it throws.</li>
+     *   <li>{@code pain:0}: C loads it, pointing at the blank slot; here it throws (the accepted
+     *       blank-slot deviation above).</li>
+     *   <li>{@code flags:NONE} or {@code flags:BOGUS}: both refuse.</li>
+     *   <li>{@code glyph:ab}: both refuse, C with {@code PARSE_ERROR_FIELD_TOO_LONG}.</li>
+     *   <li>A record that is a {@code name:} alone: loads in both, with no flags, glyph 0, no pain
+     *       set and no text.</li>
+     *   <li>Records A, B, C in file order: the list is C, B, A, as {@code rb_info} is.</li>
+     * </ul>
+     *
      * <p>Function assemble coded before 260915, commented in full on 261027, updated on 261113 for
-     * the absent glyph, pain and desc (Stage 7a) and the base 0 reading of the pain serial.
+     * the absent glyph, pain and desc (Stage 7a) and the base 0 reading of the pain serial, on
+     * 261218 for the {@code lookupNoSentinel} flag lookup, and on 261218 for the check order and the
+     * worked examples.
      *
      * @param records  the raw monster-base records from the grammar, in file order
      * @param filename the data file being read, named in each exception
      * @return the assembled monster bases, in the reverse of file order
-     * @throws DataFileParseException if a race flag is unknown, a glyph is present and not exactly
-     *                                one code point, or a pain serial is present and is negative,
-     *                                is not a number or has no loaded set
+     * @throws DataFileParseException if a race flag is unknown or {@code NONE}, a glyph is present
+     *                                and not exactly one code point, or a pain serial is present
+     *                                and is negative, is not a number or has no loaded set
      */
     @Override
     public List<MonsterBase> assemble(@NotNull List<MonsterBaseParseRecord> records,
@@ -131,45 +159,41 @@ public class MonsterBaseAssembler implements Assembler<MonsterBaseParseRecord, L
                 inGameName = record.inGameName();
             Flag<MonsterRaceFlag> flags = new Flag<>(MonsterRaceFlag.class);
             for (String raceFlag : record.flags()) {
-                MonsterRaceFlag flag;
-                try {
-                    flag = MonsterRaceFlag.valueOf("RF_" + raceFlag);
-                    flags.on(flag);
-                } catch (IllegalArgumentException e) {
-                    String msg = "Monster base starting at line: " + line +" of file: " + filename + " has " +
-                            "an illegal monster race value: " + raceFlag;
-                    logger.fatal(msg, e);
-                    throw new DataFileParseException(msg);
-                }
-            }
-            int codePointCount = 0;
-            char glyph = '\0';
-            int wideGlyph = 0;
-            if (!record.glyph().isEmpty()) {
-                codePointCount = record.glyph().codePointCount(0, record.glyph().length());
-                if (codePointCount != 1) {
+                if (!flags.grab(raceFlag, MonsterRaceFlag::lookupNoSentinel)) {
                     String msg = "Monster base starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal glyph value: " + record.glyph();
+                            "an illegal monster race value: " + raceFlag;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
-            
-                if (!Character.isSupplementaryCodePoint(record.glyph().codePointAt(0))) {
-                    glyph = record.glyph().charAt(0);
+            }
+            char glyph = '\0';
+            int wideGlyph = 0;
+            String glyphString = record.glyph();
+            if (!glyphString.isEmpty()) {
+                int codePointCount = glyphString.codePointCount(0, glyphString.length());
+                if (codePointCount != 1) {
+                    String msg = "Monster base starting at line: " + line + " of file: " + filename + " has " +
+                            "an illegal glyph value: " + glyphString;
+                    logger.fatal(msg);
+                    throw new DataFileParseException(msg);
+                }
+                if (!Character.isSupplementaryCodePoint(glyphString.codePointAt(0))) {
+                    glyph = glyphString.charAt(0);
                 } else {
-                    wideGlyph = record.glyph().codePointAt(0);
+                    wideGlyph = glyphString.codePointAt(0);
                 }
             }
+            // C's parser_parse refuses a uint token whose first character is '-' (even "-0"), but
+            // parseIntString keeps the sign, so the raw text is tested here, before it is parsed.
             if (ParseUtils.minusFound(record.pain())) {
-                String msg = "Monster base starting at line: " + line +" of file: " + filename + " has " +
+                String msg = "Monster base starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal negative pain value: " + record.pain();
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);
             }
-            int type;
             MonsterPain pain = null;
             if (!record.pain().isEmpty()) {
-                type = ParseUtils.parseIntString("Monster base", record.pain(), line, filename, "pain");
+                int type = ParseUtils.parseIntString("Monster base", record.pain(), line, filename, "pain");
                 pain = MonsterRegistry.lookupMonsterPain(type);
                 if (pain == null) {
                     String msg = "Monster base starting at line: " + line + " of file: " + filename + " has " +
@@ -181,7 +205,6 @@ public class MonsterBaseAssembler implements Assembler<MonsterBaseParseRecord, L
             String desc = null;
             if (record.description() != null && !record.description().isEmpty())
                 desc = record.description();
-            
             results.addFirst(new MonsterBase(name, inGameName, flags, glyph, wideGlyph, pain, desc));
         }
 

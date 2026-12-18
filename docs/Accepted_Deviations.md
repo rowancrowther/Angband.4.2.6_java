@@ -58,8 +58,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   prefixed and lower case) and `noneIsFound` (`NONE` finds `RF_NONE`; the header has no `MAX` row, so `MAX` finds
   nothing, pinned by `aNameWithNoRowFindsNothing`) in `MonsterRaceFlagTest` (added 2026-12-14), through the Monster
   assembler, `anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt` in `MonsterReaderTest` (`flags:RF_MALE` and
-  `flags-off:RF_SPIRIT`; prefix only, as the lexer takes no lower case; added 2026-12-18), and, through the
-  Brand assembler, `aResistFlagIsCaseAndPrefixLenient` and `aVulnFlagIsCaseAndPrefixLenient` in
+  `flags-off:RF_SPIRIT`; prefix only, as the lexer takes no lower case; added 2026-12-18), through the Monster
+  base assembler, `anRfPrefixedFlagIsAcceptedHereWhereCRefusesIt` in `MonsterBaseReaderTest` (`flags:RF_ANIMAL`;
+  prefix only, for the same reason; `NONE` is refused there as in C, through `lookupNoSentinel`; added 2026-12-18),
+  and, through the Brand assembler, `aResistFlagIsCaseAndPrefixLenient` and `aVulnFlagIsCaseAndPrefixLenient` in
   `BrandAssemblerTest` (`im_fire`, `RF_IM_FIRE`, `Im_Fire` and `rf_im_fire` for the resist flag and the matching four
   for the vuln flag, all found where C refuses them; recorded 2026-12-15). The other lookups on the list above have no
   pin recorded here yet.

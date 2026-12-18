@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7364 items.
-- Checked (every one of the four boxes ticked): 114 of 633 files, 1162 of 7364 items.
+- Checked (every one of the four boxes ticked): 116 of 633 files, 1167 of 7364 items.
 
 ## Packages
 
@@ -149,23 +149,11 @@
 
 ## Last merge
 
-- 4651 ticked boxes carried over onto matching items.
-- 2 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MessageTypeParseRecord#1
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MessageTypeParseRecord components#1
+- 4671 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_grammars.md → Effect2Assembler.java → Effect2Assembler.getWrapper(EffectSubTypeEnum, String, Directive, String)
-- backend_parser_grammars.md → Effect2Assembler.java → Effect2Assembler.buildPlayerShape(String, Directive, String)
-- backend_parser_monster.md → MonsterAssembler.java → MonsterAssembler.assemble(List\<MonsterParseRecord\>, String)
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord components
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterMimicParseRecord
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterBlowParseRecord
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterDropParseRecord
-- backend_parser_monster.md → MonsterParseRecord.java → MonsterParseRecord.MonsterFriendsParseRecord
+- backend_parser_monsterbase.md → MonsterBaseAssembler.java → MonsterBaseAssembler
+- backend_parser_monsterbase.md → MonsterBaseAssembler.java → MonsterBaseAssembler.assemble(List\<MonsterBaseParseRecord\>, String)

@@ -47,9 +47,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * <p>Each case is its own dynamic test, so a run reports every value rather than stopping at the
  * first. Expected values are C's, not the port's: a case that fails is a difference from C. Two are
  * left out on purpose because they are recorded deviations: index {@code 0} (C's blank slot 0, see
- * {@code MonsterRegistry}) and numbers outside the {@code int} range.
+ * {@code MonsterRegistry}), which also rules out text such as {@code 08} that C reads as 0, and
+ * numbers outside the {@code int} range. The blank slot is pinned once, by
+ * {@code MonsterBaseReaderTest.thePainSerialZeroIsFatalHereWhereCPointsAtTheBlankSlot}.
  *
- * <p>Test class MonsterBasePainValueTest coded on 261112.
+ * <p>Test class MonsterBasePainValueTest coded on 261112, updated on 261218 (the {@code 08} case
+ * removed, as its expected value was the port's refusal, not C's).
  *
  * @author Rowan Crowther
  */
@@ -119,7 +122,6 @@ class MonsterBasePainValueTest {
                 new Case("5 ", 5),             // a trailing blank, which shipped files do carry
                 new Case("5\t", 5),
                 new Case("7z", 7),
-                new Case("08", null),          // C reads 0 (octal stops at '8'), the blank slot the port refuses
                 // no digit at all: strtoul finds nothing to use in base 0, so C refuses
                 new Case("ff", null),
                 new Case("abc", null)

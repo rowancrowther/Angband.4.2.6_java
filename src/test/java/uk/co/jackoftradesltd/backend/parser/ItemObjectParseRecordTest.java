@@ -332,7 +332,7 @@ class ItemObjectParseRecordTest {
      * C's Cure Light Wounds potion has four effects, three of them followed by {@code dice:}.
      *
      * <p>Function effectBlocksFoldIntoOneRecordEach coded on 261107, commented in full on
-     * 261107.
+     * 261107, updated on 261218 to pin each effect's dice string.
      */
     @Test
     void effectBlocksFoldIntoOneRecordEach() {
@@ -350,6 +350,103 @@ class ItemObjectParseRecordTest {
         ItemObjectParseRecord r = parse(text).getFirst();
 
         assertEquals(4, r.effects().size());
+        // C's parse_object_dice sets the dice on the last effect so far, so each dice: line
+        // belongs to the effect above it, and CURE:BLIND, with none, keeps an empty dice string
+        assertEquals("20", r.effects().get(0).diceString());
+        assertEquals("", r.effects().get(1).diceString());
+        assertEquals("20", r.effects().get(2).diceString());
+        assertEquals("1", r.effects().get(3).diceString());
+    }
+
+    /**
+     * Tokens from every {@code flags:} line pile up in one list, in file order, with object
+     * flags and kind flags mixed. C's {@code parse_object_flags} sets bits on each line without
+     * clearing earlier ones, and sorts each token into {@code kind->flags} or
+     * {@code kind->kind_flags}; the record keeps both sets together for the assembler to sort.
+     *
+     * <p>Function flagsFromEveryLineShareOneList coded on 261218, commented in full on 261218.
+     */
+    @Test
+    void flagsFromEveryLineShareOneList() {
+        String text = """
+                name:Flagged
+                type:ring
+                flags:SEE_INVIS
+                flags:EASY_KNOW | FREE_ACT
+                """;
+        ItemObjectParseRecord r = parse(text).getFirst();
+
+        assertEquals(List.of("SEE_INVIS", "EASY_KNOW", "FREE_ACT"), r.flags());
+    }
+
+    /**
+     * {@code values:} tokens from every line go in the one map, and a token given twice keeps
+     * its later dice string. C's {@code parse_object_values} writes
+     * {@code kind->modifiers[i]} and {@code kind->el_info[i].res_level} in place, so the later
+     * write replaces the earlier one.
+     *
+     * <p>Function repeatedValuesTokenKeepsTheLaterValue coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void repeatedValuesTokenKeepsTheLaterValue() {
+        String text = """
+                name:Valued
+                type:ring
+                values:SPEED[2] | RES_FIRE[1]
+                values:SPEED[5] | STR[1]
+                """;
+        ItemObjectParseRecord r = parse(text).getFirst();
+
+        assertEquals(Map.of("SPEED", "5", "RES_FIRE", "1", "STR", "1"), r.values());
+    }
+
+    /**
+     * Every {@code curse:} line is kept, power 0 included, in file order. C's
+     * {@code parse_object_curse} stores a curse only when its power is above 0; the record
+     * holds the raw lines and leaves that filter to the assembler.
+     *
+     * <p>Function everyCurseLineIsKeptPowerZeroIncluded coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void everyCurseLineIsKeptPowerZeroIncluded() {
+        String text = """
+                name:Cursed
+                type:ring
+                curse:teleportation:0
+                curse:vulnerability:40
+                """;
+        ItemObjectParseRecord r = parse(text).getFirst();
+
+        assertEquals(List.of(
+                        new FullCurseDataParseRecord("teleportation", "0", "0"),
+                        new FullCurseDataParseRecord("vulnerability", "40", "0")),
+                r.curse());
+    }
+
+    /**
+     * A {@code time:} line that comes after an {@code effect:} block still lands in the record's
+     * own {@code time}. C's {@code parse_object_time} writes {@code kind->time}, never the last
+     * effect, so the effect's dice string is untouched.
+     *
+     * <p>Function timeAfterAnEffectBelongsToTheRecord coded on 261218, commented in full on
+     * 261218.
+     */
+    @Test
+    void timeAfterAnEffectBelongsToTheRecord() {
+        String text = """
+                name:Recharging
+                type:rod
+                effect:HEAL_HP
+                dice:20
+                time:10+d10
+                """;
+        ItemObjectParseRecord r = parse(text).getFirst();
+
+        assertEquals("10+d10", r.time());
+        assertEquals(1, r.effects().size());
+        assertEquals("20", r.effects().getFirst().diceString());
     }
 
     /**

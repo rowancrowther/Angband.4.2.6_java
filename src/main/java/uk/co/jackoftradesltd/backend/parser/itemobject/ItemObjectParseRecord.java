@@ -37,8 +37,9 @@ import java.util.Map;
  * text: {@code msg:}, {@code vis-msg:} and {@code desc:} arrive as {@code null} when no such line
  * was given, matching C's zero-filled {@code effect_msg}, {@code vis_msg} and {@code text}
  * pointers. The rand-bearing fields ({@code attack*}, {@code armourToa},
- * {@code charges}, {@code pileNumber}, {@code pVal}) are captured as dice strings for the assembler
- * to resolve into {@link Random}s.
+ * {@code charges}, {@code pileNumber}, {@code pVal}, {@code time}, and each value in
+ * {@code values}) are captured as dice strings for the assembler to resolve into
+ * {@link Random}s.
  *
  * <p>Every directive that {@code init_parse_object} in {@code obj-init.c} registers has a home
  * here: {@code effect}, {@code effect-yx}, {@code dice} and {@code expr} all fold into one
@@ -46,8 +47,11 @@ import java.util.Map;
  * named in its {@code @param} line. C's {@code struct object_kind} fields that are not read
  * straight from a directive have no component: {@code sval} is derived in
  * {@code parse_object_type} by counting the kinds already seen under that tval, {@code kidx}
- * is assigned in {@code finish_parse_object}, and {@code flavor} and the savefile-only
- * {@code aware}/{@code tried}/{@code ignore} are set elsewhere.
+ * is assigned in {@code finish_parse_object}, {@code base} is pointed at the tval's base in
+ * {@code parse_object_type}, {@code next} links the parse list, {@code activation} is set only by
+ * {@code parse_artifact_act} (for the light kinds that carry an artifact's activation), and
+ * {@code flavor}, the autoinscription quarks {@code note_aware}/{@code note_unaware} and the
+ * savefile-only {@code aware}/{@code tried}/{@code ignore}/{@code everseen} are set elsewhere.
  *
  * <p>Being a record, this type has no behaviour of its own, so there is no C function to compare
  * line by line: C's per-directive "last one wins" (scalars) and "append" ({@code msg:},
@@ -55,7 +59,9 @@ import java.util.Map;
  * {@code power > 0} filter on {@code curse:} are all applied by whatever fills or consumes the
  * record, not here.
  *
- * <p>Class ItemObjectParseRecord coded before 261107, commented in full on 261107.
+ * <p>Class ItemObjectParseRecord coded before 261107, commented in full on 261107, updated on
+ * 261218 to complete the rand-bearing list and the list of C fields with no component, and
+ * again on 261218 to record the {@code alloc:} split and the two flag sets.
  *
  * @param name             the kind's display name (the record header; the only required field)
  * @param glyph            display glyph character from {@code graphics:}
@@ -70,8 +76,11 @@ import java.util.Map;
  * @param armourBaseAC     raw base AC (int) from {@code armor:}
  * @param armourToa        raw to-AC dice from {@code armor:}
  * @param allocCommon      raw allocation commonness from {@code alloc:}
- * @param allocLower       raw allocation min depth from {@code alloc:}
- * @param allocUpper       raw allocation max depth from {@code alloc:}
+ * @param allocLower       raw allocation min depth from {@code alloc:}; C reads the whole
+ *                         {@code "min to max"} as one {@code str minmax} field and splits it with
+ *                         {@code grab_int_range} in {@code parse_object_alloc}, whereas here the
+ *                         grammar has already split it into this and {@code allocUpper}
+ * @param allocUpper       raw allocation max depth from {@code alloc:} (see {@code allocLower})
  * @param charges          raw charges dice from {@code charges:}
  * @param pileChance       raw pile probability (int) from {@code pile:}
  * @param pileNumber       raw pile stack-size dice from {@code pile:}
@@ -81,7 +90,10 @@ import java.util.Map;
  * @param effects          one raw {@link EffectParseRecord} per effect block (C's {@code effect:}
  *                         line plus any {@code effect-yx:}, {@code dice:} and {@code expr:} lines that
  *                         follow it)
- * @param flags            flag tokens from every {@code flags:} line, unprefixed
+ * @param flags            flag tokens from every {@code flags:} line, unprefixed; one list holds
+ *                         both sets, which {@code parse_object_flags} sorts by trying
+ *                         {@code obj_flags} (C's {@code kind->flags}) and then {@code kind_flags}
+ *                         (C's {@code kind->kind_flags}); the assembler makes the same split
  * @param values           {@code values:} entries as token -> dice-string (obj_mods and
  *                         {@code RES_}-prefixed elements; the assembler splits the two)
  * @param brand            brand codes from every {@code brand:} line, in file order and unchecked

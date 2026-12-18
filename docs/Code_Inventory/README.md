@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7361 items.
-- Checked (every one of the four boxes ticked): 111 of 633 files, 1145 of 7361 items.
+- Checked (every one of the four boxes ticked): 113 of 633 files, 1148 of 7361 items.
 
 ## Packages
 
@@ -43,7 +43,7 @@
 - [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
 - [x] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
 - [x] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
-- [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
+- [x] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
 - [ ] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 15 items
 - [ ] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
 - [ ] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
@@ -149,16 +149,10 @@
 
 ## Last merge
 
-- 4583 ticked boxes carried over onto matching items.
-- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.DICE_STRING_MAX_LENGTH#1
+- 4595 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_egoitem.md → EgoItemAssembler.java → EgoItemAssembler.parseValues(Directive, String, EgoItem)
-- backend_parser_itemobject.md → ItemObjectAssembler.java → ItemObjectAssembler
-- backend_parser_itemobject.md → ItemObjectAssembler.java → ItemObjectAssembler.assemble(List\<ItemObjectParseRecord\>, String)
+- backend_parser_itemobject.md → ItemObjectParseRecord.java → ItemObjectParseRecord

@@ -41,15 +41,15 @@
 
 ### **`ItemObjectParseRecord`** — *public record (top-level)*
   - Outline: The raw, un-interpreted capture of one `object.txt` record, produced by `ItemObjectGrammar` and consumed by `ItemObjectAssembler`.
-  - Coded: before 261107 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261107 · Commented: in full 261107 · Later edits: 261218
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ItemObjectParseRecord components`** — *record components (31)*
   - Outline: 31 of 31 have an `@param` in the record's Javadoc. Components: `String name, String glyph, String colour, String tValue, String level, String weight, String cost, String attackBaseDamage, String attackToh, String attackTod, String armourBaseAC, String armourToa, String allocCommon, String allocLower, String allocUpper, String charges, String pileChance, String pileNumber, String power, String message, String visMessage, List<EffectParseRecord> effects, …`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

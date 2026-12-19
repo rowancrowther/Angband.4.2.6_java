@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7364 items.
-- Checked (every one of the four boxes ticked): 120 of 633 files, 1178 of 7364 items.
+- Checked (every one of the four boxes ticked): 122 of 633 files, 1183 of 7364 items.
 
 ## Packages
 
@@ -47,7 +47,7 @@
 - [x] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
 - [x] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
 - [x] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
-- [ ] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
+- [x] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
 - [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 5 items
 - [ ] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 24 items
 - [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 5 items
@@ -149,6 +149,13 @@
 
 ## Last merge
 
-- 4715 ticked boxes carried over onto matching items.
+- 4735 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser_names.md → NamesAssembler.java → NamesAssembler
+- backend_parser_names.md → NamesAssembler.java → NamesAssembler.logger
+- backend_parser_names.md → NamesAssembler.java → NamesAssembler.assemble(List\<NamesParseRecord\>, String)
+- backend_parser_names.md → NamesParseRecord.java → NamesParseRecord

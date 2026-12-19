@@ -477,6 +477,23 @@ class NamesReaderTest {
     }
 
     /**
+     * Comment and blank lines still count towards the line number, so a refused {@code section:}
+     * that follows them is reported at its own line (3), not at the first line after the skipped
+     * text. This pins the {@code line} component the grammar takes from the {@code section:} token.
+     *
+     * <p>Function aBadSectionAfterCommentAndBlankLinesNamesItsOwnLine coded on 261219, commented in
+     * full on 261219.
+     */
+    @Test
+    void aBadSectionAfterCommentAndBlankLinesNamesItsOwnLine() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("skipped-bad.txt", "# top\n\nsection:3\nword:a\n"));
+
+        assertTrue(thrown.getMessage().contains("line: 3"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains("illegal section value: 3"), thrown::getMessage);
+    }
+
+    /**
      * C quits on the first bad line, so a refused section anywhere in the file means no names at
      * all, even when the sections before it were good. Here section 1 is fine and the third block
      * (line 5) is out of bounds; the reader gives no result.

@@ -212,7 +212,7 @@
 
 ### **`Name`** — *public class (top-level)*
   - Outline: One section of the name file — the domain form a `NamesParseRecord` becomes once `uk.co.jackoftradesltd.backend.parser.names.NamesAssembler` has parsed its section number into an `int` and copied its words.
-  - Coded: on 260902 · Commented: in full 261001
+  - Coded: on 260902 · Commented: in full 261001 · Later edits: 261219
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

@@ -68,11 +68,11 @@ import java.util.Optional;
  * in C: the message is logged at fatal level and thrown as a {@link DataFileParseException} that
  * names the file and the line of the directive at fault (a record has no line of its own, so
  * "starting at line" in the text means that directive's line). No record is skipped. Each
- * {@code parseX} method first checks that its directive holds the number of values its grammar rule
- * builds: one, except two for {@code type-mult:} and four for {@code bindui:}. The grammar always
- * builds them, so only a hand-built {@link Directive} reaches that check, and one with no values at
- * all fails earlier, in the code that builds the message, with a
- * {@link StringIndexOutOfBoundsException}.
+ * {@code parseX} method first calls {@link #checkDirectiveValueCount}, which checks that its
+ * directive holds the number of values its grammar rule builds: one, except two for
+ * {@code type-mult:} and four for {@code bindui:}. The grammar always builds them, so only a
+ * hand-built {@link Directive} reaches that check. A directive with no values at all is refused the
+ * same way, with nothing after the colon in the message.
  *
  * <p><b>State.</b> {@link #nameFound}, {@link #typeFound} and {@link #prevCode} hold what C keeps in
  * the struct between lines. {@link #assemble} resets all three at the start of each record, so
@@ -130,11 +130,17 @@ import java.util.Optional;
  *       same type and payload but holds empty strings in place of those four {@code null}s.</li>
  *   <li>The list is base 0 with no blank slot, where C's {@code obj_properties} starts at index 1.
  *       Accepted deviation, decided 261009, "for the time being".</li>
+ *   <li>C's {@code parser_parse} reads every figure of a line ({@code power}, {@code mult},
+ *       {@code type-mult}'s multiplier, {@code bindui}'s aux and value) when it splits the line, before
+ *       the handler's own checks run. So a bad figure on a line that is also missing its name or type
+ *       is reported by C as a bad number, and here as the missing name or type. Both refuse the load at
+ *       that same line; only the message differs.</li>
  * </ul>
  *
  * <p>Class ObjectProperty2Assembler coded on 261114, commented in full on 261114, updated on 261116
- * for the check of the {@code bindui:} entry name and on 261212 for the defaults of a type-less
- * record.
+ * for the check of the {@code bindui:} entry name, on 261212 for the defaults of a type-less
+ * record and on 261219 for the shared check of the number of values, for the refusal of an empty
+ * {@code subtype:} or {@code id-type:} and for the order of the figure checks.
  *
  * @author Rowan Crowther
  */
@@ -345,6 +351,34 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
     }
     
     /**
+     * Refuse a directive that does not hold the number of values its grammar rule builds, as C's
+     * {@code parser_parse} ({@code parser.c}) refuses a line with a field missing before any handler
+     * runs. The message names the directive's line, the file, the {@code noun} the directive goes by
+     * in the message, the number expected and every value found, joined by {@code ", "}. A directive
+     * with no values gives an empty list after the colon. The grammar always builds the right number,
+     * so this guards hand-built records only. Every {@code parseX} method calls it first.
+     *
+     * <p>Function checkDirectiveValueCount coded on 261219, commented in full on 261219.
+     *
+     * @param directive the directive about to be applied; its line and values go in the message
+     * @param filename  the file being read, for the message
+     * @param expected  the number of values the directive's grammar rule builds
+     * @param noun      the word the message uses for the directive: its name, except {@code id type}
+     *                  for {@code id-type:}
+     * @throws DataFileParseException if the directive does not hold {@code expected} values
+     */
+    private void checkDirectiveValueCount(Directive directive, String filename, int expected, String noun) {
+        if (directive.values().size() != expected) {
+            String names = String.join(", ", directive.values());
+
+            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
+                    "an incorrect number of " + noun + " values (should be " + expected + "): " + names;
+            logger.fatal(msg);
+            throw new DataFileParseException(msg);
+        }
+    }
+    
+    /**
      * Take the {@code name:} line's one value, the text after the colon, as the property's name. The
      * C handler also allocates the struct and sets every type multiplier to 1; here the grammar
      * starts the record, and {@link ObjectProperty#getTypeMult} supplies the 1 for any tval the
@@ -358,21 +392,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * @throws DataFileParseException if the directive does not hold exactly one value
      */
     private void parseName(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-            
-            names = new StringBuilder(names.substring(0, names.length() - 2));
-            
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of name values (should be 1): " + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkDirectiveValueCount(directive, filename, 1, "name");        
         String name = directive.values().getFirst();
         property.setName(name);
     }
@@ -384,13 +404,17 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * {@code vulnerability} and {@code immunity} give {@code OBJ_PROPERTY_STAT}, {@code _MOD},
      * {@code _FLAG}, {@code _IGNORE}, {@code _RESIST}, {@code _VULN} and {@code _IMM}.
      *
-     * <p>The payload follows the type. With no payload yet (no {@code code:} line so far) it is built
-     * for index 0 of the new type's table. With a payload of a different type it is rebuilt from the
-     * carried index, {@link #prevCode}, in the new type's table by {@link #parsePrevCode}. With a
-     * payload of the same type (a repeated {@code type:} line) it is left alone. The category and the
-     * payload's own type therefore always agree afterwards.
+     * <p>The payload follows the type. A new property starts with a placeholder payload typed
+     * {@code OBJ_PROPERTY_NONE}, so the first {@code type:} line of a record finds a payload of a
+     * different type, and so does any later line that changes the type. In both cases the payload is
+     * rebuilt from the carried index, {@link #prevCode}, in the new type's table by
+     * {@link #parsePrevCode}; before any {@code code:} line that index is 0, so the first
+     * {@code type:} line builds index 0 of its table. A payload of the same type (a repeated
+     * {@code type:} line) is left alone. The category and the payload's own type therefore always
+     * agree afterwards.
      *
-     * <p>Function parseType coded on 261114, commented in full on 261114.
+     * <p>Function parseType coded on 261114, commented in full on 261114, updated on 261219 to
+     * describe the placeholder payload.
      *
      * @param property  the property being built
      * @param directive the {@code type} directive
@@ -401,21 +425,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                (an accepted deviation, see the class comment)
      */
     private void parseType(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder types = new StringBuilder();
-            for (String type : directive.values()) {
-                types.append(type);
-                types.append(", ");
-            }
-            
-            types = new StringBuilder(types.substring(0, types.length() - 2));
-            
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of type values (should be 1): " + types;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkDirectiveValueCount(directive, filename, 1, "type");
         switch (directive.values().getFirst()) {
             case "stat" -> property.setType(ObjPropertyType.OBJ_PROPERTY_STAT); 
             case "mod" -> property.setType(ObjPropertyType.OBJ_PROPERTY_MOD);
@@ -432,10 +442,14 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
             }
         }
         
-        if (property.getPayload() != null && property.getPayload().getType() != property.getType()) {
-            parsePrevCode(property, filename, directive.line());
-        } else if (property.getPayload() == null) {
-            prevCode = 0;
+        // C's type: handler writes only prop->type and leaves prop->index alone, so the same integer is
+        // now read through the new type's table. The payload here is a typed constant, so it has to be
+        // rebuilt from prevCode whenever its type no longer matches. This also covers the first type:
+        // line of a record: the ObjectProperty constructor starts every record with a payload typed
+        // OBJ_PROPERTY_NONE, which differs from any real type, so the first type: line builds index 0
+        // (prevCode is reset to 0 at the start of each record). A repeated type: line of the same type
+        // leaves the payload, and the code it holds, alone.
+        if (property.getPayload().getType() != property.getType()) {
             parsePrevCode(property, filename, directive.line());
         }
     }
@@ -472,6 +486,10 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                index and loads
      */
     private void parsePrevCode(ObjectProperty property, String filename, int line) {
+        // prevCode is C's index. ObjectModifier and ElementEnum have a _NONE placeholder at ordinal 0 that
+        // C's tables lack, so their position is prevCode + 1, and the cutoff is length - 1: the last
+        // position that loads is the _MAX constant, where C's table holds its terminating NULL. ObjectFlag
+        // has no gap (OF_NONE lines up with C's "NONE"), so its position is prevCode and the cutoff is length.
         switch(property.getType()) {
             case OBJ_PROPERTY_STAT, OBJ_PROPERTY_MOD -> {
                 if (prevCode >= ObjectModifier.values().length - 1) {
@@ -515,13 +533,23 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
     }
     
     /**
-     * Resolve a {@code subtype:} line to an {@link ObjectFlagType} by {@link ObjectFlagType#lookupFromSubtype},
-     * the port of C's {@code streq} chain: {@code sustain}, {@code protection}, {@code misc ability},
-     * {@code light}, {@code melee}, {@code bad}, {@code dig}, {@code throw} and {@code curse-only}.
+     * Resolve a {@code subtype:} line to an {@link ObjectFlagType} by
+     * {@link ObjectFlagType#lookupSubtypeNoSentinel}, the port of C's {@code streq} chain:
+     * {@code sustain}, {@code protection}, {@code misc ability}, {@code light}, {@code melee},
+     * {@code bad}, {@code dig}, {@code throw} and {@code curse-only}. The match is exact: a different
+     * case or a blank on either side matches nothing, as with {@code streq}.
      * C stores the subtype on whatever kind of property the record is, so this does not require the
      * type to be {@code flag}. A record with no {@code subtype:} line keeps {@code OFT_NONE}.
      *
-     * <p>Function parseSubtype coded on 261114, commented in full on 261114.
+     * <p>The empty string is refused. {@link ObjectFlagType#OFT_NONE} and {@link ObjectFlagType#OFT_MAX}
+     * both carry the empty text, so the plain {@link ObjectFlagType#lookupSubtype} would answer
+     * {@code OFT_NONE} for it; the {@code NoSentinel} form turns both placeholders into {@code null}.
+     * In C an empty field never reaches the chain ({@code parser_parse} gives
+     * {@code PARSE_ERROR_MISSING_FIELD}), and no branch of the chain matches {@code ""}. The grammar
+     * already refuses an empty {@code subtype:}, so only a hand-built {@link Directive} gets here.
+     *
+     * <p>Function parseSubtype coded on 261114, commented in full on 261219 (the empty value and the
+     * lookup used described).
      *
      * @param property  the property being built
      * @param directive the {@code subtype} directive
@@ -530,22 +558,9 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                is none of the nine (C: {@code PARSE_ERROR_INVALID_SUBTYPE})
      */
     private void parseSubtype(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder subtypes = new StringBuilder();
-            for (String subtype : directive.values()) {
-                subtypes.append(subtype);
-                subtypes.append(", ");
-            }
-            
-            subtypes = new StringBuilder(subtypes.substring(0, subtypes.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of subtype values (should be 1): " + subtypes;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 1, "subtype");
         
-        ObjectFlagType result = ObjectFlagType.lookupFromSubtype(directive.values().getFirst());
+        ObjectFlagType result = ObjectFlagType.lookupSubtypeNoSentinel(directive.values().getFirst());
         if (result == null) {
             String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
                     "an unknown subtype value: " + directive.values().getFirst();
@@ -557,12 +572,20 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
     }
     
     /**
-     * Resolve an {@code id-type:} line to an {@link ObjectFlagID} by {@link ObjectFlagID#getFlagID},
-     * the port of C's {@code streq} chain: {@code on effect}, {@code timed} and {@code on wield}. As
-     * with the subtype, C stores it on any kind of property, so the type is not required to be
-     * {@code flag}. A record with no {@code id-type:} line keeps {@code OFID_NONE}.
+     * Resolve an {@code id-type:} line to an {@link ObjectFlagID} by
+     * {@link ObjectFlagID#lookupMethodNoSentinel}, the port of C's {@code streq} chain:
+     * {@code on effect}, {@code timed} and {@code on wield}. The match is exact, as with
+     * {@code streq}. As with the subtype, C stores it on any kind of property, so the type is not
+     * required to be {@code flag}. A record with no {@code id-type:} line keeps {@code OFID_NONE}.
      *
-     * <p>Function parseIdType coded on 261114, commented in full on 261114.
+     * <p>The empty string is refused. {@link ObjectFlagID#OFID_NONE} carries the empty text, so the
+     * plain {@link ObjectFlagID#lookupMethod} would answer {@code OFID_NONE} for it; the
+     * {@code NoSentinel} form turns that placeholder into {@code null}. In C an empty field gives
+     * {@code PARSE_ERROR_MISSING_FIELD} before the handler runs. The grammar already refuses an empty
+     * {@code id-type:}, so only a hand-built {@link Directive} gets here.
+     *
+     * <p>Function parseIdType coded on 261114, commented in full on 261219 (the empty value and the
+     * lookup used described).
      *
      * @param property  the property being built
      * @param directive the {@code id-type} directive
@@ -571,22 +594,9 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                is none of the three (C: {@code PARSE_ERROR_INVALID_ID_TYPE})
      */
     private void parseIdType(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder ids = new StringBuilder();
-            for (String id : directive.values()) {
-                ids.append(id);
-                ids.append(", ");
-            }
-            
-            ids = new StringBuilder(ids.substring(0, ids.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of id type values (should be 1): " + ids;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 1, "id type");
         
-        ObjectFlagID result = ObjectFlagID.getFlagID(directive.values().getFirst());
+        ObjectFlagID result = ObjectFlagID.lookupMethodNoSentinel(directive.values().getFirst());
         if (result == null) {
             String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
                     "an unknown id-type value: " + directive.values().getFirst();
@@ -626,23 +636,13 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                is a placeholder or is not in the selected table
      */
     private void parseCode(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder codes = new StringBuilder();
-            for (String code : directive.values()) {
-                codes.append(code);
-                codes.append(", ");
-            }
-
-            codes = new StringBuilder(codes.substring(0, codes.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of code values (should be 1): " + codes;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 1, "code");
         
         String code = directive.values().getFirst();
         
+        // prevCode takes C's index, not the Java ordinal: the ordinal less 1 for ObjectModifier and
+        // ElementEnum, which carry a _NONE placeholder at ordinal 0 that C's tables lack, and the ordinal
+        // itself for ObjectFlag, whose OF_NONE lines up with C's "NONE".
         switch (property.getType()) {
             case OBJ_PROPERTY_STAT, OBJ_PROPERTY_MOD -> {
                 ObjectModifier value = ObjectModifier.lookup(code);
@@ -715,20 +715,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                is not a number {@code strtol} would read
      */
     private void parsePower(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder powers = new StringBuilder();
-            for (String power : directive.values()) {
-                powers.append(power);
-                powers.append(", ");
-            }
-            powers = new StringBuilder(powers.substring(0, powers.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of power values (should be 1): " + powers;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkDirectiveValueCount(directive, filename, 1, "power");
         int power = ParseUtils.parseIntString("Object property", directive.values().getFirst(), directive.line(), filename, "power");
         property.setPower(power);
     }
@@ -748,32 +735,21 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                is not a number {@code strtol} would read
      */
     private void parseMult(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder mults = new StringBuilder();
-            for(String mult :  directive.values()) {
-                mults.append(mult);
-                mults.append(", ");
-            }
-            mults = new StringBuilder(mults.substring(0, mults.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of mult values (should be 1): " + mults;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkDirectiveValueCount(directive, filename, 1, "mult");
         int mult = ParseUtils.parseIntString("Object property", directive.values().getFirst(), directive.line(), filename, "mult");
         property.setMult(mult);
     }
     
     /**
      * Resolve a {@code type-mult:} line, which holds two values: the tval as written (it may contain
-     * a space, such as {@code dragon armor}) and the multiplier. A tval written as digits is read by
-     * {@link ParseUtils#parseIntString} and resolved by number, and any other text is resolved by
-     * {@link TValue#fromName(String)} as written, with no case change; {@code fromName} stands in for
-     * C's {@code tval_find_idx}. The multiplier is read by {@link ParseUtils#parseIntString} (its
-     * message names the token {@code tValue}). The pair is then stored with
-     * {@link ObjectProperty#putTypeMults}.
+     * a space, such as {@code dragon armor}) and the multiplier. The tval text goes to
+     * {@link TValue#fromName(String)} exactly as written, with no trimming and no case change, and
+     * {@code fromName} reads a number or a name from it; it stands in for C's {@code tval_find_idx}.
+     * The multiplier is read by {@link ParseUtils#parseIntString} (its message names the token
+     * {@code tValue}), after the tval has been resolved. The pair is then stored with
+     * {@link ObjectProperty#putTypeMults}. C's parser reads the multiplier when it splits the line,
+     * before the handler resolves the tval, so a line with both a bad tval and a bad multiplier is a
+     * bad number in C and an unknown tval here; both refuse the load at that line.
      *
      * <p>Lines are applied in order, so a tval written twice, under any spelling, ends on the later
      * figure, as C's {@code type_mult[tval] = mult} does. Only the tvals a record names are stored;
@@ -785,7 +761,9 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * does, and {@code dragon armour}, {@code soft armour} and {@code hard armour} resolve. The
      * refusal message quotes the text as written.
      *
-     * <p>Function parseTypeMult coded on 261114, commented in full on 261114.
+     * <p>Function parseTypeMult coded on 261114, commented in full on 261114, updated on 261219 when
+     * the separate reading of a tval written as digits was removed, and again on 261219 for the order
+     * of the tval and figure checks.
      *
      * @param property  the property being built
      * @param directive the {@code type-mult} directive
@@ -795,35 +773,10 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                or the figure is not a number {@code strtol} would read
      */
     private void parseTypeMult(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 2) {
-            StringBuilder typeMults = new StringBuilder();
-            for (String typeMult : directive.values()) {
-                typeMults.append(typeMult);
-                typeMults.append(", ");
-            }
-            typeMults = new StringBuilder(typeMults.substring(0, typeMults.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of type-mult values (should be 2): " + typeMults;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 2, "type-mult");
         
-        boolean isString = true;
         String tValString = directive.values().getFirst();
-        int tValInt = 0;
-        if (!ParseUtils.nonDigitFound(tValString, ParseUtils.Radix.DECIMAL)) {
-            isString = false;
-            tValInt = ParseUtils.parseIntString("Object property", directive.values().getFirst(), directive.line(), filename, "type-mult");
-        }
-        
-        String intStr = directive.values().getLast();
-        
-        TValue tValue;
-        if (isString) 
-            tValue = TValue.fromName(tValString);
-        else
-            tValue = TValue.fromName(tValInt);
+        TValue tValue = TValue.fromName(tValString);
         
         if (tValue == null) {
             String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
@@ -832,7 +785,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
             throw new DataFileParseException(msg);
         }
         
-        int intValue = ParseUtils.parseIntString("Object property", intStr, directive.line(), filename, "tValue");
+        int intValue = ParseUtils.parseIntString("Object property", directive.values().getLast(), directive.line(), filename, "tValue");
         property.putTypeMults(tValue, intValue);
     }
 
@@ -849,19 +802,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * @throws DataFileParseException if the directive does not hold exactly one value
      */
     private void parseAdjective(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder adjectives = new StringBuilder();
-            for (String adjective : directive.values()) {
-                adjectives.append(adjective);
-                adjectives.append(", ");
-            }
-            adjectives = new StringBuilder(adjectives.substring(0, adjectives.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of adjective values (should be 1): " + adjectives;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 1, "adjective");
 
         property.setAdjective(directive.values().getFirst());
     }
@@ -879,19 +820,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * @throws DataFileParseException if the directive does not hold exactly one value
      */
     private void parseNegAdjective(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder negAdjectives = new StringBuilder();
-            for (String negAdjective : directive.values()) {
-                negAdjectives.append(negAdjective);
-                negAdjectives.append(", ");
-            }
-            negAdjectives = new StringBuilder(negAdjectives.substring(0, negAdjectives.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of neg-adjective values (should be 1): " + negAdjectives;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 1, "neg-adjective");
 
         property.setNegAdjective(directive.values().getFirst());
     }
@@ -909,20 +838,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * @throws DataFileParseException if the directive does not hold exactly one value
      */
     private void parseMsg(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder msgs = new StringBuilder();
-            for (String msg : directive.values()) {
-                msgs.append(msg);
-                msgs.append(", ");
-            }
-            msgs = new StringBuilder(msgs.substring(0, msgs.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of msg values (should be 1): " + msgs;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkDirectiveValueCount(directive, filename, 1, "msg");
         property.setMessage(directive.values().getFirst());
     }
     
@@ -954,8 +870,15 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * {@code code:}, so a later line does not alter it. A {@code bindui:} before any {@code code:}
      * takes the index-0 payload that {@link #parseType} built, which is C's index 0.
      *
+     * <p>C's parser reads the aux and value figures when it splits the line, before the handler's
+     * {@code !prop} and {@code !prop->type} tests, so a bad figure on a {@code bindui:} line with no
+     * type yet is a bad number in C. Here the callers' {@link #checkForNameFound} and
+     * {@link #checkForTypeFound} run first and refuse it as a missing type. Both refuse the load at
+     * that line; only the message differs.
+     *
      * <p>Function parseBindui coded on 261114, commented in full on 261114 (the type and code held
-     * by the binding described 261116), updated on 261116 for the lookup of the entry name.
+     * by the binding described 261116), updated on 261116 for the lookup of the entry name and on
+     * 261219 for the order of the figure and header checks.
      *
      * @param property  the property being built
      * @param directive the {@code bindui} directive
@@ -968,19 +891,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      *                                end's entries
      */
     private void parseBindui(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 4) {
-            StringBuilder binduis = new StringBuilder();
-            for (String bind : directive.values()) {
-                binduis.append(bind);
-                binduis.append(", ");
-            }
-            binduis = new StringBuilder(binduis.substring(0, binduis.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of bindui values (should be 4): " + binduis;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveValueCount(directive, filename, 4, "bindui");
         
         String name = directive.values().getFirst();
         String tag = directive.values().get(1);
@@ -1003,7 +914,9 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
             bindingValue = ParseUtils.parseIntString("Object property", optionalUID, directive.line(), filename, "optional value");
         }
 
-        // Check it's a valid UIEntry name
+        // C's bind_object_property_to_ui_entry_by_name drops a bind whose entry does not exist, with no
+        // error, so a name that matches no entry is a silent return here and not a throw. It comes after
+        // the aux and value figures are read because C's parser reads those before the handler runs.
         boolean valid = GameConstants.uiEntryExists(bindingName);
         if (!valid) return;
         
@@ -1023,20 +936,7 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * @throws DataFileParseException if the directive does not hold exactly one value
      */
     private void parseDesc(ObjectProperty property, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder descs = new StringBuilder();
-            for (String desc : directive.values()) {
-                descs.append(desc);
-                descs.append(", ");
-            }
-            descs = new StringBuilder(descs.substring(0, descs.length() - 2));
-
-            String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of desc values (should be 1): " + descs;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
-        
+        checkDirectiveValueCount(directive, filename, 1, "desc");
         property.setDescription(directive.values().getFirst());
     }
 }

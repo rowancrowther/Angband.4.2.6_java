@@ -15,7 +15,7 @@ recorded here as the summary states them; fill in the detail when you next touch
 ### Every enum's `lookup(String)` ignores case and takes the constant's prefix as optional, where C compares exactly
 
 - **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
-  `lookupFromSubtype`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
+  `lookup`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
   `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
   `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`. The rule covers any enum
   `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
@@ -1246,8 +1246,15 @@ recorded here as the summary states them; fill in the detail when you next touch
 
 ## Object property
 
-### A `type-mult:` tval written twice under two spellings can keep the earlier line, where C keeps the later one
+### A `type-mult:` tval written twice under two spellings can keep the earlier line, where C keeps the later one [<span style="color:#006400">**CLOSED**</span> 26-12-19]
 
+- **Closed:** the difference is gone, so this is no longer a deviation. `ObjectProperty2Assembler.parseTypeMult` applies
+  each line in file order and writes that tval's slot at once, through `TValue.fromName`, as
+  `parse_object_property_type_mult` (`obj-init.c`) writes `type_mult[tval]`. So `soft armor:2`, `soft armour:3`,
+  `soft armor:4` ends at 4 in Java as in C. `ObjectPropertyAssembler`, which merged by spelling, has moved to `unused/`.
+  Pinned by `aTvalWrittenTwiceUnderTwoSpellingsKeepsTheLaterFigure` in `ObjectProperty2AssemblerTest`.
+- **Originally accepted:** 2026-10-28, for `ObjectPropertyAssembler`. Kept as a record of the change; delete it whenever
+  you tidy this file.
 - **Java:** `ObjectPropertyAssembler.assemble` (the `type-mult:` loop) and the `objectProperty` rule in
   `ObjectPropertyGrammar.g4`, which keeps the lines in a `LinkedHashMap` keyed by the raw tval text. **C:**
   `parse_object_property_type_mult` (`obj-init.c`).

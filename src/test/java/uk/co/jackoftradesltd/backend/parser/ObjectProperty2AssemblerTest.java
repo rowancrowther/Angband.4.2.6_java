@@ -30,10 +30,7 @@ import uk.co.jackoftradesltd.backend.parser.objectproperty.ObjectProperty2ParseR
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.middle.objects.ObjectProperty;
-import uk.co.jackoftradesltd.middle.objects.enums.ObjPropertyType;
-import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
-import uk.co.jackoftradesltd.middle.objects.enums.ObjectModifier;
-import uk.co.jackoftradesltd.middle.objects.enums.TValue;
+import uk.co.jackoftradesltd.middle.objects.enums.*;
 import uk.co.jackoftradesltd.testsupport.UIRegistryFixture;
 
 import java.io.IOException;
@@ -442,5 +439,364 @@ class ObjectProperty2AssemblerTest {
         assertThrows(DataFileParseException.class, () ->
                 assemble(d("name", 1, "x"), d("type", 2, "flag"),
                         d("bindui", 3, "no_such_entry", "", "0", "abc")));
+    }
+
+    // ---- the number of values, the unknown directive and the name check ----
+    // The grammar always builds the right number of values, always starts a record with name: and builds
+    // only the thirteen directives, so these cases are built by hand.
+
+    /**
+     * C's {@code parser_parse} refuses a line with a field missing before any handler runs. Three
+     * values is wrong for every directive, which takes one, two ({@code type-mult}) or four
+     * ({@code bindui}). The message names the directive's noun, the number expected and every value.
+     *
+     * <p>Function aDirectiveWithTheWrongNumberOfValuesIsRefused coded on 261219.
+     *
+     * @param directive the directive under test
+     * @param noun      the word its message uses for it
+     * @param expected  the number of values the directive takes
+     */
+    @ParameterizedTest(name = "[{index}] {0} with three values is refused (should be {2})")
+    @CsvSource({"name, name, 1", "type, type, 1", "subtype, subtype, 1", "id-type, id type, 1",
+            "code, code, 1", "power, power, 1", "mult, mult, 1", "type-mult, type-mult, 2",
+            "adjective, adjective, 1", "neg-adjective, neg-adjective, 1", "msg, msg, 1",
+            "bindui, bindui, 4", "desc, desc, 1"})
+    @DisplayName("a directive with the wrong number of values is refused, naming the directive and the values")
+    void aDirectiveWithTheWrongNumberOfValuesIsRefused(String directive, String noun, int expected) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type", 2, "flag"), d(directive, 3, "a", "b", "c")));
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+        assertTrue(e.getMessage().contains("incorrect number of " + noun + " values (should be " + expected
+                + "): a, b, c"), e.getMessage());
+    }
+
+    /**
+     * A directive with no values at all is refused like any other wrong count, with nothing after
+     * the colon in the message. It is not a crash in the code that builds the message.
+     *
+     * <p>Function aDirectiveWithNoValuesIsRefusedWithAnEmptyList coded on 261219.
+     */
+    @Test
+    @DisplayName("a directive with no values is refused with an empty list, not a StringIndexOutOfBoundsException")
+    void aDirectiveWithNoValuesIsRefusedWithAnEmptyList() {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(d("name", 1)));
+        assertTrue(e.getMessage().endsWith("(should be 1): "), e.getMessage());
+    }
+
+    /**
+     * Function anUnknownDirectiveIsRefused coded on 261219.
+     */
+    @Test
+    @DisplayName("a directive the assembler has no handler for is refused, naming it and its line")
+    void anUnknownDirectiveIsRefused() {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("frobnicate", 2, "y")));
+        assertTrue(e.getMessage().contains("line: 2"), e.getMessage());
+        assertTrue(e.getMessage().contains("an unknown directive: frobnicate"), e.getMessage());
+    }
+
+    /**
+     * Every C handler but {@code parse_object_property_name} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when there is no current struct.
+     *
+     * <p>Function aDirectiveBeforeTheNameIsRefused coded on 261219.
+     *
+     * @param directive the directive placed first in the record
+     */
+    @ParameterizedTest(name = "[{index}] {0} before the name is refused")
+    @ValueSource(strings = {"type", "subtype", "id-type", "code", "power", "mult", "type-mult", "adjective",
+            "neg-adjective", "msg", "bindui", "desc"})
+    @DisplayName("a directive that comes before the name: line is refused, naming the directive")
+    void aDirectiveBeforeTheNameIsRefused(String directive) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d(directive, 1, "x")));
+        assertTrue(e.getMessage().contains("a directive: " + directive + " before the name directive"),
+                e.getMessage());
+    }
+
+    // ---- type-mult: ----
+    // C's parse_object_property_type_mult resolves each line with tval_find_idx as it reads it and writes
+    // type_mult[tval] at once. tval_find_idx reads a number (blanks allowed after it, below TV_MAX), else
+    // compares the whole text with the tval names, so a name with a blank on either side matches nothing.
+
+    /**
+     * Function aTvalWrittenTwiceUnderTwoSpellingsKeepsTheLaterFigure coded on 261219.
+     */
+    @Test
+    @DisplayName("type-mult: soft armor 2, soft armour 3, soft armor 4 ends at 4 (C writes the slot at each line)")
+    void aTvalWrittenTwiceUnderTwoSpellingsKeepsTheLaterFigure() {
+        ObjectProperty p = assemble(d("name", 1, "x"),
+                d("type-mult", 2, "soft armor", "2"),
+                d("type-mult", 3, "soft armour", "3"),
+                d("type-mult", 4, "soft armor", "4")).getFirst();
+        assertEquals(4, p.getTypeMult(TValue.TV_SOFT_ARMOR));
+    }
+
+    /**
+     * The tval number 3 is the same slot as the name at index 3, so the expected tval is taken by
+     * its number and not by writing the name out.
+     *
+     * <p>Function aTvalWrittenAsANumberLoadsWithOrWithoutATrailingBlank coded on 261219.
+     *
+     * @param tval the tval text as written
+     */
+    @ParameterizedTest(name = "[{index}] type-mult:\"{0}\" loads as tval 3")
+    @ValueSource(strings = {"3", "3 "})
+    @DisplayName("a tval written as a number loads, with or without a trailing blank (C: contains_only_spaces)")
+    void aTvalWrittenAsANumberLoadsWithOrWithoutATrailingBlank(String tval) {
+        ObjectProperty p = assemble(d("name", 1, "x"), d("type-mult", 2, tval, "2")).getFirst();
+        assertEquals(2, p.getTypeMult(TValue.fromName(3)));
+    }
+
+    /**
+     * Function aTvalThatMatchesNothingIsRefused coded on 261219.
+     *
+     * @param tval the tval text as written
+     */
+    @ParameterizedTest(name = "[{index}] type-mult:\"{0}\" is refused")
+    @ValueSource(strings = {"gloves ", " gloves", "3x", "", "-", "not a tval"})
+    @DisplayName("a tval that matches no name or number is refused, quoted as written (a name is not trimmed)")
+    void aTvalThatMatchesNothingIsRefused(String tval) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type-mult", 2, tval, "2")));
+        assertTrue(e.getMessage().contains("an unknown TValue value: " + tval), e.getMessage());
+    }
+
+    /**
+     * C's {@code tval_find_idx} takes a number only below {@code TV_MAX}, and {@code list-tvals.h}
+     * has 36 rows ({@code NULL} to {@code GOLD}), so 35 is the last tval and 36 is refused.
+     *
+     * <p>Function theLastTvalNumberLoadsAndTheNextIsRefused coded on 261219.
+     */
+    @Test
+    @DisplayName("type-mult: a tval number of 35 (gold) loads and 36 (TV_MAX) is refused")
+    void theLastTvalNumberLoadsAndTheNextIsRefused() {
+        ObjectProperty p = assemble(d("name", 1, "x"), d("type-mult", 2, "35", "2")).getFirst();
+        assertEquals(2, p.getTypeMult(TValue.TV_GOLD));
+        assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type-mult", 2, "36", "2")));
+    }
+
+    // ---- subtype: and id-type: ----
+    // C's parse_object_property_subtype and parse_object_property_id_type compare the whole text with
+    // streq against each token in turn and refuse anything else. An empty field never reaches them:
+    // parser_parse gives PARSE_ERROR_MISSING_FIELD. Neither handler looks at the property's type.
+
+    /**
+     * Function eachSubtypeTokenGivesItsGrouping coded on 261219.
+     *
+     * @param token    the {@code subtype:} text, as C's {@code streq} chain spells it
+     * @param expected the {@code OFT_*} constant C's chain assigns
+     */
+    @ParameterizedTest(name = "[{index}] subtype:{0} gives {1}")
+    @CsvSource({"sustain, OFT_SUST", "protection, OFT_PROT", "misc ability, OFT_MISC", "light, OFT_LIGHT",
+            "melee, OFT_MELEE", "bad, OFT_BAD", "dig, OFT_DIG", "throw, OFT_THROW",
+            "curse-only, OFT_CURSE_ONLY"})
+    @DisplayName("each of the nine subtype: tokens gives the grouping C's chain assigns")
+    void eachSubtypeTokenGivesItsGrouping(String token, ObjectFlagType expected) {
+        ObjectProperty p = assemble(d("name", 1, "x"), d("type", 2, "flag"), d("subtype", 3, token)).getFirst();
+        assertEquals(expected, p.getSubtype());
+    }
+
+    /**
+     * Function aSubtypeNeedNotBelongToAFlag coded on 261219.
+     */
+    @Test
+    @DisplayName("subtype: loads on a stat record and on a record with no type (C stores it on any property)")
+    void aSubtypeNeedNotBelongToAFlag() {
+        assertEquals(ObjectFlagType.OFT_SUST,
+                assemble(d("name", 1, "x"), d("type", 2, "stat"), d("subtype", 3, "sustain")).getFirst().getSubtype());
+        assertEquals(ObjectFlagType.OFT_DIG,
+                assemble(d("name", 1, "x"), d("subtype", 2, "dig")).getFirst().getSubtype());
+    }
+
+    /**
+     * Function aSubtypeThatIsNotExactlyATokenIsRefused coded on 261219.
+     *
+     * @param token the {@code subtype:} text as written
+     */
+    @ParameterizedTest(name = "[{index}] subtype:\"{0}\" is refused")
+    @ValueSource(strings = {"", "Sustain", "SUSTAIN", "sustain ", " sustain", "misc  ability", "miscability",
+            "none", "NONE", "OFT_SUST", "OFT_NONE", "OFT_MAX", "SUST", "curse_only", "x"})
+    @DisplayName("subtype: other than an exact token is refused, the empty text included (C: streq, or a missing field)")
+    void aSubtypeThatIsNotExactlyATokenIsRefused(String token) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type", 2, "flag"), d("subtype", 3, token)));
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+        assertTrue(e.getMessage().contains("an unknown subtype value: " + token), e.getMessage());
+    }
+
+    /**
+     * Function aRepeatedSubtypeKeepsTheLast coded on 261219.
+     */
+    @Test
+    @DisplayName("a repeated subtype: replaces the earlier one, and a record with none keeps OFT_NONE")
+    void aRepeatedSubtypeKeepsTheLast() {
+        assertEquals(ObjectFlagType.OFT_BAD, assemble(d("name", 1, "x"), d("type", 2, "flag"),
+                d("subtype", 3, "light"), d("subtype", 4, "bad")).getFirst().getSubtype());
+        assertEquals(ObjectFlagType.OFT_NONE, assemble(d("name", 1, "x")).getFirst().getSubtype());
+    }
+
+    /**
+     * Function eachIdTypeTokenGivesItsCategory coded on 261219.
+     *
+     * @param token    the {@code id-type:} text, as C's {@code streq} chain spells it
+     * @param expected the {@code OFID_*} constant C's chain assigns
+     */
+    @ParameterizedTest(name = "[{index}] id-type:{0} gives {1}")
+    @CsvSource({"on effect, OFID_NORMAL", "timed, OFID_TIMED", "on wield, OFID_WIELD"})
+    @DisplayName("each of the three id-type: tokens gives the category C's chain assigns")
+    void eachIdTypeTokenGivesItsCategory(String token, ObjectFlagID expected) {
+        ObjectProperty p = assemble(d("name", 1, "x"), d("type", 2, "flag"), d("id-type", 3, token)).getFirst();
+        assertEquals(expected, p.getIdType());
+    }
+
+    /**
+     * Function anIdTypeThatIsNotExactlyATokenIsRefused coded on 261219.
+     *
+     * @param token the {@code id-type:} text as written
+     */
+    @ParameterizedTest(name = "[{index}] id-type:\"{0}\" is refused")
+    @ValueSource(strings = {"", "On Effect", "TIMED", "timed ", " timed", "on  wield", "onwield", "normal",
+            "none", "NONE", "OFID_TIMED", "OFID_NONE", "x"})
+    @DisplayName("id-type: other than an exact token is refused, the empty text included (C: streq, or a missing field)")
+    void anIdTypeThatIsNotExactlyATokenIsRefused(String token) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type", 2, "flag"), d("id-type", 3, token)));
+        assertTrue(e.getMessage().contains("line: 3"), e.getMessage());
+        assertTrue(e.getMessage().contains("an unknown id-type value: " + token), e.getMessage());
+    }
+
+    /**
+     * Function anIdTypeNeedNotBelongToAFlagAndTheLastOneWins coded on 261219.
+     */
+    @Test
+    @DisplayName("id-type: loads on a stat record and a record with no type; the last one wins; none keeps OFID_NONE")
+    void anIdTypeNeedNotBelongToAFlagAndTheLastOneWins() {
+        assertEquals(ObjectFlagID.OFID_TIMED,
+                assemble(d("name", 1, "x"), d("type", 2, "stat"), d("id-type", 3, "timed")).getFirst().getIdType());
+        assertEquals(ObjectFlagID.OFID_WIELD,
+                assemble(d("name", 1, "x"), d("id-type", 2, "on effect"), d("id-type", 3, "on wield"))
+                        .getFirst().getIdType());
+        assertEquals(ObjectFlagID.OFID_NONE, assemble(d("name", 1, "x")).getFirst().getIdType());
+    }
+
+    // ---- power:, mult: and the name ----
+    // C reads each with parser_getint, which is strtol with base 0: decimal, 0x hex, leading-0 octal,
+    // an optional sign. A record with neither line keeps the 0 of C's zero-filled struct.
+
+    /**
+     * Function powerAndMultAreReadWithBaseZeroAndStoredSeparately coded on 261219.
+     *
+     * @param text     the figure as written
+     * @param expected what {@code strtol(text, &end, 0)} gives
+     */
+    @ParameterizedTest(name = "[{index}] power:{0} and mult:{0} give {1}")
+    @CsvSource({"5, 5", "0, 0", "-3, -3", "+7, 7", "0x10, 16", "0X1f, 31", "010, 8", "-010, -8", "007, 7"})
+    @DisplayName("power: and mult: read their figure as strtol base 0 does, each into its own field")
+    void powerAndMultAreReadWithBaseZeroAndStoredSeparately(String text, int expected) {
+        ObjectProperty onlyPower = assemble(d("name", 1, "x"), d("power", 2, text)).getFirst();
+        assertEquals(expected, onlyPower.getPower());
+        assertEquals(0, onlyPower.getMult());
+        ObjectProperty onlyMult = assemble(d("name", 1, "x"), d("mult", 2, text)).getFirst();
+        assertEquals(expected, onlyMult.getMult());
+        assertEquals(0, onlyMult.getPower());
+    }
+
+    /**
+     * Function aPowerOrMultThatIsNotANumberIsRefused coded on 261219.
+     *
+     * @param directive {@code power} or {@code mult}
+     */
+    @ParameterizedTest(name = "[{index}] {0}:abc is refused")
+    @ValueSource(strings = {"power", "mult"})
+    @DisplayName("power: or mult: with no number to read is refused, naming its line")
+    void aPowerOrMultThatIsNotANumberIsRefused(String directive) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d(directive, 2, "abc")));
+        assertTrue(e.getMessage().contains("line: 2"), e.getMessage());
+    }
+
+    /**
+     * Function aRepeatedPowerAndMultKeepTheLastAndDefaultsAreZero coded on 261219.
+     */
+    @Test
+    @DisplayName("a repeated power: or mult: keeps the last; a record with neither has 0; the name is stored")
+    void aRepeatedPowerAndMultKeepTheLastAndDefaultsAreZero() {
+        ObjectProperty p = assemble(d("name", 1, "Slow Digestion"), d("power", 2, "4"), d("power", 3, "9"),
+                d("mult", 4, "2"), d("mult", 5, "3")).getFirst();
+        assertEquals("Slow Digestion", p.getName());
+        assertEquals(9, p.getPower());
+        assertEquals(3, p.getMult());
+        ObjectProperty plain = assemble(d("name", 1, "plain")).getFirst();
+        assertEquals(0, plain.getPower());
+        assertEquals(0, plain.getMult());
+        assertNull(plain.getMessage());
+        assertNull(plain.getDescription());
+        assertNull(plain.getAdjective());
+        assertNull(plain.getNegAdjective());
+    }
+
+    /**
+     * C starts a new zero-filled struct at each {@code name:}, so nothing set on one record shows in
+     * the next.
+     *
+     * <p>Function nothingCarriesFromOneRecordToTheNext coded on 261219.
+     */
+    @Test
+    @DisplayName("a second record starts clean: power, subtype, id-type, type-mult and messages do not carry over")
+    void nothingCarriesFromOneRecordToTheNext() {
+        ObjectProperty2ParseRecord first = new ObjectProperty2ParseRecord(Arrays.asList(
+                d("name", 1, "a"), d("type", 2, "flag"), d("subtype", 3, "dig"), d("id-type", 4, "timed"),
+                d("power", 5, "7"), d("type-mult", 6, "soft armor", "5"), d("msg", 7, "m")));
+        ObjectProperty2ParseRecord second = new ObjectProperty2ParseRecord(List.of(d("name", 8, "b")));
+        List<ObjectProperty> result = new ObjectProperty2Assembler().assemble(List.of(first, second), "test.txt");
+        assertEquals(2, result.size());
+        ObjectProperty b = result.get(1);
+        assertEquals("b", b.getName());
+        assertEquals(ObjPropertyType.OBJ_PROPERTY_NONE, b.getType());
+        assertEquals(ObjectFlagType.OFT_NONE, b.getSubtype());
+        assertEquals(ObjectFlagID.OFID_NONE, b.getIdType());
+        assertEquals(0, b.getPower());
+        assertEquals(1, b.getTypeMult(TValue.TV_SOFT_ARMOR));
+        assertNull(b.getMessage());
+    }
+
+    // ---- bindui: aux and value ----
+    // C: isaux = (parser_getint(p, "aux") != 0) and val = parser_getint(p, "uival") when the field is
+    // present, both strtol base 0. have_val keeps "no value" apart from a written 0.
+
+    /**
+     * Function theAuxFigureIsTrueWhenStrtolReadsItAsNonZero coded on 261219.
+     *
+     * @param text     the aux figure as written
+     * @param expected whether {@code strtol(text, &end, 0) != 0}
+     */
+    @ParameterizedTest(name = "[{index}] bindui aux {0} gives aux={1}")
+    @CsvSource({"0, false", "1, true", "2, true", "-1, true", "+1, true", "0x0, false", "0x1, true", "00, false",
+            "010, true", "-0, false"})
+    @DisplayName("bindui: aux is true exactly when strtol base 0 reads a non-zero figure")
+    void theAuxFigureIsTrueWhenStrtolReadsItAsNonZero(String text, boolean expected) {
+        ObjectProperty p = assemble(d("name", 1, "x"), d("type", 2, "flag"),
+                d("bindui", 3, "ui_a", "", text, null)).getFirst();
+        assertEquals(expected, p.getBoundEntries().getFirst().aux());
+    }
+
+    /**
+     * Function theBindingValueKeepsNoValueApartFromZero coded on 261219.
+     *
+     * @param text     the explicit value as written
+     * @param expected what {@code strtol(text, &end, 0)} gives
+     */
+    @ParameterizedTest(name = "[{index}] bindui value {0} gives {1}")
+    @CsvSource({"0, 0", "5, 5", "-5, -5", "0x10, 16", "010, 8"})
+    @DisplayName("bindui: an explicit value is read as strtol base 0 does; a written 0 is a value, not 'none'")
+    void theBindingValueKeepsNoValueApartFromZero(String text, int expected) {
+        ObjectProperty p = assemble(d("name", 1, "x"), d("type", 2, "flag"),
+                d("bindui", 3, "ui_a", "", "0", text)).getFirst();
+        assertEquals(expected, p.getBoundEntries().getFirst().value());
+        ObjectProperty none = assemble(d("name", 1, "x"), d("type", 2, "flag"),
+                d("bindui", 3, "ui_a", "", "0", null)).getFirst();
+        assertNull(none.getBoundEntries().getFirst().value());
     }
 }

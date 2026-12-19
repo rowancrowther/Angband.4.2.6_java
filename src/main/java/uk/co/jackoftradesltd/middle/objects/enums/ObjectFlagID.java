@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.middle.objects.enums;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * How an object flag becomes known to the player — never, by normal use, after a
@@ -29,25 +30,38 @@ import java.util.Arrays;
  * ({@code OFID_NONE = 0} up to {@code OFID_WIELD = 3}).
  *
  * <p>The string beside each constant is the exact {@code id-type:} token used in
- * {@code object_property.txt}, matched by {@link #getFlagID}; these mirror the
+ * {@code object_property.txt}, matched by {@link #lookupMethod}; these mirror the
  * {@code streq} chain in C's {@code parse_object_property_id_type}
  * ({@code obj-init.c}). {@code on effect} → {@link #OFID_NORMAL} is the one
  * mapping that shares nothing with the constant name, so it cannot be derived.
- * {@code id-type:} is only ever set on {@code type:flag} properties.
+ * {@code id-type:} appears only on {@code type:flag} properties in the shipped data, though C's
+ * handler stores it on whatever kind of property the record is.
  *
- * <p>The empty string maps to {@link #OFID_NONE}, which is what a property with no
- * {@code id-type:} line receives (matching C's zero-initialized
- * {@code obj_property.id_type}). A data file cannot name {@code OFID_NONE}
+ * <p>A property with no {@code id-type:} line keeps {@link #OFID_NONE} (matching C's
+ * zero-initialized {@code obj_property.id_type}). A data file cannot name {@code OFID_NONE}
  * explicitly: an {@code id-type:} line with nothing after it is a syntax error here
  * and a missing-field error in C's parser, and C's chain has no branch for it.
  *
+ * <p><b>Lookups.</b> There are two families, which answer different questions:
+ * <ul>
+ *   <li>By data-file token, the port of C's {@code streq} chain: {@link #lookupMethod}, exact and
+ *       case-sensitive, and {@link #lookupMethodNoSentinel}, which also refuses the empty token
+ *       because C refuses an empty {@code id-type:} field. {@code ObjectProperty2Assembler} calls the
+ *       second.</li>
+ *   <li>By Java constant name, which C does not have: {@link #lookup}, case-blind with the
+ *       {@code OFID_} prefix optional, and {@link #lookupNoSentinel}, which refuses
+ *       {@link #OFID_NONE}.</li>
+ * </ul>
+ *
  * <p>The category is stored in {@code ObjectProperty}'s {@code idType} (C's
  * {@code obj_property.id_type}). C's {@code create_obj_flag_mask}
- * ({@code obj-properties.c}) selects flags by category when it is given a non-zero
- * {@code id}, and {@code obj-knowledge.c} asks for {@link #OFID_WIELD} (what a
- * wielded object makes obvious) and {@link #OFID_TIMED} (what is learned over time).
+ * ({@code obj-properties.c}) selects flags by category when its {@code id} argument is true,
+ * the list then naming {@code OFID_*} values and ending with {@code OFT_MAX}. {@code obj-knowledge.c}
+ * asks for {@link #OFID_WIELD} (what a wielded object makes obvious) and {@link #OFID_TIMED}
+ * (what is learned over time).
  *
- * <p>coded on 2026-10-08 / commented in full on 2026-10-14
+ * <p>coded on 2026-10-08 / commented in full on 2026-10-14, updated on 2026-12-19 to describe the
+ * two families of lookup
  *
  * @author Rowan Crowther
  */
@@ -94,10 +108,10 @@ public enum ObjectFlagID {
     }
 
     /**
-     * The {@code id-type:} token for this category, the inverse of {@link #getFlagID}.
+     * The {@code id-type:} token for this category, the inverse of {@link #lookupMethod}.
      * Empty for {@link #OFID_NONE}.
      *
-     * <p>coded on 2026-10-08 / commented in full on 2026-10-14
+     * <p>coded on 2026-10-08 / commented in full on 2026-12-19
      *
      * @return the {@code id-type:} token for this category
      */
@@ -106,23 +120,88 @@ public enum ObjectFlagID {
     }
 
     /**
-     * Resolve a data-file {@code id-type:} token to its category. Case-sensitive and
-     * exact, mirroring C's {@code streq} dispatch in {@code parse_object_property_id_type}
-     * ({@code obj-init.c}): {@code "on effect"}, {@code "timed"} and {@code "on wield"}
-     * give {@link #OFID_NORMAL}, {@link #OFID_TIMED} and {@link #OFID_WIELD}, and any
-     * other text, including a different case or stray whitespace, is rejected. The empty
-     * string gives {@link #OFID_NONE}, the default for a property with no
-     * {@code id-type:} line; C never reaches its chain in that case. A {@code null}
-     * token matches nothing and gives {@code null}.
+     * Resolve a Java constant name to its category: {@code "WIELD"}, {@code "wield"},
+     * {@code "OFID_WIELD"} and {@code "ofid_wield"} all give {@link #OFID_WIELD}. The comparison is
+     * case-blind ({@code toUpperCase(Locale.ROOT)}) and the {@code OFID_} prefix is added when it is
+     * missing, so {@code "NONE"} gives {@link #OFID_NONE}. A data-file token such as
+     * {@code "on effect"} or {@code "timed "} is not a name and gives {@code null}, though
+     * {@code "timed"} happens to be one; use {@link #lookupMethod} for tokens. The empty string
+     * becomes {@code "OFID_"}, which names nothing, and gives {@code null}. There is no
+     * {@code OFID_MAX}, so {@code "MAX"} gives {@code null}.
      *
-     * <p>coded on 2026-10-08 / commented in full on 2026-10-14
+     * <p>C has no counterpart: its enum is read only through the {@code streq} chain.
      *
-     * @param idMethod the token from {@code object_property.txt}
-     * @return the matching category, or {@code null} if the token is unrecognized
-     * (C returns {@code PARSE_ERROR_INVALID_ID_TYPE})
+     * <p>coded on 2026-10-08 / commented in full on 2026-12-19 (rewritten: the block described the
+     * token lookup, which is now {@link #lookupMethod})
+     *
+     * @param id the constant name, with or without the {@code OFID_} prefix, in any case
+     * @return the matching category, or {@code null} if no constant has that name
+     * @throws NullPointerException if {@code id} is {@code null}
      */
-    public static ObjectFlagID getFlagID(String idMethod) {
-        return Arrays.stream(values()).filter(o -> o.getIdMethod().equals(idMethod))
+    public static ObjectFlagID lookup(String id) {
+        if (!id.toUpperCase(Locale.ROOT).startsWith("OFID_"))
+            id = "OFID_" + id;
+        
+        String search = id.toUpperCase(Locale.ROOT);
+        
+        return Arrays.stream(values()).filter(o -> o.name().equals(search))
                 .findFirst().orElse(null);
+    }
+    
+    /**
+     * Resolve a Java constant name as {@link #lookup} does, but answer {@code null} for the
+     * placeholder {@link #OFID_NONE}, which is not a real category.
+     *
+     * <p>Function lookupNoSentinel coded on 2026-12-19, commented in full on 2026-12-19.
+     *
+     * @param id the constant name, with or without the {@code OFID_} prefix, in any case
+     * @return the matching category, or {@code null} if no constant has that name or it is {@code OFID_NONE}
+     * @throws NullPointerException if {@code id} is {@code null}
+     */
+    public static ObjectFlagID lookupNoSentinel(String id) {
+        ObjectFlagID result = lookup(id);
+        
+        if (result == OFID_NONE)
+            return null;
+        
+        return result;
+    }
+    
+    /**
+     * Resolve a data-file {@code id-type:} token by its text, exact and case-sensitive, as C's
+     * {@code streq} chain in {@code parse_object_property_id_type} ({@code obj-init.c}) does:
+     * {@code "on effect"}, {@code "timed"} and {@code "on wield"} give {@link #OFID_NORMAL},
+     * {@link #OFID_TIMED} and {@link #OFID_WIELD}. The empty string gives {@link #OFID_NONE}, which
+     * carries the empty text; {@link #lookupMethodNoSentinel} is the form that refuses it, and the
+     * one a caller resolving an {@code id-type:} line wants. A {@code null} token gives {@code null}.
+     *
+     * <p>Function lookupMethod coded on 261219, commented in full on 261219.
+     *
+     * @param method the token from {@code object_property.txt}
+     * @return the matching category, or {@code null} if no category has that text
+     */
+    public static ObjectFlagID lookupMethod(String method) {
+        return Arrays.stream(values()).filter(f -> f.getIdMethod().equals(method)).findFirst().orElse(null);
+    }
+    
+    /**
+     * Resolve a data-file {@code id-type:} token as {@link #lookupMethod} does, but answer
+     * {@code null} for {@link #OFID_NONE}, so an empty token is refused. This is the form
+     * {@code ObjectProperty2Assembler.parseIdType} calls. C refuses an empty field before the handler
+     * runs ({@code parser_parse} gives {@code PARSE_ERROR_MISSING_FIELD}), and no {@code streq} branch
+     * matches {@code ""}.
+     *
+     * <p>Function lookupMethodNoSentinel coded on 261219, commented in full on 261219.
+     *
+     * @param method the token from {@code object_property.txt}
+     * @return the matching category, or {@code null} if the token is unrecognized or empty
+     */
+    public static ObjectFlagID lookupMethodNoSentinel(String method) {
+        ObjectFlagID result = lookupMethod(method);
+        
+        if (result == OFID_NONE)
+            result = null;
+        
+        return result;
     }
 }

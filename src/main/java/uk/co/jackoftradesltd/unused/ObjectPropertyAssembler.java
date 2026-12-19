@@ -223,18 +223,18 @@ public class ObjectPropertyAssembler implements Assembler<ObjectPropertyParseRec
 
             // subtype: C stores it on whatever the property's type is, so it is not rejected on a
             // non-flag. An empty token resolves to OFT_NONE (the no-subtype case), so
-            // lookupFromSubtype returns null only for a genuinely unrecognized token, which
+            // lookup returns null only for a genuinely unrecognized token, which
             // ends the load as C's PARSE_ERROR_INVALID_SUBTYPE does. id-type below is the same,
             // against PARSE_ERROR_INVALID_ID_TYPE.
             String subtype = record.subtype();
-            ObjectFlagType flagSubtype = ObjectFlagType.lookupFromSubtype(subtype);
+            ObjectFlagType flagSubtype = ObjectFlagType.lookup(subtype);
             if (flagSubtype == null) {
                 String msg = "Object property starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal subtype value: " + subtype;
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);
             }
-            ObjectFlagID idType = ObjectFlagID.getFlagID(record.idType());
+            ObjectFlagID idType = ObjectFlagID.lookup(record.idType());
             if (idType == null) {
                 String msg = "Object property starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal id type value: " + record.idType();

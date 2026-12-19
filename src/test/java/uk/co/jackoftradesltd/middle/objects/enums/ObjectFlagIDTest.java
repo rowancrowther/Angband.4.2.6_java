@@ -49,9 +49,9 @@ class ObjectFlagIDTest {
 
     @Test
     void everyCToken_resolvesToItsConstant() {
-        assertSame(ObjectFlagID.OFID_NORMAL, ObjectFlagID.getFlagID("on effect"));
-        assertSame(ObjectFlagID.OFID_TIMED, ObjectFlagID.getFlagID("timed"));
-        assertSame(ObjectFlagID.OFID_WIELD, ObjectFlagID.getFlagID("on wield"));
+        assertSame(ObjectFlagID.OFID_NORMAL, ObjectFlagID.lookupMethod("on effect"));
+        assertSame(ObjectFlagID.OFID_TIMED, ObjectFlagID.lookupMethod("timed"));
+        assertSame(ObjectFlagID.OFID_WIELD, ObjectFlagID.lookupMethod("on wield"));
     }
 
     @Test
@@ -65,34 +65,34 @@ class ObjectFlagIDTest {
     @Test
     void getIdMethod_roundTripsEveryConstant() {
         for (ObjectFlagID id : ObjectFlagID.values()) {
-            assertSame(id, ObjectFlagID.getFlagID(id.getIdMethod()));
+            assertSame(id, ObjectFlagID.lookupMethod(id.getIdMethod()));
         }
     }
 
     /** A property with no {@code id-type:} line keeps C's zero default, OFID_NONE. */
     @Test
     void emptyToken_resolvesToNone() {
-        assertSame(ObjectFlagID.OFID_NONE, ObjectFlagID.getFlagID(""));
+        assertSame(ObjectFlagID.OFID_NONE, ObjectFlagID.lookupMethod(""));
     }
 
     /** C's chain is {@code streq}: exact, case-sensitive, no trimming. These all hit the error branch. */
     @Test
     void unrecognizedTokens_returnNull() {
-        assertNull(ObjectFlagID.getFlagID("On effect"));
-        assertNull(ObjectFlagID.getFlagID("ON EFFECT"));
-        assertNull(ObjectFlagID.getFlagID("on  effect"));
-        assertNull(ObjectFlagID.getFlagID(" timed"));
-        assertNull(ObjectFlagID.getFlagID("timed "));
-        assertNull(ObjectFlagID.getFlagID("wield"));
-        assertNull(ObjectFlagID.getFlagID("on_wield"));
-        assertNull(ObjectFlagID.getFlagID("normal"));
-        assertNull(ObjectFlagID.getFlagID("OFID_WIELD"));
-        assertNull(ObjectFlagID.getFlagID("none"));
+        assertNull(ObjectFlagID.lookupMethod("On effect"));
+        assertNull(ObjectFlagID.lookupMethod("ON EFFECT"));
+        assertNull(ObjectFlagID.lookupMethod("on  effect"));
+        assertNull(ObjectFlagID.lookupMethod(" timed"));
+        assertNull(ObjectFlagID.lookupMethod("timed "));
+        assertNull(ObjectFlagID.lookupMethod("wield"));
+        assertNull(ObjectFlagID.lookupMethod("on_wield"));
+        assertNull(ObjectFlagID.lookupMethod("normal"));
+        assertNull(ObjectFlagID.lookupMethod("OFID_WIELD"));
+        assertNull(ObjectFlagID.lookupMethod("none"));
     }
 
     @Test
     void nullToken_returnsNullWithoutThrowing() {
-        assertNull(ObjectFlagID.getFlagID(null));
+        assertNull(ObjectFlagID.lookupMethod(null));
     }
 
     /**
@@ -106,10 +106,65 @@ class ObjectFlagIDTest {
         for (String line : lines) {
             if (line.startsWith("id-type:")) {
                 String token = line.substring("id-type:".length());
-                assertNotNull(ObjectFlagID.getFlagID(token), "unresolved id-type: " + token);
+                assertNotNull(ObjectFlagID.lookupMethod(token), "unresolved id-type: " + token);
                 tokens.add(token);
             }
         }
         assertEquals(Set.of("on effect", "timed", "on wield"), tokens);
+    }
+
+    /**
+     * {@code lookupMethod} is the port of C's chain, so it finds the placeholder by its empty text;
+     * {@code lookupMethodNoSentinel} is the form C's handler needs, where {@code ""} is refused.
+     *
+     * <p>Function lookupMethodNoSentinelRefusesTheEmptyToken coded on 261219.
+     */
+    @Test
+    void lookupMethodNoSentinelRefusesTheEmptyToken() {
+        assertNull(ObjectFlagID.lookupMethodNoSentinel(""));
+        assertNull(ObjectFlagID.lookupMethodNoSentinel(null));
+        assertNull(ObjectFlagID.lookupMethodNoSentinel("none"));
+        assertNull(ObjectFlagID.lookupMethodNoSentinel("timed "));
+        assertSame(ObjectFlagID.OFID_NORMAL, ObjectFlagID.lookupMethodNoSentinel("on effect"));
+        assertSame(ObjectFlagID.OFID_TIMED, ObjectFlagID.lookupMethodNoSentinel("timed"));
+        assertSame(ObjectFlagID.OFID_WIELD, ObjectFlagID.lookupMethodNoSentinel("on wield"));
+    }
+
+    /**
+     * {@code lookup} finds a constant by its Java name, with or without the {@code OFID_} prefix and
+     * in any case. C has no counterpart, so this pins the port's own behaviour.
+     *
+     * <p>Function lookupFindsAConstantByName coded on 261219.
+     */
+    @Test
+    void lookupFindsAConstantByName() {
+        assertSame(ObjectFlagID.OFID_NONE, ObjectFlagID.lookup("NONE"));
+        assertSame(ObjectFlagID.OFID_NORMAL, ObjectFlagID.lookup("NORMAL"));
+        assertSame(ObjectFlagID.OFID_TIMED, ObjectFlagID.lookup("timed"));
+        assertSame(ObjectFlagID.OFID_WIELD, ObjectFlagID.lookup("OFID_WIELD"));
+        assertSame(ObjectFlagID.OFID_WIELD, ObjectFlagID.lookup("ofid_wield"));
+    }
+
+    /**
+     * Function lookupAnUnknownNameGivesNull coded on 261219.
+     */
+    @Test
+    void lookupAnUnknownNameGivesNull() {
+        assertNull(ObjectFlagID.lookup(""));
+        assertNull(ObjectFlagID.lookup("on effect"));
+        assertNull(ObjectFlagID.lookup("MAX"));
+        assertNull(ObjectFlagID.lookup("OFID_"));
+        assertNull(ObjectFlagID.lookup(" timed"));
+    }
+
+    /**
+     * Function lookupNoSentinelRefusesOnlyTheNonePlaceholder coded on 261219.
+     */
+    @Test
+    void lookupNoSentinelRefusesOnlyTheNonePlaceholder() {
+        assertNull(ObjectFlagID.lookupNoSentinel("NONE"));
+        assertNull(ObjectFlagID.lookupNoSentinel("OFID_NONE"));
+        assertNull(ObjectFlagID.lookupNoSentinel("bogus"));
+        assertSame(ObjectFlagID.OFID_TIMED, ObjectFlagID.lookupNoSentinel("timed"));
     }
 }

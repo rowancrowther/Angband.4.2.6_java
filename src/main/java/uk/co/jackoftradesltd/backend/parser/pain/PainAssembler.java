@@ -52,7 +52,8 @@ import java.util.List;
  * {@code 0x10} is 16, a leading {@code +} is allowed, and anything after the digits is ignored
  * ({@code 5abc} and {@code 5 } are 5). {@code PainLexer} passes the serial over as written, tail
  * included, so this is where the reading happens. Text with no digit in it ({@code ff},
- * {@code abc}, {@code +-5}) is refused, as {@code strtoul} finds nothing to read. Fewer than seven messages is not an error in C, which leaves the missing slots {@code NULL}, and
+ * {@code abc}, {@code +-5}) is refused, as {@code strtoul} finds nothing to read. Fewer than seven
+ * messages is not an error in C, which leaves the missing slots {@code NULL}, and
  * is not one here: the list is padded with {@code null} to seven, and a {@code type:} with no
  * messages at all gives seven. The serial is not checked for being unique or in order, as in C.
  *
@@ -77,6 +78,15 @@ public class PainAssembler implements Assembler<PainParseRecord, List<MonsterPai
      * <p>Field logger coded before 260915, commented in full on 261028.
      */
     private static final Logger logger = LogManager.getLogger();
+    
+    /**
+     * How many messages one pain record holds: the size of {@code messages[7]} in C's
+     * {@code struct monster_pain}. A record with more is refused, and one with fewer is padded with
+     * {@code null} up to this count.
+     *
+     * <p>Field NUMBER_OF_PAIN_MESSAGES coded before 261219.
+     */
+    private static final int NUMBER_OF_PAIN_MESSAGES = 7;
 
     /**
      * Assemble the parsed pain records into {@link MonsterPain} objects, in file order, peeling the
@@ -84,9 +94,9 @@ public class PainAssembler implements Assembler<PainParseRecord, List<MonsterPai
      * lines: a serial starting with {@code -} is refused ({@link ParseUtils#minusFound}, C's
      * {@code *tok == '-'} test in {@code parser_parse}), then the serial is read as an {@code int}
      * ({@code parse_pain_type}'s {@code parser_getuint}) by {@link ParseUtils#parseIntString}, which
-     * takes the {@code 0x} and octal forms, a leading {@code +} and a trailing tail, then a list of more than seven messages is
-     * refused ({@code parse_pain_message}'s {@code PARSE_ERROR_TOO_MANY_ENTRIES}), and a list of
-     * fewer than seven is padded with {@code null} up to seven, the slots C leaves {@code NULL}.
+     * takes the {@code 0x} and octal forms, a leading {@code +} and a trailing tail, then a list of
+     * more than seven messages is refused ({@code parse_pain_message}'s {@code PARSE_ERROR_TOO_MANY_ENTRIES}), 
+     * and a list of fewer than seven is padded with {@code null} up to seven, the slots C leaves {@code NULL}.
      * Message text is passed on as written.
      *
      * <p>C reports the eighth message at the line of that {@code message:} directive; the message
@@ -113,6 +123,8 @@ public class PainAssembler implements Assembler<PainParseRecord, List<MonsterPai
             List<String> values = new ArrayList<>(record.messages());
 
             String rawType = values.removeFirst();
+            // Must run on the raw text, before parseIntString: C refuses a leading '-' on the token
+            // itself (parser_parse), where strtoul alone would read "-5" as a huge unsigned value.
             if (ParseUtils.minusFound(rawType)) {
                 String msg = "Pain record starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal negative found on the type value: " + rawType;
@@ -120,14 +132,16 @@ public class PainAssembler implements Assembler<PainParseRecord, List<MonsterPai
                 throw new DataFileParseException(msg);
             }
             int type = ParseUtils.parseIntString("Pain record", rawType, line, filename, "type");
-            if (values.size() > 7) {
+            if (values.size() > NUMBER_OF_PAIN_MESSAGES) {
                 String msg = "Pain record starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal number of messages. Should be 7, is: " + values.size();
+                        "an illegal number of messages. Should be " + NUMBER_OF_PAIN_MESSAGES + ", is: " + values.size();
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);
-            } else if (values.size() < 7) {
+            } else if (values.size() < NUMBER_OF_PAIN_MESSAGES) {
+                // Deliberate, as in C: parse_pain_message leaves the slots it was never given NULL, so a
+                // short entry loads (accepted 261028) with null padding rather than being refused.
                 int currentSize = values.size();
-                for (int index = currentSize; index < 7; index++) {
+                for (int index = currentSize; index < NUMBER_OF_PAIN_MESSAGES; index++) {
                     values.add(null);
                 }
             }

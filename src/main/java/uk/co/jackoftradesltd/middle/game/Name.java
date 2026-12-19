@@ -41,12 +41,16 @@ import java.util.List;
  * version: the one consumer, {@code build_prob} ({@code randname.c}), counts letter transitions
  * per word and does not care what order the words arrive in.
  *
- * <p>{@code section} zero is accepted here, as C's {@code parse_names_section} ({@code init.c})
- * accepts it; C files those words in a {@code name_sections} slot nothing reads. The Java
- * pipeline rejects it later, in {@code RandnameType.fromIndex}, so the shipped {@code names.txt},
- * which uses only sections one and two, loads identically in both.
+ * <p>{@code section} zero is accepted by this class, as C's {@code parse_names_section}
+ * ({@code init.c}) accepts it; C files those words in a {@code name_sections} slot nothing reads.
+ * The Java pipeline rejects it earlier, in {@code NamesAssembler.assemble}, which refuses a
+ * section of zero or below with the line number, so a record read from {@code names.txt} never
+ * reaches here with one. A {@code Name} built by hand still can, and
+ * {@code RandnameType.fromIndex} refuses it when {@code MiscRegistry.setNames} files it. The
+ * shipped {@code names.txt}, which uses only sections one and two, loads identically in both.
  *
- * <p>Class Name coded on 260902, commented in full on 261001.
+ * <p>Class Name coded on 260902, commented in full on 261001 (section-zero paragraph updated
+ * 261219).
  *
  * @author Rowan Crowther
  */

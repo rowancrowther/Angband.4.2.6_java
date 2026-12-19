@@ -61,7 +61,8 @@ import java.util.List;
  *
  * <p>The shipped {@code names.txt} has sections 1 and 2 only, so it loads the same in both.
  *
- * <p>Class NamesAssembler coded before 260915, commented in full on 261027.
+ * <p>Class NamesAssembler coded before 260915, commented in full on 261219 (first commented in
+ * full 261027).
  *
  * @author Rowan Crowther
  */
@@ -70,7 +71,7 @@ public class NamesAssembler implements Assembler<NamesParseRecord, List<Name>> {
      * Logs each refused section at {@code fatal} before the {@link DataFileParseException} is
      * thrown, so the message reaches the log even if a caller swallows the exception.
      *
-     * <p>Field logger coded on 261027, commented in full on 261027.
+     * <p>Field logger coded on 261027, commented in full on 261219.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -82,8 +83,17 @@ public class NamesAssembler implements Assembler<NamesParseRecord, List<Name>> {
      * {@code *tok == '-'} test is. This catches {@code -0}, whose value is 0, which is why the text
      * is tested and not the number;</li>
      * <li>the text is read by {@link ParseUtils#parseIntString} as {@code strtoul} reads it in base 0:
-     * {@code 02} is 2, {@code 010} is octal 8 and {@code 08} stops at the 8 and is 0;</li>
-     * <li>0 is refused (an accepted deviation, see the class comment), and so is anything above
+     * leading white space is skipped, {@code +} is allowed, {@code 02} is 2, {@code 010} is octal 8,
+     * {@code 0x2} is 2 and {@code 08} stops at the 8 and is 0. Text after the digits is ignored, so
+     * {@code 2abc} is 2, as {@code strtoul} stops there and C accepts the token. Text with no digit
+     * to read ({@code abc}, a lone sign, white space only) throws from {@code parseIntString}
+     * itself, as C's {@code z == tok} gives {@code PARSE_ERROR_NOT_NUMBER}. Empty text reads as 0
+     * and goes on to the next check; C finds no token and gives {@code PARSE_ERROR_MISSING_FIELD},
+     * so both stop the load and only the wording differs;</li>
+     * <li>0 or below is refused (0 is an accepted deviation, see the class comment; a number below
+     * 0 can only get here when white space comes before the {@code -}, which the first check does
+     * not look past, as C's does not, and C refuses it as out of bounds after the 32-bit wrap). So
+     * is anything above
      * {@link RandnameType#RANDNAME_NUM_TYPES}'s ordinal. That ordinal is 2, because the enum has no
      * constant in front of {@link RandnameType#RANDNAME_TOLKIEN}, so {@code > 2} is C's
      * {@code >= 3}. A {@code NONE} constant added at the front would move the ordinal to 3 and let
@@ -94,14 +104,15 @@ public class NamesAssembler implements Assembler<NamesParseRecord, List<Name>> {
      * {@code build_prob} ({@code randname.c}), counts letter transitions and cannot tell the
      * difference.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261027 (sign, zero and range
-     * checks added 261027).
+     * <p>Function assemble coded before 260915, commented in full on 261219 (sign, zero and range
+     * checks added 261027; zero check widened to zero or below 261219; reading of the text
+     * expanded 261219).
      *
      * @param records  the raw names records from the grammar, one per {@code section:} block, in
      *                 file order
      * @param filename the file being read, for the message of a refused section
      * @return the assembled name sections, in file order
-     * @throws DataFileParseException if a section is negative, not a number, 0, or above 2
+     * @throws DataFileParseException if a section is negative, not a number, 0 or below, or above 2
      */
     @Override
     public List<Name> assemble(@NotNull List<NamesParseRecord> records,
@@ -118,9 +129,9 @@ public class NamesAssembler implements Assembler<NamesParseRecord, List<Name>> {
                 throw new DataFileParseException(msg);
             }
             int section = ParseUtils.parseIntString("Name", record.section(), line, filename, "section");
-            if (section == 0) {
+            if (section <= 0) {
                 String msg = "Name starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal section value of zero: " + record.section();
+                        "an illegal negative section value, or a value of zero: " + record.section();
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);
             }

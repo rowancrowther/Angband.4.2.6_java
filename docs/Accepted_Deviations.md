@@ -2208,6 +2208,44 @@ This entry covers every data file reader, not one: it is about when the syntax c
 - **Accepted:** 2026-11-23, while closing the `NamesGrammar.g4` entry in Stage 8. Pinned by
   `NamesReaderTest.aRepeatedSectionGivesTwoRecordsWhereCJoinsThemIntoOneList`.
 
+### `section:0` is refused, where C loads it into a slot nothing reads
+
+- **Java:** `NamesAssembler.assemble`, through `NamesReader`. **C:** `parse_names_section` and `parse_names_word`
+  (`init.c`), and `randname_make` (`randname.c`).
+- **Differs:** C refuses a section only at or above `RANDNAME_NUM_TYPES` (3), so 0 passes and `parse_names_word` files
+  its words in `name_sections[0]`. `randname_make` asserts a type above 0, so nothing ever reads that slot. Java has no
+  `RandnameType` constant for 0, so there is nowhere to put the words, and the assembler stops the load with a
+  `DataFileParseException` naming the line. The same goes for every spelling of 0 under base 0.
+  - `section:0`    C loads it, Java refuses
+  - `section:08`    C reads the `0` and loads it, Java refuses
+- **Why:** the words would have nowhere to go, and refusing at the assembler gives the fault a line number, where
+  leaving it to `MiscRegistry.setNames` would not.
+- **Reach:** none from shipped data, which has `section:1` and `section:2` only (checked 2026-12-19). A modded
+  `names.txt` only, and the words would never have been read.
+- **Revisit:** if a `RandnameType` constant for 0 is ever added.
+- **Accepted:** 2026-10-27, while porting `NamesAssembler.java`; entered here 2026-12-19 from the
+  `/onceover NamesAssembler.java` report (Finding 4). Marked in the `NamesAssembler` class Javadoc. Pinned by
+  `NamesReaderTest.aSectionOfZeroIsRefusedWhereCLoadsIt`. `NamesAssemblerTest.sectionZeroIsRefused` covers the
+  spellings and is a boundary test, not a second pin.
+
+### A section outside the `int` range is refused, where C wraps it to 32 bits
+
+- **Java:** `NamesAssembler.assemble`, reading the number through `ParseUtils.parseIntString`, which clamps to
+  `Integer.MAX_VALUE`. **C:** the `uint` branch of `parser_parse` (`parser.c`), which stores `strtoul`'s result in a
+  32-bit `unsigned int`, and `parse_names_section` (`init.c`).
+- **Differs:** C keeps the low 32 bits, so a figure of 2^32 or more wraps and may land on a valid section. Java clamps
+  it to `Integer.MAX_VALUE`, which the upper bound then refuses.
+  - `section:4294967296`    C wraps to 0 and loads it, Java refuses
+  - `section:4294967297`    C wraps to 1 and loads it as `RANDNAME_TOLKIEN`, Java refuses
+- **Why:** a wrapped value is never what a data-file author meant. Numbers outside the `int` range are refused across
+  the port, a rule decided 2026-10-27 on this very field.
+- **Reach:** none from shipped data. A hand-edited `names.txt` only.
+- **Revisit:** if the parsers are meant to wrap as C does.
+- **Accepted:** 2026-10-27, while porting `NamesAssembler.java`; entered here 2026-12-19 from the
+  `/onceover NamesAssembler.java` report (Finding 4). Marked in the `NamesAssembler` class Javadoc. Pinned by
+  `NamesReaderTest.aSectionPastTheIntRangeIsRefusedWhereCWrapsIt`. `NamesAssemblerTest.aNumberOutsideTheIntRangeIsRefused`
+  covers more figures and is a boundary test, not a second pin.
+
 ## Quest
 
 ### A `level:`, `race:` or `number:` line before the file's first `name:` is refused, where C crashes

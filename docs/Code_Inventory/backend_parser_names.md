@@ -11,24 +11,24 @@
 ### **`NamesAssembler`** — *public class (top-level)*
   - Outline: Assembles the raw `NamesParseRecord`s parsed from `names.txt` into the finished `Name` domain objects — the random-name fragment lists (reader &rarr; ParseRecord &rarr; assembler &rarr; domain).
   - Coded: before 260915 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`NamesAssembler.logger`** → `Logger` — *private final static field*
   - Outline: Logs each refused section at `fatal` before the `DataFileParseException` is thrown, so the message reaches the log even if a caller swallows the exception.
   - Coded: on 261027 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`NamesAssembler.assemble(List<NamesParseRecord>, String)`** → `List<Name>` — *public method*
   - Outline: Resolve every parsed `names.txt` record into a `Name`, in file order.
   - Coded: before 260915 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`NamesParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/names/NamesParseRecord.java)
 

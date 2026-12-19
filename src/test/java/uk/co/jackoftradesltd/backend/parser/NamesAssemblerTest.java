@@ -52,7 +52,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * number outside the {@code int} range, which C wraps to 32 bits and Java refuses.
  *
  * <p>Class NamesAssemblerTest coded on 261027, commented in full on 261027, error sinks removed on
- * 261105 for the removal of the soft-error path.
+ * 261105 for the removal of the soft-error path (white-space, minus-after-white-space and empty
+ * pins added, and the zero message updated, 261219; plus, trailing-text, empty-prefix, large-number
+ * and lone-sign pins added 261219).
  *
  * @author Rowan Crowther
  */
@@ -184,7 +186,7 @@ class NamesAssemblerTest {
     @ParameterizedTest
     @ValueSource(strings = {"0", "00", "08", "0x0"})
     void sectionZeroIsRefused(String text) {
-        assertRefused(text, "illegal section value of zero: " + text);
+        assertRefused(text, "or a value of zero: " + text);
     }
 
     /**
@@ -205,6 +207,109 @@ class NamesAssemblerTest {
         DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> one(text));
         assertTrue(thrown.getMessage().contains("section"), thrown::getMessage);
         assertTrue(thrown.getMessage().contains("line: 7"), thrown::getMessage);
+    }
+
+    /**
+     * {@code strtoul} skips leading white space ({@code isspace}) before it reads the digits, so
+     * {@code " 2"} and {@code "\t1"} are sections 2 and 1 in C and here.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"' 2', 2", "'\t1', 1", "'  02', 2"})
+    void leadingWhiteSpaceIsSkipped(String text, int expected) {
+        assertEquals(expected, one(text).getSection());
+    }
+
+    /**
+     * {@code strtoul} accepts a leading {@code +}, and the {@code *tok == '-'} test does not fire for
+     * it, so {@code "+1"} is section 1 and {@code "+2"} is section 2 in C.
+     */
+    @ParameterizedTest
+    @CsvSource({"+1, 1", "+2, 2", "+01, 1", "+0x2, 2"})
+    void aLeadingPlusIsAccepted(String text, int expected) {
+        assertEquals(expected, one(text).getSection());
+    }
+
+    /** A leading plus does not change the range test: {@code +3} is out of bounds, {@code +0} is 0. */
+    @Test
+    void aLeadingPlusStillMeetsTheRangeTests() {
+        assertRefused("+3", "illegal section value: +3");
+        assertRefused("+0", "or a value of zero: +0");
+    }
+
+    /**
+     * {@code strtoul} stops at the first character that is not a digit and C only tests that it read
+     * one ({@code z != tok}), so text after the digits is ignored: the token {@code "2abc"} is
+     * section 2.
+     */
+    @ParameterizedTest
+    @CsvSource(value = {"2abc, 2", "'1 ', 1", "1x, 1", "0x2g, 2", "02z, 2"})
+    void textAfterTheDigitsIsIgnored(String text, int expected) {
+        assertEquals(expected, one(text).getSection());
+    }
+
+    /**
+     * {@code strtoul} on {@code "0x"} or {@code "0xg"} reads the {@code 0} and stops there, so C reads
+     * 0 and accepts it as section 0. Java refuses 0 (the accepted section 0 deviation).
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"0x", "0xg", "0abc"})
+    void aPrefixWithNothingReadableAfterItIsZero(String text) {
+        assertRefused(text, "or a value of zero: " + text);
+    }
+
+    /** White space ahead of the digits does not change the range test: {@code " 3"} is out of bounds. */
+    @ParameterizedTest
+    @ValueSource(strings = {" 3", "\t4", "  0x3"})
+    void leadingWhiteSpaceDoesNotHideAnOutOfRangeSection(String text) {
+        assertRefused(text, "illegal section value: " + text);
+    }
+
+    /**
+     * Above the 32-bit {@code unsigned int} ceiling or above the {@code int} ceiling: C's wrapped
+     * values are 3, 4294967295 and 3000000000, all {@code >= 3} and so out of bounds in C too, so
+     * every one is refused in both.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"4294967299", "4294967295", "3000000000"})
+    void largeNumbersAreOutOfBoundsInBoth(String text) {
+        assertRefused(text, "illegal section value: " + text);
+    }
+
+    /**
+     * {@code strtoul} reads no digit ({@code z == tok}) after a sign, whatever follows it:
+     * {@code "+"}, {@code "+-5"} and {@code "+x"} are {@code PARSE_ERROR_NOT_NUMBER} in C.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"+", "+-5", "+x", " +"})
+    void aSignWithNoDigitAfterItIsRefused(String text) {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> one(text));
+        assertTrue(thrown.getMessage().contains("section"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains("line: 7"), thrown::getMessage);
+    }
+
+    /**
+     * C's {@code *tok == '-'} test looks at the first character only, so white space ahead of the
+     * minus gets past it. {@code strtoul} then negates the number: {@code " -1"} becomes 4294967295
+     * in the 32-bit {@code unsigned int}, which {@code parse_names_section} refuses as out of
+     * bounds ({@code PARSE_ERROR_OUT_OF_BOUNDS}). {@code " -0"} reads as 0, which C accepts as
+     * section 0 and Java refuses (the accepted section 0 deviation). Either way the load stops, so
+     * the test asserts the refusal, and that the negative-or-zero message is the one given.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {" -1", "\t-5", " -0", "  -2"})
+    void aMinusAfterWhiteSpaceIsRefused(String text) {
+        assertRefused(text, "or a value of zero: " + text);
+    }
+
+    /**
+     * An empty section cannot come from the grammar, whose {@code INTEGER} needs a digit. C's
+     * {@code strtok} would find no token for {@code section:} and give
+     * {@code PARSE_ERROR_MISSING_FIELD}. Java reads the empty text as 0 and refuses it with the
+     * zero message; both stop the load, and only the wording differs.
+     */
+    @Test
+    void anEmptySectionIsRefused() {
+        assertRefused("", "or a value of zero: ");
     }
 
     /** The first bad record stops the load, even when good ones follow it. */

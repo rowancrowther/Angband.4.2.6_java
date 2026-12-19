@@ -440,7 +440,7 @@ class NamesReaderTest {
      */
     @Test
     void aSectionOfZeroIsRefusedWhereCLoadsIt() {
-        assertStopsTheLoad("zero-section.txt", "section:0\nword:a\n", "illegal section value of zero: 0");
+        assertStopsTheLoad("zero-section.txt", "section:0\nword:a\n", "or a value of zero: 0");
     }
 
     /**

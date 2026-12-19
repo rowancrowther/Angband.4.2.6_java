@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.objects.enums;
 
+import org.apache.commons.lang3.stream.Streams;
 import org.jetbrains.annotations.Contract;
 
 import java.util.Arrays;
@@ -287,6 +288,20 @@ public enum ObjectKindFlag {
             return null;
         
         return kindFlag;
+    }
+    
+    public static ObjectKindFlag lookupStrict(String flag) {
+        String searchFlag = "KF_" + flag;
+        return Streams.of(values()).filter(f -> searchFlag.equals(f.name())).findFirst().orElse(null);
+    }
+    
+    public static ObjectKindFlag lookupStrictNoSentinel(String flag) {
+        ObjectKindFlag result = lookupStrict(flag);
+        
+        if (result == KF_NONE)
+            result = null;
+        
+        return result;
     }
 
     public static boolean isFlagNoSentinel(String flag) {

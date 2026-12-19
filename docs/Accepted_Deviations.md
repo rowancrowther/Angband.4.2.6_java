@@ -1584,7 +1584,11 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   - `type:resistance code:ELEM_FIRE`    C refuses, Java accepts
   - `type:resistance code:FIRE`    C accepts, Java accepts
   - `type:resistance code:NONE` and `code:MAX`    C refuses, Java refuses
-  - `type:resistance code:ELEM_ELEM_FIRE` and `code:fire`    C refuses, Java refuses
+  - `type:resistance code:ELEM_ELEM_FIRE`    C refuses, Java refuses
+  - `type:resistance code:fire`    C refuses, Java accepts: the case folding of the 2026-12-09 entry at the top of this
+    file ("Every enum's `lookup(String)` ignores case and takes the constant's prefix as optional"), pinned by
+    `caseIsFoldedBeforeTheSearch` and `aBareNameFoldsCase` in `ElementEnumLookupTest`. Corrected 2026-12-19; this line
+    used to say Java refuses.
 - **Why:** callers such as `ParseUtils.grabElementFlag` and `ItemObjectAssembler` hold or build the prefixed name.
 - **Reach:** none from shipped data. No `code:` line in `lib/gamedata/object_property.txt` has a prefix (checked
   2026-11-16). Hand-edited files only. No C code looks these names up after loading: the only name-to-index searches of

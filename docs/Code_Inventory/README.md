@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7364 items.
-- Checked (every one of the four boxes ticked): 122 of 633 files, 1183 of 7364 items.
+- 633 files, 7372 items.
+- Checked (every one of the four boxes ticked): 123 of 633 files, 1190 of 7372 items.
 
 ## Packages
 
@@ -48,7 +48,7 @@
 - [x] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
 - [x] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
 - [x] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
-- [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 5 items
+- [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
 - [ ] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 24 items
 - [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 5 items
 - [ ] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
@@ -139,7 +139,7 @@
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 63 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
-- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 189 items
+- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 193 items
 - [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
 - [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 66 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
@@ -149,13 +149,13 @@
 
 ## Last merge
 
-- 4735 ticked boxes carried over onto matching items.
+- 4763 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_names.md → NamesAssembler.java → NamesAssembler
-- backend_parser_names.md → NamesAssembler.java → NamesAssembler.logger
-- backend_parser_names.md → NamesAssembler.java → NamesAssembler.assemble(List\<NamesParseRecord\>, String)
-- backend_parser_names.md → NamesParseRecord.java → NamesParseRecord
+- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.stripHatesIgnores(String)
+- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.returnHatesIgnores(String)
+- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.HatesIgnores
+- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.HatesIgnores constants

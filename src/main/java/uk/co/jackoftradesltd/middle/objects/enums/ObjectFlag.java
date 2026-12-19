@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.objects.enums;
 
+import org.apache.commons.lang3.stream.Streams;
 import org.jetbrains.annotations.Contract;
 import uk.co.jackoftradesltd.middle.player.enums.SustainStat;
 
@@ -391,10 +392,8 @@ public enum ObjectFlag {
             search = "OF_" + oFlag;
         else
             search = oFlag;
-        
-        ObjectFlag result = Arrays.stream(ObjectFlag.values()).filter(of -> of.name().equals(search)).findFirst().orElse(null);
-        
-        return result;
+
+        return Arrays.stream(ObjectFlag.values()).filter(of -> of.name().equals(search)).findFirst().orElse(null);
     }
 
     /**
@@ -426,6 +425,22 @@ public enum ObjectFlag {
         
         return result;
     }
+    
+    public static ObjectFlag lookupStrict(String flag) {
+        String searchFlag = "OF_" + flag;
+        return Streams.of(values()).filter(f -> searchFlag.equals(f.name())).findFirst().orElse(null);
+    }
+
+    public static ObjectFlag lookupStrictNoSentinel(String flag) {
+        ObjectFlag result = lookupStrict(flag);
+        
+        if (result == ObjectFlag.OF_NONE)
+            return null;
+        
+        return result;
+    }
+
+
 
     public static boolean isFlag(String flag) {
         return lookup(flag) != null;

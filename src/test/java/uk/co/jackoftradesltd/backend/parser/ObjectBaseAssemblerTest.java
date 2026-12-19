@@ -410,6 +410,62 @@ class ObjectBaseAssemblerTest {
         assertRefused(withFlags("IGNORE_SPAM"), "illegal flag value");
     }
 
+    /**
+     * {@code grab_element_flag} returns false when there is no underscore, and a keyword with
+     * nothing after the first underscore has no element to match, so a bare keyword is no flag in
+     * any table. Only the first underscore splits, so {@code ACID_X} is not an element either.
+     *
+     * <p>Method aBareKeywordOrAnElementWithTrailingTextIsRefused coded on 261219, commented in full
+     * on 261219.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"HATES", "IGNORE", "ACID", "HATES_ACID_X", "IGNORE_HOLY_ORBS"})
+    void aBareKeywordOrAnElementWithTrailingTextIsRefused(String flag) {
+        assertRefused(withFlags(flag), "illegal flag value");
+    }
+
+    /**
+     * Each C record owns its {@code el_info}, {@code flags} and {@code kind_flags} (the defaults
+     * are copied in with {@code memcpy}, and they hold no flags), so what one record sets must not
+     * show in the next.
+     *
+     * <p>Method flagsDoNotLeakIntoTheNextRecord coded on 261219, commented in full on 261219.
+     */
+    @Test
+    void flagsDoNotLeakIntoTheNextRecord() {
+        List<ObjectBase> bases = assemble(
+                withFlags("HATES_ACID", "SHOW_DICE", "FEATHER"),
+                record("Shot~", "shot", "white", List.of("IGNORE_FIRE"), "10", "40"),
+                record("Gold", "gold", "yellow", List.of(), "10", "40"));
+
+        assertEquals(Set.of(ElementEnum.ELEM_ACID), bases.get(0).getElementMap().keySet());
+        assertEquals(Set.of(ElementEnum.ELEM_FIRE), bases.get(1).getElementMap().keySet());
+        assertEquals(Set.of(ElementInfoEnum.EL_INFO_IGNORE), bitsOn(bases.get(1), ElementEnum.ELEM_FIRE));
+        assertTrue(bases.get(1).getKindFlags().isEmpty());
+        assertTrue(bases.get(1).getFlags().isEmpty());
+        assertTrue(bases.get(2).getElementMap().isEmpty());
+        assertTrue(bases.get(2).getKindFlags().isEmpty());
+        assertTrue(bases.get(2).getFlags().isEmpty());
+    }
+
+    /**
+     * C's {@code grab_element_flag} tests {@code IGNORE} before {@code HATES}, and
+     * {@code strncmp(flag_name, "IGNORE", 0)} is 0 for an empty tag, so C sets
+     * {@code EL_INFO_IGNORE} for {@code _ACID}, and only that bit. The assembler tests the two
+     * keywords in the same order and agrees. The grammar's flag token starts with a letter, so no
+     * file can produce an empty tag; the record is built by hand here.
+     *
+     * <p>Method anEmptyTagIsIgnoreAsInC coded on 261219, flipped from
+     * {@code anEmptyTagIsHatesHereWhereCIsIgnore} and commented in full on 261219.
+     */
+    @Test
+    void anEmptyTagIsIgnoreAsInC() {
+        ObjectBase base = one(withFlags("_ACID"));
+
+        assertEquals(Set.of(ElementEnum.ELEM_ACID), base.getElementMap().keySet());
+        assertEquals(Set.of(ElementInfoEnum.EL_INFO_IGNORE), bitsOn(base, ElementEnum.ELEM_ACID));
+    }
+
     // ---- Kind and object flags (grab_flag) ----------------------------------
 
     @Test
@@ -487,10 +543,42 @@ class ObjectBaseAssemblerTest {
         assertTrue(base.getElementMap().isEmpty());
     }
 
-    /** {@code lookup_flag} starts past index 0, so the {@code NONE} placeholder never matches. */
+    /**
+     * {@code lookup_flag} starts past index 0, so the {@code NONE} placeholder never matches. C has
+     * one error for every flag token that no table accepts, so the message is the general one.
+     *
+     * <p>Method theNoneFlagIsRefused coded before 261219, commented in full on 261219 (message
+     * expectation moved from "sentinel" to "illegal flag value" on 261219).
+     */
     @Test
     void theNoneFlagIsRefused() {
-        assertRefused(withFlags("NONE"), "illegal sentinel object/object kind flag value");
+        assertRefused(withFlags("NONE"), "illegal flag value");
+    }
+
+    /**
+     * C's flag names carry no {@code OF_} prefix, so {@code OF_NONE} is looked up as
+     * {@code OF_OF_NONE} and no table has it. The refusal must not be the {@code NONE}
+     * placeholder slipping through: that slot is skipped as well, so neither spelling sets a bit.
+     *
+     * <p>Method theObjectFlagNoneWithItsPrefixIsRefused coded on 261219, commented in full on
+     * 261219.
+     */
+    @Test
+    void theObjectFlagNoneWithItsPrefixIsRefused() {
+        assertRefused(withFlags("OF_NONE"), "illegal flag value");
+    }
+
+    /**
+     * The kind-flag twin of {@link #theObjectFlagNoneWithItsPrefixIsRefused}: C's kind flag names
+     * carry no {@code KF_} prefix, so {@code KF_NONE} is looked up as {@code KF_KF_NONE} and no
+     * table has it.
+     *
+     * <p>Method theKindFlagNoneWithItsPrefixIsRefused coded on 261219, commented in full on
+     * 261219.
+     */
+    @Test
+    void theKindFlagNoneWithItsPrefixIsRefused() {
+        assertRefused(withFlags("KF_NONE"), "illegal flag value");
     }
 
     /** {@code MAX} is in both tables after the placeholder, so both counts come on. */

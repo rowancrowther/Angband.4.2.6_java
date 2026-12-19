@@ -286,7 +286,7 @@
 
 ### **`MonsterSpell`** — *public enum (top-level)*
   - Outline: The complete set of monster spells/abilities (bolts, balls, breaths, summons, teleports, annoyances, …), each tagged with the `MonsterSpellTypeEnum` categories it belongs to (stored as a `Flag` set so a spell can have several).
-  - Coded: before 261011 · Commented: in full 261014
+  - Coded: before 261011 · Commented: in full 261014 · Later edits: 261219
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -313,15 +313,15 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`MonsterSpell.lookup(String)`** → `MonsterSpell` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
+  - Outline: Find the spell a data file names, searching every row as C's `grab_name()` in `datafile.c` does when it scans `r_info_spell_flags[]` from row 0.
+  - Coded: before 261219 · Commented: in full 261219
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`MonsterSpell.lookupNoSentinel(String)`** → `MonsterSpell` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
+  - Outline: Find the spell a flag list names, skipping row 0 as C's `lookup_flag()` in `datafile.c` does: it starts at `FLAG_START` (1), because index 0 is `FLAG_END`, the "no flag" answer.
+  - Coded: before 261219 · Commented: in full 261219
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

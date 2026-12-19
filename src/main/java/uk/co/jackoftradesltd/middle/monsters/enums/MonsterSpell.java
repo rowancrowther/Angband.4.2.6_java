@@ -39,15 +39,17 @@ import static uk.co.jackoftradesltd.middle.monsters.enums.MonsterSpellTypeEnum.*
  * built from the same header, whereas here the table and the index are the one enum.
  *
  * <p>The names are also the {@code name:} values in {@code monster_spell.txt}, with the
- * {@code RSF_} prefix added; the {@code MonsterSpellAssembler} looks a record up with
- * {@code valueOf("RSF_" + name)}. C's {@code r_info_spell_flags[]} is built from the same
- * header, so it too accepts {@code NONE} and {@code MAX} as names, and so does the lookup here.
+ * {@code RSF_} prefix added. C's {@code r_info_spell_flags[]} is built from the same header and
+ * searched two ways, and there is a lookup here for each: {@link #lookup(String)} for
+ * {@code grab_name()}, which finds {@code NONE} and {@code MAX}, and
+ * {@link #lookupNoSentinel(String)} for {@code lookup_flag()}, which skips {@code NONE}.
  *
  * <p>Each constant carries a one-line description taken from the {@code lore:} text of its
  * record in {@code monster_spell.txt}; the header has no descriptions of its own.
  * {@code MonsterSpellTableTest} pins the order, the names and the type sets against the header.
  *
- * <p>Class MonsterSpell coded before 261011, commented in full on 261014.
+ * <p>Class MonsterSpell coded before 261011, commented in full on 261014, lookup paragraph
+ * updated on 261219.
  *
  * @author Rowan Crowther
  */
@@ -269,6 +271,26 @@ public enum MonsterSpell {
         }
     }
 
+    /**
+     * Find the spell a data file names, searching every row as C's {@code grab_name()} in
+     * {@code datafile.c} does when it scans {@code r_info_spell_flags[]} from row 0. So
+     * {@code NONE} finds {@link #RSF_NONE} and {@code MAX} finds {@link #RSF_MAX}. In C this is
+     * the search behind {@code parse_mon_spell_name()} and the {@code parse_monster_msg_*}
+     * handlers in {@code mon-init.c}; here {@code MonsterSpellAssembler} uses it for the
+     * {@code name:} line of {@code monster_spell.txt}.
+     *
+     * <p>The name is upper-cased ({@code Locale.ROOT}) and given the {@code RSF_} prefix if it
+     * lacks one, then compared whole with each constant's name. C compares the bare name in exact
+     * case with {@code streq}, so {@code blink} and {@code RSF_BLINK} are found here where C
+     * refuses them; that is the accepted enum-lookup leniency. Empty text becomes {@code RSF_},
+     * which matches nothing. A {@code null} name throws {@link NullPointerException}.
+     *
+     * <p>Function lookup coded before 261219, commented in full on 261219.
+     *
+     * @param flag the spell name as written, with or without the {@code RSF_} prefix
+     * @return the matching constant, {@link #RSF_NONE} and {@link #RSF_MAX} included, or
+     *         {@code null} if none matches
+     */
     public static MonsterSpell lookup(String flag) {
         flag = flag.toUpperCase(Locale.ROOT);
         if (!flag.startsWith("RSF_"))
@@ -278,7 +300,25 @@ public enum MonsterSpell {
         
         return Streams.of(values()).filter(s -> searchFlag.equals(s.name())).findFirst().orElse(null);
     }
-    
+
+    /**
+     * Find the spell a flag list names, skipping row 0 as C's {@code lookup_flag()} in
+     * {@code datafile.c} does: it starts at {@code FLAG_START} (1), because index 0 is
+     * {@code FLAG_END}, the "no flag" answer. So {@code NONE} gives {@code null}. {@code MAX} is
+     * still found, as {@code "MAX"} is the last name in {@code r_info_spell_flags[]} before its
+     * {@code NULL}. In C this is the search behind {@code grab_flag()} in
+     * {@code parse_monster_spells()}, {@code parse_pit_spell_req()},
+     * {@code parse_pit_spell_ban()} and {@code parse_lore_spells()}; here
+     * {@code MonsterAssembler} uses it for the {@code spells:} line of {@code monster.txt}.
+     *
+     * <p>Everything else, the case and prefix leniency included, is {@link #lookup(String)}.
+     *
+     * <p>Function lookupNoSentinel coded before 261219, commented in full on 261219.
+     *
+     * @param flag the spell name as written, with or without the {@code RSF_} prefix
+     * @return the matching constant, {@link #RSF_MAX} included, or {@code null} for
+     *         {@code NONE} or a name that matches nothing
+     */
     public static MonsterSpell lookupNoSentinel(String flag) {
         MonsterSpell result = lookup(flag);
         

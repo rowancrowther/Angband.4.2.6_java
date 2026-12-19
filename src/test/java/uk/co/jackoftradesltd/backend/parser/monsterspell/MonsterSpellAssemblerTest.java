@@ -33,8 +33,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * the same class through the real file and the grammar.
  *
  * <p>Every expected value comes from the C source, not from the Java: the spell name from
- * {@code grab_name()} in {@code datafile.c} (exact case, the {@code NONE} to {@code MAX} rows of
- * {@code list-mon-spells.h}), the message type from {@code message_lookup_by_name()} in
+ * {@code grab_name()} in {@code datafile.c} (the {@code NONE} to {@code MAX} rows of
+ * {@code list-mon-spells.h}, scanned from row 0; C's exact case and bare names are relaxed by the
+ * accepted enum-lookup leniency, which one test pins), the message type from {@code message_lookup_by_name()} in
  * {@code message.c} (case-blind, a number below {@code MSG_MAX}, no {@code NONE}; the indices are
  * the rows of {@code list-message.h}, where {@code GENERIC} is 0, {@code KILL} is 6 and
  * {@code SCRAMBLE} is 152), the hit chance from the {@code uint} test in {@code parser.c} (a token
@@ -42,7 +43,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code parse_mon_spell_name()} in {@code mon-init.c}, which pushes each record on the head of the
  * chain.
  *
- * <p>Class MonsterSpellAssemblerTest coded and commented in full on 261027.
+ * <p>Class MonsterSpellAssemblerTest coded and commented in full on 261027, name tests split on
+ * 261219 for the lenient {@code MonsterSpell.lookup}; {@code hit:} sign, prefix, blank and clamp
+ * tests added on 261219.
  */
 class MonsterSpellAssemblerTest {
 
@@ -89,9 +92,21 @@ class MonsterSpellAssemblerTest {
     }
 
     @Test
-    void theNameIsExactCaseAndTakesNoPrefix() {
-        // grab_name() uses streq(), and the table holds BLINK, not RSF_BLINK.
-        for (String name : new String[]{"blink", "Blink", "RSF_BLINK", "", "NOT_A_SPELL"}) {
+    void aLowerCaseOrPrefixedNameResolvesUnderTheAcceptedLookupLeniency() throws Exception {
+        // grab_name() uses streq() on a table holding BLINK, not RSF_BLINK, so C refuses all three.
+        // Java accepts them: every enum lookup ignores case and takes its prefix as optional
+        // (docs/Accepted_Deviations.md, "Enum lookups").
+        for (String name : new String[]{"blink", "Blink", "RSF_BLINK"}) {
+            assertEquals("RSF_BLINK", field(assemble(record(name, "", "100")).get(0), "index").toString(),
+                    "name:" + name);
+        }
+    }
+
+    @Test
+    void anEmptyOrUnknownNameStopsTheLoad() {
+        // grab_name() finds neither in r_info_spell_flags, and parse_mon_spell_name() answers
+        // PARSE_ERROR_INVALID_SPELL_NAME.
+        for (String name : new String[]{"", "NOT_A_SPELL"}) {
             DataFileParseException e = assertThrows(DataFileParseException.class,
                     () -> assemble(record(name, "", "100")), "name:" + name);
             assertEquals("Monster spell starting at line: 3 of file: " + FILE
@@ -163,6 +178,41 @@ class MonsterSpellAssemblerTest {
             assertEquals("Monster spell starting at line: 3 of file: " + FILE
                     + " has an illegal monster hit value: " + hit, e.getMessage());
         }
+    }
+
+    @Test
+    void hitTakesAPlusSignAndAHexPrefixAsStrtoulDoes() throws Exception {
+        // strtoul with base 0 takes one '+', and 0x starts hexadecimal; "0x" alone reads the 0.
+        assertEquals(7, hitOf("+7"));
+        assertEquals(31, hitOf("0x1F"));
+        assertEquals(31, hitOf("0X1f"));
+        assertEquals(0, hitOf("0x"));
+    }
+
+    @Test
+    void aMinusAfterLeadingBlankIsNotRefusedAsCsFirstCharacterTestIsNot() throws Exception {
+        // parser_parse() tests *tok == '-' on the first character only. " -5" passes it, strtoul skips
+        // the blank and wraps the negative figure, and the int hit field then shows -5.
+        assertEquals(-5, hitOf(" -5"));
+        assertEquals(5, hitOf(" 5"));
+    }
+
+    @Test
+    void hitWithNoDigitToReadStopsTheLoad() {
+        // strtoul leaves z == tok for each of these, and parser_parse() answers PARSE_ERROR_NOT_NUMBER.
+        for (String hit : new String[]{"abc", "+", "+-5", " ", "x10"}) {
+            assertThrows(DataFileParseException.class, () -> assemble(record("BLINK", "", hit)),
+                    "hit:'" + hit + "'");
+        }
+    }
+
+    @Test
+    void hitTooBigForAnIntIsClampedWhereCWraps() throws Exception {
+        // C: strtoul gives 3000000000, truncated to unsigned int and stored in int hit, which is
+        // -1294967296. Java clamps to Integer.MAX_VALUE (accepted deviation: an integer too big for
+        // its C type is clamped, where C wraps it). Pinned so a change either way shows.
+        assertEquals(Integer.MAX_VALUE, hitOf("3000000000"));
+        assertEquals(Integer.MAX_VALUE, hitOf("2147483647"));
     }
 
     // ---- Levels and order ------------------------------------------------

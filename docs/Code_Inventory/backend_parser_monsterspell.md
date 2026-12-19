@@ -10,25 +10,25 @@
 
 ### **`MonsterSpellAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `MonsterSpellParseRecord`s the grammar produced into domain `MonsterSpellType` objects - the interpretation half of the `monster_spell.txt` pipeline, where deliberately unconverted token text becomes enums, ints and effects.
-  - Coded: before 260915 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logger that records the reason just before a `DataFileParseException` is thrown, so the failing record's line and value are in the log as well as in the exception.
   - Coded: before 260915 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellAssembler.assemble(List<MonsterSpellParseRecord>, String)`** → `List<MonsterSpellType>` — *public method*
   - Outline: Assemble every parsed monster-spell record into a `MonsterSpellType`, in C's order.
-  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261105, 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterSpellLevelAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/monsterspell/MonsterSpellLevelAssembler.java)
 

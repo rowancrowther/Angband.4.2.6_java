@@ -215,6 +215,37 @@ class ObjectBaseReaderTest {
                 () -> "expected all three flags, got: " + records.get(0).flags());
     }
 
+    // ---- The record's line is its own name: line (asserted on the parse record) ------
+
+    /**
+     * Each record's {@code line} is the line of its own {@code name:}, not the first record's. After
+     * the two {@code default:} lines of {@link #DEFAULTS} the records start on lines 3 and 5.
+     */
+    @Test
+    void eachRecordHoldsTheLineOfItsOwnNameLine() {
+        String src = DEFAULTS + "name:sword:Bladed weapon~\ngraphics:white\n"
+                + "name:shot:Shot~\ngraphics:red\nbreak:2\n";
+        ObjectBaseLexer lexer = new ObjectBaseLexer(CharStreams.fromString(src));
+        ObjectBaseGrammar parser = new ObjectBaseGrammar(new CommonTokenStream(lexer));
+
+        List<ObjectBaseParseRecord> records = parser.file().objectBaseList;
+
+        assertEquals(2, records.size());
+        assertEquals(3, records.get(0).line());
+        assertEquals(5, records.get(1).line());
+    }
+
+    /** The error for a later bad record names that record's {@code name:} line, not an earlier one. */
+    @Test
+    void aBadLaterRecordIsReportedAtItsOwnNameLine() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> load("second-bad.txt", DEFAULTS
+                        + "name:sword:Bladed weapon~\ngraphics:white\nname:notatval:T~\ngraphics:white\n"));
+
+        assertTrue(thrown.getMessage().contains("line: 5"), thrown::getMessage);
+        assertFalse(thrown.getMessage().contains("line: 3"), thrown::getMessage);
+    }
+
     // ---- One test per assembler fatal branch -----------------------------
 
     /**

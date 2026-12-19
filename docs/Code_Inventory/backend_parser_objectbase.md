@@ -61,16 +61,16 @@
 ## [`ObjectBaseParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/objectbase/ObjectBaseParseRecord.java)
 
 ### **`ObjectBaseParseRecord`** — *public record (top-level)*
-  - Outline: Immutable extraction record for one `object_base.txt` entry: the raw, still-unresolved fields parsed by the grammar, later turned into the `ObjectBase` domain type by `ObjectBaseAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Extraction record for one `object_base.txt` entry: the raw, still-unresolved fields parsed by the grammar, later turned into the `ObjectBase` domain type by `ObjectBaseAssembler`.
+  - Coded: before 261219 · Commented: in full 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ObjectBaseParseRecord components`** — *record components (7)*
   - Outline: 7 of 7 have an `@param` in the record's Javadoc. Components: `String name, String tVal, String colour, List<String> flags, String breakChance, String maxStack, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

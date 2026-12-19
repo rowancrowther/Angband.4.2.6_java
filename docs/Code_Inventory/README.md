@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7372 items.
-- Checked (every one of the four boxes ticked): 123 of 633 files, 1190 of 7372 items.
+- Checked (every one of the four boxes ticked): 124 of 633 files, 1192 of 7372 items.
 
 ## Packages
 
@@ -48,7 +48,7 @@
 - [x] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
 - [x] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
 - [x] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
-- [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
+- [x] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
 - [ ] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 24 items
 - [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 5 items
 - [ ] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
@@ -149,13 +149,10 @@
 
 ## Last merge
 
-- 4763 ticked boxes carried over onto matching items.
+- 4771 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.stripHatesIgnores(String)
-- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.returnHatesIgnores(String)
-- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.HatesIgnores
-- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.HatesIgnores constants
+- backend_parser_objectbase.md → ObjectBaseParseRecord.java → ObjectBaseParseRecord

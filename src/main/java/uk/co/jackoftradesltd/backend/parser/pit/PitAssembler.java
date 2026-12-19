@@ -101,8 +101,13 @@ import java.util.List;
  * of the {@code strtoul} result. For {@code innate-freq:} the clamped value is above 100, so it is
  * refused as out of range. The shipped {@code pit.txt} has none.
  *
- * <p>Class PitAssembler coded before 260915, commented in full on 261028, updated on 261108 for the
- * reversed lists.
+ * <p>Accepted deviation (decided 261209): a flag or spell code is matched ignoring case, with the
+ * {@code RF_} or {@code RSF_} prefix optional, where C compares the bare name exactly with
+ * {@code streq}. So {@code animal} and {@code RF_ANIMAL} load here and are refused by C. The lexer
+ * admits only upper-case codes, so a data file never reaches the difference; a hand-built record does.
+ *
+ * <p>Class PitAssembler coded before 260915, commented in full on 261219, updated on 261108 for the
+ * reversed lists and on 261219 for the enum lookups.
  *
  * @author Rowan Crowther
  */
@@ -110,9 +115,11 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
     /**
      * Receives the fatal message before each {@link DataFileParseException} is thrown, so a bad
      * number, code or name is logged with its line and file as well as thrown. An unknown flag or
-     * spell code is logged with the {@link IllegalArgumentException} that {@code valueOf} raised.
+     * spell code is logged as that message alone: the enum lookups answer {@code null} for it and
+     * raise nothing.
      *
-     * <p>Field logger coded before 260915, commented in full on 261028.
+     * <p>Field logger coded before 260915, commented in full on 261219, updated on 261219 for the
+     * enum lookups.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -131,17 +138,39 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
      * <p>{@code innate-freq:} is range-checked after the number is read, so a negative value gets the
      * out-of-range message rather than the leading-{@code -} one (the field is an {@code int} in C,
      * not a {@code uint}); an absent line is 0, and a value from 1 to 100 becomes {@code 100 / pct}
-     * with integer division (3 gives 33, 100 gives 1). Flag and spell codes are the tail of the enum
-     * constant, so {@code RF_} or {@code RSF_} is put back to resolve them, and a sentinel ({@code NONE})
-     * is refused. A {@code mon-ban:} name is looked up and added whether or not it resolves.
+     * with integer division (3 gives 33, 100 gives 1). Flag and spell codes go to
+     * {@link MonsterRaceFlag#lookupNoSentinel} and {@link MonsterSpell#lookupNoSentinel}, which add the
+     * {@code RF_} or {@code RSF_} prefix when it is missing, ignore case, and answer {@code null} for
+     * {@code NONE} as C's {@code lookup_flag} does. {@code NONE} gets the message of any other unknown
+     * code in its list, and the {@code flags-ban:} and {@code spell-ban:} messages say "banned" where
+     * the required ones do not. A {@code mon-ban:} name is looked up and added whether or not it resolves.
      *
      * <p>Every failure is fatal and the rest of the file is not read.
      *
      * <p>The colours, bases and forbidden monsters are each put at the head of their list with
      * {@code addFirst}, so a profile holds them last-written first, as C's head-pushed chains do.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261028, updated on 261105 for
-     * the removal of the soft-error path and on 261108 for the reversed lists.
+     * <p>Worked examples, each against {@code mon-init.c}:
+     * <ul>
+     *   <li>{@code room:1}, {@code room:2}: {@link PitRoomType#PIT_TYPE_PIT} and
+     *       {@link PitRoomType#PIT_TYPE_NEST}, the only two types {@code set_pit_type} in
+     *       {@code gen-room.c} filters on.</li>
+     *   <li>{@code room:3}: C stores 3; here {@link PitRoomType#PIT_TYPE_OTHER}. Both are skipped when
+     *       {@code set_pit_type} asks for 1 or 2 and eligible when it asks for 0.</li>
+     *   <li>{@code room:-0}, {@code alloc:-1:5}, {@code obj-rarity:-2}: all refused, as C's
+     *       {@code *tok == '-'} test refuses any {@code uint} that starts with a minus, zero included.</li>
+     *   <li>{@code innate-freq:3}: 33. {@code innate-freq:100}: 1. {@code innate-freq:0},
+     *       {@code innate-freq:101} and {@code innate-freq:-5}: refused as out of range. No
+     *       {@code innate-freq:} line: 0, and no range check.</li>
+     *   <li>{@code color:Light Green}: matched by name, ignoring case. {@code color:!} and
+     *       {@code color:Teal}: no colour has that code or name, so white, not an error.</li>
+     *   <li>{@code mon-ban:zzzz}: matches no monster, so a {@code null} entry is stored and the load
+     *       goes on. {@code mon-base:zzzz}: matches no base, so the load ends.</li>
+     * </ul>
+     *
+     * <p>Function assemble coded before 260915, commented in full on 261219, updated on 261105 for
+     * the removal of the soft-error path, on 261108 for the reversed lists and on 261219 for the
+     * enum lookups.
      *
      * @param records  the raw pit records from the parser
      * @param filename the file being read, for the messages
@@ -158,8 +187,7 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
         List<PitProfile> pits = new ArrayList<>();
 
         for (PitParseRecord record : records) {
-            // line is captured up front purely so every error message below can point at the
-            // record's source line even after its individual fields have been consumed.
+            // line is the record's name: line, which every message below names.
             int line = record.line();
             String name = record.name();
             // room: is a number in the file, which C keeps as written in room_type (a uint, so a
@@ -170,14 +198,14 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
             String roomType = record.pitRoomType();
             if (ParseUtils.minusFound(roomType)) {
                 String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal netagive room type value: " + roomType;
+                        "an illegal negative room type value: " + roomType;
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);
             }
-            int caseVal = ParseUtils.parseIntString("Pit record", roomType, line, filename, "room type");
+            int roomTimeInt = ParseUtils.parseIntString("Pit record", roomType, line, filename, "room type");
             PitRoomType pitRoomType = PitRoomType.PIT_TYPE_NONE;
             if (!roomType.isEmpty()) {
-                pitRoomType = switch (caseVal) {
+                pitRoomType = switch (roomTimeInt) {
                     case 1 -> PitRoomType.PIT_TYPE_PIT;
                     case 2 -> PitRoomType.PIT_TYPE_NEST;
                     case 3 -> PitRoomType.PIT_TYPE_OTHER;
@@ -185,7 +213,8 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
                 };
             }
             // The numeric fields are optional: an absent one is empty text, which reads as 0. A
-            // leading '-' or a value outside int range ends the load, as C's uint fields do.
+            // leading '-' ends the load, as C's uint fields do. A value outside int range does not:
+            // it is clamped to Integer.MAX_VALUE (accepted 261027).
             if (ParseUtils.minusFound(record.averageDepth())) {
                 String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal pit average depth value: " + record.averageDepth();
@@ -207,48 +236,37 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
                 throw new DataFileParseException(msg);
             }
             int objRarity = ParseUtils.parseIntString("Pit record", record.objRarity(), line, filename, "object rarity");
-            // flags-req: each code is the bare tail of a MonsterRaceFlag constant (the file writes
-            // ANIMAL, the enum is RF_ANIMAL), so we re-attach the RF_ prefix to resolve it. An
-            // unknown code, or the NONE sentinel, ends the load on the first one found.
+            // flags-req: the file writes ANIMAL and the enum constant is RF_ANIMAL; lookupNoSentinel
+            // adds the prefix, and also ignores case and accepts RF_ already there, which C does not
+            // (accepted 261209). An unknown code, or the NONE sentinel, ends the load on the first
+            // one found.
             Flag<MonsterRaceFlag> flags = new Flag<>(MonsterRaceFlag.class);
             for (String flagString : record.flags()) {
-                try {
-                    MonsterRaceFlag mrf = MonsterRaceFlag.valueOf("RF_" + flagString);
-                    if (mrf == MonsterRaceFlag.RF_NONE) {
-                        String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel monster race flag value: " + flagString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    flags.on(mrf);
-                } catch (IllegalArgumentException e) {
+                MonsterRaceFlag monsterRaceFlag = MonsterRaceFlag.lookupNoSentinel(flagString);
+                if (monsterRaceFlag == null) {
                     String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal monster race flag value: " + flagString;
-                    logger.fatal(msg, e);
+                    logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                flags.on(monsterRaceFlag);
             }
             // flags-ban: the excluding set, drawn from the same MonsterRaceFlag family as flags-req.
             Flag<MonsterRaceFlag> bannedFlags = new Flag<>(MonsterRaceFlag.class);
             for (String flagString : record.bannedFlags()) {
-                try {
-                    MonsterRaceFlag mrf = MonsterRaceFlag.valueOf("RF_" + flagString);
-                    if (mrf == MonsterRaceFlag.RF_NONE) {
-                        String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal banned monster race sentinel value: " + flagString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    bannedFlags.on(mrf);
-                } catch (IllegalArgumentException e) {
+                MonsterRaceFlag monsterRaceFlag = MonsterRaceFlag.lookupNoSentinel(flagString);
+                if (monsterRaceFlag == null) {
                     String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal banned monster race flag value: " + flagString;
-                    logger.fatal(msg, e);
+                    logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                bannedFlags.on(monsterRaceFlag);
             }
+            // An absent innate-freq: is not range-checked. C never runs parse_pit_innate_freq for a
+            // line that is not there, so freq_innate stays at the 0 mem_zalloc gave it.
             int innateFreq;
-            int percent = ParseUtils.parseIntString("Pit record", record.innateFreq(), line, filename, "innate frequency");
+            int percent =ParseUtils.parseIntString("Pit record", record.innateFreq(), line, filename, "innate frequency");
             if (record.innateFreq().isEmpty())
                 innateFreq = 0;
             else {
@@ -260,46 +278,32 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
                 }
                 innateFreq = 100 / percent;
             }
-            // spell-req: as with flags, each code is the tail of a MonsterSpell constant, so the
-            // RSF_ prefix is re-attached (BR_ACID -> RSF_BR_ACID). Multiple spell-req lines have
-            // already been merged into one list by the grammar.
+            // spell-req: as with flags, lookupNoSentinel adds the RSF_ prefix (BR_ACID ->
+            // RSF_BR_ACID), ignores case and refuses NONE, but accepts MAX as C does. Multiple
+            // spell-req lines have already been merged into one list by the grammar.
             Flag<MonsterSpell> spellFlags = new Flag<>(MonsterSpell.class);
             for (String spellString : record.spells()) {
-                try {
-                    MonsterSpell ms = MonsterSpell.valueOf("RSF_" + spellString);
-                    if (ms == MonsterSpell.RSF_NONE) {
-                        String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal spell sentinel value: " + spellString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    spellFlags.on(ms);
-                } catch (IllegalArgumentException e) {
+                MonsterSpell monsterSpell = MonsterSpell.lookupNoSentinel(spellString);
+                if (monsterSpell == null) {
                     String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal spell value: " + spellString;
-                    logger.fatal(msg, e);
+                    logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                spellFlags.on(monsterSpell);
             }
             // spell-ban: the excluding spell set. Note this reads record.bannedSpells() - reading
             // record.spells() here (an easy copy-paste slip) would silently ignore every spell-ban.
             Flag<MonsterSpell> bannedSpellFlags = new Flag<>(MonsterSpell.class);
             for (String spellString : record.bannedSpells()) {
-                try {
-                    MonsterSpell ms = MonsterSpell.valueOf("RSF_" + spellString);
-                    if (ms == MonsterSpell.RSF_NONE) {
-                        String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal banned spell sentinel value: " + spellString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    bannedSpellFlags.on(ms);
-                } catch (IllegalArgumentException e) {
+                MonsterSpell monsterSpell = MonsterSpell.lookupNoSentinel(spellString);
+                if (monsterSpell == null) {
                     String msg = "Pit record starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal banned spell value: " + spellString;
-                    logger.fatal(msg, e);
+                    logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                bannedSpellFlags.on(monsterSpell);
             }
             // color: each entry is the whole value written after "color:" - a one-character code
             // or a colour name. ColourEnum.fromCode(String) sends a one-char string to the
@@ -330,7 +334,7 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
                 }
                 bases.addFirst(mBase);
             }
-            // mon-ban: despite the "MonsterBases" field name, these name specific monsters and
+            // mon-ban: despite the record's old "MonsterBases" field name, these name specific monsters and
             // resolve to MonsterRace, not MonsterBase - matching C, whose pit_profile stores
             // forbidden_monsters as a monster_race list. Hence lookupMonsterRace (which requires
             // monster.txt loaded first, another reason pits load late in the init chain). A name
@@ -338,7 +342,7 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
             // addFirst: parse_pit_mon_ban pushes each entry on the head of the list, so the last one
             // written is held first.
             List<MonsterRace> bannedRaces = new ArrayList<>();
-            for (String race : record.bannedMonsterBases()) {
+            for (String race : record.bannedMonsterNames()) {
                 MonsterRace monRace = MonsterRegistry.lookupMonsterRace(race);
                 bannedRaces.addFirst(monRace);
             }

@@ -1091,6 +1091,21 @@ class PitReaderTest {
     }
 
     /**
+     * The line a refused record is reported at is the line of its own {@code name:}, not the first line
+     * of the file and not the line of the bad directive. The refused record here is the second, its
+     * {@code name:} is on line 4 after a blank line, and its bad {@code room:} is on line 5.
+     *
+     * <p>Test aRefusedRecordIsReportedAtItsOwnNameLine coded on 261219, commented in full on 261219.
+     */
+    @Test
+    void aRefusedRecordIsReportedAtItsOwnNameLine() {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("name-line.txt", "name:Good", "room:1", "", "name:Bad", "room:-1"));
+
+        assertTrue(e.getMessage().startsWith("Pit record starting at line: 4 of file: "), e.getMessage());
+    }
+
+    /**
      * Pin for the accepted deviation "A blank between a directive's colon and its number is a lexer
      * error, where C skips it" in {@code docs/Accepted_Deviations.md}. {@code parser_parse} cuts the
      * field at the next ':' and reads it with {@code strtoul} or {@code strtol}, both of which skip

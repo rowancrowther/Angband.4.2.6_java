@@ -10,39 +10,39 @@
 
 ### **`PitAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `PitParseRecord`s parsed from `pit.txt` into finished `PitProfile`s, resolving each record's text fields to their typed forms: room-type digits to `PitRoomType`, numeric fields to `int`, flag/spell codes to their enums, colour codes to `ColourEnum`, and monster names to …
-  - Coded: before 260915 · Commented: in full 261028 · Later edits: 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261219 · Later edits: 261108
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message before each `DataFileParseException` is thrown, so a bad number, code or name is logged with its line and file as well as thrown.
-  - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitAssembler.assemble(List<PitParseRecord>, String)`** → `List<PitProfile>` — *public method*
   - Outline: Assemble every parsed pit record into a `PitProfile`, in file order.
-  - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261219 · Later edits: 261105, 261108
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PitParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/pit/PitParseRecord.java)
 
 ### **`PitParseRecord`** — *public record (top-level)*
   - Outline: The raw, unresolved carrier for a single `pit.txt` record, produced by `PitGrammar` and consumed by `uk.co.jackoftradesltd.backend.parser.pit.PitAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261219 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PitParseRecord components`** — *record components (14)*
-  - Outline: 14 of 14 have an `@param` in the record's Javadoc. Components: `String name, String pitRoomType, String rarity, String averageDepth, String objRarity, List<String> flags, List<String> bannedFlags, String innateFreq, List<String> spells, List<String> bannedSpells, List<String> colours, List<String> monsterBases, List<String> bannedMonsterBases, int line`.
+  - Outline: 14 of 14 have an `@param` in the record's Javadoc. Components: `String name, String pitRoomType, String rarity, String averageDepth, String objRarity, List<String> flags, List<String> bannedFlags, String innateFreq, List<String> spells, List<String> bannedSpells, List<String> colours, List<String> monsterBases, List<String> bannedMonsterNames, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

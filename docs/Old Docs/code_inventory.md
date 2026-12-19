@@ -1488,7 +1488,7 @@
 
 **record `PitParseRecord`** — class Javadoc: ✔ · type stamp: —
 
-- Record components (via `@param`) (14/14 documented): ✔ `name`, `pitRoomType`, `rarity`, `averageDepth`, `objRarity`, `flags`, `bannedFlags`, `innateFreq`, `spells`, `bannedSpells`, `colours`, `monsterBases`, `bannedMonsterBases`, `line`
+- Record components (via `@param`) (14/14 documented): ✔ `name`, `pitRoomType`, `rarity`, `averageDepth`, `objRarity`, `flags`, `bannedFlags`, `innateFreq`, `spells`, `bannedSpells`, `colours`, `monsterBases`, `bannedMonsterNames`, `line`
 
 
 ## backend/parser/playerclass

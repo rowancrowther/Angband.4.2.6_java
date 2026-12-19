@@ -62,9 +62,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *       100 ({@code PARSE_ERROR_INVALID_SPELL_FREQ}) and stores {@code 100 / pct} as integer
  *       division;</li>
  *   <li>{@code grab_flag} goes through {@code lookup_flag}, which starts at index 1 and compares
- *       with {@code streq}: {@code NONE} (index 0) and any lower-case code are refused. The
- *       race-flag table has no {@code MAX} row; the spell table ends in one, so {@code MAX} is a
- *       valid spell;</li>
+ *       with {@code streq}: {@code NONE} (index 0) is refused. The race-flag table has no
+ *       {@code MAX} row; the spell table ends in one, so {@code MAX} is a valid spell;</li>
  *   <li>{@code parse_pit_color} sends one character to {@code color_char_to_attr} (case-sensitive,
  *       white if unknown, black for a space) and more to {@code color_text_to_attr}
  *       ({@code my_stricmp}, white if unknown), so a bad colour is never an error;</li>
@@ -75,11 +74,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>a directive a record leaves out keeps the zero {@code mem_zalloc} gave it;</li>
  *   <li>the stop-the-load policy: C's first parser error ends the whole file.</li>
  * </ul>
- * One accepted deviation is pinned as well: a number outside the {@code int} range is refused where
- * C keeps the low 32 bits (decided 261027).
+ * Two accepted deviations are pinned as well: a number outside the {@code int} range is clamped
+ * where C keeps the low 32 bits (decided 261027), and a flag or spell code in any case, or with its
+ * prefix, loads where C compares the bare name exactly (decided 261209).
  *
  * <p>Test class PitAssemblerTest coded on 261028, commented in full on 261028, error sink tests
- * removed on 261105 for the removal of the soft-error path.
+ * removed on 261105 for the removal of the soft-error path, and updated on 261219 for the enum
+ * lookups and the no-digit pin.
  *
  * @author Rowan Crowther
  */
@@ -435,6 +436,28 @@ class PitAssemblerTest {
                 e.getMessage());
     }
 
+    /**
+     * Text with no leading digit is {@code PARSE_ERROR_NOT_NUMBER} in C ({@code strtoul} and
+     * {@code strtol} read nothing). The lexer admits only digits, so a hand-built record is the only
+     * way here. The message is {@link ParseUtils#parseIntString}'s, and names the directive.
+     */
+    @Test
+    void textWithNoLeadingDigitStopsTheLoadInEveryNumericField() {
+        String start = "Pit record beginning at line: " + LINE + " of file: " + FILE + " has an invalid ";
+
+        assertNoDigitMessage(new Rec().room("abc"), start, "room type");
+        assertNoDigitMessage(new Rec().depth("abc"), start, "pit average depth");
+        assertNoDigitMessage(new Rec().rarity("x10"), start, "pit rarity");
+        assertNoDigitMessage(new Rec().objRarity("abc"), start, "object rarity");
+        assertNoDigitMessage(new Rec().innate("abc"), start, "innate frequency");
+    }
+
+    private static void assertNoDigitMessage(Rec record, String start, String token) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(record));
+
+        assertTrue(e.getMessage().startsWith(start + token + " value: "), e.getMessage());
+    }
+
     /** {@code 08} is 0 in base 0, which is below the range, so it is refused as 0 is. */
     @Test
     void anInnateFreqThatReadsAsZeroStopsTheLoad() {
@@ -470,12 +493,14 @@ class PitAssemblerTest {
     }
 
     /**
-     * {@code grab_flag} fails on a code in no table with {@code PARSE_ERROR_INVALID_FLAG}. The code
-     * is compared with {@code streq}, so a lower-case code is unknown too, and the race-flag table
-     * has no {@code MAX}. Each of the four lists has its own message.
+     * {@code grab_flag} fails on a code in no table with {@code PARSE_ERROR_INVALID_FLAG}, and the
+     * race-flag table has no {@code MAX}. A trailing blank is not trimmed, so it is unknown too.
+     * The required and banned lists each have their own message. A lower-case or prefixed code is
+     * not here: C refuses it, but the assembler accepts it
+     * ({@link #aCodeInAnyCaseOrWithItsPrefixLoadsWhereCRefusesIt}).
      */
     @ParameterizedTest
-    @ValueSource(strings = {"NOT_A_FLAG", "animal", "Animal", "MAX", "RF_ANIMAL", "ANIMAL "})
+    @ValueSource(strings = {"NOT_A_FLAG", "MAX", "ANIMAL "})
     void anUnknownRaceFlagStopsTheLoad(String code) {
         DataFileParseException required = stopsTheLoad(new Rec().flags("ANIMAL", code));
         DataFileParseException banned = stopsTheLoad(new Rec().bannedFlags("UNIQUE", code));
@@ -486,8 +511,13 @@ class PitAssemblerTest {
                 banned.getMessage());
     }
 
+    /**
+     * A spell code in no row of {@code r_info_spell_flags} ends the load, with a message for the
+     * required list and one for the banned list. Lower-case and prefixed codes are the accepted
+     * leniency, as for race flags.
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"NOT_A_SPELL", "br_acid", "Br_Acid", "RSF_BR_ACID", "BR_NOTHING"})
+    @ValueSource(strings = {"NOT_A_SPELL", "BR_NOTHING"})
     void anUnknownSpellStopsTheLoad(String code) {
         DataFileParseException required = stopsTheLoad(new Rec().spells("BR_ACID", code));
         DataFileParseException banned = stopsTheLoad(new Rec().bannedSpells("BR_ELEC", code));
@@ -499,18 +529,38 @@ class PitAssemblerTest {
 
     /**
      * {@code lookup_flag} starts at {@code FLAG_START} (1), so index 0, {@code NONE}, never matches in
-     * either table. The sentinel has its own message in each of the four lists.
+     * either table. C reports it as {@code PARSE_ERROR_INVALID_FLAG} like any other unknown code, so
+     * it gets the message of its list and no wording of its own.
      */
     @Test
     void theNoneSentinelIsRefusedInAllFourLists() {
         assertTrue(stopsTheLoad(new Rec().flags("NONE")).getMessage()
-                .endsWith("an illegal sentinel monster race flag value: NONE"));
+                .endsWith("an illegal monster race flag value: NONE"));
         assertTrue(stopsTheLoad(new Rec().bannedFlags("NONE")).getMessage()
-                .endsWith("an illegal banned monster race sentinel value: NONE"));
+                .endsWith("an illegal banned monster race flag value: NONE"));
         assertTrue(stopsTheLoad(new Rec().spells("NONE")).getMessage()
-                .endsWith("an illegal spell sentinel value: NONE"));
+                .endsWith("an illegal spell value: NONE"));
         assertTrue(stopsTheLoad(new Rec().bannedSpells("NONE")).getMessage()
-                .endsWith("an illegal banned spell sentinel value: NONE"));
+                .endsWith("an illegal banned spell value: NONE"));
+    }
+
+    /**
+     * Accepted deviation (decided 261209), pinned here once: the assembler matches a flag or spell
+     * code ignoring case and with the {@code RF_} or {@code RSF_} prefix optional, where C compares
+     * the bare name with {@code streq} and refuses {@code animal} and {@code RF_ANIMAL}. The lexer
+     * admits only upper-case codes, so this is reachable by a hand-built record alone.
+     */
+    @Test
+    void aCodeInAnyCaseOrWithItsPrefixLoadsWhereCRefusesIt() throws Exception {
+        PitProfile pit = one(new Rec().flags("animal", "RF_EVIL").bannedFlags("Unique")
+                .spells("br_acid", "RSF_BR_ELEC").bannedSpells("Shriek"));
+
+        assertTrue(hasRaceFlag(pit, "flags", MonsterRaceFlag.RF_ANIMAL));
+        assertTrue(hasRaceFlag(pit, "flags", MonsterRaceFlag.RF_EVIL));
+        assertTrue(hasRaceFlag(pit, "forbiddenFlags", MonsterRaceFlag.RF_UNIQUE));
+        assertTrue(hasSpell(pit, "spellsFlags", MonsterSpell.RSF_BR_ACID));
+        assertTrue(hasSpell(pit, "spellsFlags", MonsterSpell.RSF_BR_ELEC));
+        assertTrue(hasSpell(pit, "forbiddenSpellFlags", MonsterSpell.RSF_SHRIEK));
     }
 
     /**
@@ -713,5 +763,56 @@ class PitAssemblerTest {
 
         assertTrue(after.getMessage().contains("line: 12 "), after.getMessage());
         assertTrue(before.getMessage().contains("line: 5 "), before.getMessage());
+    }
+
+    /**
+     * {@code strtoul} and {@code strtol} in base 0 take a leading {@code +} and a {@code 0x} prefix, and
+     * {@code parser_parse}'s {@code *tok == '-'} test does not fire on {@code +}. So {@code +5} is 5 and
+     * {@code 0x1F} is 31 in the {@code uint} fields, and {@code innate-freq:} {@code +50} and
+     * {@code 0x32} are both 50, stored as 100 / 50 = 2.
+     */
+    @Test
+    void aPlusSignAndAHexPrefixAreReadAsStrtoulReadsThem() throws Exception {
+        PitProfile plus = one(new Rec().rarity("+5").depth("+5").objRarity("+5").innate("+50"));
+        PitProfile hex = one(new Rec().rarity("0x1F").depth("0X1f").objRarity("0x1F").innate("0x32"));
+
+        assertEquals(5, intField(plus, "rarity"));
+        assertEquals(5, intField(plus, "ave"));
+        assertEquals(5, intField(plus, "objectRarity"));
+        assertEquals(2, intField(plus, "freqInnate"));
+        assertEquals(31, intField(hex, "rarity"));
+        assertEquals(31, intField(hex, "ave"));
+        assertEquals(31, intField(hex, "objectRarity"));
+        assertEquals(2, intField(hex, "freqInnate"));
+    }
+
+    /**
+     * The order the assembler checks a record's fields in, which its Javadoc gives: room, level,
+     * rarity, obj-rarity, flags-req, flags-ban, innate-freq, spell-req, spell-ban, mon-base. C reads
+     * the lines in file order instead, so with two bad lines the one named can differ; the load ends
+     * either way. Each case makes two neighbours in that list bad and checks the earlier one is named.
+     */
+    @Test
+    void theFieldsAreCheckedInTheOrderTheJavadocGives() {
+        String badFlag = "NOT_A_FLAG";
+        String badSpell = "NOT_A_SPELL";
+
+        assertTrue(stopsTheLoad(new Rec().room("-1").depth("-1")).getMessage().endsWith("room type value: -1"));
+        assertTrue(stopsTheLoad(new Rec().depth("-1").rarity("-1")).getMessage()
+                .endsWith("pit average depth value: -1"));
+        assertTrue(stopsTheLoad(new Rec().rarity("-1").objRarity("-1")).getMessage()
+                .endsWith("pit rarity value: -1"));
+        assertTrue(stopsTheLoad(new Rec().objRarity("-1").flags(badFlag)).getMessage()
+                .endsWith("object rarity value: -1"));
+        assertTrue(stopsTheLoad(new Rec().flags(badFlag).bannedFlags(badFlag)).getMessage()
+                .contains("an illegal monster race flag value: "));
+        assertTrue(stopsTheLoad(new Rec().bannedFlags(badFlag).innate("0")).getMessage()
+                .contains("an illegal banned monster race flag value: "));
+        assertTrue(stopsTheLoad(new Rec().innate("0").spells(badSpell)).getMessage()
+                .contains("an out of range innate frequency value: 0"));
+        assertTrue(stopsTheLoad(new Rec().spells(badSpell).bannedSpells(badSpell)).getMessage()
+                .contains("an illegal spell value: "));
+        assertTrue(stopsTheLoad(new Rec().bannedSpells(badSpell).bases("nope")).getMessage()
+                .contains("an illegal banned spell value: "));
     }
 }

@@ -25,10 +25,10 @@
 ### **`PainAssembler.NUMBER_OF_PAIN_MESSAGES`** → `int` — *private static final field*
   - Outline: How many messages one pain record holds: the size of `messages[7]` in C's `struct monster_pain`.
   - Coded: before 261219 · Commented: in full 261219
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PainAssembler.assemble(List<PainParseRecord>, String)`** → `List<MonsterPain>` — *public method*
   - Outline: Assemble the parsed pain records into `MonsterPain` objects, in file order, peeling the serial number off the front of each message list.
   - Coded: before 260915 · Commented: in full 261219 · Later edits: 261105, 261112
@@ -41,15 +41,15 @@
 
 ### **`PainParseRecord`** — *public record (top-level)*
   - Outline: Raw parse record for one `type:` block of `pain.txt`, produced by `PainGrammar` and consumed by `PainAssembler`.
-  - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261105 · Commented: in full 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PainParseRecord components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `List<String> messages, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

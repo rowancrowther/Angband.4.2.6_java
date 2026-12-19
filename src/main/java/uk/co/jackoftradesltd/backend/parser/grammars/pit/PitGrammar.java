@@ -1110,7 +1110,7 @@ public class PitGrammar extends Parser {
 		            List<String> bannedSpells = new ArrayList<>();
 		            List<String> colours = new ArrayList<>();
 		            List<String> monsterBases = new ArrayList<>();
-		            List<String> bannedMonsterBases = new ArrayList<>();
+		            List<String> bannedMonsterRaces = new ArrayList<>();
 		            int line = 0;
 		        
 		int _la;
@@ -1168,7 +1168,7 @@ public class PitGrammar extends Parser {
 					{
 					setState(155);
 					((PitRecordContext)_localctx).monBan = monBan();
-					 bannedMonsterBases.add(((PitRecordContext)_localctx).monBan.monName); 
+					 bannedMonsterRaces.add(((PitRecordContext)_localctx).monBan.monName); 
 					}
 					break;
 				case FLAGS_REQ:
@@ -1220,7 +1220,7 @@ public class PitGrammar extends Parser {
 			            ((PitRecordContext)_localctx).pit =  new PitParseRecord(nameInit, pitRoomTypeInit,
 			            rarityInit, depthInit, objRarityInit, flags,
 			            bannedFlags, innateFreqInit, spells, bannedSpells,
-			            colours, monsterBases, bannedMonsterBases, line);
+			            colours, monsterBases, bannedMonsterRaces, line);
 			        
 		}
 		catch (RecognitionException re) {

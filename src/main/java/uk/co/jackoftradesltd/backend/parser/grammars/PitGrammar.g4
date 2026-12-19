@@ -140,14 +140,14 @@ pitRecord
             List<String> bannedSpells = new ArrayList<>();
             List<String> colours = new ArrayList<>();
             List<String> monsterBases = new ArrayList<>();
-            List<String> bannedMonsterBases = new ArrayList<>();
+            List<String> bannedMonsterRaces = new ArrayList<>();
             int line = 0;
         }
         @after {
             $pit = new PitParseRecord(nameInit, pitRoomTypeInit,
             rarityInit, depthInit, objRarityInit, flags,
             bannedFlags, innateFreqInit, spells, bannedSpells,
-            colours, monsterBases, bannedMonsterBases, line);
+            colours, monsterBases, bannedMonsterRaces, line);
         }
         :   name { nameInit = $name.nameStr; line = $name.line; }
         (   room { pitRoomTypeInit = $room.roomType; }
@@ -156,7 +156,7 @@ pitRecord
         |   objRarity { objRarityInit = $objRarity.objectRarity; }
         |   colour { colours.add($colour.colourChar); }
         |   monBase { monsterBases.add($monBase.monsterBase); }
-        |   monBan { bannedMonsterBases.add($monBan.monName); }
+        |   monBan { bannedMonsterRaces.add($monBan.monName); }
         |   flagsReq { flags.addAll($flagsReq.flags); }
         |   flagsBan { bannedFlags.addAll($flagsBan.flags); }
         |   innateFreq { innateFreqInit = $innateFreq.innFreq; }

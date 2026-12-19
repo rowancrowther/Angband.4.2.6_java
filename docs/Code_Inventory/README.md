@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7380 items.
-- Checked (every one of the four boxes ticked): 126 of 633 files, 1220 of 7380 items.
+- Checked (every one of the four boxes ticked): 130 of 633 files, 1228 of 7380 items.
 
 ## Packages
 
@@ -50,8 +50,8 @@
 - [x] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
 - [x] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
 - [x] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
-- [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
-- [ ] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
+- [x] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
+- [x] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
 - [ ] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 26 items
 - [ ] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
 - [ ] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
@@ -149,12 +149,11 @@
 
 ## Last merge
 
-- 4883 ticked boxes carried over onto matching items.
+- 4915 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_pain.md → PainAssembler.java → PainAssembler
-- backend_parser_pain.md → PainAssembler.java → PainAssembler.logger
-- backend_parser_pain.md → PainAssembler.java → PainAssembler.assemble(List\<PainParseRecord\>, String)
+- backend_parser_pit.md → PitParseRecord.java → PitParseRecord
+- backend_parser_pit.md → PitParseRecord.java → PitParseRecord components

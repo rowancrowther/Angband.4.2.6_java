@@ -40,9 +40,10 @@ import java.util.List;
  * <p>
  * The text directives append ({@code string_append()}) and the colour directives overwrite, which
  * is why a power-less record in the middle of the list is merged into the level before it rather
- * than opening a new one. The grammar produces such a record when {@code lore:} or
- * {@code message-*:} lines come back after an {@code effect:}, {@code hit:} or {@code msgt:}
- * line, and its {@code power} is null. At the head of the list the same null {@code power} is
+ * than opening a new one. The grammar produces such a record when a run of {@code lore:},
+ * {@code lore-color-*:} or {@code message-*:} lines comes back after an {@code effect:},
+ * {@code effect-yx:}, {@code dice:}, {@code expr:}, {@code hit:} or {@code msgt:} line, and its
+ * {@code power} is null. At the head of the list the same null {@code power} is
  * the implicit level 0; a first record that does carry a {@code power-cutoff:} gets a blank level
  * 0 inserted in front of it.
  * <p>
@@ -51,14 +52,19 @@ import java.util.List;
  * {@link ColourEnum#COLOUR_WHITE}, because {@code color_text_to_attr()} and
  * {@code color_char_to_attr()} in {@code z-color.c} both default to white and the C handlers
  * only test for a negative result, which neither ever returns for a name or a printable
- * character. Absent text is {@code null}, as C's unset {@code char *}.
+ * character. A single byte with the high bit set is the exception: {@code color_char_to_attr()}
+ * hands a negative {@code char} straight back, so C refuses it where {@code char} is signed,
+ * while here the decoded character matches no colour and is white. That is an accepted
+ * deviation (2026-12-19; see {@code docs/Accepted_Deviations.md}). Absent text is {@code null},
+ * as C's unset {@code char *}.
  * <p>
  * The only fatal path is an unreadable {@code power-cutoff:}, reported by
  * {@link ParseUtils#parseIntString} (a {@code strtol}-style reading that clamps an oversize
  * number where C wraps, as its own Javadoc records). The result is never {@code null}.
  *
  * <p>Class MonsterSpellLevelAssembler coded before 260915, commented in full on 261027, updated on
- * 261105 for the removal of the soft-error path.
+ * 261105 for the removal of the soft-error path, and on 261219 for every line that splits a run
+ * and the accepted high-bit colour.
  *
  * @author Rowan Crowther
  */
@@ -81,15 +87,26 @@ public class MonsterSpellLevelAssembler implements Assembler<MonsterSpellParseRe
      * of {@code power-cutoff:} lines.
      * <p>
      * An empty text field becomes {@code null} and an absent colour is {@code COLOUR_DARK}. A
-     * merged level whose combined text is empty is {@code null} too.
+     * merged level whose combined text is empty is {@code null} too. Turning {@code ""} into
+     * {@code null} is safe, and matches C, because the lexer's {@code STRING} token needs at least
+     * one character: a {@code lore:} or {@code message-*:} line with no text never reaches a record,
+     * so an empty field here can only mean "no such line in this run". C's {@code string_append()}
+     * likewise leaves a never-written field {@code NULL}, and copies the first text it is given.
+     * <p>
+     * Each colour field is decoded as the C handlers do: a one-character value is a colour code
+     * ({@code color_char_to_attr()}) and a longer one a colour name ({@code color_text_to_attr()}),
+     * both via {@link ColourEnum#fromCode(String)}. A value that matches nothing is white, as in C;
+     * a blank single character is {@code COLOUR_DARK}. A colour on a merged record replaces the
+     * earlier level's colour only when the record names one.
      * <p>
      * The result is never {@code null}: a {@code power-cutoff:} that cannot be read throws
      * {@link DataFileParseException} from
      * {@link ParseUtils#parseIntString}, which stops the load as C's parse error does. This
      * once returned {@code null} to ask the caller to drop the spell, and the caller no longer
-     * needs to test for it.
+     * needs to test for it. A record's line number is never {@code null}: the grammar sets it for
+     * a power-less run as well as for a {@code power-cutoff:} block.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261027.
+     * <p>Function assemble coded before 260915, commented in full on 261219.
      *
      * @param records  the parsed level blocks for a single spell, possibly empty
      * @param filename the file being read, for the message of a bad {@code power-cutoff:}
@@ -102,17 +119,12 @@ public class MonsterSpellLevelAssembler implements Assembler<MonsterSpellParseRe
                                     String filename) {
         List<MonsterSpellLevel> monsterSpellLevels = new ArrayList<>();
         
-        int recordIndex = -1;
-        boolean hasPower;
-
         for (MonsterSpellParseRecord.MonsterSpellLevelParseRecord record : records) {
-            hasPower = false;
-            int line = record.pcLine();
+            int line = record.line();
             int powerLevel;
             if (record.power() == null)
                 powerLevel = 0;
             else {
-                hasPower = true;
                 powerLevel = ParseUtils.parseIntString("Monster spell level", record.power(), line, filename, "power cutoff");
             }
             String lore = record.loreDesc().isEmpty() ? null : record.loreDesc();
@@ -141,20 +153,17 @@ public class MonsterSpellLevelAssembler implements Assembler<MonsterSpellParseRe
             String msgVis = record.visMessage().isEmpty() ? null : record.visMessage();
             String msgInvis = record.invisMessage().isEmpty() ? null : record.invisMessage();
             String msgMiss = record.missMessage().isEmpty() ? null : record.missMessage();
-
-            recordIndex++;
             
-            if (recordIndex == 0 && !hasPower) {
+            if (monsterSpellLevels.isEmpty() && record.power() == null) {
                 monsterSpellLevels.add(new MonsterSpellLevel(powerLevel, lore, base, resist,
                         immune, msgVis, msgInvis, msgMiss, msgSave));
-            } else if (recordIndex == 0) { // hasPower
+            } else if (monsterSpellLevels.isEmpty()) { // first record, with a power
                 ColourEnum attr = ColourEnum.COLOUR_DARK;
                 monsterSpellLevels.add(new MonsterSpellLevel(0, null, attr, attr, attr,
                         null, null, null, null));
-                recordIndex++;
                 monsterSpellLevels.add(new MonsterSpellLevel(powerLevel, lore, base, resist, immune, msgVis,
                         msgInvis, msgMiss, msgSave));
-            } else if (recordIndex >0 && !hasPower) {
+            } else if (record.power() == null) {
                 MonsterSpellLevel level = monsterSpellLevels.getLast();
 
                 int newPower = level.getPower();

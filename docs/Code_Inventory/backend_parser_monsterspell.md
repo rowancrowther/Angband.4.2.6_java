@@ -34,46 +34,46 @@
 
 ### **`MonsterSpellLevelAssembler`** — *public class (top-level)*
   - Outline: Turns the per-power blocks of a monster spell into domain `MonsterSpellLevel` objects.
-  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261027 · Later edits: 261105, 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellLevelAssembler.assemble(List<MonsterSpellParseRecord.MonsterSpellLevelParseRecord>, String)`** → `List<MonsterSpellLevel>` — *public method*
   - Outline: Assemble every power tier of one monster spell, in file order, as the chain of `struct monster_spell_level` that the `parse_mon_spell_*` handlers in `mon-init.c` build.
-  - Coded: before 260915 · Commented: in full 261027
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterSpellParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/monsterspell/MonsterSpellParseRecord.java)
 
 ### **`MonsterSpellParseRecord`** — *public record (top-level)*
   - Outline: One `name:` block of `monster_spell.txt`, exactly as the grammar read it.
-  - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261105 · Commented: in full 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellParseRecord components`** — *record components (6)*
   - Outline: 6 of 6 have an `@param` in the record's Javadoc. Components: `String name, String messageType, String hit, List<EffectParseRecord> effects, List<MonsterSpellLevelParseRecord> levels, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellParseRecord.MonsterSpellLevelParseRecord`** — *public record (nested)*
   - Outline: One power tier within a spell block - the lore and messages that apply from a given spell power upwards.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261219 · Commented: in full 261219
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MonsterSpellParseRecord.MonsterSpellLevelParseRecord components`** — *record components (10)*
-  - Outline: 10 of 10 have an `@param` in the record's Javadoc. Components: `String power, String loreDesc, String loreBaseColour, String loreResistColour, String loreImmuneColour, String visMessage, String invisMessage, String missMessage, String saveMessage, Integer pcLine`.
+  - Outline: 10 of 10 have an `@param` in the record's Javadoc. Components: `String power, String loreDesc, String loreBaseColour, String loreResistColour, String loreImmuneColour, String visMessage, String invisMessage, String missMessage, String saveMessage, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

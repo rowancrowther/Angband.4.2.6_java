@@ -1781,8 +1781,11 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
 
 ### A single high-bit colour character is white, where C refuses it on a signed-`char` platform
 
-- **Java:** `BlowEffect2Assembler.parseColour`. **C:** `parse_eff_lore_color`, `parse_eff_lore_color_resist` and
-  `parse_eff_lore_color_immune` (`mon-init.c`), and `color_char_to_attr` (`z-color.c`).
+- **Java:** `BlowEffect2Assembler.parseColour`, and `MonsterSpellLevelAssembler.assemble` (extended 2026-12-19; the
+  entry sits under Blow effect because that is where it was first accepted). **C:** `parse_eff_lore_color`,
+  `parse_eff_lore_color_resist` and `parse_eff_lore_color_immune`, and for monster spells `parse_mon_spell_lore_color`,
+  `parse_mon_spell_lore_color_resist` and `parse_mon_spell_lore_color_immune` (all `mon-init.c`), and
+  `color_char_to_attr` (`z-color.c`).
 - **Differs:** a colour of one character goes to `color_char_to_attr`, which hands a negative `char` straight back, and
   the handler then returns `PARSE_ERROR_INVALID_COLOR` for any negative result. A lone byte with the high bit set is
   therefore a refusal where `char` is signed, and white where it is unsigned. Java works on decoded characters, so it has
@@ -1792,11 +1795,13 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   `color_text_to_attr` cannot return a negative number.
 - **Why:** the data files are ASCII, and C's own answer depends on the platform, so there is no single behaviour to
   copy.
-- **Reach:** none from shipped data. `blow_effects.txt` has no non-ASCII character (checked 2026-11-17). Hand-edited
-  files only.
+- **Reach:** none from shipped data. `blow_effects.txt` has no non-ASCII character (checked 2026-11-17), nor has
+  `monster_spell.txt` (checked 2026-12-19). Hand-edited files only.
 - **Revisit:** if a data file ever carries non-ASCII colour text.
-- **Pinned by:** `aHighBitCharacterIsWhiteWhereCRefusesOnASignedCharPlatform` in `BlowEffect2AssemblerTest`.
-- **Accepted:** 2026-11-17, during the `BlowEffect2Assembler` port pass.
+- **Pinned by:** `aHighBitCharacterIsWhiteWhereCRefusesOnASignedCharPlatform` in `BlowEffect2AssemblerTest`, and
+  `aHighBitColourCharacterIsWhiteWhereCRefusesOnASignedCharPlatform` in `MonsterSpellLevelAssemblerTest`.
+- **Accepted:** 2026-11-17, during the `BlowEffect2Assembler` port pass. Extended to `MonsterSpellLevelAssembler` on
+  2026-12-19, from the `/onceover MonsterSpellLevelAssembler.java` pass (finding 1).
 
 ### Building a `BlowEffect` needs the projections loaded, where C's zeroed struct needs nothing
 

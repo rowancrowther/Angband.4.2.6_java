@@ -41,7 +41,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code color_char_to_attr()} (one character, case-sensitive), both in {@code z-color.c}, and
  * both answer white for something they do not know and {@code COLOUR_DARK} for a space.
  *
- * <p>Class MonsterSpellLevelAssemblerTest coded and commented in full on 261027.
+ * <p>Class MonsterSpellLevelAssemblerTest coded and commented in full on 261027, updated on 261219
+ * with the resist and immune merge, later-level dark colour and accepted high-bit colour pins.
  */
 class MonsterSpellLevelAssemblerTest {
 
@@ -173,8 +174,9 @@ class MonsterSpellLevelAssemblerTest {
 
     @Test
     void aPowerLessRecordAfterTheFirstIsAppendedToTheLevelBeforeIt() {
-        // The grammar emits one when lore: or message-*: lines come back after an effect:, hit: or
-        // msgt: line. C's handlers work on the last level, string_append()ing each line.
+        // The grammar emits one when a run of lore:, lore-color-*: or message-*: lines comes back
+        // after an effect:, effect-yx:, dice:, expr:, hit: or msgt: line. C's handlers work on the
+        // last level, string_append()ing each line.
         List<MonsterSpellLevel> levels = assemble(
                 text(null, "one", "a", "b", "c", "d"),
                 text(null, " two", "A", "B", "C", "D"));
@@ -247,6 +249,49 @@ class MonsterSpellLevelAssemblerTest {
         assertEquals(ColourEnum.COLOUR_DARK, levels.get(0).getLoreAttr());
     }
 
+    /**
+     * A later power-less record replaces the resist and immune colours as well as the base one, and
+     * an unknown name replaces with white. {@code parse_mon_spell_lore_color_resist} and
+     * {@code parse_mon_spell_lore_color_immune} ({@code mon-init.c}) assign to the last level just
+     * as the base handler does, and {@code color_text_to_attr} ({@code z-color.c}) answers white for
+     * a name it does not know. The base colour, not named again, is kept.
+     *
+     * <p>Function aLaterRecordReplacesTheResistAndImmuneColoursToo coded on 261219, commented in
+     * full on 261219.
+     */
+    @Test
+    void aLaterRecordReplacesTheResistAndImmuneColoursToo() {
+        List<MonsterSpellLevel> levels = assemble(
+                colours(null, "Red", "Green", "Blue"),
+                colours(null, null, "Violet", "Nonsense"));
+
+        assertEquals(1, levels.size());
+        assertEquals(ColourEnum.COLOUR_RED, levels.get(0).getLoreAttr());
+        assertEquals(ColourEnum.COLOUR_VIOLET, levels.get(0).getLoreAttrResist());
+        assertEquals(ColourEnum.COLOUR_WHITE, levels.get(0).getLoreAttrImmune());
+    }
+
+    /**
+     * A level opened by a later {@code power-cutoff:} with no colour lines of its own holds
+     * {@code COLOUR_DARK} in all three colours, not the colours of the level before it.
+     * {@code parse_mon_spell_power_cutoff} ({@code mon-init.c}) appends a {@code mem_zalloc}'d level,
+     * and colour 0 is {@code COLOUR_DARK}.
+     *
+     * <p>Function aLaterLevelWithAPowerAndNoColourHoldsColourDark coded on 261219, commented in full
+     * on 261219.
+     */
+    @Test
+    void aLaterLevelWithAPowerAndNoColourHoldsColourDark() {
+        List<MonsterSpellLevel> levels = assemble(
+                colours(null, "Red", "Green", "Blue"),
+                text("30", "thirty", "", "", "", ""));
+
+        assertEquals(List.of(0, 30), powers(levels));
+        assertEquals(ColourEnum.COLOUR_DARK, levels.get(1).getLoreAttr());
+        assertEquals(ColourEnum.COLOUR_DARK, levels.get(1).getLoreAttrResist());
+        assertEquals(ColourEnum.COLOUR_DARK, levels.get(1).getLoreAttrImmune());
+    }
+
     @Test
     void aRecordWithAPowerNeverMergesEvenAtTheSamePower() {
         List<MonsterSpellLevel> levels = assemble(
@@ -315,5 +360,119 @@ class MonsterSpellLevelAssemblerTest {
     @Test
     void aSpaceColourCharacterIsDarkAsInColorCharToAttr() {
         assertEquals(ColourEnum.COLOUR_DARK, baseColourOf(" "));
+    }
+
+    /**
+     * Each text and colour field of a record that carries a power lands in its own field of the
+     * new level, on the first-record route (blank level 0 in front) and the later-record route.
+     * C's handlers store {@code message-vis} in {@code message}, {@code message-invis} in
+     * {@code blind_message}, {@code message-miss} in {@code miss_message} and {@code message-save}
+     * in {@code save_message} ({@code mon-init.c}); the four values here are all different so a
+     * swapped pair shows.
+     *
+     * <p>Function everyFieldOfARecordWithAPowerLandsInItsOwnField coded and commented in full on
+     * 261219.
+     */
+    @Test
+    void everyFieldOfARecordWithAPowerLandsInItsOwnField() {
+        MonsterSpellLevelParseRecord withPower = new MonsterSpellLevelParseRecord(
+                "10", "lore", "r", "g", "b", "vis", "invis", "miss", "save", 5);
+
+        for (List<MonsterSpellLevel> levels : List.of(
+                assemble(withPower),
+                assemble(text(null, "zero", "", "", "", ""), withPower))) {
+            MonsterSpellLevel level = levels.get(1);
+
+            assertEquals(10, level.getPower());
+            assertEquals("lore", level.getLoreDesc());
+            assertEquals(ColourEnum.COLOUR_RED, level.getLoreAttr());
+            assertEquals(ColourEnum.COLOUR_GREEN, level.getLoreAttrResist());
+            assertEquals(ColourEnum.COLOUR_BLUE, level.getLoreAttrImmune());
+            assertEquals("vis", level.getMessage());
+            assertEquals("invis", level.getBlindMessage());
+            assertEquals("miss", level.getMissMessage());
+            assertEquals("save", level.getSaveMessage());
+        }
+    }
+
+    /**
+     * A long chain mixing records with and without a power: each power-less record joins the
+     * level before it, wherever that level is, and each record with a power opens a new one. C's
+     * handlers always work on the last level of the chain, so the lore text of the three levels
+     * is "a", "bcd" and "ef".
+     *
+     * <p>Function aLongChainOfPowerLessAndPowerRecordsJoinsEachRunToTheLevelBeforeIt coded and
+     * commented in full on 261219.
+     */
+    @Test
+    void aLongChainOfPowerLessAndPowerRecordsJoinsEachRunToTheLevelBeforeIt() {
+        List<MonsterSpellLevel> levels = assemble(
+                text(null, "a", "", "", "", ""),
+                text("10", "b", "", "", "", ""),
+                text(null, "c", "", "", "", ""),
+                text(null, "d", "", "", "", ""),
+                text("20", "e", "", "", "", ""),
+                text(null, "f", "", "", "", ""));
+
+        assertEquals(List.of(0, 10, 20), powers(levels));
+        assertEquals("a", levels.get(0).getLoreDesc());
+        assertEquals("bcd", levels.get(1).getLoreDesc());
+        assertEquals("ef", levels.get(2).getLoreDesc());
+    }
+
+    /**
+     * A colour value of more than one character is a name, never a code with trailing text. C's
+     * handlers test {@code strlen(color) > 1} and then call {@code color_text_to_attr()}, which
+     * compares the whole value with each colour name and answers white when none matches, so
+     * {@code "dd"} (two dark codes) and {@code "Light Green "} (a name with a trailing space) are
+     * white, while {@code "Light Green"} and {@code "light green"} are light green.
+     *
+     * <p>Function aMultiCharacterColourIsMatchedAsAWholeNameOrIsWhite coded and commented in full
+     * on 261219.
+     */
+    @Test
+    void aMultiCharacterColourIsMatchedAsAWholeNameOrIsWhite() {
+        assertEquals(ColourEnum.COLOUR_WHITE, baseColourOf("dd"));
+        assertEquals(ColourEnum.COLOUR_WHITE, baseColourOf("Light Green "));
+        assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, baseColourOf("Light Green"));
+        assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, baseColourOf("light green"));
+    }
+
+    /**
+     * A one-character colour is a code, not a name: {@code color_char_to_attr()} compares the
+     * character with each colour's {@code index_char} and ignores names, so {@code "G"} is light
+     * green and {@code "g"} is green, and the names of one-letter colours do not exist to be
+     * matched.
+     *
+     * <p>Function aSingleCharacterColourIsAnIndexCodeAndCaseDecidesWhichColour coded and commented
+     * in full on 261219.
+     */
+    @Test
+    void aSingleCharacterColourIsAnIndexCodeAndCaseDecidesWhichColour() {
+        assertEquals(ColourEnum.COLOUR_GREEN, baseColourOf("g"));
+        assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, baseColourOf("G"));
+    }
+
+    /**
+     * A single high-bit colour character is white on all three directives. C's
+     * {@code color_char_to_attr} ({@code z-color.c}) hands a negative {@code char} straight back, and
+     * {@code parse_mon_spell_lore_color} and its resist and immune twins ({@code mon-init.c}) then
+     * return {@code PARSE_ERROR_INVALID_COLOR}, so a lone byte with the high bit set ends the load
+     * where {@code char} is signed. The port has no negative character: the characters a decoder
+     * gives for such a byte, U+00E9 from Latin-1 or U+FFFD from UTF-8, match no colour and are white.
+     * Accepted deviation, extended to monster spells on 261219.
+     *
+     * <p>Function aHighBitColourCharacterIsWhiteWhereCRefusesOnASignedCharPlatform coded on 261219,
+     * commented in full on 261219.
+     */
+    @Test
+    void aHighBitColourCharacterIsWhiteWhereCRefusesOnASignedCharPlatform() {
+        for (String character : List.of("\u00E9", "\uFFFD")) {
+            MonsterSpellLevel level = assemble(colours(null, character, character, character)).get(0);
+
+            assertEquals(ColourEnum.COLOUR_WHITE, level.getLoreAttr(), "base " + character);
+            assertEquals(ColourEnum.COLOUR_WHITE, level.getLoreAttrResist(), "resist " + character);
+            assertEquals(ColourEnum.COLOUR_WHITE, level.getLoreAttrImmune(), "immune " + character);
+        }
     }
 }

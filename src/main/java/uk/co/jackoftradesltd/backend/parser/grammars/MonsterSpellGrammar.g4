@@ -162,7 +162,7 @@ messageMiss
 levelDirectives                                                            
           returns[String loreStr, String loreColourBaseStr, String loreColourResistStr,
                   String loreColourImmuneStr, String messageVisStr, String messageInvisStr,
-                  String messageMissStr, String messageSaveStr, Integer line]
+                  String messageMissStr, String messageSaveStr, int line]
           : {     $line = $start.getLine();
                   $loreStr = "";
                   $loreColourBaseStr = null;
@@ -190,7 +190,7 @@ levelDirectives
 //
 // Rule powerCutoffBlock coded before 261112, commented in full on 261112.
 powerCutoffBlock
-          returns[String powerCutOffVal, Integer line,
+          returns[String powerCutOffVal, int line,
                   String loreStr, String loreColourBaseStr, String loreColourResistStr,
                   String loreColourImmuneStr, String messageVisStr, String messageInvisStr,
                   String messageMissStr, String messageSaveStr]

@@ -45,14 +45,16 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Class MonsterSpellAssemblerTest coded and commented in full on 261027, name tests split on
  * 261219 for the lenient {@code MonsterSpell.lookup}; {@code hit:} sign, prefix, blank and clamp
- * tests added on 261219.
+ * tests added on 261219; the {@code level()} helper changed on 261219 to build the null power and
+ * null colours the grammar produces.
  */
 class MonsterSpellAssemblerTest {
 
     private static final String FILE = "monster_spell.txt";
 
     private static MonsterSpellLevelParseRecord level() {
-        return new MonsterSpellLevelParseRecord("", "lore", "", "", "", "", "", "", "", 4);
+        // The grammar gives a level no power and no colours as null, and absent text as "".
+        return new MonsterSpellLevelParseRecord(null, "lore", null, null, null, "", "", "", "", 4);
     }
 
     private static MonsterSpellParseRecord record(String name, String msgt, String hit) {

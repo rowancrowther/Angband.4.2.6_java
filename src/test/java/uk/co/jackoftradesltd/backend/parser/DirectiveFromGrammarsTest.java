@@ -260,4 +260,29 @@ class DirectiveFromGrammarsTest {
         assertEquals(List.of("name", "type", "code", "power", "mult", "type-mult"), names(ds));
         assertEquals(List.of(1, 2, 5, 6, 7, 8), lines(ds));
     }
+
+    /**
+     * {@code bindui} is registered in C as {@code sym ui}, {@code int aux}, {@code ?int uival}, so
+     * its directive always arrives with four values: the entry name, the tag text, the aux figure
+     * and the explicit value. The tag is the text between the angle brackets, without them
+     * ({@code STR}, not {@code <STR>}), and is {@code ""} when the line has none. An absent
+     * {@code uival} is {@code null} and not {@code ""}, which keeps C's {@code parser_hasval}
+     * distinction between no value and a real 0. The expected lists are written from the data-file
+     * format, not read back from the grammar.
+     */
+    @Test
+    void aBinduiDirectiveAlwaysCarriesFourValuesWithABareTagAndANullForNoValue() {
+        List<Directive> ds = objectProperty("""
+                name:strength
+                type:stat
+                code:STR
+                bindui:entry<STR>:0:5
+                bindui:plain:1
+                bindui:zero:0:0
+                """);
+
+        assertEquals(java.util.Arrays.asList("entry", "STR", "0", "5"), ds.get(3).values());
+        assertEquals(java.util.Arrays.asList("plain", "", "1", null), ds.get(4).values());
+        assertEquals(java.util.Arrays.asList("zero", "", "0", "0"), ds.get(5).values());
+    }
 }

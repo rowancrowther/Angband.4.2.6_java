@@ -37,8 +37,9 @@
 //   type-mult:
 //       two values, the tval name as written (it may contain a space) and the multiplier.
 //   bindui:
-//       four values, always: the entry name, the <TAG> or "" if there is none, the aux
-//       figure, and the explicit value or null if there is none.
+//       four values, always: the entry name, the tag text without its angle brackets (STR
+//       for <STR>) or "" if there is none, the aux figure, and the explicit value or null
+//       if there is none. The assembler puts the brackets back.
 //
 // Verified against the real data (79 records) on 261115: type: precedes code: in every record
 // (C requires it, since code resolves against a table chosen by type); subtype: and

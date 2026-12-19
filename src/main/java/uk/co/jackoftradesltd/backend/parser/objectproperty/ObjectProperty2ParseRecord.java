@@ -27,14 +27,14 @@ import java.util.List;
  * appeared, and nothing else. The grammar does extraction only, so every value is raw text
  * and nothing has been checked, parsed or resolved; that is the assembler's work.
  *
- * <p>The list is the point of this shapes. C's {@code parse_object_property_*} handlers read the
- * record as it stands when each line arrives. {@code code:} and {@code bindui:} look at the type
- * held at that moment and refuse a record whose type is still 0
+ * <p>The list is the point of this shape. C's {@code parse_object_property_*} handlers in
+ * {@code obj-init.c} read the record as it stands when each line arrives. {@code code:} and {@code bindui:} 
+ * look at the type held at that moment and refuse a record whose type is still 0
  * ({@code PARSE_ERROR_MISSING_OBJ_PROP_TYPE}), {@code code:} is resolved against the table that
  * type selects, and a later {@code type:} only overwrites the type. A record that kept one final
  * value per field lost that order. A list keeps it, and keeps a repeated line whole, so the
  * assembler can do what C does with each directive: a repeated {@code msg:} or {@code desc:}
- * replaces the earlier text, and every {@code bindui:} binds.
+ * replaces the earlier text, and every {@code bindui:} that names a UI entry binds.
  *
  * <p><b>Shape.</b> As the grammar builds it, the first entry is always the {@code name:} line,
  * and the list is never {@code null}. Every other directive may appear in any order, any number
@@ -53,18 +53,28 @@ import java.util.List;
  *       {@code mult} are unparsed.</li>
  *   <li>{@code type-mult}: two values, the tval name as written (it may contain a space, such as
  *       {@code dragon armor}) and the multiplier, unparsed.</li>
- *   <li>{@code bindui}: four values, always: the entry name, the {@code <TAG>} or {@code ""} if
- *       there is none, the aux figure, and the explicit value or {@code null} if there is none.
+ *   <li>{@code bindui}: four values, always: the entry name, the tag text without its angle
+ *       brackets ({@code STR} for {@code <STR>}) or {@code ""} if there is none, the aux figure,
+ *       and the explicit value or {@code null} if there is none. The assembler puts the brackets
+ *       back when it builds the entry name.
  *       The {@code null}, rather than {@code ""}, keeps C's {@code parser_hasval} distinction
- *       between "no value" and a real 0.</li>
+ *       between "no value" and a real 0. C registers the line as {@code bindui sym ui int aux
+ *       ?int uival} and takes the whole {@code sym}, tag included, as the entry name; the split
+ *       into name and tag is the lexer's, and the assembler joins them again.</li>
  * </ul>
  *
- * <p>This is the parse-time counterpart to C's {@code struct obj_property}
- * ({@code src/obj-properties.h}), in the reader, record, assembler pipeline used across the
- * grammar suite.
+ * <p>The record holds whatever list it is given: it does not check that the first entry is
+ * {@code name:}, that the list is non-empty or that no value is {@code null}. C's refusal of a
+ * directive before any {@code name:} ({@code PARSE_ERROR_MISSING_RECORD_HEADER}) is the grammar's
+ * and the assembler's, not the record's.
  *
- * <p>Record ObjectProperty2ParseRecord coded on 261114, commented in full on 261114 (the sentence
- * on the record's line corrected 261114).
+ * <p>This is the parse-time counterpart to C's {@code struct obj_property}
+ * ({@code obj-properties.h}) and to the records {@code parse_object_property_name} starts in
+ * {@code obj-init.c}, in the reader, record, assembler pipeline used across the grammar suite.
+ *
+ * <p>Record ObjectProperty2ParseRecord coded on 261114, commented in full on 261219 (the sentence
+ * on the record's line corrected 261114; the {@code bindui} tag and bind wording and a typo corrected
+ * 261219; C cross-references and the {@code bindui} shape added 261219).
  *
  * @param directives the record's directive lines in file order, starting with its
  *                   {@code name:} line

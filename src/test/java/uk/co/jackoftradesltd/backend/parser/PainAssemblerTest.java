@@ -18,6 +18,8 @@
 package uk.co.jackoftradesltd.backend.parser;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.pain.PainAssembler;
 import uk.co.jackoftradesltd.backend.parser.pain.PainParseRecord;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
@@ -38,15 +40,17 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>Every test is driven from a hand-built {@link PainParseRecord}, whose message list is
  * {@code [typeNum, msg1..msgN]} as the grammar hands it over, so one thing can be varied at a time.
  * C quits on the first bad line, so the refusals expect a {@link DataFileParseException} and never
- * a record dropped. The serials are the text of an
- * {@code INTEGER} token, which is digits with an optional {@code -}; hexadecimal cannot reach the
- * assembler.
+ * a record dropped. The serials are the text of a {@code PainLexer} {@code UINT} token, which is
+ * handed over as written: an optional sign, an optional {@code 0x}, digits (and {@code a-f}), and
+ * any tail up to the colon. So {@code 0x10}, {@code +5}, {@code 5abc} and {@code ff} all reach the
+ * assembler, and the last ends the load as {@code strtoul} finds no digit in it.
  *
  * <p>Number-reading cases that C wraps at 32 bits (such as {@code 4294967296}) are not tested: the
  * port clamps to an {@code int} on purpose (decided 261027).
  *
  * <p>Test class PainAssemblerTest coded on 261028, commented in full on 261028, error sink test
- * removed on 261105 for the removal of the soft-error path.
+ * removed on 261105 for the removal of the soft-error path, serial forms pinned at the assembler
+ * on 261219, signed-prefix case added on 261219.
  *
  * @author Rowan Crowther
  */
@@ -167,6 +171,53 @@ class PainAssemblerTest {
         assertEquals(0, indexOf("08"));
         assertEquals(0, indexOf("0089"));
         assertEquals(7, indexOf("078"));
+    }
+
+    /**
+     * {@code strtoul} in base 0 takes {@code 0x} or {@code 0X} as hexadecimal, and a {@code 0x}
+     * with no hex digit after it reads the {@code 0} (so {@code 0x} and {@code 0xg} are 0).
+     */
+    @Test
+    void aHexSerialIsReadAsHexadecimal() {
+        assertEquals(16, indexOf("0x10"));
+        assertEquals(31, indexOf("0X1f"));
+        assertEquals(0, indexOf("0x"));
+        assertEquals(0, indexOf("0xg"));
+    }
+
+    /** A leading {@code +} is accepted by {@code strtoul}, and {@code parser_parse} does not look at the tail. */
+    @Test
+    void aPlusSignAndATrailingTailAreAccepted() {
+        assertEquals(5, indexOf("+5"));
+        assertEquals(5, indexOf("5abc"));
+        assertEquals(5, indexOf("5 "));
+    }
+
+    /**
+     * {@code strtoul} finds no digit in these, so {@code z == tok} and {@code parser_parse}
+     * returns {@code PARSE_ERROR_NOT_NUMBER}: {@code ff} and {@code abc} have no {@code 0x} to make
+     * the letters digits, and {@code +-5} has a second sign where the digit should be.
+     */
+    @ParameterizedTest(name = "serial [{0}] ends the load")
+    @ValueSource(strings = {"ff", "abc", "+-5"})
+    void aSerialWithNoDigitEndsTheLoad(String serial) {
+        DataFileParseException thrown = refused(record(serial, 7, 4));
+
+        assertTrue(thrown.getMessage().contains("line: 4"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains(FILE), thrown::getMessage);
+    }
+
+    /**
+     * {@code strtoul} takes the {@code +} first and then chooses the base from what follows, so
+     * {@code +0x10} is 16 and {@code +010} is 8; a {@code +} with nothing after it has no digit
+     * ({@code z == tok}) and ends the load.
+     */
+    @Test
+    void aPlusSignIsFollowedByTheUsualBaseChoice() {
+        assertEquals(16, indexOf("+0x10"));
+        assertEquals(8, indexOf("+010"));
+        assertEquals(0, indexOf("+0"));
+        refused(record("+", 7, 2));
     }
 
     // ---- The serial: a leading minus --------------------------------------

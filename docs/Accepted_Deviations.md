@@ -149,6 +149,7 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Reach:** none. Both fields are always equal for a base read from `monster_base.txt`. Neither has an accessor yet.
 - **Revisit:** when the first accessor is added, or when the record is next reworked. Then drop one component from the
   record, the grammar, the assembler and the `MonsterBase` constructor.
+- **Pinned by:** `inGameNameCurrentlyMirrorsTheDescription` in `MonsterBaseGrammarTest` (named here 2026-12-18).
 - **Accepted:** 2026-10-10. Marked in the `MonsterBase` and `MonsterBaseParseRecord` Javadoc.
 
 ### A blank or bar before the first flag on a `flags:` line

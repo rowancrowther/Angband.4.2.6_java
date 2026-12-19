@@ -26,8 +26,7 @@ import uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseParseRecord;
 import java.io.IOException;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Grammar-level tests for the split {@code MonsterBaseLexer}/{@code MonsterBaseGrammar} pair, driving
@@ -42,7 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *       glyph a single character;</li>
  *   <li>the {@code file} rule loops the entries, one record each;</li>
  *   <li>each {@code monsterBase} captures name/glyph/pain/desc raw and accumulates repeated
- *       {@code flags:} lines, with {@code flags:} optional;</li>
+ *       {@code flags:} lines; after {@code name:} every directive is optional, and one left out
+ *       arrives as its empty value;</li>
  *   <li>{@code inGameName} is currently wired to the {@code desc:} text (so it mirrors
  *       {@code description}).</li>
  * </ul>
@@ -50,7 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>Both lexer and parser are wired to {@link #FAIL_FAST} so any hard syntax error surfaces as a
  * test failure rather than ANTLR's silent recovery.
  *
- * <p>Class MonsterBaseGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed.
+ * <p>Class MonsterBaseGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed,
+ * and on 261218 for the optional directives and the absent-value test.
  *
  * @author Rowan Crowther
  */
@@ -74,8 +75,12 @@ class MonsterBaseGrammarTest {
 
 
     /**
-     * Render one template block. {@code flags} may be empty (the grammar makes {@code flags:}
-     * optional); each entry always carries the mandatory name/glyph/pain/desc.
+     * Render one full template block: name, glyph, pain, any {@code flags:} lines, then desc.
+     * {@code flagLines} may be empty. The grammar needs only the {@code name:} line; this helper
+     * writes all of them so each test reads one well-formed record.
+     *
+     * <p>Function entry coded before 261104, updated on 261218 once every directive but
+     * {@code name:} was known to be optional.
      */
     private static String entry(String name, char glyph, int pain, String desc, String... flagLines) {
         StringBuilder sb = new StringBuilder("name:").append(name).append("\n")
@@ -173,6 +178,92 @@ class MonsterBaseGrammarTest {
                 parse(entry("creeping coins", '$', 9, "Creeping Coins"));
 
         assertEquals("creeping coins", file.bases.get(0).codeName());
+    }
+
+    /**
+     * A record of a {@code name:} line alone carries the empty value for every directive it left
+     * out: {@code ""} for the glyph and the pain, an empty flag list, and {@code null} for both
+     * text components. C's {@code parse_mon_base_name} ({@code mon-init.c}) allocates the record
+     * with {@code mem_zalloc}, so {@code text} is NULL until a {@code desc:} line sets it, and the
+     * record's Javadoc promises {@code null}, not {@code ""}. Pinned here at the grammar because
+     * {@code MonsterBaseAssembler} turns {@code ""} into {@code null} as well, so a reader-level
+     * test would not see the difference.
+     *
+     * <p>Function aNameOnlyRecordCarriesTheEmptyValueForEveryAbsentDirective coded on 261218,
+     * commented in full on 261218.
+     */
+    @Test
+    void aNameOnlyRecordCarriesTheEmptyValueForEveryAbsentDirective() {
+        MonsterBaseGrammar.FileContext file = parse("name:orc\n");
+
+        assertEquals(1, file.bases.size());
+        MonsterBaseParseRecord record = file.bases.get(0);
+        assertEquals("orc", record.codeName());
+        assertEquals("", record.glyph(), "no glyph: line");
+        assertEquals("", record.pain(), "no pain: line");
+        assertTrue(record.flags().isEmpty(), "no flags: line");
+        assertNull(record.inGameName(), "no desc: line, so null, not \"\"");
+        assertNull(record.description(), "no desc: line, so null, not \"\"");
+        assertEquals(1, record.line(), "line of the name: line");
+    }
+
+    /**
+     * After {@code name:} the directives may come in any order and repeat, as C's
+     * {@code parse_mon_base_*} handlers ({@code mon-init.c}) each act on the current base alone:
+     * {@code parse_mon_base_glyph} and {@code parse_mon_base_pain} overwrite their field, so the
+     * last one written wins; {@code parse_mon_base_flags} ORs every {@code flags:} line into the
+     * bitfield, so the record holds all the codes; {@code parse_mon_base_desc} calls
+     * {@code string_append} with no separator, so the {@code desc:} lines join end to end.
+     * Expected values come from those handlers, not from the grammar.
+     *
+     * <p>Function aRepeatedAndUnorderedRecordFollowsCsHandlers coded on 261219, commented in full
+     * on 261219.
+     */
+    @Test
+    void aRepeatedAndUnorderedRecordFollowsCsHandlers() {
+        MonsterBaseGrammar.FileContext file = parse("name:orc\n"
+                + "desc:An\n"
+                + "glyph:o\n"
+                + "flags:ANIMAL\n"
+                + "pain:1\n"
+                + "desc:orc.\n"
+                + "glyph:O\n"
+                + "flags:EVIL | WEIRD_MIND\n"
+                + "pain:2\n");
+
+        assertEquals(1, file.bases.size());
+        MonsterBaseParseRecord record = file.bases.get(0);
+        assertEquals("orc", record.codeName());
+        assertEquals("O", record.glyph(), "last glyph: line wins");
+        assertEquals("2", record.pain(), "last pain: line wins");
+        assertEquals(List.of("ANIMAL", "EVIL", "WEIRD_MIND"), record.flags(),
+                "flags: lines accumulate, in file order");
+        assertEquals("Anorc.", record.description(), "desc: lines join end to end");
+        assertEquals(record.description(), record.inGameName(), "the accepted twin of description");
+    }
+
+    /**
+     * A {@code name:} line starts a fresh base ({@code parse_mon_base_name} allocates a zeroed
+     * {@code monster_base}), so nothing from the previous record carries over, and each record
+     * remembers the line of its own {@code name:}.
+     *
+     * <p>Function aNewNameStartsAFreshRecordWithItsOwnLine coded on 261219, commented in full on
+     * 261219.
+     */
+    @Test
+    void aNewNameStartsAFreshRecordWithItsOwnLine() {
+        MonsterBaseGrammar.FileContext file = parse("name:a\nglyph:a\nflags:ANIMAL\ndesc:First\n"
+                + "\nname:b\n");
+
+        assertEquals(2, file.bases.size());
+        MonsterBaseParseRecord second = file.bases.get(1);
+        assertEquals("b", second.codeName());
+        assertEquals(6, second.line(), "line of its own name: line");
+        assertEquals("", second.glyph(), "glyph does not leak from the previous base");
+        assertTrue(second.flags().isEmpty(), "flags do not leak from the previous base");
+        assertNull(second.description(), "desc does not leak from the previous base");
+        assertEquals(List.of("ANIMAL"), file.bases.get(0).flags());
+        assertEquals(1, file.bases.get(0).line());
     }
 
     @Test

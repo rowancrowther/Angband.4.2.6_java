@@ -1010,4 +1010,28 @@ class MonsterBaseReaderTest {
                 () -> assembler.assemble(List.of(painOnly), "two.txt"));
         assertTrue(e.getMessage().contains("illegal pain value: 13"), e::getMessage);
     }
+
+    /**
+     * A bad {@code pain:} line followed by a good one in the same record. C's
+     * {@code parse_mon_base_pain} ({@code mon-init.c}) checks each line as it is read, so
+     * {@code pain:99} (past {@code mp_max}) stops the load with {@code PARSE_ERROR_OUT_OF_BOUNDS}
+     * and {@code pain:-1} stops it because {@code parser_parse} refuses a minus on a {@code uint},
+     * whatever comes after. The {@code monsterBase} rule in {@code MonsterBaseGrammar.g4} keeps only
+     * the last {@code pain:} value, so the record holds {@code "1"} and the base loads with pain set
+     * 1. Parked with the directive-style rework in {@code docs/Parked.md}; this test flips to
+     * expecting a throw when that lands. A glyph cannot be hidden this way, as the lexer refuses a
+     * bad {@code glyph:} line before any record is built.
+     *
+     * <p>Function aBadPainHiddenByALaterGoodOneLoadsHereWhereCRefusesTheFirst coded on 261218,
+     * commented in full on 261218.
+     */
+    @Test
+    void aBadPainHiddenByALaterGoodOneLoadsHereWhereCRefusesTheFirst() throws Exception {
+        for (String bad : List.of("99", "-1")) {
+            ParseResult<MonsterBase> result = load("hidden-pain.txt",
+                    "name:orc\nglyph:o\npain:" + bad + "\npain:1\ndesc:Orc\n");
+
+            assertEquals(1, painIndexOf(result.items().get(0)), "after pain:" + bad);
+        }
+    }
 }

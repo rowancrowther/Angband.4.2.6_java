@@ -26,12 +26,19 @@ import java.util.List;
  * (its {@link PlayerClassParseRecord#magic()} is {@code null}).
  *
  * <p>Format: {@code magic:firstSpell:spellWeight:numBooks} followed by one or more {@code book:} blocks.
+ * The three scalars are C's three {@code uint} fields of {@code parse_class_magic()} ({@code init.c}),
+ * kept as raw text so that {@link ClassMagicAssembler} can apply C's negative-number and no-digit
+ * refusals to the exact characters of the line. The record is plain data: it holds no behaviour
+ * and applies no check of its own.
  *
  * <p><b>A repeated {@code magic:} block.</b> C refuses a second {@code magic:} line in one class
- * ({@code PARSE_ERROR_REPEATED_DIRECTIVE} in {@code parse_class_magic()}, {@code init.c}).
- * {@code PlayerClassGrammar.g4} does not stop the parse there: it hands the second block on as a
- * record whose {@code firstSpell}, {@code spellWeight} and {@code numBooks} are all {@code null},
- * with that block's own {@code books} and {@code line}, and {@link ClassMagicAssembler} refuses it.
+ * ({@code PARSE_ERROR_REPEATED_DIRECTIVE} in {@code parse_class_magic()}, {@code init.c}), but it
+ * tests whether the first line allocated any books, so a second line after a first that declared
+ * 0 books loads in C. {@code PlayerClassGrammar.g4} does not stop the parse at a second block: it
+ * hands it on as a record whose {@code firstSpell}, {@code spellWeight} and {@code numBooks} are
+ * all {@code null}, with that block's own {@code books} and {@code line}, and
+ * {@link ClassMagicAssembler} refuses it. The grammar keeps only the last block it builds, so the
+ * repeated block takes the place of the first one in {@link PlayerClassParseRecord#magic()}.
  * All-{@code null} scalars therefore mean "repeated block", not "missing value"; the grammar never
  * produces a record with only some of them {@code null}.
  *

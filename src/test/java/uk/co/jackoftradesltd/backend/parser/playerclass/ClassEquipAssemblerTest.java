@@ -30,7 +30,9 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerOptionEnum;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,20 +54,25 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link DataFileParseException} naming the line and the value, and the tests below expect that and
  * not a dropped entry.
  *
- * <p>The object-kind registry is seeded with two kinds by reflection and restored afterwards.
+ * <p>The object-kind registry is seeded by reflection with five kinds, in both the kind list and the
+ * tval-and-sval index that a numeric subtype is looked up in, and restored afterwards.
  *
  * <p>From 261028 it also covers the tval forms, the numeric and named subtype forms read by
  * {@code lookup_sval()} in {@code obj-util.c}, and the {@code strtok(" |")} tokenising of
- * {@code eopts}. Two tests are marked ACCEPTED DEVIATION: they pin the numeric-subtype behaviour
- * that differs from C by decision, so a change to it fails loudly.
+ * {@code eopts}. From 261220 it follows the single subtype lookup through
+ * {@code ObjectRegistry.lookupObjectKind(TValue, String)}: the two numeric-subtype deviations
+ * accepted on 261028 are gone and their tests now pin C's behaviour. One test, named
+ * {@code ...HereWhereCCrashes}, pins the ruling that a numeric subtype with no kind is refused at
+ * load where C asserts at birth ({@code docs/C_Crashes_Java_Throws.md}).
  *
- * <p>Class ClassEquipAssemblerTest coded on 261009, commented in full on 261028.
+ * <p>Class ClassEquipAssemblerTest coded on 261009, commented in full on 261028, updated on 261220.
  *
  * @author Rowan Crowther
  */
 class ClassEquipAssemblerTest {
 
     private Object savedKinds;
+    private Object savedIndex;
 
     private static Field registryField(String name) throws Exception {
         Field f = ObjectRegistry.class.getDeclaredField(name);
@@ -73,8 +80,9 @@ class ClassEquipAssemblerTest {
         return f;
     }
 
-    private static ObjectKind kind(TValue tValue, String name) throws Exception {
+    private static ObjectKind kind(TValue tValue, String name, int sVal) throws Exception {
         ObjectKind k = new ObjectKind();
+        k.setsVal(sVal);
         Field t = ObjectKind.class.getDeclaredField("tValue");
         t.setAccessible(true);
         t.set(k, tValue);
@@ -87,16 +95,31 @@ class ClassEquipAssemblerTest {
     @BeforeEach
     void seedKinds() throws Exception {
         Field f = registryField("objectKinds");
+        Field index = registryField("kindsByTvalSval");
         savedKinds = f.get(null);
+        savedIndex = index.get(null);
+
         List<ObjectKind> kinds = new ArrayList<>();
-        kinds.add(kind(TValue.TV_FOOD, "Ration of Food"));
-        kinds.add(kind(TValue.TV_LIGHT, "Wooden Torch"));
+        Map<TValue, Map<Integer, ObjectKind>> bySval = new HashMap<>();
+        ObjectKind[] seed = {
+                kind(TValue.TV_FOOD, "Ration of Food", 1),
+                kind(TValue.TV_FOOD, "Flask of Whisky", 5),
+                kind(TValue.TV_LIGHT, "Wooden Torch", 1),
+                kind(TValue.TV_SWORD, "Dagger", 1),
+                kind(TValue.TV_SOFT_ARMOR, "Soft Leather Armour", 1),
+        };
+        for (ObjectKind k : seed) {
+            kinds.add(k);
+            bySval.computeIfAbsent(k.gettValue(), t -> new HashMap<>()).put(k.getsVal(), k);
+        }
         f.set(null, kinds);
+        index.set(null, bySval);
     }
 
     @AfterEach
     void restoreKinds() throws Exception {
         registryField("objectKinds").set(null, savedKinds);
+        registryField("kindsByTvalSval").set(null, savedIndex);
     }
 
     private static ClassEquipParseRecord food(String min, String max) {
@@ -251,7 +274,7 @@ class ClassEquipAssemblerTest {
     }
 
     @Test
-    @DisplayName("a numeric tval is its list-tvals.h index: 9 is sword, 16 is soft armor")
+    @DisplayName("a numeric tval is its list-tvals.h index: 9 is sword, 16 is soft armor, each with its kind 1")
     void numericTval() {
         assertEquals(TValue.TV_SWORD, only(withTval("9", "1")).gettValue());
         assertEquals(TValue.TV_SOFT_ARMOR, only(withTval("16", "1")).gettValue());
@@ -276,16 +299,22 @@ class ClassEquipAssemblerTest {
     }
 
     @Test
-    @DisplayName("a numeric sval is not checked against the kinds: lookup_sval() returns the number")
-    void numericSvalNeedsNoKind() {
-        assertEquals("99", only(withTval("food", "99")).getsValue());
+    @DisplayName("a numeric sval that a kind carries is accepted and kept as written")
+    void numericSvalNamingAKindIsKept() {
+        assertEquals("5", only(withTval("food", "5")).getsValue());
     }
 
     @Test
-    @DisplayName("a leading '+', leading whitespace and trailing spaces or tabs are all read as the number")
+    @DisplayName("a leading '+', leading whitespace and trailing spaces or tabs are all read as the number, and kept as written")
     void numericSvalToleratesSignAndSpace() {
-        assertEquals("5", only(withTval("food", "+5")).getsValue());
-        assertEquals("5", only(withTval("food", "  5 \t")).getsValue());
+        assertEquals("+5", only(withTval("food", "+5")).getsValue());
+        assertEquals("  5 \t", only(withTval("food", "  5 \t")).getsValue());
+    }
+
+    @Test
+    @DisplayName("a numeric sval that no kind carries is refused at load: C accepts it and asserts at birth")
+    void aNumericSvalNamingNoKindIsRefusedHereWhereCCrashes() {
+        assertNames(stops(withTval("food", "99")), "line: 1", "illegal sValue: 99");
     }
 
     @Test
@@ -302,16 +331,16 @@ class ClassEquipAssemblerTest {
     }
 
     @Test
-    @DisplayName("a negative numeric sval is refused: strtoul wraps it above INT_MAX")
+    @DisplayName("a negative numeric sval is refused: strtoul wraps it above INT_MAX, so it is looked up as a name")
     void negativeSvalRejected() {
-        assertNames(stops(withTval("food", "-5")), "negative sValue number: -5");
+        assertNames(stops(withTval("food", "-5")), "illegal sValue: -5");
     }
 
     @Test
     @DisplayName("a lone sign reads no digits, so it is looked up as a name and refused")
     void loneSignSvalRejected() {
-        assertNames(stops(withTval("food", "+")), "illegal sValue");
-        assertNames(stops(withTval("food", "-")), "negative sValue number");
+        assertNames(stops(withTval("food", "+")), "illegal sValue: +");
+        assertNames(stops(withTval("food", "-")), "illegal sValue: -");
     }
 
     @Test
@@ -333,15 +362,16 @@ class ClassEquipAssemblerTest {
     }
 
     @Test
-    @DisplayName("ACCEPTED DEVIATION 261028: a numeric sval of INT_MAX or more is kept, where C refuses it")
-    void hugeNumericSvalAcceptedDeviation() {
-        assertEquals("2147483647", only(withTval("food", "2147483647")).getsValue());
+    @DisplayName("a numeric sval of INT_MAX or more is refused, as lookup_sval() refuses r >= INT_MAX")
+    void hugeNumericSvalRefusedAsInC() {
+        assertNames(stops(withTval("food", "2147483647")), "illegal sValue: 2147483647");
     }
 
     @Test
-    @DisplayName("ACCEPTED DEVIATION 261028: '-0' is refused, where C reads it as sval 0")
-    void negativeZeroSvalRefusedDeviation() {
-        assertNames(stops(withTval("food", "-0")), "negative sValue number: -0");
+    @DisplayName("'-0' is read as the number 0, as strtoul reads it, so it is refused exactly as '0' is: no kind has sval 0")
+    void negativeZeroSvalIsReadAsZeroAsInC() {
+        assertNames(stops(withTval("food", "0")), "illegal sValue: 0");
+        assertNames(stops(withTval("food", "-0")), "illegal sValue: -0");
     }
 
     @Test
@@ -394,5 +424,142 @@ class ClassEquipAssemblerTest {
     @DisplayName("an option name is case-sensitive: streq() in lookup_option(), not stricmp")
     void optionNameIsCaseSensitive() {
         assertNames(stops(withEopts("BIRTH_NO_RECALL")), "illegal birth option value: BIRTH_NO_RECALL");
+    }
+
+    // ---- 261220: min/max as strtoul base 0 reads them, and the option list in list-options.h ----
+
+    @Test
+    @DisplayName("min and max are read as strtoul base 0: +7, 0x07, 007 and 7x are all 7")
+    void minMaxReadAsStrtoulBaseZero() {
+        for (String text : new String[]{"7", "+7", "0x07", "0X07", "007", "7x"}) {
+            StartItem item = only(new ClassEquipParseRecord("food", "Ration of Food", text, text, "none", 1));
+            assertEquals(7, item.getMin(), "min " + text);
+            assertEquals(7, item.getMax(), "max " + text);
+        }
+    }
+
+    @Test
+    @DisplayName("0x63 is 99 and accepted, 0x64 is 100 and refused: the 99 bound applies to the value, not the text")
+    void hexFigureBoundary() {
+        assertEquals(99, only(food("0x63", "0x63")).getMin());
+        assertNames(stops(food("0x64", "1")), "out of range minimum value: 0x64");
+        assertNames(stops(food("1", "0x64")), "out of range maximum value: 0x64");
+    }
+
+    @Test
+    @DisplayName("-0 is refused although its value is 0: C tests the first character of the token for '-'")
+    void negativeZeroFigureRefused() {
+        assertNames(stops(food("-0", "1")), "line: 1", "negative minimum value: -0");
+        assertNames(stops(food("1", "-0")), "line: 1", "negative maximum value: -0");
+    }
+
+    @Test
+    @DisplayName("a figure with no digits stops the load: strtoul reads nothing, PARSE_ERROR_NOT_NUMBER")
+    void figureWithNoDigitsRefused() {
+        assertNames(stops(food("abc", "1")), "line: 1");
+        assertNames(stops(food("1", "abc")), "line: 1");
+        assertNames(stops(food("+", "1")), "line: 1");
+    }
+
+    @Test
+    @DisplayName("min and max are checked independently: a good min does not excuse a bad max on the same line")
+    void goodMinDoesNotExcuseBadMax() {
+        assertNames(stops(food("99", "100")), "out of range maximum value: 100");
+    }
+
+    @Test
+    @DisplayName("every birth option in list-options.h is accepted, plain and NOT-prefixed")
+    void everyBirthOptionAccepted() {
+        String[] birth = {"birth_randarts", "birth_connect_stairs", "birth_force_descend", "birth_no_recall",
+                "birth_no_artifacts", "birth_stacking", "birth_lose_arts", "birth_feelings", "birth_no_selling",
+                "birth_start_kit", "birth_ai_learn", "birth_know_runes", "birth_know_flavors",
+                "birth_levels_persist", "birth_percent_damage"};
+        assertEquals(15, birth.length);
+        for (String name : birth) {
+            StartItem plain = only(withEopts(name));
+            assertEquals(1, plain.geteOpts().size(), name);
+            assertEquals(PlayerOptionEnum.valueOf("OP_" + name), plain.geteOpts().get(0).option(), name);
+            assertFalse(plain.geteOpts().get(0).negated(), name);
+
+            StartItem negated = only(withEopts("NOT-" + name));
+            assertEquals(PlayerOptionEnum.valueOf("OP_" + name), negated.geteOpts().get(0).option(), name);
+            assertTrue(negated.geteOpts().get(0).negated(), name);
+        }
+    }
+
+    @Test
+    @DisplayName("every interface, cheat and score option in list-options.h is refused: option_type() is not OP_BIRTH")
+    void everyNonBirthOptionRefused() {
+        String[] others = {"rogue_like_commands", "autoexplore_commands", "use_sound", "show_damage",
+                "use_old_target", "pickup_always", "pickup_inven", "show_flavors", "show_target",
+                "highlight_player", "disturb_near", "solid_walls", "hybrid_walls", "view_yellow_light",
+                "animate_flicker", "center_player", "purple_uniques", "auto_more", "hp_changes_color",
+                "mouse_movement", "notify_recharge", "effective_speed", "cheat_hear", "score_hear",
+                "cheat_room", "score_room", "cheat_xtra", "score_xtra", "cheat_live", "score_live"};
+        assertEquals(30, others.length);
+        for (String name : others)
+            assertNames(stops(withEopts(name)), "illegal non-birth option value: OP_" + name);
+    }
+
+    @Test
+    @DisplayName("the enum prefix is not part of the option name: OP_birth_no_recall is no option in lookup_option()")
+    void enumPrefixIsNotAnOptionName() {
+        assertNames(stops(withEopts("OP_birth_no_recall")), "illegal birth option value: OP_birth_no_recall");
+    }
+
+    @Test
+    @DisplayName("'none' is matched by streq(), so 'None' and 'NONE' are bad tokens")
+    void noneIsCaseSensitive() {
+        assertNames(stops(withEopts("None")), "illegal birth option value: None");
+        assertNames(stops(withEopts("NONE")), "illegal birth option value: NONE");
+    }
+
+    @Test
+    @DisplayName("separators at either end or doubled are skipped, as strtok() skips them")
+    void strayDelimitersSkipped() {
+        for (String eopts : new String[]{" birth_no_recall", "|birth_no_recall", "birth_no_recall ",
+                "birth_no_recall|", " | birth_no_recall  ||  none ", "none|birth_no_recall"}) {
+            StartItem item = only(withEopts(eopts));
+            assertEquals(1, item.geteOpts().size(), "[" + eopts + "]");
+            assertEquals(PlayerOptionEnum.OP_birth_no_recall, item.geteOpts().get(0).option(), "[" + eopts + "]");
+        }
+    }
+
+    @Test
+    @DisplayName("a repeated option, or an option and its NOT- twin, is kept as written: C does not de-duplicate")
+    void repeatedOptionsKept() {
+        List<?> twice = only(withEopts("birth_no_recall birth_no_recall")).geteOpts();
+        assertEquals(2, twice.size());
+
+        List<?> twin = only(withEopts("birth_no_recall NOT-birth_no_recall")).geteOpts();
+        assertEquals(2, twin.size());
+    }
+
+    @Test
+    @DisplayName("a bad option after the entry's tval and sval are good still stops the load at that line")
+    void badEoptReportsItsOwnLine() {
+        assertNames(stops(food("1", "1"),
+                        new ClassEquipParseRecord("light", "Wooden Torch", "1", "1", "no_such", 7)),
+                "line: 7", "illegal birth option value: no_such");
+    }
+
+    @Test
+    @DisplayName("a tval error is reported before a subtype error on the same line, as in the C callback")
+    void tvalReportedBeforeSval() {
+        assertNames(stops(withTval("nosuchtval", "No Such Thing")), "illegal tValue value: nosuchtval");
+    }
+
+    @Test
+    @DisplayName("an empty record list gives an empty result")
+    void noRecordsGiveNoItems() {
+        assertTrue(run().isEmpty());
+    }
+
+    @Test
+    @DisplayName("the result may be changed by the caller: it is a copy, not a view of the working list")
+    void resultIsMutable() {
+        List<StartItem> items = run(food("1", "1"));
+        items.clear();
+        assertTrue(items.isEmpty());
     }
 }

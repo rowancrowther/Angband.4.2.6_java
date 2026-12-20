@@ -11,31 +11,31 @@
 ### **`ClassEquipAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `ClassEquipParseRecord`s captured from a class's `equip:` lines into domain `StartItem`s.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassEquipAssembler.logger`** → `Logger` — *private final static field*
   - Outline: Receives the fatal message for each rejected `equip:` line before the `DataFileParseException` carrying the same text is thrown.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassEquipAssembler.assemble(List<ClassEquipParseRecord>, String)`** → `List<StartItem>` — *public method*
   - Outline: Assembles every parsed `equip:` line into a `StartItem`, resolving the tval and subtype, parsing the quantity range and expanding the exclusion options.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassEquipAssembler.parseEopts(String, int, String)`** → `List<StartOptionExclusion>` — *private method*
   - Outline: Parses the `eopts` clause of an `equip:` line into a list of `StartOptionExclusion`s — the birth options that suppress (or, when `NOT-` prefixed, require) this item.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassEquipParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassEquipParseRecord.java)
 

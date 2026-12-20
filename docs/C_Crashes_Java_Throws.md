@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -115,6 +115,15 @@
 - **Reach:** none from a correct caller. Every C loop bounds its index by the set's size, so the throw can only fire on a porting error.
 - **Pin:** `anIndexOutsideTheSetIsRefusedHereWhereCCrashes` in `PointSetTest`, covering the empty set, -1, the size and one past it, with `theLastValidIndexIsNotAnError` and `anIndexedLoopVisitsGridsAddedWhileItRuns` for the legal side.
 - **Write-up:** the `get` Javadoc in `PointSet.java`. There is no `docs/Accepted_Deviations.md` entry, as with the other runtime-path cases.
+
+### A numeric `equip:` subtype that names no kind in `class.txt`
+
+- **C:** `parse_class_equip` (`init.c`) takes the subtype from `lookup_sval` (`obj-util.c`), which returns a number without looking for a kind, so `equip:sword:99:1:1:none` loads. The failure comes at birth: `player_outfit` (`player-birth.c`) calls `lookup_kind`, which finds nothing, and then `assert(kind)`.
+- **Java:** `ClassEquipAssembler.assemble` throws a `DataFileParseException` at load, naming the line, the file and the subtype text.
+- **Ruling:** throw at load, not at birth. Decided 2026-12-20, on the onceover of `ClassEquipAssembler.java`.
+- **Reach:** none in the shipped `class.txt`, which names every subtype.
+- **Pin:** `aNumericSvalNamingNoKindIsRefusedHereWhereCCrashes` in `ClassEquipAssemblerTest`.
+- **Write-up:** the class and `assemble` Javadoc in `ClassEquipAssembler.java`. There is no `docs/Accepted_Deviations.md` entry, as with the other runtime-path cases.
 
 ## Cases where C does not crash in Java's terms yet
 

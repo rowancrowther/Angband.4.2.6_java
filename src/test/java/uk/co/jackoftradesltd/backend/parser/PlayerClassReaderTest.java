@@ -34,6 +34,7 @@ import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import uk.co.jackoftradesltd.middle.player.PlayerClass;
 import uk.co.jackoftradesltd.middle.player.StartItem;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
+import uk.co.jackoftradesltd.middle.player.enums.PlayerOptionEnum;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerSkill;
 
 import java.io.IOException;
@@ -89,7 +90,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * reflectively via {@link #field}.
  *
  * <p>Test class PlayerClassReaderTest coded before 261105, updated on 261105 for the removal of the
- * soft-error path, and on 261212 for the five-part description.
+ * soft-error path, on 261212 for the five-part description, and on 261220 for the {@code equip:}
+ * numeric-form tests.
  *
  * @author Rowan Crowther
  */
@@ -467,6 +469,114 @@ class PlayerClassReaderTest {
         assertEquals(2, items.size());
         assertEquals(TValue.TV_LIGHT, items.get(0).gettValue());
         assertEquals(TValue.TV_FOOD, items.get(1).gettValue());
+    }
+
+    // ---- equip: numeric tval and sval, base-zero min and max, eopts cut at a colon (261220) ----
+    //
+    // init.c registers "equip sym tval sym sval uint min uint max sym eopts". parser_parse in
+    // parser.c cuts each of those on ':' alone and reads a uint with strtoul in base 0, refusing it
+    // (PARSE_ERROR_NOT_NUMBER) only when nothing was read or the first character is '-'.
+    // tval_find_idx and lookup_sval each take a leading number as the index. These tests go through
+    // a real file, because ClassEquipAssemblerTest builds its records by hand and so cannot show
+    // whether the lexer lets the text through.
+
+    /**
+     * Seeds the tval-and-sval index that a numeric subtype is looked up in: a sword with sval 1 and
+     * a food with sval 5. {@code seed()} fills only the kind list, which is enough for names.
+     */
+    private static Map<TValue, Map<Integer, ObjectKind>> numericEquipKindIndex() throws Exception {
+        Map<TValue, Map<Integer, ObjectKind>> index = new HashMap<>();
+        Object[][] rows = {{TValue.TV_SWORD, "Dagger", 1}, {TValue.TV_FOOD, "Flask of Whisky", 5}};
+        for (Object[] row : rows) {
+            ObjectKind kind = new ObjectKind();
+            kind.setsVal((Integer) row[2]);
+            field(kind, ObjectKind.class, "tValue", row[0]);
+            field(kind, ObjectKind.class, "sValueName", row[1]);
+            index.computeIfAbsent((TValue) row[0], t -> new HashMap<>()).put((Integer) row[2], kind);
+        }
+        return index;
+    }
+
+    private List<StartItem> startItemsOf(String fileName, String equipLines) throws IOException {
+        return load(fileName, "name:Adventurer\n" + equipLines).items().get(0).getStartItems();
+    }
+
+    @Test
+    void aNumericTvalAndSvalLoadAsInC() throws Exception {
+        // tval_find_idx reads 9 as the sword tval and lookup_sval reads 1 and 5 as the svals, so
+        // both lines load, and the item keeps the text as written. The list is in reverse file order.
+        Object saved = setStatic("kindsByTvalSval", numericEquipKindIndex());
+        try {
+            List<StartItem> items = startItemsOf("equip-numeric.txt",
+                    "equip:9:1:1:1:none\nequip:food:5:2:3:none\n");
+
+            assertEquals(2, items.size());
+            assertEquals(TValue.TV_FOOD, items.get(0).gettValue());
+            assertEquals("5", items.get(0).getsValue());
+            assertEquals(TValue.TV_SWORD, items.get(1).gettValue());
+            assertEquals("1", items.get(1).getsValue());
+        } finally {
+            setStatic("kindsByTvalSval", saved);
+        }
+    }
+
+    @Test
+    void aPlusHexOrOctalMinAndMaxAreReadInBaseZeroAsInC() throws IOException {
+        // strtoul base 0: +7, 0x07, 0X07 and 007 are all 7.
+        int n = 0;
+        for (String text : new String[]{"7", "+7", "0x07", "0X07", "007"}) {
+            List<StartItem> items = startItemsOf("equip-base0-" + n++ + ".txt",
+                    "equip:food:Ration of Food:" + text + ":" + text + ":none\n");
+
+            assertEquals(1, items.size(), text);
+            assertEquals(7, items.get(0).getMin(), "min " + text);
+            assertEquals(7, items.get(0).getMax(), "max " + text);
+        }
+    }
+
+    @Test
+    void aMinOrMaxWithTrailingTextLoadsTheNumberAsInC() throws IOException {
+        // parser.c refuses a uint only when strtoul read nothing, so 7x is 7 and the x is ignored.
+        List<StartItem> items = startItemsOf("equip-tail.txt", "equip:food:Ration of Food:7x:7x:none\n");
+
+        assertEquals(7, items.get(0).getMin());
+        assertEquals(7, items.get(0).getMax());
+    }
+
+    @Test
+    void aMinOrMaxWithNoDigitsIsRefusedAsInC() {
+        // strtoul reads nothing from abc or a lone sign: PARSE_ERROR_NOT_NUMBER, and the load stops.
+        for (String text : new String[]{"abc", "+"}) {
+            assertThrows(ParseCancellationException.class, () -> load("equip-nodigits-min.txt",
+                    "name:Adventurer\nequip:food:Ration of Food:" + text + ":1:none\n"), "min " + text);
+            assertThrows(ParseCancellationException.class, () -> load("equip-nodigits-max.txt",
+                    "name:Adventurer\nequip:food:Ration of Food:1:" + text + ":none\n"), "max " + text);
+        }
+    }
+
+    @Test
+    void aNegativeMinOrMaxStopsTheLoadAsInC() throws IOException {
+        // A uint that starts with '-' is PARSE_ERROR_NOT_NUMBER. The lexer lets the text through and
+        // the assembler refuses it, naming the line.
+        DataFileParseException min = loadAndStop("equip-negative-min.txt",
+                "name:Adventurer\nequip:food:Ration of Food:-1:1:none\n");
+        assertTrue(min.getMessage().contains("line: 2"), min::getMessage);
+        assertTrue(min.getMessage().contains("negative minimum value: -1"), min::getMessage);
+
+        DataFileParseException max = loadAndStop("equip-negative-max.txt",
+                "name:Adventurer\nequip:food:Ration of Food:1:-1:none\n");
+        assertTrue(max.getMessage().contains("negative maximum value: -1"), max::getMessage);
+    }
+
+    @Test
+    void anEoptsTokenEndsAtTheNextColonAsInC() throws IOException {
+        // eopts is the last sym, so strtok(sp, ":") ends it at the next colon, and parser_parse
+        // looks at nothing after the last field. birth_no_recall:junk is the one option.
+        List<StartItem> items = startItemsOf("equip-eopts-colon.txt",
+                "equip:food:Ration of Food:1:1:birth_no_recall:junk\n");
+
+        assertEquals(1, items.get(0).geteOpts().size());
+        assertEquals(PlayerOptionEnum.OP_birth_no_recall, items.get(0).geteOpts().get(0).option());
     }
 
     // ---- ClassSpellBookAssembler: base + realm resolution ----------------

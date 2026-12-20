@@ -152,8 +152,8 @@ title
 
 equip
         returns[String tValue, String sValue, String min, String max, String eopts, int line]
-        :   EQUIP t=STRING_BETWEEN_COLONS DELIM_COLON s=STRING_BETWEEN_COLONS DELIM_COLON
-                mn=DELIM_INTEGER DELIM_COLON mx=DELIM_INTEGER DELIM_COLON e=STRING_BETWEEN_COLONS {
+        :   EQUIP t=EQ_TVALUE_STRING EQ_TVALUE_COLON s=EQ_SVALUE_STRING EQ_SVALUE_COLON
+                mn=EQ_MIN_INTEGER EQ_MIN_COLON mx=EQ_MAX_INTEGER EQ_MAX_COLON e=EQ_EOPTS_STRINGS {
                 $tValue = $t.getText();
                 $sValue = $s.getText();
                 $min    = $mn.getText();

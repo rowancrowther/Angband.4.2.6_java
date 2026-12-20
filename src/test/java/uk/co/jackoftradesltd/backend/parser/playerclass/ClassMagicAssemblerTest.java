@@ -54,7 +54,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>One test is marked ACCEPTED DEVIATION: it pins the clamping of a figure past
  * {@code Integer.MAX_VALUE}, where C wraps it, so a change to it fails loudly.
  *
- * <p>Class ClassMagicAssemblerTest coded on 261028, commented in full on 261028.
+ * <p>The repeated {@code magic:} block ({@code PARSE_ERROR_REPEATED_DIRECTIVE}) reaches the assembler
+ * as a record whose three scalars are all {@code null}, and is the first test the assembler makes.
+ *
+ * <p>Class ClassMagicAssemblerTest coded on 261028, commented in full on 261028, extended on 261220
+ * for the repeated block, record order, the {@code strtoul} edges and a leading {@code +}.
  *
  * @author Rowan Crowther
  */
@@ -171,6 +175,15 @@ class ClassMagicAssemblerTest {
         assertEquals(16, one("0x10", "1", "0").getSpellFirst());
         assertEquals(8, one("1", "010", "0").getSpellWeight());
         assertEquals(16, one("1", "0X10", "0").getSpellWeight());
+    }
+
+    @Test
+    @DisplayName("a leading + is read as a sign, so +5 is 5 in every field (strtoul accepts it, and the lexer lets it through)")
+    void leadingPlusIsRead() {
+        assertEquals(5, one("+5", "1", "0").getSpellFirst());
+        assertEquals(5, one("1", "+5", "0").getSpellWeight());
+        assertDoesNotThrow(() -> run(magic("1", "100", "+2", 2)));
+        assertNames(stops(magic("1", "100", "+2", 3)), "one or more illegal book entries");
     }
 
     @Test
@@ -306,9 +319,67 @@ class ClassMagicAssemblerTest {
         assertNames(stops(magic("1", "100", "-1", 2)), "illegal negative number of books value: -1");
     }
 
+    // ---- a second magic: block, and the order of records --------------------------------------
+
     @Test
-    @DisplayName("a scalar fault is thrown")
-    void scalarFaultsAreThrownNotAppended() {
-        assertThrows(DataFileParseException.class, () -> run(magic("-1", "1", "1", 0)));
+    @DisplayName("a record with all three scalars null (a repeated magic: block) stops the load, C: PARSE_ERROR_REPEATED_DIRECTIVE")
+    void repeatedMagicBlockIsRefused() {
+        assertEquals("Class magic starting at line: 12 of file: class.txt has illegal multiple defined 'magic' blocks",
+                stops(new ClassMagicParseRecord(null, null, null, List.of(), LINE)).getMessage());
+    }
+
+    @Test
+    @DisplayName("the repeated-block test comes before any scalar is read, even when the record carries books")
+    void repeatedMagicBlockWithBooksIsStillRefused() {
+        assertNames(stops(new ClassMagicParseRecord(null, null, null, books(1), LINE)),
+                "illegal multiple defined 'magic' blocks");
+    }
+
+    @Test
+    @DisplayName("a good record followed by a repeated block stops the load, and no result is returned")
+    void goodThenRepeatedBlock() {
+        assertThrows(DataFileParseException.class, () -> run(magic("1", "100", "0", 0),
+                new ClassMagicParseRecord(null, null, null, List.of(), LINE + 5)));
+    }
+
+    @Test
+    @DisplayName("a fault in an earlier record stops the load before a later record is read")
+    void earlierFaultStopsTheLoad() {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> run(magic("-1", "1", "1", 0), magic("1", "-2", "1", 0)));
+
+        assertNames(e, "first spell value: -1");
+    }
+
+    // ---- strtoul edges: where the digits stop -------------------------------------------------
+
+    @Test
+    @DisplayName("a lone minus starts with '-', so C refuses it before looking for digits")
+    void loneMinusIsNegative() {
+        assertNames(stops(magic("-", "1", "1", 0)), "illegal negative first spell value: -");
+        assertNames(stops(magic("1", "-", "1", 0)), "illegal negative spell weight value: -");
+        assertNames(stops(magic("1", "1", "-", 0)), "illegal negative number of books value: -");
+    }
+
+    @Test
+    @DisplayName("0x and 0xg read the 0 and stop, as strtoul does, so they are 0 and not an error")
+    void prefixWithNoDigitsReadsZero() {
+        assertEquals(0, one("0x", "1", "0").getSpellFirst());
+        assertEquals(0, one("0xg", "1", "0").getSpellFirst());
+        assertEquals(0, one("1", "0x", "0").getSpellWeight());
+        assertDoesNotThrow(() -> one("1", "1", "0x"));
+    }
+
+    @Test
+    @DisplayName("a book count of 0x reads as 0, so the first book is refused")
+    void bookCountOfBarePrefixRefusesEveryBook() {
+        assertNames(stops(magic("1", "100", "0x", 1)), "one or more illegal book entries");
+    }
+
+    @Test
+    @DisplayName("an octal book count: 02 declares two books, so two are accepted and three are not")
+    void octalBookCount() {
+        assertDoesNotThrow(() -> run(magic("1", "100", "02", 2)));
+        assertNames(stops(magic("1", "100", "02", 3)), "one or more illegal book entries");
     }
 }

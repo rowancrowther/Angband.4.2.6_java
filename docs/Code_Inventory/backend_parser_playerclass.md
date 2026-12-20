@@ -42,58 +42,58 @@
 ### **`ClassEquipParseRecord`** — *public record (top-level)*
   - Outline: The raw, unvalidated capture of a single `equip:` line from `class.txt` — one piece of a class's starting equipment.
   - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassEquipParseRecord components`** — *record components (6)*
   - Outline: 6 of 6 have an `@param` in the record's Javadoc. Components: `String tValue, String sValue, String min, String max, String eopts, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassMagicAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassMagicAssembler.java)
 
 ### **`ClassMagicAssembler`** — *public class (top-level)*
   - Outline: Turns a class's raw `ClassMagicParseRecord` into a domain `ClassMagic` — the caster profile.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105, 261123
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassMagicAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message for each rejected `magic:` record before the `DataFileParseException` carrying the same text is thrown.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassMagicAssembler.assemble(List<ClassMagicParseRecord>, String)`** → `List<ClassMagic>` — *public method*
   - Outline: Assembles the (at most one) parsed `magic:` record into a `ClassMagic`, reading its three scalars and building its books via `ClassSpellBookAssembler`.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassMagicParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassMagicParseRecord.java)
 
 ### **`ClassMagicParseRecord`** — *public record (top-level)*
   - Outline: The raw capture of a class's `magic:` line together with all the `book:` blocks that follow it — the caster half of a class definition.
   - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassMagicParseRecord components`** — *record components (5)*
   - Outline: 5 of 5 have an `@param` in the record's Javadoc. Components: `String firstSpell, String spellWeight, String numBooks, List<ClassSpellBookParseRecord> books, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassSpellAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassSpellAssembler.java)
 

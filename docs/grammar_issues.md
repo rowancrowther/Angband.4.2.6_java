@@ -2417,3 +2417,24 @@ Found 2026-10-19 during `/port DungeonProfileReader.java`. [<span style="color:#
 
 - Is requiring at least one directive after each `name:` deliberate? C allows it, but a profile with no `params:` has a block size of 0 and
   no use, so it may be worth refusing on purpose; if so the grammar comment should say so.
+
+## `PlayerClassLexer.g4` and `PlayerClassGrammar.g4`: an `equip:` line with a numeric tval or sval, or a `min` or `max` written with `+`, `0x` or trailing text, is refused where C loads it
+
+Found 2026-12-20 during the onceover of `ClassEquipParseRecord.java`. [<span style="color:#006400">**CLOSED**</span> 26-12-20: the `equip:` line now has a lexer mode for each field (`EQUIP_TVALUE_MODE`, `EQUIP_SVALUE_MODE`, `EQUIP_MIN_MODE`, `EQUIP_MAX_MODE`, `EQUIP_EOPTS_MODE`), so a number in the tval or the sval is text and no longer taken as `DELIM_INTEGER`. `min` and `max` are read through `INT_FULL`, which takes a sign, a `0x` prefix, a leading zero and trailing text up to the next colon, and needs a decimal digit or `0x` to start, so `abc` and a lone `+` are still syntax errors, as `PARSE_ERROR_NOT_NUMBER` is in C. `DELIM_INTEGER` keeps the digits-only `INT`, so book and spell fields such as the realms `arcane` and `divine` are unaffected. `EQ_EOPTS_STRINGS` stops at a colon, and `EQ_EOPTS_JUNK_THEN_EOL` skips what follows it to the end of the line, as C ignores text after the last field. Pinned from a real file by `aNumericTvalAndSvalLoadAsInC`, `aPlusHexOrOctalMinAndMaxAreReadInBaseZeroAsInC`, `aMinOrMaxWithTrailingTextLoadsTheNumberAsInC`, `aMinOrMaxWithNoDigitsIsRefusedAsInC`, `aNegativeMinOrMaxStopsTheLoadAsInC` and `anEoptsTokenEndsAtTheNextColonAsInC` in `PlayerClassReaderTest`, which also loads the real `class.txt` with its 52 `equip:` lines. The parser was regenerated from both `.g4` files and `PlayerClassReaderTest` (78 tests) and `ClassEquipAssemblerTest` (55 tests) ran green. The bullets below describe the state before the fix.]
+
+### What C does
+
+- `init.c` registers `equip sym tval sym sval uint min uint max sym eopts`. `parser_parse` in `parser.c` tokenizes `sym` and `uint` fields on `:` alone, so a `sym` takes any text up to the next colon.
+- A `uint` is read with `strtoul` in base 0 and refused with `PARSE_ERROR_NOT_NUMBER` only when nothing was read or the first character is `-`. So `min` of `7`, `+7`, `0x07`, `007` and `7x` all load as 7, and `abc`, `+` and `-1` are refused.
+- `parse_class_equip` hands the tval text to `tval_find_idx` and the sval text to `lookup_sval`. Both read a leading number with `strtoul` base 10 and take it as the index when only spaces follow, so `equip:9:1:1:1:none` is a sword with sval 1 and `equip:food:5:1:1:none` is sval 5.
+
+### What Java does
+
+- `DELIM_INTEGER` in `PlayerClassLexer.g4` was `'-'? ('0'..'9')+` and came before `STRING_BETWEEN_COLONS`, so it won for digit-only text. A numeric tval or sval, and a `min` or `max` of `0x07`, `+7`, `7x` or `abc`, were syntax errors that lost the whole file. `-1` reached `ClassEquipAssembler`, which refuses it as C does.
+- `ClassEquipAssemblerTest` already read all of these forms the way C does, through records built by hand, so the assembler was not the problem: `numericTval`, `numericSvalNamingAKindIsKept`, `numericSvalToleratesSignAndSpace`, `minMaxReadAsStrtoulBaseZero`, `hexFigureBoundary` and `figureWithNoDigitsRefused`.
+- `EQ_EOPTS_STRINGS`, in the first attempt at the fix, took the rest of the line including colons, where C ends the `eopts` token at the next colon. The old `STRING_BETWEEN_COLONS` did stop at a colon, but the text after it was a syntax error, so neither matched C.
+
+### Impact
+
+- None on the shipped data: `lib/gamedata/class.txt` has 52 `equip:` lines, each with a name for the tval and the sval, a plain decimal `min` and `max`, and six colon-separated fields.
+- A modded file that wrote a tval or sval as a number, or a quantity in hex, lost the whole file in Java where C loads it.

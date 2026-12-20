@@ -80,7 +80,7 @@ TITLE
         ;
 
 EQUIP
-        :   'equip:' -> pushMode(DELIMITED_STRINGS) // Colon delimited TValue, string, integer, integer, string
+        :   'equip:' -> mode(EQUIP_TVALUE_MODE) // Colon delimited TValue, string, integer, integer, string
         ;
 
 OBJ_FLAGS
@@ -119,6 +119,66 @@ COLON
         :   ':'
         ;
 
+fragment INT_FULL
+        :   ('-' | '+')? ((('0x' | '0X') ('0'..'9' | 'a'..'f' | 'A'..'F')+) | ('0'..'9')+)  ~('\r' | '\n' | ':')*
+        ;
+
+fragment INT
+        :   '-'? ('0'..'9')+
+        ;
+
+mode EQUIP_TVALUE_MODE;
+
+EQ_TVALUE_STRING
+        :   ~('\r' | '\n' | ':')+
+        ;
+
+EQ_TVALUE_COLON
+        :   ':' -> mode(EQUIP_SVALUE_MODE)
+        ;
+
+mode EQUIP_SVALUE_MODE;
+
+EQ_SVALUE_STRING
+        :   ~('\r' | '\n' | ':')+
+        ;
+
+EQ_SVALUE_COLON
+        :   ':' -> mode(EQUIP_MIN_MODE)
+        ;
+
+mode EQUIP_MIN_MODE;
+
+EQ_MIN_INTEGER
+        :   INT_FULL
+        ;
+
+EQ_MIN_COLON
+        :   ':' -> mode(EQUIP_MAX_MODE)
+        ;
+
+mode EQUIP_MAX_MODE;
+
+EQ_MAX_INTEGER
+        :   INT_FULL
+        ;
+
+EQ_MAX_COLON
+        :   ':' -> mode(EQUIP_EOPTS_MODE)
+        ;
+
+mode EQUIP_EOPTS_MODE;
+
+EQ_EOPTS_STRINGS
+        :   ~('\r' | '\n' | ':')+
+        ;
+
+EQ_EOPTS_JUNK_THEN_EOL
+        :   (':' ~('\r' | '\n')* NL 
+        |   NL) -> skip, mode(DEFAULT_MODE)
+        ;
+
+
 mode PROPERTIES_MODE;
 
 PROP_INT
@@ -140,7 +200,7 @@ PROP_EOL
 mode DELIMITED_STRINGS;
 
 DELIM_INTEGER
-        :   '-'? ('0'..'9')+
+        :   INT
         ;
 
 STRING_BETWEEN_COLONS

@@ -353,15 +353,19 @@ public class ObjectRegistry {
             12, 16, 20, 24, 30, 36, 42, 48, 56, 64,
             74, 84, 96, 110};
     /**
-     * Number of ordinary object kinds loaded from {@code object.txt} — the artifact-synthesis ceiling.
+     * Number of ordinary object kinds — the {@code object.txt} kinds plus the spellbook kinds the
+     * class loader adds — and so the artifact-synthesis ceiling.
      *
-     * <p>Set by {@link #updateObjectBaseKindMax} once the file's kinds are registered and before any
-     * special artifact kind is, so a kind whose index is at or above it was synthesized. The port's
-     * equivalent of C's {@code ordinary_kind_max} ({@code obj-init.c}, {@code finish_parse_object}),
-     * and one lower than it: C's figure also counts a spare slot that {@code k_info} keeps after its
-     * last kind.
+     * <p>Set by {@link #updateObjectBaseKindMax} once the file's kinds are registered, and again by
+     * {@code ClassSpellBookAssembler} for each new book kind, all before any special artifact kind
+     * is registered. A kind whose index is at or above it was therefore synthesized for an
+     * artifact. The port's equivalent of C's {@code ordinary_kind_max}, which {@code obj-init.c}
+     * ({@code finish_parse_object}) sets from {@code k_max} and {@code write_book_kind}
+     * ({@code init.c}) raises by one for each new book kind. The port's figure is one lower than C's,
+     * as C's also counts a spare slot that {@code k_info} keeps after its last kind.
      *
-     * <p>Field objectBaseKindMax coded before 261008, commented in full on 261008.
+     * <p>Field objectBaseKindMax coded before 261008, commented in full on 261008, updated on
+     * 261220 for the book kinds.
      */
     private static int objectBaseKindMax;
     /**
@@ -630,17 +634,23 @@ public class ObjectRegistry {
     /**
      * Records the current object-kind count as {@code objectBaseKindMax} — the ordinary-kind ceiling.
      *
-     * <p>Called by {@code ObjectDataLoader} once the kinds from {@code object.txt} are registered
-     * and before any special artifact kind is, so that {@link #getObjectBaseKindMax} divides the two
-     * groups. Calling it at any other point moves the ceiling.
+     * <p>Called from two places, both before any special artifact kind is registered, so that
+     * {@link #getObjectBaseKindMax} divides the two groups. {@code ObjectDataLoader} calls it once
+     * the kinds from {@code object.txt} are registered. {@code ClassSpellBookAssembler} calls it
+     * after it registers each new book kind, and not for a book that reuses a kind already
+     * registered. Calling it at any other point moves the ceiling, and calling it after a special
+     * kind exists would count that kind as ordinary.
      *
      * <p>C sets {@code z_info->ordinary_kind_max} from {@code k_max} at the end of
      * {@code finish_parse_object} ({@code obj-init.c}), where {@code k_max} already counts the
-     * spare slot after the last kind. The port's figure is therefore one lower, and the
-     * {@code kidx >= ordinary_kind_max} tests that C's artifact parsers make read the same here:
-     * the first synthesized kind's index equals the size recorded.
+     * spare slot after the last kind, and {@code write_book_kind} ({@code init.c}) then adds 1 to it
+     * for each new book kind, which is what the second call stands for: with no special kind yet,
+     * the size after a book is added is the old ceiling plus one. The port's figure is one lower
+     * than C's, and the {@code kidx >= ordinary_kind_max} tests that C's artifact parsers make read
+     * the same here: the first synthesized kind's index equals the size recorded.
      *
-     * <p>Function updateObjectBaseKindMax coded before 261008, commented in full on 261107.
+     * <p>Function updateObjectBaseKindMax coded before 261008, commented in full on 261107, updated
+     * on 261220 for the book kinds.
      */
     public static void updateObjectBaseKindMax() {
         ObjectRegistry.objectBaseKindMax = ObjectRegistry.objectKinds.size();
@@ -786,9 +796,11 @@ public class ObjectRegistry {
 
     /**
      * The ordinary-kind ceiling recorded by {@link #updateObjectBaseKindMax}: kinds whose index is
-     * below it came from {@code object.txt}, and the rest were synthesized for special artifacts.
+     * below it came from {@code object.txt} or are spellbook kinds from {@code class.txt}, and the
+     * rest were synthesized for special artifacts.
      *
-     * <p>Function getObjectBaseKindMax coded before 261008, commented in full on 261008.
+     * <p>Function getObjectBaseKindMax coded before 261008, commented in full on 261008, updated on
+     * 261220 for the book kinds.
      *
      * @return the ordinary-kind ceiling
      */

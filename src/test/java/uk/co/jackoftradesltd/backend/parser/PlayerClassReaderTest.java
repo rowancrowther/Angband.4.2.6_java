@@ -1297,6 +1297,83 @@ class PlayerClassReaderTest {
         assertEquals(1, book.getNumOfSpells());
     }
 
+    /** One caster with one town book whose {@code book-properties:} line ends in {@code minmax}. */
+    private static String bookWithMinMax(String minmax) {
+        return "name:Caster\nmagic:1:100:1\n"
+                + "book:magic book:town:[B]:1:arcane\n"
+                + "book-properties:25:40:" + minmax + "\n"
+                + "spell:S:1:1:1:1\neffect:BOLT:MISSILE\ndice:1\n";
+    }
+
+    /**
+     * C: {@code grab_int_range} ({@code datafile.c}) needs at least one blank straight after the
+     * first figure and straight after {@code to}, and allows any run of spaces and tabs in either
+     * place ({@code strspn(range, " \t")} before the separator, {@code strtol} skipping blanks
+     * after it). So one blank, a run of blanks, a tab and a mix all load, with the figures intact.
+     */
+    @Test
+    void bookPropertiesMinMaxWithAnyRunOfBlanksRoundToLoadsAsInC() throws Exception {
+        String[] spellings = {"5 to 20", "5  to  20", "5\tto\t20", "5 \t to \t 20"};
+        int n = 0;
+        for (String minmax : spellings) {
+            MagicBook book = firstBook(load("minmax-blanks-" + n++ + ".txt", bookWithMinMax(minmax)));
+            assertEquals(5, (int) field(book, MagicBook.class, "min"), minmax);
+            assertEquals(20, (int) field(book, MagicBook.class, "max"), minmax);
+        }
+    }
+
+    /**
+     * C: with no blank straight after the first figure, or none straight after {@code to},
+     * {@code grab_int_range} returns {@code PARSE_ERROR_INVALID_VALUE} and the load stops
+     * ({@code PARSE_ERROR_INVALID_ALLOCATION}). {@code to} is matched with {@code strstr}, so
+     * {@code To} is not the separator either.
+     */
+    @Test
+    void bookPropertiesMinMaxWithNoBlankRoundToIsAHardErrorAsInC() {
+        String[] spellings = {"5to20", "5 to20", "5to 20", "5 To 20"};
+        int n = 0;
+        for (String minmax : spellings) {
+            String file = "minmax-noblank-" + n++ + ".txt";
+            assertThrows(ParseCancellationException.class, () -> load(file, bookWithMinMax(minmax)), minmax);
+        }
+    }
+
+    /**
+     * C: {@code grab_int_range} reads both figures with {@code strtol} in base 10, where
+     * {@code parser_getint} for the cost reads base 0. So a leading zero in the minimum or maximum
+     * is still decimal ({@code 010} is 10, {@code 08} is 8, {@code 030} is 30), and the same
+     * {@code 010} as a cost would be octal 8.
+     */
+    @Test
+    void bookPropertiesMinMaxLeadingZeroIsDecimalAsInC() throws Exception {
+        MagicBook book = firstBook(load("minmax-leading-zero.txt", bookWithMinMax("010 to 030")));
+        assertEquals(10, (int) field(book, MagicBook.class, "min"));
+        assertEquals(30, (int) field(book, MagicBook.class, "max"));
+
+        MagicBook eight = firstBook(load("minmax-leading-zero-8.txt", bookWithMinMax("08 to 020")));
+        assertEquals(8, (int) field(eight, MagicBook.class, "min"));
+        assertEquals(20, (int) field(eight, MagicBook.class, "max"));
+    }
+
+    /**
+     * C: {@code grab_int_range} refuses either end at {@code INT_MIN} or {@code INT_MAX}, and
+     * {@code parse_class_book_properties} turns that into {@code PARSE_ERROR_INVALID_ALLOCATION}.
+     * {@code ClassSpellBookAssembler} refuses both ends at {@code Integer.MIN_VALUE} and
+     * {@code Integer.MAX_VALUE}. Text far outside the {@code int} range is clamped onto those two
+     * values by the number reader, and C refuses it as well ({@code strtol} gives {@code LONG_MAX},
+     * which is at or beyond {@code INT_MAX}), so the last two spellings stop the load in both.
+     */
+    @Test
+    void bookPropertiesMinMaxAtIntLimitsIsAHardErrorAsInC() {
+        String[] spellings = {"2147483647 to 20", "1 to 2147483647", "-2147483648 to 20", "1 to -2147483648",
+                "99999999999 to 20", "1 to -99999999999"};
+        int n = 0;
+        for (String minmax : spellings) {
+            String file = "minmax-limit-" + n++ + ".txt";
+            assertThrows(DataFileParseException.class, () -> load(file, bookWithMinMax(minmax)), minmax);
+        }
+    }
+
     /**
      * C: {@code book-graphics:} acts on the latest book wherever it falls, so one written after
      * the book's spells loads and the glyph reaches that book.

@@ -24,6 +24,7 @@ import uk.co.jackoftradesltd.backend.parser.ObjectBaseReader;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
+import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.middle.enums.ElementInfoEnum;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 import uk.co.jackoftradesltd.middle.magic.MagicBook;
@@ -68,10 +69,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * are put back afterwards so nothing leaks to other suites. {@link ObjectKind} and
  * {@link MagicBook} expose no getters for some of the fields tested, which are read reflectively.
  *
- * <p>Two tests are marked DOCUMENTED DIFFERENCE: they pin the points in the class Javadoc where the
+ * <p>Four tests are marked DOCUMENTED DIFFERENCE: they pin the points in the class Javadoc where the
  * port departs from C and the shipped {@code class.txt} cannot show it, so a change fails loudly.
  *
- * <p>Class ClassSpellBookAssemblerTest coded on 261028, commented in full on 261028.
+ * <p>Class ClassSpellBookAssemblerTest coded on 261028, commented in full on 261028, extended on
+ * 261220 with the reused-kind base check, the no-realms case, the second listing's book
+ * defaults, the {@code TV_NONE} book, the ordinary-kind ceiling and the {@code int}-range bounds on the minimum and maximum.
  *
  * @author Rowan Crowther
  */
@@ -454,6 +457,38 @@ class ClassSpellBookAssemblerTest {
         assertEquals(-8, (int) read(kind, "alloc_max"));
     }
 
+    @ParameterizedTest(name = "minimum {0} is at the edge of the int range and stops the load")
+    @ValueSource(strings = {"2147483647", "-2147483648", "99999999999", "-99999999999"})
+    void minimumAtEitherEndOfTheIntRangeIsRefused(String value) {
+        // grab_int_range refuses lv <= INT_MIN and lv >= INT_MAX; a figure beyond int clamps to an edge here
+        assertNames(stops(record("magic book", "town", "[X]", "1", "arcane", "?", "R", "1", "1", value, "5", 1)),
+                "line: " + LINE, "file: " + FILE, "out-of-bounds min value: " + value);
+    }
+
+    @ParameterizedTest(name = "maximum {0} is at the edge of the int range and stops the load")
+    @ValueSource(strings = {"2147483647", "-2147483648", "99999999999", "-99999999999"})
+    void maximumAtEitherEndOfTheIntRangeIsRefused(String value) {
+        assertNames(stops(record("magic book", "town", "[X]", "1", "arcane", "?", "R", "1", "1", "1", value, 1)),
+                "line: " + LINE, "file: " + FILE, "out-of-bounds max value: " + value);
+    }
+
+    @Test
+    @DisplayName("the figures one inside each edge (-2147483647 and 2147483646) are accepted, as lv > INT_MIN and lv < INT_MAX")
+    void figuresOneInsideTheEdgesAreAccepted() throws Exception {
+        one(record("magic book", "town", "[Edge]", "1", "arcane", "?", "R", "1", "1", "-2147483647", "2147483646", 1));
+        ObjectKind kind = kindNamed("[Edge]");
+
+        assertEquals(-2147483647, (int) read(kind, "alloc_min"));
+        assertEquals(2147483646, (int) read(kind, "alloc_max"));
+    }
+
+    @Test
+    @DisplayName("a bad minimum is reported before a bad maximum, and both before too many spells")
+    void boundsAreCheckedMinimumFirst() {
+        assertNames(stops(record("magic book", "town", "[X]", "1", "arcane", "?", "R", "1", "1",
+                "2147483647", "2147483647", 3)), "out-of-bounds min value");
+    }
+
     // ---- the declared spell count: book_max_spells --------------------------------------------
 
     @Test
@@ -663,6 +698,53 @@ class ClassSpellBookAssemblerTest {
         assertNames(stops(town()), "line: " + LINE, "file: " + FILE, "illegal object base value: magic book");
     }
 
+    @ParameterizedTest(name = "tval {0} loads, as write_book_kind matches the zeroed kb_info[0]")
+    @ValueSource(strings = {"none", "0"})
+    void tvalNoneLoadsOnTheZeroedBase(String tval) throws Exception {
+        MagicBook first = one(record(tval, "town", "[Nothing]", "1", "arcane", "?", "R", "1", "1", "1", "5", 1));
+        MagicBook second = one(record(tval, "town", "[Nothing Else]", "1", "arcane", "?", "R", "1", "1", "1", "5", 1));
+
+        assertEquals(TValue.TV_NONE, first.getBookTValue());
+        assertEquals(TValue.TV_NONE, kindNamed("[Nothing]").gettValue());
+        // the next sval of the tval-0 slot each time, as kb_info[0].num_svals++ gives
+        assertEquals(1, first.getSval());
+        assertEquals(2, second.getSval());
+    }
+
+    @Test
+    @DisplayName("each new book kind raises the ordinary-kind ceiling by one, as write_book_kind adds 1 to ordinary_kind_max, so the next kind added is the first special one")
+    void newBookKindsAreOrdinary() {
+        int before = ObjectRegistry.getObjectBaseKindMax();
+
+        run(bare("town", "[A]"), bare("town", "[B]"));
+
+        assertEquals(before + 2, ObjectRegistry.getObjectBaseKindMax());
+        assertEquals(ObjectRegistry.getObjectBaseKindMax(), ObjectRegistry.getObjectKindCount());
+        assertTrue(kindNamed("[A]").getKindIndex() < ObjectRegistry.getObjectBaseKindMax());
+        assertTrue(kindNamed("[B]").getKindIndex() < ObjectRegistry.getObjectBaseKindMax());
+    }
+
+    @Test
+    @DisplayName("a book that reuses a registered kind leaves the ceiling alone, as write_book_kind returns before the increment")
+    void reusedBookKindLeavesTheCeiling() {
+        one(town());
+        int after = ObjectRegistry.getObjectBaseKindMax();
+
+        one(bare("town", "[First Spells]"));
+
+        assertEquals(after, ObjectRegistry.getObjectBaseKindMax());
+    }
+
+    @Test
+    @DisplayName("a book that stops the load leaves the ceiling alone")
+    void failedBookLeavesTheCeiling() {
+        int before = ObjectRegistry.getObjectBaseKindMax();
+
+        stops(record("magic book", "town", "[X]", "1", "psionic", "?", "R", "1", "1", "1", "5", 1));
+
+        assertEquals(before, ObjectRegistry.getObjectBaseKindMax());
+    }
+
     @Test
     @DisplayName("a failed book registers no kind")
     void failedBookRegistersNothing() {
@@ -696,5 +778,56 @@ class ClassSpellBookAssemblerTest {
                 "?", "R", "1", "1", "1", "5", 1));
 
         assertEquals(-1, book.getSval());
+    }
+
+    @Test
+    @DisplayName("DOCUMENTED DIFFERENCE: a tval with no object base stops the load even when the book's kind is already registered, where C's reuse path never reads the base")
+    void noObjectBaseStopsEvenAReusedKind() throws Exception {
+        ObjectKind old = new ObjectKind();
+        write(old, "name", "[Old Book]");
+        write(old, "sValueName", "[Old Book]");
+        write(old, "tValue", TValue.TV_MAGIC_BOOK);
+        old.setsVal(5);
+        addToTable(old);
+        List<ObjectBase> bases = new ArrayList<>(new ObjectBaseReader().parse(BookRegistryFixture.OBJECT_BASE_FILE));
+        bases.removeIf(b -> b.gettVal() == TValue.TV_MAGIC_BOOK);
+        set("objectBases", bases);
+
+        assertNames(stops(record("magic book", "town", "[Old Book]", "1", "arcane",
+                        "?", "R", "1", "1", "1", "5", 1)),
+                "line: " + LINE, "file: " + FILE, "illegal object base value: magic book");
+    }
+
+    @Test
+    @DisplayName("no realms loaded throws IllegalStateException, not the 'illegal realm value' message, as lookup_realm needs the realms read first")
+    void noRealmsLoaded() throws Exception {
+        set("realms", null);
+
+        assertThrows(IllegalStateException.class, () -> run(town()));
+    }
+
+    @Test
+    @DisplayName("DOCUMENTED DIFFERENCE: a second listing's MagicBook carries the defaults, whatever the shared kind holds")
+    void secondListingBookCarriesTheDefaults() throws Exception {
+        MagicBook first = one(town());
+        MagicBook second = one(bare("town", "[First Spells]"));
+
+        assertEquals(25, (int) read(first, "cost"));
+        assertEquals(40, (int) read(first, "commonness"));
+        assertEquals(1, (int) read(first, "min"));
+        assertEquals(100, (int) read(first, "max"));
+        AngbandDisplayCharacter firstGlyph = read(first, "character");
+        assertEquals('?', firstGlyph.getNarrowCharacter());
+        assertEquals(ColourEnum.COLOUR_LIGHT_RED, firstGlyph.getAttributeColour());
+
+        assertEquals(0, (int) read(second, "cost"));
+        assertEquals(0, (int) read(second, "commonness"));
+        assertEquals(0, (int) read(second, "min"));
+        assertEquals(0, (int) read(second, "max"));
+        AngbandDisplayCharacter secondGlyph = read(second, "character");
+        assertEquals('*', secondGlyph.getNarrowCharacter());
+        assertEquals(ColourEnum.COLOUR_RED, secondGlyph.getAttributeColour());
+
+        assertEquals(25, kindNamed("[First Spells]").getCost(), "the shared kind keeps the first listing's figures");
     }
 }

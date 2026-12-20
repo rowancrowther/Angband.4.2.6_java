@@ -21,28 +21,21 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
-import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.parser.Assembler;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
-import uk.co.jackoftradesltd.channel.utils.Flag;
-import uk.co.jackoftradesltd.middle.enums.ElementInfoEnum;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
 import uk.co.jackoftradesltd.middle.magic.MagicBook;
 import uk.co.jackoftradesltd.middle.magic.MagicRealm;
 import uk.co.jackoftradesltd.middle.magic.MagicSpell;
-import uk.co.jackoftradesltd.middle.numerics.Random;
-import uk.co.jackoftradesltd.middle.objects.ElementInfo;
 import uk.co.jackoftradesltd.middle.objects.ObjectBase;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
-import uk.co.jackoftradesltd.middle.objects.enums.IgnoreFlag;
-import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
-import uk.co.jackoftradesltd.middle.objects.enums.ObjectKindFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Turns the {@link ClassSpellBookParseRecord}s of one class into the {@link MagicBook}s of its
@@ -68,6 +61,15 @@ import java.util.*;
  * elements (acid, electricity, fire, cold); only a kind built here gets them, and a reused kind
  * keeps what it has. The kind is registered before {@link MagicBook#setSVal()} runs, which is how
  * the book learns its sval.
+ *
+ * <p><b>The ordinary-kind ceiling.</b> C's {@code write_book_kind} adds 1 to
+ * {@code z_info->ordinary_kind_max} for each new book kind, so a book kind is an ordinary kind and
+ * the special-artifact tests ({@code kidx >= ordinary_kind_max}) pass over it. After registering a
+ * new kind this assembler calls {@link ObjectRegistry#updateObjectBaseKindMax()}, which records the
+ * table size, one more than before the book. That equals C's increment because classes load after
+ * {@code object.txt} and before the artifacts, so no special kind is in the table yet. A book that
+ * reuses a registered kind leaves the ceiling alone, as C's early return does, and so does a book
+ * that stops the load.
  *
  * <p><b>Defaults.</b> The graphics and properties lines are optional, and a missing value arrives as
  * an empty string. A missing glyph becomes {@code *} and a missing colour red, which are the
@@ -105,18 +107,30 @@ import java.util.*;
  *   so the two agree.</li>
  * </ul>
  *
+ * <p><b>A book of tval {@code none}.</b> This is not a difference. C's {@code kb_info} is
+ * zero-filled and indexed by tval, so {@code write_book_kind} finds {@code kb_info[0]}, whose tval
+ * is 0, and gives the kind tval 0 and the next sval of that slot. {@code ObjectBaseAssembler}
+ * appends the same zeroed slot as a {@link TValue#TV_NONE} base, so {@code none} (or {@code 0})
+ * passes the base check here too, and the kind takes sval 1, 2 and so on under it. The shipped
+ * {@code class.txt} has no such book.
+ *
  * <p><b>Errors.</b> Every failure ends the load: a message naming the book's source line and file is
  * logged as fatal and a {@link DataFileParseException} carrying it is thrown. The checks run in
  * this order: unknown tval; a declared count that is negative or not an integer; unknown realm (C
  * quits in {@code lookup_realm}); a glyph that is not exactly one character (C's parser refuses it
- * as too long); a cost, commonness, minimum or maximum that is not an integer; any error from
+ * as too long); a cost, commonness, minimum or maximum that is not an integer; a minimum, then a
+ * maximum, equal to {@code Integer.MIN_VALUE} or {@code Integer.MAX_VALUE} (C's
+ * {@code grab_int_range} refuses both ends so that it need not check {@code errno}; a figure beyond
+ * the {@code int} range is clamped to one of them, so it is refused too, while
+ * {@code -2147483647} and {@code 2147483646} are accepted); any error from
  * {@link ClassSpellAssembler} for the book's spells; more spells than declared; and a tval with no
  * object base. No book is skipped. Looking up the book's kind throws
  * {@link IllegalStateException} if no object kinds are loaded, and looking up the realm does the
  * same if no realms are, so {@code object.txt} and the realms must be loaded before any class.
  *
  * <p>Class ClassSpellBookAssembler coded before 260915, commented in full on 261028, updated on
- * 261105 for the removal of the soft-error path.
+ * 261105 for the removal of the soft-error path, and on 261220 for the {@code TV_NONE} note, the
+ * minimum and maximum bounds and the ordinary-kind ceiling.
  *
  * @author Rowan Crowther
  */
@@ -135,20 +149,23 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
      * none is registered under the book's name, and resolves the book's sval.
      *
      * <p>The steps run in a fixed order, and the first failure stops the load: tval, declared count,
-     * realm, glyph, cost, commonness, minimum, maximum, spells, too many spells, base. The colour is
+     * realm, glyph, cost, commonness, minimum, maximum, the bounds of the minimum and of the maximum,
+     * spells, too many spells, base. The colour is
      * resolved after the glyph but cannot fail. Books are returned in file order, and the books of
      * one class are registered in that order, so their svals follow it. A book whose name is already
-     * registered keeps that kind, and only the {@link MagicBook} is new. See the class block for the
+     * registered keeps that kind, and only the {@link MagicBook} is new. Each kind that is built also
+     * raises the ordinary-kind ceiling by one. See the class block for the
      * defaults, the kind that is built, the declared-count cap, and where this differs from C.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261028.
+     * <p>Function assemble coded before 260915, commented in full on 261028, updated on 261220.
      *
      * @param records  the raw book records for one class, in file order
      * @param filename the data file the records came from, named in every error message
      * @return a new list with one {@link MagicBook} for each record, in file order
      * @throws DataFileParseException if a record has an unknown tval, a negative or non-integer
      *                                declared count, an unknown realm, a glyph that is not one
-     *                                character, a figure that is not an integer, a spell that
+     *                                character, a figure that is not an integer, a minimum or
+     *                                maximum at either end of the {@code int} range, a spell that
      *                                {@link ClassSpellAssembler} rejects, more spells than declared,
      *                                or a tval with no object base
      * @throws IllegalStateException  if no object kinds or no realms are loaded
@@ -170,6 +187,7 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
             boolean dungeon = record.locFrom().equals("dungeon");
             String bookName = record.name();
             // the declared number of spells is a cap, checked below against the spells assembled
+            // a leading minus is refused on the text, so -0 is refused as well as -1
             if (ParseUtils.minusFound(record.noOfSpells())) {
                 String msg = "Class spell book starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal negative number of spells value: " + record.noOfSpells();
@@ -181,9 +199,6 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
             try {
                 realm = PlayerRegistry.lookupRealm(record.realm());
             } catch (IllegalArgumentException e) {
-                realm = null;
-            }
-            if (realm == null) {
                 String msg = "Class spell book starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal realm value: " + record.realm();
                 logger.fatal(msg);
@@ -202,6 +217,8 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                // '\0' marks a glyph outside the basic plane, which a single char cannot hold: the
+                // code point constructor is used for it below
                 firstCP = glyph.codePointAt(0);
                 if (!Character.isSupplementaryCodePoint(firstCP)) {
                     glyphChar = glyph.charAt(0);
@@ -222,8 +239,22 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
             
             int cost = ParseUtils.parseIntString("Class spell book", record.cost(), line, filename, "cost");
             int commonness = ParseUtils.parseIntString("Class spell book", record.commonness(), line, filename, "commonness");
-            int min = ParseUtils.parseIntString("Class spell book", record.min(), line, filename, "minimum");
-            int max = ParseUtils.parseIntString("Class spell book", record.max(), line, filename, "maximum");
+            int min = ParseUtils.parseIntString("Class spell book", record.min(), line, filename, "minimum", ParseUtils.Radix.DECIMAL);
+            int max = ParseUtils.parseIntString("Class spell book", record.max(), line, filename, "maximum", ParseUtils.Radix.DECIMAL);
+            
+            if (min == Integer.MIN_VALUE || min == Integer.MAX_VALUE) {
+                String msg = "Class spell book starting at line: " + line + " of file: " + filename + " has " +
+                        "an out-of-bounds min value: " + record.min();
+                logger.fatal(msg);
+                throw new DataFileParseException(msg);
+            }
+            if (max == Integer.MIN_VALUE || max == Integer.MAX_VALUE) {
+                String msg = "Class spell book starting at line: " + line + " of file: " + filename + " has " +
+                        "an out-of-bounds max value: " + record.max();
+                logger.fatal(msg);
+                throw new DataFileParseException(msg);
+            }
+            
             List<MagicSpell> spells = new ClassSpellAssembler().assemble(record.spells(), filename);
             if (spells.size() > noOfSpells) {
                 String spellName = spells.get(noOfSpells).getSpellName();
@@ -243,6 +274,9 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
             // registered, making the book an obtainable item. Dungeon books are marked "good" and
             // set to ignore every base element, as in the C original.
             ObjectBase base = ObjectRegistry.getBaseFromTVal(tValue);
+            // Known difference from C: the base is checked before the kind is looked up, so a tval
+            // with no base stops the load even when the book's kind is already registered (see the
+            // class block). Do not reorder without updating the test that pins it.
             if (base == null) {
                 String msg = "Class spell book starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal object base value: " + record.oBase();
@@ -250,37 +284,13 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
                 throw new DataFileParseException(msg);
             }
 
-            Flag<ObjectKindFlag> oFlags = new Flag<>(ObjectKindFlag.class);
-
-            oFlags.copyFrom(base.getKindFlags());
-            Map<ElementEnum, ElementInfo> eFlags = new HashMap<>();
-
             ObjectKind kind = ObjectRegistry.lookupObjectKind(bookName);
-            
-            if (dungeon && kind == null) {
-                oFlags.on(ObjectKindFlag.KF_GOOD);
-                for (ElementEnum e : Arrays.stream(ElementEnum.values())
-                        .filter(ElementEnum::isBase).toList()) {
-                    ElementInfo info = eFlags.computeIfAbsent(e, k -> new ElementInfo());
-                    Flag<ElementInfoEnum> iFlag = info.getFlags();
-                    iFlag.on(ElementInfoEnum.EL_INFO_IGNORE);
-                }
-            }
-
-            Flag<IgnoreFlag> ignoreFlags = new Flag<>(IgnoreFlag.class);
 
             if (kind == null) {
-                kind = new ObjectKind(bookName, null,
-                        base, 0, Random.Zero(), Random.Zero(), Random.Zero(),
-                        Random.Zero(), 0, Random.Zero(), 1, 1,
-                        30, cost, new Flag<>(ObjectFlag.class),
-                        oFlags, new HashMap<>(), eFlags, new HashSet<>(),
-                        new HashSet<>(), new HashMap<>(), adc,
-                        commonness, min, max, min, new ArrayList<>(), new ArrayList<>(),
-                        null, null, Random.Zero(), Random.Zero(), 0,
-                        Random.Zero(), null, null, null,
-                        false, false, ignoreFlags, false, tValue, 0);
+                kind = new ObjectKind(adc, cost, min, min, max, bookName, tValue, bookName, base, dungeon);
+                kind.setAlloc_prob(commonness);
                 ObjectRegistry.addObjectKind(kind);
+                ObjectRegistry.updateObjectBaseKindMax();
             }
 
             MagicBook book = new MagicBook(tValue, bookName, dungeon,

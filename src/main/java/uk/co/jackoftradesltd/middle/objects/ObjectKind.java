@@ -526,13 +526,14 @@ public class ObjectKind {
      * constructor takes the glyph as its {@code adc} argument instead and stores it as given, so a
      * caller that passes {@code null} leaves a kind that {@link #copy} cannot copy.
      *
-     * <p>Nothing in {@code src/main} calls this constructor: the spell-book loader fills the same
-     * fields itself and goes through the long constructor. It is what the test fixtures use to make
-     * a minimal kind. Unlike C it takes the cost, level and allocation range as arguments, and it
-     * leaves the sval to {@link ObjectRegistry#addObjectKind}.
+     * <p>The spell-book loader, {@code ClassSpellBookAssembler}, builds each book's kind with this
+     * constructor and then sets the allocation weight with {@link #setAlloc_prob}, which the
+     * constructor does not take. The test fixtures use it as well to make a minimal kind. Unlike C
+     * it takes the cost, level and allocation range as arguments, and it leaves the sval to
+     * {@link ObjectRegistry#addObjectKind}.
      *
      * <p>Constructor ObjectKind(adc, cost, ...) coded before 261008, commented in full on 261008,
-     * default-glyph difference from C added on 261107.
+     * default-glyph difference from C added on 261107, caller note corrected on 261220.
      *
      * @param adc        display character
      * @param cost       base cost

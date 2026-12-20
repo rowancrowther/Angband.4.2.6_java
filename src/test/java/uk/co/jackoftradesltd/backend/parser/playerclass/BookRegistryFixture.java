@@ -50,9 +50,10 @@ final class BookRegistryFixture {
     private BookRegistryFixture() {
     }
 
-    /** Reads the four fields {@link #seed()} replaces, in the order {@link #restore(Object[])} takes them. */
+    /** Reads the five fields {@link #seed()} replaces, in the order {@link #restore(Object[])} takes them. */
     static Object[] save() throws Exception {
-        return new Object[]{get("realms"), get("objectBases"), get("objectKinds"), get("kindsByTvalSval")};
+        return new Object[]{get("realms"), get("objectBases"), get("objectKinds"), get("kindsByTvalSval"),
+                get("objectBaseKindMax")};
     }
 
     static void restore(Object[] saved) throws Exception {
@@ -60,6 +61,7 @@ final class BookRegistryFixture {
         set("objectBases", saved[1]);
         set("objectKinds", saved[2]);
         set("kindsByTvalSval", saved[3]);
+        set("objectBaseKindMax", saved[4]);
     }
 
     /** Loads fresh realms and bases, and a kind table holding only a placeholder. */
@@ -70,6 +72,8 @@ final class BookRegistryFixture {
         kinds.add(new ObjectKind());
         set("objectKinds", kinds);
         set("kindsByTvalSval", new HashMap<>());
+        // as the loader leaves it after object.txt: every kind in the table is ordinary
+        ObjectRegistry.updateObjectBaseKindMax();
     }
 
     static Object get(String name) throws Exception {

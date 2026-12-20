@@ -65,8 +65,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Book kinds: {@code class.txt} names 20 distinct books that {@code object.txt} lacks (every
  * book of the four dungeon realms' first-to-last, none of which the object file lists), and the
- * class parser writes a kind for each, ahead of the artifact parser. They take indexes 375 to 394 -
- * above {@code ordinary_kind_max} but not special artifact kinds.
+ * class parser writes a kind for each, ahead of the artifact parser. They take indexes 375 to 394.
+ * {@code write_book_kind} adds 1 to {@code ordinary_kind_max} for each, so they are ordinary kinds
+ * and the ceiling is 375 + 20 = 395 (the port's figure, as ever, one lower than C's spare-slot count).
  *
  * <p>{@code INSTA_ART} is on every special artifact kind, and on exactly two ordinary ones that
  * {@code object.txt} flags itself: {@code & Mighty Hammer~} and {@code & Massive Iron Crown~}.
@@ -192,9 +193,9 @@ class ObjectDataLoaderRegistryTest {
     }
 
     @Test
-    @DisplayName("object.txt's 375 kinds are the ordinary ceiling; 20 book kinds then 14 special artifact kinds sit above it")
+    @DisplayName("object.txt's 375 kinds and the 20 book kinds are the ordinary ceiling; the 14 special artifact kinds sit above it")
     void kindTableAndCeiling() {
-        assertEquals(375, ObjectRegistry.getObjectBaseKindMax());
+        assertEquals(375 + 20, ObjectRegistry.getObjectBaseKindMax());
         assertEquals(375 + 20 + 14, ObjectRegistry.getObjectKindCount());
 
         List<ObjectKind> kinds = ObjectRegistry.getObjectKinds();
@@ -272,6 +273,6 @@ class ObjectDataLoaderRegistryTest {
                 () -> assertEquals(138, ObjectRegistry.getArtifacts().size()),
                 () -> assertEquals(138, ObjectRegistry.getArtifactKindMax()),
                 () -> assertSame(phialBefore, ObjectRegistry.lookupObjectKind(TValue.TV_LIGHT, "Phial")),
-                () -> assertEquals(375, ObjectRegistry.getObjectBaseKindMax()));
+                () -> assertEquals(375 + 20, ObjectRegistry.getObjectBaseKindMax()));
     }
 }

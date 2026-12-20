@@ -100,48 +100,48 @@
 ### **`ClassSpellAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `ClassSpellParseRecord`s of one spellbook into domain `MagicSpell`s.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassSpellAssembler.logger`** → `Logger` — *private final static field*
   - Outline: Receives the fatal message for each rejected `spell:` block before the `DataFileParseException` carrying the same text is thrown.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassSpellAssembler.assemble(List<ClassSpellParseRecord>, String)`** → `List<MagicSpell>` — *public method*
   - Outline: Assembles every parsed `spell:` block in a book into a `MagicSpell`, parsing its four scalar fields and resolving its effect blocks through `EffectAssembler`.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassSpellBookAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassSpellBookAssembler.java)
 
 ### **`ClassSpellBookAssembler`** — *public class (top-level)*
   - Outline: Turns the `ClassSpellBookParseRecord`s of one class into the `MagicBook`s of its `uk.co.jackoftradesltd.middle.magic.ClassMagic`, and registers the `ObjectKind` that backs each book.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassSpellBookAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message for each rejected `book:` record before the `DataFileParseException` carrying the same text is thrown.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassSpellBookAssembler.assemble(List<ClassSpellBookParseRecord>, String)`** → `List<MagicBook>` — *public method*
   - Outline: Assembles each book record into a `MagicBook`: it reads the scalars, resolves the realm and object base, assembles the spells, builds and registers the backing `ObjectKind` if none is registered under the book's name, and resolves the book's sval.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassSpellBookParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassSpellBookParseRecord.java)
 

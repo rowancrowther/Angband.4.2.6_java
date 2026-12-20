@@ -190,7 +190,7 @@ PROP_COLON
         ;
 
 PROP_TO
-        :   ' '? 'to' ' '?
+        :   (' ' | '\t')+ 'to' (' ' | '\t')+
         ;
 
 PROP_EOL

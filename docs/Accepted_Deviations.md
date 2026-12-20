@@ -818,6 +818,44 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Pinned by:** `aDiceOrExprBeforeTheFirstNameIsRefusedHereWhereCCrashes` in `ChestTrapReaderTest`.
 - **Accepted:** 2026-12-15, during the `ChestTrapParseRecord` port check. Also listed in `docs/C_Crashes_Java_Throws.md`.
 
+## Class spell
+
+### A negative level, mana, fail or exp on a `spell:` line is refused, where C stores it
+
+- **Java:** `ClassSpellAssembler.assemble`, which calls `ParseUtils.minusFound` on each of the four figures and throws a
+  `DataFileParseException` naming the line and file. **C:** `parse_class_spell` in `init.c`, which registers
+  `spell sym name int level int mana int fail int exp` and reads each figure with `strtol` in base 0 through
+  `parser_getint`.
+- **Differs:** C has no sign check on an `int` field, so `spell:Magic Missile:-1:1:22:4` loads with a level of -1, and
+  `-0` loads as 0. Java refuses any leading `-` on all four, `-0` included. For a negative level C goes on without
+  complaint: every level test in `player-calcs.c` and `player-spell.c` compares it with the player's level, so the
+  spell can be studied and remembered from level 1 and is browsable; `calc_spells` skips a spell of level 0 when it
+  counts the spells left to learn but counts a negative one; `spell_chance` takes `3 * (player->lev - spell->slevel)`
+  off the failure rate, so a level 1 caster gets 18 points off a level -5 spell; and the first successful cast calls
+  `player_exp_gain` with `sexp * slevel`, which is negative, so it costs experience down to the floor of 0 that
+  `adjust_level` in `player.c` applies, where a normal spell gives some. The uses of a negative mana, fail or exp were
+  not traced.
+- **Why:** a negative figure is a typo or a bad mod, not something the game means, and a load failure naming the line
+  is kinder than a spell that quietly costs experience.
+- **Reach:** none from shipped data. No `spell:` line in `class.txt` has a negative figure. A hand-edited or modded file
+  only.
+- **Revisit:** if modded class files ever need a negative figure, drop the four `minusFound` guards in `assemble`.
+- **Pinned by:** `negativeLevel`, `negativeMana`, `negativeFail` and `negativeExp` in `ClassSpellAssemblerTest`, one per
+  figure.
+- **Accepted:** 2026-10-28, during the `ClassSpellAssembler` port pass. Recorded in the class Javadoc.
+
+### The four figures of a `spell:` line are checked level, fail, mana, exp, where C reads level, mana, fail, exp
+
+- **Java:** `ClassSpellAssembler.assemble`. **C:** `parse_class_spell` in `init.c`.
+- **Differs:** C reads the figures in the order level, mana, fail, exp. Java checks level, fail, mana, exp, which is the
+  order of the `MagicSpell` constructor's arguments. A line with two bad figures can therefore name a different one.
+  `spell:Magic Missile:1:-1:-1:4` is reported against fail in Java, where C reads mana first. Both versions end the
+  load, and the grammar hands the figures over already separated, so nothing else depends on the order.
+- **Reach:** none from shipped data. Only a line with two or more bad figures shows it.
+- **Revisit:** if the order of the messages ever matters, put the mana block before the fail block in `assemble`.
+- **Pinned by:** `failIsCheckedBeforeMana` in `ClassSpellAssemblerTest`.
+- **Accepted:** 2026-10-28, during the `ClassSpellAssembler` port pass. Recorded in the class Javadoc.
+
 ## Curse
 
 ### A `conflict:` name that matches no curse ends the load, where C loads it and never matches it

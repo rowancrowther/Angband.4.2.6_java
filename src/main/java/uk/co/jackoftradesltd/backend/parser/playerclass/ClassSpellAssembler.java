@@ -64,7 +64,12 @@ import java.util.List;
  *       spell's {@code text} {@code NULL}.</li>
  * </ul>
  *
- * <p>Class ClassSpellAssembler coded before 260915, commented in full on 261028, updated on 261105
+ * <p>The check C makes in {@code parse_class_spell()} before it fills the record, that the book
+ * has room for another spell ({@code PARSE_ERROR_TOO_MANY_ENTRIES}), is not made here.
+ * {@link ClassSpellBookAssembler}, the only caller, makes it after this class has returned the
+ * whole book's spells, by comparing their count with the book's declared total.
+ *
+ * <p>Class ClassSpellAssembler coded before 260915, commented in full on 261220, updated on 261105
  * for the removal of the soft-error path.
  *
  * @author Rowan Crowther
@@ -74,7 +79,7 @@ public class ClassSpellAssembler implements Assembler<ClassSpellParseRecord, Lis
      * Receives the fatal message for each rejected {@code spell:} block before the
      * {@link DataFileParseException} carrying the same text is thrown.
      *
-     * <p>Field logger coded before 260915, commented in full on 261028.
+     * <p>Field logger coded before 260915, commented in full on 261220.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -97,7 +102,7 @@ public class ClassSpellAssembler implements Assembler<ClassSpellParseRecord, Lis
      * spell's {@code desc:} lines, which the grammar joins with no separator as C's
      * {@code string_append} does, and is passed on unchanged.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261028.
+     * <p>Function assemble coded before 260915, commented in full on 261220.
      *
      * @param records  the raw spell blocks for one book, in file order
      * @param filename the class file being read, for the error message
@@ -113,6 +118,11 @@ public class ClassSpellAssembler implements Assembler<ClassSpellParseRecord, Lis
         for (ClassSpellParseRecord record : records) {
             int line = record.line();
             String spellName = record.name();
+            // Each figure is sign-checked and then read before the next one is looked at. The order is
+            // level, fail, mana, exp, which is the MagicSpell constructor's order; C reads level, mana,
+            // fail, exp. Accepted deviation (261028): leave it, it is not a typo.
+            // The minusFound guards refuse a negative figure, "-0" included, where C stores it as given.
+            // Accepted deviation (261028): the guards are deliberate, not redundant with parseIntString.
             if (ParseUtils.minusFound(record.level())) {
                 String msg = "Class spell starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal negative level value: " + record.level();
@@ -142,6 +152,8 @@ public class ClassSpellAssembler implements Assembler<ClassSpellParseRecord, Lis
             }
             int exp = ParseUtils.parseIntString("Class spell", record.exp(), line, filename, "experience");
             
+            // The effects are resolved after all four figures, so a bad figure stops the load before a
+            // bad effect is looked at (pinned by figuresBeforeEffects).
             List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
             String spellDescription = record.desc();
 

@@ -37,24 +37,28 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>C registers the line as {@code spell sym name int level int mana int fail int exp}, so the
  * four figures are plain {@code int} fields read with {@code strtol} in base 0, in the order
- * level, mana, fail, exp. There is no upper bound on any of them, and none of them is refused for
- * being negative. The expected figures for the ordinary path are the first spells of the mage
- * book in the shipped {@code class.txt} ({@code spell:Magic Missile:1:1:22:4},
- * {@code spell:Light Room:1:2:26:4}). The description is the {@code desc:} lines appended with no
- * separator, which {@code PlayerClassGrammar.g4} does before this class sees them.
+ * level, mana, fail, exp. There is no upper bound on any of them, and C does not refuse a negative
+ * one; Java does (see the ACCEPTED DEVIATION tests below). The expected figures for the ordinary
+ * path are the first spells of the mage book in the shipped {@code class.txt}
+ * ({@code spell:Magic Missile:1:1:22:4}, {@code spell:Light Room:1:2:26:4}). The description is the
+ * {@code desc:} lines appended with no separator, which {@code PlayerClassGrammar.g4} does before
+ * this class sees them.
  *
  * <p>Every refusal stops the load in C, so the assembler throws a {@link DataFileParseException}
  * naming the line and the value, and the tests below expect that.
  *
- * <p>Three tests are marked ACCEPTED DEVIATION. They pin behaviour that differs from C by
- * decision, so a change to it fails loudly: the refusal of a negative figure (decided 261028),
- * the order in which the four figures are checked (decided 261028), and the clamping of a figure
- * past {@code Integer.MAX_VALUE}, where C wraps it.
+ * <p>Six tests are marked ACCEPTED DEVIATION. They pin behaviour that differs from C by
+ * decision, so a change to it fails loudly: the refusal of a negative figure (decided 261028; one
+ * test for each of the four figures), the order in which the four figures are checked (decided
+ * 261028; {@code failIsCheckedBeforeMana}), and the clamping of a figure past
+ * {@code Integer.MAX_VALUE}, where C wraps it. The tests on the rest of the check order are not
+ * marked, so each deviation keeps exactly one pin.
  *
  * <p>The spell members are private and the class has no getters for them yet, so they are read
  * by reflection, as {@code MagicSpellTest} does.
  *
- * <p>Class ClassSpellAssemblerTest coded on 261028, commented in full on 261028.
+ * <p>Class ClassSpellAssemblerTest coded on 261028, commented in full on 261028, updated on 261220
+ * to correct the deviation count and pin the whole check order.
  *
  * @author Rowan Crowther
  */
@@ -278,10 +282,25 @@ class ClassSpellAssemblerTest {
     }
 
     @Test
-    @DisplayName("level is checked before the others, and exp last")
-    void levelFirstExpLast() {
+    @DisplayName("level is checked first: with every figure bad, level is reported")
+    void levelIsCheckedFirst() {
         assertNames(stops(spell("-1", "-1", "-1", "-1")), "negative level value");
-        assertNames(stops(spell("1", "1", "1", "-1")), "negative experience value");
+    }
+
+    @Test
+    @DisplayName("exp is checked last: with exp and either of fail or mana also bad, the other one is reported")
+    void expIsCheckedLast() {
+        assertNames(stops(spell("1", "1", "-1", "-1")), "negative fail value");
+        assertNames(stops(spell("1", "-1", "1", "-1")), "negative mana value");
+    }
+
+    @Test
+    @DisplayName("each figure is read as soon as its sign is checked: a level with no number wins over a negative fail")
+    void aFigureIsReadBeforeTheNextOneIsChecked() {
+        DataFileParseException e = stops(spell("abc", "1", "-1", "4"));
+
+        assertNames(e, "level");
+        assertFalse(e.getMessage().contains("negative"), e.getMessage());
     }
 
     // ---- no digit at all: z == tok ------------------------------------------------------------

@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7386 items.
-- Checked (every one of the four boxes ticked): 143 of 633 files, 1265 of 7386 items.
+- 633 files, 7387 items.
+- Checked (every one of the four boxes ticked): 145 of 633 files, 1275 of 7387 items.
 
 ## Packages
 
@@ -55,7 +55,7 @@
 - [x] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
 - [x] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
 - [x] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
-- [ ] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
+- [x] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
 - [ ] [`backend/parser/projection`](backend_parser_projection.md) — 2 files, 10 items
 - [ ] [`backend/parser/quest`](backend_parser_quest.md) — 2 files, 10 items
 - [ ] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 5 items
@@ -141,7 +141,7 @@
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
 - [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 199 items
 - [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
-- [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 69 items
+- [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 70 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
 - [ ] [`middle/utils/quit`](middle_utils_quit.md) — 2 files, 7 items
@@ -149,12 +149,14 @@
 
 ## Last merge
 
-- 5063 ticked boxes carried over onto matching items.
+- 5103 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_playerrace.md → PlayerRaceAssembler.java → PlayerRaceAssembler
-- backend_parser_playerrace.md → PlayerRaceAssembler.java → PlayerRaceAssembler.assemble(List\<PlayerRaceParseRecord\>, String)
-- backend_parser_playerrace.md → PlayerRaceParseRecord.java → PlayerRaceParseRecord
+- backend_parser_playertimed.md → PlayerTimedAssembler.java → PlayerTimedAssembler
+- backend_parser_playertimed.md → PlayerTimedAssembler.java → PlayerTimedAssembler.assemble(List\<PlayerTimedParseRecord\>, String)
+- backend_parser_playertimed.md → PlayerTimedParseRecord.java → PlayerTimedParseRecord
+- backend_parser_playertimed.md → PlayerTimedParseRecord.java → PlayerTimedParseRecord.PlayerTimedGradeParseRecord
+- backend_parser_playertimed.md → PlayerTimedParseRecord.java → PlayerTimedParseRecord.FailureParseRecord

@@ -20,12 +20,14 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.middle.effect.Effect;
+import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
 import uk.co.jackoftradesltd.middle.game.globals.data.GameConstantsData;
 import uk.co.jackoftradesltd.middle.game.globals.data.PlayerData;
@@ -1037,6 +1039,134 @@ class PlayerTimedReaderTest {
     }
 
     // ---- Values: what C checks and the assembler does not -----------------
+
+    /**
+     * C's {@code parse_player_timed_message_type}, {@code _resist}, {@code _brand}, {@code _slay},
+     * {@code _flag_synonym} and {@code _effect_lower_bound} each overwrite their field in
+     * {@code ps->t}, so when a record repeats one of these directives the later line is the one the
+     * effect ends up with. Each pair below gives two different valid values, in file order, and
+     * expects the second.
+     *
+     * @throws IOException if the temporary file cannot be written
+     */
+    @Test
+    void aRepeatedSingleValueDirectiveKeepsItsLastLineAsInC() throws IOException {
+        PlayerTimedEffect fast = load("repeated-single.txt", FAST_HEAD
+                + "msgt:HIT\nmsgt:MISS\n"
+                + "resist:FIRE\nresist:COLD\n"
+                + "brand:FIRE_3\nbrand:COLD_3\n"
+                + "slay:EVIL_2\nslay:ANIMAL_2\n"
+                + "lower-bound:3\nlower-bound:5\n").items().get(0);
+
+        assertAll(
+                () -> assertEquals(MessageType.MSG_MISS, fast.getMsgT()),
+                () -> assertEquals(ElementEnum.ELEM_COLD, fast.getTempResist()),
+                () -> assertEquals("COLD_3", fast.getTempBrand().getCode()),
+                () -> assertEquals("ANIMAL_2", fast.getTempSlay().getCode()),
+                () -> assertEquals(5, fast.getLowerBound()));
+    }
+
+    /**
+     * C's {@code parse_player_timed_flag_synonym} sets {@code oflag_dup} and {@code oflag_syn}
+     * together, so a later line replaces the code and the exactness as a pair, not one of them.
+     *
+     * @throws IOException if the temporary file cannot be written
+     */
+    @Test
+    void aRepeatedFlagSynonymReplacesBothHalvesAsInC() throws IOException {
+        PlayerTimedEffect fast = load("repeated-synonym.txt",
+                FAST_HEAD + "flag-synonym:AFRAID:1\nflag-synonym:FREE_ACT:0\n").items().get(0);
+
+        assertAll(
+                () -> assertEquals(ObjectFlag.OF_FREE_ACT, fast.getoFlagDup()),
+                () -> assertFalse(fast.isoFlagExactlySyn(), "the first line's exactness of 1 is gone"));
+    }
+
+    /**
+     * C's {@code parse_player_timed_message_type} looks each {@code msgt:} line up as it is read and
+     * returns {@code PARSE_ERROR_INVALID_MESSAGE} for a bad one, so the load stops at
+     * {@code msgt:BOGUS} (line 3) even though a good line follows. The grammar keeps only the last
+     * {@code msgt:} line, so the bad one never reaches the assembler and Java loads. Parked until the
+     * conversion to one {@code Directive} per line, see {@code docs/Parked.md}. The expected line is
+     * the bad directive's own, which is what that conversion will name.
+     */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last msgt: line, so a bad earlier one is never checked")
+    void aBadEarlierMsgtLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertStopsTheLoad("bad-earlier-msgt.txt", FAST_HEAD + "msgt:BOGUS\nmsgt:HIT\n", 3,
+                "has an illegal message type value: BOGUS");
+    }
+
+    /** The same for {@code resist:}, C's {@code parse_player_timed_resist} ({@code PARSE_ERROR_INVALID_VALUE}). */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last resist: line, so a bad earlier one is never checked")
+    void aBadEarlierResistLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertStopsTheLoad("bad-earlier-resist.txt", FAST_HEAD + "resist:BOGUS\nresist:FIRE\n", 3,
+                "has an illegal resist value: BOGUS");
+    }
+
+    /** The same for {@code brand:}, C's {@code parse_player_timed_brand} ({@code PARSE_ERROR_UNRECOGNISED_BRAND}). */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last brand: line, so a bad earlier one is never checked")
+    void aBadEarlierBrandLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertStopsTheLoad("bad-earlier-brand.txt", FAST_HEAD + "brand:BOGUS\nbrand:FIRE_3\n", 3,
+                "has an illegal brand value: BOGUS");
+    }
+
+    /** The same for {@code lower-bound:}, C's {@code parse_player_timed_effect_lower_bound} (a bound below 0 is {@code PARSE_ERROR_INVALID_VALUE}). */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last lower-bound: line, so a bad earlier one is never checked")
+    void aBadEarlierLowerBoundLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertStopsTheLoad("bad-earlier-bound.txt", FAST_HEAD + "lower-bound:-1\nlower-bound:3\n", 3,
+                "has an out of bounds lower bound value: -1");
+    }
+
+    /**
+     * C's {@code parse_player_timed_grade} reads the status, up-message and down-message as {@code sym}
+     * text, which {@code parser.c} splits on {@code :} without looking inside, so a lone colour-code
+     * letter is only a one-character string: a status or up-message of one character is the dummy
+     * ({@code NULL}) and a down-message of one character is kept. The lexer reads the lone letter as a
+     * {@code DELIM_COLOUR_CODE}, which the {@code grade} rule does not take there, so Java refuses the
+     * line with a {@code ParseCancellationException} (probed 2026-12-21: all three positions). A space
+     * or {@code Q}, which is not a colour letter, loads in both. Parked until the grade fields are
+     * widened, see {@code docs/Parked.md}.
+     *
+     * <p>Function aLoneColourLetterInAGradeTextFieldIsRefusedHereWhereCReadsIt coded on 261221,
+     * commented in full on 261221.
+     */
+    @Test
+    @Disabled("Known divergence, parked: a lone colour-code letter lexes as DELIM_COLOUR_CODE, so the grade rule refuses it where C reads it as text")
+    void aLoneColourLetterInAGradeTextFieldIsRefusedHereWhereCReadsIt() throws IOException {
+        PlayerTimedEffect status = load("letter-status.txt", "name:FAST\ngrade:G:100:y:Up\n").items().get(0);
+        assertNull(status.getGrade().get(1).status());
+
+        PlayerTimedEffect up = load("letter-up.txt", "name:FAST\ngrade:G:100:Test:y\n").items().get(0);
+        assertNull(up.getGrade().get(1).upMsg());
+
+        PlayerTimedEffect down = load("letter-down.txt", "name:FAST\ngrade:G:100:Test:Up:y\n").items().get(0);
+        assertEquals("y", down.getGrade().get(1).downMsg());
+    }
+
+    /**
+     * The same for a lone digit, which the lexer reads as a {@code DELIM_INTEGER} (probed 2026-12-21:
+     * all three positions are refused). C reads {@code 5} as one-character text, so the status and
+     * up-message are the dummy and the down-message is kept as {@code "5"}.
+     *
+     * <p>Function aLoneDigitInAGradeTextFieldIsRefusedHereWhereCReadsIt coded on 261221, commented in
+     * full on 261221.
+     */
+    @Test
+    @Disabled("Known divergence, parked: a lone digit lexes as DELIM_INTEGER, so the grade rule refuses it where C reads it as text")
+    void aLoneDigitInAGradeTextFieldIsRefusedHereWhereCReadsIt() throws IOException {
+        PlayerTimedEffect status = load("digit-status.txt", "name:FAST\ngrade:G:100:5:Up\n").items().get(0);
+        assertNull(status.getGrade().get(1).status());
+
+        PlayerTimedEffect up = load("digit-up.txt", "name:FAST\ngrade:G:100:Test:5\n").items().get(0);
+        assertNull(up.getGrade().get(1).upMsg());
+
+        PlayerTimedEffect down = load("digit-down.txt", "name:FAST\ngrade:G:100:Test:Up:5\n").items().get(0);
+        assertEquals("5", down.getGrade().get(1).downMsg());
+    }
 
     @Test
     void aOneCharacterDownMessageIsKeptAsInC() throws IOException {

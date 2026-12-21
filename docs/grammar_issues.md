@@ -365,11 +365,13 @@ the required `name:`, the repeats, the split `desc:`, the record count and the h
 - Indentation is the shared `CommentsAndEol.g4` gap;
   `PlayerPropertyReaderTest.anIndentedDirectiveIsAHardErrorHereWhereCSkipsTheIndent` pins it for `PlayerPropertyLexer`.
 
-## `PlayerTimedGrammar.g4` and `PlayerTimedLexer.g4`: the file needs a `record-count:` header and a record, several lines C reads are refused, and repeated text lines overwrite where C appends
+## `PlayerTimedGrammar.g4` and `PlayerTimedLexer.g4`: an effect radius or `other`, a grade colour written as a word and a hexadecimal lower bound are refused, and an earlier line of a repeated single-value directive is never checked
 
-Found 2026-10-19 during `/port PlayerTimedReader.java`. Partly fixed.
+Found 2026-10-19 during `/port PlayerTimedReader.java`. Mostly fixed. Rewritten 2026-12-21, from the `/onceover PlayerTimedParseRecord.java` pass: the earlier text described the grammar as it stood in November, and most of it has since been fixed.
 
-**Status 2026-11-25.** Closed: the `record-count:` header and the empty file, repeated `desc:`, `on-end:`, `on-increase:` and `on-decrease:` lines, a repeated `name:`, an `effect-dice:` with a dice string, a bare `flags:`, and an indented directive (`anEmptyFileLoadsAnEmptyListAsInC`, `aRepeatedDescLineIsJoinedAsInC`, `aRepeatedEndIncreaseOrDecreaseLineIsJoinedAsInC`, `aRepeatedNameLineContinuesTheFirstEffectAsInC`, `aBareOrDelimiterOnlyFlagsLineLoadsWithNoFlagsAsInC`, `anIndentedDirectiveLoadsAsInC` in `PlayerTimedReaderTest`). Three differences are open: an `on-begin-effect:` with a radius (`anOnBeginEffectWithARadiusIsRefusedHereWhereCReadsIt`), a grade colour written as a word (`aGradeColourWrittenAsAWordIsRefusedHereWhereCReadsIt`) and a hexadecimal lower bound (`aHexadecimalLowerBoundIsRefusedHereWhereCReadsBaseZero`). The question under "Question for Rowan" about `effect-yx`, `effect-expr` and `effect-msg` is still undecided.
+**Status 2026-12-21.** Closed: the `record-count:` header (the grammar's `file` rule is now `(playerTimed)* EOF`, so an empty file loads an empty list), repeated `desc:`, `on-end:`, `on-increase:` and `on-decrease:` lines (joined), a repeated `name:` (the assembler continues the first effect), repeated `on-begin-effect:` and `on-end-effect:` lines (all kept, in file order), an `effect-dice:` with a dice string or after an `on-begin-effect:`, `effect-yx:`, `effect-expr:` and `effect-msg:`, a bare `flags:`, and an indented directive. They are pinned by `anEmptyFileLoadsAnEmptyListAsInC`, `aRepeatedDescLineIsJoinedAsInC`, `aRepeatedEndIncreaseOrDecreaseLineIsJoinedAsInC`, `aRepeatedNameLineContinuesTheFirstEffectAsInC`, `everyEffectLineOfARecordIsKeptInFileOrderAsInC`, `aDiceStringInEffectDiceLoadsAsInC`, `anEffectDiceAfterAnOnBeginEffectLoadsAsInC`, `effectYxFillsTheOpenEffectAsInC`, `effectMsgFillsTheOpenEffectAndRepeatedLinesJoinAsInC`, `effectExprBindsToTheDiceOfTheOpenEffectAsInC`, `aBareOrDelimiterOnlyFlagsLineLoadsWithNoFlagsAsInC` and `anIndentedDirectiveLoadsAsInC` in `PlayerTimedReaderTest`. Open: an `on-begin-effect:` or `on-end-effect:` with a radius or `other` value, a grade colour written as a word, a hexadecimal lower bound, and an earlier line of a repeated single-value directive. Accepted 2026-10-25: a numeric effect sub-type (`Accepted_Deviations.md`, "Effect block", "A sub-type written as a number on an effect line is refused, where C stores the number"; pinned by `aNumericEffectSubTypeStopsTheParserHereWhereCStoresIt`). Parked: errors found in a fixed order (`Parked.md`).
+
+**Added 2026-12-21, from the `/onceover PlayerTimedParseRecord.java` pass: an earlier line of a repeated single-value directive is never checked.** C's handlers for `msgt:`, `resist:`, `brand:`, `slay:`, `flag-synonym:` and `lower-bound:` (`player-timed.c`) each look their value up as the line is read and overwrite one field, so `msgt:BOGUS` then `msgt:HIT` stops the load at the `msgt:BOGUS` line (`PARSE_ERROR_INVALID_MESSAGE`). `PlayerTimedGrammar.g4`, rule `playerTimed`, assigns each of these to one local, so the last line wins and the earlier one never reaches `PlayerTimedAssembler`; the file loads with `HIT`. `resist:BOGUS` then `resist:FIRE`, `brand:BOGUS` then `brand:FIRE_3` and `lower-bound:-1` then `lower-bound:3` load the same way (probed 2026-12-21); `slay:` and `flag-synonym:` have the same shape and were not probed. When every line is good, the last one wins in both, as C overwrites. Impact: none on the shipped file, which repeats none of these; a modded file with a bad earlier line loads in Java where C refuses it. Parked with the directive-style conversion in `Parked.md`. Pinned, `@Disabled` until then, by `aBadEarlierMsgtLineIsRefusedHereWhereJavaKeepsTheLastLine`, `aBadEarlierResistLineIsRefusedHereWhereJavaKeepsTheLastLine`, `aBadEarlierBrandLineIsRefusedHereWhereJavaKeepsTheLastLine` and `aBadEarlierLowerBoundLineIsRefusedHereWhereJavaKeepsTheLastLine` in `PlayerTimedReaderTest`.
 
 ### What C does
 
@@ -391,43 +393,35 @@ Found 2026-10-19 during `/port PlayerTimedReader.java`. Partly fixed.
 
 ### What Java does
 
-- `PlayerTimedGrammar.g4`: `file` is `recordCount (playerTimed)+ EOF`. The upstream `player_timed.txt` has no header, so it is a syntax
-  error here as it stands; `lib/gamedata/player_timed.txt` is the upstream file with `record-count:53` added and nothing else
-  changed. A header with no record is also a syntax error.
-- `PlayerTimedGrammar.g4`: `desc`, `onEnd`, `onIncrease` and `onDecrease` assign to a single local, so the last line wins. Likewise a
-  second `on-begin-effect:` or `on-end-effect:` replaces the first, where C keeps both. A second `name:` opens a second record for the
-  same effect, where C continues the first.
-- `PlayerTimedGrammar.g4`: `onBeginEffect` takes a type and an optional sub-type and nothing more, so a radius or `other` value is a
-  syntax error. `onEndEffectBlock` takes one optional `effect-dice:` followed by a bare `INTEGER`, so `effect-dice:1d4` is an error, and
-  `effect-dice:` after an `on-begin-effect:` is an error. `effect-yx:`, `effect-expr:` and `effect-msg:` are not tokens at all.
-- `PlayerTimedGrammar.g4`: `flags` needs a first `FLAG`, so a bare `flags:` is a syntax error. `PlayerTimedLexer.g4`: the `grade:`
-  colour must be a single colour code, so `grade:Yellow:...` is an error.
-- `PlayerTimedLexer.g4`: `INTEGER` and `DELIM_INTEGER` take no hex or octal, so `lower-bound:0x10` is an error, and an indented
-  directive is an error too.
-- `PlayerTimedReaderTest.aHeaderWithNoRecordIsRefusedHereWhereCLoadsAnEmptyList`, `missingRecordCountHeaderIsAHardError`,
-  `aRepeatedDescLineKeepsTheLastHereWhereCConcatenatesThem`, `aRepeatedEndIncreaseOrDecreaseLineKeepsTheLastHereWhereCConcatenatesThem`,
-  `aRepeatedNameLineMakesASecondRecordHereWhereCContinuesTheFirst`, `anOnBeginEffectWithARadiusIsRefusedHereWhereCReadsIt`,
-  `effectYxEffectExprAndEffectMsgAreRefusedHereWhereCReadsThem`, `anEffectDiceAfterAnOnBeginEffectIsRefusedHereWhereCAcceptsIt`,
-  `aDiceStringInEffectDiceIsRefusedHereWhereCParsesIt`, `aBareFlagsLineIsRefusedHereWhereCAcceptsIt`,
-  `aGradeColourWrittenAsAWordIsRefusedHereWhereCReadsIt`, `aHexadecimalLowerBoundIsRefusedHereWhereCReadsBaseZero` and
-  `anIndentedDirectiveIsRefusedHereWhereCSkipsLeadingWhitespace` pin them. The repeated `on-begin-effect:` and `on-end-effect:` case
-  is read from the grammar and has no test.
+- `PlayerTimedGrammar.g4`: `onBeginEffect` and `onEndEffect` take a type and an optional sub-type and nothing more, so a radius or `other` value
+  is a syntax error (`on-begin-effect:SCRAMBLE_STATS:STR:3`). `effect-dice:`, `effect-yx:`, `effect-expr:` and `effect-msg:` are tokens now and
+  fill the effect opened last, whichever chain it is on, so they are not a difference any more.
+- `PlayerTimedLexer.g4`: the `grade:` colour must be a single colour code (`DELIM_COLOUR_CODE`), so `grade:Yellow:...` is a syntax error.
+- `PlayerTimedLexer.g4`: `INTEGER` takes no hex or octal, so `lower-bound:0x10` is a syntax error.
+- `PlayerTimedLexer.g4`, `PlayerTimedGrammar.g4`, rule `grade`: a status, up-message or down-message that is one colour-code letter (`dwsorgbuDWPyRGBUpvtmYiTVIMzZ`) or one digit is a syntax error, because the lexer reads it as `DELIM_COLOUR_CODE` or `DELIM_INTEGER` and the rule takes `DELIM_BETWEEN_COLONS` there. C reads all three fields as `sym` text, nulls a one-character status or up-message and keeps a one-character down-message, so `grade:G:100:y:Up`, `grade:G:100:Test:5` and `grade:G:100:Test:Up:y` load in C. Found 2026-12-21, from the `/port PlayerTimedParseRecord.java` pass; all six positions probed the same day and refused, while `Q` and a space load. Parked (`Parked.md`).
+- `PlayerTimedGrammar.g4`, rule `playerTimed`: each of `msgt:`, `resist:`, `brand:`, `slay:`, `flag-synonym:` and `lower-bound:` assigns to one local, so
+  the last line wins and an earlier one is never checked (the paragraph "Added 2026-12-21" above).
+- The numeric effect sub-type (`on-end-effect:TIMED_INC_NO_RES:5`) is a syntax error, where C stores it. Accepted; the entry is in `Accepted_Deviations.md` (see the Status paragraph above).
+- `PlayerTimedReaderTest.anOnBeginEffectWithARadiusIsRefusedHereWhereCReadsIt`, `aGradeColourWrittenAsAWordIsRefusedHereWhereCReadsIt` and
+  `aHexadecimalLowerBoundIsRefusedHereWhereCReadsBaseZero` pin the first three. The four `aBadEarlier...LineIsRefusedHereWhereJavaKeepsTheLastLine` tests
+  are `@Disabled` until the directive-style conversion.
+  `aLoneColourLetterInAGradeTextFieldIsRefusedHereWhereCReadsIt` and `aLoneDigitInAGradeTextFieldIsRefusedHereWhereCReadsIt` are `@Disabled` and state what C does, for
+  the lone-letter and lone-digit bullet above.
 
 ### Impact
 
-- None on the shipped data: `lib/gamedata/player_timed.txt` has 53 records, none of which repeats `desc:`, `on-end:`, `on-increase:` or
-  `on-decrease:`, one
-  `on-begin-effect:` and two `on-end-effect:` lines (one with `effect-dice:100`), no `effect-yx`, `effect-expr` or `effect-msg`, colour
-  codes of one character, no hex values and no indents.
-- A modded file that drops the header, empties the list, gives an effect a radius, a dice string or an `effect-msg:`, writes a colour
-  by name, or indents a line loses the whole file in Java, and the loader then stops start-up, where C would load it. A modded file
-  that splits a description over two `desc:` lines, or repeats a `name:`, loads with only the last line, or a split record.
-- Copying the upstream `player_timed.txt` over this one fails until `record-count:53` is added.
+- None on the shipped data: `lib/gamedata/player_timed.txt` has the same non-comment lines as the upstream file (compared 2026-12-21), 53 records,
+  no repeated text or single-value directive, three effect lines in two records (`on-end-effect:TIMED_INC_NO_RES:SLOW` with `effect-dice:100`, and
+  an `on-begin-effect:` and an `on-end-effect:` with no radius), grade colours of one character, one `lower-bound:1`, no indented lines and no hex.
+- A modded file that gives an effect a radius or `other` value, writes a grade colour by name, or writes a lower bound in hex fails to load in
+  Java where C loads it. A modded file with a bad earlier line in a repeated `msgt:`, `resist:`, `brand:`, `slay:`, `flag-synonym:` or `lower-bound:`
+  loads in Java where C refuses it.
+- Copying the upstream `player_timed.txt` over this one loads, as the two are the same apart from comments.
 
 ### Question for Rowan
 
-- Should `effect-yx`, `effect-expr` and `effect-msg` be supported on timed effects? `EffectParseRecord` already carries those fields for
-  other grammars, and C lets the begin and end effects use them, so the only cost is grammar work. Today no shipped effect needs them.
+- Answered 2026-12-21: `effect-yx`, `effect-expr` and `effect-msg` are supported, as they arrive through the `List<EffectParseRecord>` of each chain.
+  Nothing further is open here.
 
 ## `VisualsGrammar.g4` and `VisualsLexer.g4`: a colour is one listed letter, `flicker-color:` and `cycle-color:` must follow their header at once, the name takes the rest of the line, and indented lines are refused
 

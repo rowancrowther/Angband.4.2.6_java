@@ -17,7 +17,7 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
   `lookup`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
   `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
-  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`. The rule covers any enum
+  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case). The rule covers any enum
   `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
   `grab_name` functions, which compare the whole name with `streq` (exact) in some places and `my_stricmp` (case
   ignored) in others, and never with a prefix.
@@ -63,8 +63,12 @@ recorded here as the summary states them; fill in the detail when you next touch
   prefix only, for the same reason; `NONE` is refused there as in C, through `lookupNoSentinel`; added 2026-12-18),
   and, through the Brand assembler, `aResistFlagIsCaseAndPrefixLenient` and `aVulnFlagIsCaseAndPrefixLenient` in
   `BrandAssemblerTest` (`im_fire`, `RF_IM_FIRE`, `Im_Fire` and `rf_im_fire` for the resist flag and the matching four
-  for the vuln flag, all found where C refuses them; recorded 2026-12-15). The other lookups on the list above have no
-  pin recorded here yet.
+  for the vuln flag, all found where C refuses them; recorded 2026-12-15), and, for `PlayerFlag`, through the class
+  assembler, `aPrefixedFlagNameLoadsHereWhereCRefusesIt` (`PF_ZERO_FAIL`, and `OF_SUST_STR` for `ObjectFlag`) and
+  `aLowerCasePlayerFlagLoadsHereWhereCRefusesIt` (`zero_fail` and `Zero_Fail`) in `PlayerClassAssemblerTest` (the
+  tests predate this record; recorded 2026-12-21). `aCodeIsFoundOnlyInTheListForItsType` in
+  `PlayerPropertyAssemblerTest` shows what the `code:` of a player property lets through (`rock` and `PF_ROCK`
+  load) but is not the pin. The other lookups on the list above have no pin recorded here yet.
 
 ## ItemObject
 

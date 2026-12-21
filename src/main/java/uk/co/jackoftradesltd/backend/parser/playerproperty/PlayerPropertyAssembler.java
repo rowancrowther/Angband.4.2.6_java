@@ -119,8 +119,8 @@ import java.util.Optional;
  * {@code TYPE_VALUE} token admits only {@code player}, {@code object} and {@code element}.
  * Only a hand-built {@link PlayerPropertyParseRecord} gets there.
  *
- * <p>Class PlayerPropertyAssembler coded before 260915, commented in full on 261107 (the aux and
- * {@code value:} reading described that day).
+ * <p>Class PlayerPropertyAssembler coded before 260915, commented in full on 261221 (the aux and
+ * {@code value:} reading described 261107).
  *
  * @author Rowan Crowther
  */
@@ -129,7 +129,7 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
      * Sink for the {@code fatal} line logged just before each {@link DataFileParseException} is
      * thrown, so the message reaches the log as well as the caller.
      *
-     * <p>Field logger coded before 260915, commented in full on 261107.
+     * <p>Field logger coded before 260915, commented in full on 261221.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -162,8 +162,16 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
      *
      * <p>Every refusal logs at {@code fatal} and throws, so no record is skipped.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261107, updated on 261105 for
-     * the removal of the soft-error path and on 261105 to accept {@code OF_MAX}.
+     * <p>The checks on one record run in a fixed order: {@code code}, then each {@code bindui} in
+     * file order, then {@code value}. C runs each handler as its line is read, so when a record
+     * has two bad directives C stops at the one that comes first in the file, where this stops at
+     * the first of those three. The load ends either way; only the message can differ. The line
+     * quoted is the one the record starts on ({@code type:}), as the parse record carries no
+     * other.
+     *
+     * <p>Function assemble coded before 260915, commented in full on 261221 (soft-error path
+     * removed 261105, {@code OF_MAX} accepted 261105, aux and {@code value:} reading 261107, check
+     * order described 261221).
      *
      * @param records  the raw parse records, in file order, from the grammar.
      * @param filename the file being read, quoted in each message.
@@ -192,19 +200,16 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
 
             if (!record.code().isEmpty()) {
                 if (ppt == PlayerProperty.PlayerPropertyType.PROP_TYPE_OBJECT) {
-                    try {
-                        oFlag = ObjectFlag.valueOf("OF_" + record.code());
-                        
-                    } catch (IllegalArgumentException e) {
+                    oFlag = ObjectFlag.lookup(record.code());
+                    if (oFlag == null) {
                         String msg = "Player property starting at line: " + line + " of file: " + filename + " has " +
                                 "an illegal object flag value: " + record.code();
                         logger.fatal(msg);
                         throw new DataFileParseException(msg);
                     }
                 } else if (ppt == PlayerProperty.PlayerPropertyType.PROP_TYPE_PLAYER) {
-                    try {
-                        pFlag = PlayerFlag.valueOf("PF_" + record.code());
-                    } catch (IllegalArgumentException e) {
+                    pFlag = PlayerFlag.lookup(record.code());
+                    if (pFlag == null) {
                         String msg = "Player property starting at line: " + line + " of file: " + filename + " has " +
                                 "an illegal player flag value: " + record.code();
                         logger.fatal(msg);
@@ -216,15 +221,9 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 } else {
-                    try {
-                        omCode = ObjectModifier.valueOf("OM_" + record.code());
-                        if (omCode == ObjectModifier.OM_NONE || omCode == ObjectModifier.OM_MAX) {
-                            String msg = "Player property starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal sentinel object modifier value: " + record.code();
-                            logger.fatal(msg);
-                            throw new DataFileParseException(msg);
-                        }
-                    } catch (IllegalArgumentException e) {
+                    omCode = ObjectModifier.lookupNoSentinel(record.code());
+                    if (omCode == null) 
+                    {
                         String msg = "Player property starting at line: " + line + " of file: " + filename + " has " +
                                 "an illegal object modifier value: " + record.code();
                         logger.fatal(msg);
@@ -265,6 +264,9 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
                         throw new DataFileParseException(msg);
                     }
                 }
+                // C refuses v <= INT_MIN || v >= INT_MAX in parse_player_prop_bindui. The digits are read
+                // unsigned and clamped at 2147483647 before the sign is applied, so -2147483648 arrives as
+                // -2147483647 and the INT_MIN test cannot fire (accepted deviation, class block).
                 if (value == Integer.MIN_VALUE || value == Integer.MAX_VALUE) {
                     String msg = "Player property starting at line: " + line + " of file: " + filename + " has " +
                             "an out of range bindui value: " + value;
@@ -278,10 +280,13 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
             }
             String name = record.name();
             String desc = record.desc();
+            // Read for every type, not just element: C's parse_player_prop_value runs parser_getint
+            // whatever the type, so a bad figure on a player or object record ends the load too.
             int value = ParseUtils.parseIntString("Player property", record.value(), line, filename, "");
 
             if (extendToAllElements) {
                 for (ElementEnum e : ElementEnum.values()) {
+                    // C loops i over list_element_names less its NULL end, which has no NONE or MAX row.
                     if (e == ElementEnum.ELEM_MAX || e == ElementEnum.ELEM_NONE)
                         continue;
 
@@ -293,6 +298,8 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
                         results.add(pp);
                 }
             } else {
+                // The 0 is deliberate, not a missed argument: finish_parse_player_prop never copies the
+                // value for a player or object record, so only an element record keeps it.
                 results.add(new PlayerProperty(
                         ppt, pFlag, oFlag, eCode, omCode, bindings, name, desc, 0)
                 );
@@ -332,7 +339,7 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
      * caller visits every {@link ElementEnum} but {@code ELEM_NONE} and {@code ELEM_MAX}, which
      * is the twenty-five entries C's loop covers.
      *
-     * <p>Function spreadPlayerPropertyOut coded on 260924, commented in full on 261107.
+     * <p>Function spreadPlayerPropertyOut coded on 260924, commented in full on 261221.
      *
      * @param pp the template property for one {@code type:element} record, carrying that
      *           record's own name/description/bindings/value ahead of expansion
@@ -343,7 +350,7 @@ public class PlayerPropertyAssembler implements Assembler<PlayerPropertyParseRec
     private PlayerProperty spreadPlayerPropertyOut(PlayerProperty pp, ElementEnum e) {
         List<PlayerProperty.BindUI> newBindings = new ArrayList<>();
 
-        String tag = e.name().substring(5);
+        String tag = e.name().substring("ELEM_".length());
         for (PlayerProperty.BindUI bindUI : pp.getEntries()) {
             PlayerProperty.BindUI newBindUI =
                     new PlayerProperty.BindUI(bindUI.uiEntry() + "<" + tag + ">",   // BINDUI<ACID>

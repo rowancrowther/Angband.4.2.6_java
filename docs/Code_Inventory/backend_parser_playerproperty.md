@@ -11,31 +11,31 @@
 ### **`PlayerPropertyAssembler`** — *public class (top-level)*
   - Outline: Second stage of the `player_property.txt` pipeline: turns the raw string `PlayerPropertyParseRecord`s emitted by the `PlayerPropertyGrammar` parser into fully resolved `PlayerProperty` domain objects.
   - Coded: before 260915 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerPropertyAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Sink for the `fatal` line logged just before each `DataFileParseException` is thrown, so the message reaches the log as well as the caller.
   - Coded: before 260915 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerPropertyAssembler.assemble(List<PlayerPropertyParseRecord>, String)`** → `List<PlayerProperty>` — *public method*
   - Outline: Resolve each `PlayerPropertyParseRecord` into a `PlayerProperty`, in file order, following the `parse_player_prop_*` handlers and `finish_parse_player_prop` in `init.c`.
   - Coded: before 260915 · Commented: in full 261107 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerPropertyAssembler.spreadPlayerPropertyOut(PlayerProperty, ElementEnum)`** → `PlayerProperty` — *private method*
   - Outline: Expands one `element`-typed template property into the concrete property for a single element - the per-element body of C's expansion loop in `finish_parse_player_prop` in `init.c`.
   - Coded: on 260924 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`PlayerPropertyParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerproperty/PlayerPropertyParseRecord.java)
 

@@ -23,8 +23,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.playerproperty.PlayerPropertyAssembler;
 import uk.co.jackoftradesltd.backend.parser.playerproperty.PlayerPropertyParseRecord;
+import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
+import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.player.PlayerProperty;
+import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
 
 import java.util.List;
 
@@ -39,7 +42,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code value:} figure is read by {@code strtol} in base 0 and a {@code bindui} value by
  * {@code strtol} in base 10 with the whole text consumed.
  *
- * <p>Class PlayerPropertyAssemblerTest written on 261107.
+ * <p>Class PlayerPropertyAssemblerTest written on 261107 (check-order and flag-field tests added
+ * 261221).
  */
 class PlayerPropertyAssemblerTest {
 
@@ -161,13 +165,20 @@ class PlayerPropertyAssemblerTest {
 
     /**
      * C: {@code player_info_flags} has {@code NONE} but no {@code MAX}; {@code list_obj_flag_names}
-     * has both. The match is {@code streq}, so case counts and a flag from the other list fails.
+     * has both. C matches with {@code streq}, so a flag from the other list fails, and so would a
+     * lower-case or prefixed spelling. Java is more lenient there, by the accepted enum-lookup
+     * deviation in {@code docs/Accepted_Deviations.md}: {@code PlayerFlag.lookup} ignores case and
+     * takes {@code PF_} as optional ({@code rock} and {@code PF_ROCK} load), and
+     * {@code ObjectFlag.lookup} takes {@code OF_} as optional but is exact on case
+     * ({@code OF_PROT_FEAR} loads, {@code prot_fear} does not). The lexer refuses a lower-case
+     * {@code code:} first, so only a hand-built record reaches these. The deviation itself is pinned
+     * in {@code PlayerClassAssemblerTest}; the rows here show what this assembler lets through.
      */
     @ParameterizedTest
     @CsvSource({"player,NONE,true", "player,MAX,false", "player,ROCK,true", "player,PROT_FEAR,false",
-            "player,rock,false", "player,PF_ROCK,false",
+            "player,rock,true", "player,PF_ROCK,true",
             "object,NONE,true", "object,MAX,true", "object,PROT_FEAR,true", "object,ROCK,false",
-            "object,prot_fear,false", "object,OF_PROT_FEAR,false"})
+            "object,prot_fear,false", "object,OF_PROT_FEAR,true"})
     void aCodeIsFoundOnlyInTheListForItsType(String type, String code, boolean loads) {
         PlayerPropertyParseRecord record = new PlayerPropertyParseRecord(type, code, List.of(), "A", "", "", 7);
 
@@ -198,5 +209,57 @@ class PlayerPropertyAssemblerTest {
 
         assertEquals("stat_mod_ui_compact_0<STR>", items.get(0).getEntries().get(0).uiEntry());
         assertEquals(2, items.get(0).getEntries().get(0).value());
+    }
+
+    /**
+     * C runs each handler as its line is read, so with two bad directives it stops at the one that
+     * comes first in the file. The assembler checks {@code code}, then the bindings, then
+     * {@code value:} whatever the file order, so the first of those three is the one named. The load
+     * ends either way; this pins which message comes back.
+     */
+    @Test
+    void aBadCodeIsReportedBeforeABadBindingAndABadValue() {
+        PlayerPropertyParseRecord record = new PlayerPropertyParseRecord("player", "NOT_A_FLAG",
+                List.of(List.of("a_b", "", "x", "1")), "A", "", "abc", 7);
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> assemble(record));
+        assertTrue(thrown.getMessage().contains("illegal player flag value: NOT_A_FLAG"), thrown::getMessage);
+    }
+
+    @Test
+    void aBadBindingIsReportedBeforeABadValue() {
+        PlayerPropertyParseRecord record = player("player", "", List.of(List.of("a_b", "", "x", "1")), "abc");
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class, () -> assemble(record));
+        assertTrue(thrown.getMessage().contains("invalid bindui auxiliary value: x"), thrown::getMessage);
+    }
+
+    /**
+     * C: for a record that is not an {@code element}, {@code finish_parse_player_prop} copies only
+     * the type, the index, the name and the description, and no element is involved. A player record
+     * has no object flag, an object record has no player flag, and neither has an element.
+     */
+    @Test
+    void aPlayerOrObjectRecordKeepsTheNoneOfTheOtherCodes() {
+        PlayerProperty onPlayer = assemble(new PlayerPropertyParseRecord("player", "ROCK", List.of(), "A", "", "", 7))
+                .get(0);
+        assertEquals(PlayerProperty.PlayerPropertyType.PROP_TYPE_PLAYER, onPlayer.getPlayerPropertyType());
+        assertEquals(ObjectFlag.OF_NONE, onPlayer.getoCode());
+        assertEquals(ElementEnum.ELEM_NONE, onPlayer.geteCode());
+
+        PlayerProperty onObject = assemble(new PlayerPropertyParseRecord("object", "PROT_FEAR", List.of(), "A", "", "",
+                7)).get(0);
+        assertEquals(PlayerProperty.PlayerPropertyType.PROP_TYPE_OBJECT, onObject.getPlayerPropertyType());
+        assertEquals(PlayerFlag.PF_NONE, onObject.getpCode());
+        assertEquals(ElementEnum.ELEM_NONE, onObject.geteCode());
+    }
+
+    @Test
+    void theNameAndDescriptionOfANonElementRecordPassThroughUnchanged() {
+        PlayerProperty item = assemble(new PlayerPropertyParseRecord("player", "ROCK", List.of(), "lower Name",
+                "first part second part", "", 7)).get(0);
+
+        assertEquals("lower Name", item.getName());
+        assertEquals("first part second part", item.getDescription());
     }
 }

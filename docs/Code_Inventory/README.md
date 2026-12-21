@@ -17,42 +17,42 @@
 ## Totals
 
 - 633 files, 7385 items.
-- Checked (every one of the four boxes ticked): 139 of 633 files, 1254 of 7385 items.
+- Checked (every one of the four boxes ticked): 141 of 633 files, 1260 of 7385 items.
 
 ## Packages
 
-- [x] [`(source root)`](source_root.md) — 2 files, 12 items
-- [x] [`backend`](backend.md) — 1 files, 4 items
-- [x] [`backend/io`](backend_io.md) — 5 files, 68 items
-- [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
-- [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
-- [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
-- [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
-- [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
-- [x] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
-- [x] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
-- [x] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
-- [x] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
-- [x] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
-- [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
-- [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
-- [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
-- [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
-- [x] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
-- [x] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
-- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
-- [x] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
-- [x] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
-- [x] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
-- [x] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
-- [x] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
-- [x] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
-- [x] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
-- [x] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
-- [x] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
-- [x] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
-- [x] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
-- [x] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
+- [ ] [`(source root)`](source_root.md) — 2 files, 12 items
+- [ ] [`backend`](backend.md) — 1 files, 4 items
+- [ ] [`backend/io`](backend_io.md) — 5 files, 68 items
+- [ ] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
+- [ ] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
+- [ ] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
+- [ ] [`backend/parser`](backend_parser.md) — 41 files, 202 items
+- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
+- [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
+- [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
+- [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
+- [ ] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
+- [ ] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
+- [ ] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
+- [ ] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
+- [ ] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
+- [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
+- [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
+- [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
+- [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
+- [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
+- [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
+- [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
+- [ ] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
+- [ ] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
+- [ ] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
+- [ ] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
+- [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
+- [ ] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
+- [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
+- [ ] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
+- [ ] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
 - [ ] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
 - [ ] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
 - [ ] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
@@ -107,8 +107,8 @@
 - [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 22 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
-- [x] [`middle`](middle.md) — 3 files, 65 items
-- [x] [`middle/cave`](middle_cave.md) — 18 files, 531 items
+- [ ] [`middle`](middle.md) — 3 files, 65 items
+- [ ] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 36 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -149,25 +149,6 @@
 
 ## Last merge
 
-- 5019 ticked boxes carried over onto matching items.
+- 5043 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 16 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser_playerclass.md → ClassEquipAssembler.java → ClassEquipAssembler
-- backend_parser_playerclass.md → ClassEquipAssembler.java → ClassEquipAssembler.assemble(List\<ClassEquipParseRecord\>, String)
-- backend_parser_playerclass.md → ClassEquipParseRecord.java → ClassEquipParseRecord
-- backend_parser_playerclass.md → ClassMagicAssembler.java → ClassMagicAssembler.assemble(List\<ClassMagicParseRecord\>, String)
-- backend_parser_playerclass.md → ClassMagicParseRecord.java → ClassMagicParseRecord
-- backend_parser_playerclass.md → ClassSpellAssembler.java → ClassSpellAssembler
-- backend_parser_playerclass.md → ClassSpellAssembler.java → ClassSpellAssembler.logger
-- backend_parser_playerclass.md → ClassSpellAssembler.java → ClassSpellAssembler.assemble(List\<ClassSpellParseRecord\>, String)
-- backend_parser_playerclass.md → ClassSpellBookAssembler.java → ClassSpellBookAssembler
-- backend_parser_playerclass.md → ClassSpellBookAssembler.java → ClassSpellBookAssembler.assemble(List\<ClassSpellBookParseRecord\>, String)
-- backend_parser_playerclass.md → ClassSpellBookParseRecord.java → ClassSpellBookParseRecord
-- backend_parser_playerclass.md → ClassSpellParseRecord.java → ClassSpellParseRecord
-- backend_parser_playerclass.md → ClassSpellParseRecord.java → ClassSpellParseRecord components
-- backend_parser_playerclass.md → PlayerClassAssembler.java → PlayerClassAssembler
-- backend_parser_playerclass.md → PlayerClassAssembler.java → PlayerClassAssembler.assemble(List\<PlayerClassParseRecord\>, String)
-- backend_parser_playerclass.md → PlayerClassParseRecord.java → PlayerClassParseRecord
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

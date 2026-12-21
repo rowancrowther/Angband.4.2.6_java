@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.backend.parser.playerproperty.PlayerPropertyAssembler;
@@ -713,6 +714,30 @@ class PlayerPropertyReaderTest {
                 "starting at line: 1", "invalid bindui value: abc");
     }
 
+    /**
+     * The line quoted is the record's own {@code type:} line, not line 1 and not the line of the
+     * bad directive (C names the failing line itself; that difference is parked, see
+     * {@code docs/Parked.md}). The expected figure is read off the file: the first record spans
+     * lines 1 to 6 (a bindui, a two-line desc), a comment and a blank line follow, and the second
+     * record's {@code type:} is on line 9.
+     */
+    @Test
+    void anErrorInALaterRecordNamesThatRecordsTypeLine() {
+        assertAssemblerRefuses("""
+                type:player
+                code:ROCK
+                bindui:a_b:0:1
+                name:Rock
+                desc:one
+                desc:two
+                # a comment
+
+                type:object
+                code:NOT_A_REAL_FLAG
+                name:Bogus
+                """, "starting at line: 9 of file", "illegal object flag value: NOT_A_REAL_FLAG");
+    }
+
     @Test
     void codeNoneIsValidForAPlayerRecordAsInC() throws IOException {
         // C's player_info_flags and list_obj_flag_names both begin with NONE.
@@ -818,6 +843,28 @@ class PlayerPropertyReaderTest {
     void aRepeatedCodeKeepsTheLastAsInC() throws IOException {
         assertEquals(PlayerFlag.PF_SEE_ORE,
                 load("type:player\ncode:ROCK\ncode:SEE_ORE\nname:A\n").items().get(0).getpCode());
+    }
+
+    /**
+     * C's {@code parse_player_prop_code} ({@code init.c}) looks each {@code code:} line up as it is
+     * read and returns {@code PARSE_ERROR_INVALID_PLAY_PROP_CODE} for a bad one, so the load stops
+     * at {@code code:BOGUS} even though a good line follows. The grammar keeps only the last
+     * {@code code:} line, so the bad one never reaches the assembler and Java loads. Parked until
+     * the conversion to one {@code Directive} per line, see {@code docs/Parked.md}.
+     */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last code: line, so a bad earlier one is never checked")
+    void aBadEarlierCodeLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertAssemblerRefuses("type:player\ncode:BOGUS\ncode:ROCK\nname:A\n",
+                "illegal player flag value: BOGUS");
+    }
+
+    /** The same, for the object flag list ({@code list_obj_flag_names}). */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last code: line, so a bad earlier one is never checked")
+    void aBadEarlierObjectCodeLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertAssemblerRefuses("type:object\ncode:BOGUS\ncode:PROT_FEAR\nname:A\n",
+                "illegal object flag value: BOGUS");
     }
 
     @Test

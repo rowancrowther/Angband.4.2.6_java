@@ -48,12 +48,13 @@ import java.util.List;
  * throwing a {@link DataFileParseException}, and no record is skipped. A fault is a negative or
  * non-numeric numerator, divisor, damage cap, {@code obvious} or {@code wake}, a denominator that
  * is neither a number nor a dice string, an unresolvable {@code msgt}, or a bad code or element
- * count (below). An unknown colour is not a fault: it falls back to white, as C does.
+ * count (below). An unknown colour is not a fault: it falls back to white, as C does. A colour
+ * made of nothing but colons is a fault, as C's missing field is (see {@link #resolveColour}).
  *
  * <p>C reads the file a line at a time and quits on the first bad line; this port has the whole
  * record, so it checks the code first, then the numerator, denominator, divisor, damage cap,
- * {@code obvious} and {@code wake}, and the {@code msgt} last. A record with two faults can
- * therefore name a different one than C does, but the same record stops the load. The four
+ * {@code obvious} and {@code wake}, then the colour, and the {@code msgt} last. A record with two
+ * faults can therefore name a different one than C does, but the same record stops the load. The four
  * {@code uint} fields refuse a leading {@code -} (so {@code -0} too), as {@code parser_parse()}
  * does, and are read with base detection like {@code strtoul} in base 0. {@code obvious} and
  * {@code wake} are true only for exactly 1.
@@ -95,8 +96,8 @@ import java.util.List;
  *
  * <p>Class ProjectionAssembler coded before 260915, commented in full on 261029; every fault now
  * stops the load, the denominator range deviation recorded, on 261029; updated on 261105 for the
- * removal of the soft-error path, and on 261113 for every directive but {@code code} becoming
- * optional.
+ * removal of the soft-error path, on 261113 for every directive but {@code code} becoming
+ * optional, and on 261221 for the colon cut of the {@code color:} value and its one refusal.
  *
  * @author Rowan Crowther
  */
@@ -130,7 +131,9 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      *   <li>while the position is 25 or less it must resolve to a {@link ProjectionEnum} constant
      *       whose ordinal equals the position ({@link ProjectionEnum#PROJ_ACID} is ordinal 1, as
      *       {@code PROJ_NONE} takes 0). An unknown or empty code, or a different ordinal, stops the
-     *       load, as C's {@code PARSE_ERROR_ELEMENT_NAME_MISMATCH} does;</li>
+     *       load, as C's {@code PARSE_ERROR_ELEMENT_NAME_MISMATCH} does. The lookup is looser than
+     *       C's {@code streq}, so {@code acid} or {@code PROJ_ACID} passes (accepted, see
+     *       {@link #resolveCode});</li>
      *   <li>from the 26th record on, C does not read the code. An empty one still stops the load. A
      *       code that resolves is kept, and one that does not is stored as
      *       {@link ProjectionEnum#PROJ_NONE} with no message. The order of these records is not
@@ -138,7 +141,8 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * </ul>
      * The remaining fields are then parsed in this order: {@code numerator}, {@code denominator},
      * {@code divisor}, {@code damage-cap}, {@code obvious}, {@code wake}, then {@code color}, and
-     * {@code msgt} is resolved after the numerators but checked last. Any fault stops the load.
+     * {@code msgt} is resolved after the numerators but checked last, after the colour. Any fault
+     * stops the load.
      * <ul>
      *   <li>{@code numerator}, {@code divisor}, {@code damage-cap}, {@code obvious} and
      *       {@code wake} are C's {@code uint} fields: a leading {@code -} is refused (so is
@@ -146,13 +150,21 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      *       0, so {@code 010} is 8. A figure outside the {@code int} range is clamped, the
      *       deviation recorded under ParseUtils in {@code docs/Accepted_Deviations.md};</li>
      *   <li>{@code obvious} and {@code wake} are true only for exactly 1, as in C;</li>
-     *   <li>{@code denominator} made only of digits, after an optional sign, is read in base 10
-     *       ({@code 010} is 10, as in {@code parse_random()}) into the integer denominator.
-     *       Anything else goes to {@link Random#parseStr(String)} and is stored as dice; a
-     *       {@code null} result stops the load. Accepted deviation (decided 261029, recorded under
-     *       Projection in {@code docs/Accepted_Deviations.md}): a digit-only figure above
-     *       {@code INT_MAX} is clamped here, where C's {@code parse_random()} refuses it and the
-     *       load quits. The dice path was not examined in this pass.</li>
+     *   <li>{@code denominator} is a {@code rand} field, read in C by {@code parse_random()} in
+     *       {@code parser.c}. A leading {@code +} stops the load, as C refuses a {@code +} in front
+     *       of the first number. Text of digits only, after an optional {@code -}, is read in base
+     *       10 ({@code 010} is 10, as in {@code parse_random()}) into the integer denominator.
+     *       Anything else goes to {@link Random#parseStr(String)}, which hands the whole text to
+     *       {@code RandomReader} and {@code Random.g4}, and is stored as dice; a {@code null}
+     *       result stops the load. That reader takes a leading {@code -} as negating the whole
+     *       value and a second {@code -} only as a signed zero ({@code --0} loads, {@code --1}
+     *       does not), and refuses a base straight into {@code M} ({@code 5M3}), a figure above
+     *       {@code INT_MAX} in any slot and any {@code $} variable, as C does. It also reads a
+     *       lower-case {@code m} as the bonus marker, which {@code parse_random()} does not
+     *       (accepted, under Random in {@code docs/Accepted_Deviations.md}). Accepted deviation
+     *       (decided 261029, recorded under Projection in {@code docs/Accepted_Deviations.md}): a
+     *       digit-only figure above {@code INT_MAX} is clamped here, where C's
+     *       {@code parse_random()} refuses it and the load quits.</li>
      * </ul>
      *
      * <p>After the loop the records of type {@code element} are counted from the result itself. If
@@ -163,7 +175,13 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * {@code COLOUR_DARK}, and absent numeric or boolean fields give 0 and {@code false}, matching
      * the zero-filled struct C allocates for each record.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261029.
+     * <p>The {@code color:} value is cut at its first colon and looked up by {@link #resolveColour},
+     * which gives {@code null} only for a value of nothing but colons; that stops the load here, with
+     * the colour text in the message.
+     *
+     * <p>Function assemble coded before 260915, commented in full on 261029, updated on 261221 for
+     * the dice path, the refused leading {@code +}, the comments added to the body and the colour
+     * refusal.
      *
      * @param records  the parsed records, in file order
      * @param filename the data file being assembled, used in the stop-the-load messages
@@ -173,7 +191,8 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      *                                is not the element at its position, if a later record has an
      *                                empty code, if a numeric field is negative or malformed, if
      *                                the denominator is not a number or a dice string, if the
-     *                                {@code msgt} names no message type, or if the number of
+     *                                {@code msgt} names no message type, if the {@code color:}
+     *                                value is nothing but colons, or if the number of
      *                                element records is not 25
      */
     @Override
@@ -186,18 +205,20 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
             String codeString = record.code();
             String type = record.type();
             ProjectionType projType = ProjectionType.PT_NONE;
-            if (type != null && !type.isEmpty())
+            // A left-out type: line arrives as null and resolveType would throw on it. The record
+            // keeps PT_NONE, which counts as no element, as C's NULL type does when
+            // finish_parse_projection counts the elements.
+            if (type != null)
                 projType = resolveType(type);
             currentRecord++;
             ProjectionEnum projCode;
+            // C reads the code only while index < ELEM_MAX (parse_projection_code), comparing it
+            // with the element name at that position. From the 26th record on it is never read.
             if (currentRecord <= EXPECTED_ELEMENT_COUNT) {
                 projCode = resolveCode(line, codeString, true, filename);
-                if (projCode == null) {
-                    String message = "Projection starting at line: " + line + " of file: " + filename + 
-                            " is out of order\nInput string: " + record.code() + " is invalid";
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
+                // projCode can never return null as insideCount is true. No need to test
+                // at this point.
+                assert(projCode != null);
                 int projOrdinal = projCode.ordinal();
                 if (currentRecord != projOrdinal) {
                     String message = "Projection starting at line: " + line + " of file: " + filename + 
@@ -231,6 +252,10 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
                     throw new DataFileParseException(message);
                 }
                 projNumerator = ParseUtils.parseIntString("Projection", record.numerator(), line, filename, "numerator");
+                // Not redundant. minusFound looks at the first character only, so a blank in front
+                // of the minus (" -1") gets past it, the reader skips the blank, and the value
+                // comes back negative. Only a hand-built record can do this: the lexer refuses a
+                // blank. The divisor, damage cap, obvious and wake reads below have the same test.
                 if (projNumerator < 0) {
                     String message = "Projection starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal numerator value: " + record.numerator();
@@ -243,9 +268,19 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
             if (record.denominator() != null) {
                 String den = record.denominator();
                 int sign = ParseUtils.signFound(den);
+                // C's parse_random refuses a '+' in front of the first number, after an optional
+                // '-', so a leading '+' stops the load whatever follows it.
+                if (sign > 0) {
+                    String message = "Projection starting at line: " + line + " of file: " + filename + " has " +
+                            "an illegally signed denominator die value: " + record.denominator();
+                    logger.fatal(message);
+                    throw new DataFileParseException(message);
+                }
                 if (sign != 0) den = den.substring(1);
                 if (ParseUtils.onlyDigits(den)) {
-                    projDenominator = ParseUtils.parseIntString("Projection", record.denominator(), line, filename, "denominator", ParseUtils.Radix.DECIMAL);
+                    // Accepted deviation: a figure above INT_MAX is clamped here, where C refuses
+                    // it. See "Projection" in docs/Accepted_Deviations.md.
+                    projDenominator =ParseUtils.parseIntString("Projection", record.denominator(), line, filename, "denominator", ParseUtils.Radix.DECIMAL);
                 } else {
                     projDenominatorDice = Random.parseStr(record.denominator());
                     if (projDenominatorDice == null) {
@@ -289,6 +324,10 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
                 }
             }
             String msgt = record.msgt();
+            // An unknown name gives null here. The refusal is raised further down, after the colour
+            // is resolved. A colour of nothing but colons is refused first, so a record with both
+            // faults names the colour where C names whichever line comes first in the file; the
+            // load stops either way.
             MessageType projMsgt = msgt == null ? MessageType.MSG_GENERIC : resolveMsgt(msgt);
             boolean projObvious;
             int boolValue;
@@ -332,6 +371,12 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
             }
             String colour = record.colour();
             ColourEnum projColour = resolveColour(colour);
+            if (projColour == null) {
+                String message = "Projection starting at line: " + line + " of file: " + filename + " has " +
+                        "an illegal colour value: " + colour;
+                logger.fatal(message);
+                throw new DataFileParseException(message);
+            }
 
             if (projMsgt == null) {
                 String message = "Projection starting at line: " + line + " of file: " + filename + " has " +
@@ -361,8 +406,10 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
         if (dropped < 0) dropped = 0;
 
         if (kept != EXPECTED_ELEMENT_COUNT) {
-            String message = "Invalid number of Projection elements - expected: " + EXPECTED_ELEMENT_COUNT + " got: "
-                    + kept + " dropped: " + dropped + " in file: " + filename;
+            String keptString = kept > 0 ? " got: " + kept : "";
+            String droppedString = dropped > 0 ? " dropped: " + dropped : "";
+            String message = "Invalid number of Projection elements - expected: " + EXPECTED_ELEMENT_COUNT + 
+                    keptString + droppedString + " in file: " + filename;
             logger.fatal(message);
             throw new DataFileParseException(message);
         }
@@ -372,7 +419,13 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
 
     /**
      * Resolves the {@code code:} tag of a projection block to its {@link ProjectionEnum} constant
-     * by prefixing {@code PROJ_} and looking the name up exactly, so the tag is case-sensitive.
+     * with {@link ProjectionEnum#lookup(String)}, which puts {@code PROJ_} on a tag that lacks it,
+     * takes one that has it, and ignores case ({@code ACID}, {@code acid} and {@code PROJ_ACID} all
+     * find {@code PROJ_ACID}). The prefix test is case-sensitive, so {@code proj_acid} finds nothing.
+     *
+     * <p>That is looser than C, which compares the first 25 codes with {@code streq}: accepted
+     * deviation (decided 261221, recorded under Projection in {@code docs/Accepted_Deviations.md}),
+     * so {@code acid} or {@code PROJ_ACID} in position 1 loads here where C quits.
      *
      * <p>C does not look the code up at all: for the first 25 records it only compares the tag with
      * {@code element_names[index]} ({@code parse_projection_code()} in {@code obj-init.c}), and
@@ -386,11 +439,13 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * stores {@link ProjectionEnum#PROJ_NONE}. The tags {@code NONE} and {@code MAX} resolve to
      * their constants; the ordinal check in {@link #assemble} rejects them in the element block.
      *
-     * <p>Function resolveCode coded before 260915, commented in full on 261029.
+     * <p>Function resolveCode coded before 260915, commented in full on 261029, updated on 261221
+     * for the accepted lookup deviation.
      *
      * @param line        the line of the projection block in the {@code lib/gamedata} file, used in
      *                    the error message
-     * @param code        the tag from the {@code code:} line, without its {@code PROJ_} prefix
+     * @param code        the tag from the {@code code:} line, with or without its {@code PROJ_}
+     *                    prefix, in any case
      * @param insideCount true for one of the first 25 records, where C reads the code and an unknown
      *                    one is a fault; false from the 26th on, where C does not read it
      * @param filename    the data file being assembled, used in the error message
@@ -402,18 +457,19 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
     @Nullable
     private ProjectionEnum resolveCode(int line, @NotNull String code,
                                        boolean insideCount, String filename) {
-        try {
-            return ProjectionEnum.valueOf("PROJ_" + code);
-        } catch (IllegalArgumentException e) {
+        ProjectionEnum result = ProjectionEnum.lookup(code);
+        
+        if (result == null) {
             if (insideCount) {
                 String message = "Projection starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal code value: " + code;
-                logger.fatal(message, e);
+                logger.fatal(message);
                 throw new DataFileParseException(message);
             }
-            
             return null;
         }
+        
+        return result;
     }
 
     /**
@@ -426,12 +482,14 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * {@code finish_parse_projection()} in {@code obj-init.c}; the enum is a Java addition so the
      * type survives as data. It never reports a fault. The grammar does not require {@code type:},
      * so a record can arrive with a {@code null} type, but {@link #assemble} does not call this
-     * method for a {@code null} or empty tag. It keeps {@code PT_NONE}, which counts as no element,
-     * as C's NULL type does. Called with {@code null}, the {@code switch} would throw a
+     * method for a {@code null} tag. It keeps {@code PT_NONE}, which counts as no element, as C's
+     * NULL type does. An empty tag does reach this method and gives {@code PT_NONE} from the
+     * {@code default} arm. Called with {@code null}, the {@code switch} would throw a
      * {@link NullPointerException}.
      *
      * <p>Function resolveType coded before 260915, commented in full on 261029, updated on 261105 for
-     * the removal of the soft-error path, and on 261113 for the optional {@code type:}.
+     * the removal of the soft-error path, on 261113 for the optional {@code type:}, and on 261221
+     * because an empty tag now reaches it.
      *
      * @param type   the tag from the {@code type:} line
      * @return the matching constant, or {@code PT_NONE} if the tag is not one of the three
@@ -491,35 +549,62 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
 
     /**
      * Resolves the {@code color:} value of a projection block to a {@link ColourEnum}, following
-     * {@code parse_projection_color()} in the C original's {@code obj-init.c} and the lookups it
-     * calls in {@code z-color.c}, {@code color_text_to_attr()} and {@code color_char_to_attr()}:
+     * {@code parse_projection_color()} in the C original's {@code obj-init.c}.
+     *
+     * <p>C reads the value as a {@code sym}, so {@code parser_parse()} in {@code parser.c} cuts it
+     * with {@code strtok(..., ":")}: leading colons are skipped, the value stops at the next colon,
+     * and anything after that is ignored. The lexer hands over the whole rest of the line, so this
+     * method makes the same cut, as {@link #resolveMsgt} does for {@code msgt:}. {@code r},
+     * {@code r:junk}, {@code r:} and {@code ::r} all give red; {@code Light Green:x} gives light
+     * green. Blanks are kept, as in C.
+     *
+     * <p>The cut value goes to the lookups C calls, {@code color_text_to_attr()} and
+     * {@code color_char_to_attr()} in {@code z-color.c}:
      * <ul>
-     *   <li>an empty value or a single space gives {@code COLOUR_DARK}, as does an absent line in
-     *       C, where the zero-filled struct leaves colour 0;</li>
-     *   <li>a value longer than one character is a colour name, matched case-insensitively;</li>
-     *   <li>a single character is an index character, matched case-sensitively;</li>
-     *   <li>a value that matches nothing falls back to {@code COLOUR_WHITE}, never to an error.</li>
+     *   <li>a value of one character is an index character, matched case-sensitively; a space gives
+     *       {@code COLOUR_DARK} without a search;</li>
+     *   <li>a longer value is a colour name, matched case-insensitively;</li>
+     *   <li>a value that matches nothing falls back to {@code COLOUR_WHITE}, as C does, not to an
+     *       error;</li>
+     *   <li>a {@code null} value (no {@code color:} line) gives {@code COLOUR_DARK}, as the
+     *       zero-filled struct in C leaves colour 0. So does an empty string, which only a
+     *       hand-built record can carry: the grammar's {@code STRING} needs at least one character,
+     *       and C would refuse such a line as a missing field.</li>
      * </ul>
      *
+     * <p>The one refusal is a value of nothing but colons ({@code :} or {@code ::}). The cut leaves
+     * no token, which C's {@code parser_parse()} refuses as {@code PARSE_ERROR_MISSING_FIELD}, so
+     * the method returns {@code null} and {@link #assemble} stops the load with the colour text in
+     * the message. {@code resolveMsgt} refuses the same value through its failed lookup.
+     *
      * <p>The name {@code Shade} falls back to white like any unknown one: C's colour table has no
-     * row of that name, and {@link ColourEnum} has no such constant. The method never returns
-     * {@code null} and never throws.
+     * row of that name, and {@link ColourEnum} has no such constant. The method never throws.
      *
      * <p>Function resolveColour coded before 260915, commented in full on 261029, updated on 261105
-     * for the removal of the soft-error path, and on 261120 for the removal of
-     * {@code COLOUR_SHADE}.
+     * for the removal of the soft-error path, on 261120 for the removal of
+     * {@code COLOUR_SHADE}, and on 261221 for the colon cut and the colons-only refusal.
      *
-     * @param colour the value from the {@code color:} line
-     * @return the matching colour, {@code COLOUR_DARK} for an empty or blank value, or
-     *         {@code COLOUR_WHITE} if nothing matches
+     * @param colour the value from the {@code color:} line, or {@code null} if the record has none
+     * @return the matching colour, {@code COLOUR_DARK} for a {@code null} or empty value or a
+     *         single space, {@code COLOUR_WHITE} if nothing matches, or {@code null} if the value
+     *         is nothing but colons
      */
+    @Nullable
     @CheckReturnValue
-    @NotNull
     private ColourEnum resolveColour(String colour) {
         if (colour == null || colour.isEmpty())
             return ColourEnum.COLOUR_DARK;
+        
+        while (!colour.isEmpty() && colour.charAt(0) == ':')
+            colour = colour.substring(1);
+        
+        if (colour.isEmpty()) {
+            return null;
+        }
+        
+        String [] colourStrings = colour.split(":");
 
-        ColourEnum result = ColourEnum.fromCode(colour);
+        ColourEnum result = ColourEnum.fromCode(colourStrings[0]);
         
         if (result == null)
             return ColourEnum.COLOUR_WHITE;

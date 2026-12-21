@@ -487,7 +487,8 @@ class ProjectionReaderTest {
     void anEmptyFileStopsTheLoadOnTheElementCountAsInC() throws IOException {
         DataFileParseException e = loadAndStop("empty.txt", "");
 
-        assertTrue(e.getMessage().contains("expected: 25 got: 0"), e.getMessage());
+        assertTrue(e.getMessage().contains("expected: 25 dropped: 25"), e.getMessage());
+        assertFalse(e.getMessage().contains("got:"), e.getMessage());
     }
 
     /**
@@ -642,6 +643,27 @@ class ProjectionReaderTest {
 
         ParseResult<Projection> colour = load("colour-blank.txt", shipped().replaceFirst("color:Slate", "color:Slate "));
         assertEquals(ColourEnum.COLOUR_WHITE, field(colour.items().getFirst(), "colour"));
+    }
+
+    @Test
+    void aColonCutsTheColourValueAndColonsAloneAreRefusedAsInC() throws Exception {
+        // color is a sym: parser_parse skips leading colons and ignores everything from the next colon,
+        // so the first record's colour is what is left of "Slate" once the cut is made. A value of
+        // nothing but colons has no token, which C refuses as a missing field.
+        Object[][] cut = {
+                {"Slate:junk", ColourEnum.COLOUR_SLATE}, {"::Slate", ColourEnum.COLOUR_SLATE},
+                {"r:", ColourEnum.COLOUR_RED}, {":Light Green:x", ColourEnum.COLOUR_LIGHT_GREEN},
+        };
+        for (Object[] c : cut) {
+            ParseResult<Projection> result = load("colour-colon.txt", shipped().replaceFirst("color:Slate", "color:" + c[0]));
+
+            assertEquals(c[1], field(result.items().getFirst(), "colour"), "color:" + c[0]);
+        }
+        for (String value : List.of(":", "::")) {
+            DataFileParseException e = loadAndStop("colour-colons.txt", shipped().replaceFirst("color:Slate", "color:" + value));
+
+            assertTrue(e.getMessage().contains("illegal colour value: " + value), e.getMessage());
+        }
     }
 
     @Test

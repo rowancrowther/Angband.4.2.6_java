@@ -55,7 +55,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link DataFileParseException}, never to skip a record or return an empty list. The code of a record is only looked at for the first 25
  * records, as in C's {@code parse_projection_code()}: an unknown or empty code stops the load
  * there, and past them an unknown code is stored as {@code PROJ_NONE} with no error, while an empty
- * one still stops it.
+ * one still stops it. The code is looked up with {@link ProjectionEnum#lookup(String)}, which is
+ * looser than C's {@code streq}: accepted deviation (decided 261221), pinned by
+ * {@link #aLowerCaseOrPrefixedCodeInTheElementBlockLoadsWhereCRefusesIt()}.
  *
  * <p>Accepted deviation (decided 261029): an all-digit {@code denominator:} above {@code INT_MAX}
  * is clamped, where C's {@code parse_random()} refuses it. {@link
@@ -63,7 +65,11 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Test class ProjectionAssemblerTest coded on 261001, commented in full on 261029; the
  * stop-the-load tests rewritten, and the field, denominator, base and colour tests added, on
- * 261029.
+ * 261029; the denominator sign, second-minus and refused-dice tests, and the second negative test
+ * of the {@code uint} fields, added on 261221, when the lower-case code test became the pin of the
+ * accepted lookup deviation and the empty-file test took the shorter element-count message; the
+ * four colour tests for the colon cut, the leading colons and the colons-only refusal added on
+ * 261221.
  *
  * @author Rowan Crowther
  */
@@ -365,17 +371,29 @@ class ProjectionAssemblerTest {
     }
 
     /**
-     * The code is compared with {@code streq}, so a lower-case tag does not match
-     * {@code element_names[0]} ({@code ACID}) and stops the load.
+     * Accepted deviation (decided 261221, recorded under Projection in
+     * {@code docs/Accepted_Deviations.md}): C compares the code with {@code streq} against
+     * {@code element_names[0]} ({@code ACID}), so {@code acid}, {@code Acid} and {@code PROJ_ACID}
+     * stop the load there. {@link ProjectionEnum#lookup(String)} adds {@code PROJ_} to a name that
+     * lacks it and ignores case, so all three load as {@code PROJ_ACID}. This pins the Java side, so
+     * a change that makes the element block strict will fail here and prompt the entry to be
+     * revisited. The prefix test is case-sensitive, so {@code proj_acid} finds nothing and still
+     * stops the load, as in C.
      */
     @Test
-    void aLowerCaseCodeInTheElementBlockStopsTheLoad() {
+    void aLowerCaseOrPrefixedCodeInTheElementBlockLoadsWhereCRefusesIt() {
+        for (String code : new String[]{"acid", "Acid", "PROJ_ACID"}) {
+            Projection proj = assembleWith(0, record(code, "element", 1));
+
+            assertEquals(ProjectionEnum.PROJ_ACID, proj.getProjection(), "code " + code);
+        }
+
         List<ProjectionParseRecord> records = validFile();
-        records.set(0, record("acid", "element", 1));
+        records.set(0, record("proj_acid", "element", 1));
 
         DataFileParseException e = assembleAndStop(records);
 
-        assertTrue(e.getMessage().contains("an illegal code value: acid"), e.getMessage());
+        assertTrue(e.getMessage().contains("an illegal code value: proj_acid"), e.getMessage());
     }
 
     /**
@@ -511,6 +529,7 @@ class ProjectionAssemblerTest {
         DataFileParseException e = assembleAndStop(records);
 
         assertTrue(e.getMessage().contains("expected: 25 got: 26"), e.getMessage());
+        assertFalse(e.getMessage().contains("dropped"), e.getMessage());
     }
 
     @Test
@@ -550,11 +569,16 @@ class ProjectionAssemblerTest {
         assertTrue(e.getMessage().contains("expected: 25 got: 24"), e.getMessage());
     }
 
+    /**
+     * With no records the count is 0, which the message leaves out: it names the 25 expected and the
+     * 25 short, and no {@code got:}.
+     */
     @Test
     void emptyFileStopsTheLoadForHavingNoElements() {
         DataFileParseException e = assembleAndStop(new ArrayList<>());
 
-        assertTrue(e.getMessage().contains("expected: 25 got: 0"), e.getMessage());
+        assertTrue(e.getMessage().contains("expected: 25 dropped: 25"), e.getMessage());
+        assertFalse(e.getMessage().contains("got:"), e.getMessage());
     }
 
     @Test
@@ -743,6 +767,103 @@ class ProjectionAssemblerTest {
         }
     }
 
+    /**
+     * {@code parse_random} takes one optional leading {@code -} and then refuses a {@code +} in
+     * front of the first number ({@code *str == '+'} after the {@code strtoul} call), so a leading
+     * {@code +} stops the load whether the value is a plain figure or dice, and whether or not a
+     * {@code -} comes first.
+     */
+    @Test
+    void aPlusInFrontOfTheFirstNumberOfADenominatorStopsTheLoad() {
+        for (String value : new String[]{"+5", "+0", "+1d4", "-+5", "-+1d4"}) {
+            List<ProjectionParseRecord> records = validFile();
+            records.set(POIS, withDenominator(records.get(POIS), value));
+
+            DataFileParseException e = assembleAndStop(records);
+
+            assertTrue(e.getMessage().contains("line: 5"), value + ": " + e.getMessage());
+            assertTrue(e.getMessage().contains("denominator"), value + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * After the first {@code -} {@code parse_random} hands the rest to {@code strtoul}, which reads
+     * a second {@code -} as a negation of the unsigned value. {@code --0} is 0 and is accepted;
+     * {@code --1} and {@code --5} wrap to a value above {@code INT_MAX} and are refused.
+     */
+    @Test
+    void aSecondMinusOnADenominatorIsAcceptedOnlyAsASignedZero() {
+        Projection proj = assembleWith(MAKE_DOOR, withDenominator(validFile().get(MAKE_DOOR), "--0"));
+
+        assertNotNull(field(proj, "diceDenominator"));
+
+        for (String value : new String[]{"--1", "--5"}) {
+            List<ProjectionParseRecord> records = validFile();
+            records.set(POIS, withDenominator(records.get(POIS), value));
+
+            DataFileParseException e = assembleAndStop(records);
+
+            assertTrue(e.getMessage().contains("denominator"), value + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Dice text that {@code parse_random} refuses stops the load: a base straight into {@code M}
+     * ({@code strtoul} reads the 5, then the {@code M} is trailing text), a figure above
+     * {@code INT_MAX} in any slot, and a {@code $} variable, which has no meaning in a
+     * {@code rand} field.
+     */
+    @Test
+    void diceTextThatParseRandomRefusesStopsTheLoad() {
+        for (String value : new String[]{"5M3", "2147483648d4", "1d2147483648", "$A"}) {
+            List<ProjectionParseRecord> records = validFile();
+            records.set(POIS, withDenominator(records.get(POIS), value));
+
+            DataFileParseException e = assembleAndStop(records);
+
+            assertTrue(e.getMessage().contains("line: 5"), value + ": " + e.getMessage());
+            assertTrue(e.getMessage().contains("denominator"), value + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * {@code parser_parse} refuses a {@code uint} whose first character is {@code -}. The assembler
+     * makes that test on the first character only, so a blank in front of the minus gets past it,
+     * the reader skips the blank and takes the sign, and the figure comes back negative. The
+     * second test then stops the load. {@code strtoul} would wrap {@code " -1"} instead, which is
+     * the leading-blank deviation under "Numbers in every data file" in
+     * {@code docs/Accepted_Deviations.md}; the lexer never lets a blank through, so only a
+     * hand-built record reaches this, and the deviation itself is pinned in
+     * {@code ProjectionReaderTest}. This pins the second test of each of the five fields.
+     */
+    @Test
+    void aBlankThenMinusOnAUintFieldIsStoppedByTheSecondNegativeTest() {
+        String value = " -1";
+        ProjectionParseRecord base = validFile().get(MAKE_DOOR);
+        String[][] cases = {
+                {"numerator", "an illegal numerator value: " + value},
+                {"divisor", "an illegal divisor value: " + value},
+                {"damage cap", "an illegal damage cap value: " + value},
+                {"obvious", "an illegal negative obvious value: " + value},
+                {"will wake", "an illegal negative will wake value: " + value},
+        };
+        for (String[] c : cases) {
+            List<ProjectionParseRecord> records = validFile();
+            records.set(MAKE_DOOR, switch (c[0]) {
+                case "numerator" -> withNumerator(base, value);
+                case "divisor" -> withDivisor(base, value);
+                case "damage cap" -> withDamageCap(base, value);
+                case "obvious" -> withObvious(base, value);
+                default -> withWake(base, value);
+            });
+
+            DataFileParseException e = assembleAndStop(records);
+
+            assertTrue(e.getMessage().contains("line: 31"), c[0] + ": " + e.getMessage());
+            assertTrue(e.getMessage().contains(c[1]), c[0] + ": " + e.getMessage());
+        }
+    }
+
     // ---- Colour (parse_projection_color) ----------------------------------
 
     /**
@@ -778,6 +899,80 @@ class ProjectionAssemblerTest {
 
             assertEquals(c[1], field(proj, "colour"), "colour '" + c[0] + "'");
         }
+    }
+
+    /**
+     * {@code color} is a {@code sym}, so {@code parser_parse()} tokenizes it on {@code ':'} and the
+     * {@code color:} line has no later field: everything from the first colon on is never read. What
+     * is before the colon goes to {@code color_char_to_attr} (one character) or
+     * {@code color_text_to_attr} (longer), blanks included, so {@code "r :x"} looks up {@code "r "},
+     * which is no name, and gives white, and {@code " :r"} looks up one space, which is dark.
+     */
+    @Test
+    void aColonEndsTheColourValueAndTheRestIsIgnoredAsInC() {
+        Object[][] cases = {
+                {"r:junk", ColourEnum.COLOUR_RED}, {"r:", ColourEnum.COLOUR_RED},
+                {"r:a:b", ColourEnum.COLOUR_RED}, {"Light Green:x", ColourEnum.COLOUR_LIGHT_GREEN},
+                {"Slate:Red:x", ColourEnum.COLOUR_SLATE}, {"Nonsense:r", ColourEnum.COLOUR_WHITE},
+                {"r :x", ColourEnum.COLOUR_WHITE}, {" :r", ColourEnum.COLOUR_DARK},
+        };
+        for (Object[] c : cases) {
+            Projection proj = assembleWith(POIS, withColour(validFile().get(POIS), (String) c[0]));
+
+            assertEquals(c[1], field(proj, "colour"), "colour '" + c[0] + "'");
+        }
+    }
+
+    /**
+     * {@code strtok(cline, ":")} skips every leading delimiter, so the first token is the first run
+     * of non-colon characters: {@code "::r"} and {@code ":r"} are red in C.
+     */
+    @Test
+    void leadingColonsBeforeAColourValueAreSkippedAsInC() {
+        Object[][] cases = {
+                {":r", ColourEnum.COLOUR_RED}, {"::r", ColourEnum.COLOUR_RED},
+                {"::r:junk", ColourEnum.COLOUR_RED}, {":::Light Green", ColourEnum.COLOUR_LIGHT_GREEN},
+                {":Nonsense", ColourEnum.COLOUR_WHITE},
+        };
+        for (Object[] c : cases) {
+            Projection proj = assembleWith(POIS, withColour(validFile().get(POIS), (String) c[0]));
+
+            assertEquals(c[1], field(proj, "colour"), "colour '" + c[0] + "'");
+        }
+    }
+
+    /**
+     * A value of nothing but colons leaves {@code strtok} with no token, which {@code parser_parse()}
+     * returns as {@code PARSE_ERROR_MISSING_FIELD}, so the load stops. The message names the record's
+     * line and the colour text.
+     */
+    @Test
+    void aColourOfNothingButColonsStopsTheLoadAsInC() {
+        for (String colour : new String[]{":", "::", ":::"}) {
+            List<ProjectionParseRecord> records = validFile();
+            records.set(POIS, withColour(records.get(POIS), colour));
+
+            DataFileParseException e = assembleAndStop(records);
+
+            assertTrue(e.getMessage().contains("line: 5"), "colour '" + colour + "': " + e.getMessage());
+            assertTrue(e.getMessage().contains("illegal colour value: " + colour),
+                    "colour '" + colour + "': " + e.getMessage());
+        }
+    }
+
+    /**
+     * Accepted difference in which fault is named: C quits on whichever of the {@code msgt:} and
+     * {@code color:} lines it reads first, while the port checks the colour before the {@code msgt}.
+     * The load stops either way; this pins the Java side.
+     */
+    @Test
+    void aColonsOnlyColourIsNamedBeforeABadMsgtHereWhereCNamesTheFirstLine() {
+        List<ProjectionParseRecord> records = validFile();
+        records.set(POIS, withMsgt(withColour(records.get(POIS), "::"), "NOT_A_MSG"));
+
+        DataFileParseException e = assembleAndStop(records);
+
+        assertTrue(e.getMessage().contains("illegal colour value"), e.getMessage());
     }
 
     // ---- Message type (message_lookup_by_name) ----------------------------

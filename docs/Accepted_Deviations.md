@@ -1397,8 +1397,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   quits. C does not wrap here. Java sends a denominator that is only digits (after an optional sign) straight to
   `parseIntString`, which clamps to the `int` range, so `2147483648` and `99999999999` load as `2147483647`, and
   `-2147483648` loads as `Integer.MIN_VALUE` where C refuses all three. In-range values agree: `2147483647` and
-  `-2147483647` load in both, and `010` is 10 in both. A denominator in dice form goes to `Random.parseStr` and
-  `RandomReader`, which were not examined in this pass.
+  `-2147483647` load in both, and `010` is 10 in both. A denominator in dice form goes to `Random.parseStr`, `RandomReader`
+  and `Random.g4`, read on 2026-12-21: they refuse a leading `+`, a base straight into `M`, a figure above `INT_MAX` in any
+  slot and any `$` variable, as `parse_random` does, and read a second `-` only as a signed zero. Their differences from
+  `parse_random` are recorded under "Random". The all-digit branch also refuses a leading `+`, as C does.
 - **Why:** this is the `ParseUtils` clamp applied to a field where C refuses rather than wraps. The result is a clamped
   value for a file C would reject; the file is already malformed, and no shipped value comes near 32 bits.
 - **Reach:** none from shipped data, where every `denominator:` in `projection.txt` is a small number or a short dice
@@ -1406,6 +1408,8 @@ recorded here as the summary states them; fill in the detail when you next touch
   reaches it.
 - **Revisit:** if a modded `projection.txt` ever needs C's refusal, or if the `ParseUtils` clamp is itself replaced by a
   refusal. Then the all-digit branch checks the value against `Integer.MAX_VALUE` before it is stored.
+- **Pinned by:** `aDigitOnlyDenominatorAboveIntMaxIsClampedWhereCRefusesIt` in `ProjectionAssemblerTest`. The agreeing
+  in-range forms are pinned by `aPlainDenominatorIsReadInBaseTenAndMayBeNegative` in the same class.
 - **Accepted:** 2026-10-29, during the `ProjectionAssembler` port pass. Choice made over refusing the value, as C does.
 
 ### A `denominator:` with a lower-case `m` loads, and one with a leading blank is a lexer error, where C does the opposite
@@ -1429,6 +1433,26 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Pinned by:** `aLeadingBlankInADenominatorIsAHardErrorAndALowerCaseMIsAcceptedWhereCTakesTheOpposite` in
   `ProjectionReaderTest`. The agreeing forms are pinned by `denominatorFormsGiveTheValuesOfCsParseRandom`.
 - **Accepted:** 2026-11-12, Stage 6 item 3 of `Old Docs/Issue_Approach_Order.md`.
+
+### A lower-case or `PROJ_`-prefixed `code:` in the first 25 records loads, where C refuses it
+
+- **Java:** `ProjectionAssembler.resolveCode`, through `ProjectionEnum.lookup`. **C:** `parse_projection_code`
+  (`obj-init.c`), which compares the code with `streq` against `element_names[index]` while `index < ELEM_MAX`.
+- **Differs:** `streq` is exact, so `acid`, `Acid` and `PROJ_ACID` in position 1 are `PARSE_ERROR_ELEMENT_NAME_MISMATCH`
+  and the load quits. `ProjectionEnum.lookup` puts `PROJ_` on a name that lacks it, takes one that has it, and matches
+  ignoring case, so all three find `PROJ_ACID`, the ordinal check passes, and the record loads. The same lookup is
+  recorded for the blow-effect callers under "Blow effect".
+- **Agrees:** the prefix test is case-sensitive, so `proj_acid` finds nothing and stops the load in both. A bare
+  upper-case name in the right position loads in both; a name in the wrong position stops the load in both, by the
+  ordinal check. From the 26th record on C never reads the code, so there is nothing to compare.
+- **Why:** the lookup was written to take either spelling, as `ElementEnum.lookup`, `ObjectFlag.lookup` and
+  `ObjectModifier.lookup` do, and `ProjectionAssembler` uses it for the position check in place of a string compare.
+- **Reach:** none from shipped data. All 56 `code:` lines of `projection.txt` are bare upper-case names (checked
+  2026-12-21). It takes a hand-edited file.
+- **Revisit:** if the element block is ever made as strict as C, for instance by comparing the tag with the constant's
+  bare name before the lookup. Then the pin below goes red, which is the prompt to take this entry out.
+- **Pinned by:** `aLowerCaseOrPrefixedCodeInTheElementBlockLoadsWhereCRefusesIt` in `ProjectionAssemblerTest`.
+- **Accepted:** 2026-12-21, decided with you, during the `/onceover ProjectionAssembler.java` pass (Finding 1).
 
 ## Shape
 

@@ -11,59 +11,59 @@
 ### **`ProjectionAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `ProjectionParseRecord`s from `projection.txt` into domain `Projection`s - the Java form of the `parse_projection_*` functions and `finish_parse_projection()` in the C original's `obj-init.c`.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105, 261113
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logs a fatal code fault before it is thrown, so the cause of a stopped load is on record even if a caller catches the exception without printing its message.
   - Coded: on 261001 · Commented: in full 261001 · Later edits: 261021
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.EXPECTED_ELEMENT_COUNT`** → `int` — *private static final field*
   - Outline: The number of projections of type `element` the file must contain, and the number of leading records whose position is checked: one per constant `ELEM(...)` in the C original's `list-elements.h`.
   - Coded: on 261001 · Commented: in full 261001
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.assemble(List<ProjectionParseRecord>, String)`** → `List<Projection>` — *public method*
   - Outline: Assembles the `Projection` list from the parsed `projection.txt` records.
   - Coded: before 260915 · Commented: in full 261029
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.resolveCode(int, String, boolean, String)`** → `ProjectionEnum` — *private method*
   - Outline: Resolves the `code:` tag of a projection block to its `ProjectionEnum` constant by prefixing `PROJ_` and looking the name up exactly, so the tag is case-sensitive.
   - Coded: before 260915 · Commented: in full 261029
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.resolveType(String)`** → `ProjectionType` — *private method*
   - Outline: Resolves the `type:` tag of a projection block: `element` gives `ProjectionType#PT_ELEMENT`, `environs` gives `ProjectionType#PT_ENVIRONS`, `monster` gives `ProjectionType#PT_MONSTER`, and anything else, including an empty tag, gives `ProjectionType#PT_NONE`.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105, 261113
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.resolveMsgt(String)`** → `MessageType` — *private method*
   - Outline: Resolves the `msgt:` value of a projection block to a `MessageType`, following `message_lookup_by_name()` in the C original's `message.c`.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261120
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ProjectionAssembler.resolveColour(String)`** → `ColourEnum` — *private method*
   - Outline: Resolves the `color:` value of a projection block to a `ColourEnum`, following `parse_projection_color()` in the C original's `obj-init.c` and the lookups it calls in `z-color.c`, `color_text_to_attr()` and `color_char_to_attr()`: an empty value or a single space gives {@code …
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105, 261120
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ProjectionParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/projection/ProjectionParseRecord.java)
 

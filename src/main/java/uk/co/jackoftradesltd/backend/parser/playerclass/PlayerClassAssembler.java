@@ -44,8 +44,8 @@ import java.util.Map;
  * fans out to books, spells and effects) for casters.
  *
  * <p>This is the port of the {@code parse_class_*} handlers in {@code init.c} that fill a
- * {@code struct player_class}: {@code parse_class_stats}, the nine {@code parse_class_skill_*}
- * handlers, {@code parse_class_hitdie}, {@code parse_class_exp}, {@code parse_class_max_attacks},
+ * {@code struct player_class}: {@code parse_class_stats}, the ten {@code parse_class_skill_*}
+ * handlers (disarm-phys, disarm-magic, device, save, stealth, search, melee, shoot, throw and dig), {@code parse_class_hitdie}, {@code parse_class_exp}, {@code parse_class_max_attacks},
  * {@code parse_class_min_weight}, {@code parse_class_str_mult}, {@code parse_class_title},
  * {@code parse_class_obj_flags} and {@code parse_class_play_flags}. The {@code equip:} and
  * {@code magic:} handlers belong to the two nested assemblers. C builds the class in the parser
@@ -81,8 +81,9 @@ import java.util.Map;
  *       {@code docs/grammar_issues.md}).</li>
  * </ul>
  *
- * <p>Class PlayerClassAssembler coded before 260915, commented in full on 261028, updated on 261105
- * for the removal of the soft-error path.
+ * <p>Class PlayerClassAssembler coded before 260915, commented in full on 261221 (261028 first
+ * pass), updated on 261105 for the removal of the soft-error path, corrected on 261221 (ten skill
+ * handlers, not nine).
  *
  * @author Rowan Crowther
  */
@@ -103,8 +104,10 @@ public class PlayerClassAssembler implements Assembler<PlayerClassParseRecord, L
      * <p><b>Stats and skills.</b> The grammar keys the stat map by {@code STAT_STR},
      * {@code STAT_INT}, {@code STAT_WIS}, {@code STAT_DEX} and {@code STAT_CON}, and the two skill
      * maps by the {@code SKILL_*} name of each {@code skill-*} line that appeared. Each key is
-     * resolved with {@code valueOf} and each value read as C's {@code parser_getint} reads it
-     * (base 0, signed, so {@code stats:-2:...} is allowed). The base goes into the class skills
+     * resolved with {@link Stats#lookup(String)} or {@link PlayerSkill#lookup(String)}, which ignore
+     * case and take the {@code STAT_} or {@code SKILL_} prefix as optional (accepted, "Enum lookups"
+     * in {@code docs/Accepted_Deviations.md}), and each value is read as C's {@code parser_getint}
+     * reads it (base 0, signed, so {@code stats:-2:...} is allowed). The base goes into the class skills
      * and the increment into the extra skills, as {@code c_skills[]} and {@code x_skills[]}. A
      * repeated line overwrites the earlier one, as it does in C. The grammar only ever supplies
      * those fixed names, so the unknown-name arms guard against a hand-built record; they would
@@ -115,13 +118,18 @@ public class PlayerClassAssembler implements Assembler<PlayerClassParseRecord, L
      * {@code min-weight:} and {@code strength-multiplier:} become C's {@code c_mhp}, {@code c_exp},
      * {@code max_attacks}, {@code min_weight} and {@code att_multiply}, all signed {@code int}.
      *
-     * <p><b>Flags.</b> Each name has {@code OF_} or {@code PF_} put in front and is resolved with
-     * {@code valueOf}, which like C's {@code lookup_flag} compares case-sensitively. C's lookup
-     * starts at table index 1, so the {@code NONE} entry at the head of both flag tables can never
-     * match; here {@code OF_NONE} and {@code PF_NONE} are refused as sentinels. {@code OF_MAX}
-     * loads, because C's object-flag table ends with a {@code MAX} entry that the lookup finds.
-     * The player-flag table has no {@code MAX}, and the {@code PlayerFlag} enum has no
-     * {@code PF_MAX}, so that name falls to the unknown-flag arm. Repeated {@code obj-flags:} and
+     * <p><b>Flags.</b> Object flags are resolved with {@link ObjectFlag#lookupNoSentinel(String)}
+     * and player flags with {@link PlayerFlag#lookupNoSentinel(String)}. Both take the {@code OF_}
+     * or {@code PF_} prefix as optional, so {@code OF_SUST_STR} loads where C refuses it. The
+     * object-flag lookup compares the case exactly, as C's {@code lookup_flag} does, so
+     * {@code sust_str} is refused; the player-flag lookup ignores case, so {@code zero_fail} loads
+     * where C refuses it. Both deviations are accepted ("Enum lookups" in
+     * {@code docs/Accepted_Deviations.md}). C's lookup starts at table index 1, so the {@code NONE}
+     * entry at the head of both flag tables can never match; both lookups answer "not found" for
+     * it, so {@code NONE} is refused. {@code OF_MAX} loads, because C's object-flag table ends
+     * with a {@code MAX} entry that the lookup finds. The player-flag table has no {@code MAX}, and
+     * the {@code PlayerFlag} enum has no {@code PF_MAX}, so that name is refused as unknown. A
+     * refusal names the flag as written in the file. Repeated {@code obj-flags:} and
      * {@code player-flags:} lines accumulate, as in C.
      *
      * <p><b>Titles.</b> C's {@code title[]} holds ten entries, and the eleventh
@@ -148,7 +156,8 @@ public class PlayerClassAssembler implements Assembler<PlayerClassParseRecord, L
      *
      * <p>Function assemble coded before 260915, commented in full on 261028 (soft errors made
      * fatal by 261028), updated on 261105 for the removal of the soft-error path and to accept
-     * {@code OF_MAX}.
+     * {@code OF_MAX}, updated on 261221 for the flag lookups that take an optional prefix and
+     * refuse {@code PF_NONE}.
      *
      * @param records  the raw class records, in file order
      * @param filename the class file being read, for the error messages
@@ -166,51 +175,48 @@ public class PlayerClassAssembler implements Assembler<PlayerClassParseRecord, L
             String name = record.name();
             Map<Stats, Integer> stats = new HashMap<>();
             for (String key : record.stats().keySet()) {
-                Stats stat;
-                try {
-                    stat = Stats.valueOf(key);
-                    int statVal = ParseUtils.parseIntString("Player class", record.stats().get(key), line, filename, "stat: " + key + " ");
-                    stats.put(stat, statVal);
-                } catch (IllegalArgumentException e) {
+                Stats stat = Stats.lookup(key);
+                if (stat == null) {
                     String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal stat name value: " + key;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                int statVal = ParseUtils.parseIntString("Player class", record.stats().get(key), line, filename, "stat: " + key + " ");
+                stats.put(stat, statVal);
             }
             Map<PlayerSkill, Integer> baseSkills = new HashMap<>();
             for (String key : record.baseSkills().keySet()) {
-                PlayerSkill skill;
-                try {
-                    skill = PlayerSkill.valueOf(key);
-                    int baseSkillVal = ParseUtils.parseIntString("Player class", record.baseSkills().get(key), line, filename, "skill: " + key + " ");
-                    baseSkills.put(skill, baseSkillVal);
-                } catch (IllegalArgumentException e) {
+                PlayerSkill skill = PlayerSkill.lookup(key);
+                if (skill == null) {
                     String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal base skill name value: " + key;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                int baseSkillVal = ParseUtils.parseIntString("Player class", record.baseSkills().get(key), line, filename, "skill: " + key + " ");
+                baseSkills.put(skill, baseSkillVal);
             }
             Map<PlayerSkill, Integer> extraSkills = new HashMap<>();
             for (String key : record.skillIncrements().keySet()) {
-                PlayerSkill skill;
-                try {
-                    skill = PlayerSkill.valueOf(key);
-                    int skillVal = ParseUtils.parseIntString("Player class", record.skillIncrements().get(key), line, filename, "skill: " + key + " ");
-                    extraSkills.put(skill, skillVal);
-                } catch (IllegalArgumentException e) {
+                PlayerSkill skill = PlayerSkill.lookup(key);
+                if (skill == null) {
                     String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal skill name value: " + key;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                int skillVal = ParseUtils.parseIntString("Player class", record.skillIncrements().get(key), line, filename, "skill: " + key + " ");
+                extraSkills.put(skill, skillVal);
             }
             int hpAdj = ParseUtils.parseIntString("Player class", record.hitdie(), line, filename, "hit die");
             int expAdj = ParseUtils.parseIntString("Player class", record.exp(), line, filename, "experience adjustment");
             int maxAttacks = ParseUtils.parseIntString("Player class", record.maxAttacks(), line, filename, "maximum attacks");
             int minWeight = ParseUtils.parseIntString("Player class", record.minWeight(), line, filename, "minimum weight");
             int strengthMult = ParseUtils.parseIntString("Player class", record.strengthMult(), line, filename, "strength multiplier");
+            // ClassMagicAssembler takes a list of records, so the one magic: record is wrapped in a
+            // one-element list; a class with no magic: line gives an empty result, which becomes the
+            // ClassMagic.NONE sentinel below rather than null.
             List<ClassMagic> magic = new ArrayList<>();
             if (record.magic() != null) {
                 List<ClassMagicParseRecord> cmpr = new ArrayList<>();
@@ -221,44 +227,30 @@ public class PlayerClassAssembler implements Assembler<PlayerClassParseRecord, L
             ClassMagic classMagic = magic.isEmpty() ? ClassMagic.NONE : magic.getFirst();
             
             startItems = new ClassEquipAssembler().assemble(record.equipment(), filename);
+            // lookupNoSentinel, not lookup: C's lookup_flag starts at table index 1, so "NONE" is
+            // refused, but its object-flag table ends with a MAX entry that is found, so "MAX" loads.
             Flag<ObjectFlag> oFlags = new Flag<>(ObjectFlag.class);
             for (String oFlag : record.oFlags()) {
-                String flagString = "OF_" + oFlag;
-                try {
-                    ObjectFlag flag = ObjectFlag.valueOf(flagString);
-                    if (flag == ObjectFlag.OF_NONE) {
-                        String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel object flag value: " + flagString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    oFlags.on(flag);
-                } catch (IllegalArgumentException e) {
+                if (!oFlags.grab(oFlag, ObjectFlag::lookupNoSentinel)) {
                     String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal object flag value: " + flagString;
+                            "an unknown object flag value: " + oFlag;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
             }
+            // Same refusal of "NONE" as above. C's player-flag table has no MAX entry and PlayerFlag
+            // has no PF_MAX, so "MAX" is refused here as an unknown name.
             Flag<PlayerFlag> pFlags = new Flag<>(PlayerFlag.class);
             for (String pFlag : record.pFlags()) {
-                String flagString = "PF_" + pFlag;
-                try {
-                    PlayerFlag flag = PlayerFlag.valueOf(flagString);
-                    if (flag == PlayerFlag.PF_NONE) {
-                        String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel player flag value: " + flagString;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    pFlags.on(flag);
-                } catch (IllegalArgumentException e) {
+                if (!pFlags.grab(pFlag, PlayerFlag::lookupNoSentinel)) {
                     String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +
                             "an unknown player flag value: " + pFlag;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
             }
+            // 10 is the size of C's title[] array; parse_class_title returns
+            // PARSE_ERROR_TOO_MANY_ENTRIES on the eleventh title: line.
             List<String> titles = record.titles();
             if (titles.size() > 10) {
                 String msg = "Player class starting at line: " + line + " of file: " + filename + " has " +

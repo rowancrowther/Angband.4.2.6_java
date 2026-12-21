@@ -393,7 +393,7 @@ class PlayerClassReaderTest {
 
         assertTrue(e.getMessage().contains("Player class starting at line: " + lineOf(file, "name:Weird")),
                 e::getMessage);
-        assertTrue(e.getMessage().contains("has an illegal object flag value: OF_NOTAFLAG"), e::getMessage);
+        assertTrue(e.getMessage().contains("has an unknown object flag value: NOTAFLAG"), e::getMessage);
     }
 
     @Test
@@ -902,7 +902,7 @@ class PlayerClassReaderTest {
 
         assertTrue(e.getMessage().contains("Player class starting at line: " + lineOf(file, "name:B")),
                 e::getMessage);
-        assertTrue(e.getMessage().contains("OF_NOTAFLAG"), e::getMessage);
+        assertTrue(e.getMessage().contains("object flag value: NOTAFLAG"), e::getMessage);
     }
 
     // =====================================================================

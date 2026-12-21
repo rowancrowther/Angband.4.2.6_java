@@ -182,24 +182,24 @@
 ### **`PlayerClassAssembler`** — *public class (top-level)*
   - Outline: The top-level assembler for `class.txt`: it turns each raw `PlayerClassParseRecord` into a domain `PlayerClass`, delegating the nested structures to the specialized assemblers — `ClassEquipAssembler` for starting gear and `ClassMagicAssembler` (which fans out to books, spells and effects) …
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerClassAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message for each rejected class record before the `DataFileParseException` carrying the same text is thrown.
   - Coded: before 260915 · Commented: in full 261028
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerClassAssembler.assemble(List<PlayerClassParseRecord>, String)`** → `List<PlayerClass>` — *public method*
   - Outline: Assembles every parsed class record into a `PlayerClass`, resolving its stats, skills, flags and scalars, and building its equipment and (for casters) magic through the nested assemblers.
   - Coded: before 260915 · Commented: in full 261028 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`PlayerClassParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/PlayerClassParseRecord.java)
 

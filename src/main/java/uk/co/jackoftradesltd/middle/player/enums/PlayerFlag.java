@@ -17,6 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.player.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
+import java.util.Locale;
+
 /**
  * Per-class innate ability flags — the {@code PF_*} set marking the special powers
  * and quirks a {@link uk.co.jackoftradesltd.middle.player.PlayerClass} grants (and which
@@ -73,5 +77,27 @@ public enum PlayerFlag {
     /** Counts as evil-aligned for effects that test alignment (Necromancer). */
     PF_EVIL,
     /** Uses the combat-regeneration mechanic, tying resource recovery to fighting (Necromancer). */
-    PF_COMBAT_REGEN
+    PF_COMBAT_REGEN;
+
+    public static PlayerFlag lookup(String flag) {
+        if (flag == null) return null;
+        
+        flag = flag.toUpperCase(Locale.ROOT);
+        
+        if (!flag.startsWith("PF_"))
+            flag = "PF_" + flag;
+        
+        String searchString = flag;
+        
+        return Streams.of(values()).filter(f -> searchString.equals(f.name())).findFirst().orElse(null);
+    }
+
+    public static PlayerFlag lookupNoSentinel(String flag) {
+        PlayerFlag result = lookup(flag);
+        
+        if (result == PF_NONE)
+            return null;
+        
+        return result;
+    }
 }

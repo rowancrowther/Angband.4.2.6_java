@@ -17,6 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.player.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
+import java.util.Locale;
+
 /**
  * The player's skill axes — the {@code SKILL_*} proficiencies that race, class and level
  * contribute to and that are resolved into concrete combat/utility bonuses.
@@ -56,5 +60,17 @@ public enum PlayerSkill {
     /** Digging through walls and mineral veins. */
     SKILL_DIGGING,
     /** Count marker / upper bound of the skill set (not a real skill). */
-    SKILL_MAX
+    SKILL_MAX;
+
+    public static PlayerSkill lookup(String skill) {
+        if (skill == null) return null;
+        
+        skill = skill.toUpperCase(Locale.ROOT);
+        if (!skill.startsWith("SKILL_"))
+            skill = "SKILL_" + skill;
+        
+        String searchString = skill;
+        
+        return Streams.of(values()).filter(v -> searchString.equals(v.name())).findFirst().orElse(null);
+    }
 }

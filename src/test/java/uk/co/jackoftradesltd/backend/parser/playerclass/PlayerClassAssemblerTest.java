@@ -44,7 +44,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>What C does, which the expected values below come from:
  * <ul>
- *   <li>{@code parse_class_stats} and the nine {@code parse_class_skill_*} handlers store signed
+ *   <li>{@code parse_class_stats} and the ten {@code parse_class_skill_*} handlers store signed
  *       {@code int}s read by {@code parser_getint} ({@code strtol}, base 0), so a negative stat is
  *       valid. {@code skill-melee}, {@code -shoot}, {@code -throw} and {@code -dig} fill
  *       {@code SKILL_TO_HIT_MELEE}, {@code _BOW}, {@code _THROW} and {@code SKILL_DIGGING}; the
@@ -54,18 +54,22 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>{@code parse_class_title} fills a ten-entry array and returns
  *       {@code PARSE_ERROR_TOO_MANY_ENTRIES} on the eleventh.</li>
  *   <li>{@code parse_class_obj_flags} and {@code parse_class_play_flags} look each name up with
- *       {@code lookup_flag}, which compares with {@code streq} (case-sensitive) and starts at table
- *       index {@code FLAG_START}, 1, so the {@code NONE} entry at index 0 of both tables never
- *       matches. A name not in the table is {@code PARSE_ERROR_INVALID_FLAG}. Repeated lines add
- *       to the set.</li>
+ *       {@code lookup_flag}, which compares with {@code streq} (case-sensitive, the bare name only)
+ *       and starts at table index {@code FLAG_START}, 1, so the {@code NONE} entry at index 0 of
+ *       both tables never matches. A name not in the table is {@code PARSE_ERROR_INVALID_FLAG}.
+ *       Repeated lines add to the set.</li>
  *   <li>Every one of those errors stops the load, so the assembler throws a
  *       {@link DataFileParseException} and the tests below expect that.</li>
  * </ul>
  *
- * <p>One test is marked ACCEPTED DEVIATION: it pins the clamping of a figure past
- * {@code Integer.MAX_VALUE}, where C wraps it, so a change to it fails loudly.
+ * <p>Three tests are marked ACCEPTED DEVIATION, so a change to any of them fails loudly. One pins
+ * the clamping of a figure past {@code Integer.MAX_VALUE}, where C wraps it. Two pin the enum
+ * lookups ("Enum lookups" in {@code docs/Accepted_Deviations.md}): a flag name may carry its
+ * {@code OF_} or {@code PF_} prefix, and a player flag name may be in any case, where C accepts
+ * only the bare, exactly cased name.
  *
- * <p>Class PlayerClassAssemblerTest coded on 261028, commented in full on 261028.
+ * <p>Class PlayerClassAssemblerTest coded on 261028, commented in full on 261028, updated on
+ * 261221 for the flag lookups that take an optional prefix and the order of the checks.
  *
  * @author Rowan Crowther
  */
@@ -347,38 +351,41 @@ class PlayerClassAssemblerTest {
     // ---- flags ---------------------------------------------------------------------------------
 
     @ParameterizedTest(name = "obj-flags:{0} is refused")
-    @ValueSource(strings = {"NOTAFLAG", "NONE", "OF_SUST_STR", "sust_str", "Sust_Str", " SUST_STR", ""})
+    @ValueSource(strings = {"NOTAFLAG", "NONE", "OF_NONE", "sust_str", "Sust_Str", " SUST_STR", ""})
     void anUnknownObjectFlagStopsTheLoad(String flag) {
         // NONE: C's table holds "NONE" at index 0 and lookup_flag starts at index 1, so it never
-        // matches. OF_SUST_STR would be looked up as written, and streq is case-sensitive. MAX is
-        // not refused: see anObjectFlagMaxLoads.
+        // matches. The lower-case spellings: streq is case-sensitive, and so is the object-flag
+        // lookup. MAX is not refused: see anObjectFlagMaxLoads. OF_SUST_STR is the accepted
+        // optional prefix: see aPrefixedFlagNameLoadsHereWhereCRefusesIt.
         DataFileParseException e = stops(withOFlags(flag));
 
-        assertNames(e, "Player class starting at line: " + LINE + " of file: " + FILE, "object flag value: OF_" + flag);
+        assertNames(e, "Player class starting at line: " + LINE + " of file: " + FILE, "object flag value: " + flag);
     }
 
     @Test
     @DisplayName("obj-flags:MAX loads: C's object-flag table ends with MAX, which lookup_flag finds")
     void anObjectFlagMaxLoads() {
         assertTrue(one(withOFlags("MAX")).getoFlags().has(ObjectFlag.OF_MAX));
+        // With the accepted optional prefix the sentinel is still found, and still not NONE.
+        assertTrue(one(withOFlags("OF_MAX")).getoFlags().has(ObjectFlag.OF_MAX));
     }
 
     @ParameterizedTest(name = "player-flags:{0} is refused")
-    @ValueSource(strings = {"NOTAFLAG", "NONE", "MAX", "PF_ZERO_FAIL", "zero_fail", "Zero_Fail", " ZERO_FAIL", ""})
+    @ValueSource(strings = {"NOTAFLAG", "NONE", "PF_NONE", "MAX", "PF_MAX", " ZERO_FAIL", ""})
     void anUnknownPlayerFlagStopsTheLoad(String flag) {
+        // NONE: C's player_info_flags holds "NONE" at index 0 and lookup_flag starts at index 1.
+        // MAX: C's table has no MAX entry and neither has PlayerFlag. The lower-case and prefixed
+        // spellings of a real flag load: see the two ACCEPTED DEVIATION tests.
         DataFileParseException e = stops(withPFlags(flag));
 
-        // NONE is refused as a sentinel (PF_NONE) and the rest as unknown, so the tails differ; both
-        // end in the text as written after the PF_ prefix, or the bare text for an unknown name.
-        assertNames(e, "Player class starting at line: " + LINE + " of file: " + FILE, "player flag value: ");
-        assertTrue(e.getMessage().endsWith(flag) || e.getMessage().endsWith("PF_" + flag), e::getMessage);
+        assertNames(e, "Player class starting at line: " + LINE + " of file: " + FILE, "player flag value: " + flag);
     }
 
     @Test
     @DisplayName("a bad flag after good ones still stops the load: nothing is returned for the class")
     void aBadFlagAfterGoodOnesStillStops() {
-        assertNames(stops(withOFlags("SUST_STR", "NOTAFLAG")), "OF_NOTAFLAG");
-        assertNames(stops(withPFlags("ZERO_FAIL", "NOTAFLAG")), "NOTAFLAG");
+        assertNames(stops(withOFlags("SUST_STR", "NOTAFLAG")), "object flag value: NOTAFLAG");
+        assertNames(stops(withPFlags("ZERO_FAIL", "NOTAFLAG")), "player flag value: NOTAFLAG");
     }
 
     @Test
@@ -479,10 +486,67 @@ class PlayerClassAssemblerTest {
         DataFileParseException e = assertThrows(DataFileParseException.class,
                 () -> run(bare("Good"), bad, bare("NeverReached")));
 
-        assertNames(e, "OF_NOTAFLAG");
+        assertNames(e, "object flag value: NOTAFLAG");
+    }
+
+    // ---- the order of the checks ---------------------------------------------------------------
+
+    /**
+     * A record with a fault in every part this class checks itself: a stat, a base skill, a skill
+     * increment, a scalar, an object flag, a player flag and the title count. Each switch turns one
+     * fault off. The base skill and the increment use different skills so the message tells them apart.
+     * The magic and equipment records, which the class checks between the scalars and the object
+     * flags, are not in it; they are pinned in their own assemblers' tests.
+     */
+    private static PlayerClassParseRecord faulty(boolean stat, boolean base, boolean incr, boolean scalar,
+                                                 boolean oFlag, boolean pFlag, boolean titles) {
+        return new PlayerClassParseRecord("Test",
+                allStats(stat ? "abc" : "1", "1", "1", "1", "1"),
+                Map.of("SKILL_SAVE", base ? "x" : "1"),
+                Map.of("SKILL_DEVICE", incr ? "x" : "1"),
+                scalar ? "q" : "1", "1", "1", "1", "1", List.of(),
+                List.of(oFlag ? "NOTAFLAG" : "SUST_STR"),
+                List.of(pFlag ? "NOTAFLAG" : "ZERO_FAIL"),
+                titles ? new ArrayList<>(withTitles(11).titles()) : List.of("Rookie"),
+                null, LINE);
+    }
+
+    @Test
+    @DisplayName("with several faults in one class the first check in the fixed order is the one named")
+    void theChecksRunInAFixedOrder() {
+        // The order is the class Javadoc's: stats, base skills, skill increments, the scalars,
+        // object flags, player flags, titles. C names the first line in the file instead, so only
+        // the message differs when a class has more than one fault.
+        assertNames(stops(faulty(true, true, true, true, true, true, true)), "stat: STAT_STR");
+        assertNames(stops(faulty(false, true, true, true, true, true, true)), "skill: SKILL_SAVE");
+        assertNames(stops(faulty(false, false, true, true, true, true, true)), "skill: SKILL_DEVICE");
+        assertNames(stops(faulty(false, false, false, true, true, true, true)), "hit die");
+        assertNames(stops(faulty(false, false, false, false, true, true, true)), "object flag value: NOTAFLAG");
+        assertNames(stops(faulty(false, false, false, false, false, true, true)), "player flag value: NOTAFLAG");
+        assertNames(stops(faulty(false, false, false, false, false, false, true)), "illegal number of titles: 11");
+        assertEquals(1, run(faulty(false, false, false, false, false, false, false)).size());
     }
 
     // ---- ACCEPTED DEVIATION --------------------------------------------------------------------
+
+    @Test
+    @DisplayName("ACCEPTED DEVIATION: obj-flags and player-flags names may carry their OF_ or PF_ prefix, where C refuses them")
+    void aPrefixedFlagNameLoadsHereWhereCRefusesIt() {
+        // C: lookup_flag compares with the bare names of the table, so "OF_SUST_STR" is not found.
+        // docs/Accepted_Deviations.md, "Enum lookups": Java adds the prefix only when it is missing.
+        assertTrue(one(withOFlags("OF_SUST_STR")).getoFlags().has(ObjectFlag.OF_SUST_STR));
+        assertTrue(one(withPFlags("PF_ZERO_FAIL")).getpFlags().has(PlayerFlag.PF_ZERO_FAIL));
+    }
+
+    @Test
+    @DisplayName("ACCEPTED DEVIATION: a player flag name may be in any case, where C refuses all but the exact one")
+    void aLowerCasePlayerFlagLoadsHereWhereCRefusesIt() {
+        // C: lookup_flag compares with streq, so "zero_fail" is not found. PlayerFlag.lookup folds
+        // the case; ObjectFlag.lookup does not, so the object-flag twin stays refused
+        // (anUnknownObjectFlagStopsTheLoad).
+        assertTrue(one(withPFlags("zero_fail")).getpFlags().has(PlayerFlag.PF_ZERO_FAIL));
+        assertTrue(one(withPFlags("Zero_Fail")).getpFlags().has(PlayerFlag.PF_ZERO_FAIL));
+    }
 
     @Test
     @DisplayName("ACCEPTED DEVIATION: a figure past Integer.MAX_VALUE is clamped, where C wraps it into 32 bits")

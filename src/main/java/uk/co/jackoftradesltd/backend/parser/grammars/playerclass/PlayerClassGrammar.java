@@ -2094,8 +2094,8 @@ public class PlayerClassGrammar extends Parser {
 						setState(291);
 						((BookBlockContext)_localctx).spellBlock = spellBlock();
 						 _localctx.spells.add(new ClassSpellParseRecord(((BookBlockContext)_localctx).spellBlock.spellName,
-						                    ((BookBlockContext)_localctx).spellBlock.level, ((BookBlockContext)_localctx).spellBlock.mana, ((BookBlockContext)_localctx).spellBlock.fail, ((BookBlockContext)_localctx).spellBlock.spellDesc,
-						                    ((BookBlockContext)_localctx).spellBlock.effects, ((BookBlockContext)_localctx).spellBlock.exper, ((BookBlockContext)_localctx).spellBlock.line)); 
+						                    ((BookBlockContext)_localctx).spellBlock.level, ((BookBlockContext)_localctx).spellBlock.mana, ((BookBlockContext)_localctx).spellBlock.fail, ((BookBlockContext)_localctx).spellBlock.exper, 
+						                    ((BookBlockContext)_localctx).spellBlock.spellDesc, ((BookBlockContext)_localctx).spellBlock.effects, ((BookBlockContext)_localctx).spellBlock.line)); 
 						}
 						break;
 					default:

@@ -295,8 +295,8 @@ bookBlock [List<ClassEquipParseRecord> equipInit]
                                             $equip.sValue, $equip.min, $equip.max,
                                             $equip.eopts, $equip.line)); }
         |   spellBlock { $spells.add(new ClassSpellParseRecord($spellBlock.spellName,
-                    $spellBlock.level, $spellBlock.mana, $spellBlock.fail, $spellBlock.spellDesc,
-                    $spellBlock.effects, $spellBlock.exper, $spellBlock.line)); })*
+                    $spellBlock.level, $spellBlock.mana, $spellBlock.fail, $spellBlock.exper, 
+                    $spellBlock.spellDesc, $spellBlock.effects, $spellBlock.line)); })*
         ;
 
 spell

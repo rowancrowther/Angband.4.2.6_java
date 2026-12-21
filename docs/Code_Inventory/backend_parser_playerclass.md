@@ -148,34 +148,34 @@
 ### **`ClassSpellBookParseRecord`** — *public record (top-level)*
   - Outline: The raw capture of one spellbook definition from `class.txt` — the `book:` line plus its optional `book-graphics:`/`book-properties:` lines and the `spell:` blocks that belong to it.
   - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassSpellBookParseRecord components`** — *record components (13)*
   - Outline: 13 of 13 have an `@param` in the record's Javadoc. Components: `String oBase, String locFrom, String name, String noOfSpells, String realm, String glyph, String colour, String cost, String commonness, String min, String max, List<ClassSpellParseRecord> spells, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ClassSpellParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/ClassSpellParseRecord.java)
 
 ### **`ClassSpellParseRecord`** — *public record (top-level)*
   - Outline: The raw capture of one `spell:` block from `class.txt`, together with the `desc:` text and `effect:` blocks that follow it.
   - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ClassSpellParseRecord components`** — *record components (8)*
   - Outline: 8 of 8 have an `@param` in the record's Javadoc. Components: `String name, String level, String mana, String fail, String desc, List<EffectParseRecord> effects, String exp, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`PlayerClassAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playerclass/PlayerClassAssembler.java)
 

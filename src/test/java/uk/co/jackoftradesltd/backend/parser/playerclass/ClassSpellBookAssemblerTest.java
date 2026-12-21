@@ -136,7 +136,7 @@ class ClassSpellBookAssemblerTest {
     }
 
     private static ClassSpellParseRecord spell(String name) {
-        return new ClassSpellParseRecord(name, "1", "1", "22", "", List.of(), "4", LINE + 1);
+        return new ClassSpellParseRecord(name, "1", "1", "22", "4", "", List.of(), LINE + 1);
     }
 
     private static List<ClassSpellParseRecord> spells(int count) {
@@ -683,7 +683,7 @@ class ClassSpellBookAssemblerTest {
     void badSpellStopsTheLoad() {
         ClassSpellBookParseRecord bad = new ClassSpellBookParseRecord("magic book", "town", "[X]", "1", "arcane",
                 "?", "R", "1", "1", "1", "5",
-                List.of(new ClassSpellParseRecord("Bad", "-1", "1", "22", "", List.of(), "4", LINE + 1)), LINE);
+                List.of(new ClassSpellParseRecord("Bad", "-1", "1", "22", "4", "", List.of(), LINE + 1)), LINE);
 
         assertNames(stops(bad), "file: " + FILE, "negative level");
     }

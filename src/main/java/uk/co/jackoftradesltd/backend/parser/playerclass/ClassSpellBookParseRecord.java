@@ -29,17 +29,33 @@ import java.util.List;
  * <p><b>Empty strings, never null:</b> the {@code book-graphics:} and {@code book-properties:} lines
  * are optional (a book re-referenced by a later class omits them), so the grammar seeds
  * {@link #glyph}, {@link #colour}, {@link #cost}, {@link #commonness}, {@link #min} and {@link #max}
- * to {@code ""} when the line is absent. The assembler relies on that "empty string means absent"
- * contract via its {@code isEmpty()} guards — a {@code null} here would NPE it.
+ * to {@code ""} when the line is absent. C has no such convention: when a line is missing its
+ * callback never runs and the kind keeps the defaults {@code write_book_kind} gave it. The assembler
+ * relies on "empty string means absent" in two ways: its own {@code isEmpty()} guards for
+ * {@link #glyph} and {@link #colour}, and the empty-text check inside {@code ParseUtils.parseIntString}
+ * (which answers 0) for {@link #cost}, {@link #commonness}, {@link #min} and {@link #max}. A
+ * {@code null} in any of the six would NPE it.
  *
  * <p>Format: {@code book:oBase:locFrom:name:noOfSpells:realm}, then optionally
  * {@code book-graphics:glyph:colour} and {@code book-properties:cost:commonness:min to max}.
  *
- * <p>Record ClassSpellBookParseRecord coded before 261105, updated on 261105 for the removal of
- * the soft-error path.
+ * <p>C cross-reference: {@code init.c}, functions {@code parse_class_book} (the {@code book:} line,
+ * registered as {@code "book sym tval sym quality sym name uint spells str realm"}),
+ * {@code parse_class_book_graphics} ({@code "book-graphics char glyph sym color"}) and
+ * {@code parse_class_book_properties} ({@code "book-properties int cost int common str minmax"}).
+ * C's {@code minmax} text is split by {@code grab_int_range} on {@code "to"}; this record keeps the
+ * two numbers as separate text fields, in file order, with no comparison between them. The two
+ * optional lines may follow the {@code book:} line in either order, because each C callback acts on
+ * the latest book.
+ *
+ * <p>Record ClassSpellBookParseRecord coded before 261105, commented in full on 261220, updated on
+ * 261105 for the removal of the soft-error path, and on 261220 for the empty-string mechanism and
+ * the quality wording.
  *
  * @param oBase      the book's object-base name, e.g. {@code "magic book"} (resolved to a {@code TValue})
- * @param locFrom    where the book is obtained: {@code "town"} or {@code "dungeon"}
+ * @param locFrom    the book's quality, which C reads as a free {@code sym}: the data file writes
+ *                   {@code "town"} or {@code "dungeon"}, the record keeps whatever text is there, and
+ *                   only the exact text {@code "dungeon"} makes a dungeon book (anything else is town)
  * @param name       the book's display name, e.g. {@code "[First Spells]"}
  * @param noOfSpells the declared spell count, as raw text
  * @param realm      the magic realm name, e.g. {@code "arcane"} (resolved against the realm registry)

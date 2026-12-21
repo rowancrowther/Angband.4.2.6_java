@@ -80,7 +80,7 @@ class MagicSpellTest {
      * One {@code spell:} record in the file's own order, with no effects.
      */
     private static ClassSpellParseRecord record(String name, String level, String mana, String fail, String exp) {
-        return new ClassSpellParseRecord(name, level, mana, fail, "", List.of(), exp, 1);
+        return new ClassSpellParseRecord(name, level, mana, fail, exp, "", List.of(), 1);
     }
 
     /**

@@ -78,11 +78,11 @@ class ClassSpellAssemblerTest {
 
     /** One {@code spell:} record in the file's own order (level, mana, fail, exp), no effects. */
     private static ClassSpellParseRecord spell(String level, String mana, String fail, String exp) {
-        return new ClassSpellParseRecord("Magic Missile", level, mana, fail, "", List.of(), exp, LINE);
+        return new ClassSpellParseRecord("Magic Missile", level, mana, fail, exp, "", List.of(), LINE);
     }
 
     private static ClassSpellParseRecord withEffects(String name, String desc, EffectParseRecord... effects) {
-        return new ClassSpellParseRecord(name, "1", "1", "22", desc, List.of(effects), "4", LINE);
+        return new ClassSpellParseRecord(name, "1", "1", "22", "4", desc, List.of(effects), LINE);
     }
 
     private static EffectParseRecord effect(String type, int line) {
@@ -154,9 +154,9 @@ class ClassSpellAssemblerTest {
     @Test
     @DisplayName("records give spells in file order, each read on its own")
     void recordsAreReadInOrder() throws ReflectiveOperationException {
-        List<MagicSpell> result = run(new ClassSpellParseRecord("Magic Missile", "1", "1", "22", "", List.of(), "4", 211),
-                new ClassSpellParseRecord("Light Room", "1", "2", "26", "", List.of(), "4", 221),
-                new ClassSpellParseRecord("Phase Door", "2", "2", "22", "", List.of(), "4", 238));
+        List<MagicSpell> result = run(new ClassSpellParseRecord("Magic Missile", "1", "1", "22", "4", "", List.of(), 211),
+                new ClassSpellParseRecord("Light Room", "1", "2", "26", "4", "", List.of(), 221),
+                new ClassSpellParseRecord("Phase Door", "2", "2", "22", "4", "", List.of(), 238));
 
         assertEquals(3, result.size());
         assertEquals("Magic Missile", result.get(0).getSpellName());
@@ -335,7 +335,7 @@ class ClassSpellAssemblerTest {
     @DisplayName("a bad figure in a later record stops the whole load: no spell is skipped and kept past")
     void aBadRecordStopsTheLoad() {
         ClassSpellParseRecord good = spell("1", "1", "22", "4");
-        ClassSpellParseRecord bad = new ClassSpellParseRecord("Broken", "1", "x", "22", "", List.of(), "4", 221);
+        ClassSpellParseRecord bad = new ClassSpellParseRecord("Broken", "1", "x", "22", "4", "", List.of(), 221);
 
         assertNames(stops(good, bad, good), "line: 221", "mana");
     }
@@ -343,8 +343,8 @@ class ClassSpellAssemblerTest {
     @Test
     @DisplayName("the figures are read before the effects: a bad figure wins over a bad effect")
     void figuresBeforeEffects() {
-        ClassSpellParseRecord both = new ClassSpellParseRecord("Both", "-1", "1", "22", "",
-                List.of(effect("NO_SUCH_EFFECT", 212)), "4", LINE);
+        ClassSpellParseRecord both = new ClassSpellParseRecord("Both", "-1", "1", "22", "4", "",
+                List.of(effect("NO_SUCH_EFFECT", 212)), LINE);
 
         assertNames(stops(both), "negative level value");
     }

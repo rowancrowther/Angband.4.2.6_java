@@ -292,7 +292,7 @@ class PlayerRaceReaderTest {
         DataFileParseException e = rejects("bad-resist.txt",
                 race("Weird", "history:1\nvalues:RES_NOSUCH[1]\n"));
 
-        assertTrue(e.getMessage().contains("illegal resist name value: RES_NOSUCH"), e::getMessage);
+        assertTrue(e.getMessage().contains("illegal element name: RES_NOSUCH"), e::getMessage);
     }
 
     @Test
@@ -832,11 +832,32 @@ class PlayerRaceReaderTest {
     }
 
     @Test
+    void aRaceWithNoHistoryLineKeepsANullHistoryEvenWhenAChartIsNumberedZero() throws Exception {
+        // parse_p_race_history is the only thing that sets history, so a race with no history: line
+        // keeps the NULL of C's zeroed record whatever charts exist. "history:0" is a different case:
+        // it is a real uint, and findchart finds the chart numbered 0 when there is one.
+        Path zeroChart = tempDir.resolve("history-with-zero.txt");
+        Files.writeString(zeroChart, "chart:0:0:100\nphrase:Zero\n");
+        Object saved = setStatic("playerHistoryCharts", new HistoryReader().parse(zeroChart.toString()));
+        try {
+            PlayerRace noLine = load("no-history-zero-chart.txt", race("NoLine", "hitdie:10\n")).items().get(0);
+            PlayerRace explicitZero = load("explicit-zero-chart.txt", race("Zero", "history:0\n")).items().get(0);
+
+            assertNull(field(noLine, "history"));
+            PlayerHistoryChart chart = field(explicitZero, "history");
+            assertNotNull(chart);
+            assertEquals(0, chart.getChartNumber());
+        } finally {
+            setStatic("playerHistoryCharts", saved);
+        }
+    }
+
+    @Test
     void objectFlagNoneIsRejectedAsCRejectsIt() {
         // lookup_flag starts at FLAG_START, so the "NONE" entry at index 0 can never be found.
         DataFileParseException e = rejects("of-none.txt", race("N", "history:1\nobj-flags:NONE\n"));
 
-        assertTrue(e.getMessage().contains("illegal sentinel object flag value: NONE"), e::getMessage);
+        assertTrue(e.getMessage().contains("illegal object flag value: NONE"), e::getMessage);
     }
 
     @Test
@@ -852,7 +873,7 @@ class PlayerRaceReaderTest {
     void playerFlagNoneIsRejectedAsCRejectsIt() {
         DataFileParseException e = rejects("pf-none.txt", race("N", "history:1\nplayer-flags:NONE\n"));
 
-        assertTrue(e.getMessage().contains("illegal sentinel player flag value: NONE"), e::getMessage);
+        assertTrue(e.getMessage().contains("illegal player flag value: NONE"), e::getMessage);
     }
 
     @Test
@@ -872,8 +893,8 @@ class PlayerRaceReaderTest {
         DataFileParseException max = rejects("res-max.txt",
                 race("M", "history:1\nvalues:RES_MAX[1]\n"));
 
-        assertTrue(none.getMessage().contains("illegal sentinel element value: NONE"), none::getMessage);
-        assertTrue(max.getMessage().contains("illegal sentinel element value: MAX"), max::getMessage);
+        assertTrue(none.getMessage().contains("illegal element name: RES_NONE"), none::getMessage);
+        assertTrue(max.getMessage().contains("illegal element name: RES_MAX"), max::getMessage);
     }
 
     @Test
@@ -917,6 +938,45 @@ class PlayerRaceReaderTest {
 
         assertEquals(races.size() - 1, (int) field(last, "rIndex"));
         assertEquals(0, (int) field(races.get(0), "rIndex"));
+    }
+
+    @Test
+    void aResistFigureAtOrPastTheLimitOfAnIntIsRefusedAsCRefusesIt() {
+        // find_value_arg in datafile.c reads the figure with strtol and returns false when
+        // lv <= INT_MIN or lv >= INT_MAX, so INT_MAX and INT_MIN themselves are refused, and so is
+        // anything longer, which strtol clamps to LONG_MAX or LONG_MIN. grab_index_and_int then
+        // fails and parse_p_race_values gives PARSE_ERROR_INVALID_VALUE.
+        for (String figure : List.of("2147483647", "2147483648", "99999999999999999999",
+                "-2147483648", "-2147483649", "-99999999999999999999")) {
+            DataFileParseException e = rejects("res-limit.txt",
+                    race("L", "history:1\nvalues:RES_FIRE[" + figure + "]\n"));
+
+            assertTrue(e.getMessage().contains("out of bounds resist value: RES_FIRE"),
+                    () -> figure + ": " + e.getMessage());
+        }
+    }
+
+    @Test
+    void aResistFigureJustInsideTheLimitOfAnIntLoadsAsInC() throws Exception {
+        // INT_MAX - 1 and INT_MIN + 1 pass both of find_value_arg's comparisons, so C stores them,
+        // but element_info.res_level in object.h is an int16_t, so only the low 16 bits are kept:
+        // 0x7FFFFFFE keeps 0xFFFE, which is -2, and 0x80000001 keeps 0x0001, which is 1.
+        PlayerRace high = raceWith("values:RES_FIRE[2147483646]\n");
+        PlayerRace low = raceWith("values:RES_COLD[-2147483647]\n");
+
+        assertEquals(-2, high.getResistanceLevel(ElementEnum.ELEM_FIRE));
+        assertEquals(1, low.getResistanceLevel(ElementEnum.ELEM_COLD));
+    }
+
+    @Test
+    void aResistFigureAtTheLimitStopsTheLoadEvenAfterGoodEntriesAsCQuitsOnTheFirstBadToken() {
+        // parse_p_race_values breaks out of its strtok loop at the first token grab_index_and_int
+        // refuses and returns PARSE_ERROR_INVALID_VALUE, which ends the load, so the good entries
+        // before it do not rescue the race.
+        DataFileParseException e = rejects("res-late.txt",
+                race("L", "history:1\nvalues:RES_ACID[1] | RES_COLD[5] | RES_FIRE[2147483647]\n"));
+
+        assertTrue(e.getMessage().contains("out of bounds resist value: RES_FIRE"), e::getMessage);
     }
 
     /**

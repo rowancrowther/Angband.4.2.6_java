@@ -11,17 +11,17 @@
 ### **`PlayerRaceAssembler`** — *public class (top-level)*
   - Outline: Assembles the raw `PlayerRaceParseRecord`s parsed from `p_race.txt` into the finished `PlayerRace` domain objects (reader &rarr; ParseRecord &rarr; assembler &rarr; domain).
   - Coded: before 260915 · Commented: in full 261029
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerRaceAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logger for this type; every fatal data-file error is logged here before the exception is thrown.
   - Coded: before 260915 · Commented: in full 261029
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerRaceAssembler.assemble(List<PlayerRaceParseRecord>, String)`** → `List<PlayerRace>` — *public method*
   - Outline: Assembles every parsed race record into a `PlayerRace`, in file order.
   - Coded: before 260915 · Commented: in full 261105 · Later edits: 261029

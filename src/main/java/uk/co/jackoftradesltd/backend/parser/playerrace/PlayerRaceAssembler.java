@@ -52,15 +52,17 @@ import java.util.Map;
  *
  * <p>Where C reports a parser error, which ends the load, this class throws a
  * {@link DataFileParseException}. That covers an unreadable number, an unknown or sentinel flag,
- * skill, stat or element name, a {@code values:} name without the {@code RES_} prefix, and a
- * negative {@code history:} (C reads it as a {@code uint}).
+ * skill, stat or element name, a {@code values:} name without the {@code RES_} prefix, a resist
+ * figure that reaches the limit of an {@code int}, and a negative {@code history:} (C reads it as
+ * a {@code uint}).
  *
  * <p>Where C does not report an error, this class does not either, and takes C's zeroed record as
  * the default. A race with no {@code stats:} line has all five stat adjustments 0, a race with
  * no {@code skill-*} line has that skill 0, a missing scalar line leaves its field 0, and a
  * {@code history:} that names no chart, or no {@code history:} line at all, gives a null history.
  *
- * <p>Class PlayerRaceAssembler coded before 260915, commented in full on 261029.
+ * <p>Class PlayerRaceAssembler coded before 260915, commented in full on 261029, updated on
+ * 261221 to name the resist-figure refusal and C's list order.
  *
  * @author Rowan Crowther
  */
@@ -81,7 +83,18 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
      * line takes the later value. Object and player flags are resolved against the {@code "OF_"} and
      * {@code "PF_"} prefixes and switched on, so repeated lines accumulate. A resist name must start
      * with {@code RES_} and its remainder is resolved against {@code ELEM_}; only elements the race
-     * names get an entry, so the resist map is sparse, and an element left out reads as 0.
+     * names get an entry, so the resist map is sparse, and an element left out reads as 0. The
+     * figure in the brackets is read in base 10, as C's {@code find_value_arg} reads it with
+     * {@code strtol}, and one that reaches {@code Integer.MIN_VALUE} or {@code Integer.MAX_VALUE}
+     * is refused, because C refuses {@code INT_MIN} and {@code INT_MAX} and anything past them. An
+     * empty bracket pair, which the grammar hands over as {@code "0"}, reads as 0, as it does in
+     * C. A repeated element takes the later figure. C stores the level in an {@code int16_t}, so
+     * a figure past 16 bits reads back narrowed ({@code 2147483646} reads as -2); that narrowing
+     * is done by {@link ElementInfo#getResLevel()}, not here.
+     *
+     * <p>Flag, skill, stat and element names go through the enums' lookups, which ignore case and
+     * accept the prefix where C compares the whole token exactly. That is an accepted deviation;
+     * only the {@code RES_} prefix check here is exact.
      *
      * <p>C's flag and element tables start past their {@code NONE} entry, so
      * {@code OF_NONE}, {@code PF_NONE}, {@code ELEM_NONE} and {@code ELEM_MAX} are refused here
@@ -91,14 +104,22 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
      * name.
      *
      * <p>The history chart is looked up by number through {@link PlayerRegistry}. A number that
-     * names no chart gives a null history, which is what C's {@code findchart} stores. The body is
+     * names no chart gives a null history, which is what C's {@code findchart} stores. A race with no
+     * {@code history:} line reaches here as empty text and also gets a null history, without a
+     * lookup, because C's zeroed record keeps {@code NULL} when {@code parse_p_race_history} never
+     * runs. That matters only when a chart is numbered 0: {@code history:0} finds it, and an absent
+     * line must not. The body is
      * always the one at index 0, a copy of the first body in {@code body.txt}, as C sets
      * {@code r->body = 0}. The race index is its position in the file, 0 for the first race, which
-     * is how {@code finish_parse_p_race} numbers {@code ridx}.
+     * is how {@code finish_parse_p_race} numbers {@code ridx}. C builds its race list by
+     * prepending each new race in {@code parse_p_race_name}, so the head of C's list is the last
+     * race in the file; {@code finish_parse_p_race} counts the list and numbers it back to front,
+     * so the first race in the file still gets 0. The list returned here is in file order.
      *
      * <p>Function assemble coded before 260915, updated on 261029 to match C on the race index,
      * history, sentinels, resist prefix and absent stat and skill lines, and on 261105 to accept
-     * {@code OF_MAX}, commented in full on 261105.
+     * {@code OF_MAX}, commented in full on 261221 (resist figure limits, name matching and C's
+     * list order added).
      *
      * @param records  the raw race records, in file order
      * @param filename the file being read, named in every error message
@@ -135,16 +156,17 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
             }
             for (String stat : record.stats().keySet()) {
                 String statValue = record.stats().get(stat);
-                try {
-                    Stats key = Stats.valueOf(stat);
-                    int value = ParseUtils.parseIntString("Player race", statValue, line, filename, "stat integer");
-                    statsAdj.put(key, value);
-                } catch (IllegalArgumentException e) {
+                Stats key = Stats.lookupNoSentinel(stat);
+                // Defensive: the five keys come from fixed actions in PlayerRaceGrammar.g4, so the reader
+                // cannot produce an unknown stat name. C has no such check because it has no stat names to read.
+                if (key == null) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal stat value: " + stat;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                int value = ParseUtils.parseIntString("Player race", statValue, line, filename, "stat integer");
+                statsAdj.put(key, value);
             }
             Map<PlayerSkill, Integer> skillsAdj = new HashMap<>();
             for (PlayerSkill skill : PlayerSkill.values()) {
@@ -154,29 +176,22 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
             }
             for (String skillName : record.playerSkills().keySet()) {
                 String skillValueStr = record.playerSkills().get(skillName);
-                try {
-                    int skillValue = ParseUtils.parseIntString("Player race", skillValueStr, line, filename, "skill"); 
-                    PlayerSkill skill = PlayerSkill.valueOf(skillName);
-                    skillsAdj.put(skill, skillValue);
-                } catch (IllegalArgumentException e) {
+                int skillValue = ParseUtils.parseIntString("Player race", skillValueStr, line, filename, "skill"); 
+                PlayerSkill skill = PlayerSkill.lookup(skillName);
+                // Defensive: each skill line has one fixed token in PlayerRaceGrammar.g4, so the reader
+                // cannot produce an unknown skill name. C has no such check because its handlers are per skill.
+                if (skill == null) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal skill name value: " + skillName;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                skillsAdj.put(skill, skillValue);
             }
             Flag<ObjectFlag> oFlags = new Flag<>(ObjectFlag.class);
             for (String oFlag : record.objectFlags()) {
-                try {
-                    ObjectFlag flag = ObjectFlag.valueOf("OF_" + oFlag);
-                    if (flag == ObjectFlag.OF_NONE) {
-                        String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel object flag value: " + oFlag;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    oFlags.on(flag);
-                } catch (IllegalArgumentException e) {
+                if (!oFlags.grab(oFlag, ObjectFlag::lookupNoSentinel))
+                {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal object flag value: " + oFlag;
                     logger.fatal(msg);
@@ -185,56 +200,57 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
             }
             Flag<PlayerFlag> pFlags = new Flag<>(PlayerFlag.class);
             for (String pFlag : record.playerFlags()) {
-                try {
-                    PlayerFlag flag = PlayerFlag.valueOf("PF_" + pFlag);
-                    if (flag == PlayerFlag.PF_NONE) {
-                        String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel player flag value: " + pFlag;
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);    
-                    }
-                    pFlags.on(flag);
-                } catch (IllegalArgumentException e) {
+                if (!pFlags.grab(pFlag, PlayerFlag::lookupNoSentinel)) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal player flag value: " + pFlag;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
             }
+            // history: is a uint in C, which refuses the field when its first character is '-', so "-0"
+            // is refused although its value is 0. The number readers keep the sign, so this asks the raw text.
             if (ParseUtils.minusFound(record.history())) {
                 String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal negative player history value: " + record.history();
                 logger.fatal(msg);
                 throw new DataFileParseException(msg);
             }
-            int historyChart = ParseUtils.parseIntString("Player race", record.history(), line, filename, "history chart");
-            PlayerHistoryChart history = PlayerRegistry.lookupPlayerHistoryChart(historyChart);
+            PlayerHistoryChart history;
+            if (record.history().isEmpty()) {
+                history = null;
+            } else {
+                int historyChart = ParseUtils.parseIntString("Player race", record.history(), line, filename, "history chart");
+                history = PlayerRegistry.lookupPlayerHistoryChart(historyChart);
+            }
             Map<ElementEnum, ElementInfo> resists = new HashMap<>();
             for (String resistTag : record.values().keySet()) {
                 String resistValue = record.values().get(resistTag);
+                // C builds "RES_" plus each element name and compares the whole token, so the prefix must be
+                // present and the rest is then rebuilt with ELEM_ for the Java enum. Dropping four characters
+                // without checking would accept "ELEM_FIRE" and "FIRE", which C refuses.
                 if (!resistTag.startsWith("RES_")) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal resist value: " + resistTag;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
-                try {
-                    int resistVal = ParseUtils.parseIntString("Player race", resistValue, line, filename, "resist integer");
-                    ElementEnum element = ElementEnum.valueOf("ELEM_" + resistTag.substring(4));
-                    if (element == ElementEnum.ELEM_MAX || element == ElementEnum.ELEM_NONE) {
-                        String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel element value: " + resistTag.substring(4);
-                        logger.fatal(msg);
-                        throw new DataFileParseException(msg);
-                    }
-                    ElementInfo info = resists.computeIfAbsent(element, k -> new ElementInfo());
-                    info.setResLevel(resistVal);
-                } catch (IllegalArgumentException e) {
+                int resistVal = ParseUtils.parseIntString("Player race", resistValue, line, filename, "resist integer", ParseUtils.Radix.DECIMAL);
+                if (resistVal == Integer.MAX_VALUE || resistVal == Integer.MIN_VALUE) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal resist name value: " + resistTag;
+                            "an out of bounds resist value: " + resistTag;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
+                String elementString = "ELEM_" + resistTag.substring("RES_".length());
+                ElementEnum element = ElementEnum.lookupNoSentinel(elementString);
+                if (element == null) {
+                    String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
+                            "an illegal element name: " + resistTag;
+                    logger.fatal(msg);
+                    throw new DataFileParseException(msg);
+                }
+                ElementInfo info = resists.computeIfAbsent(element, k -> new ElementInfo());
+                info.setResLevel(resistVal);
             }
 
             races.add(new PlayerRace(name, index, hitdie, exp, baseAge,

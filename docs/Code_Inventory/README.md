@@ -21,39 +21,39 @@
 
 ## Packages
 
-- [ ] [`(source root)`](source_root.md) — 2 files, 12 items
-- [ ] [`backend`](backend.md) — 1 files, 4 items
-- [ ] [`backend/io`](backend_io.md) — 5 files, 68 items
-- [ ] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
-- [ ] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
-- [ ] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
-- [ ] [`backend/parser`](backend_parser.md) — 41 files, 202 items
-- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
-- [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
-- [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
-- [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
-- [ ] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
-- [ ] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
-- [ ] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
-- [ ] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
-- [ ] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
-- [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
-- [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
-- [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
-- [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
-- [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
-- [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
-- [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
-- [ ] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
-- [ ] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
-- [ ] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
-- [ ] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
-- [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
-- [ ] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
-- [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
-- [ ] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
-- [ ] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
-- [ ] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
+- [X] [`(source root)`](source_root.md) — 2 files, 12 items
+- [X] [`backend`](backend.md) — 1 files, 4 items
+- [X] [`backend/io`](backend_io.md) — 5 files, 68 items
+- [X] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
+- [X] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
+- [X] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
+- [X] [`backend/parser`](backend_parser.md) — 41 files, 202 items
+- [X] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
+- [X] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
+- [X] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
+- [X] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
+- [X] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
+- [X] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
+- [X] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
+- [X] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
+- [X] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
+- [X] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
+- [X] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
+- [X] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
+- [X] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
+- [X] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
+- [X] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
+- [X] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
+- [X] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
+- [X] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
+- [X] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
+- [X] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
+- [X] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
+- [X] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
+- [X] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
+- [X] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
+- [X] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
+- [X] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
 - [ ] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
 - [ ] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
 - [ ] [`backend/parser/projection`](backend_parser_projection.md) — 2 files, 10 items

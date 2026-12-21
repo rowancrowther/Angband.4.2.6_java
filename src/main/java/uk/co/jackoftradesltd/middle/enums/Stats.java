@@ -259,6 +259,15 @@ public enum Stats {
         return Arrays.stream(Stats.values()).filter(s -> str.equals(s.name())).findFirst().orElse(null);
     }
 
+    public static Stats lookupNoSentinel(String stat) {
+        Stats result = lookup(stat);
+        
+        if (result == STAT_MAX || result == STAT_NONE)
+            return null;
+        
+        return result;
+    }
+
     /**
      * The bare name of the stat, the string {@link #statIdxToName(Stats)} hands back. See that
      * method for how it relates to C's {@code stat_name_list[]}.

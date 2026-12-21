@@ -132,6 +132,48 @@ class PlayerTimedAssemblerDuplicateNameTest {
     }
 
     @Test
+    @DisplayName("a first block with no grades leaves the head to the second block, numbered from one")
+    void aGradelessFirstBlockLeavesTheHeadToTheSecond() {
+        // C: parse_player_timed_grade makes the zeroed head only when ps->t->grade is NULL, so a first
+        // block with no grade: line leaves it NULL and the second block's first grade makes it.
+        List<TimedGrade> g = only(assemble(
+                grades("STUN"),
+                grades("STUN", grade("10", "a1"))), TimedEffect.TMD_STUN).getGrade();
+
+        assertAll(
+                () -> assertEquals(2, g.size(), "one head, one grade"),
+                () -> assertEquals(0, g.get(0).Grade()),
+                () -> assertEquals(0, g.get(0).max()),
+                () -> assertEquals(1, g.get(1).Grade()),
+                () -> assertEquals(10, g.get(1).max()));
+    }
+
+    @Test
+    @DisplayName("a gradeless block in the middle keeps the earlier grades and their numbering")
+    void aGradelessMiddleBlockChangesNothing() {
+        List<TimedGrade> g = only(assemble(
+                grades("STUN", grade("10", "a1")),
+                grades("STUN"),
+                grades("STUN", grade("20", "a2"))), TimedEffect.TMD_STUN).getGrade();
+
+        assertAll(
+                () -> assertEquals(3, g.size()),
+                () -> assertEquals(10, g.get(1).max()),
+                () -> assertEquals(2, g.get(2).Grade()),
+                () -> assertEquals(20, g.get(2).max()));
+    }
+
+    @Test
+    @DisplayName("a grade equal to the last one is refused even with a gradeless block between")
+    void anEqualGradeAfterAGradelessBlockIsRefused() {
+        // C walks every earlier grade and refuses grade_max * food_scl <= current->max.
+        assertThrows(DataFileParseException.class, () -> assemble(
+                grades("STUN", grade("10", "a1")),
+                grades("STUN"),
+                grades("STUN", grade("10", "a2"))));
+    }
+
+    @Test
     @DisplayName("text lines are appended with no separator")
     void textLinesAreAppended() {
         PlayerTimedEffect stun = only(assemble(

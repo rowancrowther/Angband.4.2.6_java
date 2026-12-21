@@ -54,9 +54,14 @@ import java.util.Optional;
  * registry entries, and the begin/end effect blocks (via {@link EffectAssembler}) to {@link Effect}s.
  *
  * <p><b>Fatal errors:</b> a record that fails any resolution ends the load. The assembler logs the
- * problem at fatal level and throws a {@link DataFileParseException} naming the record's line and
- * the file, as C's parser stops on the first error. The begin and end effect blocks go through
- * {@link EffectAssembler}, which throws in the same way.
+ * problem at fatal level and throws a {@link DataFileParseException} naming the line the record
+ * opened on and the file. C's parser also stops on the first error, but it meets the lines in file
+ * order and names the failing one. This assembler checks a record's fields in a fixed order (the
+ * name, the grades, {@code msgt:}, the {@code fail:} lines, the begin and end effect blocks,
+ * {@code resist:}, {@code brand:}, {@code slay:}, {@code flag-synonym:}, {@code lower-bound:} and
+ * {@code flags:}), so a record with two bad lines can report a different one from C (parked, see
+ * {@code docs/Parked.md}). The begin and end effect blocks go through {@link EffectAssembler}, which
+ * throws in the same way.
  *
  * <p><b>A repeated {@code name:}:</b> C's {@code parse_player_timed_name} only points at the existing
  * {@code timed_effects[]} slot, so a second record with the same name carries on the first. Here the
@@ -81,7 +86,10 @@ import java.util.Optional;
  * The message type defaults to {@link MessageType#MSG_GENERIC}.
  *
  * <p><b>Deviations from C:</b> the names {@code NONE} and {@code MAX} are refused, where C's name
- * list ends in {@code MAX} and so accepts it and then indexes past the array. The {@code PY_FOOD_*}
+ * list ends in {@code MAX} and so accepts it and then indexes past the array. A {@code fail:5} of
+ * {@code MAX} is refused for the same reason: C stores the index {@code TMD_MAX}, which
+ * {@code player_inc_check} asserts against. Both are accepted "C crashes, Java throws" cases (see
+ * {@code docs/C_Crashes_Java_Throws.md}). The {@code PY_FOOD_*}
  * thresholds that C sets while parsing the {@code FOOD} grades are set from the finished effect in
  * {@code PlayerRegistry.setPlayerTimedEffects}, not here. The effect parts of an {@code on-begin-effect:}
  * or {@code on-end-effect:} line that C reads and the grammar does not are {@code radius}, {@code other},
@@ -103,7 +111,8 @@ import java.util.Optional;
  * {@code slay.txt} must already be loaded when this runs.
  *
  * <p>Class PlayerTimedAssembler coded before 260915, commented in full on 261107 (updated on 261105
- * for the removal of the soft-error path, and on 261119 for the effect chains becoming lists).
+ * for the removal of the soft-error path, on 261119 for the effect chains becoming lists, and on
+ * 261221 for the error order, the case rules and the {@code MAX} refusals).
  *
  * @author Rowan Crowther
  */
@@ -124,15 +133,23 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
      * through {@link ColourEnum#fromCode(String)} and an unknown colour becomes white as in C; its
      * maximum must be from 1 to 32767 (divided by the food value for {@code FOOD}) and strictly above every earlier
      * grade, and the stored maximum is scaled up by the food value. A status or up message of one
-     * character is a dummy and becomes {@code null}; the down message is kept as written. A
+     * character is a dummy and becomes {@code null}; the down message is kept as written, and is
+     * {@code null} when the line gives none, as C's zeroed {@code down_msg}. C reads the three checks
+     * of a {@code grade:} line in the order range, ascending, colour; here the colour is resolved first,
+     * which makes no difference because neither of C's colour functions ever fails. A
      * {@code fail:} code of 1 to 5 selects an object flag, a resist, a vulnerability, a player flag or
      * a timed effect. {@code lower-bound:} must be from 0 to 32767, and {@code flags:} may only give
      * {@code NONSTACKING}.
      *
      * <p>The {@code resist:} element and the {@code msgt:} name are matched without regard to case, as
      * C's {@code proj_name_to_idx} and {@code message_lookup_by_name} do (the second also takes a
-     * message number, which {@link MessageType#lookupByName} follows); the other names are
-     * case-sensitive. A name is refused if it is unknown or if a number does not parse. The messages
+     * message number, which {@link MessageType#lookupByName} follows). The names of {@code name:},
+     * {@code fail:2} to {@code fail:5} also ignore case and take the constant's prefix as optional,
+     * because their enum lookups do (the accepted enum-lookup deviation in
+     * {@code docs/Accepted_Deviations.md}), where C's {@code grab_name} and {@code streq} are exact.
+     * The object flags of {@code fail:1} and {@code flag-synonym:} take the {@code OF_} prefix as
+     * optional but are exact on case; the brand and slay codes and the {@code flags:} tokens are exact.
+     * A name is refused if it is unknown or if a number does not parse. The messages
      * read "Player timed starting at line: N of file: F has ... value: X"; a number that does not
      * parse is refused by {@link ParseUtils#parseIntString} instead, which words it "Player timed
      * beginning at line: N of file: F has an invalid ... value: X".
@@ -149,15 +166,18 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
      *       The player-flag list also holds it in slot 0, with the same result.</li>
      *   <li>{@code fail:1} and {@code flag-synonym:} accept {@code MAX}, as C's object-flag list ends with
      *       it; the player-flag list has no {@code MAX}.</li>
-     *   <li>{@code fail:5} refuses {@code NONE}, which C's timed-effect list does not hold, and accepts
-     *       {@code MAX}, which that list ends with.</li>
+     *   <li>{@code fail:5} refuses {@code NONE}, which C's timed-effect list does not hold. It also
+     *       refuses {@code MAX}, which that list ends with and so C accepts; the stored index
+     *       {@code TMD_MAX} then trips an {@code assert} in {@code player_inc_check}, so this is the
+     *       "C crashes, Java throws" deviation in the class comment.</li>
      * </ul>
      * The {@code flag-synonym:} exactness is any integer, non-zero meaning exact, as C's
      * {@code parser_getint(...) != 0}; {@link ParseUtils#isTrue} reads it.
      *
      * <p>See the class comment for how a repeated name, the fail order and the defaults behave.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261107.
+     * <p>Function assemble coded before 260915, commented in full on 261107 (updated on 261221 for the
+     * case rules, the {@code MAX} refusals and the absent down message).
      *
      * @param records  the parsed timed-effect records, in file order
      * @param filename the data file's name, for the error messages
@@ -168,22 +188,14 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
     public List<PlayerTimedEffect> assemble(@NotNull List<PlayerTimedParseRecord> records,
                                     String filename) {
         List<PlayerTimedEffect> effects = new ArrayList<>();
-        TimedEffect previousEffect = TimedEffect.TMD_NONE;
 
         for (PlayerTimedParseRecord record : records) {
             int line = record.line();
             String name = record.name();
             TimedEffect timedEffect = TimedEffect.TMD_NONE;
             if (!name.isEmpty()) {
-                try {
-                    timedEffect = TimedEffect.valueOf("TMD_" + name);
-                    if (timedEffect == TimedEffect.TMD_NONE || timedEffect == TimedEffect.TMD_MAX) {
-                        String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel name value: " + record.name();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                } catch (IllegalArgumentException e) {
+                timedEffect = TimedEffect.lookupNoSentinel(name);
+                if (timedEffect == null) {
                     String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal name value: " + record.name();
                     logger.fatal(message);
@@ -203,9 +215,11 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
             else
                 description = record.description().isEmpty() ? null : record.description();
             List<TimedGrade> grades;
+            // A repeated name carries on the effect already built: this is that effect's own grade list,
+            // extended in place (as are the two effect lists below), and the effect is replaced at the end.
             if (updatePrevious)
                 grades = previous.getGrade();
-            else 
+            else
                 grades = new ArrayList<>();
             if (!updatePrevious) {
                 // Put in the C header TimedGrade
@@ -214,16 +228,18 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
             }
             int count = 0;
             int previousValue = 0;
-            
+
+            int scale = (timedEffect == TimedEffect.TMD_FOOD) ? GameConstants.getPlayerFoodValue() : 1;
             if (updatePrevious) {
                 count = previous.getGrade().size() - 1;
-                int scale = (timedEffect == TimedEffect.TMD_FOOD) ? GameConstants.getPlayerFoodValue() : 1;
                 previousValue = previous.getGrade().getLast().max() / scale;
             }
             for (PlayerTimedParseRecord.PlayerTimedGradeParseRecord g : record.grades()) {
                 count++;
                 String colour = g.colour();
                 int max;
+                // C treats a one-character status or up message as a dummy (null); the down message has
+                // no such rule and is kept as written, even if it is one character.
                 String status = g.status().length() > 1 ? g.status() : null;
                 String msgDown = g.msgDown();
                 String msgUp = g.msgUp().length() > 1 ? g.msgUp() : null;
@@ -232,17 +248,15 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
                     colourType = ColourEnum.COLOUR_WHITE;
                 }
                 max = ParseUtils.parseIntString("Player timed", g.max(), line, filename, "maximum");
-                int scale = (timedEffect == TimedEffect.TMD_FOOD) ? GameConstants.getPlayerFoodValue() : 1;
                 int upperBound = Short.MAX_VALUE / scale;
-                if (max <= 0 || max > Short.MAX_VALUE / scale) {
+                if (max <= 0 || max > upperBound) {
                     String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal out of range maximum value: " + g.max() + " " +
                             "must be between 1 and " + upperBound;
                     logger.fatal(message);
                     throw new DataFileParseException(message);
                 }
-                TimedGrade previousGrade = grades.isEmpty() ? null : grades.getLast();
-                if (previousGrade != null && max <= previousValue) {
+                if (max <= previousValue) {
                     String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal value: " + max + " for " + record.name() + ". Values must be strictly increasing" +
                             " for effects of the same type.";
@@ -283,77 +297,73 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
             for (PlayerTimedParseRecord.FailureParseRecord fail : record.fail()) {
                 String failType = fail.type();
                 String failValue = fail.value();
-                try {
-                    int failInt = ParseUtils.parseIntString("Player timed", failType, line, filename, "fail type");
-                    switch (failInt) {
-                        case 1:
-                            // object flag
-                            ObjectFlag objectFlag = ObjectFlag.valueOf("OF_" + failValue);
-                            if (objectFlag == ObjectFlag.OF_NONE) {
-                                String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                        "an illegal object flag sentinel value: " + failValue;
-                                logger.fatal(message);
-                                throw new DataFileParseException(message);
-                            }
-                            fails.add(new TimedFailure(objectFlag, TimedEffectReasonType.TYPE_OBJECT_FLAG));
-                            break;
-                        case 2:
-                            // resist element
-                            ElementEnum elementEnum_2 = ElementEnum.valueOf("ELEM_" + failValue);
-                            if (elementEnum_2 == ElementEnum.ELEM_NONE || elementEnum_2 == ElementEnum.ELEM_MAX) {
-                                String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                        "an illegal resist element sentinel value: " + failValue;
-                                logger.fatal(message);
-                                throw new DataFileParseException(message);
-                            }
-                            fails.add(new TimedFailure(elementEnum_2, TimedEffectReasonType.TYPE_RESIST));
-                            break;
-                        case 3:
-                            // vulnerable element
-                            ElementEnum elementEnum_3 = ElementEnum.valueOf("ELEM_" + failValue);
-                            if (elementEnum_3 == ElementEnum.ELEM_NONE || elementEnum_3 == ElementEnum.ELEM_MAX) {
-                                String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                        "an illegal vulnerable element sentinel value: " + failValue;
-                                logger.fatal(message);
-                                throw new DataFileParseException(message);
-                            }
-                            fails.add(new TimedFailure(elementEnum_3, TimedEffectReasonType.TYPE_VULN));
-                            break;
-                        case 4:
-                            // Player flag
-                            PlayerFlag playerFlag = PlayerFlag.valueOf("PF_" + failValue);
-                            if (playerFlag == PlayerFlag.PF_NONE) {
-                                String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                        "an illegal player flag sentinel value: " + failValue;
-                                logger.fatal(message);
-                                throw new DataFileParseException(message);
-                            }
-                            fails.add(new TimedFailure(playerFlag, TimedEffectReasonType.TYPE_PLAYER_FLAG));
-                            break;
-                        case 5:
-                            // Timed flag
-                            TimedEffect effect = TimedEffect.valueOf("TMD_" + failValue);
-                            if (effect == TimedEffect.TMD_NONE) {
-                                String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                        "an illegal timed effect sentinel value: " + failValue;
-                                logger.fatal(message);
-                                throw new DataFileParseException(message);
-                            }
-                            fails.add(new TimedFailure(effect, TimedEffectReasonType.TYPE_TIMED_EFFECT));
-                            break;
-                        default:
+
+                int failInt = ParseUtils.parseIntString("Player timed", failType, line, filename, "fail type");
+                switch (failInt) {
+                    case 1:
+                        // object flag
+                        ObjectFlag objectFlag = ObjectFlag.lookupNoSentinel(failValue);
+                        if (objectFlag == null) {
                             String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal fail type value: " + failType;
+                                    "an illegal object flag value: " + failValue;
                             logger.fatal(message);
                             throw new DataFileParseException(message);
-                    }
-                } catch (IllegalArgumentException e) {
-                    String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal fail value: " + failValue;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                        }
+                        fails.add(new TimedFailure(objectFlag, TimedEffectReasonType.TYPE_OBJECT_FLAG));
+                        break;
+                    case 2:
+                        // resist element
+                        ElementEnum elementEnum_2 = ElementEnum.lookupNoSentinel(failValue);
+                        if (elementEnum_2 == null) {
+                            String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
+                                    "an illegal resist element value: " + failValue;
+                            logger.fatal(message);
+                            throw new DataFileParseException(message);
+                        }
+                        fails.add(new TimedFailure(elementEnum_2, TimedEffectReasonType.TYPE_RESIST));
+                        break;
+                    case 3:
+                        // vulnerable element
+                        ElementEnum elementEnum_3 = ElementEnum.lookupNoSentinel(failValue);
+                        if (elementEnum_3 == null) {
+                            String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
+                                    "an illegal vulnerable element value: " + failValue;
+                            logger.fatal(message);
+                            throw new DataFileParseException(message);
+                        }
+                        fails.add(new TimedFailure(elementEnum_3, TimedEffectReasonType.TYPE_VULN));
+                        break;
+                    case 4:
+                        // Player flag
+                        PlayerFlag playerFlag = PlayerFlag.lookupNoSentinel(failValue);
+                        if (playerFlag == null) {
+                            String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
+                                    "an illegal player flag value: " + failValue;
+                            logger.fatal(message);
+                            throw new DataFileParseException(message);
+                        }
+                        fails.add(new TimedFailure(playerFlag, TimedEffectReasonType.TYPE_PLAYER_FLAG));
+                        break;
+                    case 5:
+                        // Timed flag
+                        TimedEffect effect = TimedEffect.lookupNoSentinel(failValue);
+                        if (effect == null) {
+                            String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
+                                    "an illegal timed effect value: " + failValue;
+                            logger.fatal(message);
+                            throw new DataFileParseException(message);
+                        }
+                        fails.add(new TimedFailure(effect, TimedEffectReasonType.TYPE_TIMED_EFFECT));
+                        break;
+                    default:
+                        String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
+                                "an illegal fail type value: " + failType;
+                        logger.fatal(message);
+                        throw new DataFileParseException(message);
                 }
             }
+            // C links each fail: line in at the head, so a later record's lines sit in front of an earlier
+            // record's. This record's lines are already in that order, so the earlier ones go after them.
             if (updatePrevious)
                 fails.addAll(previous.getFail());
             List<Effect> begin;
@@ -378,19 +388,13 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
             }
             ElementEnum resist = updatePrevious ? previous.getTempResist() : ElementEnum.ELEM_NONE;
             if (!record.resist().isEmpty()) {
-                try {
-                    resist = ElementEnum.valueOf("ELEM_" + record.resist().toUpperCase(Locale.ROOT));
-                    if (resist == ElementEnum.ELEM_NONE || resist == ElementEnum.ELEM_MAX) {
-                        String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal resist sentinel value: " + record.resist();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);    
-                    }
-                } catch (IllegalArgumentException e) {
+                // C's proj_name_to_idx ignores case, so the name is upper-cased before the element lookup.
+                resist = ElementEnum.lookupNoSentinel(record.resist().toUpperCase(Locale.ROOT));
+                if (resist == null) {
                     String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal resist value: " + record.resist();
                     logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw new DataFileParseException(message);    
                 }
             }
             String brand = record.brand();
@@ -429,15 +433,8 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
             ObjectFlag synFlag = updatePrevious ? previous.getoFlagDup() : ObjectFlag.OF_NONE;
             if (!record.flagSynonymFlag().isEmpty()) {
                 exactlySyn = parsedFlagSyn.get();
-                try {
-                    synFlag = ObjectFlag.valueOf("OF_" + record.flagSynonymFlag());
-                    if (synFlag == ObjectFlag.OF_NONE) {
-                        String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal object flag synonym sentinel value: " + record.flagSynonymFlag();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                } catch (IllegalArgumentException e) {
+                synFlag = ObjectFlag.lookupNoSentinel(record.flagSynonymFlag());
+                if (synFlag == null) {
                     String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal object flag synonym value: " + record.flagSynonymFlag();
                     logger.fatal(message);
@@ -445,8 +442,11 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
                 }
             }
             int prevLowerBound = updatePrevious ? previous.getLowerBound() : 0;
-            int lowerBound = ParseUtils.parseIntString("Player timed", record.lowerBound(), line, filename, "lower bound");
+            // An absent lower-bound: keeps the earlier record's value (0 for a first record); the text is
+            // parsed only when the record gives one.
+            int lowerBound;
             if (record.lowerBound().isEmpty()) lowerBound = prevLowerBound;
+            else lowerBound = ParseUtils.parseIntString("Player timed", record.lowerBound(), line, filename, "lower bound");
             if (lowerBound < 0 || lowerBound > Short.MAX_VALUE) {
                 String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                         "an out of bounds lower bound value: " + record.lowerBound();

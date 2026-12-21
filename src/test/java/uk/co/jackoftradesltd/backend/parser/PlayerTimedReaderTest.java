@@ -1140,7 +1140,7 @@ class PlayerTimedReaderTest {
     void aFailNameFromTheWrongListStopsTheLoad() {
         // POIS is an element, so it is not an object flag.
         assertStopsTheLoad("fail-wrong-list.txt", "name:FAST\ngrade:G:100:Test:Message\nfail:1:POIS\n", 1,
-                "has an illegal fail value: POIS");
+                "has an illegal object flag value: POIS");
     }
 
     @Test

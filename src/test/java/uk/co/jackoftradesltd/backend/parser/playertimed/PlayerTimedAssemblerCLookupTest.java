@@ -179,9 +179,9 @@ class PlayerTimedAssemblerCLookupTest {
         @Test
         @DisplayName("the player-flag list and the vulnerability list have no MAX")
         void maxIsRefusedWhereTheListEndsWithoutIt() {
-            assertStopsTheLoad(withFails(fail("4", "MAX")), "has an illegal fail value: MAX");
+            assertStopsTheLoad(withFails(fail("4", "MAX")), "has an illegal player flag value: MAX");
             assertStopsTheLoad(withFails(fail("3", "MAX")),
-                    "has an illegal vulnerable element sentinel value: MAX");
+                    "has an illegal vulnerable element value: MAX");
         }
 
         @Test
@@ -292,9 +292,11 @@ class PlayerTimedAssemblerCLookupTest {
     }
 
     @Test
-    @DisplayName("a name written with the TMD_ prefix is not in C's list, so it stops the load")
-    void aPrefixedNameStopsTheLoad() {
-        assertStopsTheLoad(new PlayerTimedParseRecord("TMD_FAST", "", List.of(GRADE), "", "", "", "", List.of(),
-                null, null, "", "", "", "", "", "", List.of(), LINE), "has an illegal name value: TMD_FAST");
+    @DisplayName("a name written with the TMD_ prefix loads here where C's list holds no prefixed name")
+    void aPrefixedNameLoadsHereWhereCRefusesIt() {
+        PlayerTimedParseRecord record = new PlayerTimedParseRecord("TMD_FAST", "", List.of(GRADE), "", "", "", "",
+                List.of(), null, null, "", "", "", "", "", "", List.of(), LINE);
+
+        assertEquals(TimedEffect.TMD_FAST, new PlayerTimedAssembler().assemble(List.of(record), FILE).get(0).getName());
     }
 }

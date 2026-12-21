@@ -535,6 +535,16 @@ public enum TimedEffect {
                 .findFirst().orElse(null);
     }
 
+    public static TimedEffect lookupNoSentinel(String name) {
+        TimedEffect result = lookup(name);
+        
+        if (result == TMD_NONE || result == TMD_MAX) {
+            return null;
+        }
+        
+        return result;
+    }
+
     /**
      * Returns the screen regions this effect dirties when its value changes — the port of reading
      * C's {@code timed_effects[idx].flag_redraw}.

@@ -669,6 +669,56 @@ class PlayerRaceReaderTest {
 
     }
 
+    /**
+     * {@code parser_parse} reads every {@code int} with {@code strtol(tok, &z, 0)}, which takes a leading
+     * plus, and a {@code uint} with {@code strtoul} refusing only a leading minus, so {@code +5} is 5 in
+     * every numeric field of {@code p_race.txt}: the three age, height and weight pairs, the five stats,
+     * the skills, {@code hitdie}, {@code exp}, {@code infravision} and {@code history}.
+     */
+    @Test
+    void aLeadingPlusOnAnyNumberLoadsAsInC() throws Exception {
+        PlayerRace r = load("plus.txt", race("Plus",
+                "stats:+1:+2:+3:+4:+5\nskill-disarm-phys:+6\nskill-dig:+7\nhitdie:+8\nexp:+9\n"
+                        + "infravision:+10\nhistory:+1\nage:+11:+12\nheight:+13:+14\nweight:+15:+16\n"))
+                .items().get(0);
+
+        Map<Stats, Integer> stats = field(r, "statsAdj");
+        assertEquals(1, (int) stats.get(Stats.STAT_STR));
+        assertEquals(2, (int) stats.get(Stats.STAT_INT));
+        assertEquals(3, (int) stats.get(Stats.STAT_WIS));
+        assertEquals(4, (int) stats.get(Stats.STAT_DEX));
+        assertEquals(5, (int) stats.get(Stats.STAT_CON));
+        Map<PlayerSkill, Integer> skills = field(r, "skillsAdj");
+        assertEquals(6, (int) skills.get(PlayerSkill.SKILL_DISARM_PHYS));
+        assertEquals(7, (int) skills.get(PlayerSkill.SKILL_DIGGING));
+        assertEquals(8, (int) field(r, "raceMhp"));
+        assertEquals(9, (int) field(r, "raceExp"));
+        assertEquals(10, (int) field(r, "infravision"));
+        assertEquals(11, (int) field(r, "baseAge"));
+        assertEquals(12, (int) field(r, "modAge"));
+        assertEquals(13, (int) field(r, "baseHeight"));
+        assertEquals(14, (int) field(r, "modHeight"));
+        assertEquals(15, (int) field(r, "baseWeight"));
+        assertEquals(16, (int) field(r, "modWeight"));
+        PlayerHistoryChart history = field(r, "history");
+        assertNotNull(history);
+    }
+
+    /**
+     * The figure in the brackets of a {@code values:} entry goes through {@code strtol} too
+     * ({@code grab_index_and_int}), so C reads {@code RES_FIRE[+1]} as 1. {@code VALUE_INT} and
+     * {@code INTEGER} in {@code PlayerRaceLexer.g4} share the {@code INT} fragment, which takes the plus.
+     */
+    @Test
+    void aLeadingPlusInAResistFigureLoadsAsInC() throws Exception {
+        PlayerRace r = load("plus-resist.txt",
+                race("PlusRes", "history:1\nvalues:RES_FIRE[+1] | RES_COLD[+0]\n")).items().get(0);
+
+        Map<ElementEnum, ElementInfo> resists = field(r, "resists");
+        assertEquals(1, resists.get(ElementEnum.ELEM_FIRE).getResLevel());
+        assertEquals(0, resists.get(ElementEnum.ELEM_COLD).getResLevel());
+    }
+
     @Test
     void anIndentedLineLoadsAsInC() throws IOException {
         // parser_parse skips leading white space, and the INDENT rule in CommentsAndEol does too.

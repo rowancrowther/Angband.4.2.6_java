@@ -145,6 +145,8 @@ Found 2026-10-18 during `/port backend/parser/PlayerRaceReader.java`. Partly fix
 
 **Status 2026-11-25.** Closed: a race with only a name, a file with no races, space-separated flags and values, empty flag lines and indented lines (`aNameOnlyRaceLoadsAsInC`, `aFileWithNoRacesLoadsNothingAsInC`, `aLeadingOrTrailingDelimiterOnEveryRaceListLoadsAsInC`, `anEmptyFlagLineLoadsTheRaceWithNoFlagsAsCDoes`, `anIndentedLineLoadsAsInC` in `PlayerRaceReaderTest`). A bare `values:` that loads empty where C refuses it is parked (`aBareValuesLineLoadsWithNoValuesHereWhereCRefusesIt`, `Parked.md`). Two differences are open: text after a number (`textAfterANumberIsAHardErrorHereWhereCIgnoresIt`) and a hexadecimal number (`aHexNumberIsAHardErrorHereWhereCReadsItInBaseSixteen`).
 
+**Update 2026-12-21.** A leading plus sign on a number, found during `/port backend/parser/playerrace/PlayerRaceParseRecord.java`, is [<span style="color:#006400">**CLOSED**</span> 26-12-21: `parser_parse` reads an `int` with `strtol(tok, &z, 0)` and a `uint` with `strtoul`, refusing only a leading `-`, so `exp:+5`, `history:+1` and `values:RES_FIRE[+1]` all read as 5, 1 and 1. `PlayerRaceLexer.g4` now has one `fragment INT` (`('-' | '+')? ('0'..'9')+`) that both `INTEGER` and `VALUE_INT` use, and the lexer was regenerated from it. Pinned by `aLeadingPlusOnAnyNumberLoadsAsInC` (every numeric field) and `aLeadingPlusInAResistFigureLoadsAsInC` in `PlayerRaceReaderTest`, and the full suite ran green (17,254 tests, 0 failures).] The text-after-a-number and hexadecimal differences stay open.
+
 ### What C does
 
 - `parse_p_race_name` in `init.c` allocates a zeroed race, and none of the other handlers is required, so a `name:` line alone is a
@@ -161,7 +163,7 @@ Found 2026-10-18 during `/port backend/parser/PlayerRaceReader.java`. Partly fix
   syntax error, and the `file` rule is one or more races, so a header with no races is a syntax error too.
 - `PlayerRaceLexer.g4`: `FLAG_OR` and `VALUE_OR` are an optional space, a `|`, and an optional space, so a space on its own between
   two flags or two values is a lexer error. An empty `values:` is a syntax error, as in C.
-- `INTEGER` is an optional `-` and decimal digits, so text after a number and a hex number are hard errors. `history:-1` is lexed
+- `INTEGER` is an optional `-` or `+` and decimal digits (the `+` since 2026-12-21), so text after a number and a hex number are hard errors. `history:-1` is lexed
   and then dropped by the assembler as an unknown chart, which also rejects it.
 - `CommentsAndEol.g4` is shared, and does not skip indentation. The gap is written up under `RealmGrammar.g4` and `RealmLexer.g4`.
 - All of these are hard errors: nothing loads and the messages come back.

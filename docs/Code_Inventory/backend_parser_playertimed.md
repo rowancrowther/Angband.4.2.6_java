@@ -11,31 +11,31 @@
 ### **`PlayerTimedAssembler`** — *public class (top-level)*
   - Outline: Resolves the raw `PlayerTimedParseRecord`s captured from `player_timed.txt` into domain `PlayerTimedEffect`s — the assembler half of the reader pipeline, porting the interpretation the C `parse_player_timed_*` handlers do in `player-timed.c`.
   - Coded: before 260915 · Commented: in full 261107 · Later edits: 261105, 261119
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerTimedAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal log line written just before each `DataFileParseException` is thrown.
   - Coded: before 260915 · Commented: in full 261029
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerTimedAssembler.assemble(List<PlayerTimedParseRecord>, String)`** → `List<PlayerTimedEffect>` — *public method*
   - Outline: Resolve every parsed record into a `PlayerTimedEffect`, merging records that repeat a name and stopping the load at the first value that does not resolve.
   - Coded: before 260915 · Commented: in full 261107
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`PlayerTimedAssembler.updatePreviousStringAppend(String, String)`** → `String` — *private method*
   - Outline: Join the text an earlier record gave with the text a later record for the same name gives.
   - Coded: before 260915 · Commented: in full 261029
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`PlayerTimedParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/playertimed/PlayerTimedParseRecord.java)
 

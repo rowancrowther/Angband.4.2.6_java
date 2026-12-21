@@ -96,11 +96,15 @@ VALUES
         ;
 
 INTEGER
-        :   '-'? ('0'..'9')+
+        :   INT
         ;
 
 COLON
         :   ':'
+        ;
+
+fragment INT
+        :   ('-' | '+')? ('0'..'9')+
         ;
 
 mode FREE_TEXT_MODE;
@@ -139,7 +143,7 @@ VALUE_LBRACKET
         ;
 
 VALUE_INT
-        :   '-'? ('0'..'9')+
+        :   INT
         ;
 
 VALUE_RBRACKET

@@ -221,16 +221,21 @@ class PlayerTimedAssemblerTest {
     }
 
     @Test
-    @DisplayName("a name is case-sensitive, as grab_name's streq is")
-    void aLowerCaseNameStopsTheLoad() {
-        assertStopsTheLoad(bare("fast"), "has an illegal name value: fast");
+    @DisplayName("a lower-case name loads here where C's grab_name, an exact streq, refuses it")
+    void aLowerCaseNameLoadsHereWhereCRefusesIt() {
+        assertEquals(TimedEffect.TMD_FAST, assembleOne(bare("fast")).getName());
     }
 
     @Test
-    @DisplayName("NONE and MAX are refused as names")
-    void theSentinelNamesAreRefused() {
-        assertStopsTheLoad(bare("NONE"), "has an illegal sentinel name value: NONE");
-        assertStopsTheLoad(bare("MAX"), "has an illegal sentinel name value: MAX");
+    @DisplayName("NONE is refused as a name, as C's list holds no such name")
+    void theNoneNameIsRefused() {
+        assertStopsTheLoad(bare("NONE"), "has an illegal name value: NONE");
+    }
+
+    @Test
+    @DisplayName("MAX is refused as a name here where C accepts it and then indexes past timed_effects[]")
+    void aNameOfMaxIsRefusedHereWhereCCrashes() {
+        assertStopsTheLoad(bare("MAX"), "has an illegal name value: MAX");
     }
 
     // ---- msgt -------------------------------------------------------------
@@ -294,31 +299,35 @@ class PlayerTimedAssemblerTest {
     @Test
     @DisplayName("a fail name from the wrong list stops the load")
     void aFailNameFromTheWrongListStopsTheLoad() {
-        assertStopsTheLoad(withFails(fail("1", "POIS")), "has an illegal fail value: POIS");
-        assertStopsTheLoad(withFails(fail("2", "FREE_ACT")), "has an illegal fail value: FREE_ACT");
-        assertStopsTheLoad(withFails(fail("4", "FREE_ACT")), "has an illegal fail value: FREE_ACT");
-        assertStopsTheLoad(withFails(fail("5", "POIS")), "has an illegal fail value: POIS");
+        assertStopsTheLoad(withFails(fail("1", "POIS")), "has an illegal object flag value: POIS");
+        assertStopsTheLoad(withFails(fail("2", "FREE_ACT")), "has an illegal resist element value: FREE_ACT");
+        assertStopsTheLoad(withFails(fail("4", "FREE_ACT")), "has an illegal player flag value: FREE_ACT");
+        assertStopsTheLoad(withFails(fail("5", "POIS")), "has an illegal timed effect value: POIS");
     }
 
     @Test
     @DisplayName("the NONE sentinel is refused in every fail list")
     void theNoneSentinelIsRefusedInEveryFailList() {
-        assertStopsTheLoad(withFails(fail("1", "NONE")), "has an illegal object flag sentinel value: NONE");
-        assertStopsTheLoad(withFails(fail("2", "NONE")), "has an illegal resist element sentinel value: NONE");
-        assertStopsTheLoad(withFails(fail("3", "NONE")), "has an illegal vulnerable element sentinel value: NONE");
-        assertStopsTheLoad(withFails(fail("4", "NONE")), "has an illegal player flag sentinel value: NONE");
-        assertStopsTheLoad(withFails(fail("5", "NONE")), "has an illegal timed effect sentinel value: NONE");
+        assertStopsTheLoad(withFails(fail("1", "NONE")), "has an illegal object flag value: NONE");
+        assertStopsTheLoad(withFails(fail("2", "NONE")), "has an illegal resist element value: NONE");
+        assertStopsTheLoad(withFails(fail("3", "NONE")), "has an illegal vulnerable element value: NONE");
+        assertStopsTheLoad(withFails(fail("4", "NONE")), "has an illegal player flag value: NONE");
+        assertStopsTheLoad(withFails(fail("5", "NONE")), "has an illegal timed effect value: NONE");
     }
 
     @Test
-    @DisplayName("MAX loads for objects, is refused for elements, and C's timed effect list holds it")
-    void maxIsRefusedWhereCsListLacksIt() {
+    @DisplayName("MAX loads for objects and is refused for elements, as C's lists hold it for the first only")
+    void maxLoadsOnlyWhereCsListHoldsIt() {
         // list_obj_flag_names ends with MAX, so lookup_flag finds it; the element list has none.
         assertEquals(ObjectFlag.OF_MAX,
                 assembleOne(withFails(fail("1", "MAX"))).getFail().get(0).getObjFlagCode());
-        assertStopsTheLoad(withFails(fail("2", "MAX")), "has an illegal resist element sentinel value: MAX");
-        assertEquals(TimedEffect.TMD_MAX,
-                assembleOne(withFails(fail("5", "MAX"))).getFail().get(0).getEffectCode());
+        assertStopsTheLoad(withFails(fail("2", "MAX")), "has an illegal resist element value: MAX");
+    }
+
+    @Test
+    @DisplayName("a fail:5 of MAX is refused here where C stores TMD_MAX and player_inc_check asserts on it")
+    void aFailFiveOfMaxIsRefusedHereWhereCCrashes() {
+        assertStopsTheLoad(withFails(fail("5", "MAX")), "has an illegal timed effect value: MAX");
     }
 
     // ---- grade presentation ----------------------------------------------
@@ -382,9 +391,9 @@ class PlayerTimedAssemblerTest {
         assertStopsTheLoad(fields("", "", "", "", "", "NOTREAL", "", "", "", "", "", List.of()),
                 "has an illegal resist value: NOTREAL");
         assertStopsTheLoad(fields("", "", "", "", "", "NONE", "", "", "", "", "", List.of()),
-                "has an illegal resist sentinel value: NONE");
+                "has an illegal resist value: NONE");
         assertStopsTheLoad(fields("", "", "", "", "", "MAX", "", "", "", "", "", List.of()),
-                "has an illegal resist sentinel value: MAX");
+                "has an illegal resist value: MAX");
     }
 
     @Test
@@ -438,7 +447,7 @@ class PlayerTimedAssemblerTest {
                 "has an illegal object flag synonym value: NOTAFLAG");
         // C refuses idx <= OF_NONE; MAX is in obj_flags and is above it.
         assertStopsTheLoad(fields("", "", "", "", "", "", "", "", "NONE", "1", "", List.of()),
-                "has an illegal object flag synonym sentinel value: NONE");
+                "has an illegal object flag synonym value: NONE");
         assertEquals(ObjectFlag.OF_MAX,
                 assembleOne(fields("", "", "", "", "", "", "", "", "MAX", "1", "", List.of())).getoFlagDup());
     }

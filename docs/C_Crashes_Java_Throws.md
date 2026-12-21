@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -124,6 +124,17 @@
 - **Reach:** none in the shipped `class.txt`, which names every subtype.
 - **Pin:** `aNumericSvalNamingNoKindIsRefusedHereWhereCCrashes` in `ClassEquipAssemblerTest`.
 - **Write-up:** the class and `assemble` Javadoc in `ClassEquipAssembler.java`. There is no `docs/Accepted_Deviations.md` entry, as with the other runtime-path cases.
+
+### A `name:MAX` or a `fail:5:MAX` in `player_timed.txt`
+
+- **C:** both lines read `list_timed_effect_names` (`player-timed.c`), which ends in `"MAX"`, so `MAX` is accepted at parse time.
+  - `parse_player_timed_name` sets `ps->t = &timed_effects[TMD_MAX]`, one element past the static array. Every later directive of that record writes through it, out of bounds, and the cleanup loop stops at `TMD_MAX`, so none of it is freed.
+  - `parse_player_timed_fail` stores the index `TMD_MAX`. `player_inc_check` then runs `assert(f->idx >= 0 && f->idx < TMD_MAX)` when it reaches that entry, which aborts in an assert build. With asserts compiled out it reads `p->timed[TMD_MAX]`, one `int16_t` past an array allocated with exactly `TMD_MAX` entries. The other readers of the chain (`mon-spell.c`, `effects-info.c`) ignore the index.
+- **Java:** `PlayerTimedAssembler.assemble` refuses `MAX` for both, through `TimedEffect.lookupNoSentinel`, with a `DataFileParseException` naming the line, the file and the value. `NONE` is refused too, which is not a deviation because C's list holds no `NONE`. `TimedEffect.lookup` still finds `MAX` for its other callers (the 2026-12-06 sentinel ruling), and C's own `timed_name_to_idx` refuses it, so the effect-name path in `effects.c` is a separate matter.
+- **Ruling:** throw. Decided 2026-12-21, on the onceover of `PlayerTimedAssembler.java`.
+- **Reach:** none in the shipped `player_timed.txt`. Hand-edited and modded files only.
+- **Pin:** `aNameOfMaxIsRefusedHereWhereCCrashes` and `aFailFiveOfMaxIsRefusedHereWhereCCrashes` in `PlayerTimedAssemblerTest`.
+- **Write-up:** the class and `assemble` Javadoc in `PlayerTimedAssembler.java`. There is no `docs/Accepted_Deviations.md` entry, as with the other runtime-path cases.
 
 ## Cases where C does not crash in Java's terms yet
 

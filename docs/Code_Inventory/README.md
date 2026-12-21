@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-19
+**Date:** 2026-12-21
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7380 items.
-- Checked (every one of the four boxes ticked): 130 of 633 files, 1228 of 7380 items.
+- 633 files, 7385 items.
+- Checked (every one of the four boxes ticked): 139 of 633 files, 1254 of 7385 items.
 
 ## Packages
 
@@ -52,7 +52,7 @@
 - [x] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
 - [x] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
 - [x] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
-- [ ] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 26 items
+- [x] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
 - [ ] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
 - [ ] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
 - [ ] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
@@ -141,7 +141,7 @@
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
 - [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 199 items
 - [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
-- [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 66 items
+- [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 69 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
 - [ ] [`middle/utils/quit`](middle_utils_quit.md) — 2 files, 7 items
@@ -149,11 +149,25 @@
 
 ## Last merge
 
-- 4915 ticked boxes carried over onto matching items.
+- 5019 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 16 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_pit.md → PitParseRecord.java → PitParseRecord
-- backend_parser_pit.md → PitParseRecord.java → PitParseRecord components
+- backend_parser_playerclass.md → ClassEquipAssembler.java → ClassEquipAssembler
+- backend_parser_playerclass.md → ClassEquipAssembler.java → ClassEquipAssembler.assemble(List\<ClassEquipParseRecord\>, String)
+- backend_parser_playerclass.md → ClassEquipParseRecord.java → ClassEquipParseRecord
+- backend_parser_playerclass.md → ClassMagicAssembler.java → ClassMagicAssembler.assemble(List\<ClassMagicParseRecord\>, String)
+- backend_parser_playerclass.md → ClassMagicParseRecord.java → ClassMagicParseRecord
+- backend_parser_playerclass.md → ClassSpellAssembler.java → ClassSpellAssembler
+- backend_parser_playerclass.md → ClassSpellAssembler.java → ClassSpellAssembler.logger
+- backend_parser_playerclass.md → ClassSpellAssembler.java → ClassSpellAssembler.assemble(List\<ClassSpellParseRecord\>, String)
+- backend_parser_playerclass.md → ClassSpellBookAssembler.java → ClassSpellBookAssembler
+- backend_parser_playerclass.md → ClassSpellBookAssembler.java → ClassSpellBookAssembler.assemble(List\<ClassSpellBookParseRecord\>, String)
+- backend_parser_playerclass.md → ClassSpellBookParseRecord.java → ClassSpellBookParseRecord
+- backend_parser_playerclass.md → ClassSpellParseRecord.java → ClassSpellParseRecord
+- backend_parser_playerclass.md → ClassSpellParseRecord.java → ClassSpellParseRecord components
+- backend_parser_playerclass.md → PlayerClassAssembler.java → PlayerClassAssembler
+- backend_parser_playerclass.md → PlayerClassAssembler.java → PlayerClassAssembler.assemble(List\<PlayerClassParseRecord\>, String)
+- backend_parser_playerclass.md → PlayerClassParseRecord.java → PlayerClassParseRecord

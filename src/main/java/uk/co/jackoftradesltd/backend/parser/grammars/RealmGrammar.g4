@@ -2,15 +2,15 @@
  * Parser for lib/gamedata/realm.txt, over the tokens from RealmLexer. A realm
  * record opens with name: and then carries stat/verb/spell-noun/book-noun in any
  * order; every value is captured as raw text into a RealmParseRecord and the
- * typed resolution (stat name -> Stats, book-noun -> TValue) is deferred to
+ * typed resolution (stat name -> Stats) is deferred to
  * RealmAssembler, so this grammar stays free of domain lookups.
  *
  * Mirrors C's realm_parser (src/init.c): the same five directives registered by
  * init_parse_realm(), which - like the (alt|...)+ body here - accepts them in any
  * order. Presence of the fields beyond name: is not enforced here. A record that
- * lacks a directive carries "" for it, and the one field RealmAssembler checks is
- * the stat, which it cuts at the first colon and looks up there; a bad stat stops
- * the whole load, no record is dropped. verb:, spell-noun: and book-noun: need a
+ * lacks a directive carries "" for it. RealmAssembler cuts the stat at the first
+ * colon and looks it up, gives a missing verb a default and refuses a missing
+ * spell-noun; a refusal stops the whole load, no record is dropped. verb:, spell-noun: and book-noun: need a
  * value (no value is a syntax error here); stat: does not, see the stat rule.
  *
  * @author Rowan Crowther
@@ -40,9 +40,8 @@ name
 //
 // Unlike verb/spell-noun/book-noun the value is optional, so that a stat: line with
 // nothing after it reaches the assembler as null, which it refuses with a message
-// naming the record (C: MISSING_FIELD). COLON* only ever matches when the rest of
-// the line is exactly one colon: in FREE_TEXT a lone ':' ties with STRING on length
-// and COLON is listed first, while any longer run, "::" or ":INT", is one STRING.
+// naming the record (C: MISSING_FIELD). Colons are ordinary text here, so "stat::"
+// arrives as ":", which the assembler refuses because it names no stat.
 //
 // The three cases the record's stat field can hold: null (a stat: line with no
 // name), "" (no stat: line at all, seeded by the realm rule, read as STAT_STR as C's
@@ -50,7 +49,7 @@ name
 stat
         returns[String statStr]
         @init { $statStr = null; }
-        :   STAT COLON* (STRING { $statStr = $STRING.getText(); })?
+        :   STAT (STRING { $statStr = $STRING.getText(); })?
         ;
 
 // verb:<text> - the casting verb (e.g. "cast", "recite").
@@ -65,8 +64,8 @@ spellNoun
         :   SPELL_NOUN STRING { $spellNounStr = $STRING.getText(); }
         ;
 
-// book-noun:<text> - the spellbook's item-type name (e.g. "magic book"),
-// resolved to a TValue later by the assembler.
+// book-noun:<text> - the noun for the realm's spellbooks (e.g. "magic book"),
+// kept as free text, as C keeps it.
 bookNoun
         returns[String bookNounStr]
         :   BOOK_NOUN STRING { $bookNounStr = $STRING.getText(); }

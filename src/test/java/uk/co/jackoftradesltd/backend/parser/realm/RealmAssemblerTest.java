@@ -252,14 +252,32 @@ class RealmAssemblerTest {
         assertEquals("exercise manual", field(realm, "bookNoun"));
     }
 
+    /**
+     * C reads the name, verb, spell-noun and book-noun as {@code str} fields, which take the whole
+     * rest of the line, so only the stat is cut at a colon.
+     *
+     * <p>Function theFourTextValuesKeepTheirColonsAsCsStrFieldsDo coded on 261222, commented in full
+     * on 261222.
+     */
     @Test
-    void anEmptyTextIsPassedThroughAsEmptyWhereCHoldsNull() throws Exception {
-        // The grammar seeds "" for an absent verb:, spell-noun: or book-noun:, where C leaves NULL
-        // (docs/grammar_issues.md); the assembler does not turn it into null.
-        MagicRealm realm = assemble(new RealmParseRecord("r", "INT", "", "", "", 2)).get(0);
+    void theFourTextValuesKeepTheirColonsAsCsStrFieldsDo() throws Exception {
+        for (String text : new String[]{":", ":x", "a:b", "b:", "::"}) {
+            MagicRealm realm = assemble(new RealmParseRecord(text, "INT", text, text, text, 1)).get(0);
 
-        assertEquals("", field(realm, "verb"));
-        assertEquals("", field(realm, "spellNoun"));
+            assertEquals(text, realm.getName());
+            assertEquals(text, field(realm, "verb"));
+            assertEquals(text, field(realm, "spellNoun"));
+            assertEquals(text, field(realm, "bookNoun"));
+        }
+    }
+
+    @Test
+    void anEmptyBookNounIsPassedThroughAsEmptyWhereCHoldsNull() throws Exception {
+        // The grammar seeds "" for an absent book-noun:, where C leaves NULL (docs/grammar_issues.md).
+        // Nothing in C reads the field after the load. RealmReaderTest pins an absent verb: and
+        // spell-noun:.
+        MagicRealm realm = assemble(new RealmParseRecord("r", "INT", "cast", "spell", "", 2)).get(0);
+
         assertEquals("", field(realm, "bookNoun"));
     }
 

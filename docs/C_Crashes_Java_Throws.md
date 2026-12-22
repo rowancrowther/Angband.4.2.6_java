@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`; amended 2026-12-22: added the missing `spell-noun:` case in `realm.txt`)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -135,6 +135,15 @@
 - **Reach:** none in the shipped `player_timed.txt`. Hand-edited and modded files only.
 - **Pin:** `aNameOfMaxIsRefusedHereWhereCCrashes` and `aFailFiveOfMaxIsRefusedHereWhereCCrashes` in `PlayerTimedAssemblerTest`.
 - **Write-up:** the class and `assemble` Javadoc in `PlayerTimedAssembler.java`. There is no `docs/Accepted_Deviations.md` entry, as with the other runtime-path cases.
+
+### A realm with no `spell-noun:` line in `realm.txt`
+
+- **C:** `parse_realm_name` (`init.c`) zero-fills the realm, so with no `spell-noun:` line the noun stays `NULL` and the file loads. `calc_spells` (`player-calcs.c`) later runs `my_strcpy(buf, r->spell_noun, ...)` when the number of spells a character can learn changes to anything but zero, and `my_strcpy` (`z-util.c`) calls `strlen` on the `NULL`. Compiled and run on 2026-12-22, `my_strcpy` with a `NULL` source is a segmentation fault.
+- **Java:** `RealmAssembler.assemble` throws a `DataFileParseException` that names the line of the realm's `name:` and the file, and says "has an empty spell noun value".
+- **Ruling:** throw. Decided 2026-12-22, on the onceover of `RealmAssembler.java`. The check on a missing `book-noun:` was dropped the same day, because C never reads that text, and a missing `verb:` gets a default (`docs/Accepted_Deviations.md`, "Realm").
+- **Reach:** none in the shipped `realm.txt`. Hand-edited and modded files only.
+- **Pin:** `aRealmWithNoSpellNounIsRefusedHereWhereCCrashes` in `RealmReaderTest`.
+- **Write-up:** the class Javadoc in `RealmAssembler.java`.
 
 ## Cases where C does not crash in Java's terms yet
 

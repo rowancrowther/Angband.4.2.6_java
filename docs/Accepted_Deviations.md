@@ -2385,6 +2385,22 @@ This entry covers every data file reader, not one: it is about when the syntax c
 - **Pinned by:** `anOversizedBonusThatALaterBonusOverwritesIsLoadedHereWhereCRefusesIt` in `RandomReaderTest`.
 - **Accepted:** 2026-11-24, from the Stage 8 `Random.g4` entry of `Old Docs/Issue_Approach_Order.md`.
 
+## Realm
+
+### A realm with no `verb:` line casts with the verb "execute", where C holds `NULL`
+
+- **Java:** `RealmAssembler.assemble`. **C:** `parse_realm_name` and `parse_realm_verb` (`init.c`), and the message in
+  `cmd-obj.c` that reads the verb.
+- **Differs:** C zero-fills each new realm, so with no `verb:` line the verb stays `NULL`. It does not crash: the
+  formatter in `z-form.c` prints a `NULL` string as nothing, so the player reads "You do not have enough mana to  this
+  spell." Java stores "execute", so the same message will read "to execute this spell". Both load the realm.
+  - `verb:` with nothing after it    C refuses, Java refuses
+- **Reach:** none from shipped data; all four realms in `realm.txt` have a `verb:` line. Nothing in the port reads the
+  verb yet.
+- **Revisit:** when the casting command is ported and the message is written.
+- **Pinned by:** `RealmReaderTest.aMissingVerbReadsAsExecuteHereWhereCHoldsNull`.
+- **Accepted:** 2026-12-22.
+
 ## World
 
 ### A bare `\r` followed by an indented `level:` line or comment is refused, where C loads both lines

@@ -1830,7 +1830,7 @@ Found 2026-10-18 during `/port backend/parser/ProjectionReader.java`. [<span sty
 
 ## `RealmGrammar.g4` and `RealmLexer.g4`: an empty file, indented lines, a second colon and absent directives differ from C
 
-Found 2026-10-18 during `/port backend/parser/RealmReader.java`. [<span style="color:#006400">**CLOSED**</span> 26-11-25: `file` in `RealmGrammar.g4` takes `*`, an indented line loads, text after a second colon on `stat:` is dropped, and a record with only a name loads. Pinned by `aFileWithNoRealmsLoadsNothingAsInC`, `anIndentedDirectiveLoadsAsInC`, `textAfterASecondColonOnTheStatLineIsDroppedAsInC`, `aRecordWithOnlyANameLoadsAsInC` and `aRealmWithNoStatIsKeptAsStrengthAsCDoes` in `RealmReaderTest`. Left over, an assembler matter (`Assembler_Issues.md`): an absent text is empty in Java where C holds NULL, pinned by `anEmptyTextIsPassedThroughAsEmptyWhereCHoldsNull` in `RealmAssemblerTest`. The bullets below describe the state before the fix.]
+Found 2026-10-18 during `/port backend/parser/RealmReader.java`. [<span style="color:#006400">**CLOSED**</span> 26-11-25: `file` in `RealmGrammar.g4` takes `*`, an indented line loads, text after a second colon on `stat:` is dropped, and a record with only a name loads. Pinned by `aFileWithNoRealmsLoadsNothingAsInC`, `anIndentedDirectiveLoadsAsInC`, `textAfterASecondColonOnTheStatLineIsDroppedAsInC`, `aRecordWithOnlyANameAndASpellNounLoadsAsInC` and `aRealmWithNoStatIsKeptAsStrengthAsCDoes` in `RealmReaderTest`. Left over, an assembler matter (`Assembler_Issues.md`): an absent text is empty in Java where C holds NULL, pinned by `anEmptyBookNounIsPassedThroughAsEmptyWhereCHoldsNull` in `RealmAssemblerTest`. The bullets below describe the state before the fix.]
 
 - **Empty file.** The `file` rule in `RealmGrammar.g4` needs one or more `realm` records, so `record-count:0` with no
   realms is a hard error. C reads an empty `realm.txt` and ends with an empty `realms` list.
@@ -2436,3 +2436,18 @@ Found 2026-12-20 during the onceover of `ClassEquipParseRecord.java`. [<span sty
 
 - None on the shipped data: `lib/gamedata/class.txt` has 52 `equip:` lines, each with a name for the tval and the sval, a plain decimal `min` and `max`, and six colon-separated fields.
 - A modded file that wrote a tval or sval as a number, or a quantity in hex, lost the whole file in Java where C loads it.
+
+## `RealmLexer.g4`: a text value that is one colon or only blanks is refused, C reads it as text
+
+Found 2026-12-22 during `/port RealmParseRecord.java`. [<span style="color:#006400">**CLOSED**</span> 26-12-22: `COLON` was taken out of `RealmLexer.g4`, so a lone colon is a `STRING`, and `RealmAssembler` passes the four texts on uncut. Pinned by `aLoneColonValueIsTextAsInC` in `RealmParseRecordTest` and `theFourTextValuesKeepTheirColonsAsCsStrFieldsDo` in `RealmAssemblerTest`. The blanks-only half is parked in `Parked.md` with the bare `X:` and blank-only `X: ` item, and pinned, `@Disabled` until then, by `aBlankValueIsTextAsInC` in `RealmParseRecordTest`. The bullets below describe the state before the fix.]
+
+- C registers `name`, `verb`, `spell-noun` and `book-noun` as `str` in `init_parse_realm` (`init.c`). `parser_parse` (`parser.c`)
+  cuts the directive name off at the first colon and takes the whole rest of the line with `strtok(sp, "")`, so any text at all
+  is a value. Only a line with nothing after its colon is `PARSE_ERROR_MISSING_FIELD`.
+- **One colon.** `verb::` loads in C with the verb `:`. In the `FREE_TEXT` mode of `RealmLexer.g4`, `COLON` and `STRING` both match
+  the lone `:`, and `COLON` is listed first, so the `verb` rule finds no `STRING` and the load stops. `verb::x` loads as `:x` in both.
+- **Only blanks.** `verb: ` loads in C with the verb as the blanks. In Java `FREE_TEXT_EOL` matches the blanks and the newline
+  together, which is longer than `STRING`, so the value is lost and the load stops. `verb: cast` keeps its blank in both.
+- The same two inputs are refused on `name:`, `spell-noun:` and `book-noun:`. On `stat:` they are refused in C as well, so there is
+  no difference there.
+- None on the shipped data, where every value is a word or two.

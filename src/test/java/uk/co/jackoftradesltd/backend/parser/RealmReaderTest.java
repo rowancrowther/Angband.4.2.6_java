@@ -157,20 +157,37 @@ class RealmReaderTest {
     // ---- Absent directives and hard errors -------------------------------
 
     @Test
-    void aMissingOptionalFieldDefaultsToEmpty() throws Exception {
-        // Only name: is required to open a record; the four flavour directives are optional. An
-        // omitted verb is not a parse error - it defaults to the empty string seeded by the
-        // grammar's @init, and the assembler does not validate verb, so the realm still loads.
+    void aMissingVerbReadsAsExecuteHereWhereCHoldsNull() throws Exception {
+        // Accepted deviation (docs/Accepted_Deviations.md, 261222). C: parse_realm_verb never runs, so
+        // the zero-filled realm's verb stays NULL. The grammar hands over "" and the assembler makes
+        // it "execute".
         ParseResult<MagicRealm> result = load("missing-field.txt", "name:weird\nstat:INT\nspell-noun:spell\nbook-noun:magic book\n");
 
         assertEquals(1, result.items().size());
-        assertEquals("", field(result.items().get(0), "verb"));
+        assertEquals("execute", field(result.items().get(0), "verb"));
     }
 
     @Test
-    void aRecordWithOnlyANameLoadsAsInC() throws IOException {
-        // The realm rule takes a name: with no stat/verb/spell-noun/book-noun after it.
-        assertEquals(1, load("name-only.txt", "name:weird\n").items().size());
+    void aRecordWithOnlyANameAndASpellNounLoadsAsInC() throws IOException {
+        // The realm rule needs only the name:, and the assembler only the spell-noun: besides.
+        assertEquals(1, load("name-only.txt", "name:weird\nspell-noun:spell\n").items().size());
+    }
+
+    /**
+     * A realm with no {@code spell-noun:} line stops the load. C loads it with a {@code NULL} noun and
+     * crashes in play, when {@code calc_spells} ({@code player-calcs.c}) hands that {@code NULL} to
+     * {@code my_strcpy}. See {@code docs/C_Crashes_Java_Throws.md}.
+     *
+     * <p>Function aRealmWithNoSpellNounIsRefusedHereWhereCCrashes coded on 261222, commented in full
+     * on 261222.
+     */
+    @Test
+    void aRealmWithNoSpellNounIsRefusedHereWhereCCrashes() {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("no-spell-noun.txt",
+                realm("good", "INT", "magic book") + "name:weird\nstat:INT\nverb:cast\nbook-noun:magic book\n"));
+
+        assertTrue(e.getMessage().startsWith("Realm starting at line: 6 of file: "), e::getMessage);
+        assertTrue(e.getMessage().endsWith("has an empty spell noun value"), e::getMessage);
     }
 
     // ---- Grammar/lexer architecture --------------------------------------
@@ -482,7 +499,8 @@ class RealmReaderTest {
         // C: parse_realm_name allocates a new realm on every name: line, so the verb after the second
         // name: is stored in the second realm and the first keeps its own.
         ParseResult<MagicRealm> result = load("two-names.txt",
-                "name:first\nstat:INT\nverb:cast\nname:second\nverb:invoke\n");
+                "name:first\nstat:INT\nverb:cast\nspell-noun:spell\n"
+                        + "name:second\nverb:invoke\nspell-noun:rite\n");
 
         assertEquals(2, result.items().size());
         assertEquals("invoke", field(byName(result.items(), "second"), "verb"));
@@ -518,13 +536,16 @@ class RealmReaderTest {
      * {@code docs/Parked.md}.
      *
      * <p>Function aBadEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine coded on 261222,
-     * commented in full on 261222.
+     * commented in full on 261222, updated on 261222 to add the spell-noun and check the message.
      */
     @Test
     @Disabled("Known divergence, parked: the record keeps only the last stat: line, so a bad earlier one is never checked")
     void aBadEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine() {
-        assertThrows(DataFileParseException.class,
-                () -> load("bad-earlier-stat.txt", "name:weird\nstat:ZZZ\nstat:INT\n"));
+        // The spell-noun: is there so that only the stat can stop the load.
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("bad-earlier-stat.txt", "name:weird\nstat:ZZZ\nstat:INT\nspell-noun:spell\n"));
+
+        assertTrue(e.getMessage().endsWith("has an illegal stat value: ZZZ"), e::getMessage);
     }
 
     /**
@@ -532,13 +553,16 @@ class RealmReaderTest {
      * {@code PARSE_ERROR_MISSING_FIELD}.
      *
      * <p>Function anEmptyEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine coded on 261222,
-     * commented in full on 261222.
+     * commented in full on 261222, updated on 261222 to add the spell-noun and check the message.
      */
     @Test
     @Disabled("Known divergence, parked: the record keeps only the last stat: line, so an empty earlier one is never checked")
     void anEmptyEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine() {
-        assertThrows(DataFileParseException.class,
-                () -> load("empty-earlier-stat.txt", "name:weird\nstat:\nstat:INT\n"));
+        // The spell-noun: is there so that only the stat can stop the load.
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("empty-earlier-stat.txt", "name:weird\nstat:\nstat:INT\nspell-noun:spell\n"));
+
+        assertTrue(e.getMessage().endsWith("has an empty stat value"), e::getMessage);
     }
 
     /**

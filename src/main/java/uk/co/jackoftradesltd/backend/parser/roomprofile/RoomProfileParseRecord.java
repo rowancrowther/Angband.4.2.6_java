@@ -38,7 +38,9 @@ import java.util.List;
  * <p>{@code flags} and {@code roomMap} are never {@code null}: an absent {@code flags:} or
  * {@code D:} directive leaves an empty list, and repeated lines add to the list in file order.
  *
- * @param profileName   the room's name, from {@code name:}
+ * <p>Record RoomProfileParseRecord coded before 261222, commented in full on 261222.
+ *
+ * @param profileName  the room's name, from {@code name:}
  * @param type          the room's type, as written after {@code type:}; {@code null} if absent
  * @param rating        the room's rating, as written after {@code rating:}; {@code null} if absent
  * @param rows          the row count, as written after {@code rows:}; {@code null} if absent

@@ -45,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code -}; {@code rating:} is read with {@code parser_getint}, which does not; the size cap in
  * {@code parse_room_height} and {@code parse_room_width} is tested on the stored, wrapped value
  * against the {@code "room template"} builder's 11 by 33; {@code parse_room_d} does no length or
- * count check at all; and every fault is fatal.
+ * count check at all; and every fault is fatal. The one refusal that is not C's is a record with no
+ * {@code D:} line, accepted 2026-12-22.
  *
  * <p>Class RoomProfileAssemblerTest coded on 261029, commented in full on 261029.
  *
@@ -315,9 +316,9 @@ class RoomProfileAssemblerTest {
      */
     @Test
     void theSentinelNoneFlagStopsTheLoad() {
-        assertStopsTheLoad(withFlags("NONE"), "illegal sentinel room flag value: NONE");
+        assertStopsTheLoad(withFlags("NONE"), "illegal room flag value: NONE");
         assertStopsTheLoad(withFlags("FEW_ENTRANCES", "NONE"),
-                "illegal sentinel room flag value: NONE");
+                "illegal room flag value: NONE");
     }
 
     /**
@@ -380,5 +381,97 @@ class RoomProfileAssemblerTest {
 
         assertEquals(1, template.getHeight());
         assertEquals(SQUARE, template.getMap());
+    }
+
+    // ---- Omitted directives --------------------------------------------------
+
+    /**
+     * {@code parse_room_name} zero-fills the template with {@code mem_zalloc} and every other
+     * handler is optional, so a record of nothing but a name and a layout has every number 0,
+     * tval 0 and no flags.
+     */
+    @Test
+    void aRecordWithOnlyANameAndALayoutTakesCsZeroedValues() {
+        RoomTemplate template = assembleOne(record(null, null, null, null, null, null, List.of(), SQUARE));
+
+        assertEquals(0, template.getType());
+        assertEquals(0, template.getRating());
+        assertEquals(0, template.getHeight());
+        assertEquals(0, template.getWidth());
+        assertEquals(0, template.getDoors());
+        assertEquals(TValue.TV_NONE, template.getTval());
+        assertFalse(template.getFlags().has(RoomFlags.FEW_ENTRANCES));
+        assertEquals(SQUARE, template.getMap());
+    }
+
+    // ---- No layout at all ----------------------------------------------------
+
+    /**
+     * C loads a template with no {@code D:} line and a null {@code text}, and
+     * {@code build_room_template} ({@code gen-room.c}) reads that null as soon as the stored row
+     * count is above 0, whatever the column count. 257 rows is stored as 1.
+     */
+    @ParameterizedTest
+    @CsvSource({"3,3", "3,0", "1,3", "257,3"})
+    void noLayoutWithRowsIsRefusedHereWhereCCrashes(String rows, String columns) {
+        assertStopsTheLoad(withMap(rows, columns), "has no map 'D:' lines");
+    }
+
+    /**
+     * With a stored row count of 0 (256 wraps to it, and an absent {@code rows:} leaves it) C's
+     * loop never reads the layout, so C does not crash. The refusal here is blanket: accepted
+     * 2026-12-22.
+     */
+    @Test
+    void noLayoutWithNoRowsIsRefusedHereWhereCLoadsIt() {
+        assertStopsTheLoad(withMap("0", "3"), "has no map 'D:' lines");
+        assertStopsTheLoad(withMap("256", "3"), "has no map 'D:' lines");
+        assertStopsTheLoad(withMap(null, null), "has no map 'D:' lines");
+    }
+
+    /**
+     * The layout is looked at last, so another fault in the same record is the one named.
+     */
+    @Test
+    void anotherFaultIsReportedBeforeAMissingLayout() {
+        assertStopsTheLoad(withMap("12", "3"), "illegal row count value");
+    }
+
+    // ---- Number forms --------------------------------------------------------
+
+    /**
+     * {@code strtol} and {@code strtoul} in base zero take a {@code +}, read a leading 0 as octal
+     * and {@code 0x} as hexadecimal: "010" is 8 and "08" stops at the 8 and is 0.
+     */
+    @ParameterizedTest
+    @CsvSource({"+5,5", "010,8", "08,0", "0x0B,11"})
+    void theNumberFieldsAreReadInBaseZero(String written, int stored) {
+        RoomTemplate template = assembleOne(record(written, written, written, written, written));
+
+        assertEquals(stored, template.getType());
+        assertEquals(stored, template.getRating());
+        assertEquals(stored, template.getHeight());
+        assertEquals(stored, template.getWidth());
+        assertEquals(stored, template.getDoors());
+    }
+
+    /**
+     * The cap is tested on the number read, not the text: octal "014" is 12 rows and octal "042"
+     * is 34 columns.
+     */
+    @Test
+    void theSizeCapsApplyToAnOctalValue() {
+        assertStopsTheLoad(withMap("014", "3", "%%%"), "illegal row count value (outside room template size) 014");
+        assertStopsTheLoad(withMap("1", "042", "%%%"), "illegal column count value (outside room template size) 042");
+    }
+
+    /**
+     * {@code tval_find_idx} reads a number with {@code strtoul}, which takes a {@code +}, and
+     * refuses anything but spaces after the digits, a second number included.
+     */
+    @Test
+    void aNumericTvalMayCarryAPlusButNotASecondNumber() {
+        assertEquals(TValue.values()[5], assembleOne(withTval("+5")).getTval());
+        assertStopsTheLoad(withTval("1 2"), "illegal tValue value: 1 2");
     }
 }

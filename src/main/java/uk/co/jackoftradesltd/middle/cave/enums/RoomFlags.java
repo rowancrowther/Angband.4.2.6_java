@@ -125,4 +125,29 @@ public enum RoomFlags {
     public String getHelpString() {
         return helpString;
     }
+
+    /**
+     * {@link #lookup(String)} with the {@code NONE} sentinel refused, which is C's
+     * {@code lookup_flag()} ({@code datafile.c}) as it stands: its search starts at
+     * {@code FLAG_START}, past index 0 of {@code room_flags[]}.
+     *
+     * <p>{@code "FEW_ENTRANCES"} and {@code "MAX"} find their constants. {@code "NONE"}, any other
+     * text and null give null. The match is case-exact.
+     *
+     * <p>{@code RoomProfileAssembler} passes this to {@code Flag.grab} for the {@code flags:} lines
+     * of {@code room_template.txt}.
+     *
+     * <p>Function lookupNoSentinel coded before 261222, commented in full on 261222.
+     *
+     * @param s the name as written in the data file, or null
+     * @return the matching constant other than {@link #NONE}, or null if there is none
+     */
+    public static RoomFlags lookupNoSentinel(String s) {
+        RoomFlags result = lookup(s);
+        
+        if (result == NONE)
+            return null;
+        
+        return result;
+    }
 }

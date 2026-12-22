@@ -48,10 +48,14 @@ import java.util.List;
  * directives they come from.
  *
  * <p>C declares {@code typ}, {@code rat}, {@code hgt}, {@code wid}, {@code dor} and {@code tval}
- * as {@code uint8_t}; here they are {@code int}, so the C truncation to 0..255 is not
- * reproduced. None of the values in the shipped data comes near that limit.
+ * as {@code uint8_t}. Here the first five are {@code int} and {@code tval} is a {@link TValue}, so
+ * this class does not truncate anything itself:
+ * {@link uk.co.jackoftradesltd.backend.parser.roomprofile.RoomProfileAssembler} reduces the five
+ * numbers modulo 256 before it builds a template. None of the values in the shipped data comes near
+ * that limit.
  *
- * <p>Class RoomTemplate coded before 260930, commented in full on 260930.
+ * <p>Class RoomTemplate coded before 260930, commented in full on 260930, comments updated on
+ * 261222 for the {@code uint8_t} wrap.
  *
  * @author Rowan Crowther
  */
@@ -135,10 +139,13 @@ public class RoomTemplate {
 
     /**
      * Builds a template from already-resolved values. No validation is done here; the
-     * {@link uk.co.jackoftradesltd.backend.parser.roomprofile.RoomProfileAssembler} checks row
-     * count and line length before calling this, which C does not.
+     * {@link uk.co.jackoftradesltd.backend.parser.roomprofile.RoomProfileAssembler} checks
+     * the numbers, the tval and the flags before calling this. Nothing checks the layout against
+     * {@code height} or {@code width}, as nothing does in C's {@code parse_room_d}, so a ragged
+     * layout or a line count that differs from {@code height} arrives here as written.
      *
-     * <p>Constructor RoomTemplate coded before 260930, commented in full on 260930.
+     * <p>Constructor RoomTemplate coded before 260930, commented in full on 260930, comments
+     * updated on 261222 for the unchecked layout.
      *
      * @param name    the room's name
      * @param mapText every {@code D:} line concatenated with no separator

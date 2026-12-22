@@ -51,12 +51,18 @@ import java.util.List;
  * {@code columns:} the wrap comes first and the size cap is tested on the wrapped value, as in
  * C, so {@code columns:289} is stored as 33 and passes.
  *
- * <p>The layout is not checked. C's {@code parse_room_d} appends every {@code D:} line to one
- * buffer with no test against {@code rows:} or {@code columns:}, so a ragged layout, or a number of
- * lines that differs from {@code rows:}, loads here too.
+ * <p>The shape of the layout is not checked. C's {@code parse_room_d} appends every {@code D:} line
+ * to one buffer with no test against {@code rows:} or {@code columns:}, so a ragged layout, or a
+ * number of lines that differs from {@code rows:}, loads here too.
  *
- * <p>Class RoomProfileAssembler coded before 260915, commented in full on 261029, updated on 261105
- * for the removal of the soft-error path.
+ * <p>A template with no {@code D:} line at all is refused, which C does not do. C loads it with a
+ * null {@code text}, and {@code build_room_template} in {@code gen-room.c} reads through that null
+ * when it builds the room, if the stored row count is above 0. With a row count of 0 C does not
+ * read it and does not crash. The refusal here covers both, because a template with no layout
+ * describes no room (accepted deviation, 2026-12-22).
+ *
+ * <p>Class RoomProfileAssembler coded before 260915, commented in full on 261222, updated on 261105
+ * for the removal of the soft-error path and on 261222 for the missing layout.
  *
  * @author Rowan Crowther
  */
@@ -70,10 +76,15 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Validates and converts every record, in the order C's handlers run on one record: {@code type:},
-     * {@code rating:}, {@code rows:}, {@code columns:}, {@code doors:}, {@code tval:}, {@code flags:}
-     * and the {@code D:} lines. The first fault throws {@link DataFileParseException}, naming the
-     * record's {@code name:} line and the file.
+     * Validates and converts every record, checking the directives of each in a fixed order:
+     * {@code type:}, {@code rating:}, {@code rows:}, {@code columns:}, {@code doors:}, {@code tval:},
+     * {@code flags:}, then the presence of a {@code D:} line. The first fault in that order throws
+     * {@link DataFileParseException}, naming the record's {@code name:} line and the file.
+     *
+     * <p>C runs one handler per line in file order, so it names the first bad line in the file, by
+     * that line's own number. With {@code tval:bogus} above {@code rows:99}, C stops at the
+     * {@code tval:} line and this method reports the row count. The load stops either way. The
+     * difference is parked in {@code docs/Parked.md}, with the move to one {@code Directive} per line.
      *
      * <p>The faults are:
      * <ul>
@@ -82,16 +93,20 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
      *     <li>a wrapped {@code rows:} above 11 or a wrapped {@code columns:} above 33, the caps of
      *     the {@code "room template"} builder ({@link RoomType#TEMPLATE}); zero is allowed;</li>
      *     <li>a {@code tval:} that resolves to no tval. The numbers 0 to 35 and the name
-     *     {@code none} are all valid, and 0 and {@code none} give {@link TValue#TV_NONE};</li>
+     *     {@code none} are all valid, and 0 and {@code none} give {@link TValue#TV_NONE}. A
+     *     constant's identifier such as {@code drag_armor} resolves here and not in C, the accepted
+     *     deviation of {@link TValue#fromName(String)};</li>
      *     <li>a {@code flags:} name that is not {@code FEW_ENTRANCES} or {@code MAX}. {@code NONE}
      *     is refused too: it is the sentinel at index 0 of C's {@code room_flags[]} table, and
      *     {@code lookup_flag} starts its search past it. The match is case-sensitive, and the
-     *     first bad name is the fault, as C stops at the first name {@code grab_flag} rejects.</li>
+     *     first bad name is the fault, as C stops at the first name {@code grab_flag} rejects;</li>
+     *     <li>no {@code D:} line in the record, whatever {@code rows:} says. C loads this one; see
+     *     the class comment.</li>
      * </ul>
      *
-     * <p>A directive left out of a record takes C's zeroed value: 0 for {@code type:},
+     * <p>Any other directive left out of a record takes C's zeroed value: 0 for {@code type:},
      * {@code rating:}, {@code rows:}, {@code columns:} and {@code doors:}, {@code TV_NONE} for
-     * {@code tval:}, no flags and no map. A repeated directive reaches this method as its last
+     * {@code tval:}, and no flags. A repeated directive reaches this method as its last
      * text only, so an earlier value that C would have refused is not seen; that is parked in
      * {@code docs/Parked.md}.
      *
@@ -100,8 +115,7 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
      * the first, and {@code addFirst} gives the same order here.
      *
      * <p>Function assemble coded before 260915, updated on 261029 for the fatal contract and the
-     * {@code uint8_t} wrap, commented in full on 261029, comments updated on 261119 for the
-     * optional directives.
+     * {@code uint8_t} wrap and on 261222 for the missing layout, commented in full on 261222.
      *
      * @param records  the raw parse records to assemble, in file order
      * @param filename the file the records came from, named in each failure message
@@ -123,10 +137,7 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
             int type = 0;
             if (record.type() != null) {
                 if (ParseUtils.minusFound(record.type())) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal negative type value: " + record.type();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal negative type value: ", record.type());
                 }
                 type = ParseUtils.parseIntString("Room profile", record.type(), line, filename, "type");
             }
@@ -139,10 +150,7 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
             int rows = 0;
             if (record.rows() != null) {
                 if (ParseUtils.minusFound(record.rows())) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal negative row value: " + record.rows();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal negative row value: ", record.rows());
                 }
                 rows = ParseUtils.parseIntString("Room profile", record.rows(), line, filename, "rows");
                 // C stores the value in a uint8_t before it tests it, so the wrap comes first.
@@ -150,65 +158,39 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
                 // Mirrors C's parse_room_height, which rejects a template taller than
                 // room_builders["room template"].max_height (PARSE_ERROR_VAULT_TOO_BIG).
                 // RoomType.TEMPLATE carries that same bound (11), read from list-rooms.h.
-                if (rows < 0 || rows > RoomType.TEMPLATE.getMaxHeight()) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal row count value (outside room template size) " + record.rows();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                if (rows > RoomType.TEMPLATE.getMaxHeight()) {
+                    throw createError(line, filename, "an illegal row count value (outside room template size) ", record.rows());
                 }
             }
             int columns = 0;
             if (record.columns() != null) {
-                columns = ParseUtils.parseIntString("Room profile", record.columns(), line, filename, "columns");
                 if (ParseUtils.minusFound(record.columns())) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal negative column value: " + record.columns();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal negative column value: ", record.columns());
                 }
+                columns = ParseUtils.parseIntString("Room profile", record.columns(), line, filename, "columns");
                 columns = Math.floorMod(columns, 256);
                 // Mirrors C's parse_room_width against the same room_builders entry (max_width 33).
-                if (columns < 0 || columns > RoomType.TEMPLATE.getMaxWidth()) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal column count value (outside room template size) " + record.columns();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                if (columns > RoomType.TEMPLATE.getMaxWidth()) {
+                    throw createError(line, filename, "an illegal column count value (outside room template size) ", record.columns());
                 }
             }
             int doors = 0;
             if (record.doors() != null) {
                 if (ParseUtils.minusFound(record.doors())) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal negative doors value: " + record.doors();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal negative doors value: ", record.doors());
                 }
                 doors = ParseUtils.parseIntString("Room profile", record.doors(), line, filename, "doors");
             }
             doors = Math.floorMod(doors, 256);
-            // tval: is text in the data — numeric ("0") or a name ("rod", "wand", ...). Try the
-            // numeric fast path first, then fall back to name resolution, matching the order
-            // C's tval_find_idx checks them in.
+            // tval: is text in the data — numeric ("0") or a name ("rod", "wand", ...).
+            // TValue.fromName tries a number first and then a name, as C's tval_find_idx does, and
+            // its null is C's -1: the text resolves to no tval. "0" and "none" are TV_NONE, not null.
             TValue tValue = TValue.TV_NONE;
             String tValStr = record.tval();
             if (tValStr != null) {
-                if (ParseUtils.onlyDigits(tValStr)) {
-                    int tValInt = ParseUtils.parseIntString("Room profile", record.tval(), line, filename, "tValue");
-                    if (tValInt < 0) {
-                        String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal negative tValue value: " + record.tval();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    tValue = TValue.fromName(tValStr);
-                } else {
-                    tValue = TValue.fromName(tValStr);
-                }
+                tValue = TValue.fromName(tValStr);
                 if (tValue == null) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal tValue value: " + record.tval();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal tValue value: ", record.tval());
                 }
             }
             // flags: is optional (many records have none) and repeatable, so record.flags() is
@@ -218,21 +200,12 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
             // grab_flag rejects. The match is case-sensitive, as C's streq is.
             Flag<RoomFlags> roomFlags = new Flag<>(RoomFlags.class);
             for (String flag : record.flags()) {
-                try {
-                    RoomFlags rFlag = RoomFlags.valueOf(flag);
-                    if (rFlag == RoomFlags.NONE) {
-                        String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel room flag value: " + flag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    roomFlags.on(rFlag);
-                } catch (IllegalArgumentException e) {
-                    String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal room flag value: " + flag;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                if (!roomFlags.grab(flag, RoomFlags::lookupNoSentinel)) {
+                    throw createError(line, filename, "an illegal room flag value: ", flag);
                 }
+            }
+            if (record.roomMap().isEmpty()) {
+                throw createError(line, filename, "no map 'D:' lines", "");
             }
             // Straight concatenation with no separator, matching C's parse_room_d, which
             // string_appends each D: line onto the same buffer with nothing between them; row
@@ -249,5 +222,29 @@ public class RoomProfileAssembler implements Assembler<RoomProfileParseRecord, L
         }
 
         return profiles;
+    }
+    
+    /**
+     * Builds the exception for one fault and logs its message at {@code fatal} level. It does not
+     * throw: the caller does, so the compiler sees that the branch ends there.
+     *
+     * <p>The message reads {@code Room profile starting at line: <line> of file: <filename> has
+     * <prefix><suffix>}, with nothing added between the last two, so a {@code prefix} followed by text
+     * carries its own trailing space.
+     *
+     * <p>Function createError coded before 261222, commented in full on 261222.
+     *
+     * @param line     the line of the record's {@code name:} directive
+     * @param filename the file the record came from
+     * @param prefix   what is wrong, ending in a space if {@code suffix} has text
+     * @param suffix   the offending text, as written in the file, or empty if the fault is something
+     *                 missing
+     * @return the exception for the caller to throw
+     */
+    private DataFileParseException createError(int line, String filename, String prefix, String suffix) {
+        String message = "Room profile starting at line: " + line + " of file: " + filename + " has " +
+                prefix + suffix;
+        logger.fatal(message);
+        return new DataFileParseException(message);
     }
 }

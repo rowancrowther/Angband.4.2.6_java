@@ -365,9 +365,9 @@ class RoomProfileReaderTest {
         String afterAGoodFlag = GOOD_RECORD.replace("tval:0", "tval:0\nflags:FEW_ENTRANCES|NONE");
 
         assertStopsTheLoad("none-flag.txt", alone + "\n",
-                "illegal sentinel room flag value: NONE");
+                "illegal room flag value: NONE");
         assertStopsTheLoad("good-then-none-flag.txt", afterAGoodFlag + "\n",
-                "illegal sentinel room flag value: NONE");
+                "illegal room flag value: NONE");
     }
 
     /**
@@ -393,37 +393,48 @@ class RoomProfileReaderTest {
     }
 
     /**
-     * C: a record with no {@code D:} lines has a null {@code text} and loads. Here the template
-     * loads with an empty map list and an empty map text.
+     * C: a record with no {@code D:} lines has a null {@code text} and loads, and
+     * {@code build_room_template} ({@code gen-room.c}) reads through that null when it builds a
+     * room with 3 rows. Here the load stops, naming the record.
      *
-     * <p>Function aRecordWithNoMapLoadsAsInC coded on 261119, commented in full on 261119. It
-     * replaces aRecordWithNoMapFailsClosed.
+     * <p>Function aRecordWithNoMapIsRefusedHereWhereCCrashes coded on 261222, commented in full on
+     * 261222. It replaces aRecordWithNoMapLoadsAsInC.
      */
     @Test
-    void aRecordWithNoMapLoadsAsInC() throws IOException {
+    void aRecordWithNoMapIsRefusedHereWhereCCrashes() {
         String noMap = String.join("\n",
                 "name:No map", "type:1", "rating:1", "rows:3", "columns:3", "doors:1", "tval:0");
-        String path = tempFile("no-map.txt", noMap + "\n");
 
-        RoomTemplate template = new RoomProfileReader().parseWithResults(path).items().getFirst();
-
-        assertEquals("No map", template.getName());
-        assertEquals(List.of(), template.getMap());
-        assertEquals("", template.getMapText());
+        assertStopsTheLoad("no-map.txt", noMap + "\n", "no map 'D:' lines");
     }
 
     /**
-     * C: a record that is only a {@code name:} line is a zeroed template. Every number is 0, the
-     * tval is {@code TV_NONE} and there are no flags and no map. In particular an absent
-     * {@code rating:} is 0, not 255.
+     * C: with a stored row count of 0 the builder's loop ends before it reads the null layout, so
+     * C loads these and does not crash. Here they are refused too, because a template with no
+     * layout describes no room (accepted 2026-12-22). A record of only a {@code name:} line is the
+     * smallest one.
      *
-     * <p>Function aNameOnlyRecordIsAZeroedTemplateAsInC coded on 261119, commented in full on
-     * 261119.
+     * <p>Function aRecordWithNoMapAndNoRowsIsRefusedHereWhereCLoadsIt coded on 261222, commented in
+     * full on 261222.
      */
     @Test
-    void aNameOnlyRecordIsAZeroedTemplateAsInC() throws IOException {
+    void aRecordWithNoMapAndNoRowsIsRefusedHereWhereCLoadsIt() {
+        assertStopsTheLoad("bare.txt", "name:Bare\n", "no map 'D:' lines");
+        assertStopsTheLoad("zero-rows.txt", "name:Bare\nrows:0\n", "no map 'D:' lines");
+    }
+
+    /**
+     * C: a record with only a {@code name:} line and a layout is a zeroed template. Every number is
+     * 0, the tval is {@code TV_NONE} and there are no flags. In particular an absent
+     * {@code rating:} is 0, not 255.
+     *
+     * <p>Function aNameAndMapOnlyRecordIsAZeroedTemplateAsInC coded on 261119, given a {@code D:}
+     * line and renamed on 261222, commented in full on 261222.
+     */
+    @Test
+    void aNameAndMapOnlyRecordIsAZeroedTemplateAsInC() throws IOException {
         RoomTemplate template = new RoomProfileReader()
-                .parseWithResults(tempFile("bare.txt", "name:Bare\n")).items().getFirst();
+                .parseWithResults(tempFile("bare.txt", "name:Bare\nD:%%%\n")).items().getFirst();
 
         assertEquals("Bare", template.getName());
         assertEquals(0, template.getType());
@@ -433,7 +444,7 @@ class RoomProfileReaderTest {
         assertEquals(0, template.getDoors());
         assertEquals(TValue.TV_NONE, template.getTval());
         assertFalse(template.getFlags().has(RoomFlags.FEW_ENTRANCES));
-        assertEquals(List.of(), template.getMap());
+        assertEquals(List.of("%%%"), template.getMap());
     }
 
     /**
@@ -445,7 +456,7 @@ class RoomProfileReaderTest {
     @Test
     void anAbsentRatingIsZeroAsInC() throws IOException {
         RoomTemplate template = new RoomProfileReader()
-                .parseWithResults(tempFile("no-rating.txt", "name:R\ntype:2\n")).items().getFirst();
+                .parseWithResults(tempFile("no-rating.txt", "name:R\ntype:2\nD:%%%\n")).items().getFirst();
 
         assertEquals(2, template.getType());
         assertEquals(0, template.getRating());
@@ -603,18 +614,36 @@ class RoomProfileReaderTest {
     @Test
     void aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt() throws IOException {
         RoomTemplate tooTall = new RoomProfileReader()
-                .parseWithResults(tempFile("tall-then-ok.txt", "name:R\nrows:99\nrows:5\n")).items().getFirst();
+                .parseWithResults(tempFile("tall-then-ok.txt", "name:R\nrows:99\nrows:5\nD:%%%\n")).items().getFirst();
         assertEquals(5, tooTall.getHeight());
 
         RoomTemplate negative = new RoomProfileReader()
-                .parseWithResults(tempFile("neg-then-ok.txt", "name:R\ntype:-1\ntype:1\n")).items().getFirst();
+                .parseWithResults(tempFile("neg-then-ok.txt", "name:R\ntype:-1\ntype:1\nD:%%%\n")).items().getFirst();
         assertEquals(1, negative.getType());
 
         RoomTemplate unknown = new RoomProfileReader()
-                .parseWithResults(tempFile("bogus-then-rod.txt", "name:R\ntval:bogus\ntval:rod\n")).items().getFirst();
+                .parseWithResults(tempFile("bogus-then-rod.txt", "name:R\ntval:bogus\ntval:rod\nD:%%%\n")).items().getFirst();
         assertEquals(TValue.TV_ROD, unknown.getTval());
 
         assertStopsTheLoad("ok-then-tall.txt", "name:R\nrows:5\nrows:99\n", "illegal row count value");
+    }
+
+    /**
+     * C runs one handler per line as the file is read, so with {@code tval:bogus} on line 2 and
+     * {@code rows:99} on line 3 it stops at line 2 with {@code PARSE_ERROR_UNRECOGNISED_TVAL}. The
+     * assembler checks {@code rows:} before {@code tval:} whatever the file order, and names the
+     * {@code name:} line, so it reports the row count at line 1. The load stops either way. Parked
+     * with the move to one {@code Directive} per line (see {@code docs/Parked.md}).
+     *
+     * <p>Function theFaultNamedFollowsAFixedOrderHereWhereCNamesTheFirstBadLine coded on 261222,
+     * commented in full on 261222.
+     */
+    @Test
+    void theFaultNamedFollowsAFixedOrderHereWhereCNamesTheFirstBadLine() {
+        assertStopsTheLoad("tval-then-rows.txt", "name:R\ntval:bogus\nrows:99\n",
+                "at line: 1 of file: ");
+        assertStopsTheLoad("tval-then-rows.txt", "name:R\ntval:bogus\nrows:99\n",
+                "illegal row count value (outside room template size) 99");
     }
 
     // ---- flags: separators (Stage 7d) ----

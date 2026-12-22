@@ -2444,6 +2444,26 @@ This entry covers every data file reader, not one: it is about when the syntax c
 - **Pinned by:** `aNameOrUpOfLevelIsRefusedHereWhereCLoadsIt` in `WorldReaderTest`.
 - **Accepted:** 2026-11-24, decided with you.
 
+## Room template
+
+### A template with no `D:` line and no rows is refused, where C loads it
+
+- **Java:** `RoomProfileAssembler.assemble`. **C:** `parse_room_name` and `parse_room_d` (`generate.c`), and
+  `build_room_template` (`gen-room.c`), which reads the layout.
+- **Differs:** C never checks that a template has a layout. With a stored row count of 0 its builder does not read the
+  null text, so nothing crashes. Java refuses every template with no `D:` line.
+  - `rows:0`, no `D:`    C accepts, Java refuses
+  - `rows:256` (stored as 0), no `D:`    C accepts, Java refuses
+  - no `rows:`, no `D:`    C accepts, Java refuses
+  - `rows:0` with a `D:` line    C accepts, Java accepts
+- **Why:** a record with no `D:` lines contains no information. With rows above 0 C crashes, which is the case in
+  `docs/C_Crashes_Java_Throws.md`.
+- **Reach:** none from shipped data; no template in `room_template.txt` that has rows lacks a `D:` line, and all 500 load.
+- **Revisit:** when `build_room_template` is ported.
+- **Pinned by:** `noLayoutWithNoRowsIsRefusedHereWhereCLoadsIt` in `RoomProfileAssemblerTest` and
+  `aRecordWithNoMapAndNoRowsIsRefusedHereWhereCLoadsIt` in `RoomProfileReaderTest`.
+- **Accepted:** 2026-12-22.
+
 ## Vault
 
 ### Two directives carry a different name in the parse record from the keyword in the data file

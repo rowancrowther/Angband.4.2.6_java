@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7387 items.
-- Checked (every one of the four boxes ticked): 145 of 633 files, 1275 of 7387 items.
+- Checked (every one of the four boxes ticked): 147 of 633 files, 1285 of 7387 items.
 
 ## Packages
 
@@ -56,7 +56,7 @@
 - [x] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
 - [x] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
 - [x] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
-- [ ] [`backend/parser/projection`](backend_parser_projection.md) — 2 files, 10 items
+- [x] [`backend/parser/projection`](backend_parser_projection.md) — 2 files, 10 items
 - [ ] [`backend/parser/quest`](backend_parser_quest.md) — 2 files, 10 items
 - [ ] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 5 items
 - [ ] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 5 items
@@ -149,14 +149,15 @@
 
 ## Last merge
 
-- 5103 ticked boxes carried over onto matching items.
+- 5143 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_playertimed.md → PlayerTimedAssembler.java → PlayerTimedAssembler
-- backend_parser_playertimed.md → PlayerTimedAssembler.java → PlayerTimedAssembler.assemble(List\<PlayerTimedParseRecord\>, String)
-- backend_parser_playertimed.md → PlayerTimedParseRecord.java → PlayerTimedParseRecord
-- backend_parser_playertimed.md → PlayerTimedParseRecord.java → PlayerTimedParseRecord.PlayerTimedGradeParseRecord
-- backend_parser_playertimed.md → PlayerTimedParseRecord.java → PlayerTimedParseRecord.FailureParseRecord
+- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler
+- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler.assemble(List\<ProjectionParseRecord\>, String)
+- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler.resolveCode(int, String, boolean, String)
+- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler.resolveType(String)
+- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler.resolveColour(String)
+- backend_parser_projection.md → ProjectionParseRecord.java → ProjectionParseRecord

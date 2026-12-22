@@ -44,8 +44,9 @@ import java.util.List;
  * <p><b>C counterpart:</b> {@code player-quest.c} reads {@code quest.txt} with one hook per directive
  * ({@code parse_quest_name}, {@code parse_quest_level}, {@code parse_quest_race} and
  * {@code parse_quest_number}) and then {@code finish_parse_quest} numbers the quests by their final
- * array position. The port folds all of that into the single {@link #assemble} method, because the
- * grammar has already grouped the four directives into one {@link QuestParseRecord}.
+ * array position. The grammar groups the directives into one {@link QuestParseRecord} per quest;
+ * {@link #assemble} walks the record, hands each directive to a method of its own, and numbers the
+ * quests as it goes.
  *
  * <p><b>Dependency:</b> race resolution needs {@code monster.txt} already loaded, which is why
  * {@code loadQuests()} runs late in {@link GameConstants}' init order (after {@code loadMonsters()}).
@@ -54,7 +55,7 @@ import java.util.List;
  * {@code number}, a figure with no digits, a {@code race} that matches no monster, a directive ahead of
  * its record's {@code name}, a directive with the wrong number of values and a directive name the file
  * format does not have each log at {@code fatal} and throw {@link DataFileParseException}. The first
- * four follow C's {@code PARSE_ERROR_NOT_NUMBER} and {@code PARSE_ERROR_INVALID_MONSTER}, which end the
+ * three follow C's {@code PARSE_ERROR_NOT_NUMBER} and {@code PARSE_ERROR_INVALID_MONSTER}, which end the
  * whole {@code quest.txt} load. No record is ever dropped.
  *
  * <p><b>Directive order.</b> C's four hooks are independent: only {@code parse_quest_name} starts a
@@ -95,20 +96,19 @@ import java.util.List;
  * <p>Class QuestAssembler coded before 261013, commented in full on 261118 (directive-order and
  * directive-before-name paragraphs added; earlier updates 261029 and 261105 for the removal of the
  * soft-error path; integers paragraph corrected 261124 for the {@code 0x} prefix and letters now
- * reaching it).
+ * reaching it; method-split sentence and fault count corrected 261222).
  *
  * @author Rowan Crowther
  */
 public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> {
     /**
-     * Log4j logger for this class. {@link #assemble} and the five private methods it calls write to it at
-     * {@code fatal} level just before each of their throws (illegal directive name, directive before
-     * {@code name}, wrong number of values, negative {@code level} or {@code number}, unknown
-     * {@code race}), so the reason for an aborted {@code quest.txt} load reaches the log as well as the
-     * stack trace. The figure-reading faults inside {@link ParseUtils} are logged by {@code ParseUtils}'
-     * own logger.
+     * Log4j logger for this class. {@link #createError} writes to it at {@code fatal} level for every
+     * refusal this class makes (illegal directive name, directive before {@code name}, wrong number of
+     * values, negative {@code level} or {@code number}, unknown {@code race}), so the reason for an aborted
+     * {@code quest.txt} load reaches the log as well as the stack trace. The figure-reading faults inside
+     * {@link ParseUtils} are logged by {@code ParseUtils}' own logger.
      *
-     * <p>Field logger coded before 261013, commented in full on 261118.
+     * <p>Field logger coded before 261013, commented in full on 261222.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -119,8 +119,10 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      *
      * <p>Each record's directives are applied in file order, which is the order C's hooks meet them,
      * records in file order too, and the first fault stops the whole load. Every fault logs at {@code fatal}
-     * and throws {@link DataFileParseException}, which nothing between here and the caller of
-     * {@code GameConstants} init catches, as C's parse errors abort the {@code quest.txt} load:
+     * and throws {@link DataFileParseException}. Neither {@code GrammarDriver.run} nor
+     * {@code loadQuests} catches it; {@code GameConstants.init} does, and rethrows it wrapped in a
+     * {@link RuntimeException}, so the load still ends, as C's parse errors abort the
+     * {@code quest.txt} load:
      * <ul>
      *   <li><b>Negative {@code level} or {@code number}.</b> C's {@code uint} test is
      *       {@code z == tok || *tok == '-'}, so any text starting with {@code -} is refused, {@code -0}
@@ -147,8 +149,8 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      * <p><b>Level.</b> C's {@code quest.level} is a {@code uint8_t}, so the stored level is the
      * base 0 value modulo 256: {@code 255} stays 255, {@code 256} gives 0, {@code 257} gives 1,
      * {@code 356} gives 100, {@code 010} gives 8 and {@code 08} gives 0. The figure is already clamped to
-     * {@code 0..Integer.MAX_VALUE} by then (a negative one was refused above), so the
-     * {@code if (level < 0) level += 256} line is unreachable. Above {@code Integer.MAX_VALUE} the
+     * {@code 0..Integer.MAX_VALUE} by then (a negative one was refused first), so the remainder is
+     * never negative. Above {@code Integer.MAX_VALUE} the
      * clamp makes the stored level 255, where C stores the low byte of the wrapped value (see the
      * accepted deviation in the class block).
      *
@@ -171,7 +173,8 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      *
      * <p>Function assemble coded before 260915, level and number handling reworked on 261013,
      * soft errors made fatal before 261029, split into per-directive methods before 261118,
-     * commented in full on 261118, no-digit bullet corrected 261124.
+     * commented in full on 261118, no-digit bullet corrected 261124, catch and modulo wording
+     * corrected 261222.
      *
      * @param records  the raw quest records in file order
      * @param filename the file being read, for the messages
@@ -210,10 +213,7 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
                         parseNumberDirective(quest, directive, filename);
                     }
                     default -> {
-                        String message = "Quest directive at line: " + directive.line() + " of file: " + filename + " has " +
-                                "an illegal directive value: " + directive.name();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
+                        throw createError(directive, filename, "an illegal directive value: ", directive.name());
                     }
                 }
             }
@@ -247,10 +247,7 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      */
     private void checkNameFound(Quest quest, Directive directive, String filename) {
         if (quest.getName() == null) {
-            String message = "Quest directive at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a " + directive.name() + " directive before a name directive";
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive, filename, "a " + directive.name() + " directive before a name directive", "");
         }
     }
     
@@ -272,20 +269,7 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      * @throws DataFileParseException if the directive does not have exactly one value
      */
     private void parseNameDirective(Quest quest, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-
-            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
-
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of name values (should be 1): " + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveSize(directive, filename, 1, "name");
         
         String name = directive.values().getFirst();
         quest.setName(name);
@@ -312,27 +296,11 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      *                                {@code -}, or it has no digits
      */
     private void parseLevelDirective(Quest quest, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-
-            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
-
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of level values (should be 1): " + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveSize(directive, filename, 1, "level");
         
         String levelString = directive.values().getFirst();
         if (ParseUtils.minusFound(levelString)) {
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a negative level values: " + levelString;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError(directive, filename, "a negative level values: ", levelString);
         }
         int level = ParseUtils.parseIntString("Quest", levelString, directive.line(), filename, "level");
         level = level % 256;
@@ -360,28 +328,12 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      *                                no monster
      */
     private void parseRaceDirective(Quest quest, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-
-            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
-
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of race values (should be 1): " + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveSize(directive, filename, 1, "monster race");
         
         String raceString = directive.values().getFirst();
         MonsterRace race = MonsterRegistry.lookupMonsterRace(raceString);
         if (race == null) {
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect monster race values: " + raceString;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError(directive, filename, "an incorrect monster race values: ", raceString);
         }
         quest.setRace(race);
     }
@@ -395,9 +347,6 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      * overwrites the earlier one, as in C. A directive with other than exactly one value is refused; only
      * a record built by hand reaches that.
      *
-     * <p>The closing {@code setCurrentNumber(0)} repeats what the constructor call in {@link #assemble}
-     * already did. C's parser never sets {@code cur_num}; it stays at the zero {@code mem_zalloc} gave it.
-     *
      * <p>Function parseNumberDirective coded before 261118, commented in full on 261118.
      *
      * @param quest     the quest being filled for the current record
@@ -407,31 +356,56 @@ public class QuestAssembler implements Assembler<QuestParseRecord, List<Quest>> 
      *                                {@code -}, or it has no digits
      */
     private void parseNumberDirective(Quest quest, Directive directive, String filename) {
-        if (directive.values().size() != 1) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-
-            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
-
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an incorrect number of number values (should be 1): " + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
-        }
+        checkDirectiveSize(directive, filename, 1, "number");
         
         String maxNumberString = directive.values().getFirst();
         if (ParseUtils.minusFound(maxNumberString)) {
-            String msg = "Quest starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a negative number value: " + maxNumberString;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            throw createError(directive, filename, "a negative number value: ", maxNumberString);
         }
         
         int maxNumber = ParseUtils.parseIntString("Quest", maxNumberString, directive.line(), filename, "max number");
         quest.setMaxNumber(maxNumber);
-        quest.setCurrentNumber(0);
+    }
+    
+    /**
+     * Refuse a directive that does not carry exactly the expected number of values. C has no
+     * counterpart: {@code parser_parse} ({@code parser.c}) fills the fields named in each
+     * {@code parser_reg} string before the hook runs. {@code QuestGrammar} gives every directive one
+     * value, so only a {@link QuestParseRecord} built by hand can fail this check.
+     *
+     * <p>Function checkDirectiveSize coded before 261222, commented in full on 261222.
+     *
+     * @param directive the directive about to be applied
+     * @param filename  the file being read, for the message
+     * @param expected  the number of values the directive must have
+     * @param noun      what the message calls the value
+     * @throws DataFileParseException if the directive has any other number of values
+     */
+    private void checkDirectiveSize(Directive directive, String filename, int expected, String noun) {
+        if (directive.values().size() == expected) return;
+        
+        String valueString = String.join(", ", directive.values());
+        
+        throw createError(directive, filename, "an incorrect number of " + noun + " values (should be " + expected + "): ", valueString);
+    }
+    
+    /**
+     * Build the exception for a refused directive: compose the message from the directive's line, the
+     * file name, {@code prefix} and {@code value}, log it at {@code fatal} and return the exception
+     * for the caller to throw.
+     *
+     * <p>Function createError coded before 261222, commented in full on 261222.
+     *
+     * @param directive the refused directive, for its line number
+     * @param filename  the file being read
+     * @param prefix    what is wrong, placed after the word "has"
+     * @param value     the offending text, appended to {@code prefix}; may be empty
+     * @return the exception, not yet thrown
+     */
+    private DataFileParseException createError(Directive directive, String filename, String prefix, String value) {
+        String message = "Quest at line: " + directive.line() + " of file: " + filename + " has " +
+                prefix + value;
+        logger.fatal(message);
+        return new DataFileParseException(message);
     }
 }

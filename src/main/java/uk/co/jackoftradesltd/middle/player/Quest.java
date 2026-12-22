@@ -37,18 +37,20 @@ import uk.co.jackoftradesltd.middle.monsters.MonsterRace;
  *
  * <p><b>Not carried over:</b> C's {@code next} link, which only chains the records together while
  * {@code quest.txt} is being parsed; the port keeps them in a {@link java.util.List}. C's
- * {@code index} and {@code level} are {@code uint8_t}, so a value above 255 would wrap there; the
- * port holds plain {@code int}s, and the shipped data (levels 99 and 100) never gets near that.
+ * {@code index} and {@code level} are {@code uint8_t}, so a value above 255 wraps there. The port holds
+ * plain {@code int}s: {@code QuestAssembler} takes the {@code level:} value modulo 256 to match C, while
+ * the index is not wrapped, which would differ only past 256 quests (the shipped data has two).
  *
  * <p><b>Status:</b> the accessors, {@link #copy()} and the {@code quest.txt} load are ported, and
- * {@link PlayerQuest#isQuest} and {@link PlayerQuest#playerQuestsReset} use them. The setters exist
- * because {@code QuestAssembler} fills a quest one directive at a time, as C's {@code parse_quest_*}
- * hooks fill the current {@code struct quest}. The only C code that changes a quest after birth is
+ * {@link PlayerQuest#isQuest} and {@link PlayerQuest#playerQuestsReset} use them. The setters for the
+ * name, level, race and maximum exist because {@code QuestAssembler} fills a quest one directive at a
+ * time, as C's {@code parse_quest_*} hooks fill the current {@code struct quest}; the load does not call
+ * {@link #setCurrentNumber}. The only C code that changes a quest after birth is
  * {@code quest_check}, which bumps {@code cur_num} and zeroes {@code level}; it is not ported, and when it
  * is, those two setters are what it will call on a character's own copy.
  *
  * <p>Class Quest coded before 261009, commented in full on 261118 (setters added to the status note;
- * earlier comment pass 261009).
+ * earlier comment pass 261009; setter sentence corrected 261222, {@code uint8_t} note corrected 261222).
  *
  * @author Rowan Crowther
  */
@@ -223,11 +225,13 @@ public class Quest {
     }
 
     /**
-     * Writes {@link #currentNumber}. {@code QuestAssembler} seeds it with 0 at load, as C's
-     * {@code mem_zalloc} leaves {@code cur_num}; the unported {@code quest_check} is what increments it on a
+     * Writes {@link #currentNumber}. The {@code quest.txt} load does not call this:
+     * {@code QuestAssembler} passes 0 to the constructor, matching the zero {@code mem_zalloc} leaves in
+     * C's {@code cur_num}. In C it is the unported {@code quest_check} that increments the tally, on a
      * character's copy.
      *
-     * <p>Function setCurrentNumber coded before 261118, commented in full on 261118.
+     * <p>Function setCurrentNumber coded before 261118, commented in full on 261118, load note
+     * corrected 261222.
      *
      * @param currentNumber the number of the target killed so far
      */

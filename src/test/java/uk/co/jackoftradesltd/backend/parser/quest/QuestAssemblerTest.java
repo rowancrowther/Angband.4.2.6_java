@@ -139,8 +139,7 @@ class QuestAssemblerTest {
     }
 
     /**
-     * Run the records, expect the load to stop, and return the message. The list passed in is checked
-     * to be still empty, because this assembler never writes to it.
+     * Run the records, expect the load to stop, and return the exception's message.
      */
     private static String stopMessage(QuestParseRecord... records) {
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> assemble(records));
@@ -230,8 +229,8 @@ class QuestAssemblerTest {
     }
 
     /**
-     * {@code strtoul} accepts a leading {@code +}, so {@code +5} is 5 in C. The lexer never produces
-     * one, so this record is built by hand.
+     * {@code strtoul} accepts a leading {@code +}, so {@code +5} is 5 in C. The lexer passes the sign
+     * on (261118); this case checks the assembler on its own.
      */
     @Test
     void levelWithPlusSignIsRead() {
@@ -301,8 +300,8 @@ class QuestAssemblerTest {
     }
 
     /**
-     * Text with no leading digit gives {@code z == tok} in C. The lexer never produces it; the message
-     * comes from {@code ParseUtils} and names the directive.
+     * Text with no leading digit gives {@code z == tok} in C. The lexer passes {@code abc} on (261124)
+     * but not {@code x1}; the message comes from {@code ParseUtils} and names the directive.
      */
     @Test
     void textWithNoDigitsStopsTheLoad() {
@@ -361,6 +360,17 @@ class QuestAssemblerTest {
     void raceResolvesCaseInsensitivelyAndBySubstring() {
         assertEquals(SAURON, single("99", "SAURON, THE SORCERER", "1").getRace().getName());
         assertEquals(MORGOTH, single("100", "morgoth, lord", "1").getRace().getName());
+    }
+
+    /**
+     * {@code monster.txt} lists {@code soldier ant} ahead of {@code soldier}, and C returns an exact match
+     * even when an earlier race contains the text. With no exact match ({@code orc}), the first race in file
+     * order that contains it wins: {@code cave orc}.
+     */
+    @Test
+    void anExactRaceNameBeatsAnEarlierSubstringMatch() {
+        assertEquals("soldier", single("5", "soldier", "1").getRace().getName());
+        assertEquals("cave orc", single("5", "orc", "1").getRace().getName());
     }
 
     /**
@@ -558,7 +568,7 @@ class QuestAssemblerTest {
     @Test
     void aRaceNumberOrNameWithTwoValuesStopsTheLoad() {
         String race = stopMessage(ordered(new Directive("race", List.of(SAURON, MORGOTH), 2)));
-        assertTrue(race.contains("incorrect number of race values"), race);
+        assertTrue(race.contains("incorrect number of monster race values"), race);
 
         String number = stopMessage(ordered(new Directive("number", List.of("1", "2"), 2)));
         assertTrue(number.contains("incorrect number of number values"), number);

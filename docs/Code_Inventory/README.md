@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7392 items.
-- Checked (every one of the four boxes ticked): 153 of 633 files, 1309 of 7392 items.
+- 633 files, 7395 items.
+- Checked (every one of the four boxes ticked): 154 of 633 files, 1313 of 7395 items.
 
 ## Packages
 
@@ -60,7 +60,7 @@
 - [x] [`backend/parser/quest`](backend_parser_quest.md) — 2 files, 12 items
 - [x] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 6 items
 - [x] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 6 items
-- [ ] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 5 items
+- [ ] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 6 items
 - [ ] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 5 items
 - [ ] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 5 items
 - [ ] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 5 items
@@ -139,7 +139,7 @@
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 63 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
-- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 199 items
+- [ ] [`middle/objects/enums`](middle_objects_enums.md) — 24 files, 201 items
 - [ ] [`middle/player`](middle_player.md) — 32 files, 897 items
 - [ ] [`middle/player/enums`](middle_player_enums.md) — 14 files, 70 items
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
@@ -149,12 +149,13 @@
 
 ## Last merge
 
-- 5239 ticked boxes carried over onto matching items.
+- 5255 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_roomprofile.md → RoomProfileAssembler.java → RoomProfileAssembler
-- backend_parser_roomprofile.md → RoomProfileAssembler.java → RoomProfileAssembler.assemble(List\<RoomProfileParseRecord\>, String)
-- backend_parser_roomprofile.md → RoomProfileParseRecord.java → RoomProfileParseRecord
+- backend_parser_shape.md → ShapeAssembler.java → ShapeAssembler
+- backend_parser_shape.md → ShapeAssembler.java → ShapeAssembler.logger
+- backend_parser_shape.md → ShapeAssembler.java → ShapeAssembler.assemble(List\<ShapeParseRecord\>, String)
+- backend_parser_shape.md → ShapeAssembler.java → ShapeAssembler.createError(int, String, String)

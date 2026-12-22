@@ -17,6 +17,8 @@
 
 package uk.co.jackoftradesltd.middle.objects.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
 import java.util.Arrays;
 
 /**
@@ -162,6 +164,58 @@ public enum ObjectModifier {
         
         if (result == OM_MAX || result == OM_NONE)
             return null;
+        
+        return result;
+    }
+    
+    /**
+     * Finds the modifier with a given bare name, compared exactly as C compares it. C's
+     * {@code obj_mods} table holds {@code "STR"} to {@code "MOVES"} and is searched with
+     * {@code streq}, so {@code "OM_STR"} and {@code "str"} find nothing there, and give {@code null}
+     * here. {@link #lookup(String)} is the form that takes the {@code OM_} prefix as optional.
+     *
+     * <p>One difference from C's table is left: {@code "NONE"} and {@code "MAX"} find
+     * {@link #OM_NONE} and {@link #OM_MAX}, which C does not have.
+     * {@link #lookupStrictNoSentinel(String)} refuses those too, and is the one to use on a name
+     * from a data file.
+     *
+     * <p>Method lookupStrict coded on 261222, commented in full on 261222.
+     *
+     * @param key the bare modifier name, without the {@code OM_} prefix; may be {@code null}
+     * @return the matching constant (sentinels included), or {@code null} for a prefixed name, a
+     *         name in the wrong case, an unknown name or {@code null}
+     */
+    public static ObjectModifier lookupStrict(String key) {
+        if (key == null) return null;
+        
+        String search = "OM_" + key;
+        
+        return Streams.of(values()).filter(s -> search.equals(s.name())).findFirst().orElse(null);
+    }
+
+    /**
+     * Finds the real modifier with a given bare name, accepting exactly the sixteen names in C's
+     * {@code obj_mods} table and nothing else. It is {@link #lookupStrict(String)} with
+     * {@link #OM_NONE} and {@link #OM_MAX} answered as "not found", so {@code "STR"} gives
+     * {@link #OM_STR}, while {@code "OM_STR"}, {@code "str"}, {@code "NONE"} and {@code "MAX"} all
+     * give {@code null}.
+     *
+     * <p>{@code ShapeAssembler} uses it for the {@code values:} names of {@code shape.txt}, which C
+     * looks up with {@code grab_int_value} ({@code datafile.c}). As only one spelling finds each
+     * modifier, two different names on a line can never set the same one.
+     *
+     * <p>Method lookupStrictNoSentinel coded on 261222, commented in full on 261222.
+     *
+     * @param key the bare modifier name, without the {@code OM_} prefix; may be {@code null}
+     * @return the matching real modifier, or {@code null} for a sentinel, a prefixed name, a name in
+     *         the wrong case, an unknown name or {@code null}
+     */
+    public static ObjectModifier lookupStrictNoSentinel(String key) {
+        ObjectModifier result = lookupStrict(key);
+        
+        if (result == OM_NONE || result == OM_MAX) {
+            return null;
+        }
         
         return result;
     }

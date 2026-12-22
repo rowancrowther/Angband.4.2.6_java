@@ -53,17 +53,19 @@ import java.util.Map;
  *
  * <p><b>Error policy:</b> the first thing that does not resolve ends the load. A number that does
  * not parse, an unknown or sentinel flag name, an unknown or sentinel {@code values:} name, or an
- * effect that does not resolve throws a {@link DataFileParseException} naming the file and the
- * line the shapes starts on, and no shapes is returned. This is C's behaviour: each
- * {@code parse_shape_*} handler returns a parse error and {@code init.c} quits on the first one.
+ * effect that does not resolve throws a {@link DataFileParseException}, and no shape is returned.
+ * Stopping is C's behaviour: each {@code parse_shape_*} handler returns a parse error and
+ * {@code init.c} quits on the first one. The line reported can differ. C names the line the fault
+ * is on; here a bad number, flag or {@code values:} name is reported against the shape's
+ * {@code name:} line, and only a bad effect against its own.
  * Hard grammar and lexer errors are handled upstream by {@code GrammarDriver}.
  *
  * <p><b>Order:</b> the shapes come back in reverse file order, as C's {@code shapes} list is
- * ({@code parse_shape_name} in {@code init.c} sets {@code shapes->next} to the list so far, so
- * each new shapes goes on the head). The last shapes in {@code shape.txt} is therefore at index 0,
+ * ({@code parse_shape_name} in {@code init.c} sets {@code shape->next} to the list so far, so
+ * each new shape goes on the head). The last shape in {@code shape.txt} is therefore at index 0,
  * and of two shapes with one name the later one comes first, which is the one C's
  * {@code lookup_player_shape} finds. A shape's position in the list is not its {@code sidx}:
- * each shapes is numbered from its place in the file ({@code z_info->shape_max++}, so the first
+ * each shape is numbered from its place in the file ({@code z_info->shape_max++}, so the first
  * {@code name:} line is 0) and holds that number in {@link PlayerShape#getShapeIndex()}, which
  * is what {@code PlayerRegistry.lookupPlayerShape(int)} matches on, as {@code player_shape_by_idx}
  * does. Each shape's blows are held the same way round: {@code parse_shape_blow} pushes every
@@ -71,21 +73,24 @@ import java.util.Map;
  * the head, so index 0 is the last {@code blow:} line.
  *
  * <p>Class ShapeAssembler coded before 260915, commented in full on 261029, updated on 261108
- * for the reversed list and the stored {@code sidx}.
+ * for the reversed list and the stored {@code sidx}, updated on 261222 for the line each error names.
  *
  * @author Rowan Crowther
  */
 public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerShape>> {
     /**
-     * Logger the assembler writes to before it throws: every failure is logged at fatal level with
-     * the same message the {@link DataFileParseException} carries.
+     * Logger for a flag or {@code values:} name that does not resolve: {@link #createError} writes
+     * the message at fatal level before the {@link DataFileParseException} carrying it is thrown.
+     * A bad number is logged by {@link ParseUtils} and a bad effect by {@link EffectAssembler},
+     * each through its own logger.
      *
-     * <p>Field logger coded before 260915, commented in full on 261029.
+     * <p>Field logger coded before 260915, commented in full on 261029, updated on 261222 to say
+     * which failures it records.
      */
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Assembles every parsed shapes record into a {@link PlayerShape}, returned in reverse file
+     * Assembles every parsed shape record into a {@link PlayerShape}, returned in reverse file
      * order as C's list is. The port of the {@code parse_shape_*} handlers in {@code init.c}, run
      * record by record.
      *
@@ -96,15 +101,24 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
      * included. Any other skill is absent here and 0 in C's array.
      *
      * <p>Each {@code obj-flags:} and {@code player-flags:} name is resolved against
-     * {@link ObjectFlag} and {@link PlayerFlag} with the prefix put back, case-exactly as C's
-     * {@code streq} compares. {@code NONE} is refused for both, since C's lookup starts past the
-     * {@code NONE} slot. {@code MAX} loads for the object flags, because C's object-flag table
+     * {@link ObjectFlag} and {@link PlayerFlag}. C compares the bare name with {@code streq}; here
+     * the {@code OF_} or {@code PF_} prefix may also be written, an accepted deviation.
+     * {@link PlayerFlag#lookupNoSentinel} ignores case too, but the lexer takes upper case only, so
+     * a lower-case name in the file never gets this far. {@code NONE} is refused for both, since
+     * C's lookup starts past the {@code NONE} slot. {@code MAX} loads for the object flags, because C's object-flag table
      * ends with a {@code MAX} entry that the lookup finds; the player-flag table has none, and
      * {@code PF_MAX} is not in {@link PlayerFlag}, so it fails as an unknown name.
      * Each {@code values:} entry whose name starts {@code RES_} sets the resistance level of that
      * element; any other name is an {@link ObjectModifier} (the stats first, then the modifiers),
-     * and its figure is read as a decimal. The {@code NONE} and {@code MAX} names are refused for
-     * both. The effects go to {@link EffectAssembler}, and the blows are described in the class
+     * and either kind of figure is read as a decimal, so {@code 010} is ten, where the
+     * {@code combat:} and {@code skill-*} figures are read in base 0 and {@code 010} is eight. A
+     * {@code values:} figure of {@code INT_MAX} or {@code INT_MIN}, or beyond them, is kept or
+     * clamped here, where C's {@code find_value_arg} in {@code datafile.c} refuses it, an accepted
+     * deviation. A modifier name must be bare, as in C: {@code STR} loads
+     * and {@code OM_STR} is refused. The {@code NONE} and {@code MAX} names are refused for both.
+     * The entries are not checked in file order, because the grammar hands them over in a
+     * {@code HashMap}: of two bad names on a line, C reports the first and this may report the
+     * second (parked, see {@code docs/Parked.md}). The effects go to {@link EffectAssembler}, and the blows are described in the class
      * comment. The blow count is the number of {@code blow:} lines, duplicates included.
      *
      * <p>Each shape's {@code sidx} is set from the number of records built before it, so it is the
@@ -114,9 +128,11 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
      *
      * <p>Function assemble coded before 260915, updated on 261105 to accept {@code OF_MAX},
      * commented in full on 261105, updated on 261108 to return the list reversed and to set the
-     * {@code sidx}.
+     * {@code sidx}, updated on 261222 for the optional flag prefix, the bare
+     * modifier names and the order the {@code values:} entries are checked in, and on 261222 for
+     * the base and range of the figures.
      *
-     * @param records  the raw shapes records captured by the grammar
+     * @param records  the raw shape records captured by the grammar
      * @param filename the data file the records came from, for the error messages
      * @return the assembled shapes in reverse file order, one per record, each holding its file
      *         position as its {@code sidx}
@@ -154,89 +170,45 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
             skills.put(PlayerSkill.SKILL_DIGGING, skillDig);
             Flag<ObjectFlag> oFlags = new Flag<>(ObjectFlag.class);
             for (String oFlag : record.oFlags()) {
-                ObjectFlag objectFlag;
-                try {
-                    objectFlag = ObjectFlag.valueOf("OF_" + oFlag);
-                    if (objectFlag == ObjectFlag.OF_NONE) {
-                        String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel object flag value: " + oFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    oFlags.on(objectFlag);
-                } catch (IllegalArgumentException e) {
-                    String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal object flag value: " + oFlag;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                if (!oFlags.grab(oFlag, ObjectFlag::lookupNoSentinel)) {
+                    throw createError(line, filename, "an illegal object flag value: " + oFlag);
                 }
             }
             Flag<PlayerFlag> pFlags = new Flag<>(PlayerFlag.class);
             for (String pFlag : record.pFlags()) {
-                PlayerFlag playerFlag;
-                try {
-                    playerFlag = PlayerFlag.valueOf("PF_" + pFlag);
-                    if (playerFlag == PlayerFlag.PF_NONE) {
-                        String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel player flag value: " + pFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    pFlags.on(playerFlag);
-                } catch (IllegalArgumentException e) {
-                    String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal player flag value: " + pFlag;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                if (!pFlags.grab(pFlag, PlayerFlag::lookupNoSentinel)) {
+                    throw createError(line, filename, "an illegal player flag value: " + pFlag);
                 }
             }
             Map<ObjectModifier, Integer> values = new HashMap<>();
             Map<ElementEnum, ElementInfo> elementValues = new HashMap<>();
+            // Both figures below are read as DECIMAL on purpose: C's find_value_arg calls strtol in base
+            // 10, so [010] is ten. The combat: and skill-*: figures above are base 0, where 010 is eight.
             for (String key : record.values().keySet()) {
                 String value = record.values().get(key);
                 if (key.startsWith("RES_")) {
-                    String keyStr = "ELEM_" + key.substring(4);
-                    try {
-                        ElementEnum keyVal = ElementEnum.valueOf(keyStr);
-                        if (keyVal == ElementEnum.ELEM_NONE || keyVal == ElementEnum.ELEM_MAX) {
-                            String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal sentinel element value: " + key;
-                            logger.fatal(message);
-                            throw new DataFileParseException(message);
-                        }
-                        int resLevel = ParseUtils.parseIntString("Shape", value, line, filename, "resist element", ParseUtils.Radix.DECIMAL);
-                        ElementInfo info = elementValues.computeIfAbsent(keyVal, k -> new ElementInfo());
-                        info.setResLevel(resLevel);
-                    } catch (IllegalArgumentException e) {
-                        String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal element name value: " + key;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
+                    String keyStr = "ELEM_" + key.substring("RES_".length());
+                    ElementEnum keyVal = ElementEnum.lookupNoSentinel(keyStr);
+                    if (keyVal == null) {
+                        throw createError(line, filename, "an illegal element name value: " + key);
                     }
+                    int resLevel = ParseUtils.parseIntString("Shape", value, line, filename, "resist element", ParseUtils.Radix.DECIMAL);
+                    ElementInfo info = elementValues.computeIfAbsent(keyVal, k -> new ElementInfo());
+                    info.setResLevel(resLevel); 
                 } else {
-                    String omStr = "OM_" + key;
-                    try {
-                        ObjectModifier omMod = ObjectModifier.valueOf(omStr);
-                        if (omMod == ObjectModifier.OM_NONE || omMod == ObjectModifier.OM_MAX) {
-                            String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal sentinel object modifier value: " + key;
-                            logger.fatal(message);
-                            throw new DataFileParseException(message);
-                        }
-                        int intVal = ParseUtils.parseIntString("Shape", value, line, filename, "object modifier", ParseUtils.Radix.DECIMAL);
-                        values.put(omMod, intVal);
-                    } catch (IllegalArgumentException e) {
-                        String message = "Shape starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal object modifier name value: " + key;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
+                    ObjectModifier omMod = ObjectModifier.lookupStrictNoSentinel(key);
+                    if (omMod == null) {
+                        throw createError(line, filename, "an illegal object modifier name value: " + key);
                     }
+                    int intVal = ParseUtils.parseIntString("Shape", value, line, filename, "object modifier", ParseUtils.Radix.DECIMAL);
+                    values.put(omMod, intVal);
                 }
             }
             // EffectAssembler is all-or-nothing: the first effect that fails to resolve throws,
-            // so a shapes is never built with an effect silently missing.
+            // so a shape is never built with an effect silently missing.
             List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
             List<PlayerBlow> blowList = new ArrayList<>();
+            // addFirst because C's parse_shape_blow pushes on the head: the last blow: line is index 0.
             for (String blow : record.blowMethod()) {
                 blowList.addFirst(new PlayerBlow(blow));
             }
@@ -244,10 +216,30 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
             PlayerShape shape = new PlayerShape(name, toa, toh, tod, skills, oFlags, pFlags,
                     values, elementValues, effects,
                     record.blowMethod().size(), blowList);
+            // Set the index before adding the shape: size() is then the number of shapes already built,
+            // which is C's shape_max++. The other way round, every sidx would be one too high.
             shape.setShapeIndex(shapes.size());
             shapes.addFirst(shape);
         }
         
         return shapes;
+    }
+    
+    /**
+     * Builds the exception for a flag or {@code values:} name that does not resolve, and logs its
+     * message at fatal level. It returns the exception for the caller to throw; it does not throw it.
+     *
+     * <p>Function createError coded before 261222, commented in full on 261222.
+     *
+     * @param line         the line of the shape's {@code name:} directive
+     * @param filename     the data file the shape came from
+     * @param errorMessage what is wrong, worded to follow "has", such as
+     *                     {@code "an illegal object flag value: BOGUS"}
+     * @return the exception to throw, carrying the logged message
+     */
+    private DataFileParseException createError(int line, String filename, String errorMessage) {
+        String message = "Shape starting at line: " + line + " of file: " + filename + " has " + errorMessage;
+        logger.fatal(message);
+        return new DataFileParseException(message);
     }
 }

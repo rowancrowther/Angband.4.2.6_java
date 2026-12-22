@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.backend.parser;
 
 import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
@@ -36,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -154,10 +156,11 @@ class ShapeReaderTest {
         // RES_ half -> elInfo with the bracketed level preserved.
         assertEquals(3, pukel.getElementValueModifiers().get(ElementEnum.ELEM_POIS).getResLevel());
         assertEquals(1, pukel.getElementValueModifiers().get(ElementEnum.ELEM_SHARD).getResLevel());
-        // The resistances must NOT have leaked into the additive modifier map.
-        assertFalse(pukel.getObjectValueModifiers().containsKey(ObjectModifier.OM_STR)
-                && pukel.getElementValueModifiers().containsKey(ElementEnum.ELEM_POIS)
-                && pukel.getObjectValueModifiers().size() > 5);
+        // Each half holds its own names and nothing else: five modifiers and two resistances.
+        assertEquals(Set.of(ObjectModifier.OM_STR, ObjectModifier.OM_CON, ObjectModifier.OM_STEALTH,
+                ObjectModifier.OM_SPEED, ObjectModifier.OM_DAM_RED), pukel.getObjectValueModifiers().keySet());
+        assertEquals(Set.of(ElementEnum.ELEM_POIS, ElementEnum.ELEM_SHARD),
+                pukel.getElementValueModifiers().keySet());
     }
 
     @Test
@@ -235,9 +238,9 @@ class ShapeReaderTest {
         // lookup_flag starts at FLAG_START (1), past the "NONE" slot 0 of list_obj_flag_names and
         // player_info_flags, so NONE never matches.
         assertTrue(loadFails("of-none.txt", shape("a", "obj-flags:NONE\n"))
-                .getMessage().contains("illegal sentinel object flag value: NONE"));
+                .getMessage().contains("illegal object flag value: NONE"));
         assertTrue(loadFails("pf-none.txt", shape("a", "player-flags:NONE\n"))
-                .getMessage().contains("illegal sentinel player flag value: NONE"));
+                .getMessage().contains("illegal player flag value: NONE"));
     }
 
     @Test
@@ -547,10 +550,63 @@ class ShapeReaderTest {
 
     @Test
     void aBadShapeEndsTheLoadBeforeTheNextOneIsBuilt() {
-        // The bad shapes starts on line 2; the good one after it on line 4 is never reached.
+        // The bad shape starts on line 1; the good one after it on line 3 is never reached.
         DataFileParseException e = loadFails("one-bad.txt", shape("bad", "obj-flags:NOTAFLAG\n") + shape("good", "combat:1:2:3\n"));
 
         assertTrue(e.getMessage().contains("Shape starting at line: 1"), e::getMessage);
+    }
+
+    /**
+     * A bad flag or value is reported against its shape's {@code name:} line. C
+     * ({@code parse_file_quit_not_found}) reports the line the fault is on, which is line 6 here. The
+     * bad shape is the second in the file, so the number is not just the first line. Parked in
+     * {@code docs/Parked.md}.
+     *
+     * <p>Function aBadNameIsReportedAtTheNameLineHereWhereCReportsItsOwnLine coded on 261222, commented
+     * in full on 261222.
+     */
+    @Test
+    void aBadNameIsReportedAtTheNameLineHereWhereCReportsItsOwnLine() {
+        for (String bad : List.of("obj-flags:NOTAFLAG", "player-flags:NOTREAL", "values:NOTAMOD[1]",
+                "values:RES_NOTREAL[1]")) {
+            DataFileParseException e = loadFails("late-bad.txt", "# a comment\n" + shape("good", "combat:1:2:3\n")
+                    + shape("bad", "combat:1:2:3\n" + bad + "\n"));
+
+            assertTrue(e.getMessage().contains("Shape starting at line: 4 "), e::getMessage);
+        }
+    }
+
+    /**
+     * {@code parse_shape_values} takes the entries left to right and stops at the first that names
+     * nothing, so of two bad names the first on the line is the one refused.
+     *
+     * <p>Function theFirstBadValuesNameOnTheLineIsTheOneRefusedAsInC coded on 261222, commented in full
+     * on 261222.
+     */
+    @Disabled("Parked 261222 in docs/Parked.md: ShapeGrammar.g4 collects values: in a HashMap, so file order is lost")
+    @Test
+    void theFirstBadValuesNameOnTheLineIsTheOneRefusedAsInC() {
+        for (List<String> names : List.of(List.of("BOGUS", "WRONG"), List.of("WRONG", "BOGUS"))) {
+            DataFileParseException e = loadFails("two-bad.txt",
+                    shape("a", "values:" + names.get(0) + "[1] | " + names.get(1) + "[2]\n"));
+
+            assertTrue(e.getMessage().contains("value: " + names.get(0)), e::getMessage);
+        }
+    }
+
+    /**
+     * C's {@code obj_mods} table holds the bare names and {@code grab_int_value} compares with
+     * {@code streq}, so {@code OM_STR} names nothing and the load stops, wherever it falls on the line.
+     *
+     * <p>Function aPrefixedModifierNameIsRefusedAsInC coded on 261222, commented in full on 261222.
+     */
+    @Test
+    void aPrefixedModifierNameIsRefusedAsInC() {
+        for (String values : List.of("OM_STR[1]", "OM_STR[1] | STR[2]", "STR[1] | OM_STR[2]")) {
+            DataFileParseException e = loadFails("om-prefix.txt", shape("a", "values:" + values + "\n"));
+
+            assertTrue(e.getMessage().contains("illegal object modifier name value: OM_STR"), e::getMessage);
+        }
     }
 
     @Test
@@ -1005,13 +1061,13 @@ class ShapeReaderTest {
         // contain neither NONE nor MAX, so grab_int_value and grab_index_and_int fail and the
         // handler returns PARSE_ERROR_INVALID_VALUE.
         assertTrue(loadFails("mod-none.txt", shape("n", "values:NONE[1]\n"))
-                .getMessage().contains("illegal sentinel object modifier value: NONE"));
+                .getMessage().contains("illegal object modifier name value: NONE"));
         assertTrue(loadFails("mod-max.txt", shape("n", "values:MAX[2]\n"))
-                .getMessage().contains("illegal sentinel object modifier value: MAX"));
+                .getMessage().contains("illegal object modifier name value: MAX"));
         assertTrue(loadFails("res-none.txt", shape("n", "values:RES_NONE[1]\n"))
-                .getMessage().contains("illegal sentinel element value: RES_NONE"));
+                .getMessage().contains("illegal element name value: RES_NONE"));
         assertTrue(loadFails("res-max.txt", shape("n", "values:RES_MAX[2]\n"))
-                .getMessage().contains("illegal sentinel element value: RES_MAX"));
+                .getMessage().contains("illegal element name value: RES_MAX"));
     }
 
     // ---- Order and shapes of what is built --------------------------------
@@ -1113,5 +1169,41 @@ class ShapeReaderTest {
 
         assertFalse(text.contains("values: "));
         assertTrue(text.indexOf("effect-msg:taking werewolf form") < text.indexOf("effect:PROJECT_LOS:TURN_ALL"));
+    }
+
+    /**
+     * {@code parser_parse} converts an {@code int} field with {@code strtol} in base 0, so on the
+     * {@code combat:} and {@code skill-*} lines a leading zero means octal, unlike a {@code values:}
+     * figure.
+     *
+     * <p>Function combatAndSkillFiguresAreReadInBaseZeroAsInC coded on 261222, commented in full on
+     * 261222.
+     */
+    @Test
+    void combatAndSkillFiguresAreReadInBaseZeroAsInC() throws IOException {
+        PlayerShape s = load("base0.txt", shape("a", "combat:010:-010:0x1f\nskill-save:010\nskill-dig:-0x10\n"))
+                .items().get(0);
+
+        assertEquals(8, s.getToHit());
+        assertEquals(-8, s.getToDam());
+        assertEquals(31, s.getToAc());
+        assertEquals(8, s.getSkills().get(PlayerSkill.SKILL_SAVE));
+        assertEquals(-16, s.getSkills().get(PlayerSkill.SKILL_DIGGING));
+    }
+
+    /**
+     * C's tables hold the bare flag names only, so {@code OF_REGEN} and {@code PF_ROCK} stop its
+     * load. The port takes the prefix as well, an accepted deviation.
+     *
+     * <p>Function aPrefixedFlagNameLoadsHereWhereCRefusesIt coded on 261222, commented in full on
+     * 261222.
+     */
+    @Test
+    void aPrefixedFlagNameLoadsHereWhereCRefusesIt() throws IOException {
+        PlayerShape s = load("prefixed.txt", shape("a", "obj-flags:OF_REGEN\nplayer-flags:PF_ROCK\n"))
+                .items().get(0);
+
+        assertTrue(s.getFlags().has(ObjectFlag.OF_REGEN));
+        assertTrue(s.getPflags().has(PlayerFlag.PF_ROCK));
     }
 }

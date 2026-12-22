@@ -11,87 +11,87 @@
 ### **`QuestAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `QuestParseRecord`s from `quest.txt` into domain `Quest`s.
   - Coded: before 261013 · Commented: in full 261118 · Later edits: 261029, 261105, 261124, 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Log4j logger for this class.
   - Coded: before 261013 · Commented: in full 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.assemble(List<QuestParseRecord>, String)`** → `List<Quest>` — *public method*
   - Outline: Assemble every parsed record into a `Quest`, reading the `level` and `number` text the way C's `parse_quest_level` and `parse_quest_number` do, and resolving the `race` name the way `parse_quest_race` does.
   - Coded: before 260915 · Commented: in full 261118 · Later edits: 261013, 261029, 261124, 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.checkNameFound(Quest, Directive, String)`** → `void` — *private method*
   - Outline: Refuse a `level:`, `race:` or `number:` directive that arrives before this record's `name:`.
   - Coded: before 261118 · Commented: in full 261118
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.parseNameDirective(Quest, Directive, String)`** → `void` — *private method*
   - Outline: Store a `name:` directive's value as the quest's name, as `parse_quest_name` does with `string_make(name)`.
   - Coded: before 261118 · Commented: in full 261118
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.parseLevelDirective(Quest, Directive, String)`** → `void` — *private method*
   - Outline: Store a `level:` directive's value, as `parse_quest_level` does with `q->level = parser_getuint(p, "level")`.
   - Coded: before 261118 · Commented: in full 261118
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.parseRaceDirective(Quest, Directive, String)`** → `void` — *private method*
   - Outline: Resolve a `race:` directive's monster name and store the race, as `parse_quest_race` does with `lookup_monster`.
   - Coded: before 261118 · Commented: in full 261118
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.parseNumberDirective(Quest, Directive, String)`** → `void` — *private method*
   - Outline: Store a `number:` directive's value as the quest's maximum, as `parse_quest_number` does with `q->max_num = parser_getuint(p, "number")`.
   - Coded: before 261118 · Commented: in full 261118
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.checkDirectiveSize(Directive, String, int, String)`** → `void` — *private method*
   - Outline: Refuse a directive that does not carry exactly the expected number of values.
   - Coded: before 261222 · Commented: in full 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestAssembler.createError(Directive, String, String, String)`** → `DataFileParseException` — *private method*
   - Outline: Build the exception for a refused directive: compose the message from the directive's line, the file name, `prefix` and `value`, log it at `fatal` and return the exception for the caller to throw.
   - Coded: before 261222 · Commented: in full 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`QuestParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/quest/QuestParseRecord.java)
 
 ### **`QuestParseRecord`** — *public record (top-level)*
   - Outline: The raw, still-textual form of a single `quest.txt` record, produced by `QuestGrammar` and consumed by `QuestAssembler`.
-  - Coded: before 261105 · Commented: in full 261118
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261105 · Commented: in full 261222 · Later edits: 261118
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`QuestParseRecord components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `List<Directive> directives`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

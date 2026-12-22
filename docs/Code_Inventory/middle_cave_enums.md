@@ -186,8 +186,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`RoomFlags.lookupNoSentinel(String)`** → `RoomFlags` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
+  - Outline: `#lookup(String)` with the `NONE` sentinel refused, which is C's `lookup_flag()` (`datafile.c`) as it stands: its search starts at `FLAG_START`, past index 0 of `room_flags[]`.
+  - Coded: before 261222 · Commented: in full 261222
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

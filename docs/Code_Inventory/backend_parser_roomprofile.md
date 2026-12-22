@@ -10,46 +10,46 @@
 
 ### **`RoomProfileAssembler`** — *public class (top-level)*
   - Outline: Turns the raw, text-typed `RoomProfileParseRecord`s from `room_template.txt` into typed `RoomTemplate`s — the port of the validation C spreads across `parse_room_type`/`parse_room_rating`/`parse_room_height`/ `parse_room_width`/`parse_room_doors`/{@code …
-  - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261222 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RoomProfileAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logs each fault at `fatal` level just before the `DataFileParseException` that ends the load is thrown.
   - Coded: before 260915 · Commented: in full 261029
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RoomProfileAssembler.assemble(List<RoomProfileParseRecord>, String)`** → `List<RoomTemplate>` — *public method*
-  - Outline: Validates and converts every record, checking the directives of each in a fixed order: `type:`, `rating:`, `rows:`, `columns:`, `doors:`, `tval:`, then `flags:`.
-  - Coded: before 260915 · Commented: in full 261029 · Later edits: 261119, 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Validates and converts every record, checking the directives of each in a fixed order: `type:`, `rating:`, `rows:`, `columns:`, `doors:`, `tval:`, `flags:`, then the presence of a `D:` line.
+  - Coded: before 260915 · Commented: in full 261222 · Later edits: 261029
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RoomProfileAssembler.createError(int, String, String, String)`** → `DataFileParseException` — *private method*
   - Outline: Builds the exception for one fault and logs its message at `fatal` level.
   - Coded: before 261222 · Commented: in full 261222
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`RoomProfileParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/roomprofile/RoomProfileParseRecord.java)
 
 ### **`RoomProfileParseRecord`** — *public record (top-level)*
   - Outline: One raw room record straight out of `uk.co.jackoftradesltd.backend.parser.grammars.roomprofiler.RoomProfileGrammar` — everything the grammar could pull out of a `room_template.txt` entry, still in its as-written text form.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261222 · Commented: in full 261222
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`RoomProfileParseRecord components`** — *record components (11)*
   - Outline: 11 of 11 have an `@param` in the record's Javadoc. Components: `String profileName, String type, String rating, String rows, String columns, String doors, String tval, List<String> flags, List<String> roomMap, int profileLineNo, int roomMapLineNo`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

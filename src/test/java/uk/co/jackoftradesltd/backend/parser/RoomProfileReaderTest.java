@@ -209,8 +209,9 @@ class RoomProfileReaderTest {
 
     /**
      * The assembler's refusal is a {@link DataFileParseException} that comes straight out of the
-     * reader, naming the {@code name:} line of the bad record and the file. Every fixture puts the
-     * bad record first, so that line is 1.
+     * reader, naming the {@code name:} line of the bad record and the file. Every fixture passed
+     * here puts the bad record first, so that line is 1; a later record is covered by
+     * {@link #aFaultInALaterRecordNamesThatRecordsOwnNameLine}.
      */
     private void assertStopsTheLoad(String fileName, String content, String message) {
         DataFileParseException thrown = assertThrows(DataFileParseException.class,
@@ -218,6 +219,27 @@ class RoomProfileReaderTest {
         assertTrue(thrown.getMessage().contains(message), thrown::getMessage);
         assertTrue(thrown.getMessage().contains("line: 1"), thrown::getMessage);
         assertTrue(thrown.getMessage().contains(fileName), thrown::getMessage);
+    }
+
+    /**
+     * A fault in the second record names that record's own {@code name:} line, not the first
+     * record's. {@code GOOD_RECORD} fills lines 1 to 10, a comment and a blank line follow, so the
+     * bad record's {@code name:} is line 13 and its {@code rows:} is line 16. C names the
+     * {@code rows:} line; the {@code name:} line is this port's choice of anchor, parked with the
+     * move to one {@code Directive} per line (see {@code docs/Parked.md}).
+     *
+     * <p>Function aFaultInALaterRecordNamesThatRecordsOwnNameLine coded on 261222, commented in
+     * full on 261222.
+     */
+    @Test
+    void aFaultInALaterRecordNamesThatRecordsOwnNameLine() {
+        String tooTall = GOOD_RECORD.replace("rows:3", "rows:12");
+        String content = GOOD_RECORD + "\n# a comment\n\n" + tooTall + "\n";
+
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> new RoomProfileReader().parseWithResults(tempFile("second-bad.txt", content)));
+
+        assertTrue(thrown.getMessage().contains("at line: 13 of file: "), thrown::getMessage);
     }
 
     /**

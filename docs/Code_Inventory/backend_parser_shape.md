@@ -41,15 +41,15 @@
 
 ### **`ShapeParseRecord`** — *public record (top-level)*
   - Outline: The raw, un-interpreted capture of one `shape.txt` record, produced by `ShapeGrammar` and consumed by `ShapeAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261222 · Commented: in full 261222
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ShapeParseRecord components`** — *record components (18)*
-  - Outline: 18 of 18 have an `@param` in the record's Javadoc. Components: `String name, String combatToh, String combatTod, String combatToa, String skillDisarmPhys, String skillDisarmMagic, String skillSave, String skillStealth, String skillSearch, String skillMelee, String skillThrow, String skillDig, List<String> oFlags, List<String> pFlags, Map<String,String> values, List<EffectParseRecord> effects, List<String> blowMethod, int line`.
+  - Outline: 18 of 18 have an `@param` in the record's Javadoc. Components: `String name, String combatToh, String combatTod, String combatToa, String skillDisarmPhys, String skillDisarmMagic, String skillSave, String skillStealth, String skillSearch, String skillMelee, String skillThrow, String skillDig, List<String> oFlags, List<String> pFlags, Map<String,String> values, List<EffectParseRecord> effects, List<String> blows, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

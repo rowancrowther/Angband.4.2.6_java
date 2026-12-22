@@ -209,13 +209,13 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
             List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
             List<PlayerBlow> blowList = new ArrayList<>();
             // addFirst because C's parse_shape_blow pushes on the head: the last blow: line is index 0.
-            for (String blow : record.blowMethod()) {
+            for (String blow : record.blows()) {
                 blowList.addFirst(new PlayerBlow(blow));
             }
 
             PlayerShape shape = new PlayerShape(name, toa, toh, tod, skills, oFlags, pFlags,
                     values, elementValues, effects,
-                    record.blowMethod().size(), blowList);
+                    record.blows().size(), blowList);
             // Set the index before adding the shape: size() is then the number of shapes already built,
             // which is C's shape_max++. The other way round, every sidx would be one too high.
             shape.setShapeIndex(shapes.size());

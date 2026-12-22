@@ -26,16 +26,25 @@ import java.util.Map;
  * The raw, un-interpreted capture of one {@code shape.txt} record, produced by
  * {@code ShapeGrammar} and consumed by {@link ShapeAssembler}.
  *
- * <p>Following the suite-wide parse-record convention, every field is a raw {@link String}
- * (or list/map of them): no enum resolution, integer parsing or cross-field validation happens
- * here — that is all deferred to the assembler, which turns this into a
- * {@link uk.co.jackoftradesltd.middle.player.PlayerShape}. Optional directives that were absent
- * arrive as empty strings / empty collections rather than {@code null} (the grammar seeds them),
- * so the only required field is {@link #name}.
+ * <p>Everything taken from the file is kept as the text that was written: no enum resolution, integer
+ * parsing or cross-field validation happens here. That is all left to the assembler, which turns
+ * this into a {@link uk.co.jackoftradesltd.middle.player.PlayerShape}. Each effect is an
+ * {@link EffectParseRecord}, itself unresolved, and {@link #line} is the one number, supplied by the
+ * parser. A directive that was absent arrives as an empty string or an empty collection, not
+ * {@code null} (the grammar seeds them), so the only required field is {@link #name}.
  *
- * <p>The repeatable directives ({@code obj-flags}, {@code player-flags}, {@code values},
- * {@code blow}, and each effect block) are already flattened into their respective collections by
- * the grammar's per-shapes accumulation, so a record carries the union of every such line.
+ * <p>C has no such intermediate stage: the {@code parse_shape_*} handlers in {@code init.c} write
+ * each line straight into {@code struct player_shape} ({@code player.h}). That struct's
+ * {@code sidx} and {@code num_blows} have no component here, being counts rather than anything
+ * written in the file.
+ *
+ * <p>The directives {@code obj-flags}, {@code player-flags}, {@code values}, {@code blow} and
+ * {@code effect} may be repeated, and the grammar gathers every such line of one shape into one
+ * collection. The lists keep file order and any duplicates. {@link #values} keeps the last figure
+ * for a name given twice, as C's {@code parse_shape_values} in {@code init.c} does, and does not
+ * keep file order. A repeated {@code combat:} or {@code skill-*} line replaces the earlier one.
+ *
+ * <p>Class ShapeParseRecord coded before 261222, commented in full on 261222.
  *
  * @param name             the shape's display name (the record header; the only required field)
  * @param combatToh        raw to-hit modifier from the {@code combat:} line, or {@code ""}
@@ -49,12 +58,15 @@ import java.util.Map;
  * @param skillMelee       raw {@code skill-melee:} value, or {@code ""}
  * @param skillThrow       raw {@code skill-throw:} value, or {@code ""}
  * @param skillDig         raw {@code skill-dig:} value, or {@code ""}
- * @param oFlags           object-flag tokens from every {@code obj-flags:} line, unprefixed
- * @param pFlags           player-flag tokens from every {@code player-flags:} line, unprefixed
+ * @param oFlags           object-flag tokens from every {@code obj-flags:} line, as written: an {@code OF_}
+ *                         prefix is kept if the file has one
+ * @param pFlags           player-flag tokens from every {@code player-flags:} line, as written: a
+ *                         {@code PF_} prefix is kept if the file has one
  * @param values           {@code values:} entries as token -> int-string (both {@code obj_mods}
- *                         and {@code RES_}-prefixed elements; the assembler splits the two)
- * @param effects          one raw {@link EffectParseRecord} per effect block on the shapes
- * @param blowMethod       every {@code blow:} verb in order, duplicates preserved (they weight
+ *                         and {@code RES_}-prefixed elements; the assembler splits the two);
+ *                         an empty bracket, {@code STR[]}, is held as {@code "0"}
+ * @param effects          one raw {@link EffectParseRecord} per effect block of the shape, in file order
+ * @param blows            every {@code blow:} verb in file order, duplicates preserved (they weight
  *                         selection frequency)
  * @param line             1-based source line of the {@code name:} header, for error reporting
  * @author Rowan Crowther
@@ -75,6 +87,6 @@ public record ShapeParseRecord(String name,
                                List<String> pFlags,
                                Map<String, String> values,
                                List<EffectParseRecord> effects,
-                               List<String> blowMethod,
+                               List<String> blows,
                                int line) {
 }

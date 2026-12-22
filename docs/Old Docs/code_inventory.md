@@ -1784,7 +1784,7 @@
 
 **record `ShapeParseRecord`** — class Javadoc: ✔ · type stamp: —
 
-- Record components (via `@param`) (18/18 documented): ✔ `name`, `combatToh`, `combatTod`, `combatToa`, `skillDisarmPhys`, `skillDisarmMagic`, `skillSave`, `skillStealth`, `skillSearch`, `skillMelee`, `skillThrow`, `skillDig`, `oFlags`, `pFlags`, `values`, `effects`, `blowMethod`, `line`
+- Record components (via `@param`) (18/18 documented): ✔ `name`, `combatToh`, `combatTod`, `combatToa`, `skillDisarmPhys`, `skillDisarmMagic`, `skillSave`, `skillStealth`, `skillSearch`, `skillMelee`, `skillThrow`, `skillDig`, `oFlags`, `pFlags`, `values`, `effects`, `blows`, `line`
 
 
 ## backend/parser/slay

@@ -11,24 +11,24 @@
 ### **`RealmAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `RealmParseRecord`s from `realm.txt` into typed `MagicRealm` domain objects — the port's equivalent of C's `parse_realm_*` handlers in `init.c`.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105, 261122
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`RealmAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logger the assembler uses for its two failures: the `fatal` line written just before the `DataFileParseException` for a `stat:` with no name and for one that names no stat.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261122
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`RealmAssembler.assemble(List<RealmParseRecord>, String)`** → `List<MagicRealm>` — *public method*
   - Outline: Assembles every parsed realm record into a `MagicRealm`, with the `stat:` text cut at its first colon and resolved to a `Stats` (see the class block for the rules, and for the three kinds of empty stat) and the verb, spell-noun and book-noun passed through unchanged, whatever they say.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261014, 261122
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`RealmParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/realm/RealmParseRecord.java)
 

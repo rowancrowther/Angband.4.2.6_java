@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.backend.parser;
 
 import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
@@ -42,8 +43,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * prefix); the verb, spell-noun and book-noun are kept as the free text C stores, so any book-noun
  * loads. There are no cross-file references, so no {@code GameConstants} seeding is required.
  *
- * <p>{@link MagicRealm} exposes only {@code getName()}, so the remaining assertions read its private
- * fields reflectively via {@link #field}.
+ * <p>{@link MagicRealm} exposes only {@code getName()} and {@code getStat()}, so the verb, spell-noun
+ * and book-noun are read reflectively via {@link #field}, as the stat is in most tests here.
+ *
+ * <p>Class RealmReaderTest coded before 261222, updated on 261222 to name {@code getStat()} and to add
+ * the two repeated {@code stat:} tests.
  *
  * @author Rowan Crowther
  */
@@ -505,6 +509,36 @@ class RealmReaderTest {
         assertEquals("invoke", field(r, "verb"));
         assertEquals("rite", field(r, "spellNoun"));
         assertEquals("codex", field(r, "bookNoun"));
+    }
+
+    /**
+     * C's {@code parse_realm_stat} checks each {@code stat:} line as it is read, so an unknown stat
+     * stops the load ({@code PARSE_ERROR_INVALID_SPELL_STAT}) even when a good line follows. Java
+     * loads the realm as {@code INT}, because the grammar keeps only the last line. Parked, see
+     * {@code docs/Parked.md}.
+     *
+     * <p>Function aBadEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine coded on 261222,
+     * commented in full on 261222.
+     */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last stat: line, so a bad earlier one is never checked")
+    void aBadEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertThrows(DataFileParseException.class,
+                () -> load("bad-earlier-stat.txt", "name:weird\nstat:ZZZ\nstat:INT\n"));
+    }
+
+    /**
+     * The same for a {@code stat:} line with no name, which C's {@code parser_parse} refuses with
+     * {@code PARSE_ERROR_MISSING_FIELD}.
+     *
+     * <p>Function anEmptyEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine coded on 261222,
+     * commented in full on 261222.
+     */
+    @Test
+    @Disabled("Known divergence, parked: the record keeps only the last stat: line, so an empty earlier one is never checked")
+    void anEmptyEarlierStatLineIsRefusedHereWhereJavaKeepsTheLastLine() {
+        assertThrows(DataFileParseException.class,
+                () -> load("empty-earlier-stat.txt", "name:weird\nstat:\nstat:INT\n"));
     }
 
     /**

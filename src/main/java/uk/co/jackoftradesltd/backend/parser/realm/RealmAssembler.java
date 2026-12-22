@@ -39,12 +39,15 @@ import java.util.List;
  * accepts any text there. There are no cross-file references, so — unlike most assemblers — this one
  * needs nothing loaded into {@code GameConstants} first.
  *
- * <p><b>Every fault stops the load.</b> Two faults can be found here, both in the stat: a
+ * <p><b>Every fault that reaches this class stops the load.</b> Two can, both in the stat: a
  * {@code stat:} line with no name in it, and a name that matches no stat. Each logs at {@code fatal}
  * and throws {@link DataFileParseException}, as C ends the whole {@code realm.txt} load for both:
  * {@code PARSE_ERROR_MISSING_FIELD} from {@code parser_parse} when the {@code sym} field has no token,
  * and {@code PARSE_ERROR_INVALID_SPELL_STAT} from {@code parse_realm_stat} when
- * {@code stat_name_to_idx} answers {@code -1}. No realm is ever dropped.
+ * {@code stat_name_to_idx} answers {@code -1}. No realm is ever dropped. One fault does not reach
+ * it: C checks each {@code stat:} line as it is read, but the grammar keeps only a realm's last one,
+ * so {@code stat:ZZZ} followed by {@code stat:INT} loads as {@code INT} where C refuses the first
+ * line (parked, see {@code docs/Parked.md}).
  *
  * <p><b>The stat.</b> {@code stat} is a {@code sym} in C, which {@code parser_parse} reads with
  * {@code strtok(sp, ":")}: leading colons are skipped and the value stops at the next colon. The
@@ -76,9 +79,9 @@ import java.util.List;
  * {@code ""} for a directive the record lacks, where C leaves the pointer {@code NULL}
  * (see {@code docs/grammar_issues.md}); nothing in the port reads those fields yet.
  *
- * <p>Class RealmAssembler coded before 260915, commented in full on 261029, updated on 261105 for
- * the removal of the soft-error path and on 261122 to cut the stat at its first colon as C's
- * {@code sym} field does.
+ * <p>Class RealmAssembler coded before 260915, commented in full on 261222, updated on 261105 for
+ * the removal of the soft-error path, on 261122 to cut the stat at its first colon as C's
+ * {@code sym} field does and on 261222 to record the repeated {@code stat:} line.
  *
  * @author Rowan Crowther
  */
@@ -87,7 +90,7 @@ public class RealmAssembler implements Assembler<RealmParseRecord, List<MagicRea
      * Logger the assembler uses for its two failures: the {@code fatal} line written just before the
      * {@link DataFileParseException} for a {@code stat:} with no name and for one that names no stat.
      *
-     * <p>Field logger coded before 260915, commented in full on 261029, updated on 261122 for the
+     * <p>Field logger coded before 260915, commented in full on 261222, updated on 261122 for the
      * second failure.
      */
     private static final Logger logger = LogManager.getLogger();
@@ -106,14 +109,15 @@ public class RealmAssembler implements Assembler<RealmParseRecord, List<MagicRea
      * <p><b>Order.</b> The result is in <em>reverse</em> file order. C's {@code parse_realm_name}
      * pushes each realm onto the head of the {@code realms} list and {@code finish_parse_realm}
      * keeps the list as built, so the last realm in {@code realm.txt} is first. The loop does the
-     * same with {@code addFirst}, so the shipped file gives shadow, nature, divine, arcane. Realms
-     * are looked up by name, so the order changes nothing there; it is kept so that anything which
-     * walks the whole list meets the realms in C's order.
+     * same with {@code addFirst}, so the shipped file gives shadow, nature, divine, arcane. The order
+     * decides a lookup by name only when two realms share a name: the lookup takes the first match,
+     * so the later realm in the file is found, as in C's {@code lookup_realm} ({@code player.c}).
      *
      * <p>Function assemble coded before 260915, updated on 261014 to stop resolving the book-noun
      * to a {@link TValue} and on 261029 to stop the load on an unresolvable stat and to read an
-     * absent stat as strength, commented in full on 261029, updated on 261122 to cut the stat at its
-     * first colon and to refuse a {@code stat:} line with no name.
+     * absent stat as strength, commented in full on 261222, updated on 261122 to cut the stat at its
+     * first colon and to refuse a {@code stat:} line with no name, and on 261222 to correct what the
+     * order affects.
      *
      * @param records  the raw per-realm parse records, in file order
      * @param filename the file the records came from, named in the failure message
@@ -138,9 +142,10 @@ public class RealmAssembler implements Assembler<RealmParseRecord, List<MagicRea
                 throw new DataFileParseException(message);
             }
             if (statName.isEmpty()) {
+                // C zero-fills a new realm, and index 0 is STAT_STR.
                 stat = Stats.STAT_STR;
             } else {
-                // Cut initial colons
+                // Cut initial colons, as C's strtok(sp, ":") skips leading delimiters.
                 while (!statName.isEmpty() && statName.charAt(0) == ':')
                     statName = statName.substring(1);
                 // Cut to first colon
@@ -159,6 +164,7 @@ public class RealmAssembler implements Assembler<RealmParseRecord, List<MagicRea
             String spellNoun = record.spellNoun();
             String bookNoun = record.bookNoun();
 
+            // addFirst, not add: C pushes each new realm onto the head of its list.
             realms.addFirst(new MagicRealm(name, stat, verb, spellNoun, bookNoun));
         }
 

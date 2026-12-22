@@ -157,6 +157,22 @@ class RealmAssemblerTest {
                 e.getMessage());
     }
 
+    /**
+     * A {@code null} stat is a {@code stat:} line with no name, which C's {@code parser_parse}
+     * refuses with {@code PARSE_ERROR_MISSING_FIELD}. It must not be read as the absent line, which
+     * is {@code ""} and loads as strength.
+     *
+     * <p>Function aStatLineWithNoNameIsRefusedWithItsOwnMessage coded on 261222, commented in full on
+     * 261222.
+     */
+    @Test
+    void aStatLineWithNoNameIsRefusedWithItsOwnMessage() {
+        DataFileParseException e = refused(record("weird", null, 12));
+
+        assertEquals("Realm starting at line: 12 of file: realm.txt has an empty stat value",
+                e.getMessage());
+    }
+
     @Test
     void aBadStatStopsTheLoadAtTheFirstBadRecord() {
         // C quits at the first bad stat, so the realms before it are lost and the ones after never read.
@@ -165,6 +181,37 @@ class RealmAssemblerTest {
 
         assertTrue(e.getMessage().contains("line: 8 "), e::getMessage);
         assertTrue(e.getMessage().endsWith("ZZZ"), e::getMessage);
+    }
+
+    // ---- the colons, as strtok(sp, ":") cuts a sym field ------------------
+
+    /**
+     * C reads {@code stat} as a {@code sym}, so {@code strtok} skips any leading colons and ends the
+     * value at the next one.
+     *
+     * <p>Function theStatIsCutAtColonsAsStrtokDoes coded on 261222, commented in full on 261222.
+     */
+    @Test
+    void theStatIsCutAtColonsAsStrtokDoes() {
+        for (String value : new String[]{"INT:", "INT::", "INT:WIS", ":INT", "::INT", ":::INT:WIS"}) {
+            assertEquals(Stats.STAT_INT, statOf(value), value);
+        }
+    }
+
+    /**
+     * Where C finds no token, or a token that is no stat, the load stops. Text after the first token
+     * is never looked at, and blanks stay part of the token. The message quotes the raw text.
+     *
+     * <p>Function aCutStatThatNamesNoStatIsRefused coded on 261222, commented in full on 261222.
+     */
+    @Test
+    void aCutStatThatNamesNoStatIsRefused() {
+        for (String value : new String[]{"::", ":::", "ZZZ:INT", "NONE:INT", " :INT", "INT :x", ": INT"}) {
+            DataFileParseException e = refused(record("r", value, 4));
+
+            assertEquals("Realm starting at line: 4 of file: realm.txt has an illegal stat value: " + value,
+                    e.getMessage());
+        }
     }
 
     // ---- order, count and the free text ----------------------------------

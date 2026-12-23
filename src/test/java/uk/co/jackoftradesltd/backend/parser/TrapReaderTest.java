@@ -506,6 +506,49 @@ class TrapReaderTest {
         assertEquals(20, power.getBase());
     }
 
+    /**
+     * Parked difference (261223, {@code docs/Parked.md}): {@code appear} is three {@code uint}s, and
+     * {@code parser_parse} ({@code parser.c}) refuses a minus on any of them as it reads the line, so C
+     * stops at the bad first line. The grammar keeps only the last {@code appear:} line, so the
+     * assembler never sees the bad one. When the grammar keeps every line, this changes to expect a
+     * refusal.
+     *
+     * <p>Function aBadAppearLineBeforeAGoodOneIsLostHereWhereCRefusesIt coded on 261223, commented in
+     * full on 261223.
+     */
+    @Test
+    void aBadAppearLineBeforeAGoodOneIsLostHereWhereCRefusesIt() throws Exception {
+        for (String bad : List.of("-1:2:3", "1:-2:3", "1:2:-3")) {
+            // The bad line is refused on its own, so it is only the later line that hides it.
+            assertThrows(DataFileParseException.class,
+                    () -> load("bad-appear-alone.txt", "name:a:b\nappear:" + bad + "\n"), bad);
+
+            TrapKind t = load("bad-appear-first.txt", "name:a:b\nappear:" + bad + "\nappear:4:5:6\n")
+                    .items().getFirst();
+            assertEquals(4, (int) field(t, "rarity"), bad);
+            assertEquals(5, (int) field(t, "minDepth"), bad);
+            assertEquals(6, (int) field(t, "maxNum"), bad);
+        }
+    }
+
+    /**
+     * Parked difference (261223, {@code docs/Parked.md}): C runs each line's handler as it reads it, so
+     * it stops at the bad {@code flags:} on line 3 with {@code PARSE_ERROR_INVALID_FLAG}.
+     * {@code TrapAssembler} checks {@code appear:} before {@code flags:} whatever order they were
+     * written in, and names the record's {@code name:} line, which is line 2 here.
+     *
+     * <p>Function aFaultIsReportedAtTheNameLineInAFixedOrderHereWhereCNamesTheFirstBadLine coded on
+     * 261223, commented in full on 261223.
+     */
+    @Test
+    void aFaultIsReportedAtTheNameLineInAFixedOrderHereWhereCNamesTheFirstBadLine() {
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("fault-order.txt", "# a comment\nname:a:b\nflags:NOTAFLAG\nappear:-1:2:3\n"));
+
+        assertTrue(e.getMessage().contains("at line: 2 of file: "), e::getMessage);
+        assertTrue(e.getMessage().contains("negative rarity value: -1"), e::getMessage);
+    }
+
     /** C: {@code grab_flag} turns bits on and never off, so repeated lines accumulate. */
     @Test
     void repeatedFlagAndSaveLinesAccumulateAsInC() throws IOException {

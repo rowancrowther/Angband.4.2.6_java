@@ -57,8 +57,11 @@ import java.util.List;
  *       each as a {@code uint}, refusing a leading {@code -} with {@code PARSE_ERROR_NOT_NUMBER} and
  *       otherwise reading it with {@code strtoul} in base 0, so the port refuses a minus with
  *       {@link ParseUtils#minusFound(String)} and reads the rest through
- *       {@link ParseUtils#parseIntString(String, String, int, String, String)}, which takes the same
- *       hexadecimal and octal prefixes;</li>
+ *       {@link ParseUtils#parseIntString(String, String, int, String, String)}, also in base
+ *       0, so {@code 010} is 8 in both. {@code parseIntString} would take a {@code 0x} prefix too,
+ *       but none reaches it from a file: {@code TrapLexer} passes only decimal digits with an
+ *       optional minus, so a {@code 0x}, a leading {@code +} or a trailing blank is a syntax error
+ *       where C loads it (parked 261223, {@code docs/Parked.md});</li>
  *   <li>{@code visibility:} becomes the {@code power} {@link Random} through
  *       {@link Random#parseStr(String)}; text it cannot read ends the load, as C's
  *       {@code PARSE_ERROR_NOT_RANDOM} does. C reads the line with {@code dice_parse_string()} and
@@ -104,7 +107,8 @@ import java.util.List;
  * updated 261020 for the zeroed defaults; rewritten 261030 once soft errors became fatal and the
  * sentinels were refused; updated on 261105 for the removal of the soft-error path and to let
  * {@code save:MAX} load; updated on 261223 for the {@code visibility:} differences, the lenient flag
- * lookups, the missing description and the {@code '\0'} default glyph).
+ * lookups, the missing description, the {@code '\0'} default glyph and the {@code appear:} number
+ * forms).
  *
  * @author Rowan Crowther
  */

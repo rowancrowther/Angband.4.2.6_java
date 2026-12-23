@@ -445,15 +445,15 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`TrapEnum.lookup(String)`** → `TrapEnum` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
+  - Outline: Finds a trap flag by name, sentinels included.
+  - Coded: before 261223 · Commented: in full 261223
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`TrapEnum.lookupNoSentinel(String)`** → `TrapEnum` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
+  - Outline: Finds a trap flag by name for a `flags:` line of `trap.txt`: the same search as `#lookup(String)`, but `#TRF_NONE` and `#TRF_MAX` are answered as "not found".
+  - Coded: before 261223 · Commented: in full 261223
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

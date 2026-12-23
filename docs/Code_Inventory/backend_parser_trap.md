@@ -10,46 +10,46 @@
 
 ### **`TrapAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `TrapParseRecord`s from `TrapGrammar` into domain `TrapKind`s — C's `struct trap_kind`, the trap template loaded from `trap.txt` (Java port of the `parse_trap_*` handlers in `src/init.c`).
-  - Coded: before 260915 · Commented: in full 261030 · Later edits: 261020, 261105
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261030 · Later edits: 261020, 261105, 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message logged before each `DataFileParseException` this class throws.
   - Coded: before 260915 · Commented: in full 261030
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapAssembler.assemble(List<TrapParseRecord>, String)`** → `List<TrapKind>` — *public method*
   - Outline: Assembles every parsed trap record into a `TrapKind`, in file order — the Java form of the `parse_trap_*` handlers in `init.c` filling each `struct trap_kind`, followed by `finish_parse_trap()` numbering them.
-  - Coded: before 260915 · Commented: in full 261030 · Later edits: 261020
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261030 · Later edits: 261020, 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapAssembler.createError(int, String, String)`** → `DataFileParseException` — *private method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Logs a fatal message for a refused record and builds the exception that carries it.
+  - Coded: before 261223 · Commented: in full 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TrapParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/trap/TrapParseRecord.java)
 
 ### **`TrapParseRecord`** — *public record (top-level)*
-  - Outline: The raw, pre-assembly capture of one `trap.txt` record — every field a `String` (or list of strings) exactly as the grammar read it, before `TrapAssembler` resolves colours, flags, dice and effects into a `uk.co.jackoftradesltd.middle.cave.TrapKind`.
-  - Coded: before 261105 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The text of one `trap.txt` record, as `TrapGrammar` collected it and before any of it is interpreted.
+  - Coded: before 261105 · Commented: in full 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TrapParseRecord components`** — *record components (18)*
   - Outline: 18 of 18 have an `@param` in the record's Javadoc. Components: `String name, String text, String description, String message, String saveMessage, String failMessage, String xtraMessage, String glyph, String colour, String rarity, String minDepth, String maxNum, String power, List<String> flags, List<String> saveFlags, List<EffectParseRecord> effects, List<EffectParseRecord> xtraEffects, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

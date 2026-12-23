@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.slay.SlayAssembler;
 import uk.co.jackoftradesltd.backend.parser.slay.SlayParseRecord;
@@ -38,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link SlayAssembler}.
  *
  * <p>These construct {@link SlayParseRecord}s directly - no grammar, no reader - so values the
- * lexer would never produce (a lower-case flag, an {@code RF_} prefix, a leading space) can still
- * reach the assembler. End-to-end cases live in {@code SlayReaderTest}.
+ * lexer would never produce (a lower-case flag, a leading space) can still reach the assembler. An
+ * upper-case {@code RF_} prefix does lex, so it reaches the assembler from a file too. End-to-end cases live in {@code SlayReaderTest}.
  *
  * <p>The expected values are worked out from C, not from the Java:
  * <ul>
@@ -51,7 +52,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *       {@code PARSE_ERROR_INVALID_SLAY}, and nothing requires a first;</li>
  *   <li>the race flag from {@code lookup_flag} in {@code datafile.c}, which compares with
  *       {@code streq} (exact case) from {@code FLAG_START} (1), so {@code NONE} at index 0 is never
- *       matched, and there is no {@code MAX} row;</li>
+ *       matched, and there is no {@code MAX} row. Java's lookup ignores case and takes the
+ *       {@code RF_} prefix as optional, an accepted deviation of 2026-12-09;</li>
  *   <li>the base from {@code lookup_monster_base} in {@code mon-util.c}, also {@code streq}. C
  *       refuses every base because {@code slays} is parsed before {@code monster bases} in
  *       {@code init.c}; Java resolves a matching one, an accepted deviation of 2026-10-29;</li>
@@ -63,7 +65,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>the stop-the-load policy: C's first parser error ends the whole file.</li>
  * </ul>
  *
- * <p>Class SlayAssemblerTest coded on 261029, commented in full on 261029.
+ * <p>Class SlayAssemblerTest coded on 261029, commented in full on 261029, updated on 261223 for the
+ * lenient race flag lookup and for the repeated-target marks and further number forms.
  *
  * @author Rowan Crowther
  */
@@ -208,12 +211,22 @@ class SlayAssemblerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"NOTAFLAG", "evil", "Evil", "RF_EVIL", "MAX", "RF_MAX", " EVIL"})
-    void anyNameLookupFlagWouldMissIsRefused(String flag) {
-        // streq: exact case, no RF_ prefix; there is no MAX row in mon_race_flags.
+    @ValueSource(strings = {"NOTAFLAG", "MAX", "RF_MAX", " EVIL"})
+    void aNameWithNoRaceFlagRowIsRefusedAsInC(String flag) {
+        // lookup_flag finds none of these: there is no MAX row in mon_race_flags, and streq does
+        // not trim the leading space.
         DataFileParseException e = refused(record("EVIL_2", flag, "", "2", "18", "200"));
         assertTrue(e.getMessage().contains("race flag"), e::getMessage);
         assertTrue(e.getMessage().contains(flag), e::getMessage);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"evil", "Evil", "RF_EVIL", "rf_evil"})
+    void aRaceFlagIsCaseAndPrefixLenientHereWhereCRefusesIt(String flag) {
+        // C: lookup_flag compares the bare upper-case name with streq, so each of these is
+        // PARSE_ERROR_INVALID_FLAG. Accepted 261209 ("Enum lookups" in docs/Accepted_Deviations.md).
+        Slay slay = one(record("EVIL_2", flag, "", "2", "18", "200"));
+        assertTrue(slay.toString().contains("raceFlag=RF_EVIL"), slay::toString);
     }
 
     @Test
@@ -333,6 +346,42 @@ class SlayAssemblerTest {
     void aLeadingMinusOnThePowerIsRefused(String text) {
         DataFileParseException e = refused(record("EVIL_2", "EVIL", "", "2", "18", text));
         assertTrue(e.getMessage().contains("power"), e::getMessage);
+    }
+
+    @Test
+    void aBlankBeforeAMinusPassesTheUintTestAsInC() {
+        // parser.c looks only at the first character for '-'; strtoul then skips the blank and
+        // negates, and the int field holds -1. No file can reach this, as the lexer refuses it.
+        assertEquals(-1, one(record("EVIL_2", "EVIL", "", " -1", "18", "200")).getMultiplier());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"+5, 5", "12abc, 12", "08, 0", "0x1F, 31", "0X10, 16", "+010, 8"})
+    void aFigureIsReadAsFarAsStrtoulBaseZeroReadsIt(String text, int expected) {
+        assertEquals(expected, one(record("EVIL_2", "EVIL", "", text, "18", "200")).getMultiplier());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"+", "-", "abc", "+-5", " "})
+    void aFigureStrtoulReadsNothingFromIsRefused(String text) {
+        // z == tok in parser.c: PARSE_ERROR_NOT_NUMBER.
+        refused(record("EVIL_2", "EVIL", "", text, "18", "200"));
+    }
+
+    // ---- Repeated target ---------------------------------------------------
+
+    @Test
+    void theGrammarsMarkForARepeatedRaceFlagIsRefused() {
+        // parse_slay_race_flag: PARSE_ERROR_INVALID_SLAY once race_flag is set.
+        DataFileParseException e = refused(record("EVIL_2", "ERROR", "", "2", "18", "200"));
+        assertTrue(e.getMessage().contains("Multiple race flags"), e::getMessage);
+    }
+
+    @Test
+    void theGrammarsMarkForARepeatedBaseIsRefused() {
+        // parse_slay_base refuses a second base.
+        DataFileParseException e = refused(record("DRAGON_5", "", "ERROR", "5", "35", "110"));
+        assertTrue(e.getMessage().contains("Multiple monster bases"), e::getMessage);
     }
 
     // ---- Stop the load ----------------------------------------------------------

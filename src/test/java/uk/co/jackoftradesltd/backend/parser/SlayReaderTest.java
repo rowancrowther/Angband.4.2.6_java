@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * assembler throws a {@code DataFileParseException} out of the reader, as C's first parser error
  * ends the file.
  *
- * <p>The assembler resolves {@code base:} via {@link MonsterRegistry#getBaseFromName}, which reads the
+ * <p>The assembler resolves {@code base:} via {@link MonsterRegistry#lookupMonsterBase}, which reads the
  * static {@code monsterBases} list (and throws if it is {@code null}); loading those in turn needs
  * {@code monsterPains}. Rather than run the whole heavy {@code GameConstants.init()}, {@link #seed()}
  * loads {@code pain.txt} then {@code monster_base.txt} directly through their readers and injects the
@@ -62,7 +62,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Class SlayReaderTest coded before 261017, extended and commented in full on 261017,
  * updated on 261105 for the removal of the soft-error path, and on 261212 for the missing-number
- * pin and the removal of the reference to a lexer/grammar test that does not exist.
+ * pin and the removal of the reference to a lexer/grammar test that does not exist, and on 261223 for how a base
+ * is looked up and what a miss does.
  *
  * @author Rowan Crowther
  */
@@ -160,8 +161,8 @@ class SlayReaderTest {
 
     @Test
     void syntheticBaseSlayResolvesAgainstTheLoadedMonsterBases() throws IOException {
-        // A base: record never appears in the shipped slay.txt, so this is the only coverage of the
-        // base branch - it also proves getMonsterBase found a match (a miss would skip the record).
+        // A base: record never appears in the shipped slay.txt, so this is the end-to-end
+        // cover for a base that resolves: lookupMonsterBase found a match (a miss stops the load).
         ParseResult<Slay> result =
                 load("ok-base.txt", slay("DRAGON_5", "base:" + KNOWN_BASE, "5", "35", "110"));
 

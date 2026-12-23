@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7395 items.
-- Checked (every one of the four boxes ticked): 155 of 633 files, 1315 of 7395 items.
+- 633 files, 7396 items.
+- Checked (every one of the four boxes ticked): 155 of 633 files, 1315 of 7396 items.
 
 ## Packages
 
@@ -61,7 +61,7 @@
 - [x] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 6 items
 - [x] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 6 items
 - [x] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 6 items
-- [ ] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 5 items
+- [ ] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
 - [ ] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 5 items
 - [ ] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 5 items
 - [ ] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 5 items
@@ -151,9 +151,4 @@
 
 - 5263 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser_shape.md → ShapeParseRecord.java → ShapeParseRecord
-- backend_parser_shape.md → ShapeParseRecord.java → ShapeParseRecord components
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

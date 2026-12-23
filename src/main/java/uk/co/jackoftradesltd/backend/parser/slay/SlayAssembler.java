@@ -55,9 +55,9 @@ import java.util.List;
  * {@link DataFileParseException}, and no later record is read. The faults are
  * an unknown race flag (a miss, or
  * {@code NONE}, which {@code lookup_flag} in {@code datafile.c} never matches
- * because it starts at {@code FLAG_START}), an unknown monster base, both a
- * race flag and a base, a leading {@code -} on a number, and a number with no
- * digits.
+ * because it starts at {@code FLAG_START}), an unknown monster base, a second
+ * {@code race-flag:} or a second {@code base:} in one record, both a race flag
+ * and a base, a leading {@code -} on a number, and a number with no digits.
  *
  * <p><strong>Absent directives.</strong> C allocates each slay zeroed, so a
  * directive left out keeps its zero: the three numbers load as 0, and
@@ -65,6 +65,14 @@ import java.util.List;
  * The grammar hands over empty text for a directive it did not see, and the
  * assembler turns empty text into 0 for a number and into {@code null} for the
  * three strings.
+ *
+ * <p><strong>Which fault is named (parked).</strong> C's handlers act on each line as it is read, so
+ * it names the first bad line, under that line's number. A {@link SlayParseRecord} keeps one value
+ * per directive and only the line of the {@code code:} header, so the message here names that line,
+ * and a record with several faults is checked in a fixed order: repeated race flag, repeated base,
+ * race flag with base, the target lookup, {@code multiplier}, {@code o-multiplier},
+ * {@code power}. {@code SlayGrammar} marks a repeated {@code race-flag:} or {@code base:} by writing
+ * the text {@code ERROR} over its value. The load stops in both. See {@code docs/Parked.md}.
  *
  * <p><strong>Accepted deviation (2026-10-29): {@code base:} is resolved.</strong>
  * In {@code init.c} the {@code slays} parser runs before {@code monster bases},
@@ -75,7 +83,8 @@ import java.util.List;
  * {@code base:}. See "Slay" in {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class SlayAssembler coded before 260915, commented in full on 261029, updated on 261105 for the
- * removal of the soft-error path.
+ * removal of the soft-error path, and on 261223 for the repeated race flag or base in the fault list
+ * and for which fault is named.
  *
  * @author Rowan Crowther
  */
@@ -98,13 +107,17 @@ public class SlayAssembler implements Assembler<SlayParseRecord, List<Slay>> {
      *   <li>{@code name}, {@code melee-verb} and {@code range-verb} are stored as written, and empty
      *       text (the directive was absent) becomes {@code null}, as the zeroed record leaves
      *       {@code NULL}.</li>
-     *   <li>The race flag is matched in exact case against the {@code RF_} constants, as
-     *       {@code lookup_flag} matches with {@code streq}. An unknown name and {@code NONE} are
-     *       refused. {@code MAX} has no constant, so it is refused as an unknown name.</li>
+     *   <li>The race flag is found by {@link MonsterRaceFlag#lookupNoSentinel(String)}, which ignores
+     *       case and takes the {@code RF_} prefix as optional. C's {@code lookup_flag} compares the
+     *       bare name with {@code streq}, so {@code RF_EVIL} loads here and is refused there
+     *       (accepted 261209, see "Enum lookups" in {@code docs/Accepted_Deviations.md}); the lexer
+     *       refuses lower case before it gets this far. An unknown name and {@code NONE} are refused,
+     *       as in C. {@code MAX} has no constant, so it is refused as an unknown name.</li>
      *   <li>The base is matched in exact case against the loaded monster bases, and an unknown name
      *       is refused. C refuses every base (see the class block); here a matching one resolves.</li>
-     *   <li>A race flag and a base together are refused. Neither is accepted, and both stay
-     *       {@code null}.</li>
+     *   <li>A second {@code race-flag:} or a second {@code base:} in one record is refused, even with
+     *       the same value, as is a race flag and a base together. A record with neither loads, and
+     *       both stay {@code null}.</li>
      *   <li>{@code multiplier}, {@code o-multiplier} and {@code power} are refused if the text starts
      *       with {@code -}, whatever the value, so {@code -0} goes too, as {@code parser_getuint}
      *       refuses it. Otherwise {@link ParseUtils#parseIntString} reads them in base 0 as
@@ -113,12 +126,16 @@ public class SlayAssembler implements Assembler<SlayParseRecord, List<Slay>> {
      *       {@code ParseUtils}).</li>
      * </ul>
      *
+     * <p>Within a record the checks run in the order given in the class block, not in file order, and
+     * the message names the line of the {@code code:} header.
+     *
      * <p>The result is in reverse file order, because C's parser prepends each slay to a list and
      * {@code finish_parse_slay} copies that list into {@code slays[]} from the head: the last
      * record in {@code slay.txt} comes first, as {@code slays[1]}. Consumers that keep the first of
      * several equivalent slays, such as {@code Rune.initRunes}, depend on this.
      *
-     * <p>Function assemble coded before 260915, commented in full on 261029.
+     * <p>Function assemble coded before 260915, commented in full on 261223 (first written 261029;
+     * lenient race flag lookup, repeated race flag or base, and check order added 261223).
      *
      * @param records  the raw slay records from the parser
      * @param filename the file being read, for the fault messages
@@ -137,75 +154,48 @@ public class SlayAssembler implements Assembler<SlayParseRecord, List<Slay>> {
             String rawRaceFlag = record.raceFlag();
             String rawBase = record.base();
 
+            // "ERROR" is SlayGrammar's marker, not text expected from the file: the grammar writes it over
+            // the value when race-flag: or base: is repeated in one record, which C refuses.
             if (rawRaceFlag.equals("ERROR")) {
-                String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal state. Multiple race flags found.";
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal state. Multiple race flags found");
             }
 
             if (rawBase.equals("ERROR")) {
-                String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal state. Multiple monster bases found.";
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, 
+                        "an illegal state. Multiple monster bases found");
             }
             
             // A second target on one slay is invalid; a race flag and a base together is the second.
             if (!rawRaceFlag.isEmpty() && !rawBase.isEmpty()) {
-                String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal state. Both monster race flag and monster base are not empty";
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename,
+                        "an illegal state. Both monster race flag and monster base are not empty");
             }
             // Resolve whichever one is present, leaving the other null; with neither, both stay null as in C.
             MonsterRaceFlag monsterRaceFlag = null;
             MonsterBase monsterBase = null;
             if (!rawRaceFlag.isEmpty()) {
-                try {
-                    monsterRaceFlag = MonsterRaceFlag.valueOf("RF_" + rawRaceFlag);
-                    if (monsterRaceFlag == MonsterRaceFlag.RF_NONE) {
-                        String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel monster race flag value: " + rawRaceFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                } catch (IllegalArgumentException e) {
-                    String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal monster race flag value: " + rawRaceFlag;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                monsterRaceFlag = MonsterRaceFlag.lookupNoSentinel(rawRaceFlag);
+                if (monsterRaceFlag == null) {
+                    throw createError(line, filename, "an illegal monster race flag value: " + rawRaceFlag);
                 }
             } else if (!rawBase.isEmpty()) {
                 monsterBase = MonsterRegistry.lookupMonsterBase(rawBase);
                 if (monsterBase == null) {
-                    String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal monster base value: " + rawBase;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal monster base value: " + rawBase);
                 }
             }
             // multiplier / o-multiplier / power are uint in C: a leading '-' is refused first, then
             // parseIntString reads base 0, gives 0 for an absent directive and clamps above INT_MAX.
             if (ParseUtils.minusFound(record.mult())) {
-                String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal negative multiplier value: " + record.mult();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal negative multiplier value: " + record.mult());
             }
             int multiplier = ParseUtils.parseIntString("Slay", record.mult(), line, filename, "multiplier");
             if (ParseUtils.minusFound(record.oMult())) {
-                String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal negative o-multiplier value: " + record.oMult();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal negative o-multiplier value: " + record.oMult());
             }
             int oMult = ParseUtils.parseIntString("Slay", record.oMult(), line, filename, "o-multiplier");
             if (ParseUtils.minusFound(record.power())) {
-                String message = "Slay starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal negative power value: " + record.power();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal negative power value: " + record.power());
             }
             int power = ParseUtils.parseIntString("Slay", record.power(), line, filename, "power");
             String meleeVerb = record.meleeVerb().isEmpty() ? null : record.meleeVerb();
@@ -216,5 +206,24 @@ public class SlayAssembler implements Assembler<SlayParseRecord, List<Slay>> {
         }
 
         return slays;
+    }
+    
+    /**
+     * Builds, and logs at fatal level, the exception for a fault this class finds itself; the caller
+     * throws it. A number with no digits does not come through here, as {@link ParseUtils} logs and
+     * throws that one. The message reads {@code Slay starting at line: N of file: F has <message>}.
+     * C has no counterpart: its handlers return a {@code parser_error} code.
+     *
+     * <p>Function createError coded before 261223, commented in full on 261223.
+     *
+     * @param line     the line of the record's {@code code:} header
+     * @param filename the file being read
+     * @param message  what is wrong, worded to follow "has", with the offending value where there is one
+     * @return the exception to throw
+     */
+    private DataFileParseException createError(int line, String filename, String message) {
+        String errorMessage = "Slay starting at line: " + line + " of file: " + filename + " has " + message;
+        logger.fatal(errorMessage);
+        return new DataFileParseException(errorMessage);
     }
 }

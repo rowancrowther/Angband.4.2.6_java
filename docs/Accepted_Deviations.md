@@ -63,7 +63,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   prefix only, for the same reason; `NONE` is refused there as in C, through `lookupNoSentinel`; added 2026-12-18),
   and, through the Brand assembler, `aResistFlagIsCaseAndPrefixLenient` and `aVulnFlagIsCaseAndPrefixLenient` in
   `BrandAssemblerTest` (`im_fire`, `RF_IM_FIRE`, `Im_Fire` and `rf_im_fire` for the resist flag and the matching four
-  for the vuln flag, all found where C refuses them; recorded 2026-12-15), and, for `PlayerFlag`, through the class
+  for the vuln flag, all found where C refuses them; recorded 2026-12-15), and, through the Slay assembler,
+  `aRaceFlagIsCaseAndPrefixLenientHereWhereCRefusesIt` in `SlayAssemblerTest` (`evil`, `Evil`, `RF_EVIL` and
+  `rf_evil`; only the prefix is reachable from a file, as the lexer takes no lower case; `NONE` is refused as in C,
+  through `lookupNoSentinel`; added 2026-12-23), and, for `PlayerFlag`, through the class
   assembler, `aPrefixedFlagNameLoadsHereWhereCRefusesIt` (`PF_ZERO_FAIL`, and `OF_SUST_STR` for `ObjectFlag`) and
   `aLowerCasePlayerFlagLoadsHereWhereCRefusesIt` (`zero_fail` and `Zero_Fail`) in `PlayerClassAssemblerTest` (the
   tests predate this record; recorded 2026-12-21). `aCodeIsFoundOnlyInTheListForItsType` in

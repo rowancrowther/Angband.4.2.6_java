@@ -45,6 +45,11 @@ import java.util.*;
  * from step 0, and any step it does not reach keeps the earlier value: {@code r,o,y} then {@code g}
  * gives {@code [g,o,y]}. This assembler does the same; it is not a last-block-wins replace.
  * <p>
+ * <strong>Step line with no header.</strong> C's parse context is zero-filled, so a
+ * {@code flicker-color:} line before any {@code flicker:} line writes into row 0, the row for
+ * {@link ColourEnum#COLOUR_DARK}. A record here always starts at a header, and
+ * {@code VisualsGrammar} refuses a step line outside a block, so this assembler never sees one.
+ * <p>
  * <strong>List wrapping.</strong> The whole file collapses to one aggregate, but
  * {@code GrammarDriver} only drives list-shaped assemblers ({@code Assembler<R, List<T>>}), so the
  * single table is returned as a one-element list and the reader unwraps it with
@@ -62,11 +67,20 @@ import java.util.*;
  * {@code colourChar}, the record holds that whole run, not one character, and the colour is decided
  * here, from its first character only.
  *
- * <p>Class VisualsFlickerAssembler coded before 2026-09-15, commented in full on 2026-10-30.
+ * <p>Class VisualsFlickerAssembler coded before 260915, commented in full on 261223.
  *
  * @author Rowan Crowther
  */
 public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRecord, List<FlickerTable>> {
+    /**
+     * The number of steps every stored cycle holds: the {@code colors_per_cycle} of 3 that C's
+     * {@code ui_visuals_module_init()} passes to {@code visuals_flicker_new()} ({@code ui-visuals.c}).
+     * A step past it is dropped, and a slot no step reaches stays dark.
+     *
+     * <p>Field STEP_COUNT coded on 261223, commented in full on 261223.
+     */
+    private static final int STEP_COUNT = 3;
+    
     /**
      * Build the flicker table from every parsed block, in file order. Java port of the table writes
      * made by C's {@code visuals_parse_flicker()} and {@code visuals_parse_flicker_color()}
@@ -78,7 +92,8 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
      * ({@code z-color.c}). So {@code Red} is {@code R} (light red, not the colour named Red),
      * {@code Mauve} is {@code M} (mustard), and {@code r } with a trailing blank is {@code r}. A
      * character that matches no colour becomes {@link ColourEnum#COLOUR_WHITE}, C's "we assume
-     * white", and a space is {@link ColourEnum#COLOUR_DARK}.
+     * white", and a space is {@link ColourEnum#COLOUR_DARK}. A non-ASCII character is white too, where
+     * C refuses it if {@code char} is signed (accepted deviation, 261223).
      * <p>
      * <strong>Reachable from a file.</strong> {@code COLOUR_LINE} in {@code VisualsLexer.g4} accepts
      * any value up to the colon or the end of the line, spaces included, so the white fallback is
@@ -88,23 +103,25 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
      * {@code COLOUR_LINE} needs at least one character, so an empty value produces no token and
      * {@code VisualsGrammar} finds a {@code FLICKER_COLOUR} or {@code FLICKER} with no colour after
      * it. A colon ends {@code COLOUR_LINE}, so on a {@code flicker-color:} line a colon after the
-     * value is also refused by the grammar, whereas on the {@code flicker:} line it is the
-     * separator before the name.
+     * value is refused by the grammar, where C ignores the colon and what follows it (accepted
+     * deviation, 261212). On the {@code flicker:} line the colon is the separator before the name.
      * <p>
-     * If the key is new, the first three steps are added in order and any shortfall is padded with
-     * {@link ColourEnum#COLOUR_DARK}. If the key already has a cycle, the block's steps write over
-     * that cycle's list from index 0, at most three of them, and the rest keep their earlier values,
-     * as C's step-index reset does. A stored cycle always holds exactly three steps, so that overwrite
-     * by index never runs off the end of the list. The cycle stored for the key is then rebuilt
+     * <strong>Steps.</strong> Each block starts from a list of {@link #STEP_COUNT} steps: all
+     * {@link ColourEnum#COLOUR_DARK} if the key is new, like C's zeroed row, or a copy of the key's
+     * earlier steps if it already has a cycle. The block's steps then write over that list from index
+     * 0, at most three of them, and any slot they do not reach keeps its starting value, as C's
+     * step-index reset does. The list always holds exactly three steps, so the overwrite by index
+     * never runs off its end. The cycle stored for the key is then rebuilt
      * around the list, named with the block's own raw base-colour text (the whole
      * {@code COLOUR_LINE}, so {@code Red} stays {@code Red} although the key is {@code R}) as a
      * label only.
      * Nothing here throws for a record the grammar produced; a hand-built record with an empty colour
      * string would throw {@link StringIndexOutOfBoundsException}.
      *
-     * <p>Function assemble coded on 2026-10-30, commented in full on 2026-10-30, updated on 261105
+     * <p>Function assemble coded on 261030, commented in full on 261030, updated on 261105
      * for the removal of the soft-error path, updated on 261108 for the lenient colour field (first
-     * character only), commented again on 261108 for the raw {@code COLOUR_LINE} treatment.
+     * character only), commented again on 261108 for the raw {@code COLOUR_LINE} treatment, updated on
+     * 261223 for the single write path over a three-step list and the two accepted deviations.
      *
      * @param records  the parsed {@code flicker:} blocks, in file order
      * @param filename the file being assembled; unused here
@@ -116,32 +133,29 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
         Map<ColourEnum, ColourCycle> byAttr = new HashMap<>();
 
         for (VisualsFlickerParseRecord record : records) {
+            // Dark is colour 0, the value mem_zalloc leaves in every slot of C's table.
             List<ColourEnum> steps = new ArrayList<>();
+            for (int index = 0; index < STEP_COUNT; index++)
+                steps.add(ColourEnum.COLOUR_DARK);
 
             ColourEnum key = ColourEnum.fromCode(record.colourChar().charAt(0));
             if (key == null) {
                 key = ColourEnum.COLOUR_WHITE;
             }
-            boolean prevFound = false;
+            
+            // A repeated base colour starts from its earlier steps: C resets only the step index, so a
+            // step this block does not reach keeps its old value.
             if (byAttr.containsKey(key)) {
-                prevFound = true;
                 steps = new ArrayList<>(byAttr.get(key).getSteps());
             }
+            
             int count = 0;
             for (String colour : record.colours()) {
                 ColourEnum colourType = ColourEnum.fromCode(colour.charAt(0));
-                if (count < 3) {
-                    if (prevFound) {
-                        steps.set(count, Objects.requireNonNullElse(colourType, ColourEnum.COLOUR_WHITE));
-                    } else {
-                        steps.add(Objects.requireNonNullElse(colourType, ColourEnum.COLOUR_WHITE));
-                    }
+                // A fourth step is dropped without an error, as visuals_flicker_set_color ignores it.
+                if (count < STEP_COUNT) {
+                    steps.set(count, Objects.requireNonNullElse(colourType, ColourEnum.COLOUR_WHITE));
                     count++;
-                }
-            }
-            if (steps.size() < 3) {
-                for (int i = steps.size(); i < 3; i++) {
-                    steps.add(ColourEnum.COLOUR_DARK);
                 }
             }
             

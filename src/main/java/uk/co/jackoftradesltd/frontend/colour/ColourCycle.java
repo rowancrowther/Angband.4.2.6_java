@@ -30,12 +30,15 @@ import java.util.List;
  * <p>
  * <strong>Deliberate divergence from C.</strong> The C original allocates every cycle at a fixed
  * {@code VISUALS_STEPS_MAX} width and advances with {@code frame % MAX}, leaving unfilled trailing
- * slots that return an invalid-colour sentinel. This port stores only the {@code steps} that were
- * actually declared and is intended to index {@code frame % steps.size()} over that filled list, so
- * there is no sentinel and no need for the wrap width - which is why no invalid-colour field exists
- * here.
+ * slots that return an invalid-colour sentinel. This class stores exactly the {@code steps}
+ * it is given and is intended to index {@code frame % steps.size()} over that filled list, so there
+ * is no sentinel and no need for the wrap width - which is why no invalid-colour field exists here.
+ * <p>
+ * <strong>Flicker cycles are padded.</strong> C keeps flicker colours in a separate table, three
+ * steps to a row and zero-filled, so {@code VisualsFlickerAssembler} always passes three steps here:
+ * a step the file does not declare is {@link ColourEnum#COLOUR_DARK}, and a fourth is dropped.
  *
- * <p>Class ColourCycle coded before 260916, commented in full on 260916.
+ * <p>Class ColourCycle coded before 260916, commented in full on 261223.
  *
  * @author Rowan Crowther
  */

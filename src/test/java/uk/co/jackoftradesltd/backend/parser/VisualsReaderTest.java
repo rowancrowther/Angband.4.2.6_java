@@ -72,23 +72,25 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>{@link CycleAssemblerUnit} - the cycle assembler in isolation, reaching the refusal and
  *       grouping branches that grammar-valid input cannot (an empty colour string is impossible to
  *       lex, so it can only be injected by hand).</li>
- *   <li>{@link FlickerAssemblerUnit} - the flicker assembler in isolation, at the shallow depth the
- *       opaque {@link FlickerTable} allows.</li>
+ *   <li>{@link FlickerAssemblerUnit} - the flicker assembler in isolation: colour lookup, the
+ *       three-step width, repeated base colours, and the empty colour strings that only a hand-built
+ *       record can hold.</li>
  * </ul>
  * <p>
  * <strong>Reading the flicker table.</strong> {@link FlickerAssemblerUnit} reads the table's
  * {@code byAttr} map by reflection and each cycle's steps through {@code ColourCycle.getSteps()},
  * which reaches the per-step colour mapping, the three-step padding and the base-attribute
- * collision behaviour. {@link FlickerTable#getAttr} is the read path now; its frame wrap and
- * absent-key rule are pinned in {@code FlickerTableTest}, so the reflection here could be replaced
- * by {@code getAttr} calls without losing coverage.
+ * collision behaviour. {@link FlickerTable#getAttr} is the game's read path, and its frame wrap and
+ * absent-key rule are pinned in {@code FlickerTableTest}. It cannot replace the reflection here: it
+ * answers dark for a base colour with no cycle, so it cannot tell a missing cycle from a dark one,
+ * and it does not show how many cycles or steps are stored.
  *
  * <p>Test class VisualsReaderTest coded before 261105, updated on 261105 for the removal of the
  * soft-error path, updated on 261108 for the lenient colour field (COLOUR_LINE in the lexer, first
  * character only in both assemblers),
  * updated on 261108 for the `FlickerTable.getAttr` read path (Coverage ceiling note replaced),
- * updated on 261223 for the 512-block test's name and comment, for the two high-bit flicker pins, and
- * for the cycle header line-number pin.
+ * updated on 261223 for the 512-block test's name and comment, for the two high-bit flicker pins,
+ * for the cycle header line-number pin, and for why the flicker tests read the table by reflection.
  *
  * @author Rowan Crowther
  */
@@ -324,11 +326,12 @@ class VisualsReaderTest {
      * character is white).
      * <p>
      * Tests named {@code ...HereWhereC...} pin a difference: they assert what Java does today and the
-     * comment says what C does. {@link FlickerTable} has no accessor, so the flicker half's
-     * step-count differences (C keeps exactly three steps per colour) cannot be pinned here.
+     * comment says what C does. The flicker half's three-step rule matches C and is pinned here through
+     * the reader, with {@link #flickerSteps} reading the stored steps.
      *
      * <p>Class ReaderAgainstC coded on 261019, commented in full on 261019, colour-field tests
-     * rewritten on 261108 once the lexer stopped refusing unlisted colours.
+     * rewritten on 261108 once the lexer stopped refusing unlisted colours, updated on 261223 for the
+     * flicker step pins.
      *
      * @author Rowan Crowther
      */
@@ -464,8 +467,11 @@ class VisualsReaderTest {
 
         /**
          * The three steps stored for {@code base} after parsing {@code content} as a flicker file.
-         * {@link FlickerTable} has no accessor yet, so its private {@code byAttr} map is read by
-         * reflection, as {@link FlickerAssemblerUnit} does.
+         * The private {@code byAttr} map is read by reflection, as {@link FlickerAssemblerUnit} does,
+         * because {@link FlickerTable#getAttr} answers dark for a base colour with no cycle and so
+         * cannot tell a missing cycle from a dark one.
+         *
+         * <p>Function flickerSteps coded before 261223, commented in full on 261223.
          */
         @SuppressWarnings("unchecked")
         private List<ColourEnum> flickerSteps(String name, String content, ColourEnum base) throws IOException {
@@ -953,13 +959,17 @@ class VisualsReaderTest {
     // ----------------------------------------------------------------------
 
     /**
-     * Direct {@link VisualsFlickerAssembler} tests. {@link FlickerTable} has no accessor yet, so
-     * {@link #cycleFor} reads its private {@code byAttr} map by reflection. Expected values come
+     * Direct {@link VisualsFlickerAssembler} tests. {@link #cycleFor} reads the table's private
+     * {@code byAttr} map by reflection, because {@link FlickerTable#getAttr} answers dark for a base
+     * colour with no cycle and so cannot tell a missing cycle from a dark one. Expected values come
      * from C's {@code ui-visuals.c}: the table is three steps wide ({@code ui_visuals_module_init()}),
      * {@code visuals_flicker_set_color()} drops a step at index 3 or above, an unwritten slot stays
      * zero ({@code COLOUR_DARK}), and {@code visuals_parse_flicker()} resets only the step index, so a
      * repeated base colour is written over step by step. Colour codes resolve as
      * {@code color_char_to_attr()} ({@code z-color.c}) does: unknown is white, space is dark.
+     *
+     * <p>Class FlickerAssemblerUnit coded before 261223, updated on 261223 for the unknown step in a
+     * repeated block and the empty colour strings.
      *
      * @author Rowan Crowther
      */
@@ -1080,6 +1090,38 @@ class VisualsReaderTest {
         }
 
         @Test
+        void aRepeatedBaseAfterAnotherBaseStillMergesFromStepZero() {
+            // visuals_parse_flicker resets the step index on every header, so the intervening block
+            // neither shifts where the repeat writes nor loses the first block's tail.
+            FlickerTable t = assemble(record("r", List.of("r", "o", "y")),
+                    record("b", List.of("b", "B")),
+                    record("r", List.of("g")));
+
+            assertEquals(List.of(ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_ORANGE, ColourEnum.COLOUR_YELLOW),
+                    cycleFor(t, ColourEnum.COLOUR_RED));
+            assertEquals(List.of(ColourEnum.COLOUR_BLUE, ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.COLOUR_DARK),
+                    cycleFor(t, ColourEnum.COLOUR_BLUE));
+        }
+
+        @Test
+        void everyColorTableLetterKeysItsOwnRowAndResolvesAsAStep() {
+            // The index_char column of color_table (z-color.c), in row order: COLOUR_DARK is 0.
+            String letters = "dwsorgbuDWPyRGBUpvtmYiTVIMzZ";
+            List<VisualsFlickerParseRecord> records = new ArrayList<>();
+            for (char c : letters.toCharArray()) {
+                records.add(record(String.valueOf(c), List.of(String.valueOf(c))));
+            }
+            FlickerTable t = new VisualsFlickerAssembler().assemble(records, "test.txt").getFirst();
+
+            assertEquals(letters.length(), byAttr(t).size());
+            for (int attr = 0; attr < letters.length(); attr++) {
+                ColourEnum colour = ColourEnum.values()[attr];
+                assertEquals(colour, ColourEnum.fromCode(letters.charAt(attr)), "row " + attr);
+                assertEquals(colour, cycleFor(t, colour).getFirst(), "row " + attr);
+            }
+        }
+
+        @Test
         void differentBasesDoNotInterfere() {
             FlickerTable t = assemble(record("r", List.of("r", "o", "y")),
                     record("b", List.of("g")));
@@ -1107,6 +1149,32 @@ class VisualsReaderTest {
 
             assertEquals(List.of(ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_RED, ColourEnum.COLOUR_ORANGE),
                     cycleFor(t, ColourEnum.COLOUR_RED));
+        }
+
+        @Test
+        void anUnknownStepCodeInARepeatedBlockOverwritesTheEarlierStepWithWhite() {
+            // color_char_to_attr answers COLOUR_WHITE for 'x', and visuals_flicker_set_color writes it
+            // over step 0 of the row the first block filled.
+            FlickerTable t = assemble(record("r", List.of("r", "o", "y")),
+                    record("r", List.of("x")));
+
+            assertEquals(List.of(ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_ORANGE, ColourEnum.COLOUR_YELLOW),
+                    cycleFor(t, ColourEnum.COLOUR_RED));
+        }
+
+        @Test
+        void anEmptyBaseCodeInAHandBuiltRecordThrows() {
+            // C's visuals_parse_flicker refuses an empty colour. The grammar refuses it here, so only a
+            // hand-built record gets this far, and the assembler's Javadoc promises this exception.
+            assertThrows(StringIndexOutOfBoundsException.class,
+                    () -> assemble(record("", List.of("r"))));
+        }
+
+        @Test
+        void anEmptyStepCodeInAHandBuiltRecordThrows() {
+            // As above, for visuals_parse_flicker_color.
+            assertThrows(StringIndexOutOfBoundsException.class,
+                    () -> assemble(record("r", List.of(""))));
         }
 
         @Test

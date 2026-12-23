@@ -44,9 +44,9 @@ import java.util.List;
  * {@code parse_feat_*} work and the look-string half of {@code finish_parse_feat()}; the shop
  * numbers and {@code z_info->store_max} are set afterwards by {@code TerrainDataLoader}.
  *
- * <p><strong>Resolution</strong> (the {@code parse_feat_*} half): reattach the enum prefixes the
- * grammar stripped ({@code FEAT_} for the code and mimic, {@code TF_} for terrain flags,
- * {@code RF_} for resist flags) and look the values up; parse {@code priority} and {@code digging}
+ * <p><strong>Resolution</strong> (the {@code parse_feat_*} half): look up the code, mimic,
+ * terrain flags and resist flag, which the file normally gives as bare names (the enums' lookups add
+ * the {@code FEAT_}, {@code TF_} or {@code RF_} prefix when it is missing); parse {@code priority} and {@code digging}
  * as integers; and build the {@link AngbandDisplayCharacter} from the raw glyph and colour. The
  * grammar leaves both empty when a record has no {@code graphics:} line, and the display character
  * is then NUL in {@code COLOUR_DARK}, which is C's zeroed {@code d_char} and {@code d_attr}: it does
@@ -331,11 +331,11 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
             MonsterRaceFlag resistFlag = MonsterRaceFlag.RF_NONE;
             if (previous != null)
                 resistFlag = previous.getResistFlag();
-            if (!record.resistFlags().isEmpty()) {
-                resistFlag = MonsterRaceFlag.lookupNoSentinel(record.resistFlags());
+            if (!record.resistFlag().isEmpty()) {
+                resistFlag = MonsterRaceFlag.lookupNoSentinel(record.resistFlag());
                 if (resistFlag == null) {
                     throw createError(line, filename, 
-                            "an illegal monster race flag value: " + record.resistFlags());
+                            "an illegal monster race flag value: " + record.resistFlag());
                 }
             }
             

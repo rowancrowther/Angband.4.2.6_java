@@ -1852,7 +1852,7 @@
 
 **record `TerrainFeatureParseRecord`** — class Javadoc: ✔ · type stamp: —
 
-- Record components (via `@param`) (18/18 documented): ✔ `code`, `name`, `desc`, `mimic`, `priority`, `dig`, `flags`, `glyph`, `colour`, `walkMsg`, `runMsg`, `hurtMsg`, `dieMsg`, `confusedMsg`, `lookPrefix`, `lookInPreposition`, `resistFlags`, `line`
+- Record components (via `@param`) (18/18 documented): ✔ `code`, `name`, `desc`, `mimic`, `priority`, `dig`, `flags`, `glyph`, `colour`, `walkMsg`, `runMsg`, `hurtMsg`, `dieMsg`, `confusedMsg`, `lookPrefix`, `lookInPreposition`, `resistFlag`, `line`
 
 
 ## backend/parser/trap

@@ -418,6 +418,34 @@ class TerrainReaderTest {
                 () -> assertEquals(TerrainFlags.FEAT_GRANITE, f.getMimicTerrainFlags()));
     }
 
+    /**
+     * Parked difference (261223, {@code docs/Parked.md}): C checks each line as it reads it, so the bad
+     * first line stops the load in all four cases. {@code parse_feat_mimic} and
+     * {@code parse_feat_digging} return {@code PARSE_ERROR_OUT_OF_BOUNDS}, {@code parse_feat_resist_flag}
+     * returns {@code PARSE_ERROR_INVALID_FLAG}, and {@code parser_parse} refuses the minus on
+     * {@code priority:}. The grammar keeps only the last line, so the assembler never sees the bad one.
+     * When the grammar keeps every line, each of these changes to expect a refusal.
+     *
+     * <p>Function aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt coded on 261223,
+     * commented in full on 261223.
+     */
+    @Test
+    void aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt() throws IOException {
+        // Each bad line is refused on its own, so it is only the later line that hides it.
+        for (String bad : List.of("mimic:BOGUS\n", "priority:-1\n", "digging:9\n", "resist-flag:BOGUS\n")) {
+            assertThrows(DataFileParseException.class, () -> load("bad-alone.txt", VALID_RECORD + bad), bad);
+        }
+
+        assertEquals(TerrainFlags.FEAT_GRANITE, load("bad-mimic-first.txt",
+                VALID_RECORD + "mimic:BOGUS\nmimic:GRANITE\n").items().getFirst().getMimicTerrainFlags());
+        assertEquals(3, load("bad-priority-first.txt",
+                VALID_RECORD + "priority:-1\npriority:3\n").items().getFirst().getPriority());
+        assertEquals(3, load("bad-digging-first.txt",
+                VALID_RECORD + "digging:9\ndigging:3\n").items().getFirst().getDig());
+        assertEquals(MonsterRaceFlag.RF_IM_FIRE, load("bad-resist-first.txt",
+                VALID_RECORD + "resist-flag:BOGUS\nresist-flag:IM_FIRE\n").items().getFirst().getResistFlag());
+    }
+
     /** C: {@code parse_feat_desc} calls {@code string_append}, so lines join with no separator added. */
     @Test
     void descLinesJoinInFileOrderKeepingTheLeadingBlank() throws IOException {

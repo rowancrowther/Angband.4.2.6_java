@@ -2452,3 +2452,26 @@ Found 2026-12-22 during `/port RealmParseRecord.java`. [<span style="color:#0064
 - The same two inputs are refused on `name:`, `spell-noun:` and `book-noun:`. On `stat:` they are refused in C as well, so there is
   no difference there.
 - None on the shipped data, where every value is a word or two.
+
+## `TerrainFeatureLexer.g4`: a second colon before a `priority:`, `digging:` or `resist-flag:` value is refused, C skips it
+
+Found 2026-12-23 during `/port TerrainFeatureParseRecord.java`. [<span style="color:#006400">**CLOSED**</span> 26-12-23: parked, not fixed, with the `strtok` helper in `Parked.md`. All three lines are still refused, pinned by `aLeadingColonIsRefusedHereWhereCSkipsIt` in `TerrainFeatureParseRecordTest`.]
+
+### What C does
+
+- `init_parse_feat` in `init.c` registers `priority uint priority`, `digging int dig` and `resist-flag sym flag`. `parser_parse` in
+  `parser.c` reads all three types with `strtok(sp, ":")`, which skips any colons in front of the value.
+- So `priority::2` is priority 2, `digging::2` is digging 2 and `resist-flag::IM_FIRE` is `IM_FIRE`.
+
+### What Java does
+
+- `priority::2` and `digging::2`: the default mode of `TerrainFeatureLexer.g4` has no rule for a colon on its own, so the second colon is
+  a lexer error and the load stops.
+- `resist-flag::IM_FIRE`: `R_FLAG_COLON` is there to drop a field after the flag. It matches the second colon and the rest of the line, so
+  the flag is dropped too, the `resist_flag` rule finds no `R_FLAG`, and the load stops.
+- `code::FLOOR` and `mimic::FLOOR` are not differences: both are `str` in C, which keeps the colon, so the lookup fails there too.
+
+### Impact
+
+- None on the shipped data: no line in `terrain.txt` has a second colon there. Only a hand-edited file reaches it.
+- `race-flag:` and `uniques:` in `SummonLexer.g4` have the same difference, parked with the `strtok` helper in `Parked.md`.

@@ -56,17 +56,17 @@
 ### **`VisualsCycleParseRecord`** — *public record (top-level)*
   - Outline: The raw, unassembled form of one `cycle:` block from visuals.txt - the grammar's output before any colour resolution.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`VisualsCycleParseRecord components`** — *record components (4)*
   - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `String group, String name, List<String> colours, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`VisualsFlickerAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/visuals/VisualsFlickerAssembler.java)
 

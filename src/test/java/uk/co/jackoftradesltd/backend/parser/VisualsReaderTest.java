@@ -87,7 +87,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * soft-error path, updated on 261108 for the lenient colour field (COLOUR_LINE in the lexer, first
  * character only in both assemblers),
  * updated on 261108 for the `FlickerTable.getAttr` read path (Coverage ceiling note replaced),
- * updated on 261223 for the 512-block test's name and comment, and for the two high-bit flicker pins.
+ * updated on 261223 for the 512-block test's name and comment, for the two high-bit flicker pins, and
+ * for the cycle header line-number pin.
  *
  * @author Rowan Crowther
  */
@@ -691,6 +692,24 @@ class VisualsReaderTest {
 
             assertThrows(DataFileParseException.class,
                     () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+        }
+
+        /**
+         * Pins the line number the grammar puts in a {@link VisualsCycleParseRecord}, which hand-built
+         * records cannot. After one comment line, the header of block n is on line 2n (header, then one
+         * colour), so the 513th {@code cycle:} is on line 1026. That is the line C's
+         * {@code visuals_parse_cycle} refuses, so C reports the same number.
+         *
+         * <p>Function theRefusedCycleBlockIsReportedAtItsOwnHeaderLineAsInC coded on 261223, commented
+         * in full on 261223.
+         */
+        @Test
+        void theRefusedCycleBlockIsReportedAtItsOwnHeaderLineAsInC() throws IOException {
+            Path file = write("header-line.txt", "# comment\n" + cycle("g", "n", 1).repeat(513));
+
+            DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                    () -> new VisualsReader().parseCyclerWithResults(file.toString()));
+            assertTrue(thrown.getMessage().contains("at line: 1026 of file: "), thrown.getMessage());
         }
 
         @Test

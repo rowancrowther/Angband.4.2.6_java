@@ -164,8 +164,8 @@ class SummonReaderTest {
 
     @Test
     void absentRaceFlagResolvesToRfNoneAndTheRecordStillLoads() throws IOException {
-        // Regression guard: an omitted race-flag arrives as "" and must map to RF_NONE, NOT be
-        // treated as an invalid flag that drops the record.
+        // Regression guard: an omitted race-flag arrives as an empty list and must map to RF_NONE, NOT
+        // be treated as an invalid flag that stops the load.
         ParseResult<Summon> result = load("no-flag.txt", plainSummon("MONSTER"));
 
         assertEquals(1, result.items().size());

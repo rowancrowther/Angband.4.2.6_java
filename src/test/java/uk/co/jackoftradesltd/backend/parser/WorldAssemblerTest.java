@@ -33,7 +33,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code parser_parse} in {@code parser.c}. What a whole file loads as is covered through the reader by
  * {@link WorldReaderTest}.
  *
- * <p>Test class WorldAssemblerTest coded on 261223, commented in full on 261223.
+ * <p>Test class WorldAssemblerTest coded on 261223, commented in full on 261223, updated on 261223
+ * for the parse record holding its line number as an {@code int}.
  *
  * @author Rowan Crowther
  */
@@ -51,8 +52,8 @@ class WorldAssemblerTest {
     @Test
     void aDepthWithNoDigitsNamesTheLineOnItsOwnRecordAsInC() {
         List<WorldParseRecord> records = List.of(
-                new WorldParseRecord("0", "Town", "None", "Deep", "4"),
-                new WorldParseRecord("abc", "Deep", "Town", "None", "7"));
+                new WorldParseRecord("0", "Town", "None", "Deep", 4),
+                new WorldParseRecord("abc", "Deep", "Town", "None", 7));
 
         DataFileParseException thrown = assertThrows(DataFileParseException.class,
                 () -> new WorldAssembler().assemble(records, "world.txt"));
@@ -71,8 +72,8 @@ class WorldAssemblerTest {
     @Test
     void levelsKeepFileOrderAndEveryField() {
         List<World> worlds = assemble(
-                new WorldParseRecord("1", "Angband 1", "Town", "None", "4"),
-                new WorldParseRecord("0", "Town", "None", "Angband 1", "5"));
+                new WorldParseRecord("1", "Angband 1", "Town", "None", 4),
+                new WorldParseRecord("0", "Town", "None", "Angband 1", 5));
 
         assertEquals(List.of(
                 new World(1, "Angband 1", "Town", "None"),
@@ -96,7 +97,7 @@ class WorldAssemblerTest {
      */
     @Test
     void aRepeatedLevelIsKeptTwiceAsInC() {
-        WorldParseRecord town = new WorldParseRecord("0", "Town", "None", "None", "4");
+        WorldParseRecord town = new WorldParseRecord("0", "Town", "None", "None", 4);
 
         assertEquals(2, assemble(town, town).size());
     }
@@ -149,6 +150,6 @@ class WorldAssemblerTest {
     }
 
     private static int depthOf(String text) {
-        return assemble(new WorldParseRecord(text, "Town", "None", "None", "4")).get(0).levelNumber();
+        return assemble(new WorldParseRecord(text, "Town", "None", "None", 4)).get(0).levelNumber();
     }
 }

@@ -18,146 +18,42 @@
 package uk.co.jackoftradesltd.backend.parser.world;
 
 /**
- * The raw text of one {@code level:} line of {@code lib/gamedata/world.txt}, as the World reader
- * takes it from the grammar. C has no such record: {@code parse_world_level} in {@code init.c} reads
- * the fields {@code depth}, {@code name}, {@code up} and {@code down} straight from the parser into a
- * {@code struct level}. Here {@link WorldAssembler} does that work, building a
- * {@link uk.co.jackoftradesltd.middle.cave.World} from each record.
+ * The raw values of one {@code level:} line of {@code lib/gamedata/world.txt}, built by the
+ * {@code line} rule of {@code WorldGrammar.g4} and read by {@link WorldAssembler}, which turns each
+ * record into a {@link uk.co.jackoftradesltd.middle.cave.World}. C has no such record:
+ * {@code parse_world_level} in {@code init.c} reads the fields {@code depth}, {@code name},
+ * {@code up} and {@code down} straight from the parser into a {@code struct level}
+ * ({@code game-world.h}), and links that onto the end of the {@code world} list. The first four
+ * components here answer to those four fields in that order. There is no counterpart to
+ * {@code next}: file order is the order of the list the grammar returns.
  *
- * <p>Every field is held as the text read, the level number and line number included. Nothing is
- * interpreted or checked here: the level number is parsed by the assembler, and {@code "None"} stays
- * as text where C stores {@code NULL}.
+ * <p>The four fields are held as the text read. Nothing is interpreted or checked here, so
+ * {@code "None"} stays as text where C stores {@code NULL}, and a level number stays as written
+ * ({@code "010"}, {@code "0x10"}) until the assembler reads it in base 0. C converts it as the line
+ * is parsed and refuses one with no digits there; here that refusal comes from the assembler, after
+ * the whole file has been through the grammar. Text after the {@code down} field, from a further
+ * {@code :} on, is not part of any component, as C never reads it.
  *
- * <p>Class WorldParseRecord coded on or before 260915, commented in full on 261223.
+ * <p>For example, {@code level:0:Town:None:Angband 1} on line 6 gives {@code "0"}, {@code "Town"},
+ * {@code "None"}, {@code "Angband 1"} and 6.
  *
+ * <p>Record WorldParseRecord coded on 261223, commented in full on 261223. It replaced a class of the
+ * same name that held the line number as text.
+ *
+ * @param levelNumber the level number as written, e.g. {@code "0"} for the town; C's {@code depth}.
+ *                    The assembler refuses it if it has no digits
+ * @param levelName   the name of the level, e.g. {@code "Town"} or {@code "Angband 7"}; C's
+ *                    {@code name}
+ * @param up          the name of the level above, or {@code "None"} if there is none
+ * @param down        the name of the level below, or {@code "None"} if there is none
+ * @param lineNumber  the line of the file the record starts on, counted from 1 with comment and blank
+ *                    lines included, for the message when the level number is refused
  * @author Rowan Crowther
  */
-public class WorldParseRecord {
-    /**
-     * Holder for the line that any error occurred on
-     *
-     * <p>Field lineNumber commented in full on 260915.
-     */
-    private final String lineNumber;
+public record WorldParseRecord(String levelNumber,
+                               String levelName,
+                               String up,
+                               String down,
+                               int lineNumber) {
 
-    /**
-     * Holder for the level number for this level, i.e. 0
-     *
-     * <p>Field levelNumber commented in full on 260915.
-     */
-    private final String levelNumber;
-
-    /**
-     * Holder for the level name for this level
-     *
-     * <p>Field levelName commented in full on 260915.
-     */
-    private final String levelName;
-
-    /**
-     * Holder for the name of the level one up from this
-     * one, either a level name, or the text {@code "None"}
-     * for the town level
-     *
-     * <p>Field up coded on or before 260915, commented in full on 260915, updated on 261223 for the
-     * town holding {@code "None"} and not null.
-     */
-    private final String up;
-
-    /**
-     * Holder for the name of the level one down from this
-     * one, either a level name, or the text {@code "None"}
-     * for the bottom level of the dungeon
-     *
-     * <p>Field down coded on or before 260915, commented in full on 260915, updated on 261223 for the
-     * bottom level holding {@code "None"} and not null.
-     */
-    private final String down;
-
-    /**
-     * Constructor for a world level
-     *
-     * <p>Constructor WorldParseRecord coded on or before 260915, commented in full on 260915, updated
-     * on 261223 for a missing neighbour being {@code "None"} and not null.
-     *
-     * @param levelNumber The number of the level, the town is
-     *                    always level 0
-     * @param levelName   The name of the level, i.e. 'Town',
-     *                    'Angband 7'
-     * @param up          The name of the level one up from this
-     *                    either the level name, or the text
-     *                    {@code "None"} if this level is the town
-     * @param down        The name of the level one down from this
-     *                    either the level name, or the text
-     *                    {@code "None"} if this level is the
-     *                    bottom of the dungeon
-     * @param lineNumber  The line number in the world.txt file
-     *                    which contains the input for this
-     *                    line
-     */
-    public WorldParseRecord(String levelNumber, String levelName, String up,
-                            String down, String lineNumber) {
-        this.lineNumber = lineNumber;
-        this.levelNumber = levelNumber;
-        this.levelName = levelName;
-        this.up = up;
-        this.down = down;
-    }
-
-    /**
-     * Accessor
-     *
-     * <p>Function getLineNumber commented in full on 260915.
-     *
-     * @return the line number of the line in the World.txt file this
-     * world was found on
-     */
-    public String getLineNumber() {
-        return lineNumber;
-    }
-
-    /**
-     * Accessor
-     *
-     * <p>Function getLevelNumber commented in full on 260915.
-     *
-     * @return the number of this level, from 0 (town) to the maximum
-     * number of levels in this dungeon - 1
-     */
-    public String getLevelNumber() {
-        return levelNumber;
-    }
-
-    /**
-     * Accessor
-     *
-     * <p>Function getLevelName commented in full on 260915.
-     *
-     * @return the name of this level
-     */
-    public String getLevelName() {
-        return levelName;
-    }
-
-    /**
-     * Accessor
-     *
-     * <p>Function getUp commented in full on 260915.
-     *
-     * @return the level one up from this level
-     */
-    public String getUp() {
-        return up;
-    }
-
-    /**
-     * Accessor
-     *
-     * <p>Function getDown commented in full on 260915.
-     *
-     * @return the level one down from this level
-     */
-    public String getDown() {
-        return down;
-    }
 }

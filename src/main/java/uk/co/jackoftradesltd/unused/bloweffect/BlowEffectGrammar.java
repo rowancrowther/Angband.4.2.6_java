@@ -31,7 +31,13 @@ import uk.co.jackoftradesltd.unused.BlowEffectParseRecord;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The generated parser for {@code BlowEffectGrammar.g4}.
+ *
+ * @deprecated unused; {@code BlowEffect2Grammar} replaced it.
+ */
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast", "CheckReturnValue", "this-escape"})
+@Deprecated
 public class BlowEffectGrammar extends Parser {
 	static { RuntimeMetaData.checkVersion("4.13.2", RuntimeMetaData.VERSION); }
 

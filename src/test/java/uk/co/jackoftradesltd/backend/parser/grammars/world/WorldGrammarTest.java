@@ -19,6 +19,7 @@ package uk.co.jackoftradesltd.backend.parser.grammars.world;
 
 import org.antlr.v4.runtime.*;
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.backend.parser.world.WorldParseRecord;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,17 +31,18 @@ import static org.junit.jupiter.api.Assertions.*;
  * with {@link WorldLexer}).
  *
  * <p>These drive the {@code file} start rule on small inline sources and assert on the extraction
- * output — {@code levels}, a {@code List<List<String>>} of {@code [depth, name, up, down, lineNumber]}
- * — and on the syntax errors collected via a custom listener. They lock in the design decisions:
- * every field is extracted verbatim as a {@code String} (the {@code "None"} sentinel passed through,
- * not mapped to null), each record carries its own source line number, line numbers survive skipped
+ * output ({@code levels}, one {@link WorldParseRecord} per {@code level:} line) and on the syntax
+ * errors collected via a custom listener. They lock in the design decisions: the four fields of the
+ * line are extracted verbatim as {@code String}s (the {@code "None"} sentinel passed through, not
+ * mapped to null), each record carries its own source line number, line numbers survive skipped
  * comment/blank lines, and a record that is short of a field or has a non-integer depth is a parse
  * error. The lexer's {@code NAME} token is permissive, so the non-integer depth is refused here
  * rather than in {@link WorldLexer}.
  *
  * <p>Class WorldGrammarTest coded before 261104, updated on 261104 once the {@code record-count:}
  * header was removed, its Javadoc brought into line with the grammar on 261109, and updated on
- * 261122 once the name, up and down fields took an {@code INTEGER} token.
+ * 261122 once the name, up and down fields took an {@code INTEGER} token, and on 261223 once the
+ * grammar built {@link WorldParseRecord}s and not lists of strings.
  *
  * @author Rowan Crowther
  */
@@ -77,9 +79,9 @@ class WorldGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(1, ctx.levels.size());
-        // [depth, name, up, down, lineNumber]; "None" is verbatim (not null), and the level sits on
+        // Depth first, then name, as in C's parse_world_level; "None" is verbatim (not null), and the level sits on
         // source line 1.
-        assertEquals(List.of("0", "Town", "None", "Angband 1", "1"), ctx.levels.get(0));
+        assertEquals(new WorldParseRecord("0", "Town", "None", "Angband 1", 1), ctx.levels.get(0));
     }
 
     /**
@@ -96,7 +98,7 @@ class WorldGrammarTest {
         WorldGrammar.FileContext ctx = parser("level:5:7:-3:007\n", errors).file();
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
-        assertEquals(List.of(List.of("5", "7", "-3", "007", "1")), ctx.levels);
+        assertEquals(List.of(new WorldParseRecord("5", "7", "-3", "007", 1)), ctx.levels);
     }
 
     @Test
@@ -112,8 +114,8 @@ class WorldGrammarTest {
         assertEquals(2, ctx.levels.size());
         // The comment on line 3 carries no record, but line counting still advances, so the second
         // record reports line 3 (first level=1, comment=2, second level=3).
-        assertEquals("1", ctx.levels.get(0).get(4));
-        assertEquals("3", ctx.levels.get(1).get(4));
+        assertEquals(1, ctx.levels.get(0).lineNumber());
+        assertEquals(3, ctx.levels.get(1).lineNumber());
     }
 
     @Test

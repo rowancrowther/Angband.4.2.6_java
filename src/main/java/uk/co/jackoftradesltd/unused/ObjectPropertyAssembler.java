@@ -146,10 +146,12 @@ import java.util.*;
  * <p>Class ObjectPropertyAssembler coded before 260915, commented in full on 261113 (updated on
  * 261105 for the removal of the soft-error path; aux reading and the list of fatal cases
  * completed 261107; subtype and id-type token lists added 261107; type-less records, the
- * bindui check and the code-resolution difference added 261113).
+ * bindui check and the code-resolution difference added 261113; deprecated 261223).
  *
  * @author Rowan Crowther
+ * @deprecated unused; {@code ObjectProperty2Assembler} replaced it.
  */
+@Deprecated
 public class ObjectPropertyAssembler implements Assembler<ObjectPropertyParseRecord, List<ObjectProperty>> {
     /**
      * Receives the message of each fatal path, at fatal level, just before the

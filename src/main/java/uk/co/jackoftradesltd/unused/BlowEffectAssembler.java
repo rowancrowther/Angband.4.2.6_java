@@ -66,10 +66,12 @@ import java.util.List;
  * {@link DataFileParseException}, and no record is skipped.
  *
  * <p>Class BlowEffectAssembler coded before 260915, commented in full on 261023, updated on 261105
- * for the removal of the soft-error path.
+ * for the removal of the soft-error path, and on 261223 for the deprecation.
  *
  * @author Rowan Crowther
+ * @deprecated unused; {@code BlowEffect2Assembler} replaced it.
  */
+@Deprecated
 public class BlowEffectAssembler implements Assembler<BlowEffectParseRecord, List<BlowEffect>> {
     /**
      * The logger this assembler writes to: a fatal message, with the same text, just before

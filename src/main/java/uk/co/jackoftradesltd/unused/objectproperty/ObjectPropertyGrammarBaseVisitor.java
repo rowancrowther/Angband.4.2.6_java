@@ -27,8 +27,10 @@ import org.antlr.v4.runtime.tree.AbstractParseTreeVisitor;
  *
  * @param <T> The return type of the visit operation. Use {@link Void} for
  * operations with no return type.
+ * @deprecated unused; {@code ObjectProperty2GrammarBaseVisitor} replaced it.
  */
 @SuppressWarnings("CheckReturnValue")
+@Deprecated
 public class ObjectPropertyGrammarBaseVisitor<T> extends AbstractParseTreeVisitor<T> implements ObjectPropertyGrammarVisitor<T> {
 	/**
 	 * {@inheritDoc}

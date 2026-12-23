@@ -45,8 +45,10 @@ import java.util.Map;
  * final value and nothing about the order the lines arrived in, so the assembler cannot tell
  * that a {@code code:} or {@code bindui:} came before the {@code type:}, which C refuses.
  *
- * <p>Record ObjectPropertyParseRecord coded before 260902, commented in full on 261113.
+ * <p>Record ObjectPropertyParseRecord coded before 260902, commented in full on 261113, updated on
+ * 261223 for the deprecation.
  *
+ * @deprecated unused; {@code ObjectProperty2ParseRecord} replaced it.
  * @param name         the property's {@code name:} (may contain spaces)
  * @param type         the {@code type:} token (e.g. {@code stat}, {@code flag},
  *                     {@code resistance}), or {@code ""} if absent; resolved to
@@ -83,6 +85,7 @@ import java.util.Map;
  *                     error reporting
  * @author Rowan Crowther
  */
+@Deprecated
 public record ObjectPropertyParseRecord(String name,
                                         String type,
                                         String subtype,

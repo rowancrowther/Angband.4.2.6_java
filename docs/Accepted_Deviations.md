@@ -2471,6 +2471,23 @@ This entry covers every data file reader, not one: it is about when the syntax c
   the indented `level:` line and the indented comment.
 - **Accepted:** 2026-11-24, decided with you.
 
+### A bare `\r` does not add to the line number, where C counts it as a line end
+
+- **Java:** `WorldParseRecord.lineNumber`, taken from the ANTLR token line in the `line` rule of `WorldGrammar.g4`.
+  **C:** `file_getl` (`z-file.c`) and `parser_parse` (`parser.c`).
+- **Differs:** `file_getl` ends a line at a bare `\r`, and `parser_parse` adds one to its line number for each line it is
+  given, so in `level:0:Town:None:A`, a bare `\r`, then `level:1:A:Town:None`, C has the second record on line 2. ANTLR
+  adds to its line number only at `\n`, so Java has it on line 1.
+- **Agrees:** the records themselves, and the line numbers of a file with `\n` or `\r\n` line ends.
+- **Why:** only a classic Mac OS file (version 9 or earlier) or a tool that still writes them ends lines with a bare
+  `\r`, and the number is used only in the message for a refused level number.
+- **Reach:** none from shipped data. `world.txt` ends its lines with `\n`. ANTLR counts lines the same way for every
+  grammar, so the other data files share the limit.
+- **Revisit:** if line ends are ever normalized before the lexer reads the file. The pin then goes red, which is the
+  prompt to take this entry out.
+- **Pinned by:** `aBareCarriageReturnDoesNotAddToTheLineNumberHereWhereCCountsIt` in `WorldParseRecordTest`.
+- **Accepted:** 2026-12-23, decided with you.
+
 ### A name or up field of exactly `level` is refused, where C loads it as a name
 
 - **Java:** the `LEVEL` rule in `WorldLexer.g4` (`INDENT? 'level:'`), read by the `levelName` and `upAndDown` rules in

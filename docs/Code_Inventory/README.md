@@ -7,7 +7,7 @@
 ## Legend
 
 - **Outline** is the first sentence of the item's Javadoc, with the provenance stamp removed. `No Javadoc.` means there is no block attached.
-- **Coded** and **Commented** are read from the stamp (`coded on YYMMDD`, `coded before YYMMDD`, `commented in full on YYMMDD`). `unstamped` means a Javadoc block exists but carries no stamp.
+- **Coded** and **Commented** are read from the stamp (`coded on YYMMDD`, `coded before YYMMDD`, `coded on or before YYMMDD`, `commented in full on YYMMDD`). `unstamped` means a Javadoc block exists but carries no stamp.
 - **Later edits** lists any further `YYMMDD` dates in the stamp paragraph (for example `updated on 261010`).
 - Enum constants and record components are one grouped item per type, not one item each, with a count of how many are documented.
 - Initialiser blocks are items too; they cannot carry Javadoc.
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7412 items.
-- Checked (every one of the four boxes ticked): 170 of 633 files, 1373 of 7412 items.
+- 634 files, 7414 items.
+- Checked (every one of the four boxes ticked): 170 of 634 files, 1373 of 7414 items.
 
 ## Packages
 
@@ -67,7 +67,7 @@
 - [x] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 6 items
 - [x] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
 - [x] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
-- [ ] [`backend/parser/world`](backend_parser_world.md) — 2 files, 14 items
+- [X] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
 - [ ] [`channel`](channel.md) — 8 files, 19 items
 - [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
@@ -145,7 +145,7 @@
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
 - [ ] [`middle/utils/quit`](middle_utils_quit.md) — 2 files, 7 items
-- [ ] [`unused`](unused.md) — 7 files, 37 items
+- [ ] [`unused`](unused.md) — 8 files, 49 items
 
 ## Last merge
 

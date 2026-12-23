@@ -27,6 +27,7 @@ import org.antlr.v4.runtime.dfa.DFA;
 import org.antlr.v4.runtime.tree.ParseTreeListener;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.antlr.v4.runtime.tree.TerminalNode;
+import uk.co.jackoftradesltd.backend.parser.world.WorldParseRecord;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -325,7 +326,7 @@ public class WorldGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class LineContext extends ParserRuleContext {
-		public List<String> world;
+		public WorldParseRecord world;
 		public LevelNumContext levelNum;
 		public LevelNameContext levelName;
 		public UpAndDownContext upAndDown;
@@ -373,12 +374,9 @@ public class WorldGrammar extends Parser {
 			setState(29);
 			((LineContext)_localctx).upAndDown = upAndDown();
 
-			                ((LineContext)_localctx).world =  new ArrayList<>();
-			                _localctx.world.add(((LineContext)_localctx).levelNum.num);
-			                _localctx.world.add(((LineContext)_localctx).levelName.name);
-			                _localctx.world.add(((LineContext)_localctx).upAndDown.up);
-			                _localctx.world.add(((LineContext)_localctx).upAndDown.down);
-			                _localctx.world.add(String.valueOf(_localctx.start.getLine()));
+			                ((LineContext)_localctx).world =  new WorldParseRecord(((LineContext)_localctx).levelNum.num,
+			                 ((LineContext)_localctx).levelName.name, ((LineContext)_localctx).upAndDown.up, ((LineContext)_localctx).upAndDown.down,
+			                 _localctx.start.getLine());
 			            
 			}
 		}
@@ -395,7 +393,7 @@ public class WorldGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class FileContext extends ParserRuleContext {
-		public List<List<String>> levels;
+		public List<WorldParseRecord> levels;
 		public LineContext line;
 		public TerminalNode EOF() { return getToken(WorldGrammar.EOF, 0); }
 		public List<LineContext> line() {

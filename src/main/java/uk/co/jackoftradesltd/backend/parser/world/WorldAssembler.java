@@ -79,13 +79,13 @@ public class WorldAssembler
                                     String filename) {
         List<World> results = new ArrayList<>();
         for (WorldParseRecord record : records) {
-            int line = Integer.parseInt(record.getLineNumber());
-            int levelNumber = ParseUtils.parseIntString("World", record.getLevelNumber(), line, filename, "level number");
-            String levelName = record.getLevelName();
+            int line = record.lineNumber();
+            int levelNumber = ParseUtils.parseIntString("World", record.levelNumber(), line, filename, "level number");
+            String levelName = record.levelName();
             // C stores NULL for "None" here. The text is kept on purpose: WorldDataLoader.loadWorld
             // compares with "None" when it checks that each neighbour exists.
-            String up = record.getUp();
-            String down = record.getDown();
+            String up = record.up();
+            String down = record.down();
 
             results.add(new World(levelNumber, levelName, up, down));
         }

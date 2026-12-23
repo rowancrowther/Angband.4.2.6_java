@@ -31,7 +31,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.World;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -107,26 +106,26 @@ public class WorldReader implements Reader<World> {
 
     /**
      * The grammar-specific extraction step handed to {@link GrammarDriver}: runs the {@code file}
-     * rule and builds one {@link WorldParseRecord} per level.
+     * rule and returns its records, one {@link WorldParseRecord} per level.
      *
      * <p>The one check is for grammar errors, which are fatal: {@code errorCatcher} collects them and
      * {@link ParseErrors#throwIfAny()} throws them as a {@code ParseCancellationException} straight
-     * after the parse, before any record is built. The level number is not read here. The lexer's
-     * {@code INTEGER} token lets a run of hex letters through ({@code abc}), so a level number with no
-     * digits goes onto the record as text and {@code WorldAssembler} refuses it.
+     * after the parse, so any records built from a faulty file are dropped. The level number is not
+     * read here. The lexer's {@code INTEGER} token lets a run of hex letters through ({@code abc}), so
+     * a level number with no digits goes onto the record as text and {@code WorldAssembler} refuses it.
      *
-     * <p>Each entry of {@code levels} is the five strings that the {@code line} rule of
-     * {@code WorldGrammar.g4} builds: the depth text, the name, the {@code up} name, the
-     * {@code down} name, and the line the record starts on. The four fields are copied across
-     * verbatim, {@code "None"} included, as C's {@code streq(up, "None")} test is left to
-     * {@code WorldDataLoader}. Records are kept in file order, as C appends each to the tail of its
+     * <p>The {@code line} rule of {@code WorldGrammar.g4} builds each record from the depth text, the
+     * name, the {@code up} name, the {@code down} name, and the line the record starts on. The four
+     * fields are kept verbatim, {@code "None"} included, as C's {@code streq(up, "None")} test is left
+     * to {@code WorldDataLoader}. Records are in file order, as C appends each to the tail of its
      * list.
      *
      * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
      * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
      * the file name arriving as a parameter, where it was read from a static field, and for the
      * shapes of each grammar result, and on 261223 for the level number check moving to
-     * {@code WorldAssembler} and the file name parameter going with it.
+     * {@code WorldAssembler} and the file name parameter going with it, and for the grammar building
+     * the records itself.
      *
      * @param parser       the generated parser, positioned at the start of the file
      * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts on a grammar error
@@ -135,19 +134,11 @@ public class WorldReader implements Reader<World> {
     private static List<WorldParseRecord> extract(
             @NotNull WorldGrammar parser,
             @NotNull ParseErrors errorCatcher) {
-        List<WorldParseRecord> records = new ArrayList<>();
         WorldGrammar.FileContext output = parser.file();
-        List<List<String>> results = output.levels;
+        List<WorldParseRecord> results = output.levels;
         errorCatcher.throwIfAny();
-        
-        for (List<String> result : results) {
-            // The last element is the line the record starts on, which the line rule in
-            // WorldGrammar.g4 appends. WorldAssembler names it when it refuses a level number.
-            records.add(new WorldParseRecord(result.getFirst(),
-                    result.get(1), result.get(2), result.get(3),
-                    result.getLast()));
-        }
-        return records;
+
+        return results;
     }
 
     /**

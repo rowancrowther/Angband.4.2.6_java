@@ -23,8 +23,12 @@ package uk.co.jackoftradesltd.unused;
  * the platform {@code RECT} structure used by the original C front ends; edges
  * are stored as {@code long} to match those native coordinate types.
  *
+ * <p>Class Rect coded before 261223, updated on 261223 for the deprecation.
+ *
  * @author Rowan Crowther
+ * @deprecated unused; no code refers to it.
  */
+@Deprecated
 public class Rect {
     /**
      * X coordinate of the left edge.

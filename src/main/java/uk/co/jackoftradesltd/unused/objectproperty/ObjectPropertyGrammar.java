@@ -34,7 +34,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The generated parser for {@code ObjectPropertyGrammar.g4}.
+ *
+ * @deprecated unused; {@code ObjectProperty2Grammar} replaced it.
+ */
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast", "CheckReturnValue", "this-escape"})
+@Deprecated
 public class ObjectPropertyGrammar extends Parser {
 	static { RuntimeMetaData.checkVersion("4.13.2", RuntimeMetaData.VERSION); }
 

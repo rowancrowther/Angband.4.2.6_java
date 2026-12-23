@@ -25,7 +25,13 @@ import org.antlr.v4.runtime.atn.LexerATNSimulator;
 import org.antlr.v4.runtime.atn.PredictionContextCache;
 import org.antlr.v4.runtime.dfa.DFA;
 
+/**
+ * The generated lexer for {@code BlowEffectLexer.g4}.
+ *
+ * @deprecated unused; {@code BlowEffect2Lexer} replaced it.
+ */
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast", "CheckReturnValue", "this-escape"})
+@Deprecated
 public class BlowEffectLexer extends Lexer {
 	static { RuntimeMetaData.checkVersion("4.13.2", RuntimeMetaData.VERSION); }
 

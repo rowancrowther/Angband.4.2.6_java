@@ -1529,7 +1529,7 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`WorldReader.extract(WorldGrammar, ParseErrors)`** → `List<WorldParseRecord>` — *private static method*
-  - Outline: The grammar-specific extraction step handed to `GrammarDriver`: runs the `file` rule and builds one `WorldParseRecord` per level.
+  - Outline: The grammar-specific extraction step handed to `GrammarDriver`: runs the `file` rule and returns its records, one `WorldParseRecord` per level.
   - Coded: before 260915 · Commented: in full 261019 · Later edits: 261105, 261212, 261223
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

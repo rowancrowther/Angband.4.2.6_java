@@ -33,6 +33,8 @@ parser grammar WorldGrammar;
 options { tokenVocab = WorldLexer; }
 
 @header {
+            import uk.co.jackoftradesltd.backend.parser.world.WorldParseRecord;
+
             import java.util.ArrayList;
             import java.util.List;
         }
@@ -83,15 +85,12 @@ upAndDown
  *
  * One full 'world' "level:depth:name:up:down" record
  */
-line    returns[List<String> world]
+line    returns[WorldParseRecord world]
         :   LEVEL levelNum levelName upAndDown
             {
-                $world = new ArrayList<>();
-                $world.add($levelNum.num);
-                $world.add($levelName.name);
-                $world.add($upAndDown.up);
-                $world.add($upAndDown.down);
-                $world.add(String.valueOf($start.getLine()));
+                $world = new WorldParseRecord($levelNum.num,
+                 $levelName.name, $upAndDown.up, $upAndDown.down,
+                 $start.getLine());
             }
         ;
 
@@ -100,7 +99,7 @@ line    returns[List<String> world]
  *
  * Top-level rule: zero or more level records, in depth order
  */
-file    returns[List<List<String>> levels]
+file    returns[List<WorldParseRecord> levels]
         @init {
             $levels = new ArrayList<>();
         }

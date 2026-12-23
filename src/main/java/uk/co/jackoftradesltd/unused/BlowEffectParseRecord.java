@@ -27,6 +27,9 @@ package uk.co.jackoftradesltd.unused;
  * A directive the entry omits arrives as the empty string, never {@code null}, so the
  * assembler tests absence with {@code isEmpty()} throughout.
  *
+ * <p>Record BlowEffectParseRecord coded before 261223, updated on 261223 for the deprecation.
+ *
+ * @deprecated unused; {@code BlowEffect2ParseRecord} replaced it.
  * @param name             the effect's name, as referenced from {@code monster.txt}
  * @param power            power rating, used in the to-hit calculation
  * @param eval             evaluation weight, used when rating a monster's danger
@@ -42,6 +45,7 @@ package uk.co.jackoftradesltd.unused;
  *                         locate the entry in assembler error messages
  * @author Rowan Crowther
  */
+@Deprecated
 public record BlowEffectParseRecord(String name,
                                     String power,
                                     String eval,

@@ -225,14 +225,6 @@ class WorldReaderTest {
     // ---------------------------------------------------------------- hard errors
 
     @Test
-    void anOverflowingLevelNumberClampsToTheIntRange() throws IOException {
-        assertEquals(Integer.MAX_VALUE,
-                read("level:99999999999:Deep:None:None\n").items().get(0).levelNumber());
-        assertEquals(Integer.MIN_VALUE,
-                read("level:-99999999999:Deep:None:None\n").items().get(0).levelNumber());
-    }
-
-    @Test
     void aDepthWithNoDigitsIsHardAndNamesTheLine() {
         String message = refusal("level:abc:Deep:None:None\n");
 
@@ -249,8 +241,9 @@ class WorldReaderTest {
      * {@code parseWithResults} alone.
      *
      * <p>Function aDepthWithNoDigitsNamesItsLineAndFileAsInC coded on 261212, commented in full on
-     * 261212. The wording is {@code ParseUtils.parseIntString}'s. C refuses the same field with
-     * {@code PARSE_ERROR_NOT_NUMBER}; the line and file are what the Java message adds.
+     * 261212, updated on 261223 for what C reports. The wording is {@code ParseUtils.parseIntString}'s.
+     * C refuses the same field with {@code PARSE_ERROR_NOT_NUMBER}, and {@code print_error} in
+     * {@code datafile.c} names the file and the line too.
      */
     @Test
     void aDepthWithNoDigitsNamesItsLineAndFileAsInC() throws IOException {

@@ -72,39 +72,39 @@
 
 ### **`VisualsFlickerAssembler`** — *public class (top-level)*
   - Outline: Folds the parsed `flicker:` blocks into a single `FlickerTable`.
-  - Coded: before 260915 · Commented: in full 261030
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsFlickerAssembler.STEP_COUNT`** → `int` — *private static final field*
   - Outline: The number of steps every stored cycle holds: the `colors_per_cycle` of 3 that C's `ui_visuals_module_init()` passes to `visuals_flicker_new()` (`ui-visuals.c`).
   - Coded: on 261223 · Commented: in full 261223
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsFlickerAssembler.assemble(List<VisualsFlickerParseRecord>, String)`** → `List<FlickerTable>` — *public method*
   - Outline: Build the flicker table from every parsed block, in file order.
   - Coded: on 261030 · Commented: in full 261030 · Later edits: 261105, 261108, 261223
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`VisualsFlickerParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/visuals/VisualsFlickerParseRecord.java)
 
 ### **`VisualsFlickerParseRecord`** — *public record (top-level)*
   - Outline: The raw, unassembled form of one `flicker:` block from visuals.txt.
-  - Coded: unstamped · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 261223 · Commented: in full 261223 · Later edits: 261108
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VisualsFlickerParseRecord components`** — *record components (4)*
-  - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `String name, String colourChar, List<String> colours, int line`.
+  - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `String name, String colourText, List<String> colours, int line`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

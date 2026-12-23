@@ -76,7 +76,7 @@
 
 ### **`ColourCycle`** — *public final class (top-level)*
   - Outline: One animated colour cycle: an ordered list of `ColourEnum` frames plus a name.
-  - Coded: before 260916 · Commented: in full 260916
+  - Coded: before 260916 · Commented: in full 261223
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

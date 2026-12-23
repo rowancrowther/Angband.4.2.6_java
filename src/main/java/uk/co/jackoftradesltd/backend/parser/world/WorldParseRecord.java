@@ -18,24 +18,17 @@
 package uk.co.jackoftradesltd.backend.parser.world;
 
 /**
- * Thin parse-DTO produced by the World reader for a single
- * level's values in lib/gamedata/world.txt.
+ * The raw text of one {@code level:} line of {@code lib/gamedata/world.txt}, as the World reader
+ * takes it from the grammar. C has no such record: {@code parse_world_level} in {@code init.c} reads
+ * the fields {@code depth}, {@code name}, {@code up} and {@code down} straight from the parser into a
+ * {@code struct level}. Here {@link WorldAssembler} does that work, building a
+ * {@link uk.co.jackoftradesltd.middle.cave.World} from each record.
  *
- * <p>This class is the boundary between the grammar layer and the reader layer.
- * The grammar's only job is to extract raw text from the data file and populate
- * this record — no enum resolution, no domain-object construction, no calls to
- * GameConstants. All of that work happens in {@link WorldAssembler},
- * which converts a {@code List<WorldParseRecord>} into the real domain
- * objects once the domain API is stable enough to use.</p>
+ * <p>Every field is held as the text read, the level number and line number included. Nothing is
+ * interpreted or checked here: the level number is parsed by the assembler, and {@code "None"} stays
+ * as text where C stores {@code NULL}.
  *
- * <p>A DTO rather than returning the domain values directly
- * from the grammar, as the domain model is still being ported and its
- * constructors change frequently. Design decision to un-couple a grammar
- * from a changing constructor. The DTO decouples the two: the grammar is
- * "done" once it parses correctly, regardless of whether the domain class
- * it feeds is ready.</p>
- *
- * <p>Field types are kept as primitives and Strings wherever possible.
+ * <p>Class WorldParseRecord coded on or before 260915, commented in full on 261223.
  *
  * @author Rowan Crowther
  */
@@ -63,37 +56,41 @@ public class WorldParseRecord {
 
     /**
      * Holder for the name of the level one up from this
-     * one, either a level name, or null for the town
-     * level
+     * one, either a level name, or the text {@code "None"}
+     * for the town level
      *
-     * <p>Field up commented in full on 260915.
+     * <p>Field up coded on or before 260915, commented in full on 260915, updated on 261223 for the
+     * town holding {@code "None"} and not null.
      */
     private final String up;
 
     /**
      * Holder for the name of the level one down from this
-     * one, either a level name, or null for the bottom
-     * level of the dungeon
+     * one, either a level name, or the text {@code "None"}
+     * for the bottom level of the dungeon
      *
-     * <p>Field down commented in full on 260915.
+     * <p>Field down coded on or before 260915, commented in full on 260915, updated on 261223 for the
+     * bottom level holding {@code "None"} and not null.
      */
     private final String down;
 
     /**
      * Constructor for a world level
      *
-     * <p>Constructor WorldParseRecord commented in full on 260915.
+     * <p>Constructor WorldParseRecord coded on or before 260915, commented in full on 260915, updated
+     * on 261223 for a missing neighbour being {@code "None"} and not null.
      *
      * @param levelNumber The number of the level, the town is
      *                    always level 0
      * @param levelName   The name of the level, i.e. 'Town',
      *                    'Angband 7'
      * @param up          The name of the level one up from this
-     *                    either the level name, or null if
-     *                    this level is the town
+     *                    either the level name, or the text
+     *                    {@code "None"} if this level is the town
      * @param down        The name of the level one down from this
-     *                    either the level name, or null if
-     *                    this level is the bottom of the dungeon
+     *                    either the level name, or the text
+     *                    {@code "None"} if this level is the
+     *                    bottom of the dungeon
      * @param lineNumber  The line number in the world.txt file
      *                    which contains the input for this
      *                    line

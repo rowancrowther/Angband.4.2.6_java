@@ -2079,6 +2079,8 @@ Found 2026-10-19 during `/port WorldReader.java`; updated 2026-11-09 after the `
 - [<span style="color:#006400">**CLOSED**</span> 26-11-24] `INTEGER` was `'-'? ('0'..'9')+`, so `level:0x10:...` was a syntax error and `010` was 10, not 8. `INTEGER` now takes the `0x` and `0X` forms,
   and `WorldReader.extract` and `WorldAssembler.assemble` read the depth with `ParseUtils.parseIntString`, so `0x10` is 16, `010` is 8, `-010` is -8 and `12ab` is 12,
   as in C. Pinned by `aHexadecimalDepthLoadsAsInC`, `aLeadingZeroDepthIsReadAsOctalAsInC` and `aSignedHexadecimalDepthLoadsAsInC` in `WorldReaderTest`.
+  Corrected 26-12-23: only `WorldAssembler.assemble` reads the depth now. The duplicate read in `WorldReader.extract` is gone, and the assembler's message names the line.
+  Pinned by `aDepthWithNoDigitsNamesTheLineOnItsOwnRecordAsInC` in `WorldAssemblerTest`.
 - A depth outside `int` is clamped to the `int` range, where C stores a `strtol` result in an `int`. Accepted 26-11-24 under "An integer too big for its C type is clamped,
   where C wraps it" in `Accepted_Deviations.md`. `0x` and `0x1G` are refused where C reads 0 and 1: the accepted text-after-a-number shape, pinned by
   `aBarePrefixOrBadHexDigitIsRefusedHereWhereCIgnoresIt`.

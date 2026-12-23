@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7397 items.
-- Checked (every one of the four boxes ticked): 157 of 633 files, 1321 of 7397 items.
+- Checked (every one of the four boxes ticked): 158 of 633 files, 1325 of 7397 items.
 
 ## Packages
 
@@ -149,6 +149,12 @@
 
 ## Last merge
 
-- 5287 ticked boxes carried over onto matching items.
+- 5303 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- backend_parser_summon.md → SummonAssembler.java → SummonAssembler
+- backend_parser_summon.md → SummonAssembler.java → SummonAssembler.assemble(List\<SummonParseRecord\>, String)
+- backend_parser_summon.md → SummonAssembler.java → SummonAssembler.createError(int, String, String)

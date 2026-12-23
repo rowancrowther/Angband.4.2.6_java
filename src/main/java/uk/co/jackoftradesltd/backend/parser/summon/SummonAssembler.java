@@ -49,6 +49,12 @@ import java.util.Optional;
  * {@code datafile.c} starts at {@code FLAG_START} and so never matches the {@code NONE} row. A
  * {@code uniques:} figure that cannot be read is the fourth; see below.
  *
+ * <p><strong>A {@code race-flag:} name ignores case and may carry the {@code RF_} prefix (accepted
+ * deviation, decided 261209).</strong> C compares the bare upper-case name with {@code streq}, so it
+ * refuses {@code undead} and {@code RF_UNDEAD}; {@link MonsterRaceFlag#lookupNoSentinel} finds
+ * {@link MonsterRaceFlag#RF_UNDEAD} for both. Only the prefixed form can come from a file, because the
+ * lexer takes no lower case. See "Enum lookups" in {@code docs/Accepted_Deviations.md}.
+ *
  * <p><strong>An unresolved {@code fallback:} is not a fault here (accepted deviation, decided
  * 261107).</strong> {@code finish_parse_summon} sets each {@code fallback} to
  * {@code summon_name_to_idx(fallback_name)}, which gives -1 for a summon with no {@code fallback:}
@@ -72,7 +78,18 @@ import java.util.Optional;
  * {@link ParseUtils#isTrue}, whatever the lines before it gave. That follows C's base 0 rules but
  * refuses a figure outside the range of an {@code int} where C wraps it (an accepted deviation, decided
  * 261027; see {@code docs/Accepted_Deviations.md}), so {@code uniques:4294967296} is 0 and false in C
- * and stops the load here, even after a {@code uniques:1}.
+ * and stops the load here, even after a {@code uniques:1}. One figure inside the range is refused as
+ * well: C reads {@code -2147483648} as a non-zero {@code int}, so true, but {@code isTrue} takes the
+ * sign off first and {@code 2147483648} does not then fit. That is a parked difference and not an
+ * accepted one; see {@code docs/Parked.md}.
+ *
+ * <p><strong>Outstanding: a {@code base:} value is not cut at a colon (parked, not
+ * accepted).</strong> C registers {@code base sym base} in {@code init_parse_summon}, so
+ * {@code parser_parse} in {@code parser.c} skips leading colons and stops the value at the next one:
+ * {@code base:vampire:x}, {@code base:vampire:} and {@code base::vampire} all load as
+ * {@code vampire}. Here the whole rest of the line is looked up, so each of the three matches no base
+ * and stops the load. The {@code msgt:} value is cut as C cuts it. No shipped line has a stray colon.
+ * See the {@code strtok} helper entry in {@code docs/Parked.md}.
  *
  * <p><strong>Absent, repeated and ordered values.</strong> Every directive but {@code name:} may be
  * left out, because C's handlers each fill one field of a zeroed record. The grammar hands over the
@@ -98,7 +115,8 @@ import java.util.Optional;
  * the removal of the soft-error path; the unresolved-fallback account corrected on 261107; the order
  * of the bases corrected on 261108 when the list was reversed; updated on 261112 for directives in
  * any order, repeated or left out, and for the several {@code uniques:} lines; updated on 261113 for
- * every {@code msgt:} and {@code race-flag:} line being resolved).
+ * every {@code msgt:} and {@code race-flag:} line being resolved; updated on 261223 for the lenient
+ * {@code race-flag:} lookup, the uncut {@code base:} value and {@code uniques:-2147483648}).
  *
  * @author Rowan Crowther
  */
@@ -137,7 +155,9 @@ public class SummonAssembler implements Assembler<SummonParseRecord, List<Summon
      * refused as in C.
      * <p>
      * Each resolved base is put at the head of the summon's list with {@code addFirst}, as
-     * {@code parse_summon_base} does, so a summon's bases come back last-written first.
+     * {@code parse_summon_base} does, so a summon's bases come back last-written first. The
+     * {@code base:} value is looked up whole, exactly and case-sensitively, with none of the colon
+     * cutting that {@code msgt:} gets; the class block records how that differs from C.
      * <p>
      * The class block records the rules for {@code uniques:}, the sentinel race flag, the order of
      * the bases and the unresolved fallback.
@@ -151,15 +171,15 @@ public class SummonAssembler implements Assembler<SummonParseRecord, List<Summon
      *
      * <p>Function assemble coded before 260915, commented in full on 261107, updated on 261108 for the
      * reversed bases, on 261112 for directives in any order and several {@code uniques:} lines, on
-     * 261113 for every {@code msgt:} and {@code race-flag:} line being resolved, and on 261120 for
-     * the colon handling on {@code msgt:}.
+     * 261113 for every {@code msgt:} and {@code race-flag:} line being resolved, on 261120 for
+     * the colon handling on {@code msgt:}, and on 261223 for the uncut {@code base:} value.
      *
      * @param records  the raw parse records, in file order; may be empty, which gives an empty list
      * @param filename the file the records were read from, named in the message of a fault
      * @return the assembled summons in file order, with fallback references linked where they resolve
      * @throws DataFileParseException if a {@code msgt:}, {@code base:} or {@code race-flag:} does not
-     *                                resolve, or any {@code uniques:} figure has no digits or is outside
-     *                                the range of an {@code int}
+     *                                resolve, or any {@code uniques:} figure has no digits, is outside
+     *                                the range of an {@code int} or is {@code -2147483648}
      */
     @Override
     public List<Summon> assemble(@NotNull List<SummonParseRecord> records,
@@ -172,79 +192,56 @@ public class SummonAssembler implements Assembler<SummonParseRecord, List<Summon
             int line = record.line();
             String name = record.name();
             MessageType messageType = MessageType.MSG_GENERIC;
-            if (!record.msgType().isEmpty()) {
-                for (String msgType : record.msgType()) {
-                    if (msgType.contains(":")) {
-                        while (!msgType.isEmpty() && msgType.charAt(0) == ':')
-                            msgType = msgType.substring(1);
-                        if (msgType.contains(":"))
-                            msgType = msgType.split(":")[0];
-                    }
-                    messageType = MessageType.lookupByName(msgType);
-                    if (messageType == null) {
-                        String message = "Summon starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal message type value: " + msgType;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
+            for (String msgType : record.msgType()) {
+                // Cut the value as C's strtok(..., ":") does: skip leading colons, stop at the next one.
+                // Blanks are kept on purpose, so "SUM_MONSTER " is refused as in C.
+                if (msgType.contains(":")) {
+                    while (!msgType.isEmpty() && msgType.charAt(0) == ':')
+                        msgType = msgType.substring(1);
+                    if (msgType.contains(":"))
+                        msgType = msgType.split(":")[0];
+                }
+                messageType = MessageType.lookupByName(msgType);
+                if (messageType == null) {
+                    throw createError(line, filename, "an illegal message type value: " + msgType);
                 }
             }
             boolean uniques = false;
-            if (!record.uniques().isEmpty()) {
-                for (String unique : record.uniques()) {
-                    Optional<Boolean> uniqueBool = ParseUtils.isTrue(unique);
-                    if (uniqueBool.isEmpty()) {
-                        String message = "Summon starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal unique value: " + unique;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    if (uniqueBool.get())
-                        uniques = true;
+            for (String unique : record.uniques()) {
+                Optional<Boolean> uniqueBool = ParseUtils.isTrue(unique);
+                if (uniqueBool.isEmpty()) {
+                    throw createError(line, filename, "an illegal unique value: " + unique);
                 }
+                // Only ever set to true: a later uniques:0 does not clear it, as in parse_summon_unique.
+                if (uniqueBool.get())
+                    uniques = true;
             }
             List<MonsterBase> bases = new ArrayList<>();
             for (String base : record.bases()) {
                 MonsterBase monsterBase = MonsterRegistry.lookupMonsterBase(base);
                 if (monsterBase == null) {
-                    String message = "Summon starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal monster base value: " + base;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal monster base value: " + base);
                 }
+                // parse_summon_base prepends to its list, so the bases are held last-written first.
                 bases.addFirst(monsterBase);
             }
             // The race flag is optional: with no race-flag: line the list is empty and the flag stays
             // RF_NONE, "no restriction". Every line that is present is resolved, so a bad one stops the
             // load even if a later line would replace it, as in C; the last one resolved is kept.
             MonsterRaceFlag raceFlag = MonsterRaceFlag.RF_NONE;
-            if (!record.raceFlag().isEmpty()) {
-                for (String rawRaceFlag : record.raceFlag()) {
-                    try {
-                        raceFlag = MonsterRaceFlag.valueOf("RF_" + rawRaceFlag);
-                        if (raceFlag == MonsterRaceFlag.RF_NONE) {
-                            String message = "Summon starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal sentinel monster race flag value: " + rawRaceFlag;
-                            logger.fatal(message);
-                            throw new DataFileParseException(message);
-                        }
-                    } catch (IllegalArgumentException e) {
-                        String message = "Summon starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal monster race flag value: " + rawRaceFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
+            for (String rawRaceFlag : record.raceFlag()) {
+                // Refuses NONE, as C's lookup_flag does. Ignoring case and taking the RF_ prefix as
+                // optional are an accepted deviation; see the class block.
+                raceFlag = MonsterRaceFlag.lookupNoSentinel(rawRaceFlag);
+                if (raceFlag == null) {
+                    throw createError(line, filename, "an illegal monster race flag value: " + rawRaceFlag);
                 }
             }
             String fallBack = record.fallback();
             String desc = record.desc();
 
-            // The fallback reference is left null here and resolved in the second pass; the raw name
-            // is carried on the Summon so that pass can find its target.
-            Summon fallbacksummon = null;
-
             summons.add(new Summon(name, messageType, uniques, bases,
-                    raceFlag, fallbacksummon, fallBack, desc));
+                    raceFlag, null, fallBack, desc));
         }
 
         // Second pass: link fallback references now that every summon exists. An unresolvable name
@@ -262,5 +259,23 @@ public class SummonAssembler implements Assembler<SummonParseRecord, List<Summon
         }
 
         return summons;
+    }
+    
+    /**
+     * Builds, and logs at fatal level, the exception for a record that cannot be assembled; the caller
+     * throws it. The message reads {@code Summon starting at line: N of file: F has <message>}. C has
+     * no counterpart: its handlers return a {@code parser_error} code.
+     *
+     * <p>Function createError coded before 261223, commented in full on 261223.
+     *
+     * @param line     the line of the record's {@code name:} header
+     * @param filename the file being read
+     * @param message  what is wrong, worded to follow "has", with the offending value
+     * @return the exception to throw, carrying the logged message
+     */
+    private DataFileParseException createError(int line, String filename, String message) {
+        String errorMessage = "Summon starting at line: " + line + " of file: " + filename + " has " + message;
+        logger.fatal(errorMessage);
+        return new DataFileParseException(errorMessage);
     }
 }

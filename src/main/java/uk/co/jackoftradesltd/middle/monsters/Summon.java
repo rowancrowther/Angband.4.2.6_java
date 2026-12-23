@@ -82,11 +82,11 @@ public class Summon {
     /**
      * Whether unique monsters may be chosen by this summon. {@code summon_specific_okay} in
      * {@code mon-summon.c} refuses a unique race when this is {@code false}. It is the {@code uniques:}
-     * line; C sets {@code unique_allowed} for any non-zero integer, where the assembler sets this only
-     * for the token {@code 1}. The shipped {@code summon.txt} uses only {@code 0} and {@code 1}, so
-     * the two agree on it. Corresponds to {@code unique_allowed} in {@code struct summon}.
+     * line: the assembler sets this for any non-zero figure, as {@code parse_summon_unique} does, and a
+     * later zero does not clear it. Corresponds to {@code unique_allowed} in {@code struct summon}.
      *
-     * <p>Field uniquesAllowed coded before 261009, commented in full on 261009.
+     * <p>Field uniquesAllowed coded before 261009, commented in full on 261009, updated on 261223 for
+     * any non-zero figure being true.
      */
     private boolean uniquesAllowed;
     /**

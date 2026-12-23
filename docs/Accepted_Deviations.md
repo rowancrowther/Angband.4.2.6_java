@@ -66,7 +66,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   for the vuln flag, all found where C refuses them; recorded 2026-12-15), and, through the Slay assembler,
   `aRaceFlagIsCaseAndPrefixLenientHereWhereCRefusesIt` in `SlayAssemblerTest` (`evil`, `Evil`, `RF_EVIL` and
   `rf_evil`; only the prefix is reachable from a file, as the lexer takes no lower case; `NONE` is refused as in C,
-  through `lookupNoSentinel`; added 2026-12-23), and, for `PlayerFlag`, through the class
+  through `lookupNoSentinel`; added 2026-12-23), and, through the Summon assembler,
+  `aRaceFlagIsCaseAndPrefixLenientHereWhereCRefusesIt` in `SummonAssemblerTest` (`undead`, `Undead`, `RF_UNDEAD` and
+  `rf_undead`; only the prefix is reachable from a file, and `NONE` is refused as in C, for the same reasons; added
+  2026-12-23), and, for `PlayerFlag`, through the class
   assembler, `aPrefixedFlagNameLoadsHereWhereCRefusesIt` (`PF_ZERO_FAIL`, and `OF_SUST_STR` for `ObjectFlag`) and
   `aLowerCasePlayerFlagLoadsHereWhereCRefusesIt` (`zero_fail` and `Zero_Fail`) in `PlayerClassAssemblerTest` (the
   tests predate this record; recorded 2026-12-21). `aCodeIsFoundOnlyInTheListForItsType` in
@@ -295,8 +298,13 @@ recorded here as the summary states them; fill in the detail when you next touch
   `strtol` in base 0 into an `int`, which keeps the low 32 bits of a `long`, not `strtoul`. It agrees with the figures
   above (`4294967296` is 0, `2147483648` is non-zero). It differs for `destroy:9223372036854775808`, where `strtol`
   saturates at `LONG_MAX`, the cast gives -1 and the flag is true, and for `destroy:-4294967296`, which reads as 0
-  (false) and is not refused as a negative. Java refuses all of these, so its behaviour is unchanged. The other
-  assemblers listed under **Java** were not re-checked for which branch their handler uses.
+  (false) and is not refused as a negative. Java refuses all of these, so its behaviour is unchanged. Apart
+  from `SummonAssembler`, below, the other assemblers listed under **Java** were not re-checked for which branch their
+  handler uses.
+- **`SummonAssembler` reads the signed branch too (corrected 2026-12-23):** C registers `uniques int allowed`
+  (`init_parse_summon` in `mon-summon.c`), so `uniques:` goes through the `PARSE_T_INT` branch and `strtol`, as the chest
+  trap figures do, and the same figures differ. `uniques:-2147483648` is not part of this entry: it is inside the `int`
+  range, C reads it as true, and Java's refusal of it is parked in `Parked.md`.
 - **Reach:** hand-edited files only. In the shipped `blow_methods.txt`, `chest_trap.txt` and `summon.txt` every one of
   these figures is 0 or 1 (checked 2026-12-11); the `bindui` aux figure and the `flag-synonym:` exactness were not
   checked.

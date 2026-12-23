@@ -40,8 +40,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link SummonAssembler}.
  *
  * <p>These construct {@link SummonParseRecord}s directly - no grammar, no reader - so values the
- * lexer would never produce (a lower-case flag, an {@code RF_} prefix, a number with a sign or a
- * leading {@code 0}) can still reach the assembler. End-to-end cases live in
+ * lexer would never produce (a lower-case flag, a hexadecimal number or one with a leading
+ * {@code +}) can still reach the assembler. An {@code RF_} prefix, a leading {@code -} and a leading
+ * {@code 0} do lex, so those reach it from a file too. End-to-end cases live in
  * {@code SummonReaderTest}.
  *
  * <p>The expected values are worked out from {@code mon-summon.c}, not from the Java:
@@ -62,7 +63,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *       so play never sees the order;</li>
  *   <li>{@code parse_summon_race_flag} uses {@code lookup_flag} on the names without their
  *       {@code RF_} prefix, compared with {@code streq} from {@code FLAG_START} (1), so
- *       {@code NONE} at index 0 is never matched and there is no {@code MAX} row;</li>
+ *       {@code NONE} at index 0 is never matched and there is no {@code MAX} row. The Java lookup
+ *       also ignores case and takes the {@code RF_} prefix as optional, the accepted deviation of
+ *       261209;</li>
  *   <li>{@code finish_parse_summon} gives each summon the index {@code summon_name_to_idx} finds for
  *       its fallback name: exact match, the first summon of that name wins, and -1 for none at all
  *       (a NULL {@code fallback_name} is skipped by the {@code name &&} guard). A name that is
@@ -73,7 +76,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * </ul>
  *
  * <p>Class SummonAssemblerTest coded on 261029, commented in full on 261029 (unresolved-fallback
- * account corrected and two fallback cases added on 261107).
+ * account corrected and two fallback cases added on 261107; updated on 261223 for the lenient race
+ * flag lookup and the account of what the lexer produces, and for the repeated lines, the colons and
+ * the lowest {@code int}).
  *
  * @author Rowan Crowther
  */
@@ -195,6 +200,40 @@ class SummonAssemblerTest {
         assertTrue(text.contains("message type value: " + msgt), text);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {":SUM_UNDEAD", "::SUM_UNDEAD", "SUM_UNDEAD:", "SUM_UNDEAD:x", ":SUM_UNDEAD:SUM_DEMON"})
+    void aMessageTypeIsCutAtItsColonsAsInC(String msgt) {
+        // "msgt sym type": strtok(..., ":") skips leading colons and stops at the next one.
+        assertEquals(MessageType.MSG_SUM_UNDEAD,
+                one(record("A", msgt, "0", List.of(), "", "")).getMessageType());
+    }
+
+    @Test
+    void noMessageTypeIsGeneric() {
+        // The record is zeroed and message 0 is GENERIC.
+        assertEquals(MessageType.MSG_GENERIC, one(record("A", "", "0", List.of(), "", "")).getMessageType());
+    }
+
+    @Test
+    void theLastMessageTypeAndRaceFlagAreKept() {
+        // Both handlers overwrite their field.
+        SummonParseRecord twice = new SummonParseRecord("A", List.of("SUM_DEMON", "SUM_UNDEAD"), List.of(),
+                List.of(), List.of("DEMON", "UNDEAD"), "", "d", 7);
+
+        Summon summon = one(twice);
+        assertEquals(MessageType.MSG_SUM_UNDEAD, summon.getMessageType());
+        assertEquals(MonsterRaceFlag.RF_UNDEAD, summon.getRaceFlag());
+    }
+
+    @Test
+    void aBadLineIsRefusedEvenWhenALaterOneWouldReplaceIt() {
+        // C returns the parser error as it reads the bad line, before it sees the good one.
+        refused(new SummonParseRecord("A", List.of("NOTREAL", "SUM_UNDEAD"), List.of(),
+                List.of(), List.of(), "", "d", 7));
+        refused(new SummonParseRecord("A", List.of(), List.of(),
+                List.of(), List.of("NOTAFLAG", "UNDEAD"), "", "d", 7));
+    }
+
     // ---- uniques: ----------------------------------------------------------
 
     @ParameterizedTest
@@ -221,6 +260,30 @@ class SummonAssemblerTest {
             DataFileParseException e = refused(record("A", "SUM_MONSTER", text, List.of(), "", ""));
             assertTrue(e.getMessage().contains("unique value: " + text), e.getMessage());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-2147483648", "-0x80000000", "-020000000000"})
+    void theLowestIntIsRefusedHereWhereCReadsItAsTrue(String text) {
+        // PARKED, not accepted (docs/Parked.md): strtol gives INT_MIN, which fits an int and is non-zero,
+        // so C sets unique_allowed. ParseUtils.isTrue drops the sign and then 2147483648 does not fit.
+        DataFileParseException e = refused(record("A", "SUM_MONSTER", text, List.of(), "", ""));
+        assertTrue(e.getMessage().contains("unique value: " + text), e.getMessage());
+    }
+
+    @Test
+    void theFigureAboveTheLowestIntIsTrueAsInC() {
+        assertTrue(one(record("A", "SUM_MONSTER", "-2147483647", List.of(), "", "")).isUniquesAllowed());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1, 0, true", "0, 1, true", "0, 0, false", "2, -1, true"})
+    void anyNonZeroUniquesLineMakesTheSummonTrue(String first, String second, boolean expected) {
+        // parse_summon_unique only ever sets the flag; a later zero does not clear it.
+        SummonParseRecord twice = new SummonParseRecord("A", List.of("SUM_MONSTER"), List.of(first, second),
+                List.of(), List.of(), "", "d", 7);
+
+        assertEquals(expected, one(twice).isUniquesAllowed());
     }
 
     @Test
@@ -263,6 +326,15 @@ class SummonAssemblerTest {
         assertTrue(text.contains("monster base value: " + base), text);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {BASE + ":x", BASE + ":", ":" + BASE})
+    void aBaseIsNotCutAtItsColonsHereWhereCCutsIt(String base) {
+        // PARKED, not accepted (docs/Parked.md): "base sym base" is read with strtok(..., ":"), so C
+        // loads all three as the plain base. This pin changes when the base: value is cut as msgt: is.
+        DataFileParseException e = refused(record("A", "SUM_MONSTER", "0", List.of(base), "", ""));
+        assertTrue(e.getMessage().endsWith("monster base value: " + base), e.getMessage());
+    }
+
     @Test
     void aBadBaseAfterAGoodOneStopsTheLoad() {
         refused(record("A", "SUM_MONSTER", "0", List.of(BASE, "no such base"), "", ""));
@@ -283,14 +355,23 @@ class SummonAssemblerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"NOTAFLAG", "NONE", "MAX", "undead", "RF_UNDEAD", " UNDEAD"})
+    @ValueSource(strings = {"NOTAFLAG", "NONE", "RF_NONE", "MAX", " UNDEAD"})
     void anUnresolvedRaceFlagStopsTheLoad(String flag) {
         // lookup_flag is streq from FLAG_START (1): NONE (index 0) is never matched, there is no MAX
-        // row, the table holds the names without RF_, and the case must be exact.
+        // row, and nothing trims a blank.
         DataFileParseException e = refused(record("A", "SUM_MONSTER", "0", List.of(), flag, ""));
         String text = e.getMessage();
         assertTrue(text.contains("Summon starting at line: 7 of file: " + FILE), text);
         assertTrue(text.contains("race flag value: " + flag), text);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"undead", "Undead", "RF_UNDEAD", "rf_undead"})
+    void aRaceFlagIsCaseAndPrefixLenientHereWhereCRefusesIt(String flag) {
+        // ACCEPTED DEVIATION (261209, every enum lookup): lookup_flag is streq over the bare names, so
+        // C refuses all four with PARSE_ERROR_INVALID_FLAG.
+        assertEquals(MonsterRaceFlag.RF_UNDEAD,
+                one(record("A", "SUM_MONSTER", "0", List.of(), flag, "")).getRaceFlag());
     }
 
     // ---- fallback: ---------------------------------------------------------

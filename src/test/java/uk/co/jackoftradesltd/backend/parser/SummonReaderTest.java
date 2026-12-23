@@ -49,12 +49,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * parser error, which stops it with a {@link ParseCancellationException}. Neither returns a
  * {@link ParseResult}.
  *
- * <p>The assembler resolves {@code base:} via {@link MonsterRegistry#getBaseFromName}, which reads the
+ * <p>The assembler resolves {@code base:} via {@link MonsterRegistry#lookupMonsterBase}, which reads the
  * static {@code monsterBases} list (and throws if it is {@code null}); loading those in turn needs
  * {@code monsterPains}. Rather than run the whole heavy {@code GameConstants.init()}, {@link #seed()}
  * loads {@code pain.txt} then {@code monster_base.txt} directly through their readers and injects the
  * results into the private static fields by reflection, restoring them afterwards so no global state
  * leaks to other suites.
+ *
+ * <p>Class SummonReaderTest coded before 261223, updated on 261223 for the name of the base lookup, the
+ * {@code race-flag:NONE} message and the two pins of parked differences.
  *
  * @author Rowan Crowther
  */
@@ -213,6 +216,59 @@ class SummonReaderTest {
                         "base:no such base", "test")));
         assertTrue(e.getMessage().contains("monster base") && e.getMessage().contains("no such base"),
                 e::getMessage);
+    }
+
+    // ---- Differences from C parked in docs/Parked.md; these pins change when the work is done ----
+
+    @Test
+    void aBaseValueRunsPastAColonHereWhereCCutsItThere() {
+        // C registers "base sym base", so parser_parse cuts it with strtok(..., ":"): leading colons are
+        // skipped and the rest from the next colon is dropped. C loads all three with the base vampire.
+        for (String value : List.of("vampire:x", "vampire:", ":vampire")) {
+            DataFileParseException e = assertThrows(DataFileParseException.class,
+                    () -> load("base-colon.txt", summon("A", "SUM_MONSTER", "0", "base:" + value, "a")), value);
+            assertTrue(e.getMessage().endsWith("monster base value: " + value), e::getMessage);
+        }
+    }
+
+    @Test
+    void aColonAroundARaceFlagIsRefusedHereWhereCSkipsOrCutsAtIt() throws IOException {
+        // C registers "race-flag sym flag", so strtok(..., ":") skips leading colons and drops the rest
+        // from the next one: C loads all three as UNDEAD. FLAG in SummonLexer.g4 takes no colon.
+        String head = "name:A\nmsgt:SUM_MONSTER\nuniques:0\nrace-flag:";
+        assertEquals(1, load("race-flag-plain.txt", head + "UNDEAD\ndesc:a\n").items().size());
+        for (String value : List.of("UNDEAD:x", "UNDEAD:", ":UNDEAD")) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("race-flag-colon.txt", head + value + "\ndesc:a\n"), value);
+        }
+    }
+
+    @Test
+    void aLeadingColonBeforeAUniquesNumberIsRefusedHereWhereCSkipsIt() {
+        // C registers "uniques int allowed", which is also read with strtok(..., ":"), so uniques::1 is 1.
+        assertThrows(ParseCancellationException.class,
+                () -> load("uniques-colon.txt", summon("A", "SUM_MONSTER", ":1", "", "a")));
+    }
+
+    @Test
+    void theLowestIntForUniquesIsRefusedHereWhereCReadsItAsTrue() {
+        // strtol gives INT_MIN, which is inside the int range and non-zero, so C allows uniques.
+        // ParseUtils.isTrue drops the sign first, and 2147483648 does not fit an int.
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("uniques-int-min.txt", summon("A", "SUM_MONSTER", "-2147483648", "", "a")));
+        assertTrue(e.getMessage().endsWith("unique value: -2147483648"), e::getMessage);
+    }
+
+    @Test
+    void aFaultIsReportedAtTheNameLineInAFixedOrderHereWhereCNamesTheFirstBadLine() {
+        // name: is line 2, the bad base: line 3 and the bad msgt: line 4. C stops at line 3 with
+        // PARSE_ERROR_INVALID_MONSTER_BASE; the assembler checks msgt: first and names the name: line.
+        String body = "# a comment\nname:A\nbase:nosuchbase\nmsgt:NOPE\n";
+
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("fault-order.txt", body));
+
+        assertTrue(e.getMessage().contains("at line: 2 of file: "), e::getMessage);
+        assertTrue(e.getMessage().contains("message type value: NOPE"), e::getMessage);
     }
 
     // ---- Fallback resolution
@@ -629,7 +685,7 @@ class SummonReaderTest {
 
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("none-then-good-flag.txt", body));
 
-        assertTrue(e.getMessage().contains("sentinel monster race flag value: NONE"), e.getMessage());
+        assertTrue(e.getMessage().contains("illegal monster race flag value: NONE"), e.getMessage());
     }
 
     @Test

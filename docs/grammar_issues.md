@@ -13,7 +13,7 @@ Each entry below has at least one difference between the grammar and the C parse
 
 Found 2026-10-17 during `/port backend/parser/SummonReader.java`. Partly fixed.
 
-**Status 2026-11-25.** The `msgt:` half is closed (stamp below). One difference is open: `INTEGER` in `SummonLexer.g4` is decimal digits with an optional minus, so `uniques:0x1` is a lexer error where C reads base 0. Pinned since 2026-12-12 by `aHexUniquesNumberIsRefusedHereWhereCReadsBaseZero` in `SummonReaderTest`. `race-flag:` is not a difference, because C compares the name with `streq`. A field after the `uniques:` number is the accepted "Numbers in every data file" deviation.
+**Status 2026-11-25.** The `msgt:` half is closed (stamp below). One difference is open: `INTEGER` in `SummonLexer.g4` is decimal digits with an optional minus, so `uniques:0x1` is a lexer error where C reads base 0. Pinned since 2026-12-12 by `aHexUniquesNumberIsRefusedHereWhereCReadsBaseZero` in `SummonReaderTest`. The upper-case-only `race-flag:` name is not a difference, because C compares it with `streq`. **Corrected 2026-12-23:** colons around it are. C reads the value with `strtok(sp, ":")`, so `race-flag:UNDEAD:x`, `race-flag:UNDEAD:` and `race-flag::UNDEAD` all load as `UNDEAD`, and `uniques::1` reads as 1; Java gives a syntax error for all four. Pinned by `aColonAroundARaceFlagIsRefusedHereWhereCSkipsOrCutsAtIt` and `aLeadingColonBeforeAUniquesNumberIsRefusedHereWhereCSkipsIt` in `SummonReaderTest`, and parked with the `strtok` helper in `Parked.md`. A field after the `uniques:` number is the accepted "Numbers in every data file" deviation.
 
 - C reads `msgt:` and `race-flag:` as `sym`, which `parser_parse` tokenizes on `:` and nothing else. The lexer's
   `FLAG` token is `('A'..'Z') ('A'..'Z' | '_' | '0'..'9')*`, so `msgt:sum_monster` and `msgt:12` are lexer errors and
@@ -34,6 +34,7 @@ Found 2026-10-17 during `/port backend/parser/SummonReader.java`. Partly fixed.
   `uniques:0x1` is a lexer error, and a trailing field (`uniques:1:x`, which C ignores) is too. The meaning of the
   values the lexer does accept is in `docs/Assembler_Issues.md`.
 - `race-flag:` names are compared with `streq` in C (`lookup_flag`), so the upper-case-only token costs nothing there.
+  The colons are a difference; see the correction in the status line above.
 - None on the shipped data, which uses upper-case names and `0`/`1` only.
 
 ## `MonsterLexer.g4`: `plural:`, `flags:` and `flags-off:` cannot be empty, and flag and spell lists must be `CODE | CODE`

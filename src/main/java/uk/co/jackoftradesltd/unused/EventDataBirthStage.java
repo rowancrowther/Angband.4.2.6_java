@@ -27,8 +27,13 @@ import java.util.ArrayList;
  * pick from, the default selection, and any extra stage-specific data. Drives the
  * birth UI.
  *
+ * <p>Class EventDataBirthStage coded before 261223, updated on 261223 for the deprecation.
+ *
  * @author Rowan Crowther
+ * @deprecated unused, with no replacement: it ports the {@code birthstage} member of C's
+ * {@code game_event_data} union, which C never reads or writes.
  */
+@Deprecated
 public class EventDataBirthStage implements GameEventData {
     /**
      * Whether this stage resets earlier choices.

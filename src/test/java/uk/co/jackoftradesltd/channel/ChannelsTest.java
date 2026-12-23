@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.channel;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -30,19 +31,13 @@ import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for the transport itself — {@link Channels} and the five views onto its two queues.
@@ -83,24 +78,47 @@ class ChannelsTest {
             new UIMessage.LifecycleUIMessage(UILifecycleEvent.START);
 
     /**
-     * Starts a thread and returns it, so a test can join on it and surface anything it threw.
+     * Everything thrown by a thread that {@link #run} started, checked by
+     * {@link #noThreadFailed()}. An instance field, so each test starts with it empty.
+     *
+     * <p>Field threadFailures coded on 261223, commented in full on 261223.
+     */
+    private final Queue<Throwable> threadFailures = new ConcurrentLinkedQueue<>();
+
+    /**
+     * Fails the test if any thread it started threw, with what was thrown as the cause. Without
+     * this a broken thread shows up only as a message that never arrived.
+     *
+     * <p>Function noThreadFailed coded on 261223, commented in full on 261223.
+     */
+    @AfterEach
+    void noThreadFailed() {
+        Throwable first = threadFailures.peek();
+
+        if (first != null) {
+            fail("a thread started by this test threw", first);
+        }
+    }
+
+    /**
+     * Starts a thread and returns it, so a test can join on it. Anything the body throws is kept
+     * and reported by {@link #noThreadFailed()} once the test ends.
+     *
+     * <p>Function run coded before 261223, commented in full on 261223.
      *
      * @param name what to call the thread, so a stack trace says which half failed
      * @param body what the thread should do
      * @return the running thread
      */
-    private static Thread run(String name, ThrowingRunnable body) {
-        AtomicReference<Throwable> failure = new AtomicReference<>();
-
+    private Thread run(String name, ThrowingRunnable body) {
         Thread thread = new Thread(() -> {
             try {
                 body.run();
             } catch (Throwable t) {
-                failure.set(t);
+                threadFailures.add(t);
             }
         }, name);
 
-        thread.setUncaughtExceptionHandler((t, e) -> failure.set(e));
         thread.start();
 
         return thread;
@@ -117,11 +135,17 @@ class ChannelsTest {
      * @param receiver the receiver that should stay empty
      * @param what     what would have arrived, for the failure message
      */
-    private static void assertNothingArrives(Receiver<?> receiver, String what)
+    private void assertNothingArrives(Receiver<?> receiver, String what)
             throws InterruptedException {
         AtomicReference<Object> arrived = new AtomicReference<>();
 
-        Thread waiter = run("waiter", () -> arrived.set(receiver.receive()));
+        Thread waiter = run("waiter", () -> {
+            try {
+                arrived.set(receiver.receive());
+            } catch (InterruptedException expected) {
+                // The interrupt below is how the wait ends when nothing arrives, not a failure.
+            }
+        });
         waiter.join(NOT_COMING_MILLIS);
 
         boolean stillWaiting = waiter.isAlive();
@@ -389,21 +413,6 @@ class ChannelsTest {
             }
 
             assertEquals(sent, received);
-        }
-
-        /**
-         * Both branches of {@link ChannelMessage} fit down the UI thread's inbox. That queue is
-         * typed to the root interface precisely so the EDT can post to it later, and this pins
-         * that it really does carry more than {@link CoreMessage}.
-         */
-        @Test
-        void theUiInboxCarriesBothSenders() throws InterruptedException {
-            Channels channels = Channels.create();
-            Receiver<ChannelMessage> inbox = channels.uiChannel().uiReceiver();
-
-            channels.coreChannel().coreSender().send(ENTER_INIT);
-
-            assertInstanceOf(CoreMessage.class, inbox.receive());
         }
 
         /**

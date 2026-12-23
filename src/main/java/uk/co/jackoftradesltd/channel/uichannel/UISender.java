@@ -23,14 +23,18 @@ import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import java.util.concurrent.LinkedBlockingQueue;
 
 /**
- * The UI thread's writing end of the core's inbox: the one way the front end can say anything to
+ * The UI half's writing end of the core's inbox: the one way the front end can say anything to
  * the game.
  * <p>
- * Field and method agree on {@link UIMessage} here, unlike {@link
- * uk.co.jackoftradesltd.channel.corechannel.CoreSender}, because this queue has a single sender and
- * so needs no narrowing.
+ * Two threads write through it. The UI thread sends nearly everything; the EDT sends
+ * {@code START} from {@code SwingUI.sendStartToCore}, once the window is visible. That is safe
+ * because {@link LinkedBlockingQueue} is thread-safe and {@link #send} never blocks.
  * <p>
- * Class UISender commented in full before 260915, provenance stamp added on 260915.
+ * Field and method agree on {@link UIMessage} here, unlike {@link
+ * uk.co.jackoftradesltd.channel.corechannel.CoreSender}, because only the UI half writes to this
+ * queue, so it needs no narrowing.
+ * <p>
+ * Class UISender coded before 260915, commented in full on 261223.
  *
  * @see uk.co.jackoftradesltd.channel.corechannel.CoreReceiver the other end of this queue
  */

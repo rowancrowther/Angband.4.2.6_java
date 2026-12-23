@@ -24,11 +24,27 @@ import uk.co.jackoftradesltd.channel.uichannel.UISender;
  * Everything the UI half is allowed to do with the channels, and nothing else. The mirror of
  * {@link CoreChannel}.
  * <p>
- * One caveat: the UI half is really two senders, the UI thread and the EDT, and this record does
- * not tell them apart. Both would use {@link #uiSender()}, though the EDT's traffic belongs on the
- * <em>other</em> queue. Splitting {@code UIMessage} by sender is the fix, and it is deferred to
- * Chapter 5, when there is enough traffic for the split to separate anything. Until then, keeping
- * the EDT from ever seeing a whole {@code UIChannel} is the cheaper containment.
+ * This is the UI thread's view. The EDT is the UI half's other sender and has a narrower holder of
+ * its own, {@link EDTChannel}, whose one end posts window events onto the UI thread's inbox rather
+ * than the core's.
+ * <p>
+ * C has no counterpart. Its core and front end share one thread: {@code game-event.c}, function
+ * {@code event_signal()}, calls the front end's handlers directly, and {@code cmd-core.c} holds
+ * the player's commands in a queue that {@code cmdq_execute()} drains. The port runs the two halves
+ * on separate threads, and this record is what the UI half is handed in place of those calls.
+ * <p>
+ * The record only pairs the ends; it does not check that they are matched. The two belong to
+ * different queues, so a message sent through {@link #uiSender()} never comes back on
+ * {@link #uiReceiver()}. {@link Channels#create()} is what wires both to the core's ends.
+ * <p>
+ * One caveat: the separation is not complete. {@code SwingUI.sendStartToCore} runs on the EDT and
+ * sends {@code START} through {@link #uiSender()}, because that message is for the core and
+ * {@code EDTChannel} has no route there. So the EDT can reach a whole {@code UIChannel}, and only
+ * convention stops it calling {@code receive()} on {@link #uiReceiver()}. Nor do the types say
+ * which queue a {@code UIMessage} belongs on; splitting that interface by sender is the fix, and it
+ * is deferred to Chapter 5.
+ * <p>
+ * Class UIChannel coded before 261223, commented in full on 261223.
  *
  * @param uiReceiver the UI thread's inbox, carrying both the core's events and the EDT's window
  *                   messages

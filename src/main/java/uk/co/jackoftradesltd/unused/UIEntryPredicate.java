@@ -17,6 +17,15 @@
 
 package uk.co.jackoftradesltd.unused;
 
+/**
+ * An empty interface with no members and no implementors.
+ *
+ * <p>Interface UIEntryPredicate coded before 261223, commented in full on 261223.
+ *
+ * @author Rowan Crowther
+ * @deprecated unused; no code refers to it.
+ */
+@Deprecated
 public interface UIEntryPredicate {
 
 }

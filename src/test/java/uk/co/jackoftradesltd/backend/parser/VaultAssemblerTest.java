@@ -38,9 +38,12 @@ import uk.co.jackoftradesltd.middle.cave.profiles.vault.Vault;
 import uk.co.jackoftradesltd.middle.cave.roombuilders.RoomType;
 import uk.co.jackoftradesltd.middle.game.gameengine.Core;
 import uk.co.jackoftradesltd.middle.game.globals.GameConstants;
+import uk.co.jackoftradesltd.middle.game.globals.data.GameConstantsData;
+import uk.co.jackoftradesltd.middle.game.globals.data.WorldData;
 import uk.co.jackoftradesltd.middle.game.globals.registry.ObjectRegistry;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -168,6 +171,11 @@ class VaultAssemblerTest {
         return record("v", "Lesser vault", "5", "3", "3", "1", "40", List.of(), map);
     }
 
+    /** A one-row lesser vault declaring {@code cols} columns, with {@code line} as its only row. */
+    private static VaultParseRecord withMapAtWidth(String cols, String line) {
+        return record("v", "Lesser vault", "5", "1", cols, "1", "40", List.of(), List.of(line));
+    }
+
     private static VaultParseRecord withRating(String rating) {
         return record("v", "Lesser vault", rating, "1", "3", "1", "40", List.of(), List.of("###"));
     }
@@ -243,7 +251,7 @@ class VaultAssemblerTest {
     /**
      * Every name in {@code list-rooms.h} is a legal {@code type:} in C, because
      * {@code parse_vault_rows()}/{@code parse_vault_columns()} search the whole
-     * {@code room_builders} table. Rows and columns are 0 so that the nine builders whose caps are
+     * {@code room_builders} table. Rows and columns are 0 so that the eleven builders whose caps are
      * 0 pass too, and no {@code D:} line is needed at width 0.
      */
     @ParameterizedTest
@@ -470,6 +478,25 @@ class VaultAssemblerTest {
         assertThrowsFor(withMap(List.of("####", "####", "####")));
     }
 
+    /**
+     * {@code strlen} counts bytes, not characters. {@code #é#} is 3 characters and 4 bytes in
+     * UTF-8, and a {@code #}, an emoji and a {@code #} is 3 characters (4 Java {@code char}s) and 6 bytes, so each
+     * loads at its byte count and is refused at its character count.
+     *
+     * <p>Function aMapLineIsMeasuredInBytesAsInC coded on 261223, commented in full on 261223.
+     */
+    @Test
+    void aMapLineIsMeasuredInBytesAsInC() {
+        String accented = "#\u00E9#";
+        String emoji = "#\uD83D\uDE00#";
+
+        assertEquals(List.of(accented), one(withMapAtWidth("4", accented)).getMap());
+        assertThrowsFor(withMapAtWidth("3", accented));
+        assertEquals(List.of(emoji), one(withMapAtWidth("6", emoji)).getMap());
+        assertThrowsFor(withMapAtWidth("3", emoji));
+        assertThrowsFor(withMapAtWidth("4", emoji));
+    }
+
     /** Trailing spaces count towards the width, as they do for {@code strlen}. */
     @Test
     void trailingSpacesCountTowardsTheWidth() {
@@ -524,11 +551,15 @@ class VaultAssemblerTest {
     /**
      * Accepted deviation: C narrows {@code strtol}'s result to an {@code int}, which wraps;
      * {@code parseIntString} clamps to {@link Integer#MAX_VALUE}, and the byte wrap then makes
-     * that 255.
+     * that 255. The figure is 99999999998 (0x174876E7FE), whose last byte is 254, so a wrap as in C
+     * would give 254 and only the clamp gives 255.
+     *
+     * <p>Function aRatingOutsideTheIntRangeIsClampedThenWrapped coded before 261223, figure changed
+     * and commented in full on 261223.
      */
     @Test
     void aRatingOutsideTheIntRangeIsClampedThenWrapped() {
-        assertEquals(255, one(withRating("99999999999")).getRating());
+        assertEquals(255, one(withRating("99999999998")).getRating());
     }
 
     // --- min-depth: and max-depth: ---
@@ -575,6 +606,35 @@ class VaultAssemblerTest {
     @Test
     void aMaximumDepthOf256IsStoredAsZeroNotRewritten() {
         assertEquals(0, one(withDepths("1", "256")).getMaxLevel());
+    }
+
+    /**
+     * C stores {@code z_info->max_depth} in the {@code uint8_t max_lev}, so the replacement for
+     * {@code max-depth:0} is narrowed as well: a world maximum of 300 is 44. The shipped maximum is
+     * 128, which narrowing leaves alone, so the constants are swapped for this test and put back.
+     *
+     * <p>Function aWorldMaximumAbove255IsNarrowedToo coded on 261223, commented in full on 261223.
+     */
+    @Test
+    void aWorldMaximumAbove255IsNarrowedToo() throws Exception {
+        Field data = GameConstants.class.getDeclaredField("data");
+        data.setAccessible(true);
+        GameConstantsData saved = (GameConstantsData) data.get(null);
+        WorldData w = saved.world();
+        WorldData deep = new WorldData(300, w.dayLength(), w.dungeonHgt(), w.dungeonWid(), w.townHgt(),
+                w.townWid(), w.feelingTotal(), w.feelingNeed(), w.stairSkip(), w.moveEnergy());
+        try {
+            data.set(null, new GameConstantsData(saved.levelMax(), saved.monGen(), saved.monPlay(),
+                    saved.dunGen(), deep, saved.carryCap(), saved.store(), saved.objMake(),
+                    saved.player(), saved.meleeCritical(), saved.meleeCriticalLevel(),
+                    saved.rangedCritical(), saved.rangedCriticalLevel(), saved.oMeleeCritical(),
+                    saved.oMeleeCriticalLevel(), saved.oRangedCritical(), saved.oRangedCriticalLevel()));
+
+            assertEquals(300, GameConstants.getWorldMaxDepth(), "the swap must have taken");
+            assertEquals(44, one(withDepths("1", "0")).getMaxLevel());
+        } finally {
+            data.set(null, saved);
+        }
     }
 
     /** Only the maximum is rewritten, and a real cap survives untouched. */
@@ -869,5 +929,56 @@ class VaultAssemblerTest {
         List<VaultParseRecord> records = List.of(plain("Good"), withRows("23"), plain("Also good"));
         assertThrows(DataFileParseException.class,
                 () -> new VaultAssembler().assemble(records, FILE));
+    }
+
+    // --- state carried between lines and records ---
+
+    /**
+     * C's {@code parse_vault_name()} zero-allocates each vault, so the previous record's
+     * {@code typ} is not carried over: {@code rows:} or {@code columns:} with no {@code type:} of
+     * its own is the missing-type case, not a lookup against the earlier type.
+     */
+    @ParameterizedTest
+    @CsvSource({"rows, row", "columns, column"})
+    void aTypeDoesNotCarryIntoTheNextRecord(String directive, String word) {
+        List<VaultParseRecord> records = List.of(
+                rec(d("name", "First"), d("type", "Lesser vault")),
+                rec(d("name", "Second"), d(directive, "1")));
+
+        String message = assertThrows(DataFileParseException.class,
+                () -> new VaultAssembler().assemble(records, FILE)).getMessage();
+
+        assertTrue(message.contains("a " + word + " directive before a type directive"), message);
+    }
+
+    /** {@code parse_vault_d()} compares with {@code wid} as it stands when the line is read. */
+    @Test
+    void eachMapLineIsMeasuredAgainstTheLatestColumns() {
+        Vault vault = one(rec(d("name", "v"), d("type", "Lesser vault"),
+                d("columns", "2"), d("map", "##"), d("columns", "3"), d("map", "#.#")));
+
+        assertEquals(List.of("##", "#.#"), vault.getMap());
+        assertEquals("###.#", vault.getMapLines());
+        assertEquals(3, vault.getWidth());
+
+        assertThrowsFor(rec(d("name", "v"), d("type", "Lesser vault"),
+                d("columns", "2"), d("columns", "3"), d("map", "##")));
+    }
+
+    /**
+     * The grammar hands a bare {@code flags:} line over as a directive with no values, which turns
+     * nothing on. C refuses that line in its parser; the difference is parked in
+     * {@code docs/Parked.md}.
+     */
+    @Test
+    void aFlagDirectiveWithNoNamesSetsNothing() {
+        assertTrue(one(rec(d("name", "v"), d("flag"))).getFlags().isEmpty());
+    }
+
+    /** C's {@code strtoul} reads no digits from these, so the load ends. */
+    @ParameterizedTest
+    @CsvSource({"rows", "columns", "min-depth", "max-depth", "rating"})
+    void aNumberWithNoLeadingDigitsEndsTheLoad(String directive) {
+        assertThrowsFor(rec(d("name", "v"), d("type", "Lesser vault"), d(directive, "ff")));
     }
 }

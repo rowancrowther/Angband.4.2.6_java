@@ -127,12 +127,18 @@ public enum RoomType {
     private final String name;
 
     /**
-     * Largest number of rows the room may occupy; 0 where no cap applies.
+     * Largest number of rows a data-file layout of this type may have. 0 is a real cap, not "no
+     * cap": a {@code vault.txt} record naming such a type may only have 0 rows.
+     *
+     * <p>Field maxHeight coded before 261223, commented in full on 261223.
      */
     private final int maxHeight;
 
     /**
-     * Largest number of columns the room may occupy; 0 where no cap applies.
+     * Largest number of columns a data-file layout of this type may have. 0 is a real cap, as for
+     * {@link #maxHeight}.
+     *
+     * <p>Field maxWidth coded before 261223, commented in full on 261223.
      */
     private final int maxWidth;
 
@@ -143,8 +149,8 @@ public enum RoomType {
 
     /**
      * @param name      the name the data files refer to this room type by
-     * @param maxHeight largest number of rows the room may occupy, or 0 for no cap
-     * @param maxWidth  largest number of columns the room may occupy, or 0 for no cap
+     * @param maxHeight largest number of rows a data-file layout may have; 0 allows only 0
+     * @param maxWidth  largest number of columns a data-file layout may have; 0 allows only 0
      * @param builder   the algorithm that carves a room of this type
      */
     RoomType(String name, int maxHeight, int maxWidth, RoomBuilder builder) {
@@ -262,12 +268,14 @@ public enum RoomType {
      *
      * <p>Only {@link #TEMPLATE}, {@link #INTERESTING} and the six vault types have a non-zero cap.
      * The assemblers check a template's or vault's row count against it, as {@code generate.c}
-     * does in {@code parse_room_height} and {@code parse_vault_rows}; every other type returns 0,
-     * meaning no cap.
+     * does in {@code parse_room_height} and {@code parse_vault_rows}; every other type returns 0.
+     * That is a real cap, not "no cap": a {@code vault.txt} record naming such a type is refused
+     * for any height above 0.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-30
+     * <p>coded on 2026-08-30 / commented in full on 2026-09-30, meaning of 0 corrected on
+     * 2026-12-23
      *
-     * @return the most rows a room of this type may occupy, or 0 for no cap
+     * @return the most rows a data-file layout of this type may have; 0 allows only 0
      */
     public int getMaxHeight() {
         return maxHeight;
@@ -278,11 +286,12 @@ public enum RoomType {
      *
      * <p>Zero for every type except {@link #TEMPLATE}, {@link #INTERESTING} and the six vault
      * types. C checks it in {@code parse_room_width} and {@code parse_vault_columns}; see
-     * {@link #getMaxHeight()} for how the assemblers use it.
+     * {@link #getMaxHeight()} for how the assemblers use it and what 0 means.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-30
+     * <p>coded on 2026-08-30 / commented in full on 2026-09-30, meaning of 0 corrected on
+     * 2026-12-23
      *
-     * @return the most columns a room of this type may occupy, or 0 for no cap
+     * @return the most columns a data-file layout of this type may have; 0 allows only 0
      */
     public int getMaxWidth() {
         return maxWidth;

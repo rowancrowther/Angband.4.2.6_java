@@ -120,7 +120,8 @@ import java.util.List;
  * and the {@code uint} minus checks were added; updated on 261105 for the removal of the
  * soft-error path; rewritten 261118 for file-order handling, the 8-bit narrowing and the
  * per-handler blocks; updated 261212 for the split between a type never given and a type
- * that names no builder).
+ * that names no builder; checked again against {@code generate.c} on 261223, adding the bare
+ * {@code flags:} and empty {@code D:} notes to the handler blocks).
  *
  * @author Rowan Crowther
  */
@@ -153,7 +154,8 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *
      * <p>Function assemble coded before 260915, commented in full on 261118 (first commented
      * 260915; rewritten 261030 for the fatal errors and the C-exact type names; rewritten 261118
-     * for file-order handling; updated 261212 for the type text).
+     * for file-order handling; updated 261212 for the type text; updated 261223 to list the
+     * unknown directive name under the exceptions).
      *
      * @param records  the raw parse records to assemble
      * @param filename the data file the records came from, for error messages
@@ -163,8 +165,9 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                that is not a room builder name, rows, columns or a depth
      *                                starts with a minus,
      *                                rows or columns exceed the type's limit, a {@code D:} line is
-     *                                not as long as {@code columns}, a number cannot be read, or a
-     *                                flag is unknown or {@code NONE}
+     *                                not as long as {@code columns}, a number cannot be read, a
+     *                                flag is unknown or {@code NONE}, or a directive name is not one
+     *                                the switch knows
      */
     @Override
     public List<Vault> assemble(@NotNull List<VaultParseRecord> records,
@@ -178,50 +181,44 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
             typeText = null;
 
             for (Directive directive : record.directives()) {
+                if (!directive.name().equals("name"))
+                    checkNameFound(vault, directive, filename);
+                
                 switch (directive.name()) {
                     case "name" -> {
                         parseName(vault, directive, filename);
                     }
                     case "type" -> {
-                        checkNameFound(vault, directive, filename);
+                        // Kept as C's v->typ: a null type on the vault means either no type: yet or
+                        // an unknown name, and only this text tells parseRows and parseColumns which.
                         if (!directive.values().isEmpty()) {
                             typeText = directive.values().getFirst();
                         }
                         parseType(vault, directive, filename);
                     }
                     case "rating" -> {
-                        checkNameFound(vault, directive, filename);
                         parseRating(vault, directive, filename);
                     }
                     case "rows" -> {
-                        checkNameFound(vault, directive, filename);
                         parseRows(vault, directive, filename, typeText);
                     }
                     case "columns" -> {
-                        checkNameFound(vault, directive, filename);
                         parseColumns(vault, directive, filename, typeText);
                     }
                     case "min-depth" -> {
-                        checkNameFound(vault, directive, filename);
                         parseMinDepth(vault, directive, filename);
                     }
                     case "max-depth" -> {
-                        checkNameFound(vault, directive, filename);
                         parseMaxDepth(vault, directive, filename);
                     }
                     case "flag" -> {
-                        checkNameFound(vault, directive, filename);
                         parseFlag(vault, directive, filename);
                     }
                     case "map" -> {
-                        checkNameFound(vault, directive, filename);
                         parseMap(vault, directive, filename);
                     }
                     default -> {
-                        String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                                "a unknown directive: " + directive.name();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
+                        throw createError(directive.line(), filename, "a unknown directive: " + directive.name());
                     }
                 }
             }
@@ -249,10 +246,7 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      */
     private void checkNameFound(Vault vault, Directive directive, String filename) {
         if (vault.getName() == null) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a " + directive.name() + " directive before a name directive";
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "a " + directive.name() + " directive before a name directive");
         }
     }
     
@@ -270,9 +264,8 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * @throws DataFileParseException if the directive does not have exactly one value
      */
     private void parseName(Vault vault, Directive directive, String filename) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of name values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of name values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
         
         vault.setName(directive.values().getFirst());
     }
@@ -297,34 +290,12 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * @throws DataFileParseException if the directive does not have exactly one value
      */
     private void parseType(Vault vault, Directive directive, String filename) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of type values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of type values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
         
         String type = directive.values().getFirst();
         
-        RoomType roomType = switch (type) {
-            case "staircase room" -> RoomType.STAIRCASE;
-            case "simple room" -> RoomType.SIMPLE;
-            case "moria room" -> RoomType.MORIA;
-            case "large room" -> RoomType.LARGE;
-            case "crossed room" -> RoomType.CROSSED;
-            case "circular room" -> RoomType.CIRCULAR;
-            case "overlap room" -> RoomType.OVERLAP;
-            case "room template" -> RoomType.TEMPLATE;
-            case "Interesting room" -> RoomType.INTERESTING;
-            case "monster pit" -> RoomType.PIT;
-            case "monster nest" -> RoomType.NEST;
-            case "huge room" -> RoomType.HUGE;
-            case "room of chambers" -> RoomType.CHAMBERS;
-            case "Lesser vault" -> RoomType.LESSER_VAULT;
-            case "Medium vault" -> RoomType.MEDIUM_VAULT;
-            case "Greater vault" -> RoomType.GREATER_VAULT;
-            case "Lesser vault (new)" -> RoomType.NEW_LESSER_VAULT;
-            case "Medium vault (new)" -> RoomType.NEW_MEDIUM_VAULT;
-            case "Greater vault (new)" -> RoomType.NEW_GREATER_VAULT;
-            default -> null;
-        };
+        RoomType roomType = RoomType.getRoomTypeFromName(type);
         vault.setType(roomType);
     }
     
@@ -342,10 +313,10 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                is not a number
      */
     private void parseRating(Vault vault, Directive directive, String filename) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of rating values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of rating values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
         int rating = ParseUtils.parseIntString("Vault", directive.values().getFirst(), directive.line(), filename, "rating");
+        // C stores this in a uint8_t (rat), so it wraps: -1 is 255.
         rating = Math.floorMod(rating, 256);
         vault.setRating(rating);
     }
@@ -375,39 +346,27 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                type's cap
      */
     private void parseRows(Vault vault, Directive directive, String filename, String roomType) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of row values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of row values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
         
         String rowString = directive.values().getFirst();
         if (ParseUtils.minusFound(rowString)) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal negative row value: " + rowString;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an illegal negative row value: " + rowString);
         }
         int rows = ParseUtils.parseIntString("Vault", rowString, directive.line(), filename, "rows");
+        // C stores this in a uint8_t (hgt) before it tests the cap, so 278 is 22 and passes a cap of 22.
         rows = Math.floorMod(rows, 256);
 
         if (roomType == null) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a row directive before a type directive: " + rowString;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "a row directive before a type directive: " + rowString);
         }
         
         RoomType type = vault.getType();
         if (type == null) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an unknown room type directive: " + rowString;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an unknown room type directive");
         }
         if (rows > type.getMaxHeight()) {
-            String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal number of rows (should be less than " + (type.getMaxHeight() + 1) + ")";
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an illegal number of rows (should be less than " + (type.getMaxHeight() + 1) + ")");
         }
         
         vault.setHeight(rows);
@@ -435,40 +394,28 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                type's cap
      */
     private void parseColumns(Vault vault, Directive directive, String filename, String roomType) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of column values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of column values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
         
         String columnString = directive.values().getFirst();
 
         if (ParseUtils.minusFound(columnString)) {
-            String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal negative column value: " + columnString;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an illegal negative column value: " + columnString);
         }
         int columns = ParseUtils.parseIntString("Vault", columnString, directive.line(), filename, "columns");
+        // C stores this in a uint8_t (wid) before it tests the cap, as for the rows.
         columns = Math.floorMod(columns, 256);
 
         if (roomType == null) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a column directive before a type directive: " + columnString;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "a column directive before a type directive: " + columnString);
         }
         
         RoomType type = vault.getType();
         if (type == null) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an unknown room type directive: " + columnString;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an unknown room type directive");
         }
         if (columns > type.getMaxWidth()) {
-            String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal number of columns (should be less than " + (type.getMaxWidth() + 1) + ")";
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an illegal number of columns (should be less than " + (type.getMaxWidth() + 1) + ")");
         }
         
         vault.setWidth(columns);
@@ -487,19 +434,16 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                starts with a minus or is not a number
      */
     private void parseMinDepth(Vault vault, Directive directive, String filename) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of min-depth values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of min-depth values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
 
         String minDepthStr = directive.values().getFirst();
         if (ParseUtils.minusFound(minDepthStr)) {
-            String message = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal negative min-depth value: " + minDepthStr;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an illegal negative min-depth value: " + minDepthStr);
         }
 
         int minLevel = ParseUtils.parseIntString("Vault", minDepthStr, directive.line(), filename, "minimum level");
+        // C stores this in a uint8_t (min_lev).
         minLevel = Math.floorMod(minLevel, 256);
 
         vault.setMinLevel(minLevel);
@@ -524,22 +468,20 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                starts with a minus or is not a number
      */
     private void parseMaxDepth(Vault vault, Directive directive, String filename) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of max-depth values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of max-depth values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
 
         String maxDepthStr = directive.values().getFirst();
         if (ParseUtils.minusFound(maxDepthStr)) {
-            String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "an illegal negative maximum level value: " + maxDepthStr;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw createError(directive.line(), filename, "an illegal negative maximum level value: " + maxDepthStr);
         }
 
         int maxLevel = ParseUtils.parseIntString("Vault", maxDepthStr, directive.line(), filename, "maximum level");
+        // Zero is tested before the narrowing, as in C, so 256 is not rewritten and loads as 0.
         if (maxLevel == 0)
             maxLevel = GameConstants.getWorldMaxDepth();
-        
+
+        // C stores this in a uint8_t (max_lev), so the world maximum is narrowed too.
         maxLevel = Math.floorMod(maxLevel, 256);
         
         vault.setMaxLevel(maxLevel);
@@ -549,14 +491,19 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * Java form of {@code parse_vault_flags()}: turns on each named flag in the vault's set, in
      * the order written, so repeated {@code flags:} lines and repeated names accumulate. C walks
      * the text with {@code strtok(s, " |")} and {@code grab_flag()}; here the grammar has already
-     * split the list, so each name is looked up with {@link RoomFlags#lookup(String)}
-     * (case-exact). A name that finds nothing is C's {@code PARSE_ERROR_INVALID_FLAG}.
-     * {@code NONE} is refused too: {@link RoomFlags#lookup(String)} returns it (an accepted
-     * deviation), but C's search starts after it and so cannot find it. {@code MAX} is accepted
-     * and set, as C does. Flags turned on before a bad name are left on, which cannot matter as
-     * the load ends.
+     * split the list, so each name goes to {@link Flag#grab} with
+     * {@link RoomFlags#lookupNoSentinel(String)} (case-exact). A name that finds nothing is C's
+     * {@code PARSE_ERROR_INVALID_FLAG}. {@code NONE} finds nothing either, because C's search
+     * starts after it, so it is refused with the same message as an unknown name. {@code MAX} is
+     * accepted and set, as C does. Flags turned on before a bad name are left on, which cannot
+     * matter as the load ends.
      *
-     * <p>Method parseFlag coded before 261118, commented in full on 261118.
+     * <p>A directive with no values turns nothing on. That is what a bare {@code flags:} line gives
+     * here, where C refuses it as a missing {@code str} field; the difference is in the grammar and
+     * is parked in {@code docs/Parked.md}.
+     *
+     * <p>Method parseFlag coded before 261118, commented in full on 261223 (first commented 261118;
+     * updated 261223 for the move to {@code Flag.grab} and the bare {@code flags:} note).
      *
      * @param vault     the vault being filled
      * @param directive the {@code flags:} directive (named {@code flag} by the grammar); its values
@@ -569,24 +516,10 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
         Flag<RoomFlags> flags = vault.getFlags();
         
         for (String flag : flagList) {
-            RoomFlags roomFlag = RoomFlags.lookup(flag);
-            if (roomFlag == null) {
-                String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an unknown room flag value: " + flag;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+            if (!flags.grab(flag, RoomFlags::lookupNoSentinel)) {
+                throw createError(directive.line(), filename, "an unknown room flag value: " + flag);
             }
-            if (roomFlag == RoomFlags.NONE) {
-                String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                        "an illegal sentinel room flag value: " + flag;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
-            }
-            
-            flags.on(roomFlag);
         }
-        
-        vault.setFlags(flags);
     }
     
     /**
@@ -597,7 +530,11 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * ({@code v->text}, which C builds with {@code string_append}, starting from {@code NULL}).
      * The number of lines is never compared with the height, as in C.
      *
-     * <p>Method parseMap coded before 261118, commented in full on 261118.
+     * <p>An empty {@code D:} line does not reach this method from a file, even for a vault of width
+     * 0: the lexer's {@code STRING} needs at least one character, as C's {@code str} field does.
+     *
+     * <p>Method parseMap coded before 261118, commented in full on 261223 (first commented 261118;
+     * empty-line note added 261223).
      *
      * @param vault     the vault being filled
      * @param directive the {@code D:} directive (named {@code map} by the grammar); exactly one
@@ -607,9 +544,8 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      *                                is not as long as the vault's width
      */
     private void parseMap(Vault vault, Directive directive, String filename) {
-        String msg = "Vault at line: " + directive.line() + " of file: " + filename + " has " +
-                "an incorrect number of map values (should be 1): ";
-        checkValues(msg, directive, 1);
+        String msg = "an incorrect number of map values (should be 1): ";
+        checkValues(msg, directive, 1, filename);
         
         String mapLine = directive.values().getFirst();
         List<String> currentRoomMap = vault.getMap();
@@ -617,17 +553,17 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
         if (currentRoomMapString == null) currentRoomMapString = "";
         int vaultWidth = vault.getWidth();
         
-        if (mapLine.length() != vaultWidth) {
-            String message = "Vault starting at line: " + directive.line() + " of file: " + filename + " has " +
-                    "a map line of a different length than expected. Line: " + mapLine + " expected length: " + vaultWidth;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+        // Bytes, not characters, because C compares strlen(desc) with wid. Only the length of each
+        // row is checked: C never compares the number of rows with hgt, so neither does this.
+        if (mapLine.getBytes().length != vaultWidth) {
+            throw createError(directive.line(), filename, 
+                    "a map line of a different length than expected. Line: " +
+                            mapLine + " expected length: " + vaultWidth);
         }
         
         currentRoomMap.add(mapLine);
         currentRoomMapString = currentRoomMapString + mapLine;
         vault.setMapLines(currentRoomMapString);
-        vault.setMap(currentRoomMap);
     }
     
     /**
@@ -636,26 +572,41 @@ public class VaultAssembler implements Assembler <VaultParseRecord, List<Vault>>
      * hands over a list, so the count is checked. The message is the caller's text followed by the
      * values found, comma-separated.
      *
-     * <p>Method checkValues coded before 261118, commented in full on 261118.
+     * <p>Method checkValues coded before 261118, commented in full on 261118 (parameters corrected
+     * 261223).
      *
-     * @param msg          the message start, naming the vault line, file and directive
+     * @param msg          what is wrong, naming the directive and the count expected;
+     *                     {@link #createError} puts the line and file in front of it
      * @param directive    the directive whose values are counted
      * @param correctValue how many values the directive must have
+     * @param filename     the data file, for the message
      * @throws DataFileParseException if the count differs
      */
-    private void checkValues(String msg, Directive directive, int correctValue) {
+    private void checkValues(String msg, Directive directive, int correctValue, String filename) {
         if (directive.values().size() != correctValue) {
-            StringBuilder names = new StringBuilder();
-            for (String name : directive.values()) {
-                names.append(name);
-                names.append(", ");
-            }
-
-            if (!names.isEmpty()) names = new StringBuilder(names.substring(0, names.length() - 2));
-
-            msg = msg + names;
-            logger.fatal(msg);
-            throw new DataFileParseException(msg);
+            String names = String.join(", ", directive.values());
+            
+            throw createError(directive.line(), filename, msg + names);
         }
+    }
+    
+    /**
+     * Builds the exception for a bad directive and logs its message as fatal. The exception is
+     * returned, not thrown, so each caller writes {@code throw createError(...)}. The message reads
+     * {@code Vault at line: N of file: F has <errorMessage>}, where {@code N} is the line of the
+     * directive that failed, not of the vault's {@code name:} line. A number that cannot be read is
+     * reported by {@link ParseUtils} in its own words and does not come through here.
+     *
+     * <p>Method createError coded before 261223, commented in full on 261223.
+     *
+     * @param line         the line of the directive that failed
+     * @param filename     the data file, for the message
+     * @param errorMessage what is wrong, worded to follow "has"
+     * @return the exception for the caller to throw
+     */
+    private DataFileParseException createError(int line, String filename, String errorMessage) {
+        String message = "Vault at line: " + line + " of file: " + filename + " has " + errorMessage;
+        logger.fatal(message);
+        return new DataFileParseException(message);
     }
 }

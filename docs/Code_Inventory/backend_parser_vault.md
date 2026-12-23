@@ -102,31 +102,31 @@
 ### **`VaultAssembler.checkValues(String, Directive, int, String)`** → `void` — *private method*
   - Outline: Refuses a directive whose number of values is not the one expected.
   - Coded: before 261118 · Commented: in full 261118 · Later edits: 261223
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VaultAssembler.createError(int, String, String)`** → `DataFileParseException` — *private method*
   - Outline: Builds the exception for a bad directive and logs its message as fatal.
   - Coded: before 261223 · Commented: in full 261223
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`VaultParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/vault/VaultParseRecord.java)
 
 ### **`VaultParseRecord`** — *public record (top-level)*
   - Outline: One raw vault record straight out of `uk.co.jackoftradesltd.backend.parser.grammars.vault.VaultGrammar`: the directive lines of a single `vault.txt` entry, in the order the file wrote them, each still as the raw text the lexer matched.
-  - Coded: before 260915 · Commented: in full 261118
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261223 · Later edits: 261118
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`VaultParseRecord components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `List<Directive> directives`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

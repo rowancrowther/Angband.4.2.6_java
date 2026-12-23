@@ -30,7 +30,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code struct vault} line by line), so these pin only what the record promises: it keeps the
  * directives it was given, in order, untouched and unchecked.
  *
- * <p>Class VaultParseRecordTest coded on 261118, commented in full on 261118.
+ * <p>Class VaultParseRecordTest coded on 261118, commented in full on 261118, updated on 261223 to
+ * use the grammar's own directive names, {@code flag} and {@code map}, and to pin that values and
+ * order are held as given.
  *
  * @author Rowan Crowther
  */
@@ -46,27 +48,53 @@ class VaultParseRecordTest {
     @Test
     void keepsTheDirectivesInFileOrder() {
         List<Directive> lines = List.of(d("name", 1, "Round"), d("type", 2, "Lesser vault"),
-                d("D", 3, "####"));
+                d("map", 3, "####"));
 
         VaultParseRecord record = new VaultParseRecord(lines);
 
         assertSame(lines, record.directives());
         assertEquals("name", record.directives().get(0).name());
-        assertEquals("D", record.directives().get(2).name());
+        assertEquals("map", record.directives().get(2).name());
     }
 
     /**
      * A repeated directive is kept every time: C appends each {@code flags:} line to the same set
      * and each {@code D:} line to the same text, so the record may not collapse them.
+     * The grammar names the two directives {@code flag} and {@code map}.
      */
     @Test
     void repeatedDirectivesAreAllKept() {
         VaultParseRecord record = new VaultParseRecord(List.of(d("name", 1, "Round"),
-                d("flags", 2, "MAX"), d("flags", 3, "FEW_ENTRANCES"),
-                d("D", 4, "##"), d("D", 5, "##")));
+                d("flag", 2, "MAX"), d("flag", 3, "FEW_ENTRANCES"),
+                d("map", 4, "##"), d("map", 5, "##")));
 
-        assertEquals(2, record.directives().stream().filter(x -> x.name().equals("flags")).count());
-        assertEquals(2, record.directives().stream().filter(x -> x.name().equals("D")).count());
+        assertEquals(2, record.directives().stream().filter(x -> x.name().equals("flag")).count());
+        assertEquals(2, record.directives().stream().filter(x -> x.name().equals("map")).count());
+    }
+
+    /**
+     * C takes a {@code str} field to the end of the line, and {@code parse_vault_d()} needs the
+     * padding to reach the declared width, so a value is held with its blanks and {@code #}s.
+     */
+    @Test
+    void keepsAValuesBlanksAsGiven() {
+        VaultParseRecord record = new VaultParseRecord(List.of(d("name", 1, "Round"),
+                d("map", 2, "  ##  ")));
+
+        assertEquals(List.of("  ##  "), record.directives().get(1).values());
+    }
+
+    /**
+     * C dispatches each line as it reads it, so nothing but {@code name:} has a fixed place and
+     * the record may not sort what it is given.
+     */
+    @Test
+    void doesNotReorderDirectives() {
+        VaultParseRecord record = new VaultParseRecord(List.of(d("name", 1, "Round"),
+                d("map", 2, "##"), d("columns", 3, "2"), d("type", 4, "Lesser vault")));
+
+        assertEquals(List.of("name", "map", "columns", "type"),
+                record.directives().stream().map(Directive::name).toList());
     }
 
     /**

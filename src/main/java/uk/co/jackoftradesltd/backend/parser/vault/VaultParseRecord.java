@@ -39,20 +39,24 @@ import java.util.List;
  * rest ({@code type:}, {@code rating:}, {@code rows:}, {@code columns:}, {@code min-depth:},
  * {@code max-depth:}, {@code flags:} and {@code D:}) follow in file order, in any mix, and a
  * directive may repeat: several {@code flags:} lines are all kept, and so is every {@code D:} line,
- * one per row of the layout. The list is the grammar's own, never {@code null}, and an absent
- * directive is simply not in it. Whether a record that never says {@code rows:} or {@code type:} is
+ * one per row of the layout. The grammar hands over the list it built, never {@code null}, and an
+ * absent directive is simply not in it. The record itself neither checks nor copies that list, so
+ * those are promises of the grammar and not of this type. Whether a record that never says {@code rows:} or {@code type:} is
  * acceptable, and what a repeated {@code rows:} line means, is for the assembler to decide.
  *
- * <p>Each entry is a {@link Directive}: its name as C spells it, its values as text, and the line
- * of the file it came from, which is what the assembler's error messages quote. The record itself
- * carries no line number of its own; the line of its {@code name:} directive is the one that
- * identifies it.
+ * <p>Each entry is a {@link Directive}: its name, its values as text, and the line of the file it
+ * came from, which is what the assembler's error messages quote. The name is C's keyword, except
+ * for two labels of the grammar's own: {@code flag} for a {@code flags:} line and {@code map} for a
+ * {@code D:} line. The record itself carries no line number of its own; the line of its
+ * {@code name:} directive is the one that identifies it.
  *
- * <p>Record VaultParseRecord coded before 260915, commented in full on 261118 (first commented
- * 260915; rewritten 261118 once the named fields gave way to the one list of directives).
+ * <p>Record VaultParseRecord coded before 260915, commented in full on 261223 (first commented
+ * 260915; rewritten 261118 once the named fields gave way to the one list of directives; updated
+ * 261223 to name the two directives whose label is not C's keyword, and to say that the list's
+ * guarantees are the grammar's).
  *
  * @param directives the record's directive lines in file order, {@code name:} first; never
- *                   {@code null}
+ *                   {@code null} or empty as the grammar builds it
  */
 public record VaultParseRecord(List<Directive> directives) {
 }

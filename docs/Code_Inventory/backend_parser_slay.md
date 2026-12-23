@@ -10,46 +10,46 @@
 
 ### **`SlayAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `SlayParseRecord`s from `SlayGrammar` into domain `Slay` objects, resolving the fields the grammar left as strings: the target monster race flag or monster base, and the numeric multipliers and power.
-  - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105, 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Receives the fatal message before each `DataFileParseException` is thrown.
   - Coded: before 260915 · Commented: in full 261029
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayAssembler.assemble(List<SlayParseRecord>, String)`** → `List<Slay>` — *public method*
   - Outline: Resolve each parse record into a `Slay`, in the order C's `parse_slay_*` handlers (and `finish_parse_slay`, `obj-init.c`) would leave them in `slays[]`.
-  - Coded: before 260915 · Commented: in full 261029
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261223 · Later edits: 261029
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayAssembler.createError(int, String, String)`** → `DataFileParseException` — *private method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Builds, and logs at fatal level, the exception for a fault this class finds itself; the caller throws it.
+  - Coded: before 261223 · Commented: in full 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`SlayParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/slay/SlayParseRecord.java)
 
 ### **`SlayParseRecord`** — *public record (top-level)*
   - Outline: The raw parse record for one entry in `slay.txt` - an unresolved snapshot of the directive values produced by `SlayGrammar` and consumed by `SlayAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261223 · Commented: in full 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SlayParseRecord components`** — *record components (10)*
   - Outline: 10 of 10 have an `@param` in the record's Javadoc. Components: `String code, String name, String raceFlag, String base, String mult, String oMult, String power, String meleeVerb, String rangeVerb, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7396 items.
-- Checked (every one of the four boxes ticked): 155 of 633 files, 1315 of 7396 items.
+- 633 files, 7397 items.
+- Checked (every one of the four boxes ticked): 157 of 633 files, 1321 of 7397 items.
 
 ## Packages
 
@@ -61,8 +61,8 @@
 - [x] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 6 items
 - [x] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 6 items
 - [x] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 6 items
-- [ ] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
-- [ ] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 5 items
+- [x] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
+- [ ] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 6 items
 - [ ] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 5 items
 - [ ] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 5 items
 - [ ] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 16 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 5263 ticked boxes carried over onto matching items.
+- 5287 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

@@ -351,6 +351,29 @@ class SlayReaderTest {
     }
 
     @Test
+    void repeatedOMultiplierPowerAndRangeVerbKeepTheLastValueAsCOverwrites() throws IOException {
+        // parse_slay_o_multiplier and _power assign over the earlier value; _range_verb frees it.
+        String body = "code:ORC_3\nname:orcs\nrace-flag:ORC\nmultiplier:3\no-multiplier:9\no-multiplier:25\n"
+                + "power:7\npower:101\nmelee-verb:smite\nrange-verb:hits\nrange-verb:pierces\n";
+        ParseResult<Slay> result = load("repeat-rest.txt", body);
+
+        assertEquals(expected("ORC_3", "orcs", "ORC", 3, 25, 101, "smite", "pierces"),
+                result.items().get(0).toString());
+    }
+
+    @Test
+    void aFaultIsReportedAgainstItsRecordsCodeLineHereWhereCNamesTheFaultyLine() {
+        // Comment on line 1, first record on 2 to 4, blank line 5, second code: on 6, bad flag on 8.
+        // C reports the line being parsed, 8; the record keeps only its code: line (docs/Parked.md).
+        String body = "# comment\ncode:ORC_3\nrace-flag:ORC\npower:101\n\n"
+                + "code:BAD_2\nname:nothing\nrace-flag:NOTAFLAG\n";
+
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("header-line.txt", body));
+        assertTrue(e.getMessage().contains("line: 6 "), e::getMessage);
+    }
+
+    @Test
     void duplicateCodesAreBothKeptLastFirst() throws IOException {
         // C does not check codes for uniqueness: both records go onto the chain.
         String body = raceFlagSlay("EVIL_2", "EVIL")

@@ -20,23 +20,39 @@ package uk.co.jackoftradesltd.backend.parser.slay;
 /**
  * The raw parse record for one entry in {@code slay.txt} - an unresolved
  * snapshot of the directive values produced by {@code SlayGrammar} and consumed
- * by {@link SlayAssembler}. Following the suite convention, every field is a raw
- * {@link String} (no enum resolution, base lookup or integer parsing happens
- * here - that is the assembler's job), keeping the DTO decoupled from the
- * churning domain API.
+ * by {@link SlayAssembler}. It holds as text what C's {@code parse_slay_*} handlers
+ * ({@code obj-init.c}) write straight into a {@code struct slay} ({@code object.h}):
+ * every directive value is a raw {@link String}, and no flag or base lookup or
+ * integer parsing happens here - that is the assembler's job.
+ * <p>
+ * The one {@code struct slay} member with no component here is {@code next}, the list
+ * link: the records travel in a list instead, in file order, where C's list runs last
+ * first. The one component the struct lacks is {@code line}, which C's parser tracks
+ * itself.
  * <p>
  * The grammar defaults each absent directive to the empty string, so a slay that
  * targets a race flag arrives with {@code base == ""} and one that targets a
  * base arrives with {@code raceFlag == ""}. Which of the two is populated, and
  * the mutual-exclusion rule between them, are interpreted downstream in the
  * assembler, not here.
+ * <p>
+ * A {@code race-flag:} or {@code base:} line repeated in one record arrives as the
+ * text {@code ERROR}, which {@code SlayGrammar} writes over the value, even when the
+ * repeat names the same target. C refuses the second line in
+ * {@code parse_slay_race_flag} and {@code parse_slay_base} ({@code obj-init.c}), and
+ * {@link SlayAssembler} refuses the mark. Any other repeated directive keeps its
+ * last value.
+ * <p>
+ * Record SlayParseRecord coded before 261223, commented in full on 261223.
  *
  * @param code      the slay's cross-reference code, e.g. {@code EVIL_2}
  * @param name      the slain-creature name used in object descriptions
- * @param raceFlag  the target monster race flag (bare name, no {@code RF_}
- *                  prefix), or {@code ""} if the slay targets a base instead
- * @param base      the target monster base name, or {@code ""} if the slay
- *                  targets a race flag instead
+ * @param raceFlag  the target monster race flag as written in the file, normally
+ *                  the bare name (an {@code RF_} prefix is kept, and only the
+ *                  assembler's lookup allows for it), {@code ""} if the record has no {@code race-flag:}
+ *                  line, or {@code ERROR} if it has more than one
+ * @param base      the target monster base name, {@code ""} if the record has no
+ *                  {@code base:} line, or {@code ERROR} if it has more than one
  * @param mult      the standard-combat damage multiplier, as text
  * @param oMult     the O-combat damage multiplier, as text
  * @param power     the object-power weighting, as text

@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7404 items.
-- Checked (every one of the four boxes ticked): 161 of 633 files, 1335 of 7404 items.
+- 633 files, 7407 items.
+- Checked (every one of the four boxes ticked): 161 of 633 files, 1335 of 7407 items.
 
 ## Packages
 
@@ -64,7 +64,7 @@
 - [x] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
 - [x] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 6 items
 - [x] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 8 items
-- [ ] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 5 items
+- [ ] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 6 items
 - [ ] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 16 items
 - [ ] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 9 items
 - [ ] [`backend/parser/world`](backend_parser_world.md) — 2 files, 14 items
@@ -119,7 +119,7 @@
 - [ ] [`middle/combat`](middle_combat.md) — 3 files, 40 items
 - [ ] [`middle/combat/enums`](middle_combat_enums.md) — 3 files, 6 items
 - [ ] [`middle/effect`](middle_effect.md) — 7 files, 125 items
-- [ ] [`middle/enums`](middle_enums.md) — 11 files, 58 items
+- [ ] [`middle/enums`](middle_enums.md) — 11 files, 60 items
 - [ ] [`middle/game`](middle_game.md) — 4 files, 42 items
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
 - [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 51 items

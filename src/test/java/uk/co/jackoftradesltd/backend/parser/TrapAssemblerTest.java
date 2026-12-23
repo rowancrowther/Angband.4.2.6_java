@@ -195,10 +195,11 @@ class TrapAssemblerTest {
     }
 
     @Test
-    void absentGraphicsIsBlank() {
-        // C leaves d_attr zeroed, COLOUR_DARK
+    void absentGraphicsIsNulInDarkAsInC() {
+        // mem_zalloc leaves d_char 0 and d_attr 0, COLOUR_DARK
         AngbandDisplayCharacter adc = field(one(withColour("", "")), "angbandDisplayCharacter");
-        assertSame(AngbandDisplayCharacter.blank, adc);
+        assertEquals('\0', adc.getNarrowCharacter());
+        assertEquals(0, adc.getWideCharacter());
         assertEquals(ColourEnum.COLOUR_DARK, adc.getAttributeColour());
     }
 
@@ -331,10 +332,22 @@ class TrapAssemblerTest {
         assertThrowsFor(withFlags(List.of("TRAP", "BOGUS"), List.of()));
     }
 
+    /**
+     * C: {@code lookup_flag} ({@code datafile.c}) compares with {@code streq}, so {@code trap_flags}
+     * answers only to the bare upper-case {@code TRAP}. {@code TrapEnum.lookup} ignores case and takes
+     * the {@code TRF_} prefix as optional, the deviation accepted for every enum lookup
+     * ({@code docs/Accepted_Deviations.md}, "Enum lookups"). Only the prefix is reachable from a file:
+     * {@code FLAG_BODY} in {@code imports/Flags.g4} takes no lower case.
+     *
+     * <p>Function aTrapFlagIsCaseAndPrefixLenientHereWhereCRefusesIt coded on 261223, commented in
+     * full on 261223.
+     */
     @Test
-    void trapFlagIsCaseExact() {
-        // lookup_flag matches with streq
-        assertThrowsFor(withFlags(List.of("trap"), List.of()));
+    void aTrapFlagIsCaseAndPrefixLenientHereWhereCRefusesIt() {
+        for (String name : List.of("trap", "Trap", "TRF_TRAP", "trf_trap")) {
+            TrapKind kind = one(withFlags(List.of(name), List.of()));
+            assertTrue(kind.getFlags().has(TrapEnum.TRF_TRAP), name);
+        }
     }
 
     @Test

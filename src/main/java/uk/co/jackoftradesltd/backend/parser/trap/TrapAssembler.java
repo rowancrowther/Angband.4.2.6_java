@@ -60,21 +60,26 @@ import java.util.List;
  *       {@link ParseUtils#parseIntString(String, String, int, String, String)}, which takes the same
  *       hexadecimal and octal prefixes;</li>
  *   <li>{@code visibility:} becomes the {@code power} {@link Random} through
- *       {@link Random#parseStr(String)}, the port of C's {@code dice_parse_string()} followed by
- *       {@code dice_random_value()}; text it cannot read ends the load, as C's
- *       {@code PARSE_ERROR_NOT_RANDOM} does;</li>
+ *       {@link Random#parseStr(String)}; text it cannot read ends the load, as C's
+ *       {@code PARSE_ERROR_NOT_RANDOM} does. C reads the line with {@code dice_parse_string()} and
+ *       {@code dice_random_value()} ({@code z-dice.c}), where {@code parseStr} follows
+ *       {@code parse_random()} ({@code parser.c}). The two agree on every form the shipped file
+ *       uses, and differ on a minus, a leading zero, a {@code $} variable and a number past the
+ *       {@code int} range (parked 261223, {@code docs/Parked.md});</li>
  *   <li>a directive the record leaves out takes C's zeroed value, because C's {@code mem_zalloc}
  *       leaves the fields at zero: {@code power} is {@link Random#Zero()} (five shipped kinds,
  *       {@code no trap}, {@code glyph of warding}, {@code decoy}, {@code door lock} and
- *       {@code web}, have no {@code visibility:} line), the display character is
- *       {@link AngbandDisplayCharacter#blank}, and the {@code appear:} numbers are 0 (the
+ *       {@code web}, have no {@code visibility:} line), the display character is {@code '\0'} in
+ *       {@link ColourEnum#COLOUR_DARK}, and the {@code appear:} numbers are 0 (the
  *       grammar leaves an absent field as empty text, which {@code parseIntString} reads as 0;
  *       {@code no trap} has no {@code appear:} line). The messages are the exception: an absent
  *       {@code msg:}, {@code msg-good:}, {@code msg-bad:} or {@code msg-xtra:} is empty text here,
  *       where C holds {@code NULL} and tests the pointer before printing;</li>
  *   <li>{@code flags:} resolve to {@link TrapEnum} ({@code TRF_}) and {@code save:} to
- *       {@link ObjectFlag} ({@code OF_}) — two distinct flag vocabularies. Both are matched
- *       case-exactly, as C's {@code lookup_flag()} matches with {@code streq}. {@code NONE} is
+ *       {@link ObjectFlag} ({@code OF_}) — two distinct flag vocabularies. C's
+ *       {@code lookup_flag()} matches both with {@code streq}, bare name and exact case. Here the
+ *       {@code TRF_} or {@code OF_} prefix is optional, and the case is ignored for {@code flags:}
+ *       but exact for {@code save:} (accepted, {@code docs/Accepted_Deviations.md}). {@code NONE} is
  *       refused for both: C's {@code trap_flags} and {@code list_obj_flag_names} tables hold
  *       {@code "NONE"} at index 0, which {@code lookup_flag()} never reaches because it starts at
  *       {@code FLAG_START} (1). {@code MAX} is refused for {@code flags:}, as {@code trap_flags}
@@ -88,17 +93,18 @@ import java.util.List;
  * </ul>
  *
  * <p><b>Error policy:</b> every bad value is fatal, as it is in C, which stops the load at the
- * first handler that returns an error. A negative {@code appear:} number, unreadable
- * {@code visibility:} dice, an unknown or sentinel flag, an unknown or {@code NONE} save flag, and a
- * bad effect block (thrown
- * from inside {@link EffectAssembler}) each log a fatal message and throw a
+ * first handler that returns an error. A {@code name:} line with no description, a negative
+ * {@code appear:} number, unreadable {@code visibility:} dice, an unknown or sentinel flag, an
+ * unknown or {@code NONE} save flag, and a bad effect block (thrown from inside
+ * {@link EffectAssembler}) each log a fatal message and throw a
  * {@link DataFileParseException}, so no record is dropped and no index is skipped. Hard
  * grammar/lexer errors are handled upstream by {@code GrammarDriver}.
  *
  * <p>Class TrapAssembler coded before 260915, commented in full on 261030 (first commented 260915,
  * updated 261020 for the zeroed defaults; rewritten 261030 once soft errors became fatal and the
  * sentinels were refused; updated on 261105 for the removal of the soft-error path and to let
- * {@code save:MAX} load).
+ * {@code save:MAX} load; updated on 261223 for the {@code visibility:} differences, the lenient flag
+ * lookups, the missing description and the {@code '\0'} default glyph).
  *
  * @author Rowan Crowther
  */
@@ -115,27 +121,27 @@ public class TrapAssembler implements Assembler<TrapParseRecord, List<TrapKind>>
      * Assembles every parsed trap record into a {@link TrapKind}, in file order — the Java form of
      * the {@code parse_trap_*} handlers in {@code init.c} filling each {@code struct trap_kind},
      * followed by {@code finish_parse_trap()} numbering them. The checks run in this order for each
-     * record: graphics, the three {@code appear:} numbers, {@code visibility:}, flags, save flags,
-     * then the primary and extra effects. The first failure throws, so a file loads whole or not
-     * at all, as in C.
+     * record: the description, the three {@code appear:} numbers, {@code visibility:}, flags, save
+     * flags, then the primary and extra effects; {@code graphics:} is read after the description and
+     * cannot fail. The first failure throws, so a file loads whole or not at all, as in C.
      *
      * <p>A kind never leaves here with a {@code null} power, display character or effect list: an
      * absent {@code visibility:} line gives {@link Random#Zero()}, an absent {@code graphics:} line
-     * gives {@link AngbandDisplayCharacter#blank}, and absent effects give an empty list.
-     * {@code blank} is a space in {@code COLOUR_DARK}: the colour is C's zeroed {@code d_attr}, but
-     * the character is a space where C's zeroed {@code d_char} is {@code '\0'}. No shipped record
-     * is without {@code graphics:}, so the difference shows only in a modded file.
+     * gives {@code '\0'} in {@link ColourEnum#COLOUR_DARK}, which is C's zeroed {@code d_char} and
+     * {@code d_attr}, and absent effects give an empty list. Every shipped record has a
+     * {@code graphics:} line, so that default shows only in a modded file.
      *
      * <p>Function assemble coded before 260915, commented in full on 261030 (first commented
-     * 260915, updated 261020 for the zeroed defaults; rewritten 261030 for the fatal errors).
+     * 260915, updated 261020 for the zeroed defaults; rewritten 261030 for the fatal errors; updated
+     * on 261223 for the description check and the {@code '\0'} default glyph).
      *
      * @param records  the raw trap records captured by the grammar
      * @param filename the data file the records came from, for error messages
      * @return the assembled trap kinds, in source order, indexed from 0
-     * @throws DataFileParseException if any appear number is negative or not a number, the
-     *                                visibility dice cannot be read, a flag is unknown or a
-     *                                sentinel, a save flag is unknown or {@code NONE}, or an
-     *                                effect block fails to resolve
+     * @throws DataFileParseException if a {@code name:} line has no description, any appear number
+     *                                is negative or not a number, the visibility dice cannot be
+     *                                read, a flag is unknown or a sentinel, a save flag is unknown
+     *                                or {@code NONE}, or an effect block fails to resolve
      */
     @Override
     public List<TrapKind> assemble(@NotNull List<TrapParseRecord> records,
@@ -148,53 +154,40 @@ public class TrapAssembler implements Assembler<TrapParseRecord, List<TrapKind>>
             String trapKindName = record.name();
             String trapText = record.text();
             String trapDescription = record.description();
+            // The description is null only when nothing follows the name's colon ("name:trap:"), which
+            // C's parser_parse refuses as a missing field. A description of blanks is text and loads.
             if (trapDescription == null) {
-                String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal blank description in its name value, name:" + record.name() + ":";
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename,
+                        "an illegal missing description in its name value, name:" + record.name() + ":");
             }
             String trapMessage = record.message();
             String saveMessage = record.saveMessage();
             String failMessage = record.failMessage();
             String extraMessage = record.xtraMessage();
-            char glyphChar;
-            AngbandDisplayCharacter adc = AngbandDisplayCharacter.blank;
+            AngbandDisplayCharacter adc = new AngbandDisplayCharacter('\0', ColourEnum.COLOUR_DARK);
             String glyph = record.glyph();
-            int wideGlyph = 0;
+            int wideGlyph;
             String colour = record.colour();
             // Check that they both exist
             if (!glyph.isEmpty() && !colour.isEmpty()) {
                 ColourEnum colourType = ColourEnum.fromCode(colour);
+                // fromCode found no colour: C's color_char_to_attr and color_text_to_attr answer white
                 if (colourType == null) {
                     colourType = ColourEnum.COLOUR_WHITE;
                 }
-                glyphChar = glyph.charAt(0);
                 wideGlyph = Character.codePointAt(glyph, 0);
-                if (Character.isSupplementaryCodePoint(wideGlyph))
-                    adc = new AngbandDisplayCharacter(wideGlyph, colourType);
-                else
-                    adc = new AngbandDisplayCharacter(glyphChar, colourType);
+                adc = new AngbandDisplayCharacter(wideGlyph, colourType);
             }
             if (ParseUtils.minusFound(record.rarity())) {
-                String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal negative rarity value: " + record.rarity();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal negative rarity value: " + record.rarity());
             }
             int rarity = ParseUtils.parseIntString("Trap", record.rarity(), line, filename, "rarity");
             if (ParseUtils.minusFound(record.minDepth())) {
-                String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal negative minimum depth value: " + record.minDepth();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal negative minimum depth value: " + record.minDepth());
             }
             int minDepth = ParseUtils.parseIntString("Trap", record.minDepth(), line, filename, "minimum depth");
             if (ParseUtils.minusFound(record.maxNum())) {
-                String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal negative maximum value: " + record.maxNum();
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "an illegal negative maximum value: " + record.maxNum());
             }
             int maxNum = ParseUtils.parseIntString("Trap", record.maxNum(), line, filename, "maximum");
             Random power = Random.Zero();
@@ -202,46 +195,19 @@ public class TrapAssembler implements Assembler<TrapParseRecord, List<TrapKind>>
             if (!powerStr.isEmpty()) {
                 power = Random.parseStr(powerStr);
                 if (power == null) {
-                    String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal power value: " + record.power();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal power value: " + record.power());
                 }
             }
             Flag<TrapEnum> flags = new Flag<>(TrapEnum.class);
             for (String flag : record.flags()) {
-                try {
-                    TrapEnum trapEnum = TrapEnum.valueOf("TRF_" + flag);
-                    if (trapEnum == TrapEnum.TRF_NONE || trapEnum == TrapEnum.TRF_MAX) {
-                        String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel value: " + flag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    flags.on(TrapEnum.valueOf("TRF_" + flag));
-                } catch (IllegalArgumentException e) {
-                    String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal trap value: " + flag;
-                    logger.fatal(message, e);
-                    throw new DataFileParseException(message);
+                if (!flags.grab(flag, TrapEnum::lookupNoSentinel)) {
+                    throw createError(line, filename, "an illegal trap value: " + flag);
                 }
             }
             Flag<ObjectFlag> saveFlags = new Flag<>(ObjectFlag.class);
             for (String flag : record.saveFlags()) {
-                try {
-                    ObjectFlag objFlag = ObjectFlag.valueOf("OF_" + flag);
-                    if (objFlag == ObjectFlag.OF_NONE) {
-                        String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel trap save value: " + flag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    saveFlags.on(objFlag);
-                } catch (IllegalArgumentException e) {
-                    String message = "Trap starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal trap save value: " + flag;
-                    logger.fatal(message, e);
-                    throw new DataFileParseException(message);
+                if (!saveFlags.grab(flag, ObjectFlag::lookupNoSentinel)) {
+                    throw createError(line, filename, "an illegal trap save value: " + flag);
                 }
             }
             List<Effect> effects = EffectAssembler.assemble(record.effects(), filename);
@@ -255,5 +221,24 @@ public class TrapAssembler implements Assembler<TrapParseRecord, List<TrapKind>>
         }
         
         return traps;
+    }
+    
+    /**
+     * Logs a fatal message for a refused record and builds the exception that carries it. It does
+     * not throw: each caller in {@link #assemble} writes {@code throw createError(...)}, so the
+     * compiler sees that the path ends there. A number that is not a number and a bad effect block
+     * do not come through here; {@link ParseUtils} and {@link EffectAssembler} word their own.
+     *
+     * <p>Function createError coded before 261223, commented in full on 261223.
+     *
+     * @param line     the line the record's {@code name:} is on
+     * @param filename the file being read
+     * @param error    what is wrong, worded to follow "has", with the offending value
+     * @return the exception to throw, carrying the logged message
+     */
+    private DataFileParseException createError(int line, String filename, String error) {
+        String message = "Trap starting at line: " + line + " of file: " + filename + " has " + error;
+        logger.fatal(message);
+        return new DataFileParseException(message);
     }
 }

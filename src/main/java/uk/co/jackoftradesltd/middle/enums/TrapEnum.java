@@ -19,6 +19,9 @@ package uk.co.jackoftradesltd.middle.enums;
 
 import org.jetbrains.annotations.Contract;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 /**
  * The trap flags, mirroring the C original's {@code TRF_*} constants, generated in C from
  * {@code list-trap-flags.h} ({@code trap.h}). Each constant carries the description string from
@@ -141,5 +144,61 @@ public enum TrapEnum {
     @Contract(pure = true)
     public String getDescription() {
         return description;
+    }
+    
+    /**
+     * Finds a trap flag by name, sentinels included. It ignores case and takes the {@code TRF_}
+     * prefix as optional, so {@code "TRAP"}, {@code "trap"} and {@code "TRF_TRAP"} all give
+     * {@link #TRF_TRAP}.
+     *
+     * <p>C has no such search of its own: {@code lookup_flag} ({@code datafile.c}) walks the
+     * {@code trap_flags} table ({@code init.c}) and compares the bare name with {@code streq}, so
+     * only {@code "TRAP"} would be found there. The leniency, and finding {@link #TRF_NONE} and
+     * {@link #TRF_MAX}, are accepted for every enum lookup ({@code docs/Accepted_Deviations.md},
+     * "Enum lookups"). A data-file reader wants {@link #lookupNoSentinel(String)} instead.
+     *
+     * <p>Method lookup coded before 261223, commented in full on 261223.
+     *
+     * @param trap the flag name, with or without {@code TRF_}, in any case; may be {@code null}
+     * @return the matching constant, or {@code null} if {@code trap} is {@code null} or names none
+     */
+    public static TrapEnum lookup(String trap) {
+        if (trap == null) return null;
+        
+        trap = trap.toUpperCase(Locale.ROOT);
+        
+        if (!trap.startsWith("TRF_")) {
+            trap = "TRF_" + trap;
+        }
+        
+        String search = trap;
+        
+        return Arrays.stream(values()).filter(t -> search.equals(t.name())).findFirst().orElse(null);
+    }
+
+    /**
+     * Finds a trap flag by name for a {@code flags:} line of {@code trap.txt}: the same search as
+     * {@link #lookup(String)}, but {@link #TRF_NONE} and {@link #TRF_MAX} are answered as "not
+     * found". {@code TrapAssembler} passes it to {@code Flag.grab}, which turns the {@code null}
+     * into a refusal.
+     *
+     * <p>C refuses both names too. {@code lookup_flag} ({@code datafile.c}) starts at
+     * {@code FLAG_START} (1), past the {@code "NONE"} in slot 0 of {@code trap_flags}
+     * ({@code init.c}), and that table has no {@code "MAX"} entry. The table behind {@code save:}
+     * does have one, which is why {@code ObjectFlag.lookupNoSentinel} still finds {@code OF_MAX}.
+     *
+     * <p>Method lookupNoSentinel coded before 261223, commented in full on 261223.
+     *
+     * @param s the flag name, with or without {@code TRF_}, in any case; may be {@code null}
+     * @return the matching flag, or {@code null} if {@code s} is {@code null}, names no constant or
+     *         names a sentinel
+     */
+    public static TrapEnum lookupNoSentinel(String s) {
+        TrapEnum result = lookup(s);
+        
+        if (result == TRF_NONE || result == TRF_MAX)
+            return null;
+        
+        return result;
     }
 }

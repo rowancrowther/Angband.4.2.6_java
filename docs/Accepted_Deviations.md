@@ -17,7 +17,7 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
   `lookup`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
   `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
-  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case), and, added 2026-12-23, `TerrainFlags` and `TerrainFeatureFlags`. The rule covers any enum
+  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case), and, added 2026-12-23, `TerrainFlags`, `TerrainFeatureFlags` and `TrapEnum`. The rule covers any enum
   `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
   `grab_name` functions, which compare the whole name with `streq` (exact) in some places and `my_stricmp` (case
   ignored) in others, and never with a prefix.
@@ -72,7 +72,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   2026-12-23), and, through the Terrain feature assembler, `everyLookupIsCaseAndPrefixLenientHereWhereCRefusesIt` in
   `TerrainFeatureAssemblerTest` (`TerrainFlags` for the code and the mimic, `TerrainFeatureFlags` for the flags and
   `MonsterRaceFlag` for the resist flag, each lower case, mixed case and prefixed; only the prefix is reachable from a
-  file, as the lexer takes no lower case; added 2026-12-23), and, for `PlayerFlag`, through the class
+  file, as the lexer takes no lower case; added 2026-12-23), and, for `TrapEnum`, through the Trap assembler,
+  `aTrapFlagIsCaseAndPrefixLenientHereWhereCRefusesIt` in `TrapAssemblerTest` (`trap`, `Trap`, `TRF_TRAP` and
+  `trf_trap`; only the prefix is reachable from a file, and `NONE` and `MAX` are refused as in C, through
+  `lookupNoSentinel`; added 2026-12-23), and, for `PlayerFlag`, through the class
   assembler, `aPrefixedFlagNameLoadsHereWhereCRefusesIt` (`PF_ZERO_FAIL`, and `OF_SUST_STR` for `ObjectFlag`) and
   `aLowerCasePlayerFlagLoadsHereWhereCRefusesIt` (`zero_fail` and `Zero_Fail`) in `PlayerClassAssemblerTest` (the
   tests predate this record; recorded 2026-12-21). `aCodeIsFoundOnlyInTheListForItsType` in

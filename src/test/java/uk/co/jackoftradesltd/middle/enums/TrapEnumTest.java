@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -36,7 +37,8 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * the C list transcribed in C order (name, description), so the expected values come from C and
  * not from the Java enum; one test also reads the header itself when the C tree is present.
  *
- * <p>Class TrapEnumTest coded on 261001, commented in full on 261001.
+ * <p>Class TrapEnumTest coded on 261001, commented in full on 261001, updated on 261223 for the
+ * {@code lookup} and {@code lookupNoSentinel} tests.
  */
 class TrapEnumTest {
 
@@ -109,11 +111,60 @@ class TrapEnumTest {
     }
 
     @Test
-    @DisplayName("valueOf(\"TRF_\" + name) resolves, as TrapAssembler does for trap.txt flags")
+    @DisplayName("valueOf(\"TRF_\" + name) resolves every C row; trap.txt flags go through lookupNoSentinel")
     void valueOfPrefix() {
         for (String[] r : C_LIST) {
             assertEquals(r[0], TrapEnum.valueOf("TRF_" + r[0]).name().substring(4));
         }
         assertThrows(IllegalArgumentException.class, () -> TrapEnum.valueOf("TRF_BOGUS"));
+    }
+
+    @Test
+    @DisplayName("lookup finds every C row by its bare name, NONE included")
+    void lookupFindsEveryRow() {
+        for (int i = 0; i < C_LIST.length; i++) {
+            assertSame(TrapEnum.values()[i], TrapEnum.lookup(C_LIST[i][0]), C_LIST[i][0]);
+        }
+    }
+
+    @Test
+    @DisplayName("lookup ignores case and takes TRF_ as optional, where C's lookup_flag is exact")
+    void lookupIsCaseAndPrefixLenientHereWhereCIsExact() {
+        for (String[] r : C_LIST) {
+            TrapEnum expected = TrapEnum.valueOf("TRF_" + r[0]);
+            for (String name : List.of("TRF_" + r[0], r[0].toLowerCase(Locale.ROOT),
+                    "trf_" + r[0].toLowerCase(Locale.ROOT))) {
+                assertSame(expected, TrapEnum.lookup(name), name);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("lookup finds the MAX sentinel; an unknown, empty or null name finds nothing")
+    void lookupFindsMaxAndRefusesTheRest() {
+        assertSame(TrapEnum.TRF_MAX, TrapEnum.lookup("MAX"));
+        for (String name : List.of("BOGUS", "", "TRF_", "TRAP ")) {
+            assertNull(TrapEnum.lookup(name), name);
+        }
+        assertNull(TrapEnum.lookup(null));
+    }
+
+    /** C: {@code lookup_flag} starts past {@code NONE}, and {@code trap_flags} has no {@code MAX}. */
+    @Test
+    @DisplayName("lookupNoSentinel refuses NONE and MAX in every spelling, as C does the bare ones")
+    void lookupNoSentinelRefusesBothSentinels() {
+        for (String name : List.of("NONE", "MAX", "TRF_NONE", "TRF_MAX", "none", "max")) {
+            assertNull(TrapEnum.lookupNoSentinel(name), name);
+        }
+        assertNull(TrapEnum.lookupNoSentinel("BOGUS"));
+        assertNull(TrapEnum.lookupNoSentinel(null));
+    }
+
+    @Test
+    @DisplayName("lookupNoSentinel finds every real flag, C rows 1 onwards")
+    void lookupNoSentinelFindsEveryRealFlag() {
+        for (int i = 1; i < C_LIST.length; i++) {
+            assertSame(TrapEnum.values()[i], TrapEnum.lookupNoSentinel(C_LIST[i][0]), C_LIST[i][0]);
+        }
     }
 }

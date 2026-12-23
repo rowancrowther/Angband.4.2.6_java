@@ -1096,6 +1096,89 @@ class TrapReaderTest {
         assertHardError("vis-garbage.txt", "name:a:b\nvisibility:garbage\n");
     }
 
+    /** Asserts the power a one-kind file loads with, for the parked {@code visibility:} differences. */
+    private void assertPower(String dice, int base, int count, int sides, int bonus) throws Exception {
+        Random power = field(load("vis-parked.txt", "name:a:b\nvisibility:" + dice + "\n")
+                .items().getFirst(), "power");
+        assertEquals(List.of(base, count, sides, bonus),
+                List.of(power.getBase(), power.getDice(), power.getSides(), power.getMBonus()), dice);
+    }
+
+    /**
+     * C: {@code dice_parse_string} ({@code z-dice.c}) gives a minus to the one number it precedes, so
+     * {@code -1d4} is -1 dice of 4 sides and {@code -5+1d4} is base -5 plus 1d4. {@code Random.parseStr}
+     * follows {@code parse_random} ({@code parser.c}), which negates the whole value: the dice stay
+     * positive and the base drops by their highest roll plus one. The C figures come from running
+     * {@code z-dice.c} itself on 2026-12-23. Parked that day ({@code docs/Parked.md}); this pin and
+     * the four after it flip when {@code visibility:} is read by the rules of {@code dice_parse_string}.
+     *
+     * <p>Function aMinusOnTheVisibilityNegatesTheWholeValueHereWhereCNegatesOneNumber coded on 261223,
+     * commented in full on 261223.
+     */
+    @Test
+    void aMinusOnTheVisibilityNegatesTheWholeValueHereWhereCNegatesOneNumber() throws Exception {
+        assertPower("-1d4", -5, 1, 4, 0);       // C: base 0, dice -1, sides 4
+        assertPower("-5+1d4", -10, 1, 4, 0);    // C: base -5, dice 1, sides 4
+    }
+
+    /**
+     * C: {@code dice_parse_string} refuses {@code -M50}, so the load stops. Java negates the whole
+     * value, as {@code parse_random} does, and loads it. Parked 2026-12-23 ({@code docs/Parked.md}).
+     *
+     * <p>Function aMinusBeforeTheVisibilityBonusLoadsHereWhereCRefusesIt coded on 261223, commented in
+     * full on 261223.
+     */
+    @Test
+    void aMinusBeforeTheVisibilityBonusLoadsHereWhereCRefusesIt() throws Exception {
+        assertPower("-M50", -50, 0, 0, 50);
+    }
+
+    /**
+     * C: {@code dice_parse_string} reads a leading zero as octal, so {@code 010} is 8, and skips the
+     * {@code x} of {@code 0x10}, which is 8 as well. Java reads {@code 010} as decimal 10, and the
+     * lexer has no token for the {@code x}. Parked 2026-12-23 ({@code docs/Parked.md}).
+     *
+     * <p>Function aLeadingZeroOnTheVisibilityIsDecimalHereWhereCReadsOctal coded on 261223, commented
+     * in full on 261223.
+     */
+    @Test
+    void aLeadingZeroOnTheVisibilityIsDecimalHereWhereCReadsOctal() throws Exception {
+        assertPower("010", 10, 0, 0, 0);
+        assertHardError("vis-hex.txt", "name:a:b\nvisibility:0x10\n");
+    }
+
+    /**
+     * C: {@code dice_parse_string} takes a {@code $} variable, and {@code dice_random_value} reads one
+     * with no expression bound to it as 0, so {@code $B} and {@code $Bd$S} load as 0 and
+     * {@code 10+$B} as 10. Java refuses all three: the first two in {@code TrapAssembler}, the third
+     * in the grammar. Parked 2026-12-23 ({@code docs/Parked.md}).
+     *
+     * <p>Function aVariableInTheVisibilityIsRefusedHereWhereCReadsZero coded on 261223, commented in
+     * full on 261223.
+     */
+    @Test
+    void aVariableInTheVisibilityIsRefusedHereWhereCReadsZero() {
+        for (String dice : List.of("$B", "$Bd$S")) {
+            assertThrows(DataFileParseException.class,
+                    () -> load("vis-variable.txt", "name:a:b\nvisibility:" + dice + "\n"), dice);
+        }
+        assertHardError("vis-base-variable.txt", "name:a:b\nvisibility:10+$B\n");
+    }
+
+    /**
+     * C: {@code dice_parse_string} keeps {@code 2147483648} in an {@code int}, where it wraps to
+     * -2147483648. Java refuses a number past the {@code int} range. Parked 2026-12-23
+     * ({@code docs/Parked.md}).
+     *
+     * <p>Function aVisibilityPastTheIntRangeIsRefusedHereWhereCWrapsIt coded on 261223, commented in
+     * full on 261223.
+     */
+    @Test
+    void aVisibilityPastTheIntRangeIsRefusedHereWhereCWrapsIt() {
+        assertThrows(DataFileParseException.class,
+                () -> load("vis-big.txt", "name:a:b\nvisibility:2147483648\n"));
+    }
+
     /**
      * C: {@code color_text_to_attr} answers white for a name it does not know. The lexer takes any
      * colour text, so the load succeeds and {@code TrapAssembler} supplies the white.
@@ -1152,7 +1235,10 @@ class TrapReaderTest {
         assertEquals(1, load("indented.txt", "name:a:b\n  graphics:^:w\n").items().size());
     }
 
-    /** C: {@code list_obj_flag_names} and {@code trap_flags} hold no {@code MAX}. */
+    /**
+     * C: {@code trap_flags} ({@code init.c}) holds no {@code MAX}, so {@code flags:MAX} is refused.
+     * {@code list_obj_flag_names} does end with one, which {@link #saveMaxLoadsAsInC} pins.
+     */
     @Test
     void flagMaxStopsTheLoadAsInC() {
         assertThrows(DataFileParseException.class,
@@ -1168,15 +1254,18 @@ class TrapReaderTest {
     }
 
     /**
-     * C: {@code mem_zalloc} leaves {@code d_char} and {@code d_attr} at 0. The kind holds
-     * {@link AngbandDisplayCharacter#blank} rather than {@code null}, so nothing that draws it can
-     * dereference a {@code null}.
+     * C: {@code mem_zalloc} leaves {@code d_char} and {@code d_attr} at 0. The kind holds a NUL cell
+     * in {@code COLOUR_DARK} rather than {@code null}, so nothing that draws it can dereference a
+     * {@code null}.
      */
     @Test
-    void aKindWithNoGraphicsLineHasTheBlankDisplayCharacter() throws Exception {
+    void aKindWithNoGraphicsLineHasANulDisplayCharacterInDarkAsInC() throws Exception {
         TrapKind t = load("no-graphics.txt", "name:a:b\ndesc:x\n").items().getFirst();
 
-        assertSame(AngbandDisplayCharacter.blank, field(t, "angbandDisplayCharacter"));
+        AngbandDisplayCharacter adc = field(t, "angbandDisplayCharacter");
+        assertEquals('\0', adc.getNarrowCharacter());
+        assertEquals(0, adc.getWideCharacter());
+        assertEquals(ColourEnum.COLOUR_DARK, adc.getAttributeColour());
     }
 
     /** C: {@code mem_zalloc} leaves {@code power} as a zero {@code random_value}, which {@code randcalc} accepts. */

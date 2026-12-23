@@ -29,8 +29,13 @@ import java.util.Map;
  * The two-level map mirrors the data file's two-part key: {@code cycle:fancy:rainbow} lands under
  * group {@code fancy}, name {@code rainbow}. Same {@link ColourCycle} primitive as the flicker
  * table - only the lookup differs (by name here, by base attribute there). A missing group or name
- * is a lookup miss, the faithful port of C's {@code BASIC_COLORS} sentinel; C's fixed group/cycle
- * count ceilings are dropped as allocation artefacts.
+ * is a lookup miss, the faithful port of C's {@code BASIC_COLORS} sentinel.
+ * <p>
+ * This class sets no limit on the number of groups or cycles. C's limits of 8 groups and 64 names per
+ * group are applied earlier, by {@code VisualsCycleAssembler}, which drops anything past them before
+ * it builds the map.
+ *
+ * <p>Class VisualsCycler coded before 261223, commented in full on 261223.
  *
  * @author Rowan Crowther
  */

@@ -1895,27 +1895,36 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
 
 ### A single high-bit colour character is white, where C refuses it on a signed-`char` platform
 
-- **Java:** `BlowEffect2Assembler.parseColour`, and `MonsterSpellLevelAssembler.assemble` (extended 2026-12-19; the
-  entry sits under Blow effect because that is where it was first accepted). **C:** `parse_eff_lore_color`,
+- **Java:** `BlowEffect2Assembler.parseColour`, `MonsterSpellLevelAssembler.assemble` (extended 2026-12-19),
+  and `VisualsCycleAssembler.assemble` and `VisualsFlickerAssembler.assemble` (`cycle-color:`, `flicker-color:`
+  and the base colour of `flicker:` in `visuals.txt`, all extended 2026-12-23; the entry sits under Blow effect because
+  that is where it was first accepted). **C:** `parse_eff_lore_color`,
   `parse_eff_lore_color_resist` and `parse_eff_lore_color_immune`, and for monster spells `parse_mon_spell_lore_color`,
-  `parse_mon_spell_lore_color_resist` and `parse_mon_spell_lore_color_immune` (all `mon-init.c`), and
-  `color_char_to_attr` (`z-color.c`).
+  `parse_mon_spell_lore_color_resist` and `parse_mon_spell_lore_color_immune` (all `mon-init.c`),
+  for visuals `visuals_parse_cycle_color`, `visuals_parse_flicker_color` and `visuals_parse_flicker` (`ui-visuals.c`),
+  and `color_char_to_attr` (`z-color.c`).
 - **Differs:** a colour of one character goes to `color_char_to_attr`, which hands a negative `char` straight back, and
   the handler then returns `PARSE_ERROR_INVALID_COLOR` for any negative result. A lone byte with the high bit set is
   therefore a refusal where `char` is signed, and white where it is unsigned. Java works on decoded characters, so it has
   no negative character: the single character a decoder gives for such a byte (`U+00E9` from Latin-1, `U+FFFD` from
-  UTF-8) matches no colour and is white.
+  UTF-8) matches no colour and is white. The three visuals handlers pass on the first byte whatever the length, so they
+  refuse a UTF-8 `é` (two bytes) as well. On a `flicker:` header the white is a table key, so `flicker:é:name` replaces
+  the steps of white's own block if that came earlier in the file, or is replaced by it if that comes later.
 - **Agrees:** an unknown ASCII character or name is white in both, and C never refuses a name, because
   `color_text_to_attr` cannot return a negative number.
 - **Why:** the data files are ASCII, and C's own answer depends on the platform, so there is no single behaviour to
   copy.
 - **Reach:** none from shipped data. `blow_effects.txt` has no non-ASCII character (checked 2026-11-17), nor has
-  `monster_spell.txt` (checked 2026-12-19). Hand-edited files only.
+  `monster_spell.txt` (checked 2026-12-19) or `visuals.txt` (checked 2026-12-23). Hand-edited files only.
 - **Revisit:** if a data file ever carries non-ASCII colour text.
 - **Pinned by:** `aHighBitCharacterIsWhiteWhereCRefusesOnASignedCharPlatform` in `BlowEffect2AssemblerTest`, and
-  `aHighBitColourCharacterIsWhiteWhereCRefusesOnASignedCharPlatform` in `MonsterSpellLevelAssemblerTest`.
+  `aHighBitColourCharacterIsWhiteWhereCRefusesOnASignedCharPlatform` in both `MonsterSpellLevelAssemblerTest` and
+  `VisualsCycleAssemblerTest`, and `aHighBitStepCodeIsWhiteWhereCRefusesOnASignedCharPlatform` and
+  `aHighBitBaseCodeOverwritesWhiteWhereCRefusesOnASignedCharPlatform` in `VisualsReaderTest.FlickerAssemblerUnit`.
 - **Accepted:** 2026-11-17, during the `BlowEffect2Assembler` port pass. Extended to `MonsterSpellLevelAssembler` on
-  2026-12-19, from the `/onceover MonsterSpellLevelAssembler.java` pass (finding 1).
+  2026-12-19, from the `/onceover MonsterSpellLevelAssembler.java` pass (finding 1), and to `VisualsCycleAssembler`
+  and the `flicker:` and `flicker-color:` lines of `VisualsFlickerAssembler` on 2026-12-23, from the
+  `/onceover VisualsCycleAssembler.java` pass (finding 2 and its follow-up).
 
 ### Building a `BlowEffect` needs the projections loaded, where C's zeroed struct needs nothing
 
@@ -2710,6 +2719,24 @@ This entry covers every data file reader, not one: it is about when the syntax c
 - **Accepted:** 2026-12-12, found during the `VisualsReader.java` port check. Pinned by
   `VisualsReaderTest.aColonAfterACycleColourIsRefusedHereWhereCIgnoresIt` and
   `VisualsReaderTest.aColonAfterAFlickerColourIsRefusedHereWhereCIgnoresIt`.
+
+### A group with all 64 cycle names in use holds only its own cycles, where C adds the next group's
+
+- **Java:** `VisualsCycleAssembler.assemble`. **C:** `visuals_parse_context_convert` in `ui-visuals.c`.
+- **Differs:** C keeps every group's cycles in one array, 64 slots to a group, and counts a group's cycles up to the
+  first empty slot. A full group has no empty slot, so the count runs on into the next group's slots and copies those
+  cycles as well. Java keeps a separate map for each group, so a full group stops at 64.
+  - `fancy` with 64 names, then `flicker` with `x` and `y`    C gives `fancy` 66 cycles, Java 64
+  - a lookup of `fancy`, `x` in that file    C finds the `flicker` cycle, Java finds nothing
+  - eight groups of 64    C gives 512, 448, 384 and so on down to 64, Java 64 each
+- **Checked:** by compiling and running the real `ui-visuals.c` on 2026-12-23. The same function reads one slot past the
+  end of its group-name array when all eight groups are in use. That is undefined behaviour in C, but the plain build
+  loaded the file normally.
+- **Why:** it is a missing bound in C, not a rule of the data file, so there is nothing worth copying.
+- **Reach:** none from shipped data: `visuals.txt` has 2 groups, of 10 and 28 cycles.
+- **Revisit:** if upstream changes how the groups are counted.
+- **Accepted:** 2026-12-23, from the `/onceover VisualsCycleAssembler.java` pass (finding 1). Pinned by
+  `VisualsCycleAssemblerTest.aFullGroupHoldsOnlyItsOwnNamesHereWhereCAddsTheNextGroupsCycles`.
 
 ## Where C crashes, Java throws
 

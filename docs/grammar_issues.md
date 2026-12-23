@@ -431,8 +431,10 @@ Found 2026-10-19 during `/port VisualsReader.java`. Partly fixed. [The colour pa
 ### What C does
 
 - `visuals_parse_flicker`, `visuals_parse_flicker_color` and `visuals_parse_cycle_color` in `ui-visuals.c` read the colour as a `sym`
-  and pass only its first character to `color_char_to_attr` in `z-color.c`. That function never fails: a character it does not know is
-  `COLOUR_WHITE`, and a space is `COLOUR_DARK`. The `attr < 0` test that returns `PARSE_ERROR_INVALID_COLOR` cannot fire.
+  and pass only its first character to `color_char_to_attr` in `z-color.c`. An ASCII character it does not
+  know is `COLOUR_WHITE`, and a space is `COLOUR_DARK`. It hands a negative `char` straight back, so where `char` is signed a
+  non-ASCII colour such as `cycle-color:é` does trip the `attr < 0` test and is refused with `PARSE_ERROR_INVALID_COLOR`
+  (corrected 2026-12-23 by running the real C; this bullet used to say the test cannot fire).
 - So `cycle-color:q`, `cycle-color:red`, `flicker:dd:name` and `flicker-color:d` followed by a blank all load.
 - `cycle sym group sym name` is tokenized on `:`, so a field after the name is dropped: `cycle:fancy:rainbow:junk` is the cycle
   `rainbow`. `flicker sym color str name` takes the rest of the line as the name.
@@ -861,7 +863,9 @@ Found 2026-10-17 during `/port backend/parser/PitReader.java`. [<span style="col
 - `color_text_to_attr` matches `color_table` names with `my_stricmp`, so `Red`, `red` and `RED` are all red.
 - Both functions answer `COLOUR_WHITE` for something they cannot match, and `color_char_to_attr` answers
   `COLOUR_DARK` for a space. So `color:q` and `color:Nonsense` load as white.
-- The `attr < 0` test that returns `PARSE_ERROR_INVALID_COLOR` cannot fire for either.
+- The `attr < 0` test that returns `PARSE_ERROR_INVALID_COLOR` cannot fire for a name. It can for a single byte with the high
+  bit set (a Latin-1 `é`, say), because `color_char_to_attr` hands a negative `char` straight back where `char` is signed. A
+  UTF-8 `é` is two bytes, so it is looked up as a name and is white (corrected 2026-12-23).
 
 ### What Java does
 

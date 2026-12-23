@@ -60,7 +60,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>the stop-the-load policy: C's first parser error ends the whole file.</li>
  * </ul>
  *
- * <p>Class VisualsCycleAssemblerTest coded on 261030, commented in full on 261030.
+ * <p>Each refusal also checks the message, so a load stopped for the wrong reason fails the test. A
+ * colour error quotes the {@code cycle:} header's line, where C quotes the colour's own line; that is
+ * parked in {@code docs/Parked.md}.
+ *
+ * <p>Class VisualsCycleAssemblerTest coded on 261030, commented in full on 261030, updated on 261223
+ * for the message checks and the pins for two accepted deviations.
  *
  * @author Rowan Crowther
  */
@@ -82,9 +87,11 @@ class VisualsCycleAssemblerTest {
         return result.getFirst();
     }
 
-    private static void refused(List<VisualsCycleParseRecord> records) {
-        assertThrows(DataFileParseException.class,
+    /** Asserts that the load stops and that the message holds {@code expected}. */
+    private static void refused(List<VisualsCycleParseRecord> records, String expected) {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
                 () -> new VisualsCycleAssembler().assemble(records, FILE));
+        assertTrue(thrown.getMessage().contains(expected), thrown.getMessage());
     }
 
     private static List<ColourEnum> colours(ColourCycle cycle) {
@@ -158,8 +165,17 @@ class VisualsCycleAssemblerTest {
     }
 
     @Test
+    void aHighBitColourCharacterIsWhiteWhereCRefusesOnASignedCharPlatform() {
+        // color_char_to_attr hands a negative char straight back and visuals_parse_cycle_color answers
+        // PARSE_ERROR_INVALID_COLOR. Accepted 261223, docs/Accepted_Deviations.md.
+        assertEquals(List.of(ColourEnum.COLOUR_WHITE),
+                colours(assemble(List.of(record("fancy", "c", "\u00e9"))), "fancy", "c"));
+    }
+
+    @Test
     void anEmptyColourEndsTheLoad() {
-        refused(List.of(record("fancy", "c", "r", "")));
+        refused(List.of(record("fancy", "c", "r", "")),
+                "at line: 7 of file: visuals.txt has an illegal empty visual cycler string value");
     }
 
     @Test
@@ -169,7 +185,17 @@ class VisualsCycleAssemblerTest {
 
     @Test
     void aThirtyThirdColourEndsTheLoad() {
-        refused(List.of(steps("fancy", "c", 33)));
+        refused(List.of(steps("fancy", "c", 33)),
+                "at line: 7 of file: visuals.txt has an illegal number of entries: 33");
+    }
+
+    @Test
+    void anEmptyThirtyThirdColourStillEndsTheLoad() {
+        // C tests the step count first, so only the message differs: it reports too many entries.
+        List<String> colours = new ArrayList<>(Collections.nCopies(32, "r"));
+        colours.add("");
+        refused(List.of(new VisualsCycleParseRecord("fancy", "c", colours, 7)),
+                "has an illegal empty visual cycler string value");
     }
 
     // ---- Record count ------------------------------------------------------
@@ -183,7 +209,13 @@ class VisualsCycleAssemblerTest {
 
     @Test
     void theFiveHundredAndThirteenthCycleLineEndsTheLoad() {
-        refused(new ArrayList<>(Collections.nCopies(513, record("fancy", "c", "r"))));
+        // Record n sits on line 2n - 1 (header, then one colour), so the 513th header is on line 1025,
+        // the line C's lineno holds when visuals_parse_cycle refuses it.
+        List<VisualsCycleParseRecord> records = new ArrayList<>();
+        for (int n = 1; n <= 513; n++) {
+            records.add(new VisualsCycleParseRecord("fancy", "c", List.of("r"), 2 * n - 1));
+        }
+        refused(records, "at line: 1025 of file: visuals.txt has too many total cycle records: 513");
     }
 
     // ---- Group and name limits ----------------------------------------------
@@ -214,6 +246,14 @@ class VisualsCycleAssemblerTest {
         assertEquals(List.of(ColourEnum.COLOUR_BLUE), colours(assemble(records), "g3", "extra"));
     }
 
+    @Test
+    void aThirtyThirdColourInADroppedNinthGroupStillEndsTheLoad() {
+        // visuals_parse_cycle_color fills the newest cycle whether or not a group took it.
+        List<VisualsCycleParseRecord> records = eightGroups();
+        records.add(steps("g8", "c", 33));
+        refused(records, "has an illegal number of entries: 33");
+    }
+
     private static List<VisualsCycleParseRecord> sixtyFourNames() {
         List<VisualsCycleParseRecord> records = new ArrayList<>();
         for (int n = 0; n < 64; n++) {
@@ -242,22 +282,38 @@ class VisualsCycleAssemblerTest {
         assertEquals(List.of(ColourEnum.COLOUR_BLUE, ColourEnum.COLOUR_GREEN), colours(cycler, "fancy", "n10"));
     }
 
+    @Test
+    void aFullGroupHoldsOnlyItsOwnNamesHereWhereCAddsTheNextGroupsCycles() {
+        // visuals_parse_context_convert counts a group's cycles up to the first empty slot. A full group
+        // has none, so C's count runs on into the next group and "fancy" gets 66 cycles, x and y
+        // included. Accepted 261223, docs/Accepted_Deviations.md, "Visuals".
+        List<VisualsCycleParseRecord> records = sixtyFourNames();
+        records.add(record("flicker", "x", "b"));
+        records.add(record("flicker", "y", "g"));
+
+        VisualsCycler cycler = assemble(records);
+        assertEquals(64, cycler.getByGroup("fancy").size());
+        assertFalse(cycler.getByGroup("fancy").containsKey("x"));
+        assertEquals(2, cycler.getByGroup("flicker").size());
+    }
+
     // ---- Empty file and empty cycles ----------------------------------------
 
     @Test
     void noRecordsEndTheLoad() {
         // visuals_cycler_new(0) returns NULL.
-        refused(List.of());
+        refused(List.of(), "of file: visuals.txt is empty");
     }
 
     @Test
     void aLoneEmptyCycleEndsTheLoad() {
-        refused(List.of(record("fancy", "c")));
+        refused(List.of(record("fancy", "c")), "Visuals cycler c of file: visuals.txt is null");
     }
 
     @Test
     void anEmptyCycleThatReplacesAGoodOneEndsTheLoad() {
-        refused(List.of(record("fancy", "c", "r"), record("fancy", "c")));
+        refused(List.of(record("fancy", "c", "r"), record("fancy", "c")),
+                "Visuals cycler c of file: visuals.txt is null");
     }
 
     @Test

@@ -86,7 +86,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>Test class VisualsReaderTest coded before 261105, updated on 261105 for the removal of the
  * soft-error path, updated on 261108 for the lenient colour field (COLOUR_LINE in the lexer, first
  * character only in both assemblers),
- * updated on 261108 for the `FlickerTable.getAttr` read path (Coverage ceiling note replaced).
+ * updated on 261108 for the `FlickerTable.getAttr` read path (Coverage ceiling note replaced),
+ * updated on 261223 for the 512-block test's name and comment, and for the two high-bit flicker pins.
  *
  * @author Rowan Crowther
  */
@@ -665,9 +666,11 @@ class VisualsReaderTest {
         }
 
         @Test
-        void exactlyFiveHundredAndTwelveCycleBlocksLoadAsInC() throws IOException {
+        void exactlyFiveHundredAndTwelveCycleBlocksAreAccepted() throws IOException {
             // The 512th cycle: line gives cycles_index 512, below max_cycles (513), so it is accepted.
             // Eight groups of 64 names fill group_names and group_cycles exactly, so nothing is dropped.
+            // The sizes below are Java's: C accepts the file too, but copies the later groups' cycles into
+            // each full group (accepted 261223, docs/Accepted_Deviations.md, "Visuals").
             StringBuilder body = new StringBuilder();
             for (int i = 0; i < 512; i++) {
                 body.append(cycle("g" + (i % 8), "n" + i, 1));
@@ -1088,8 +1091,31 @@ class VisualsReaderTest {
         }
 
         @Test
+        void aHighBitStepCodeIsWhiteWhereCRefusesOnASignedCharPlatform() {
+            // color_char_to_attr hands a negative char straight back and visuals_parse_flicker_color
+            // answers PARSE_ERROR_INVALID_COLOR. Accepted 261223, docs/Accepted_Deviations.md.
+            FlickerTable t = assemble(record("r", List.of("\u00e9", "r", "o")));
+
+            assertEquals(List.of(ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_RED, ColourEnum.COLOUR_ORANGE),
+                    cycleFor(t, ColourEnum.COLOUR_RED));
+        }
+
+        @Test
         void anUnknownBaseCodeKeysOnWhiteAsInColorCharToAttr() {
             FlickerTable t = assemble(record("x", List.of("r", "o", "y")));
+
+            assertEquals(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_ORANGE, ColourEnum.COLOUR_YELLOW),
+                    cycleFor(t, ColourEnum.COLOUR_WHITE));
+        }
+
+        @Test
+        void aHighBitBaseCodeOverwritesWhiteWhereCRefusesOnASignedCharPlatform() {
+            // visuals_parse_flicker answers PARSE_ERROR_INVALID_COLOR for the negative char that
+            // color_char_to_attr hands back. Here the block keys on white and replaces white's own
+            // steps. Accepted 261223, docs/Accepted_Deviations.md.
+            FlickerTable t = assemble(
+                    record("w", List.of("w", "s", "W")),
+                    record("\u00e9", List.of("r", "o", "y")));
 
             assertEquals(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_ORANGE, ColourEnum.COLOUR_YELLOW),
                     cycleFor(t, ColourEnum.COLOUR_WHITE));

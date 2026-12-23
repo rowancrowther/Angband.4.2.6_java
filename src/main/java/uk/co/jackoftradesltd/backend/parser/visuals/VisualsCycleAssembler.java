@@ -55,16 +55,22 @@ import java.util.*;
  * lines, counting repeated and dropped ones; the 513th stops the load. Java counts records from 0
  * with no blank slot (the accepted base-0 deviation), so the same limit reads as "more than 512".
  * <p>
+ * <strong>Eight groups.</strong> C's {@code visuals_parse_context_convert()} counts groups by
+ * walking {@code group_names} until a {@code NULL}, but the array has exactly eight slots, so a file
+ * that fills all eight makes C read past its end. What C then does is undefined; the port takes the
+ * eight groups and stops.
+ * <p>
  * <strong>Fatal errors.</strong> Each throws a {@link DataFileParseException} after a fatal log line.
  * In order of checking: more than 512 records; an empty
  * colour string (C's {@code PARSE_ERROR_INVALID_COLOR}); more than 32 colours in one block; and,
  * after every record is placed, no group at all (C's {@code visuals_cycler_new()} returns NULL for
  * a zero group count) or a cycle with no colours still installed (C's
- * {@code visuals_color_cycle_copy()} gets NULL for a zero step count). Either of the last two makes
+ * {@code visuals_color_cycle_copy()} gets NULL for a zero-step count). Either of the last two makes
  * {@code visuals_file_parser_finish()} answer {@code PARSE_ERROR_INTERNAL}. The no-group error is
  * reachable from a real file, since the grammar accepts one made only of {@code flicker:} blocks.
- * The grammar admits only single valid colour codes and at least one {@code cycle-color:} per block,
- * so the empty-colour and empty-cycle errors are reachable only from a hand-built record.
+ * The grammar takes any text of at least one character, up to a colon or the end of the line, as a
+ * colour, and needs at least one {@code cycle-color:} per block, so the empty-colour and empty-cycle
+ * errors are reachable only from a hand-built record.
  * <p>
  * <strong>Ordering.</strong> C keeps groups and cycles in file-order slots; the port uses
  * {@link HashMap}s with no order. Every lookup is by group and name, so nothing observes the
@@ -72,7 +78,7 @@ import java.util.*;
  *
  * <p>Class VisualsCycleAssembler coded before 260915, reworked to fatal errors and C's capacity
  * limits on 261030, commented in full on 261030, updated on 261105 for the removal of the soft-error
- * path.
+ * path, updated on 261223 for what the grammar lets through as a colour and for C's eight-group over-read.
  *
  * @author Rowan Crowther
  */
@@ -86,6 +92,31 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
      * <p>Field logger coded before 260915, commented in full on 261030.
      */
     private static final Logger logger = LogManager.getLogger();
+    
+    /**
+     * The most groups a cycler holds: C's constant of the same name in {@code ui-visuals.c}. A ninth
+     * group name is dropped without an error. Multiplied by {@link #VISUALS_CYCLES_MAX}, it also gives
+     * the most {@code cycle:} records a file may have, 512.
+     *
+     * <p>Field VISUALS_GROUPS_MAX coded on 261223, commented in full on 261223.
+     */
+    private static final int VISUALS_GROUPS_MAX = 8;
+
+    /**
+     * The most cycle names one group holds: C's constant of the same name in {@code ui-visuals.c}. A
+     * 65th new name is dropped without an error, while a repeated name still replaces its cycle.
+     *
+     * <p>Field VISUALS_CYCLES_MAX coded on 261223, commented in full on 261223.
+     */
+    private static final int VISUALS_CYCLES_MAX = 64;
+
+    /**
+     * The most colours one cycle holds: C's constant of the same name in {@code ui-visuals.c}. A 33rd
+     * colour stops the load.
+     *
+     * <p>Field VISUALS_STEPS_MAX coded on 261223, commented in full on 261223.
+     */
+    private static final int VISUALS_STEPS_MAX = 32;
 
     /**
      * Build the cycler from every parsed block, resolving each colour code and bucketing by group
@@ -95,17 +126,24 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
      * {@code visuals_parse_cycle()} refuses the 513th {@code cycle:} line. C would first have
      * refused an earlier block with 33 colours; both are fatal, so only the message differs.
      * <p>
-     * <strong>Colours.</strong> Each code goes through {@link ColourEnum#fromCode(String)}, which for
-     * a single character is C's {@code color_char_to_attr()}: a space is {@code COLOUR_DARK}, and a
-     * code that matches nothing ({@code null}) becomes {@code COLOUR_WHITE}, C's "we assume white".
-     * An empty string is fatal, as C's {@code strlen} check in {@code visuals_parse_cycle_color()};
-     * so is a 33rd colour, which C refuses against the cycle's {@code max_steps} of 32.
+     * <strong>Colours.</strong> The first character of each code goes through
+     * {@link ColourEnum#fromCode(char)}, as C passes {@code color_code[0]} to
+     * {@code color_char_to_attr()}, so {@code red} is read as {@code r}. A space is
+     * {@code COLOUR_DARK}, and a character that matches nothing ({@code null}) becomes
+     * {@code COLOUR_WHITE}, C's "we assume white". A non-ASCII character is white too, where C refuses
+     * it if {@code char} is signed (accepted deviation, 261223). An empty string is fatal, as C's
+     * {@code strlen} check in {@code visuals_parse_cycle_color()}; so is a
+     * 33rd colour, which C refuses against the cycle's {@code max_steps} of 32. C tests the count
+     * before it looks at the colour, and Java after, so an empty 33rd colour is reported here as
+     * empty where C reports too many entries; both stop the load.
      * <p>
      * <strong>Placement.</strong> As in C, the cycle is placed whether or not it has colours: an
      * empty block still claims its group (counting towards the eight) and still replaces an earlier
      * cycle of the same name, stored as the {@code null} that {@link ColourCycle#colourCycle} returns
      * for an empty list. A ninth group, or a 65th new name in a group, is skipped without error, the
-     * way C's slot searches fall through when no slot is free.
+     * way C's slot searches fall through when no slot is free. A group with all 64 names in use holds
+     * just those 64. C's {@code visuals_parse_context_convert()} counts on past a full group and copies
+     * the next group's cycles into it as well (accepted deviation, 261223).
      * <p>
      * <strong>No groups.</strong> Once every record is placed, an empty map stops the load - C's
      * {@code visuals_parse_context_convert()} counts the groups first and
@@ -118,9 +156,10 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
      * dropped, is never seen here, just as C never copies it.
      *
      * <p>Function assemble coded before 260915, reworked to fatal errors and C's capacity limits on
-     * 261030, commented in full on 261030.
+     * 261030, commented in full on 261030, updated on 261223 for the colour lookup, the two accepted
+     * deviations and the order of the colour checks.
      *
-     * @param records  the parsed {@code cycle:} blocks, in file order
+     * @param records the parsed {@code cycle:} blocks, in file order
      * @param filename the data file's name, quoted in each error message
      * @return a one-element list holding the assembled {@link VisualsCycler}
      * @throws DataFileParseException for any of the fatal errors listed in the class comment
@@ -130,9 +169,9 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
                                     String filename) {
         Map<String, Map<String, ColourCycle>> byGroup = new HashMap<>();
         
-        if (records.size() > 512) {
-            String message = "Visuals cycler file: " + filename + " has " +
-                    "too many total cycle lines: " + records.size();
+        if (records.size() > VISUALS_GROUPS_MAX * VISUALS_CYCLES_MAX) {
+            String message = "Visuals cycler at line: " + records.get(VISUALS_GROUPS_MAX * VISUALS_CYCLES_MAX).line() + " of file: " + filename + " has " +
+                    "too many total cycle records: " + records.size();
             logger.fatal(message);
             throw new DataFileParseException(message);
         }
@@ -145,11 +184,7 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
             for (String colour : record.colours()) {
                 if (!colour.isEmpty()) {
                     ColourEnum colourType = ColourEnum.fromCode(colour.charAt(0));
-                    if (colourType == null) {
-                        colours.add(ColourEnum.COLOUR_WHITE);
-                    } else {
-                        colours.add(colourType);
-                    }
+                    colours.add(Objects.requireNonNullElse(colourType, ColourEnum.COLOUR_WHITE));
                 } else {
                     String message = "Visuals cycler starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal empty visual cycler string value";
@@ -157,30 +192,34 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
                     throw new DataFileParseException(message);                    
                 }
                 
-                if (colours.size() > 32) {
+                if (colours.size() > VISUALS_STEPS_MAX) {
                     String message = "Visuals cycler starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal number of entries: " + colours.size();
                     logger.fatal(message);
                     throw new DataFileParseException(message);
                 }
             }
-            ColourCycle entry = ColourCycle.colourCycle(name, colours);
+            ColourCycle colourCycle = ColourCycle.colourCycle(name, colours);
             
-            if (byGroup.size() == 8 && !byGroup.containsKey(group)) 
+            // A ninth group is dropped without an error, as in C: its slot search finds none free.
+            if (byGroup.size() == VISUALS_GROUPS_MAX && !byGroup.containsKey(group))
                 continue;
-            
-            Map<String, ColourCycle> groups = new HashMap<>();
-            
+
+            Map<String, ColourCycle> cycles = new HashMap<>();
+
             if (byGroup.containsKey(group))
-                groups = byGroup.get(group);
-            
-            Set<String> keys = groups.keySet();
-            if (!keys.contains(name) && keys.size() == 64)
+                cycles = byGroup.get(group);
+
+            // A 65th new name is dropped without an error, as in C; a repeated name still replaces.
+            Set<String> keys = cycles.keySet();
+            if (!keys.contains(name) && keys.size() == VISUALS_CYCLES_MAX)
                 continue;
+
+            // colourCycle is null for a block with no colours. It is stored on purpose: a later block of
+            // the same name may replace it, and the second pass refuses any null that is left.
+            cycles.put(name, colourCycle);
             
-            groups.put(name, entry);
-            
-            byGroup.put(group, groups);
+            byGroup.put(group, cycles);
         }
         
         if (byGroup.isEmpty()) {
@@ -192,9 +231,9 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
         
         // Second pass - make sure all the visual cycle entries are not null
         for (Map<String, ColourCycle> entries : byGroup.values()) {
-            for (String entry : entries.keySet()) {
-                if (entries.get(entry) == null) {
-                    String message = "Visuals cycler " + entry + " of file: " + filename +
+            for (String key : entries.keySet()) {
+                if (entries.get(key) == null) {
+                    String message = "Visuals cycler " + key + " of file: " + filename +
                             " is null";
                     logger.fatal(message);
                     throw new DataFileParseException(message);

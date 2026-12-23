@@ -129,6 +129,17 @@ public final class ColourCycle {
         return steps.size();
     }
 
+    /**
+     * All the frames of this cycle, in order. C has no accessor: code in {@code ui-visuals.c} reads
+     * the {@code steps} array of {@code visuals_color_cycle} directly. The list is immutable, so a
+     * caller that wants to change the frames, as {@code VisualsFlickerAssembler} does, copies it into
+     * a list of its own and builds a new cycle.
+     *
+     * <p>Function getSteps() coded before 261223, commented in full on 261223.
+     *
+     * @return an immutable list of the frames; never empty, since {@link #colourCycle} refuses to
+     * build a cycle with none
+     */
     public List<ColourEnum> getSteps() {
         return List.copyOf(steps);
     }

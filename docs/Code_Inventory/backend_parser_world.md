@@ -28,14 +28,14 @@
 ### **`WorldParseRecord`** — *public record (top-level)*
   - Outline: The raw values of one `level:` line of `lib/gamedata/world.txt`, built by the `line` rule of `WorldGrammar.g4` and read by `WorldAssembler`, which turns each record into a `uk.co.jackoftradesltd.middle.cave.World`.
   - Coded: on 261223 · Commented: in full 261223
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`WorldParseRecord components`** — *record components (5)*
   - Outline: 5 of 5 have an `@param` in the record's Javadoc. Components: `String levelNumber, String levelName, String up, String down, int lineNumber`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

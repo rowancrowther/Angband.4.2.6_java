@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7414 items.
-- Checked (every one of the four boxes ticked): 170 of 634 files, 1373 of 7414 items.
+- Checked (every one of the four boxes ticked): 172 of 634 files, 1377 of 7414 items.
 
 ## Packages
 
@@ -67,7 +67,7 @@
 - [x] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 6 items
 - [x] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
 - [x] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
-- [X] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
+- [x] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
 - [ ] [`channel`](channel.md) — 8 files, 19 items
 - [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
@@ -149,6 +149,10 @@
 
 ## Last merge
 
-- 5495 ticked boxes carried over onto matching items.
+- 5511 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel.md → UIChannel.java → UIChannel

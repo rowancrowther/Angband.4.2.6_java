@@ -193,7 +193,7 @@ class TerrainFeatureAssemblerTest {
     void codeMaxIsFatal() {
         Rec r = rec("MAX");
         r.line = 4;
-        assertFatal(r, "sentinel terrain feature", "MAX", "line: 4", "test.txt");
+        assertFatal(r, "illegal terrain feature value: MAX", "line: 4", "test.txt");
     }
 
     @Test
@@ -203,10 +203,35 @@ class TerrainFeatureAssemblerTest {
         assertFatal(r, "illegal terrain feature value", "NOTACODE", "line: 12");
     }
 
-    /** C compares with {@code streq()}, which is case-sensitive. */
+    /**
+     * Accepted deviation (261209, every enum lookup): C compares a code, a mimic, a terrain flag and
+     * a resist flag with {@code streq()} against the bare upper-case name, so it refuses all of these
+     * spellings but the first. Java ignores case and takes the prefix as optional. Only the prefixed
+     * upper-case spelling can come from a file, as the lexer takes no lower case.
+     *
+     * <p>Function everyLookupIsCaseAndPrefixLenientHereWhereCRefusesIt coded on 261223, commented in
+     * full on 261223. It replaces codeLookupIsCaseSensitive and mimicLookupIsCaseSensitive.
+     */
     @Test
-    void codeLookupIsCaseSensitive() {
-        assertFatal(rec("floor"), "floor");
+    void everyLookupIsCaseAndPrefixLenientHereWhereCRefusesIt() {
+        for (String code : List.of("FLOOR", "floor", "Floor", "FEAT_FLOOR", "feat_floor")) {
+            assertEquals(TerrainFlags.FEAT_FLOOR, one(rec(code)).getCode(), code);
+        }
+        for (String mimic : List.of("GRANITE", "granite", "Granite", "FEAT_GRANITE", "feat_granite")) {
+            Rec r = rec("SECRET");
+            r.mimic = mimic;
+            assertEquals(TerrainFlags.FEAT_GRANITE, one(r).getMimicTerrainFlags(), mimic);
+        }
+        for (String flag : List.of("LOS", "los", "Los", "TF_LOS", "tf_los")) {
+            Rec r = rec("FLOOR");
+            r.flags = List.of(flag);
+            assertTrue(one(r).getFlags().has(TerrainFeatureFlags.TF_LOS), flag);
+        }
+        for (String resist : List.of("IM_FIRE", "im_fire", "Im_Fire", "RF_IM_FIRE", "rf_im_fire")) {
+            Rec r = rec("LAVA");
+            r.resist = resist;
+            assertEquals(MonsterRaceFlag.RF_IM_FIRE, one(r).getResistFlag(), resist);
+        }
     }
 
     /** A bad record later in the file still stops the whole load: no partial result. */
@@ -394,7 +419,7 @@ class TerrainFeatureAssemblerTest {
         Rec r = rec("FLOOR");
         r.mimic = "MAX";
         r.line = 3;
-        assertFatal(r, "sentinel mimic", "MAX", "line: 3");
+        assertFatal(r, "illegal mimic value: MAX", "line: 3");
     }
 
     @Test
@@ -402,13 +427,6 @@ class TerrainFeatureAssemblerTest {
         Rec r = rec("FLOOR");
         r.mimic = "NOTAMIMIC";
         assertFatal(r, "illegal mimic value", "NOTAMIMIC");
-    }
-
-    @Test
-    void mimicLookupIsCaseSensitive() {
-        Rec r = rec("SECRET");
-        r.mimic = "granite";
-        assertFatal(r, "granite");
     }
 
     // ---- Flags: grab_flag against terrain_flags --------------------------
@@ -419,7 +437,7 @@ class TerrainFeatureAssemblerTest {
         Rec r = rec("FLOOR");
         r.flags = List.of("LOS", "MAX");
         r.line = 4;
-        assertFatal(r, "sentinel terrain flag", "MAX", "line: 4");
+        assertFatal(r, "illegal terrain flag value: MAX", "line: 4");
     }
 
     /** {@code lookup_flag()} starts at {@code FLAG_START} (1), so the {@code NONE} row is never matched. */
@@ -427,7 +445,7 @@ class TerrainFeatureAssemblerTest {
     void flagNoneIsFatal() {
         Rec r = rec("FLOOR");
         r.flags = List.of("NONE", "FLOOR");
-        assertFatal(r, "sentinel terrain flag", "NONE");
+        assertFatal(r, "illegal terrain flag value: NONE");
     }
 
     @Test
@@ -471,6 +489,18 @@ class TerrainFeatureAssemblerTest {
         assertFatal(r, "digging");
     }
 
+    /** C reads {@code digging} with {@code strtol}, which takes a {@code +} and reads {@code -0} as 0, below the bound. */
+    @Test
+    void aSignedDiggingValueIsReadBeforeTheBoundIsTested() {
+        Rec plus = rec("FLOOR");
+        plus.dig = "+3";
+        assertEquals(3, one(plus).getDig());
+
+        Rec minusZero = rec("FLOOR");
+        minusZero.dig = "-0";
+        assertFatal(minusZero, "out of range digging", "-0");
+    }
+
     // ---- Priority: parse_feat_priority -----------------------------------
 
     @Test
@@ -478,6 +508,14 @@ class TerrainFeatureAssemblerTest {
         Rec r = rec("FLOOR");
         r.priority = "0";
         assertEquals(0, one(r).getPriority());
+    }
+
+    /** {@code parser_parse()} refuses only a leading {@code -} on a {@code uint}; {@code strtoul} takes a {@code +}. */
+    @Test
+    void aPlusSignedPriorityIsAccepted() {
+        Rec r = rec("FLOOR");
+        r.priority = "+5";
+        assertEquals(5, one(r).getPriority());
     }
 
     /** {@code parser_parse()} refuses a {@code uint} field whose token starts with {@code -}, including {@code -0}. */
@@ -490,14 +528,30 @@ class TerrainFeatureAssemblerTest {
     }
 
     /**
-     * Accepted deviation (261027): C's {@code strtoul} result wraps into the 32-bit field, while
-     * {@code ParseUtils.parseIntString} clamps to the {@code int} range.
+     * Accepted deviation (261027): {@code ParseUtils.parseIntString} clamps to the {@code int} range.
+     * C's {@code strtoul} saturates, the parser keeps the low 32 bits, and {@code struct feature}'s
+     * {@code uint8_t priority} keeps the low 8 of those, so C stores 255 here.
      */
     @Test
     void overflowingPriorityClampsToIntMax() {
         Rec r = rec("FLOOR");
         r.priority = "99999999999999999999";
         assertEquals(Integer.MAX_VALUE, one(r).getPriority());
+    }
+
+    /**
+     * Accepted deviation (261223): C's {@code parse_feat_priority} stores into a {@code uint8_t}, so
+     * 255 is kept, 256 becomes 0 and 300 becomes 44. Java's field is an {@code int} and keeps all three.
+     *
+     * <p>Function aPriorityAbove255IsKeptWholeHereWhereCKeepsTheLowEightBits coded on 261223,
+     * commented in full on 261223.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {255, 256, 300})
+    void aPriorityAbove255IsKeptWholeHereWhereCKeepsTheLowEightBits(int priority) {
+        Rec r = rec("FLOOR");
+        r.priority = Integer.toString(priority);
+        assertEquals(priority, one(r).getPriority());
     }
 
     // ---- Look strings: finish_parse_feat ---------------------------------
@@ -579,7 +633,7 @@ class TerrainFeatureAssemblerTest {
     void resistFlagNoneIsFatal() {
         Rec r = rec("FLOOR");
         r.resist = "NONE";
-        assertFatal(r, "sentinel monster race flag", "NONE");
+        assertFatal(r, "illegal monster race flag value: NONE");
     }
 
     @Test
@@ -621,6 +675,26 @@ class TerrainFeatureAssemblerTest {
         Rec r = rec("FLOOR");
         r.colour = "!";
         assertEquals(ColourEnum.COLOUR_WHITE, one(r).getDisplayCharacter().getAttributeColour());
+    }
+
+    /** {@code color_char_to_attr()} answers {@code COLOUR_DARK} for a space before it can fall back to white. */
+    @Test
+    void aSpaceColourIsDarkNotWhite() {
+        Rec r = rec("FLOOR");
+        r.colour = " ";
+        assertEquals(ColourEnum.COLOUR_DARK, one(r).getDisplayCharacter().getAttributeColour());
+    }
+
+    /** {@code color_char_to_attr()} compares the index character exactly: {@code w} and {@code W} differ. */
+    @Test
+    void aColourLetterIsCaseSensitive() {
+        Rec lower = rec("FLOOR");
+        lower.colour = "w";
+        Rec upper = rec("FLOOR");
+        upper.colour = "W";
+        assertEquals(ColourEnum.COLOUR_WHITE, one(lower).getDisplayCharacter().getAttributeColour());
+        assertEquals(ColourEnum.fromCode('W'), one(upper).getDisplayCharacter().getAttributeColour());
+        assertNotEquals(ColourEnum.COLOUR_WHITE, one(upper).getDisplayCharacter().getAttributeColour());
     }
 
     @Test

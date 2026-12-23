@@ -164,21 +164,20 @@ class TerrainReaderTest {
     void resistFlagNoneIsFatal() throws IOException {
         assertFatal("none-resist.txt",
                 "code:FLOOR\nname:open floor\ngraphics:.:w\nresist-flag:NONE\n",
-                "sentinel monster race flag", "NONE");
+                "illegal monster race flag value: NONE");
     }
 
     /**
-     * Accepted deviation (261027): C's {@code strtoul} result wraps into the 32-bit field, while the
-     * port clamps a value above the {@code int} range to {@link Integer#MAX_VALUE}. It loads.
+     * C: {@code strtoul} and {@code strtol} read no digits from {@code abc}, so {@code parser_parse}
+     * returns {@code PARSE_ERROR_NOT_NUMBER} for either line. The lexer's {@code INTEGER} takes the
+     * letters {@code a} to {@code f} for hexadecimal, so {@code abc} gets as far as the assembler.
+     *
+     * <p>Function aPriorityOrDiggingWithNoDigitsIsFatal coded on 261223, commented in full on 261223.
      */
     @Test
-    void overflowingPriorityClampsToIntMax() throws IOException {
-        String path = tempFile("big-priority.txt",
-                "code:FLOOR\nname:open floor\ngraphics:.:w\npriority:99999999999999999999\n");
-
-        ParseResult<Feature> result = new TerrainReader().parseWithResults(path);
-
-        assertEquals(Integer.MAX_VALUE, result.items().get(0).getPriority());
+    void aPriorityOrDiggingWithNoDigitsIsFatal() throws IOException {
+        assertFatal("word-priority.txt", VALID_RECORD + "priority:abc\n", "priority", "abc", "line: 1");
+        assertFatal("word-digging.txt", VALID_RECORD + "digging:abc\n", "digging", "abc", "line: 1");
     }
 
     /** The clamped value is far above {@code DIGGING_MAX}, so C's {@code PARSE_ERROR_OUT_OF_BOUNDS} still applies. */

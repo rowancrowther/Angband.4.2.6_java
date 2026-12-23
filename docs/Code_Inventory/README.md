@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7397 items.
-- Checked (every one of the four boxes ticked): 158 of 633 files, 1325 of 7397 items.
+- 633 files, 7402 items.
+- Checked (every one of the four boxes ticked): 159 of 633 files, 1327 of 7402 items.
 
 ## Packages
 
@@ -62,8 +62,8 @@
 - [x] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 6 items
 - [x] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 6 items
 - [x] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
-- [X] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 6 items
-- [ ] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 5 items
+- [x] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 6 items
+- [ ] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 6 items
 - [ ] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 5 items
 - [ ] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 16 items
 - [ ] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 9 items
@@ -110,7 +110,7 @@
 - [ ] [`middle`](middle.md) — 3 files, 65 items
 - [ ] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
-- [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 37 items
+- [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 41 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
 - [ ] [`middle/cave/profiles/room`](middle_cave_profiles_room.md) — 1 files, 22 items
 - [ ] [`middle/cave/profiles/vault`](middle_cave_profiles_vault.md) — 1 files, 32 items
@@ -149,12 +149,10 @@
 
 ## Last merge
 
-- 5303 ticked boxes carried over onto matching items.
+- 5311 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- backend_parser_summon.md → SummonAssembler.java → SummonAssembler
-- backend_parser_summon.md → SummonAssembler.java → SummonAssembler.assemble(List\<SummonParseRecord\>, String)
-- backend_parser_summon.md → SummonAssembler.java → SummonAssembler.createError(int, String, String)
+- backend_parser_summon.md → SummonParseRecord.java → SummonParseRecord

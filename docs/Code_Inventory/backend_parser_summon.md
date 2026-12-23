@@ -41,15 +41,15 @@
 
 ### **`SummonParseRecord`** — *public record (top-level)*
   - Outline: The raw parse record for one entry in `summon.txt` - an unresolved snapshot of the directive values produced by `SummonGrammar` and consumed by `SummonAssembler`.
-  - Coded: before 260915 · Commented: in full 261112 · Later edits: 261113
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261223
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SummonParseRecord components`** — *record components (8)*
   - Outline: 8 of 8 have an `@param` in the record's Javadoc. Components: `String name, List<String> msgType, List<String> uniques, List<String> bases, List<String> raceFlag, String fallback, String desc, int line`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

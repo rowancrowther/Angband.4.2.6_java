@@ -59,7 +59,8 @@ import java.util.List;
  * not codes or flags. C's {@code lookup_feat_code()} ({@code cave.c}) and the {@code terrain_flags}
  * table ({@code init.c}) are built from {@code list-terrain.h} and {@code list-terrain-flags.h} and
  * have no {@code MAX} entry, so {@code code:MAX}, {@code mimic:MAX} and {@code flags:MAX} are refused
- * here by name before the enum lookup. {@code NONE} differs by table. It is valid for the code and
+ * by the enums' {@code lookupNoSentinel} methods, which answer {@code null} for a sentinel as they do
+ * for an unknown name. {@code NONE} differs by table. It is valid for the code and
  * the mimic, because {@code lookup_feat_code()} searches {@code feat_code_list} from index 0. It is
  * refused for the terrain flags and the resist flag, because those go through {@code lookup_flag()}
  * ({@code datafile.c}), which starts at {@code FLAG_START} (1) and so never matches the
@@ -99,9 +100,9 @@ import java.util.List;
  * out from 1, in record order, to each feature carrying the {@code SHOP} flag, and sets the store
  * count. C walks the {@code f_info} table in feature order rather than file order, which is the same
  * thing for the stock {@code terrain.txt} because the file follows the order of
- * {@code list-terrain.h}. C's {@code fidx}, the feature's index in {@code f_info}, is not set
- * anywhere; {@code code.ordinal()} gives the same value and {@code Feature.featureIndex} is
- * deprecated.
+ * {@code list-terrain.h}. C's {@code fidx}, the feature's index in {@code f_info}, which
+ * {@code parse_feat_code()} sets, is not carried: {@link Feature} has no field for it, and
+ * {@code code.ordinal()} gives the same value.
  *
  * <p><strong>Error model:</strong> every error is fatal, as it is in C, where any
  * {@code parse_feat_*} error ends the load through {@code parse_file_quit_not_found()}. Each one is
@@ -122,7 +123,9 @@ import java.util.List;
  *
  * <p>Class TerrainFeatureAssembler coded before 260915, reworked to fatal errors and repeated codes
  * on 261030, commented in full on 261030, updated on 261105 for the removal of the soft-error path,
- * updated on 261118 for absent {@code graphics:} lines and a repeated {@code name:} in one record.
+ * updated on 261118 for absent {@code graphics:} lines and a repeated {@code name:} in one record,
+ * updated on 261223 for the {@code lookupNoSentinel} lookups and to drop a mention of the removed
+ * {@code Feature.featureIndex}.
  *
  * @author Rowan Crowther
  */
@@ -138,31 +141,51 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
     private static final Logger logger = LogManager.getLogger();
 
     /**
+     * Lowest value a {@code digging:} line may give: C's {@code DIGGING_RUBBLE + 1}
+     * ({@code player.h}), the lower bound in {@code parse_feat_digging()}. A record with no
+     * {@code digging:} line is 0, which this bound does not apply to.
+     *
+     * <p>Field MIN_DIGGING coded on 261223, commented in full on 261223.
+     */
+    private static final int MIN_DIGGING = 1;
+    /**
+     * Highest value a {@code digging:} line may give: C's {@code DIGGING_MAX} ({@code player.h}),
+     * which {@code parse_feat_digging()} accepts, as it refuses only from {@code DIGGING_MAX + 1} up.
+     *
+     * <p>Field MAX_DIGGING coded on 261223, commented in full on 261223.
+     */
+    private static final int MAX_DIGGING = 5;
+    
+    /**
      * Resolve each parse record into a {@link Feature}, throwing on the first value that cannot be
      * resolved. This does the work of the C {@code parse_feat_*} handlers and the look-string part
      * of {@code finish_parse_feat()}, both in {@code init.c}; the shop numbers are left to
      * {@code TerrainDataLoader}.
      *
-     * <p>Each record is resolved in this order: the code, then whether an earlier record had the
-     * same code (see "Repeated codes" in the class comment), the name, the description, the mimic,
-     * {@code priority}, {@code digging}, the terrain flags, the colour and display character, the
-     * messages, the look prefix and preposition, and the resist flag. The code and mimic are looked
-     * up case-sensitively, as C's {@code streq()} does. {@code MAX} is refused for the code, the
+     * <p>Each record is resolved in this order: the count of {@code name:} lines, the code, then
+     * whether an earlier record had the same code (see "Repeated codes" in the class comment), the
+     * name, the description, the mimic, {@code priority}, {@code digging}, the terrain flags, the
+     * colour and display character, the messages, the look prefix and preposition, and the resist
+     * flag. The code, mimic, terrain flags and resist flag are looked up ignoring case and with the
+     * enum's prefix optional, so {@code code:FEAT_FLOOR} loads, where C's {@code streq()} takes only
+     * the bare upper-case name; this is the accepted deviation of 261209. {@code MAX} is refused for the code, the
      * mimic and each terrain flag, and {@code NONE} for each terrain flag and the resist flag (see
      * the class comment). After the loop, a second pass adds the trailing space to the look prefix
      * and preposition, as {@code finish_parse_feat()} does.
      *
      * <p>Digging must be 1 to 5 when given, which is C's {@code DIGGING_RUBBLE + 1} up to
      * {@code DIGGING_MAX}; absent digging is 0. Priority must not be negative, as
-     * {@code parser_getuint()} refuses, including {@code -0}; absent priority is 0. A priority above
-     * the {@code int} range is clamped to {@link Integer#MAX_VALUE} by
-     * {@code ParseUtils.parseIntString}, where C's {@code strtoul} result wraps into the 32-bit
-     * field; this is the accepted deviation of 261027, and no data file reaches it. A digging value
+     * {@code parser_parse()} refuses, including {@code -0}; absent priority is 0. C's
+     * {@code priority} field is a {@code uint8_t}, which keeps only the low 8 bits, so C stores
+     * {@code priority:300} as 44; here it stays 300, the accepted deviation of 261223. A priority above the {@code int} range is
+     * clamped to {@link Integer#MAX_VALUE} by {@code ParseUtils.parseIntString}, the accepted
+     * deviation of 261027. No shipped priority is above 25. A digging value
      * that large is clamped too, and then refused as out of range. An absent resist flag is
      * {@code RF_NONE}, C's zeroed default.
      *
      * <p>Function assemble coded before 260915, reworked to fatal errors and repeated codes on
-     * 261030, commented in full on 261030.
+     * 261030, commented in full on 261030, updated on 261223 for the lenient lookups, the name count
+     * and the width of C's priority field.
      *
      * @param records  the raw terrain parse records, in file order
      * @param filename the data file the records came from, quoted in every error message
@@ -177,47 +200,30 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
             int line = record.line();
             
             if (record.nameCount() > 1) {
-                String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                        "more than one name value";
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw createError(line, filename, "more than one name value");
             }
 
             String rawCode = record.code();
-            TerrainFlags flagCode;
-            try {
-                if (rawCode.equals("MAX")) {
-                    String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal sentinel terrain feature value: " + rawCode;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
-                }
-                flagCode = TerrainFlags.valueOf("FEAT_" + rawCode);
-            } catch (IllegalArgumentException e) {
-                String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                        "an illegal terrain feature value: " + rawCode;
-                logger.fatal(message, e);
-                throw new DataFileParseException(message);
+            TerrainFlags flagCode = TerrainFlags.lookupNoSentinel(rawCode);
+            if (flagCode == null) {
+                throw createError(line, filename, "an illegal terrain feature value: " + rawCode);
             }
 
             String name = record.name();
 
             boolean noName = name.isEmpty();
-            boolean duplicateCode = result.stream().anyMatch(f -> f.getCode().equals(flagCode));
             Feature previous = result.stream().filter(f -> f.getCode().equals(flagCode)).findFirst().orElse(null);
 
-            if (previous != null && duplicateCode) {
+            if (previous != null) {
                 if (!name.isEmpty() && previous.getName().isEmpty())
                     name = record.name();
                 else
                     name = previous.getName();
             }
 
-            if (duplicateCode && previous != null && !previous.getName().isEmpty() && !noName) {
-                String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                        "a second name value: " + record.name() + " for a duplicate terrain feature value: " + rawCode;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+            if (previous != null && !previous.getName().isEmpty() && !noName) {
+                throw createError(line, filename,
+                        "a second name value: " + record.name() + " for a duplicate terrain feature value: " + rawCode);
             }
 
             String description = "";
@@ -225,23 +231,13 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
                 description = previous.getDescription();
             description = description + record.desc();
             TerrainFlags flagMimic = null;
-            if (duplicateCode && previous != null && record.mimic().isEmpty()) {
+            if (previous != null && record.mimic().isEmpty()) {
                 flagMimic = previous.getMimicTerrainFlags();
             } else {
                 if (!record.mimic().isEmpty()) {
-                    try {
-                        if (record.mimic().equals("MAX")) {
-                            String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal sentinel mimic value: " + record.mimic();
-                            logger.fatal(message);
-                            throw new DataFileParseException(message);
-                        }
-                        flagMimic = TerrainFlags.valueOf("FEAT_" + record.mimic());
-                    } catch (IllegalArgumentException e) {
-                        String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal mimic value: " + record.mimic();
-                        logger.fatal(message, e);
-                        throw new DataFileParseException(message);
+                    flagMimic = TerrainFlags.lookupNoSentinel(record.mimic());
+                    if (flagMimic == null) {
+                        throw createError(line, filename, "an illegal mimic value: " + record.mimic());
                     }
                 }
             }
@@ -249,11 +245,10 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
             if (record.priority().isEmpty() && previous != null) {
                 priority = previous.getPriority();
             } else {
+                // Test the text, not the parsed number: C's parser_parse refuses a uint whose first
+                // character is a minus, so -0 is refused although its value is 0.
                 if (ParseUtils.minusFound(record.priority())) {
-                    String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal negative priority value: " + record.priority();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw createError(line, filename, "an illegal negative priority value: " + record.priority());
                 }
                 priority = ParseUtils.parseIntString("Terrain feature", record.priority(), line, filename, "priority");
             }
@@ -262,135 +257,85 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
                 digging = previous.getDig();
             } else if (!record.dig().isEmpty()) {
                 digging = ParseUtils.parseIntString("Terrain feature", record.dig(), line, filename, "digging");
-                if (digging < 1 || digging > 5) {
-                    String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                            "an out of range digging value: " + record.dig();
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                if (digging < MIN_DIGGING || digging > MAX_DIGGING) {
+                    throw createError(line, filename, "an out of range digging value: " + record.dig());
                 }
             }
             // A repeated code adds to the earlier flag set, as C ORs into the same f_info slot; the
             // first bad flag throws, as parse_feat_flags() stops at the first.
             Flag<TerrainFeatureFlags> flags;
-            if (duplicateCode && previous != null) {
+            if (previous != null) {
                 flags = previous.getFlags();
             } else {
                 flags = new Flag<>(TerrainFeatureFlags.class);
             }
             for (String rawFlag : record.flags()) {
-                TerrainFeatureFlags flag;
-                try {
-                    if (rawFlag.equals("MAX") || rawFlag.equals("NONE")) {
-                        String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel terrain flag value: " + rawFlag;
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                    flag = TerrainFeatureFlags.valueOf("TF_" + rawFlag);
-                } catch (IllegalArgumentException e) {
-                    String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal terrain flag value: " + rawFlag;
-                    logger.fatal(message, e);
-                    throw new DataFileParseException(message);
+                TerrainFeatureFlags flag = TerrainFeatureFlags.lookupNoSentinel(rawFlag);
+                if (flag == null) {
+                    throw createError(line, filename, "an illegal terrain flag value: " + rawFlag);
                 }
                 flags.on(flag);
             }
             // The grammar leaves glyph and colour empty together when the record has no graphics:
-            // line. firstAdc is what the earlier record for this code holds (NUL and dark if none),
-            // secondAdc is this record's, and the later one wins unless it is the NUL and dark
-            // "absent" value, in which case the earlier one is kept, as parse_feat_graphics assigns
-            // into the slot only when the line is present.
-            String glyphStr = record.glyph();
-            String colourStr = record.colour();
-            int wideGlyph;
-            char glyph;
-            ColourEnum colourEnum = ColourEnum.fromCode(colourStr);
-            if (colourEnum == null) {
-                colourEnum = ColourEnum.COLOUR_WHITE;
-            }
-            
-            List<TerrainFlags> featuresList = new ArrayList<>();
-            for (Feature feature : result) {
-                featuresList.add(feature.getCode());
-            }
-            
+            // line, so testing the glyph is enough. A record with the line uses it; one without keeps
+            // what the earlier record for this code had, or NUL and dark if there was none, as
+            // parse_feat_graphics assigns into the zeroed slot only when the line is present.
             AngbandDisplayCharacter adc;
-            AngbandDisplayCharacter firstAdc = new AngbandDisplayCharacter('\0', ColourEnum.COLOUR_DARK);
-            AngbandDisplayCharacter secondAdc;
-            if (glyphStr == null || glyphStr.isEmpty()) {
-                secondAdc = new AngbandDisplayCharacter('\0', ColourEnum.COLOUR_DARK);
+            
+            if (!record.glyph().isEmpty()) {
+                ColourEnum colourEnum = ColourEnum.fromCode(record.colour());
+                // An unknown colour is white, not an error: C's color_text_to_attr and
+                // color_char_to_attr both default to white.
+                if (colourEnum == null)
+                    colourEnum = ColourEnum.COLOUR_WHITE;
+                
+                adc = new AngbandDisplayCharacter(Character.codePointAt(record.glyph(), 0), colourEnum);
+            } else if (previous != null) {
+                adc = previous.getDisplayCharacter();
             } else {
-                wideGlyph = Character.codePointAt(glyphStr, 0);
-                if (!Character.isSupplementaryCodePoint(wideGlyph)) {
-                    glyph = glyphStr.charAt(0);
-                    secondAdc = new AngbandDisplayCharacter(glyph, colourEnum);
-                } else {
-                    secondAdc = new AngbandDisplayCharacter(wideGlyph, colourEnum);
-                }
+                adc = new AngbandDisplayCharacter('\0', ColourEnum.COLOUR_DARK);
             }
-            
-            if (featuresList.contains(flagCode)) {
-                int index = featuresList.indexOf(flagCode);
-                Feature firstFeature = result.get(index);
-                firstAdc = firstFeature.getDisplayCharacter();
-            }
-            
-            if (firstAdc.getAttributeColour() == ColourEnum.COLOUR_DARK && firstAdc.getCharacter().equals("\0"))
-                adc = secondAdc;
-            else if (secondAdc.getCharacter().equals("\0") && secondAdc.getAttributeColour() == ColourEnum.COLOUR_DARK)
-                adc = firstAdc;
-            else 
-                adc = secondAdc;
             
             String walkMsg = "";
-            if (duplicateCode && previous != null)
+            if (previous != null)
                 walkMsg = previous.getWalkMsg();
             walkMsg = walkMsg + record.walkMsg();
             String runMsg = "";
-            if (duplicateCode && previous != null) 
+            if (previous != null) 
                 runMsg = previous.getRunMsg();
             runMsg = runMsg + record.runMsg();
             String hurtMsg = "";
-            if (duplicateCode && previous != null)
+            if (previous != null)
                 hurtMsg = previous.getHurtMsg();
             hurtMsg = hurtMsg + record.hurtMsg();
             String dieMsg = "";
-            if (duplicateCode && previous != null)
+            if (previous != null)
                 dieMsg = previous.getDieMsg();
             dieMsg = dieMsg + record.dieMsg();
             String confMsg = "";
-            if (duplicateCode && previous != null)
+            if (previous != null)
                 confMsg = previous.getConfusedMsg();
             confMsg = confMsg + record.confusedMsg();
             String lookPre = "";
-            if (duplicateCode && previous != null) {
+            if (previous != null) {
                 lookPre = previous.getLookPrefix();
             }
             lookPre = lookPre + record.lookPrefix();
             String lookInP = "";
-            if (duplicateCode && previous != null) {
+            if (previous != null) {
                 lookInP = previous.getLookInPreposition();
             }
             lookInP = lookInP + record.lookInPreposition();
             
             
             MonsterRaceFlag resistFlag = MonsterRaceFlag.RF_NONE;
-            if (duplicateCode && previous != null)
+            if (previous != null)
                 resistFlag = previous.getResistFlag();
             if (!record.resistFlags().isEmpty()) {
-                try {
-                    resistFlag = MonsterRaceFlag.valueOf("RF_" + record.resistFlags());
-                    if (resistFlag == MonsterRaceFlag.RF_NONE) {
-                        String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel monster race flag value: " + record.resistFlags();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                } catch (IllegalArgumentException e) {
-                    String message = "Terrain feature starting at line: " + line + " of file: " + filename + " has " +
-                            "an illegal monster race flag value: " + record.resistFlags();
-                    logger.fatal(message, e);
-                    throw new DataFileParseException(message);
+                resistFlag = MonsterRaceFlag.lookupNoSentinel(record.resistFlags());
+                if (resistFlag == null) {
+                    throw createError(line, filename, 
+                            "an illegal monster race flag value: " + record.resistFlags());
                 }
             }
             
@@ -398,7 +343,7 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
                     digging, flags, adc, walkMsg, runMsg, hurtMsg, dieMsg, confMsg,
                     lookPre, lookInP, resistFlag);
             
-            if (duplicateCode) {
+            if (previous != null) {
                 int index = result.indexOf(previous);
                 result.remove(previous);
                 result.add(index, feature);
@@ -421,5 +366,25 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
         }
         
         return result;
+    }
+    
+    /**
+     * Build the exception for one refused value and log its text at fatal. The caller throws what
+     * this returns. The text reads {@code Terrain feature starting at line: N of file: F has} and then
+     * {@code message}. C has no counterpart: its handlers return a {@code PARSE_ERROR_*} code and the
+     * parser words the error. A {@code priority} or {@code digging} with no digits does not come
+     * through here; {@code ParseUtils.parseIntString} logs and throws that one itself.
+     *
+     * <p>Function createError coded before 261223, commented in full on 261223.
+     *
+     * @param line     the line the record's {@code code:} is on, not the line of the bad value
+     * @param filename the data file being read
+     * @param message  what is wrong, worded to follow "has", with the bad value where there is one
+     * @return the exception, logged but not yet thrown
+     */
+    private DataFileParseException createError(int line, String filename, String message) {
+        String errorMessage = "Terrain feature starting at line: " + line + " of file: " + filename + " has " + message;
+        logger.fatal(errorMessage);
+        return new DataFileParseException(errorMessage);
     }
 }

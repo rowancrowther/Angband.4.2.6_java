@@ -17,6 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.cave.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
+import java.util.Locale;
+
 /**
  * The set of distinct terrain feature types a dungeon grid can be — floor, the
  * various doors, staircases, the eight store entrances, walls/veins, rubble,
@@ -97,5 +101,25 @@ public enum TerrainFlags {
     /** Passable rubble, which can be walked through. */
     FEAT_PASS_RUBBLE,
     /** Sentinel: the number of terrain types. Never a real terrain. */
-    FEAT_MAX
+    FEAT_MAX;
+
+    public static TerrainFlags lookup(String feature) {
+        if (feature == null) return null;
+        
+        feature = feature.toUpperCase(Locale.ROOT);
+        
+        if (!feature.startsWith("FEAT_")) feature = "FEAT_" + feature;
+        
+        String searchString = feature;
+        
+        return Streams.of(values()).filter(f -> searchString.equals(f.name())).findFirst().orElse(null);
+    }
+    
+    public static TerrainFlags lookupNoSentinel(String feature) {
+        TerrainFlags result = lookup(feature);
+        
+        if (result == FEAT_MAX) return null;
+        
+        return result;
+    }
 }

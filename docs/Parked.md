@@ -69,7 +69,7 @@ Dates are the day the item was decided to be parked. Where a source gives only a
   - `list_obj_flag_names` (`init.c`) and `obj_flags` (`obj-init.c`), both `OF_SIZE` → `ObjectFlag` (has `lookup`). Two C tables, each `"NONE"` followed by the `list-object-flags.h` rows, so one Java `lookupNoSentinel` serves both. Handlers: `parse_trap_save_flags`, `parse_p_race_obj_flags`, `parse_shape_obj_flags`, `parse_class_obj_flags` (`init.c`); `parse_object_base_flags`, `parse_curse_flags`, `parse_curse_conflict_flags`, `parse_object_flags`, `parse_ego_flags`, `parse_ego_flags_off`, `parse_artifact_flags` (`obj-init.c`).
   - `kind_flags` (`KF_SIZE`, `obj-init.c`) → `ObjectKindFlag` (has `lookup`). Handlers: `parse_object_base_flags`, `parse_object_flags`, `parse_ego_flags`.
   - `player_info_flags` (`PF_SIZE`, `init.c`) → `PlayerFlag`; no `lookup` yet. Handlers: `parse_p_race_play_flags`, `parse_shape_play_flags`, `parse_class_play_flags`.
-  - `terrain_flags` (`TF_SIZE`, `init.c`) → `TerrainFeatureFlags`; no `lookup` yet. Handler: `parse_feat_flags`.
+  - `terrain_flags` (`TF_SIZE`, `init.c`) → `TerrainFeatureFlags`. **`lookup` and `lookupNoSentinel` written by 2026-12-23**; `TerrainFeatureAssembler.assemble` calls `lookupNoSentinel` directly, not through `Flag.grab`. Handler: `parse_feat_flags`.
   - `trap_flags` (`TRF_SIZE`, `init.c`) → `TrapEnum`; no `lookup` yet. Handler: `parse_trap_flags`.
   - `room_flags` (`ROOMF_SIZE`, `generate.c`) → `RoomFlags` (has `lookup`). Handlers: `parse_room_flags`, `parse_vault_flags`.
 

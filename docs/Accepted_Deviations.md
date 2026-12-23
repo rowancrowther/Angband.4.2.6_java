@@ -17,7 +17,7 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
   `lookup`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
   `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
-  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case). The rule covers any enum
+  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case), and, added 2026-12-23, `TerrainFlags` and `TerrainFeatureFlags`. The rule covers any enum
   `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
   `grab_name` functions, which compare the whole name with `streq` (exact) in some places and `my_stricmp` (case
   ignored) in others, and never with a prefix.
@@ -69,7 +69,10 @@ recorded here as the summary states them; fill in the detail when you next touch
   through `lookupNoSentinel`; added 2026-12-23), and, through the Summon assembler,
   `aRaceFlagIsCaseAndPrefixLenientHereWhereCRefusesIt` in `SummonAssemblerTest` (`undead`, `Undead`, `RF_UNDEAD` and
   `rf_undead`; only the prefix is reachable from a file, and `NONE` is refused as in C, for the same reasons; added
-  2026-12-23), and, for `PlayerFlag`, through the class
+  2026-12-23), and, through the Terrain feature assembler, `everyLookupIsCaseAndPrefixLenientHereWhereCRefusesIt` in
+  `TerrainFeatureAssemblerTest` (`TerrainFlags` for the code and the mimic, `TerrainFeatureFlags` for the flags and
+  `MonsterRaceFlag` for the resist flag, each lower case, mixed case and prefixed; only the prefix is reachable from a
+  file, as the lexer takes no lower case; added 2026-12-23), and, for `PlayerFlag`, through the class
   assembler, `aPrefixedFlagNameLoadsHereWhereCRefusesIt` (`PF_ZERO_FAIL`, and `OF_SUST_STR` for `ObjectFlag`) and
   `aLowerCasePlayerFlagLoadsHereWhereCRefusesIt` (`zero_fail` and `Zero_Fail`) in `PlayerClassAssemblerTest` (the
   tests predate this record; recorded 2026-12-21). `aCodeIsFoundOnlyInTheListForItsType` in
@@ -217,6 +220,26 @@ recorded here as the summary states them; fill in the detail when you next touch
   `aRefusedListIsNotInstalledOverNothing` and `setFeaturesAcceptsFeatNoneAnywhereAndNull` in `TerrainRegistryTest`, and
   by `noFeatNoneIsRefused` and `onlyFeatNoneLoads` in `TerrainDataLoaderFeaturesTest`; marked in the `TerrainRegistry`
   and `TerrainDataLoader` Javadoc. Not a "C crashes, Java throws" case: C does not crash at the point of loading.
+
+### A terrain `priority:` above 255 is kept whole, where C keeps its low 8 bits
+
+- **Java:** `TerrainFeatureAssembler.assemble`, which hands the value to `Feature.priority`, an `int`. **C:**
+  `parse_feat_priority` (`init.c`), which stores it in the `uint8_t priority` of `struct feature` (`cave.h`).
+- **Differs:** C reads the number as an `unsigned int` and the store keeps only the low 8 bits. Java keeps the number.
+  - `priority:255`    C stores 255, Java stores 255
+  - `priority:256`    C stores 0, Java stores 256
+  - `priority:300`    C stores 44, Java stores 300
+
+  A number above the `int` range is clamped first, which is the ParseUtils entry "An integer too big for its C type is
+  clamped, where C wraps it".
+- **Why:** a large number is meant as a high priority, and the wrap comes from the size of C's field, not from a rule.
+- **Reach:** none from shipped data, whose highest `priority:` is 25. Hand-edited and modded files only. The one C
+  reader is `display_map` (`ui-map.c`), which draws the highest priority among the squares sharing a map cell; nothing
+  in the port reads the value for drawing yet (checked 2026-12-23).
+- **Revisit:** when `display_map` is ported. Its per-cell "best so far" must be an `int` too, not a byte.
+- **Accepted:** 2026-12-23, from the `/onceover TerrainFeatureAssembler.java` report (finding 1). Pinned by
+  `aPriorityAbove255IsKeptWholeHereWhereCKeepsTheLowEightBits` in `TerrainFeatureAssemblerTest`; marked in the
+  `TerrainFeatureAssembler.assemble` Javadoc.
 
 ## Rational
 

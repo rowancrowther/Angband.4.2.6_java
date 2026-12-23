@@ -17,6 +17,10 @@
 
 package uk.co.jackoftradesltd.middle.cave.enums;
 
+import org.apache.commons.lang3.stream.Streams;
+
+import java.util.Locale;
+
 /**
  * The intrinsic property flags of a terrain feature — line of sight, passability,
  * whether it can hold a trap or object, door/wall/stair classification, lighting,
@@ -257,6 +261,28 @@ public enum TerrainFeatureFlags {
      */
     TerrainFeatureFlags(String description) {
         this.description = description;
+    }
+
+    public static TerrainFeatureFlags lookup(String flag) {
+        if (flag == null) return null;
+        
+        if (!flag.toUpperCase(Locale.ROOT).startsWith("TF_"))
+            flag = "TF_" + flag;
+        
+        flag = flag.toUpperCase(Locale.ROOT);
+        
+        String searchFlag = flag;
+        
+        return Streams.of(values()).filter(t -> searchFlag.equals(t.name())).findFirst().orElse(null);
+    }
+    
+    public static TerrainFeatureFlags lookupNoSentinel(String flag) {
+        TerrainFeatureFlags result = lookup(flag);
+        
+        if (result == TF_NONE || result == TF_MAX)
+            return null;
+        
+        return result;
     }
 
     /**

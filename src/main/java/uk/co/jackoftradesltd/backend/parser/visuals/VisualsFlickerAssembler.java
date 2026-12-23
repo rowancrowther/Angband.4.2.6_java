@@ -55,7 +55,7 @@ import java.util.*;
  * single table is returned as a one-element list and the reader unwraps it with
  * {@code items().getFirst()}.
  * <p>
- * <strong>Base attribute vs. steps.</strong> {@code record.colourChar()} is the key (the base
+ * <strong>Base attribute vs. steps.</strong> {@code record.colourText()} is the key (the base
  * colour), whereas {@code record.colours()} are the animation frames - two different colour axes off
  * the same record. The {@code name} on the {@code flicker:} line is ignored, as in C, which never
  * reads it.
@@ -63,11 +63,12 @@ import java.util.*;
  * <strong>Colour text arrives raw.</strong> {@code VisualsLexer} reads every colour field, the
  * {@code flicker:} header's and each {@code flicker-color:} step's, as a {@code COLOUR_LINE}: any
  * run of characters up to a colon or the end of the line. The {@code Colours} fragments are not
- * applied to it, so the grammar never checks that the text is a colour code. Despite the name
- * {@code colourChar}, the record holds that whole run, not one character, and the colour is decided
- * here, from its first character only.
+ * applied to it, so the grammar never checks that the text is a colour code. The record's
+ * {@code colourText} and each entry of its {@code colours} hold that whole run, and the colour is
+ * decided here, from its first character only.
  *
- * <p>Class VisualsFlickerAssembler coded before 260915, commented in full on 261223.
+ * <p>Class VisualsFlickerAssembler coded before 260915, commented in full on 261223, updated on
+ * 261223 for the record's {@code colourText} rename.
  *
  * @author Rowan Crowther
  */
@@ -138,7 +139,7 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
             for (int index = 0; index < STEP_COUNT; index++)
                 steps.add(ColourEnum.COLOUR_DARK);
 
-            ColourEnum key = ColourEnum.fromCode(record.colourChar().charAt(0));
+            ColourEnum key = ColourEnum.fromCode(record.colourText().charAt(0));
             if (key == null) {
                 key = ColourEnum.COLOUR_WHITE;
             }
@@ -159,7 +160,7 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
                 }
             }
             
-            ColourCycle value = ColourCycle.colourCycle(record.colourChar(), steps);
+            ColourCycle value = ColourCycle.colourCycle(record.colourText(), steps);
             byAttr.put(key, value);
         }
 

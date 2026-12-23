@@ -66,7 +66,7 @@
 - [x] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 8 items
 - [x] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 6 items
 - [x] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
-- [ ] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
+- [X] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
 - [ ] [`backend/parser/world`](backend_parser_world.md) — 2 files, 14 items
 - [ ] [`channel`](channel.md) — 8 files, 19 items
 - [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items

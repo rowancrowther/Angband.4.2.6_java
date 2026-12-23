@@ -455,7 +455,7 @@ Found 2026-10-19 during `/port VisualsReader.java`. Partly fixed. [The colour pa
 - After `cycle:` the group is `STRING_BETWEEN_COLON`, then `DELIM_COLON`, then `STRING`, which is the rest of the line, so `cycle:fancy:rainbow:junk` is the cycle `rainbow:junk`.
   For the same reason `cycle:fancy::rainbow` is the cycle `:rainbow` (added 2026-12-23, from `/port VisualsCycleParseRecord.java`; pinned by
   `VisualsCycleParseRecordTest.anExtraColonBeforeTheNameStaysInTheNameHereWhereCSkipsIt`).
-- Open, pinned by the three `...HereWhereC...` tests in `VisualsReaderTest`: `aFieldAfterTheCycleNameBecomesPartOfTheNameHereWhereCIgnoresIt` (the cycle name, parked 2026-12-23, `Parked.md`), `aFlickerColourAfterAnInterveningCycleBlockIsAHardErrorHereWhereCAttachesIt` and `aColourLineBeforeAnyHeaderIsAHardErrorHereWhereCWritesToCycleZero`. `aLeadingColonOnACycleColourIsRefusedHereWhereCSkipsIt` is the parked colon item.
+- Open, pinned by the three `...HereWhereC...` tests in `VisualsReaderTest`: `aFieldAfterTheCycleNameBecomesPartOfTheNameHereWhereCIgnoresIt` (the cycle name, parked 2026-12-23, `Parked.md`), `aFlickerColourAfterAnInterveningCycleBlockIsAHardErrorHereWhereCAttachesIt` and `aColourLineBeforeAnyHeaderIsAHardErrorHereWhereCWritesToCycleZero`. `aLeadingColonOnACycleColourIsRefusedHereWhereCSkipsIt` is the parked colon item, with `aLeadingColonOnAFlickerColourIsRefusedHereWhereCSkipsIt` and `aLeadingColonOnAFlickerHeaderIsRefusedHereWhereCSkipsIt` for `flicker-color::r` and `flicker::d:name` (added 2026-12-23).
 - `fileWithNoBlocksIsAHardError` pins the empty file, which C refuses too (see "What C does").
 
 ### Impact

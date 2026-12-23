@@ -97,14 +97,14 @@
 ### **`VisualsFlickerParseRecord`** — *public record (top-level)*
   - Outline: The raw, unassembled form of one `flicker:` block from visuals.txt.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`VisualsFlickerParseRecord components`** — *record components (4)*
   - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `String name, String colourChar, List<String> colours, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

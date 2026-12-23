@@ -818,6 +818,34 @@ class VisualsReaderTest {
                     () -> new VisualsReader().parseCyclerWithResults(file.toString()));
         }
 
+        /**
+         * C's {@code strtok} skips the extra colon, so {@code flicker-color::r} is red there. Parked 261223 ({@code docs/Parked.md}).
+         *
+         * <p>Function aLeadingColonOnAFlickerColourIsRefusedHereWhereCSkipsIt coded on 261223,
+         * commented in full on 261223.
+         */
+        @Test
+        void aLeadingColonOnAFlickerColourIsRefusedHereWhereCSkipsIt() throws IOException {
+            Path file = write("flicker-leading-colon.txt", "flicker:d:n\nflicker-color::r\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseFlickerWithResults(file.toString()));
+        }
+
+        /**
+         * C's {@code strtok} skips the extra colon, so {@code flicker::d:name} has base colour {@code d} there. Parked 261223 ({@code docs/Parked.md}).
+         *
+         * <p>Function aLeadingColonOnAFlickerHeaderIsRefusedHereWhereCSkipsIt coded on 261223,
+         * commented in full on 261223.
+         */
+        @Test
+        void aLeadingColonOnAFlickerHeaderIsRefusedHereWhereCSkipsIt() throws IOException {
+            Path file = write("flicker-header-leading-colon.txt", "flicker::d:name\nflicker-color:r\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new VisualsReader().parseFlickerWithResults(file.toString()));
+        }
+
         @Test
         void aColonAfterAFlickerColourIsRefusedHereWhereCIgnoresIt() throws IOException {
             // The same sym cut applies to flicker-color: in C, so flicker-color:r:junk is red there.

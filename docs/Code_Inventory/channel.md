@@ -116,18 +116,18 @@
 
 ### **`Sender`** — *public interface (top-level)*
   - Outline: A send-only view of one channel, narrowed to the messages its holder is entitled to send.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261224 · Commented: in full 261224
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`Sender.send(T)`** → `void` — *method*
   - Outline: Sends a message and returns immediately.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261224 · Commented: in full 261224
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`StartupOptions.java`](../../src/main/java/uk/co/jackoftradesltd/channel/StartupOptions.java)
 

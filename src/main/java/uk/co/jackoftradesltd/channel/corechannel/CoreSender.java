@@ -28,12 +28,12 @@ import java.util.concurrent.LinkedBlockingQueue;
  * front end.
  * <p>
  * Note the two types. The queue holds {@link ChannelMessage}, because that inbox carries both
- * senders — the core's events and, in time, the EDT's window messages — but {@link
- * #send(CoreMessage)} accepts only {@link CoreMessage}. Wide field, narrow method: that gap is
- * where the core's inability to forge a UI message lives, and it is checked by the compiler
- * rather than by anybody remembering.
+ * senders — the core's events and the EDT's window messages, which arrive through
+ * {@link uk.co.jackoftradesltd.channel.EDTSender} — but {@link #send(CoreMessage)} accepts only
+ * {@link CoreMessage}. Wide field, narrow method: that gap is where the core's inability to forge
+ * a UI message lives, and it is checked by the compiler rather than by anybody remembering.
  * <p>
- * Class CoreSender commented in full before 260915, provenance stamp added on 260915.
+ * Class CoreSender coded before 260915, commented in full on 261224.
  *
  * @see uk.co.jackoftradesltd.channel.uichannel.UIReceiver the other end of this queue
  */

@@ -38,6 +38,7 @@ import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Second stage of the {@code ui_entry_base.txt} pipeline: turns the raw string
@@ -132,14 +133,11 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
             String[] flagStrings = flags.split("\\|");
             for (String flagString : flagStrings) {
                 flagString = flagString.trim();
-                try {
-                    ChannelEntryFlag channelEntryFlag = ChannelEntryFlag.valueOf("ENTRY_FLAG_"
-                            + flagString.toUpperCase());
-                    flag.on(channelEntryFlag);
-                } catch (IllegalArgumentException e) {
+                if (!flag.grab(flagString.toUpperCase(Locale.ROOT), ChannelEntryFlag::lookupStrictNoSentinel))
+                {
                     String message = "UI entry base starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal flag value: " + flagString;
-                    logger.fatal(message, e);
+                    logger.fatal(message);
                     throw new DataFileParseException(message);
                 }
             }

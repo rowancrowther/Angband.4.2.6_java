@@ -278,8 +278,8 @@ class ChannelEnumsTest {
     }
 
     /**
-     * Tests for {@link ChannelEntryFlag}, the port of C's anonymous {@code entry_flag} enum and its
-     * {@code entry_flags[]} table ({@code src/ui-entry.c}).
+     * Tests for {@link ChannelEntryFlag}, the port of the unnamed flag enum in C's
+     * {@code ui-entry.c} and its {@code entry_flags[]} table.
      *
      * @author Rowan Crowther
      */
@@ -293,7 +293,7 @@ class ChannelEnumsTest {
         @Test
         void thereAreAsManyEntryFlagsAsInTheCOriginal() {
             assertEquals(2, ChannelEntryFlag.values().length,
-                    "C's entry_flag enum has 2 members (ui-entry.c)");
+                    "C's flag enum has 2 members (ui-entry.c)");
         }
 
         @Test
@@ -303,29 +303,60 @@ class ChannelEnumsTest {
 
         /**
          * {@code UIEntryAssembler} and {@code UIEntryBaseAssembler} resolve a data file's
-         * {@code flags:} string via {@code ChannelEntryFlag.valueOf("ENTRY_FLAG_" + flagName)} — the
-         * Java form of looking a name up in C's {@code entry_flags[]} table ({@code ui-entry.c}).
-         * That table has exactly one row, {@code {"TIMED_AS_AUX", ENTRY_FLAG_TIMED_AUX}}, so that is
-         * the only string a {@code flags:} directive can ever name.
+         * {@code flags:} names with {@link ChannelEntryFlag#lookupStrictNoSentinel}, the Java form of
+         * the search of C's {@code entry_flags[]} table ({@code ui-entry.c}). That table has exactly
+         * one row, {@code {"TIMED_AS_AUX", ENTRY_FLAG_TIMED_AUX}}.
          */
         @Test
         void theOnlySettableFlagResolvesByItsCDataFileName() {
             assertSame(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX,
-                    ChannelEntryFlag.valueOf("ENTRY_FLAG_" + "TIMED_AS_AUX"),
-                    "C's entry_flags[] table binds the string \"TIMED_AS_AUX\" to ENTRY_FLAG_TIMED_AUX "
-                            + "(ui-entry.c)");
+                    ChannelEntryFlag.lookupStrictNoSentinel("TIMED_AS_AUX"));
+            assertSame(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX,
+                    ChannelEntryFlag.lookupStrict("TIMED_AS_AUX"));
         }
 
         /**
          * {@code ENTRY_FLAG_TEMPLATE_ONLY} is C's internal-only flag ({@code ui-entry.c}: "used
-         * internally; not set from within the configuration files") — it exists as a distinct
-         * constant but {@code entry_flags[]} never names it, so no {@code flags:} directive can ever
-         * resolve to it the way {@code ENTRY_FLAG_TIMED_AS_AUX} can.
+         * internally; not set from within the configuration files"). {@code entry_flags[]} has no row
+         * for it, so the data-file lookup refuses it; only the plain strict lookup finds it.
          */
         @Test
-        void theInternalOnlyFlagIsDistinctFromTheSettableOne() {
-            assertNotEquals(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY,
-                    ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX);
+        void theInternalOnlyFlagIsRefusedByTheDataFileLookup() {
+            assertNull(ChannelEntryFlag.lookupStrictNoSentinel("TEMPLATE_ONLY"));
+            assertSame(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY,
+                    ChannelEntryFlag.lookupStrict("TEMPLATE_ONLY"));
+        }
+
+        /**
+         * C's {@code parse_entry_flags} compares with {@code streq}, so a name in the wrong case, one
+         * carrying the constant's prefix, C's own identifier, or an unknown name matches no row.
+         */
+        @Test
+        void anyOtherSpellingFindsNothing() {
+            for (String name : List.of("timed_as_aux", "ENTRY_FLAG_TIMED_AS_AUX", "TIMED_AUX", "BOGUS", "")) {
+                assertNull(ChannelEntryFlag.lookupStrict(name), name);
+                assertNull(ChannelEntryFlag.lookupStrictNoSentinel(name), name);
+            }
+        }
+
+        /**
+         * C's {@code streq} matches a whole name only, so a name with a blank or separator left on
+         * it, a part of the name, or two names run together matches no row ({@code ui-entry.c}).
+         */
+        @Test
+        void onlyAWholeNameMatches() {
+            for (String name : List.of(" TIMED_AS_AUX", "TIMED_AS_AUX ", "TIMED_AS_AUX|", "TIMED_AS",
+                    "TIMED_AS_AUX|TIMED_AS_AUX")) {
+                assertNull(ChannelEntryFlag.lookupStrict(name), name);
+                assertNull(ChannelEntryFlag.lookupStrictNoSentinel(name), name);
+            }
+        }
+
+        /** Java only: C's {@code strtok} loop ends on a null name and never looks one up. */
+        @Test
+        void aNullNameFindsNothing() {
+            assertNull(ChannelEntryFlag.lookupStrict(null));
+            assertNull(ChannelEntryFlag.lookupStrictNoSentinel(null));
         }
     }
 }

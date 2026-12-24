@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7415 items.
-- Checked (every one of the four boxes ticked): 184 of 634 files, 1455 of 7415 items.
+- 634 files, 7417 items.
+- Checked (every one of the four boxes ticked): 187 of 634 files, 1461 of 7417 items.
 
 ## Packages
 
@@ -72,7 +72,7 @@
 - [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
-- [ ] [`channel/enums`](channel_enums.md) — 8 files, 34 items
+- [ ] [`channel/enums`](channel_enums.md) — 8 files, 36 items
 - [ ] [`channel/globals`](channel_globals.md) — 2 files, 12 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
@@ -149,21 +149,13 @@
 
 ## Last merge
 
-- 5826 ticked boxes carried over onto matching items.
-- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- channel_enums.md → StatElemType.java → StatElemType.fromValue(String)#1
+- 5847 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_enums.md → StatElemType.java → StatElemType
-- channel_enums.md → StatElemType.java → StatElemType constants
-- channel_enums.md → StatElemType.java → StatElemType.value
-- channel_enums.md → StatElemType.java → StatElemType.StatElemType(String)
-- channel_enums.md → UiEventType.java → UiEventType
-- channel_enums.md → UiEventType.java → UiEventType constants
-- channel_enums.md → UILifecycleEvent.java → UILifecycleEvent
-- channel_enums.md → UILifecycleEvent.java → UILifecycleEvent constants
+- channel_enums.md → ProjectionEnum.java → ProjectionEnum
+- channel_enums.md → ProjectionEnum.java → ProjectionEnum constants
+- channel_enums.md → ProjectionEnum.java → ProjectionEnum.getFromElementEnum(ElementEnum)
+- channel_enums.md → ProjectionEnum.java → ProjectionEnum.lookup(String)

@@ -24,12 +24,12 @@ import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 /**
  * Everything the core can say to the front end.
  * <p>
- * The members are <strong>one record per payload shapes, not one per occasion</strong>. The
+ * The members are <strong>one record per payload shape, not one per occasion</strong>. The
  * tempting alternative — a record for the splash screen, one for a progress line, one for
  * redrawing a character — grows without bound and was rejected for that reason: the game has
  * barely started before there are a dozen of them. What actually varies is the <em>data</em> a
  * message carries, and that set is small and closed, because C enumerated it years ago in
- * {@code game-event.h}. So the occasion travels in {@link GameEventType} and only the shapes gets
+ * {@code game-event.h}. So the occasion travels in {@link GameEventType} and only the shape gets
  * a record.
  * <p>
  * What is <em>not</em> here is as deliberate: no message says "draw this at row 5 in red". Those
@@ -59,9 +59,9 @@ public sealed interface CoreMessage extends ChannelMessage permits CoreMessage.S
 
     /**
      * A game event carrying one string, the port of C's {@code event_signal_message()} family.
-     * One record serves {@code EVENT_INITSTATUS} and the birth notes alike, because the shapes of
+     * One record serves {@code EVENT_INITSTATUS} and the birth notes alike, because the shape of
      * what they carry is identical and only the {@link GameEventType} differs — which is the
-     * payload-shapes rule in miniature.
+     * payload-shape rule in miniature.
      *
      * @param gameEventType which event occurred
      * @param message       the text it carries
@@ -75,7 +75,7 @@ public sealed interface CoreMessage extends ChannelMessage permits CoreMessage.S
      * <p>
      * The meaning sits in the enum field rather than in the record's identity — one record with
      * {@link CoreLifecycleEvent#STOPPED} in it, not a {@code StoppedCoreMessage}. With a
-     * single-constant enum the two are equivalent today; the field is the shapes that stays right
+     * single-constant enum the two are equivalent today; the field is the shape that stays right
      * as the enum grows.
      *
      * @param event what the core is reporting

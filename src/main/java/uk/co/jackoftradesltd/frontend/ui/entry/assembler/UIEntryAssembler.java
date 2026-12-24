@@ -356,18 +356,9 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             Flag<ChannelEntryFlag> flag = new Flag<>(ChannelEntryFlag.class);
             if (!record.flags().isEmpty()) {
                 for (String flagName : record.flags()) {
-                    try {
-                        ChannelEntryFlag flagType = ChannelEntryFlag.valueOf("ENTRY_FLAG_" + flagName);
-                        if (flagType == ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY) {
-                            String message = "UI entry starting at line: " + line + " of file: " + filename + " has " +
-                                    "an illegal entry flag value: " + flagName;
-                            logger.fatal(message);
-                            throw new DataFileParseException(message);
-                        }
-                        flag.on(flagType);
-                    } catch (IllegalArgumentException e) {
-                        String message = "UI entry starting at line: " + line + " of file: " + filename + " has " +
-                                "an unknown entry flag value: " + flagName;
+                    if (!flag.grab(flagName, ChannelEntryFlag::lookupStrictNoSentinel)) {
+                        String message = "UI entry starting at line: " + line + " of file: " + filename + " has "
+                                + "an unknown entry flag value: " + flagName;
                         logger.fatal(message);
                         throw new DataFileParseException(message);
                     }

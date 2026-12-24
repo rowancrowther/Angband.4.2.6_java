@@ -119,6 +119,24 @@ class UIEntryBaseAssemblerTest {
         assertTrue(thrown.getMessage().contains("line: 1"), thrown::getMessage);
     }
 
+    /**
+     * C's {@code parse_entry_flags} returns {@code PARSE_ERROR_INVALID_FLAG} for a name with no row in
+     * {@code entry_flags[]}. {@code TEMPLATE_ONLY} is a real flag but has no row, so it is refused just
+     * as an unknown name is.
+     */
+    @Test
+    void aFlagNameOutsideCsTableStopsTheLoad() {
+        for (String flag : List.of("BOGUS", "TEMPLATE_ONLY")) {
+            DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                    () -> new UIEntryBaseAssembler().assemble(
+                            List.of(rec("t", KNOWN_RENDERER, "LOGICAL_OR", flag, "d", List.of("C"))), "test.txt"),
+                    flag);
+
+            assertTrue(thrown.getMessage().contains("illegal flag value: " + flag), thrown::getMessage);
+            assertTrue(thrown.getMessage().contains("line: 1"), thrown::getMessage);
+        }
+    }
+
     /** C's first error ends the file, so a good record after a bad one does not rescue the load. */
     @Test
     void aBadRecordStopsTheLoadEvenWithAGoodOneAfterIt() {

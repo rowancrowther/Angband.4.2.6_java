@@ -192,6 +192,22 @@ class UIEntryAssemblerTest {
                 message);
     }
 
+    /**
+     * C's {@code parse_entry_flags} returns {@code PARSE_ERROR_INVALID_FLAG} for a name with no row in
+     * {@code entry_flags[]}. {@code TEMPLATE_ONLY} is a real flag but has no row, so it is refused just
+     * as an unknown name is.
+     */
+    @Test
+    void aFlagNameOutsideCsTableIsFatal() {
+        for (String flag : List.of("BOGUS", "TEMPLATE_ONLY")) {
+            String message = fatalMessage(
+                    full("x", "", "", "", List.of(), "", "ADD", "", List.of(), List.of(flag)));
+
+            assertEquals("UI entry starting at line: 1 of file: test.txt has an unknown entry flag value: "
+                    + flag, message);
+        }
+    }
+
     // ---- fatal errors stop the run -----------------------------------------------------------
 
     @Test

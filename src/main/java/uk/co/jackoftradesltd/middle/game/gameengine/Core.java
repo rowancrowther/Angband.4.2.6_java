@@ -263,8 +263,8 @@ public class Core {
      * front end is waiting for that reply before it disposes anything, which is what makes "the
      * save finished before the window went" a guarantee rather than a race - and why nothing here
      * calls {@code System.exit}. The thread simply returns; the JVM exits when the last non-daemon
-     * thread does. (There is nothing to save yet. When there is, it goes between the send and the
-     * return in {@code handleChannelOutput}, and the guarantee is already in place for it.)
+     * thread does. (There is nothing to save yet. When there is, it goes before the send in
+     * {@code handleChannelOutput}, so that {@code STOPPED} is only queued once the save is done.)
      *
      * <p>An interrupt is treated as a hard stop rather than as a request: nothing
      * interrupts this thread today, so an interrupt means something unexpected has
@@ -273,7 +273,8 @@ public class Core {
      * would then wait forever, which is a real gap and the reason interrupting this
      * thread is not part of any shutdown path.
      *
-     * <p>Method gameLoop coded before 260813, commented in full on 261010.
+     * <p>Method gameLoop coded before 260813, commented in full on 261010, comment updated on
+     * 261224 to put the save before the send.
      */
     public void gameLoop() {
         if (gameEngine == null)

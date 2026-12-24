@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-23
+**Date:** 2026-12-24
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7414 items.
-- Checked (every one of the four boxes ticked): 172 of 634 files, 1377 of 7414 items.
+- 634 files, 7415 items.
+- Checked (every one of the four boxes ticked): 178 of 634 files, 1394 of 7415 items.
 
 ## Packages
 
@@ -68,7 +68,7 @@
 - [x] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
 - [x] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
 - [x] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
-- [X] [`channel`](channel.md) — 8 files, 19 items
+- [x] [`channel`](channel.md) — 8 files, 20 items
 - [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [ ] [`channel/directories`](channel_directories.md) — 1 files, 29 items
@@ -149,10 +149,20 @@
 
 ## Last merge
 
-- 5511 ticked boxes carried over onto matching items.
+- 5579 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 11 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel.md → UIChannel.java → UIChannel
+- channel.md → Channels.java → Channels
+- channel.md → Channels.java → Channels.create()
+- channel.md → CoreChannel.java → CoreChannel
+- channel.md → EDTChannel.java → EDTChannel
+- channel.md → EDTSender.java → EDTSender
+- channel.md → EDTSender.java → EDTSender.queue
+- channel.md → EDTSender.java → EDTSender.EDTSender(LinkedBlockingQueue\<ChannelMessage\>)
+- channel.md → EDTSender.java → EDTSender.send(UIMessage)
+- channel.md → Receiver.java → Receiver
+- channel.md → Receiver.java → Receiver.receive()
+- channel.md → StartupOptions.java → StartupOptions

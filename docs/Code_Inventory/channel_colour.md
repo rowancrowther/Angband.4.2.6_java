@@ -98,35 +98,35 @@
 ### **`ColourTranslation`** — *public enum (top-level)*
   - Outline: Colour translation enum used to support environments with a limited colour depth, as well as translating colours to alternates for, for example, menu highlighting
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourTranslation constants`** — *enum constants (9)*
   - Outline: 9 of 9 documented. Names: ATTR_FULL, ATTR_MONO, ATTR_VGA, ATTR_BLIND, ATTR_LIGHT, ATTR_DARK, ATTR_HIGH, ATTR_METAL, ATTR_MISC.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourTranslation.value`** → `int` — *private final field*
   - Outline: The integer index this translation occupies in a `ColourEnum` translation table.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourTranslation.ColourTranslation(int)`** — *constructor*
   - Outline: Bind the constant to its table index.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourTranslation.getValue()`** → `int` — *public method*
   - Outline: Javadoc has no description (stamp or tags only).
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

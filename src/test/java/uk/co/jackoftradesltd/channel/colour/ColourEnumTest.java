@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link ColourEnum} and {@link ColourTranslation}, the port of the C
- * source's colour tables ({@code src/ui-term.c}, {@code list-attr-codes.h}).
+ * source's colour tables ({@code src/z-color.c}, {@code src/z-color.h}).
  *
  * <p>Each colour carries a one-character code - the letter that appears in the game data
  * files - and a nine-entry translation row saying what it becomes under each display mode:
@@ -40,11 +40,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * makes {@link ColourEnum#forTranslation} return null, and the null then propagates
  * silently through {@link ColourEnum#translateColour} to whatever tries to draw with it.
  * The structural tests below therefore walk every colour against every translation, which
- * is the only way a single mistyped character in 261 gets caught.
+ * is the only way a single mistyped character in 252 gets caught.
  *
  * <p>{@link ColourEnum#fromCode(String)} is doubly overloaded by length: a one-character
  * string is a colour code, anything longer is a display name. Both routes are pinned,
  * including the case where they could disagree.
+ *
+ * <p>Class ColourEnumTest coded before 261224, updated on 261224 to name the right C files and
+ * the right number of table entries.
  *
  * @author Rowan Crowther
  */

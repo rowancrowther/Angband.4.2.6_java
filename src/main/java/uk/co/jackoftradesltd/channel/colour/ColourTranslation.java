@@ -20,65 +20,105 @@ package uk.co.jackoftradesltd.channel.colour;
 import org.jetbrains.annotations.Contract;
 
 /**
- * Colour translation enum used to support environments with a limited colour depth, as well as translating colours to
- * alternates for, for example, menu highlighting
+ * The column of the colour translation table to read: the port of C's {@code ATTR_*} defines
+ * ({@code z-color.h}). Translations support displays with a limited colour depth, and swap a
+ * colour for an alternate, such as a lighter one under torchlight.
+ *
+ * <p>Each entry of C's {@code color_table} ({@code z-color.c}) holds one colour per constant
+ * here, and {@code get_color()} in the same file does the lookup. Within {@code src/*.c} the
+ * only caller of {@code get_color()} is the torch lighting in {@code ui-map.c}, which uses
+ * {@link #ATTR_LIGHT} and {@link #ATTR_DARK}. C's {@code MAX_ATTR}, the number of columns,
+ * has no constant here; it is {@code values().length}.
+ *
+ * <p>Class ColourTranslation coded before 261224, commented in full on 261224.
  */
 public enum ColourTranslation {
     /**
-     * Full colour - keep the colour the same
+     * Full colour: the colour is kept as it is. C's {@code get_color()} returns at once for this
+     * translation, without reading the table.
+     *
+     * <p>Constant ATTR_FULL coded before 261224, commented in full on 261224.
      */
-    ATTR_FULL(0),
+    ATTR_FULL (0),
 
     /**
-     * Just black and white
+     * Black and white: {@code color_table} sends Dark to Dark and every other listed colour to
+     * White.
+     *
+     * <p>Constant ATTR_MONO coded before 261224, commented in full on 261224.
      */
-    ATTR_MONO(1),
+    ATTR_MONO (1),
 
     /**
-     * VGA standard 16 colours
+     * The 16 colours of standard VGA: the first 16 colours keep themselves, and each later listed
+     * colour maps to one of those 16.
+     *
+     * <p>Constant ATTR_VGA coded before 261224, commented in full on 261224.
      */
-    ATTR_VGA(2),
+    ATTR_VGA (2),
 
     /**
-     * Colours to use if the character is "blind"
+     * Colours to use if the character is "blind": every listed colour becomes black, a grey or
+     * white.
+     *
+     * <p>Constant ATTR_BLIND coded before 261224, commented in full on 261224.
      */
-    ATTR_BLIND(3),
+    ATTR_BLIND (3),
 
     /**
-     * Colour to use for torch light areas
+     * The torchlit, generally lighter, variant of a colour. C's {@code grid_get_attr()}
+     * ({@code ui-map.c}) applies this once to torch-affected terrain in a
+     * {@code LIGHTING_TORCH} grid.
+     *
+     * <p>Constant ATTR_LIGHT coded before 261224, commented in full on 261224.
      */
-    ATTR_LIGHT(4),
+    ATTR_LIGHT (4),
 
     /**
-     * Colours to use for dark areas
+     * The darker variant of a colour, for terrain affected by torchlight. C's
+     * {@code grid_get_attr()} ({@code ui-map.c}) applies this once to a {@code LIGHTING_LIT}
+     * grid (permanently lit, but not in line of sight) and twice to a {@code LIGHTING_DARK} one.
+     *
+     * <p>Constant ATTR_DARK coded before 261224, commented in full on 261224.
      */
-    ATTR_DARK(5),
+    ATTR_DARK (5),
 
     /**
-     * Colours for highlighted items
+     * Highlighting, for example of the text under the mouse.
+     *
+     * <p>Constant ATTR_HIGH coded before 261224, commented in full on 261224.
      */
-    ATTR_HIGH(6),
+    ATTR_HIGH (6),
 
     /**
-     * Metallic colours
+     * Metallic colours, used in C's description to make metallic monsters shimmer.
+     *
+     * <p>Constant ATTR_METAL coded before 261224, commented in full on 261224.
      */
-    ATTR_METAL(7),
+    ATTR_METAL (7),
 
     /**
-     * Miscellaneous colours
+     * A miscellaneous translation. C's comment on {@code ATTR_MISC} refers to
+     * {@code misc_to_attr}, which appears nowhere in {@code src/*.c}.
+     *
+     * <p>Constant ATTR_MISC coded before 261224, commented in full on 261224.
      */
-    ATTR_MISC(8);
+    ATTR_MISC (8);
 
     /**
-     * The integer index this translation occupies in a {@code ColourEnum}
-     * translation table.
+     * The column of the translation table that this constant selects, equal to the value of the
+     * matching C define.
+     *
+     * <p>Field value coded before 261224, commented in full on 261224.
      */
     private final int value;
 
     /**
-     * Bind the constant to its table index.
+     * Bind the constant to its column.
      *
-     * @param value the translation-table index
+     * <p>Constructor ColourTranslation coded before 261224, commented in full on 261224.
+     *
+     * @param value the translation-table column
      */
     @Contract(pure = true)
     ColourTranslation(int value) {
@@ -86,7 +126,11 @@ public enum ColourTranslation {
     }
 
     /**
-     * @return the translation-table index for this constant
+     * The column this constant selects in the {@code ColourEnum} translation table.
+     *
+     * <p>Function getValue coded before 261224, commented in full on 261224.
+     *
+     * @return the translation-table column for this constant
      */
     @Contract(pure = true)
     public int getValue() {

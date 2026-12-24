@@ -101,7 +101,7 @@ class ElementEnumTest {
 
     /**
      * The named cases from the Javadoc, spelled out so the mapping is legible without running the
-     * parameterised test in one's head.
+     * parameterized test in one's head.
      */
     @Test
     void theWorkedExamplesFromTheJavadocHold() {
@@ -235,5 +235,21 @@ class ElementEnumTest {
                 afterDisenchantment = true;
             }
         }
+    }
+
+    /**
+     * In C the elements open the projection list, so {@code PROJ_ACID == ELEM_ACID} and so on
+     * ({@code project.c}), and {@code proj_name_to_idx} gives an element's own value for its name.
+     * Both Java enums carry one {@code NONE} placeholder in front, so an element and its projection
+     * must still share a position, one past C's.
+     *
+     * <p>Method everyRealElementSharesItsPositionWithItsProjection coded on 261224, commented in
+     * full on 261224.
+     */
+    @ParameterizedTest
+    @EnumSource(value = ElementEnum.class, mode = EnumSource.Mode.EXCLUDE,
+            names = {"ELEM_NONE", "ELEM_MAX"})
+    void everyRealElementSharesItsPositionWithItsProjection(ElementEnum element) {
+        assertEquals(element.ordinal(), element.getProjectionEnum().ordinal(), element.name());
     }
 }

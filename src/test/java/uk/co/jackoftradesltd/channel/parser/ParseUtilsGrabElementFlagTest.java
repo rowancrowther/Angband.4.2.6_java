@@ -132,6 +132,7 @@ class ParseUtilsGrabElementFlagTest {
         Map<ElementEnum, ElementInfo> map = newMap();
         assertTrue(ParseUtils.grabElementFlag(map, "_HOLY_ORB"));
         assertTrue(map.get(ElementEnum.ELEM_HOLY_ORB).has(ElementInfoEnum.EL_INFO_IGNORE));
+        assertFalse(map.get(ElementEnum.ELEM_HOLY_ORB).has(ElementInfoEnum.EL_INFO_HATES));
     }
 
     // No underscore: C returns false before looking at any element.
@@ -154,15 +155,13 @@ class ParseUtilsGrabElementFlagTest {
         assertTrue(map.isEmpty());
     }
 
-    // C's streq is case-sensitive and refuses these; the element lookup folds case (accepted
-    // 2026-12-09, docs/Accepted_Deviations.md), so the element is found. The text before the
-    // underscore is still compared case-sensitively, as strncmp does.
+    // C's streq is case-sensitive, so an element name in the wrong case is no element.
     @ParameterizedTest(name = "[{index}] \"{0}\" names the element in other case")
     @ValueSource(strings = {"IGNORE_fire", "IGNORE_Fire"})
-    void anElementInOtherCaseIsFoundHereWhereCRefusesIt(String word) {
+    void anElementInOtherCaseIsRefusedAsInC(String word) {
         Map<ElementEnum, ElementInfo> map = newMap();
-        assertTrue(ParseUtils.grabElementFlag(map, word));
-        assertTrue(map.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_IGNORE));
+        assertFalse(ParseUtils.grabElementFlag(map, word));
+        assertTrue(map.isEmpty());
     }
 
     // The text before the underscore is a prefix of neither word, is longer than the word, or is the
@@ -219,9 +218,9 @@ class ParseUtilsGrabElementFlagTest {
     }
 
     /**
-     * {@code grabElementFlag} hands {@link ElementEnum#lookup} the text after the underscore with
-     * {@code ELEM_} put back on the front, so the lookup is by the constant's whole name and finds
-     * the two placeholders too (the caller refuses them).
+     * {@link ElementEnum#lookup} finds a constant by its whole name, in any case, the two placeholders
+     * included. {@code grabElementFlag} does not use it: since 261224 it hands the bare text after the
+     * underscore to {@link ElementEnum#lookupStrictNoSentinel}, which accepts only C's own names.
      *
      * <p>Method lookupFindsTheWholeConstantNameIncludingThePlaceholders coded on 261105, commented in
      * full on 261105 (replaces the bare-name form, which the code stopped using on 261105).

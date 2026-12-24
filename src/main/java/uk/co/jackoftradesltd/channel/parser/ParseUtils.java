@@ -1082,74 +1082,6 @@ public class ParseUtils {
         return ch ==  ' ' || ch == '\t' || ch == '\f' ||
                ch == '\n' || ch == '\r' || ch == '\013';
     }
-
-    /**
-     * Reads one {@code IGNORE_<element>} or {@code HATES_<element>} word of a {@code values:}-style
-     * line and switches the matching {@link ElementInfoEnum} flag on for that element. Ports
-     * {@code grab_element_flag} in {@code obj-init.c}, which every object-side parser tries on a
-     * flag word before it gives up on it: the object-base, curse, object-kind, ego-item and artifact
-     * readers all call it.
-     *
-     * <p>The word is cut at its first underscore. Nothing before the underscore means the word is
-     * not for this function and gives {@code false}, so a word with no underscore at all is refused.
-     * The text after the underscore must be an element name in upper case, exactly as C spells it,
-     * and it keeps any underscore of its own ({@code HATES_HOLY_ORB} is the holy orb, not an element
-     * called {@code ORB}). The text is looked up as {@code "ELEM_" + name} through
-     * {@link ElementEnum#lookup}, which takes the whole constant name and compares it exactly,
-     * so {@code IGNORE_fire} and {@code IGNORE_ELEM_FIRE} (looked up as {@code ELEM_ELEM_FIRE})
-     * give {@code false}, as they do in C, where {@code element_names} holds the bare upper-case
-     * names. The
-     * placeholders {@link ElementEnum#ELEM_NONE} and {@link ElementEnum#ELEM_MAX} are Java
-     * additions that C's name list does not hold, so {@code IGNORE_NONE} and {@code HATES_MAX}
-     * give {@code false} here as they do there.
-     *
-     * <p>The text before the underscore is not compared whole. C calls {@code strncmp} with the
-     * length of that text, so the text only has to be a <em>prefix</em> of {@code IGNORE} or
-     * {@code HATES}: {@code IGN_FIRE} and {@code H_FIRE} are accepted, and so is {@code _FIRE},
-     * whose empty prefix matches {@code IGNORE} first and so ignores. Text longer than the word
-     * ({@code IGNORED_FIRE}, {@code HATESX_FIRE}) fails at the terminating NUL, and text that is a
-     * prefix of neither ({@code RESIST_FIRE}) gives {@code false}. {@code IGNORE} is tried before
-     * {@code HATES}, as in C. {@link String#startsWith(String)} on the word gives the same answers
-     * as {@code strncmp}.
-     *
-     * <p>C writes into a fixed array of {@code struct element_info}, one slot per element, and the
-     * flag is OR-ed in. Here the slot is created in {@code elInfo} the first time an element is
-     * named, and a repeated word finds the flag already set: the result is still {@code true},
-     * because {@link uk.co.jackoftradesltd.channel.utils.Flag#on} answering {@code false} for a flag
-     * that was already on is not a failure to read the word. Nothing is added to {@code elInfo} for
-     * a word that returns {@code false}.
-     *
-     * <p>Function grabElementFlag coded before 261105, commented in full on 261105 (lookup form
-     * described on 261105, exact-case lookup examples added 261211).
-     *
-     * @param elInfo the per-element flags to update, keyed by element; a slot is created for an
-     *               element on its first flag
-     * @param flag   the flag word, such as {@code IGNORE_ACID} or {@code HATES_HOLY_ORB}
-     * @return {@code true} if the word named an element and a known {@code IGNORE}/{@code HATES}
-     * prefix and the flag is now on; {@code false} if it was not such a word
-     */
-    public static boolean grabElementFlag(Map<ElementEnum, ElementInfo> elInfo, String flag) {
-        if (!flag.contains("_")) return false;
-        
-        int underscorePosition = flag.indexOf("_");
-        String token = flag.substring(0, underscorePosition);
-        String name = flag.substring(underscorePosition + 1);
-        
-        ElementEnum element = ElementEnum.lookup("ELEM_" + name);
-        if (element == null || element == ElementEnum.ELEM_NONE || element == ElementEnum.ELEM_MAX) return false;
-        
-        if ("IGNORE".startsWith(token)) {
-            elInfo.computeIfAbsent(element, k -> new ElementInfo()).on(ElementInfoEnum.EL_INFO_IGNORE);
-            return true;
-        }
-        
-        if ("HATES".startsWith(token)) {
-            elInfo.computeIfAbsent(element, k -> new ElementInfo()).on(ElementInfoEnum.EL_INFO_HATES);
-            return true;
-        }
-        
-        return false;
-    }
     
     /**
      * Reads the display glyph of a {@code graphics:} line as C reads a {@code PARSE_T_CHAR} field:
@@ -1345,6 +1277,24 @@ public class ParseUtils {
         return isNumber ? r.intValueExact() : -1;
     }
 
+    /**
+     * Whether a flag word is one that {@link #grabElementFlag(Map, String)} would accept, without
+     * setting anything: the text after the first underscore names a real element, and the text before
+     * it is a leading part of {@code IGNORE} or {@code HATES}. So {@code IGNORE_FIRE},
+     * {@code HATES_HOLY_ORB} and {@code IGN_FIRE} give {@code true}, while {@code IGNORE_fire},
+     * {@code IGNORE_ELEM_FIRE}, {@code IGNORE_NONE}, {@code RESIST_FIRE} and a word with no
+     * underscore give {@code false}.
+     *
+     * <p>C has no separate test: {@code grab_element_flag} ({@code obj-init.c}) sets the flag and
+     * answers in one call. {@code EgoItemAssembler} asks first, because it checks a word against the
+     * object, kind and element flags before applying any of them.
+     *
+     * <p>Function isElementNoSentinel coded before 261224, commented in full on 261224.
+     *
+     * @param flag the flag word, such as {@code IGNORE_ACID}
+     * @return {@code true} if the word names a real element and a known {@code IGNORE} or
+     *         {@code HATES} prefix
+     */
     public static boolean isElementNoSentinel(String flag) {
         if (!flag.contains("_")) return false;
 
@@ -1352,12 +1302,88 @@ public class ParseUtils {
         String token = flag.substring(0, underscorePosition);
         String name = flag.substring(underscorePosition + 1);
 
-        if (!ElementEnum.isFlagNoSentinel("ELEM_" + name))
+        if (ElementEnum.lookupStrictNoSentinel(name) == null)
             return false;
 
         return "IGNORE".startsWith(token) || "HATES".startsWith(token);
     }
 
+    /**
+     * Reads a flag word such as {@code IGNORE_ACID} or {@code HATES_FIRE} and sets that flag on the
+     * element it names. The port of {@code grab_element_flag} in {@code obj-init.c}. The word is cut
+     * at its first underscore; a word with none gives {@code false}.
+     *
+     * <p>The text after the underscore must be an element name exactly as C spells it, and it keeps
+     * any underscore of its own ({@code HATES_HOLY_ORB} is the holy orb). It is looked up bare with
+     * {@link ElementEnum#lookupStrictNoSentinel}, which matches as C's {@code streq} search of
+     * {@code element_names} does, so {@code IGNORE_fire}, {@code IGNORE_ELEM_FIRE},
+     * {@code IGNORE_NONE} and {@code HATES_MAX} all give {@code false}, as they do in C.
+     *
+     * <p>The text before the underscore is not compared whole. C calls {@code strncmp} with the
+     * length of that text, so it only has to be a leading part of {@code IGNORE} or {@code HATES}:
+     * {@code IGN_FIRE} and {@code H_FIRE} are accepted. Text longer than the word
+     * ({@code IGNORED_FIRE}) or that begins neither ({@code RESIST_FIRE}) gives {@code false}.
+     * {@code IGNORE} is tried first and ends the search, as in C. That matters for one word only:
+     * {@code _FIRE}, whose empty prefix begins both, sets ignore and not hates.
+     *
+     * <p>C writes into a fixed array with one slot per element. Here the element's slot is created in
+     * {@code eInfo} the first time the element is named. A repeated word finds the flag already set
+     * and still gives {@code true}. Nothing is added to {@code eInfo} for a word that gives
+     * {@code false}.
+     *
+     * <p>Function grabElementFlag coded before 261105, commented in full on 261224 (rewritten for the
+     * strict lookup).
+     *
+     * @param eInfo the per-element flags to update, keyed by element; a slot is created for an
+     *              element on its first flag
+     * @param flag  the flag word, such as {@code IGNORE_ACID} or {@code HATES_HOLY_ORB}
+     * @return {@code true} if the word named an element and a known {@code IGNORE} or {@code HATES}
+     *         prefix, and the flag is now on; {@code false} if it was not such a word
+     */
+    public static boolean grabElementFlag(Map<ElementEnum, ElementInfo> eInfo, String flag) {
+        if (!flag.contains("_")) return false;
+
+        int underscorePosition = flag.indexOf("_");
+        String token = flag.substring(0, underscorePosition);
+        String name = flag.substring(underscorePosition + 1);
+
+        ElementEnum element = ElementEnum.lookupStrictNoSentinel(name);
+        if (element == null) return false;
+
+        boolean ignore = "IGNORE".startsWith(token);
+        boolean hates = "HATES".startsWith(token);
+
+        if (ignore || hates) {
+            if (ignore) {
+                eInfo.computeIfAbsent(element, k -> new ElementInfo()).on(ElementInfoEnum.EL_INFO_IGNORE);
+                return true;
+            }
+
+            eInfo.computeIfAbsent(element, k -> new ElementInfo()).on(ElementInfoEnum.EL_INFO_HATES);
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Turns off the flag that {@link #grabElementFlag(Map, String)} would turn on for the same word.
+     * The word is read in the same way: cut at the first underscore, the element matched exactly,
+     * the prefix a leading part of {@code IGNORE} or {@code HATES}, and {@code IGNORE} tried first.
+     *
+     * <p>An element with no slot in {@code eInfo} has no flag to turn off, so the answer is
+     * {@code false} and no slot is created. An element with a slot gives {@code true} whether or not
+     * the flag was on, and the slot stays even if no flag is left in it.
+     *
+     * <p>This is not a port of a C function, and nothing in {@code src/main} calls it yet.
+     *
+     * <p>Function dropElementFlag coded before 261224, commented in full on 261224.
+     *
+     * @param eInfo the per-element flags to update, keyed by element
+     * @param flag  the flag word, such as {@code IGNORE_ACID} or {@code HATES_HOLY_ORB}
+     * @return {@code true} if the word was an element flag and its element has a slot, so that the
+     *         flag is now off; {@code false} otherwise
+     */
     public static boolean dropElementFlag(Map<ElementEnum, ElementInfo> eInfo, String flag) {
         if (!flag.contains("_")) return false;
 
@@ -1365,8 +1391,8 @@ public class ParseUtils {
         String token = flag.substring(0, underscorePosition);
         String name = flag.substring(underscorePosition + 1);
 
-        ElementEnum element = ElementEnum.lookup("ELEM_" + name);
-        if (element == null || element == ElementEnum.ELEM_NONE || element == ElementEnum.ELEM_MAX) return false;
+        ElementEnum element = ElementEnum.lookupStrictNoSentinel(name);
+        if (element == null) return false;
         
         boolean ignore = "IGNORE".startsWith(token);
         boolean hates  = "HATES".startsWith(token);
@@ -1374,13 +1400,13 @@ public class ParseUtils {
         if (ignore || hates) {
             if (!eInfo.containsKey(element))
                 return false;
-            
-            if (hates)
-                eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_HATES);
-            
-            if (ignore)
+
+            if (ignore) {
                 eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_IGNORE);
+                return true;
+            }
             
+            eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_HATES);
             return true;
         }
 

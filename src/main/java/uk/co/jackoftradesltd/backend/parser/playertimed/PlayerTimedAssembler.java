@@ -313,7 +313,7 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
                         break;
                     case 2:
                         // resist element
-                        ElementEnum elementEnum_2 = ElementEnum.lookupNoSentinel(failValue);
+                        ElementEnum elementEnum_2 = ElementEnum.lookupStrictNoSentinel(failValue);
                         if (elementEnum_2 == null) {
                             String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                                     "an illegal resist element value: " + failValue;
@@ -324,7 +324,7 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
                         break;
                     case 3:
                         // vulnerable element
-                        ElementEnum elementEnum_3 = ElementEnum.lookupNoSentinel(failValue);
+                        ElementEnum elementEnum_3 = ElementEnum.lookupStrictNoSentinel(failValue);
                         if (elementEnum_3 == null) {
                             String message = "Player timed starting at line: " + line + " of file: " + filename + " has " +
                                     "an illegal vulnerable element value: " + failValue;

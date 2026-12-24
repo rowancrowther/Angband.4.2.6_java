@@ -26,8 +26,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for {@link ElementEnum#lookup(String)}, which stands in for the {@code streq} search of
- * {@code element_names} in {@code grab_element_flag} ({@code obj-init.c}).
+ * Unit tests for {@link ElementEnum}'s name lookups: {@link ElementEnum#lookup(String)}, which
+ * ignores case and takes the {@code ELEM_} prefix as optional, the {@code NoSentinel} and
+ * {@code isFlag} forms built on it, and the two strict forms, which compare as the {@code streq}
+ * search of {@code element_names} in {@code grab_element_flag} ({@code obj-init.c}) does.
  *
  * <p>The expected values are worked out from the C, not from the Java. {@code element_names} is the
  * 25 names of {@code list-elements.h}, in that order, from {@code ACID} to {@code ARROW}, with no
@@ -44,7 +46,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * placeholder (with or without the prefix) and the caller refuses it.
  *
  * <p>Class ElementEnumLookupTest coded before 261105, commented in full on 261105 (moved from the
- * bare-name form to the whole-constant-name form on 261105).
+ * bare-name form to the whole-constant-name form on 261105); {@code lookupNoSentinel},
+ * {@code isFlagNoSentinel}, {@code isFlag} and the two strict lookups added on 261224.
  *
  * @author Rowan Crowther
  */
@@ -211,5 +214,114 @@ class ElementEnumLookupTest {
         }
         assertEquals(25, found);
         assertEquals(27, ElementEnum.values().length);
+    }
+
+    /**
+     * {@link ElementEnum#lookupNoSentinel} finds each of the 25 names in {@code list-elements.h}, and
+     * {@link ElementEnum#isFlagNoSentinel} and {@link ElementEnum#isFlag} both say so.
+     *
+     * <p>Method everyRealElementIsFoundWithTheSentinelsRefused coded on 261224, commented in full on
+     * 261224.
+     */
+    @ParameterizedTest(name = "[{index}] \"{0}\" is a real element")
+    @ValueSource(strings = {"ACID", "ELEC", "FIRE", "COLD", "POIS", "LIGHT", "DARK", "SOUND", "SHARD",
+            "NEXUS", "NETHER", "CHAOS", "DISEN", "WATER", "ICE", "GRAVITY", "INERTIA", "FORCE", "TIME",
+            "PLASMA", "METEOR", "MISSILE", "MANA", "HOLY_ORB", "ARROW"})
+    void everyRealElementIsFoundWithTheSentinelsRefused(String name) {
+        assertSame(ElementEnum.valueOf("ELEM_" + name), ElementEnum.lookupNoSentinel(name));
+        assertTrue(ElementEnum.isFlagNoSentinel(name));
+        assertTrue(ElementEnum.isFlag(name));
+    }
+
+    /**
+     * C's {@code element_names} has neither {@code NONE} nor {@code MAX}, so the {@code NoSentinel}
+     * forms refuse both, however they are spelled. {@link ElementEnum#isFlag} counts them, which is
+     * the difference between the two {@code isFlag} forms.
+     *
+     * <p>Method theSentinelsAreRefusedOnlyByTheNoSentinelForms coded on 261224, commented in full on
+     * 261224.
+     */
+    @ParameterizedTest(name = "[{index}] \"{0}\" is a sentinel")
+    @ValueSource(strings = {"NONE", "MAX", "ELEM_NONE", "ELEM_MAX", "none", "max", "elem_none", "elem_max"})
+    void theSentinelsAreRefusedOnlyByTheNoSentinelForms(String name) {
+        assertNull(ElementEnum.lookupNoSentinel(name));
+        assertFalse(ElementEnum.isFlagNoSentinel(name));
+        assertTrue(ElementEnum.isFlag(name));
+    }
+
+    /**
+     * The {@code NoSentinel} forms take a prefixed or wrong-case name, as
+     * {@link ElementEnum#lookup(String)} does. C's {@code streq} refuses each of these; it is the same
+     * accepted deviation as in {@link #caseIsFoldedBeforeTheSearch}.
+     *
+     * <p>Method theNoSentinelFormsShareTheLenientSearch coded on 261224, commented in full on 261224.
+     */
+    @ParameterizedTest(name = "[{index}] \"{0}\" gives {1}")
+    @CsvSource({"ELEM_FIRE, ELEM_FIRE", "fire, ELEM_FIRE", "elem_fire, ELEM_FIRE", "Holy_Orb, ELEM_HOLY_ORB"})
+    void theNoSentinelFormsShareTheLenientSearch(String name, ElementEnum expected) {
+        assertSame(expected, ElementEnum.lookupNoSentinel(name));
+        assertTrue(ElementEnum.isFlagNoSentinel(name));
+    }
+
+    /**
+     * A name that is not an element, empty text and {@code null} are refused by all three methods,
+     * and none of them throws.
+     *
+     * <p>Method anythingElseIsNoElementInAnyForm coded on 261224, commented in full on 261224.
+     */
+    @ParameterizedTest(name = "[{index}] {0} is no element")
+    @NullAndEmptySource
+    @ValueSource(strings = {" FIRE", "FIRE ", "FIR", "ELEM_", "ELEM_ELEM_FIRE", "PROJ_FIRE", "RES_FIRE", "KILL_WALL"})
+    void anythingElseIsNoElementInAnyForm(String name) {
+        assertNull(ElementEnum.lookupNoSentinel(name));
+        assertFalse(ElementEnum.isFlagNoSentinel(name));
+        assertFalse(ElementEnum.isFlag(name));
+    }
+
+    /**
+     * The strict forms find each of the 25 names in {@code list-elements.h}, spelled as C spells it.
+     *
+     * <p>Method theStrictFormsFindEveryNameInCsList coded on 261224, commented in full on 261224.
+     */
+    @ParameterizedTest(name = "[{index}] \"{0}\" is found exactly")
+    @ValueSource(strings = {"ACID", "ELEC", "FIRE", "COLD", "POIS", "LIGHT", "DARK", "SOUND", "SHARD",
+            "NEXUS", "NETHER", "CHAOS", "DISEN", "WATER", "ICE", "GRAVITY", "INERTIA", "FORCE", "TIME",
+            "PLASMA", "METEOR", "MISSILE", "MANA", "HOLY_ORB", "ARROW"})
+    void theStrictFormsFindEveryNameInCsList(String name) {
+        ElementEnum expected = ElementEnum.valueOf("ELEM_" + name);
+        assertSame(expected, ElementEnum.lookupStrict(name));
+        assertSame(expected, ElementEnum.lookupStrictNoSentinel(name));
+    }
+
+    /**
+     * C's {@code streq} wants every byte the same and its names carry no prefix, so a name in the
+     * wrong case, a prefixed one, a padded or partial one, empty text and {@code null} all find
+     * nothing.
+     *
+     * <p>Method theStrictFormsRefuseWhatStreqRefuses coded on 261224, commented in full on 261224.
+     */
+    @ParameterizedTest(name = "[{index}] {0} is refused")
+    @NullAndEmptySource
+    @ValueSource(strings = {"fire", "Fire", "ELEM_FIRE", "elem_fire", "ELEM_ELEM_FIRE", "ELEM_", " FIRE",
+            "FIRE ", "FIR", "FIREX", "HOLY", "holy_orb", "PROJ_FIRE", "KILL_WALL", "ELEM_NONE", "ELEM_MAX",
+            "none", "max"})
+    void theStrictFormsRefuseWhatStreqRefuses(String name) {
+        assertNull(ElementEnum.lookupStrict(name));
+        assertNull(ElementEnum.lookupStrictNoSentinel(name));
+    }
+
+    /**
+     * {@code element_names} has neither {@code NONE} nor {@code MAX}. {@code lookupStrict} still finds
+     * the Java-only placeholders by those names; {@code lookupStrictNoSentinel} refuses them, as C does.
+     *
+     * <p>Method onlyTheStrictNoSentinelFormRefusesTheSentinels coded on 261224, commented in full on
+     * 261224.
+     */
+    @Test
+    void onlyTheStrictNoSentinelFormRefusesTheSentinels() {
+        assertSame(ElementEnum.ELEM_NONE, ElementEnum.lookupStrict("NONE"));
+        assertSame(ElementEnum.ELEM_MAX, ElementEnum.lookupStrict("MAX"));
+        assertNull(ElementEnum.lookupStrictNoSentinel("NONE"));
+        assertNull(ElementEnum.lookupStrictNoSentinel("MAX"));
     }
 }

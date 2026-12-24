@@ -114,9 +114,10 @@ import java.util.Optional;
  *       either of the others. The index-0 payload of a record with a type and no code is
  *       {@code OM_STR} or {@code ELEM_ACID}, as in C, because {@link #parsePrevCode} adds the
  *       1.</li>
- *   <li>Names are looked up with {@code lookup} on each enum, which takes the constant's full Java
- *       name ({@code OM_STR}, {@code OF_FREE_ACT}, {@code ELEM_FIRE}) as well as C's name without
- *       the prefix; C's tables accept only the second.</li>
+ *   <li>Modifier and flag names in a {@code code:} line are looked up with {@code lookup} on their
+ *       enums, which takes the constant's full Java name ({@code OM_STR}, {@code OF_FREE_ACT}) as well
+ *       as C's name without the prefix; C's tables accept only the second. Element names are matched
+ *       exactly, as in C, so {@code ELEM_FIRE} and {@code fire} are refused.</li>
  *   <li>A tval is resolved by {@link TValue#fromName(String)}, which takes more forms than
  *       {@code tval_find_idx}; see {@link #parseTypeMult}.</li>
  *   <li>Numbers are read by {@link ParseUtils#parseIntString}, which clamps a value outside the
@@ -140,7 +141,8 @@ import java.util.Optional;
  * <p>Class ObjectProperty2Assembler coded on 261114, commented in full on 261114, updated on 261116
  * for the check of the {@code bindui:} entry name, on 261212 for the defaults of a type-less
  * record and on 261219 for the shared check of the number of values, for the refusal of an empty
- * {@code subtype:} or {@code id-type:} and for the order of the figure checks.
+ * {@code subtype:} or {@code id-type:} and for the order of the figure checks, and on 261224 for the
+ * exact match of element names.
  *
  * @author Rowan Crowther
  */
@@ -617,17 +619,21 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
      * {@link ObjectModifier}, whose lookup is {@code ObjectModifier.lookup}; a name that finds the
      * {@code OM_NONE} or {@code OM_MAX} placeholder is refused ("an illegal sentinel"), because
      * C's {@code obj_mods} has neither. {@code ignore}, {@code resistance}, {@code vulnerability} and
-     * {@code immunity} read {@link ElementEnum}, and refuse {@code ELEM_NONE} and {@code ELEM_MAX}
-     * the same way. {@code flag} reads {@link ObjectFlag} and refuses nothing of the kind, because
-     * C's {@code obj_flags} starts with {@code "NONE"} and ends with {@code "MAX"}, so both are
-     * valid there. A name the table lacks is refused as unknown (C:
-     * {@code PARSE_ERROR_INVALID_OBJ_PROP_CODE}). Each lookup also takes the constant's full Java
-     * name, which C's tables do not.
+     * {@code immunity} read {@link ElementEnum} with
+     * {@link ElementEnum#lookupStrictNoSentinel(String)}, which finds exactly the names in C's
+     * {@code element_names}; {@code NONE}, {@code MAX}, {@code fire}, {@code ELEM_FIRE} and an unknown
+     * name are all refused with the one message ("an illegal Elemental enum value"). {@code flag}
+     * reads {@link ObjectFlag} and accepts {@code NONE} and {@code MAX}, because C's
+     * {@code obj_flags} starts with the one and ends with the other. A modifier or flag name the
+     * table lacks is refused as unknown. C answers every refused name with
+     * {@code PARSE_ERROR_INVALID_OBJ_PROP_CODE}. The modifier and flag lookups also take the
+     * constant's full Java name, which C's tables do not.
      *
      * <p>The caller has already checked that a {@code type:} line came first, so the type is never
      * {@code OBJ_PROPERTY_NONE} here; the default arm is not reachable.
      *
-     * <p>Function parseCode coded on 261114, commented in full on 261114.
+     * <p>Function parseCode coded on 261114, commented in full on 261114, element lookup corrected on
+     * 261224.
      *
      * @param property  the property being built; its type selects the table
      * @param directive the {@code code} directive
@@ -674,16 +680,10 @@ public class ObjectProperty2Assembler implements Assembler<ObjectProperty2ParseR
             }             
             case OBJ_PROPERTY_IGNORE, OBJ_PROPERTY_RESIST,
                  OBJ_PROPERTY_VULN, OBJ_PROPERTY_IMM -> {
-                ElementEnum value = ElementEnum.lookup(code);
-                if (value == ElementEnum.ELEM_NONE || value == ElementEnum.ELEM_MAX) {
-                    String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an illegal sentinel Elemental value: " + code;
-                    logger.fatal(msg);
-                    throw new DataFileParseException(msg);
-                }
+                ElementEnum value = ElementEnum.lookupStrictNoSentinel(code);
                 if (value == null) {
                     String msg = "Object property starting at line: " + directive.line() + " of file: " + filename + " has " +
-                            "an unknown Elemental enum value: " + code;
+                            "an illegal Elemental enum value: " + code;
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }

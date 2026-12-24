@@ -568,7 +568,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      *       projection resists are cleared;</li>
      *   <li>{@code element}: the name is looked up as a projection, with
      *       {@link ProjectionEnum#lookup}, ignoring case, as {@code proj_name_to_idx} does, and
-     *       as an element, with {@link ElementEnum#lookup(String, boolean)} ignoring case. A name
+     *       as an element, with {@link ElementEnum#lookup(String)}, which ignores case too. A name
      *       that is no element, or {@code MAX}, stores {@link ElementEnum#ELEM_NONE}, and a name that is no
      *       projection stores {@link ProjectionEnum#PROJ_NONE}. The object-flag resist is cleared;</li>
      *   <li>any other type ({@code drain}, {@code theft}, {@code eat-food}, {@code eat-light},
@@ -583,7 +583,8 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * accepted deviations; the lookups' own differences from C are on {@code ObjectFlag.lookup},
      * {@code ElementEnum.lookup} and {@code ProjectionEnum.lookup}.
      *
-     * <p>Function parseResist coded before 261117, commented in full on 261117.
+     * <p>Function parseResist coded before 261117, commented in full on 261117, element lookup
+     * corrected on 261224.
      *
      * @param effect    the effect being built, whose type must already be set
      * @param directive the {@code resist} directive
@@ -616,7 +617,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
             }
             case BET_ELEMENT -> {
                 ProjectionEnum projectEnum = ProjectionEnum.lookup(value);
-                ElementEnum elementEnum = ElementEnum.lookup(value, true);
+                ElementEnum elementEnum = ElementEnum.lookup(value);
                 // Accepted deviation (unknown resist name, MAX name): C's one proj_name_to_idx answer
                 // is -1 for an unknown name, and the port splits it across two typed fields, so a name
                 // that is no element is ELEM_NONE and a name that is no projection is PROJ_NONE.

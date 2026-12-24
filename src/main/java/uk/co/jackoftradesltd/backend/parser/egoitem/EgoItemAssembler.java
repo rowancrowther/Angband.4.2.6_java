@@ -524,7 +524,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
             
             if (isElement) {
                 String key = keyStr.substring("RES_".length());
-                ElementEnum element = ElementEnum.lookupNoSentinel(key);
+                ElementEnum element = ElementEnum.lookupStrictNoSentinel(key);
                 if (element == null) {
                     throw createError("an illegal element name: ", directive.line(), filename, keyStr);
                 }

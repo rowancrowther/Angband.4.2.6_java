@@ -330,12 +330,8 @@ public class ItemObjectAssembler implements Assembler<ItemObjectParseRecord, Lis
             Map<ObjectModifier, Random> modifiers = new HashMap<>();
             for (String key : record.values().keySet()) {
                 String value = record.values().get(key);
-                String enumFlag;
                 if (key.startsWith("RES_")) {
-                    enumFlag = "ELEM_" + key.substring(4);
-                    ElementEnum elementEnum;
-                
-                    elementEnum = ElementEnum.lookupNoSentinel(enumFlag);
+                    ElementEnum elementEnum = ElementEnum.lookupStrictNoSentinel(key.substring("RES_".length()));
                     if (elementEnum == null) {
                         throw createError(line, filename, "an illegal resistance element value: ", key);
                     }

@@ -19,6 +19,8 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.backend.parser.curse.CurseAssembler;
 import uk.co.jackoftradesltd.backend.parser.curse.CurseParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.EffectParseRecord;
@@ -66,7 +68,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Class CurseAssemblerTest coded on 261005, commented in full on 261005, rewritten on 261023
  * for stop-the-load and {@code type:} held as tvals; pins for the {@code HATES_MAX} and
- * {@code values:MAX} sentinels, {@code time:} and the bad record after the 255th added on 261215.
+ * {@code values:MAX} sentinels, {@code time:} and the bad record after the 255th added on 261215,
+ * {@code RES_} sentinels refused on 261224.
  *
  * @author Rowan Crowther
  */
@@ -372,17 +375,26 @@ class CurseAssemblerTest {
 
     /**
      * C searches {@code obj_mods} and {@code element_names}, which end before the {@code MAX}
-     * entries, so {@code MAX[1]} and {@code RES_MAX[1]} end the load there. The enums here carry the
-     * sentinels, so both load: the accepted divergence in the class Javadoc of
-     * {@code CurseAssembler}.
+     * entries, so {@code MAX[1]} ends the load there. The modifier enum here carries the sentinel, so
+     * it loads: the accepted divergence in the class Javadoc of {@code CurseAssembler}.
      */
     @Test
-    @DisplayName("values: MAX and RES_MAX load on the sentinels (accepted: C rejects them as unknown)")
-    void maxSentinelsInValuesLoadHereWhereCRejectsThem() {
-        Curse c = only(assemble(new Rec("a").value("MAX", "1").value("RES_MAX", "1")));
+    @DisplayName("values: MAX loads on the modifier sentinel (accepted: C rejects it as unknown)")
+    void theModifierMaxSentinelInValuesLoadsHereWhereCRejectsIt() {
+        Curse c = only(assemble(new Rec("a").value("MAX", "1")));
 
-        assertAll(() -> assertEquals(1, c.getItemObject().getModifiers().get(ObjectModifier.OM_MAX)),
-                () -> assertEquals(1, c.getItemObject().getElInfo().get(ElementEnum.ELEM_MAX).getResLevel()));
+        assertEquals(1, c.getItemObject().getModifiers().get(ObjectModifier.OM_MAX));
+    }
+
+    /**
+     * {@code element_names} has neither {@code NONE} nor {@code MAX}, holds upper-case names only and
+     * carries no prefix, so each of these ends the load, as in C.
+     */
+    @ParameterizedTest(name = "[{index}] values:{0}[1] ends the load")
+    @ValueSource(strings = {"RES_NONE", "RES_MAX", "RES_fire", "RES_ELEM_FIRE"})
+    void anElementNameThatCDoesNotHoldStops(String key) {
+        DataFileParseException e = stops(new Rec("a").value(key, "1"));
+        assertTrue(e.getMessage().contains("invalid Element value: " + key), e::getMessage);
     }
 
     @Test

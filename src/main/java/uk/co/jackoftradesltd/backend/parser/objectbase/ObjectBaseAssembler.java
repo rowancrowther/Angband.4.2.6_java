@@ -133,15 +133,9 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      * which matters only for an empty tag (a prefix of both keywords, so {@code _ACID} ignores);
      * the grammar's letter-initial flag token cannot produce one.
      *
-     * <p>The element name is found with {@link ElementEnum#lookupNoSentinel}, so {@code ELEM_NONE}
-     * and {@code ELEM_MAX} are not elements and {@code HATES_NONE} and {@code IGNORE_MAX} are
-     * refused. That lookup folds the case and takes the {@code ELEM_} prefix as optional, so
-     * {@code HATES_acid} and {@code HATES_ELEM_ACID} load where C refuses them. These are accepted
-     * deviations (the prefix is recorded in {@code docs/Accepted_Deviations.md} under
-     * "{@code ElementEnum.lookup} takes the {@code ELEM_} prefix as optional, where C finds only
-     * the bare name"; the case is pinned by
-     * {@code anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt} in
-     * {@code ObjectBaseAssemblerTest}).
+     * <p>The element name is found with {@link ElementEnum#lookupStrictNoSentinel}, which compares it
+     * exactly, as C's {@code streq} does. So {@code HATES_acid}, {@code HATES_ELEM_ACID},
+     * {@code HATES_NONE} and {@code IGNORE_MAX} are all refused, as in C.
      *
      * <p>A bad tag is not an error by itself. A token whose tag is a prefix of neither keyword,
      * but whose text after the underscore names an element, is simply not an element flag, and
@@ -166,7 +160,8 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      *
      * <p>Function assemble coded before 260915, commented in full on 261028, colour and flag
      * paragraphs corrected on 261107, updated on 261120 for the removal of {@code COLOUR_SHADE},
-     * flag paragraphs rewritten on 261219 for the exact-match, three-table flag lookups.
+     * flag paragraphs rewritten on 261219 for the exact-match, three-table flag lookups, element
+     * lookup made exact on 261224.
      *
      * @param records  the raw object-base records from the grammar, in file order, with the
      *                 {@code default:} values already folded in
@@ -216,7 +211,7 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
                 ObjectFlag oFlag = ObjectFlag.lookupStrictNoSentinel(flag);
                 ObjectKindFlag kFlag = ObjectKindFlag.lookupStrictNoSentinel(flag);
                 if (!eString.isEmpty()) {
-                    element = ElementEnum.lookupNoSentinel(eString);
+                    element = ElementEnum.lookupStrictNoSentinel(eString);
                 }
                 
                 boolean flagFound = false;
@@ -277,7 +272,7 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      * {@code HOLY_ORB} and {@code IGNORE_ELEM_ACID} gives {@code ELEM_ACID}. A token with no
      * underscore gives the empty string, which {@link #assemble} treats as "not an element flag":
      * C's {@code grab_element_flag} returns false at once for it. Nothing here checks that the
-     * result is an element; {@link ElementEnum#lookupNoSentinel} does that.
+     * result is an element; {@link ElementEnum#lookupStrictNoSentinel} does that.
      *
      * <p>Method stripHatesIgnores coded before 261219, commented in full on 261219.
      *

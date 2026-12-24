@@ -1684,28 +1684,29 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
 
 ### `ElementEnum.lookup` takes the `ELEM_` prefix as optional, where C finds only the bare name
 
-- **Java:** `ElementEnum.lookup(String)`, called from `ObjectProperty2Assembler` for the `ignore`, `resistance`,
-  `vulnerability` and `immunity` properties, and from `ParseUtils` and `ItemObjectAssembler`. **C:**
-  `code_index_in_array(element_names, code)` (`datafile.c`), as called from `parse_object_property_code`
-  (`obj-init.c`), and the `element_names` search in `grab_element_flag` (`obj-init.c`).
-- **Differs:** C finds `FIRE` and refuses `ELEM_FIRE`. Java adds `ELEM_` when it is missing, so both return
-  `ELEM_FIRE`. The placeholders `NONE` and `MAX` are found by both forms in Java, and the caller refuses them, so an
-  element type with `code:NONE` or `code:MAX` is refused in both.
-  - `type:resistance code:ELEM_FIRE`    C refuses, Java accepts
-  - `type:resistance code:FIRE`    C accepts, Java accepts
-  - `type:resistance code:NONE` and `code:MAX`    C refuses, Java refuses
-  - `type:resistance code:ELEM_ELEM_FIRE`    C refuses, Java refuses
-  - `type:resistance code:fire`    C refuses, Java accepts: the case folding of the 2026-12-09 entry at the top of this
-    file ("Every enum's `lookup(String)` ignores case and takes the constant's prefix as optional"), pinned by
-    `caseIsFoldedBeforeTheSearch` and `aBareNameFoldsCase` in `ElementEnumLookupTest`. Corrected 2026-12-19; this line
-    used to say Java refuses.
-- **Why:** callers such as `ParseUtils.grabElementFlag` and `ItemObjectAssembler` hold or build the prefixed name.
-- **Reach:** none from shipped data. No `code:` line in `lib/gamedata/object_property.txt` has a prefix (checked
-  2026-11-16). Hand-edited files only. No C code looks these names up after loading: the only name-to-index searches of
-  `element_names` are parser handlers (checked 2026-11-16).
-- **Revisit:** if the data-file parsers are meant to be as strict as C about code names.
-- **Accepted:** 2026-11-15, during the `ElementEnum` port pass; written up here 2026-11-16. Pinned by
-  `aNameWithoutThePrefixFindsTheSameConstant` and `aBareNameIsStillMatchedExactly` in `ElementEnumLookupTest`.
+- **Java:** `ElementEnum.lookup(String)`, called from `BlowEffect2Assembler.parseResist` for a blow effect's `resist:`
+  line, and `ElementEnum.lookupNoSentinel`, called from `PlayerTimedAssembler` for a timed effect's `resist:` line.
+  **C:** `proj_name_to_idx` (`project.c`), as called from `parse_eff_resist` (`mon-init.c`) and
+  `parse_player_timed_resist` (`player-timed.c`).
+- **Differs:** C ignores case and has no prefix, so it finds `FIRE` and `fire` and not `ELEM_FIRE`. Java adds `ELEM_`
+  when it is missing, so all three find `ELEM_FIRE`. On a timed effect:
+  - `resist:FIRE` and `resist:fire`    C accepts, Java accepts
+  - `resist:ELEM_FIRE` and `resist:elem_fire`    C refuses, Java accepts
+  - `resist:ELEM_ELEM_FIRE`    C refuses, Java refuses
+
+  A blow effect's `resist:` line is never refused for its name in either (see the "Blow effect" section): with
+  `resist:ELEM_FIRE` C stores -1 and Java stores fire.
+- **Not affected:** every element name C compares exactly, with `streq`. Since 2026-12-24 these go through
+  `ElementEnum.lookupStrictNoSentinel`, which finds only C's own 25 names, so `RES_fire`, `IGNORE_ELEM_FIRE`,
+  `code:fire`, `code:ELEM_FIRE` and `RES_MAX` are refused in both. They are the `RES_`, `IGNORE_` and `HATES_` names of
+  the object, ego, curse, object base, race and shape files, the `code:` of an element property, and the `fail:` line of
+  a timed effect. This entry covered most of them until then.
+- **Why:** one rule for every enum's `lookup(String)`: see the entry at the top of this file.
+- **Reach:** none from shipped data, whose names have no prefix. Hand-edited files only.
+- **Revisit:** if the data-file parsers are meant to be as strict as C about the two `resist:` lines too.
+- **Accepted:** 2026-11-15, during the `ElementEnum` port pass; written up here 2026-11-16; narrowed 2026-12-24. Pinned by
+  `aNameWithoutThePrefixFindsTheSameConstant` in `ElementEnumLookupTest` and `aPrefixInAnyCaseCountsAsAPrefix` in
+  `ElementEnumLookupIgnoreCaseTest`.
 
 ## Blow effect
 

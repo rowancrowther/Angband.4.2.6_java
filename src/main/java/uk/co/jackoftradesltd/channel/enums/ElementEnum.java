@@ -21,7 +21,8 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The damage elements as referenced by object code (resistances, brands, slays).
+ * The elements used in spells and other attacks, and by objects, curses, races and shapes to say
+ * what they resist, ignore or are damaged by. Brands and slays do not use this list.
  * Mirrors the C original's {@code ELEM_*} list; the constants are self-describing
  * and documented collectively here. {@code ELEM_MAX} is the count sentinel.
  *
@@ -32,15 +33,18 @@ import java.util.Locale;
  * position.
  *
  * <p>Unlike C, this enum carries an {@code ELEM_NONE} zero placeholder, so an element's
- * {@link #ordinal()} is one greater than its C value. Nothing in the port depends on the numeric
- * value — runes and properties hold the constant itself — but the difference matters when reading
- * the original alongside this.
+ * {@link #ordinal()} is one greater than its C value. Most of the port holds the constant itself,
+ * but code that needs C's number has to allow for the difference: {@code ObjectProperty2Assembler},
+ * {@code UIEntryAssembler}, {@code UIEntryBaseAssembler}, {@code UIEntry.setParamIndex} and
+ * {@code HelperFunctions.getElementName} each add or subtract one. Moving {@code ELEM_NONE} would
+ * break all of them.
  *
  * <p>The same placeholders are visible to {@link #lookup(String)}, which finds an element by its
  * name with or without the {@code ELEM_} prefix: C's bare name ({@code "FIRE"}) and the whole
  * constant name ({@code "ELEM_FIRE"}) find the same constant. C's name list holds only the real
  * elements, so {@link #ELEM_NONE} and {@link #ELEM_MAX} are answers that lookup can give and C's
- * search cannot; a caller that parses data files must refuse them itself.
+ * search cannot. {@link #lookupStrictNoSentinel(String)} finds exactly the names C does, and is the
+ * one for a data-file name that C compares exactly.
  *
  * <p>Each constant is built with three flags, in the order {@code isBase}, {@code isHigh},
  * {@code hasResistRune}. The four base elements (acid to cold) are base and resistable; poison to
@@ -48,11 +52,13 @@ import java.util.Locale;
  * two placeholders. The flags stand in for the ordinal ranges C delimits in {@code src/object.h}
  * with {@code ELEM_BASE_MIN}/{@code ELEM_BASE_MAX} and {@code ELEM_HIGH_MIN}/{@code ELEM_HIGH_MAX}.
  *
- * <p>Enum ElementEnum coded before 260817, commented in full on 261115.
+ * <p>Enum ElementEnum coded before 260817, commented in full on 261224.
  *
  * @author Rowan Crowther
  */
 public enum ElementEnum {
+    // The three flags are isBase, isHigh, hasResistRune. The order of the constants is locked to
+    // C's list-elements.h: ordinal() - 1 is C's index, and some callers rely on that.
     ELEM_NONE(false, false, false),
     ELEM_ACID(true, false, true),
     ELEM_ELEC(true, false, true),
@@ -145,20 +151,22 @@ public enum ElementEnum {
     }
 
     /**
-     * Resolves an element name as C's {@code element_names} table does: the same search as
-     * {@link #lookup(String)}, but both sentinels, {@link #ELEM_NONE} and {@link #ELEM_MAX}, are
-     * answered as "not found". C builds {@code element_names} from {@code list-elements.h} alone,
-     * which holds the real elements and neither sentinel, so a name such as {@code "NONE"} or
-     * {@code "MAX"} matches nothing there. {@code grab_element_flag} and
-     * {@code grab_index_and_int} ({@code obj-init.c}, {@code datafile.c}) search it for the part of
-     * a {@code RES_<element>} or {@code IGNORE_<element>} token after the underscore.
+     * Finds a real element by name, leniently: the same search as {@link #lookup(String)}, but both
+     * sentinels, {@link #ELEM_NONE} and {@link #ELEM_MAX}, are answered as "not found". C builds its
+     * element names from {@code list-elements.h} alone, which holds the real elements and neither
+     * sentinel, so {@code "NONE"} and {@code "MAX"} name no element there.
      *
      * <p>Whatever {@link #lookup(String)} accepts beyond C's exact names (the accepted "Enum
      * lookups" deviation in {@code docs/Accepted_Deviations.md}) is accepted here too. A
-     * {@code null} argument or an unknown name gives {@code null}. {@code EgoItemAssembler} uses
-     * this form for the element named in a {@code RES_} entry of {@code values:}.
+     * {@code null} argument or an unknown name gives {@code null}.
      *
-     * <p>Method lookupNoSentinel coded before 261216, commented in full on 261216.
+     * <p>{@code PlayerTimedAssembler} uses it for the element of a {@code resist:} line, which C reads
+     * with {@code proj_name_to_idx} ({@code project.c}), ignoring case. {@link
+     * #isFlagNoSentinel(String)} is built on it. For a name that C compares exactly, use
+     * {@link #lookupStrictNoSentinel(String)}.
+     *
+     * <p>Method lookupNoSentinel coded before 261216, commented in full on 261216, callers corrected
+     * on 261224.
      *
      * @param key the element name as written in the data file
      * @return the matching real element, or {@code null} for a sentinel or an unknown name
@@ -171,10 +179,42 @@ public enum ElementEnum {
         return result;
     }
 
+    /**
+     * Whether a name is that of a real element, sentinels refused: {@code true} exactly when
+     * {@link #lookupNoSentinel(String)} finds a constant. So {@code "FIRE"} gives {@code true},
+     * while {@code "NONE"}, {@code "MAX"}, an unknown name and {@code null} give {@code false}.
+     * Case is ignored and the {@code ELEM_} prefix is optional, as in that method.
+     *
+     * <p>{@link #isFlag(String)} is the form that counts the sentinels as well. Nothing in
+     * {@code src/main} calls this form now: {@code ParseUtils.isElementNoSentinel} did, and moved to
+     * {@link #lookupStrictNoSentinel(String)} on 261224.
+     *
+     * <p>Method isFlagNoSentinel coded before 261224, commented in full on 261224.
+     *
+     * @param flag the element name, with or without the {@code ELEM_} prefix; may be {@code null}
+     * @return {@code true} if the name is a real element, {@code false} for a sentinel, an unknown
+     *         name or {@code null}
+     */
     public static boolean isFlagNoSentinel(String flag) {
         return lookupNoSentinel(flag) != null;
     }
-    
+
+    /**
+     * Whether a name is that of any constant here, the sentinels {@link #ELEM_NONE} and
+     * {@link #ELEM_MAX} included: {@code true} exactly when {@link #lookup(String)} finds a
+     * constant. So {@code "FIRE"}, {@code "NONE"} and {@code "MAX"} all give {@code true}, where
+     * C's {@code element_names} table has only the first. Case is ignored and the {@code ELEM_}
+     * prefix is optional, as in that method.
+     *
+     * <p>{@link #isFlagNoSentinel(String)} is the form that refuses the sentinels. Nothing in
+     * {@code src/main} calls this form yet; it is kept for later in the port.
+     *
+     * <p>Method isFlag coded before 261224, commented in full on 261224.
+     *
+     * @param flag the element name, with or without the {@code ELEM_} prefix; may be {@code null}
+     * @return {@code true} if the name is a constant, sentinels included, {@code false} for an
+     *         unknown name or {@code null}
+     */
     public static boolean isFlag(String flag) {
         return lookup(flag) != null;
     }
@@ -268,38 +308,45 @@ public enum ElementEnum {
      * Finds the element named by {@code flag}, with or without the {@code ELEM_} prefix. The
      * steps are:
      * <ol>
-     *   <li>if {@code flag} does not start with {@code ELEM_}, that prefix is put on the front;</li>
+     *   <li>{@code flag} is upper-cased;</li>
+     *   <li>if it does not start with {@code ELEM_}, that prefix is put on the front;</li>
      *   <li>the constant whose name is exactly the result is searched for and returned;</li>
      *   <li>if there is no such constant, {@code null} is returned.</li>
      * </ol>
      * So {@code "FIRE"} and {@code "ELEM_FIRE"} both give {@link #ELEM_FIRE}, and
      * {@code "HOLY_ORB"} and {@code "ELEM_HOLY_ORB"} both give {@link #ELEM_HOLY_ORB}.
      *
-     * <p>Stands in for the {@code streq} search of {@code element_names} in {@code obj-init.c},
-     * function {@code grab_element_flag()}. C's names have no prefix, so the bare form is the one
-     * C finds; accepting the whole constant name as well is a deliberate widening, because the
-     * callers ({@code ParseUtils.grabElementFlag}, {@code ItemObjectAssembler}) hold the prefixed
-     * name. C's {@code streq} is case-sensitive, so C finds nothing for {@code "ELEM_fire"},
-     * {@code "fire"} or {@code "elem_fire"}. Here the text is upper-cased before the prefix test
-     * and the search, so all three give {@link #ELEM_FIRE}: the prefix test folds case too, and
-     * {@code "elem_fire"} counts as prefixed. This is the accepted deviation of 2026-12-09 that
-     * every enum {@code lookup(String)} ignores case and takes the prefix as optional
-     * ({@code docs/Accepted_Deviations.md}); Rowan may revisit it.
+     * <p>Stands in for {@code proj_name_to_idx()} ({@code project.c}), which ignores case
+     * ({@code my_stricmp}) and whose list begins with the elements. {@code BlowEffect2Assembler} is
+     * the direct caller, for the blow effect {@code resist:} line ({@code parse_eff_resist()} in
+     * {@code mon-init.c}). A projection that is no element, such as {@code "KILL_WALL"}, finds
+     * nothing here; {@link ProjectionEnum#lookup(String)} is the search for those. Where
+     * C compares an element name exactly, with {@code streq}, use {@link #lookupStrict(String)} or
+     * {@link #lookupStrictNoSentinel(String)}.
      *
-     * <p>Unlike C's name list, the search can return the placeholders {@link #ELEM_NONE} and
-     * {@link #ELEM_MAX}, because the constants exist here; {@code lookup("NONE")} and
-     * {@code lookup("ELEM_NONE")} both give {@link #ELEM_NONE}. The caller must refuse them, as
-     * {@code ParseUtils.grabElementFlag} does.
+     * <p>C's names have no prefix, so it finds {@code "fire"} but not {@code "ELEM_FIRE"}. Taking the
+     * whole constant name as well is a deliberate widening. The text is upper-cased before the
+     * prefix test, so {@code "elem_fire"} counts as prefixed and gives {@link #ELEM_FIRE} too. This
+     * is the accepted deviation of 2026-12-09 that every enum {@code lookup(String)} ignores case and
+     * takes the prefix as optional ({@code docs/Accepted_Deviations.md}); Rowan may revisit it.
      *
-     * <p>No trimming, suffixes or partial names are accepted, so the same inputs that find nothing
-     * in C find nothing here, apart from case: the empty string and a name with leading or
-     * trailing space. A doubled prefix ({@code "ELEM_ELEM_FIRE"}) finds nothing, since
-     * it already starts with {@code ELEM_} and is searched for as given. A {@code null} argument
-     * also gives {@code null}; C never reaches the search with a null name. Each name is unique, so
-     * the order of the constants does not affect the answer.
+     * <p>The search can return the placeholders {@link #ELEM_NONE} and {@link #ELEM_MAX}, because the
+     * constants exist here; {@code lookup("NONE")} and {@code lookup("ELEM_NONE")} both give
+     * {@link #ELEM_NONE}. Neither is an element in C. Dealing with them is left to the caller:
+     * {@code BlowEffect2Assembler} treats both as no element, and {@link #lookupNoSentinel(String)}
+     * gives {@code null} for them.
+     *
+     * <p>The prefix and the placeholders are the only widenings for the ASCII data files.
+     * Nothing is trimmed and no suffix or partial name is accepted, so the empty string and a name
+     * with leading or trailing space find nothing, as in C. A doubled prefix
+     * ({@code "ELEM_ELEM_FIRE"}) finds nothing, since it already starts with {@code ELEM_} and is
+     * searched for as given. A {@code null} argument also gives {@code null}; C never reaches the
+     * search with a null name. Each name is unique, so the order of the constants does not affect
+     * the answer.
      *
      * <p>Method lookup coded before 261105, commented in full on 261215, rewritten for the optional
-     * prefix on 261115 and corrected for the case folding on 261215.
+     * prefix on 261115 and corrected for the case folding on 261215, and for its callers on 261224
+     * once the exact comparisons moved to the strict lookups.
      *
      * @param flag the element name, with or without the {@code ELEM_} prefix
      * @return the matching constant, or {@code null} if there is none
@@ -307,6 +354,7 @@ public enum ElementEnum {
     public static ElementEnum lookup(String flag) {
         if (flag == null) return null;
         
+        // As C's proj_name_to_idx ignores case. For names C compares exactly, use lookupStrict.
         flag = flag.toUpperCase(Locale.ROOT);
         String search;
         if (!flag.startsWith("ELEM_"))
@@ -317,84 +365,65 @@ public enum ElementEnum {
         return Arrays.stream(ElementEnum.values()).filter(e -> e.name().equals(search))
                 .findFirst().orElse(null);
     }
-    
+
     /**
-     * Finds the element named by {@code element}, with or without the {@code ELEM_} prefix, and
-     * lets the caller choose whether the comparison ignores case. The steps are:
-     * <ol>
-     *   <li>a {@code null} {@code element} gives {@code null}, whichever way {@code ignoreCase} is
-     *       set;</li>
-     *   <li>if {@code ignoreCase} is {@code false}, the answer is exactly that of
-     *       {@link #lookup(String)}, which folds case itself since 2026-12-09, so {@code "elem_fire"}
-     *       is found here with {@code false} but not with {@code true}, whose prefix test stays
-     *       case-sensitive;</li>
-     *   <li>if it is {@code true}, {@code ELEM_} is put on the front of a name that does not already
-     *       start with it, and the constant whose name equals the result ignoring case is returned,
-     *       or {@code null} if there is none.</li>
-     * </ol>
-     * So with {@code ignoreCase} true, {@code "FIRE"}, {@code "fire"}, {@code "Fire"},
-     * {@code "ELEM_FIRE"} and {@code "ELEM_fire"} all give {@link #ELEM_FIRE}, and
-     * {@code "holy_orb"} gives {@link #ELEM_HOLY_ORB}.
+     * Finds the element with a given bare name, compared exactly as C's {@code streq} compares it.
+     * {@code "FIRE"} gives {@link #ELEM_FIRE}, while {@code "fire"} and {@code "ELEM_FIRE"} find
+     * nothing and give {@code null}. {@link #lookup(String)} is the form that ignores case and takes
+     * the {@code ELEM_} prefix as optional.
      *
-     * <p>There are two forms because C compares element names in two different ways. The exact
-     * form stands in for the {@code streq} search of {@code element_names} in {@code obj-init.c},
-     * function {@code grab_element_flag()}, which the object data files go through. The ignore-case
-     * form stands in for {@code proj_name_to_idx()} in {@code project.c}, which compares with
-     * {@code my_stricmp} against {@code proj_name_list}. That list begins with the elements of
-     * {@code list-elements.h}, so for an element name the position it returns is the element's. It
-     * is the comparison behind the blow effect {@code resist:} line ({@code parse_eff_resist()} in
-     * {@code mon-init.c}), and {@code BlowEffect2Assembler} is the caller that asks for it. The
-     * object callers use {@link #lookup(String)}, where C refuses a lower-case element; since
-     * 2026-12-09 that lookup folds case as well, an accepted deviation.
+     * <p>One difference from C's {@code element_names} table is left: {@code "NONE"} and
+     * {@code "MAX"} find {@link #ELEM_NONE} and {@link #ELEM_MAX}, which C does not have.
+     * {@link #lookupStrictNoSentinel(String)} refuses those too, and is the one to use on a name from
+     * a data file. It is the only caller of this one.
      *
-     * <p>The prefix test is case-sensitive even when the comparison is not. {@code "ELEM_fire"}
-     * already starts with {@code ELEM_} and is compared as given, so it finds
-     * {@link #ELEM_FIRE}. {@code "elem_fire"} and {@code "Elem_Fire"} do not start with it, so
-     * they are searched for as {@code "ELEM_elem_fire"} and {@code "ELEM_Elem_Fire"} and find
-     * nothing. C's names carry no prefix at all, so it finds nothing for either.
+     * <p>Method lookupStrict coded on 261224, commented in full on 261224.
      *
-     * <p>As with {@link #lookup(String)}, the search can return the placeholders
-     * {@link #ELEM_NONE} and {@link #ELEM_MAX}, because the constants exist here:
-     * {@code "none"}, {@code "NONE"} and {@code "ELEM_none"} give {@link #ELEM_NONE}, and
-     * {@code "max"} gives {@link #ELEM_MAX}. C's list has no {@code NONE} entry, so
-     * {@code proj_name_to_idx()} returns -1 for it, and its trailing {@code "MAX"} entry gives the
-     * {@code PROJ_MAX} index, which is no element. The caller decides what to do with them;
-     * {@code BlowEffect2Assembler} treats both as no element.
-     *
-     * <p>Only elements are searched. A projection that is not an element, such as
-     * {@code "KILL_WALL"}, finds nothing here, where {@code proj_name_to_idx()} finds its index;
-     * {@link ProjectionEnum#lookup(String)} is the search for those. Nothing is trimmed and no
-     * partial name is accepted, so the empty string, a name with leading or trailing space, a
-     * truncated name and a doubled prefix ({@code "ELEM_ELEM_FIRE"}) all find nothing.
-     *
-     * <p>The case folding is {@link String#equalsIgnoreCase}, which also folds a few non-ASCII
-     * letters, where {@code my_stricmp} folds ASCII letters only. The data files are ASCII, so
-     * this is the same accepted deviation as on {@code MessageType.lookupByName} (decided
-     * 261023).
-     *
-     * <p>Method lookup(String, boolean) coded on 261117, commented in full on 261117.
-     *
-     * @param element    the element name, with or without the {@code ELEM_} prefix
-     * @param ignoreCase {@code true} to compare ignoring case, as {@code proj_name_to_idx()} does;
-     *                   {@code false} for the exact comparison of {@link #lookup(String)}
-     * @return the matching constant, or {@code null} if there is none
+     * @param element the bare element name, without the {@code ELEM_} prefix; may be {@code null}
+     * @return the matching constant, sentinels included, or {@code null} for a prefixed name, a name
+     *         in the wrong case, an unknown name or {@code null}
      */
-    public static ElementEnum lookup(String element, boolean ignoreCase) {
+    public static ElementEnum lookupStrict(String element) {
         if (element == null) return null;
-        
-        if (ignoreCase) {
-            String search;
-            
-            if (!element.startsWith("ELEM_"))
-                search = "ELEM_" + element;
-            else
-                search = element;
-            
-            return Arrays.stream(ElementEnum.values()).filter(e -> e.name().equalsIgnoreCase(search))
-                    .findFirst().orElse(null);
-        }
-        
-        else 
-            return lookup(element);
+
+        String search = "ELEM_" + element;
+
+        return Arrays.stream(values()).filter(e -> e.name().equals(search)).findFirst().orElse(null);
+    }
+
+    /**
+     * Finds the real element with a given bare name, accepting exactly the 25 names of C's
+     * {@code list-elements.h} and nothing else. It is {@link #lookupStrict(String)} with
+     * {@link #ELEM_NONE} and {@link #ELEM_MAX} answered as "not found", so {@code "FIRE"} gives
+     * {@link #ELEM_FIRE}, while {@code "fire"}, {@code "ELEM_FIRE"}, {@code "NONE"} and
+     * {@code "MAX"} all give {@code null}.
+     *
+     * <p>It is the lookup for element names that C compares with {@code streq}. The one other such
+     * site is {@code ArtifactAssembler}, which refuses {@code NONE} and {@code MAX} itself and then
+     * calls {@code valueOf}, also an exact comparison. The caller must pass the bare name: this
+     * method puts the {@code ELEM_} on itself. It is used for:
+     * <ul>
+     *   <li>the element of a {@code RES_} entry of {@code values:}, by {@code CurseAssembler},
+     *       {@code EgoItemAssembler}, {@code ItemObjectAssembler}, {@code PlayerRaceAssembler} and
+     *       {@code ShapeAssembler};</li>
+     *   <li>the element of an {@code IGNORE_} or {@code HATES_} flag, by {@code ObjectBaseAssembler}
+     *       and the element-flag methods of {@code ParseUtils};</li>
+     *   <li>the {@code code:} of an element property, by {@code ObjectProperty2Assembler};</li>
+     *   <li>the element of a {@code fail:} line, by {@code PlayerTimedAssembler}.</li>
+     * </ul>
+     *
+     * <p>Method lookupStrictNoSentinel coded on 261224, commented in full on 261224.
+     *
+     * @param element the bare element name, without the {@code ELEM_} prefix; may be {@code null}
+     * @return the matching real element, or {@code null} for a sentinel, a prefixed name, a name in
+     *         the wrong case, an unknown name or {@code null}
+     */
+    public static ElementEnum lookupStrictNoSentinel(String element) {
+        ElementEnum result = lookupStrict(element);
+
+        if (result == ELEM_NONE || result == ELEM_MAX)
+            return null;
+
+        return result;
     }
 }

@@ -104,12 +104,12 @@ import java.util.Map;
  * <p>
  * <b>Known divergences from C:</b>
  * <ul>
- *   <li>the {@code NONE}/{@code MAX} sentinels of {@link ElementEnum} and
- *       {@link ObjectModifier} resolve by name in the {@code values:} line, so
- *       {@code values:MAX[1]} and {@code values:RES_MAX[1]} load here where C rejects them as
- *       unknown (accepted, as the enums carry sentinels C lacks). The {@code flags:} line is not
- *       affected: {@link ParseUtils#grabElementFlag} refuses the element sentinels, so
- *       {@code flags:HATES_MAX} ends the load, as in C;</li>
+ *   <li>the {@code NONE}/{@code MAX} sentinels of {@link ObjectModifier} resolve by name in the
+ *       {@code values:} line, so {@code values:MAX[1]} loads here where C rejects it as unknown
+ *       (accepted, as the enum carries sentinels C lacks). Elements are not affected:
+ *       {@link ElementEnum#lookupStrictNoSentinel} and {@link ParseUtils#grabElementFlag} refuse the
+ *       element sentinels, so {@code values:RES_MAX[1]} and {@code flags:HATES_MAX} end the load, as
+ *       in C;</li>
  *   <li>a {@code conflict:} name that matches no curse ends the load; C never validates it and
  *       the name simply never matches. Accepted 2026-10-23, because conflicts are held as
  *       resolved {@link Curse} references rather than a name string: see "A {@code conflict:}
@@ -133,7 +133,8 @@ import java.util.Map;
  *
  * <p>Class CurseAssembler coded before 260915, commented in full on 261215 (every fault made fatal
  * and {@code type:} held as {@link TValue}s on 261023, sentinel divergence corrected and the
- * {@code conflict:} name and repeated {@code type:} divergences added on 261215).
+ * {@code conflict:} name and repeated {@code type:} divergences added on 261215, element sentinels
+ * refused on 261224).
  *
  * @author Rowan Crowther
  */
@@ -245,8 +246,7 @@ public class CurseAssembler implements Assembler<CurseParseRecord, List<Curse>> 
             for (String key : record.values().keySet()) {
                 String value = record.values().get(key);
                 if (key.startsWith("RES_")) {
-                    String elemFlag = key.substring("RES_".length());
-                    ElementEnum element = ElementEnum.lookup(elemFlag);
+                    ElementEnum element = ElementEnum.lookupStrictNoSentinel(key.substring("RES_".length()));
                     int val = ParseUtils.parseIntString("Curse", value, line, filename, "integer", ParseUtils.Radix.DECIMAL);
                     if (element == null) 
                         throw createError("an invalid Element value: ", line, filename, key + "[" + value + "]");

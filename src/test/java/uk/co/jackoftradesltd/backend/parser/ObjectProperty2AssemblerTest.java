@@ -279,12 +279,19 @@ class ObjectProperty2AssemblerTest {
         // Element index 16 is OM_MAX's slot in obj_mods; element index 17 is past it.
         ElementEnum landsOnOmMax = ElementEnum.values()[ObjectModifier.OM_MAX.ordinal()];
         ObjectProperty q = assemble(d("name", 1, "x"), d("type", 2, "resistance"),
-                d("code", 3, landsOnOmMax.name()), d("type", 4, "mod")).getFirst();
+                d("code", 3, bareElement(landsOnOmMax)), d("type", 4, "mod")).getFirst();
         assertEquals(ObjectModifier.OM_MAX, q.getPayload().getModifier(ObjPropertyType.OBJ_PROPERTY_MOD));
         ElementEnum pastMods = ElementEnum.values()[ObjectModifier.OM_MAX.ordinal() + 1];
-        assertThrows(DataFileParseException.class, () ->
-                assemble(d("name", 1, "x"), d("type", 2, "resistance"), d("code", 3, pastMods.name()),
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type", 2, "resistance"), d("code", 3, bareElement(pastMods)),
                         d("type", 4, "mod")));
+        // The refusal must come from the retype, not from the code: line before it.
+        assertTrue(e.getMessage().contains("out of range"), e.getMessage());
+    }
+
+    /** The name C's {@code element_names} holds, which is all that {@code code:} accepts. */
+    private static String bareElement(ElementEnum element) {
+        return element.name().substring("ELEM_".length());
     }
 
     @Test
@@ -331,7 +338,17 @@ class ObjectProperty2AssemblerTest {
     void elementSentinelCodesAreRefused(String type, String code) {
         DataFileParseException e = assertThrows(DataFileParseException.class, () ->
                 assemble(d("name", 1, "x"), d("type", 2, type), d("code", 3, code)));
-        assertTrue(e.getMessage().contains("sentinel"), e.getMessage());
+        assertTrue(e.getMessage().contains("illegal Elemental enum value: " + code), e.getMessage());
+    }
+
+    @ParameterizedTest(name = "[{index}] type:{0} code:{1} is refused")
+    @CsvSource({"resistance, fire", "resistance, ELEM_FIRE", "ignore, Fire", "vulnerability, elem_fire",
+            "immunity, ELEM_ACID"})
+    @DisplayName("an element code in the wrong case or with the ELEM_ prefix is refused, as streq refuses it")
+    void elementCodesAreMatchedExactlyAsInC(String type, String code) {
+        DataFileParseException e = assertThrows(DataFileParseException.class, () ->
+                assemble(d("name", 1, "x"), d("type", 2, type), d("code", 3, code)));
+        assertTrue(e.getMessage().contains("illegal Elemental enum value: " + code), e.getMessage());
     }
 
     @ParameterizedTest(name = "[{index}] type:flag code:{0} loads as OF_NONE")

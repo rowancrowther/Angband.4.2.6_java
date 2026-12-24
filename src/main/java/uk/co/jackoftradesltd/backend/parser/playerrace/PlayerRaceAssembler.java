@@ -82,7 +82,7 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
      * and skill at 0, as C's zeroed record does, and the parsed values overwrite them; a repeated
      * line takes the later value. Object and player flags are resolved against the {@code "OF_"} and
      * {@code "PF_"} prefixes and switched on, so repeated lines accumulate. A resist name must start
-     * with {@code RES_} and its remainder is resolved against {@code ELEM_}; only elements the race
+     * with {@code RES_} and its remainder must be an element name; only elements the race
      * names get an entry, so the resist map is sparse, and an element left out reads as 0. The
      * figure in the brackets is read in base 10, as C's {@code find_value_arg} reads it with
      * {@code strtol}, and one that reaches {@code Integer.MIN_VALUE} or {@code Integer.MAX_VALUE}
@@ -92,16 +92,19 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
      * a figure past 16 bits reads back narrowed ({@code 2147483646} reads as -2); that narrowing
      * is done by {@link ElementInfo#getResLevel()}, not here.
      *
-     * <p>Flag, skill, stat and element names go through the enums' lookups, which ignore case and
-     * accept the prefix where C compares the whole token exactly. That is an accepted deviation;
-     * only the {@code RES_} prefix check here is exact.
+     * <p>Resist names are matched exactly, as in C: the {@code RES_} prefix is checked here, and
+     * {@link ElementEnum#lookupStrictNoSentinel(String)} compares the rest, so {@code RES_fire} and
+     * {@code RES_ELEM_FIRE} are refused. The two flag lookups are wider than C, which compares the
+     * bare name exactly: {@link ObjectFlag} also takes its {@code OF_} prefix, and
+     * {@link PlayerFlag} takes its {@code PF_} prefix and ignores case. Both are accepted
+     * deviations. The stat and skill lookups are lenient in the same way as {@link PlayerFlag}'s, but
+     * their names come from fixed tokens in the grammar and not from the text of the file.
      *
-     * <p>C's flag and element tables start past their {@code NONE} entry, so
-     * {@code OF_NONE}, {@code PF_NONE}, {@code ELEM_NONE} and {@code ELEM_MAX} are refused here
-     * although the Java enums carry them. {@code OF_MAX} loads: C's object-flag table ends with a
-     * {@code MAX} entry, which {@code lookup_flag} finds. The player-flag and element tables have
-     * no {@code MAX}, and {@code PF_MAX} is not in {@code PlayerFlag}, so it fails as an unknown
-     * name.
+     * <p>C's flag lookup starts past the {@code NONE} entry and its element table has neither
+     * sentinel, so {@code OF_NONE}, {@code PF_NONE}, {@code RES_NONE} and {@code RES_MAX} are refused
+     * here although the Java enums carry the constants. {@code OF_MAX} loads: C's object-flag table
+     * ends with a {@code MAX} entry, which {@code lookup_flag} finds. The player-flag table has no
+     * {@code MAX}, and {@code PF_MAX} is not in {@code PlayerFlag}, so it fails as an unknown name.
      *
      * <p>The history chart is looked up by number through {@link PlayerRegistry}. A number that
      * names no chart gives a null history, which is what C's {@code findchart} stores. A race with no
@@ -119,7 +122,7 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
      * <p>Function assemble coded before 260915, updated on 261029 to match C on the race index,
      * history, sentinels, resist prefix and absent stat and skill lines, and on 261105 to accept
      * {@code OF_MAX}, commented in full on 261221 (resist figure limits, name matching and C's
-     * list order added).
+     * list order added), name matching corrected on 261224.
      *
      * @param records  the raw race records, in file order
      * @param filename the file being read, named in every error message
@@ -226,8 +229,8 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
             for (String resistTag : record.values().keySet()) {
                 String resistValue = record.values().get(resistTag);
                 // C builds "RES_" plus each element name and compares the whole token, so the prefix must be
-                // present and the rest is then rebuilt with ELEM_ for the Java enum. Dropping four characters
-                // without checking would accept "ELEM_FIRE" and "FIRE", which C refuses.
+                // present before it is cut off and the rest is looked up. Dropping four characters without
+                // checking would accept a name such as "XYZ_FIRE", which C refuses.
                 if (!resistTag.startsWith("RES_")) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal resist value: " + resistTag;
@@ -241,8 +244,7 @@ public class PlayerRaceAssembler implements Assembler<PlayerRaceParseRecord, Lis
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
-                String elementString = "ELEM_" + resistTag.substring("RES_".length());
-                ElementEnum element = ElementEnum.lookupNoSentinel(elementString);
+                ElementEnum element = ElementEnum.lookupStrictNoSentinel(resistTag.substring("RES_".length()));
                 if (element == null) {
                     String msg = "Player race starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal element name: " + resistTag;

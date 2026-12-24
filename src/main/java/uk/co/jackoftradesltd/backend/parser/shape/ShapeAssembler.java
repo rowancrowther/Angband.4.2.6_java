@@ -187,8 +187,7 @@ public class ShapeAssembler implements Assembler<ShapeParseRecord, List<PlayerSh
             for (String key : record.values().keySet()) {
                 String value = record.values().get(key);
                 if (key.startsWith("RES_")) {
-                    String keyStr = "ELEM_" + key.substring("RES_".length());
-                    ElementEnum keyVal = ElementEnum.lookupNoSentinel(keyStr);
+                    ElementEnum keyVal = ElementEnum.lookupStrictNoSentinel(key.substring("RES_".length()));
                     if (keyVal == null) {
                         throw createError(line, filename, "an illegal element name value: " + key);
                     }

@@ -997,11 +997,14 @@ class ObjectPropertyReaderTest {
     @Test
     void sentinelCodesEndTheLoadOnEveryTableButFlags() throws IOException {
         String[][] cases = {
-                {"mod", "NONE"}, {"mod", "MAX"}, {"stat", "NONE"}, {"stat", "MAX"},
-                {"resistance", "NONE"}, {"resistance", "MAX"}};
+                {"mod", "NONE"}, {"mod", "MAX"}, {"stat", "NONE"}, {"stat", "MAX"}};
         for (String[] c : cases) {
             assertStopsTheLoad("name:x\ntype:" + c[0] + "\ncode:" + c[1] + "\n", 3,
                     "an illegal sentinel");
+        }
+        for (String code : new String[]{"NONE", "MAX"}) {
+            assertStopsTheLoad("name:x\ntype:resistance\ncode:" + code + "\n", 3,
+                    "an illegal Elemental enum value: " + code);
         }
         assertEquals(ObjectFlag.OF_NONE, load("name:x\ntype:flag\ncode:NONE\n").items().get(0)
                 .getPayload().getFlag(ObjPropertyType.OBJ_PROPERTY_FLAG));

@@ -303,15 +303,15 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                     }
                     int defPriority = (pSource == UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
                             ? entry.getDefaultPriority()
-                            : pSource.getPriority(paramEnum.ordinal());
+                            : pSource.getPriority(paramEnum.ordinal() - 1);
                     out.setDefaultPriority(defPriority);
-                    out.setParamIndex(paramTable == ElementEnum.ELEM_NONE ? -1 : paramEnum.ordinal());
+                    out.setParamIndex(paramTable == ElementEnum.ELEM_NONE ? -1 : paramEnum.ordinal() - 1);
 
                     for (EmbryonicCategoryReferencies embCat : embCats) {
                         String catName = embCat.getCategory().getName();
                         int catPriority = embCat.isPrioritySet()
                                 ? (embCat.getpSourceIndex() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
-                                ? embCat.getpSourceIndex().getPriority(paramEnum.ordinal())
+                                ? embCat.getpSourceIndex().getPriority(paramEnum.ordinal() - 1)
                                 : embCat.getPriority()
                                 : 0;
                         boolean isSet = embCat.isPrioritySet();

@@ -382,20 +382,17 @@ class ObjectBaseAssemblerTest {
     }
 
     /**
-     * C's {@code streq} refuses {@code HATES_acid}; the element lookup folds case, so the load goes
-     * on and the flag lands on {@code ELEM_ACID}. The accepted deviation of 2026-12-09 in
-     * {@code docs/Accepted_Deviations.md}.
+     * C's {@code streq} is case-sensitive and its element names carry no prefix, so
+     * {@code HATES_acid} and {@code HATES_ELEM_ACID} end the load.
      *
-     * <p>Method anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt coded on 261215, commented in
-     * full on 261215.
+     * <p>Method anElementNameNotSpelledAsCSpellsItIsRefused coded on 261215 as
+     * {@code anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt}, reversed on 261224 once the
+     * element lookup became exact.
      */
     @ParameterizedTest
-    @ValueSource(strings = {"HATES_acid", "HATES_Acid"})
-    void anElementNameInOtherCaseIsAcceptedHereWhereCRefusesIt(String flag) {
-        ObjectBase base = one(withFlags(flag));
-
-        assertEquals(Set.of(ElementEnum.ELEM_ACID), base.getElementMap().keySet());
-        assertEquals(Set.of(ElementInfoEnum.EL_INFO_HATES), bitsOn(base, ElementEnum.ELEM_ACID));
+    @ValueSource(strings = {"HATES_acid", "HATES_Acid", "HATES_ELEM_ACID"})
+    void anElementNameNotSpelledAsCSpellsItIsRefused(String flag) {
+        assertRefused(withFlags(flag), "illegal flag value");
     }
 
     /**

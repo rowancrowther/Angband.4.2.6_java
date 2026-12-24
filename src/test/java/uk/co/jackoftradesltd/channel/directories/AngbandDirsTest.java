@@ -19,11 +19,17 @@ package uk.co.jackoftradesltd.channel.directories;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,13 +57,23 @@ class AngbandDirsTest {
 
     private static final String SEP = File.separator;
 
-    // ---- default paths -----------------------------------------------------
     /**
      * Whichever constant a test below repoints, restored once the test ends - these constants
      * are process-wide, so a test that moves one has to put it back, the same rule
      * {@code MainTest.aValidOptionChangesNothing} depends on for {@code Main}.
      */
     private String savedPath;
+
+    /** Puts the save directory back where it was if the test moved it. */
+    @AfterEach
+    void restoreSave() {
+        if (savedPath != null) {
+            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(savedPath);
+            savedPath = null;
+        }
+    }
+
+    // ---- default paths ------------------------------------------------------
 
     /**
      * Every directory's default path is the working directory plus the C-derived suffix for its
@@ -94,8 +110,6 @@ class AngbandDirsTest {
                 dir.getName() + " must resolve to the C-derived default path");
     }
 
-    // ---- name vs enum constant ---------------------------------------------
-
     /**
      * Every default path ends in a separator, so a caller may concatenate a file name directly -
      * the contract {@link AngbandDirs}'s class Javadoc states outright.
@@ -109,10 +123,10 @@ class AngbandDirsTest {
                 dir.getName() + "'s path must end in a separator: " + dir.getPath());
     }
 
-    // ---- getDirectory / contains -------------------------------------------
+    // ---- name vs enum constant ----------------------------------------------
 
     /**
-     * {@code PREF}'s data-file name is {@code "pref"}, not {@code "PREF"} or
+     * {@code PREF}'s command-line name is {@code "pref"}, not {@code "PREF"} or
      * {@code "CUSTOMIZE"} - C's history left the switch name and the directory it points at
      * differing, and {@link AngbandDirs.ANGBAND_DIRS#getName()} is what carries the switch
      * spelling forward.
@@ -121,8 +135,11 @@ class AngbandDirsTest {
     void prefsNameDiffersFromItsEnumConstantName() {
         assertEquals("pref", AngbandDirs.ANGBAND_DIRS.PREF.getName());
         assertNotEquals(AngbandDirs.ANGBAND_DIRS.PREF.name(), AngbandDirs.ANGBAND_DIRS.PREF.getName());
-        assertEquals(AngbandDirs.ANGBAND_DIR_CUSTOMIZE, AngbandDirs.ANGBAND_DIRS.PREF.getPath());
+        assertEquals(AngbandDirs.BASE_DIR + SEP + "lib" + SEP + "customize" + SEP,
+                AngbandDirs.ANGBAND_DIRS.PREF.getPath());
     }
+
+    // ---- getDirectory / contains --------------------------------------------
 
     /**
      * Every name in {@code change_path_values} ({@code [C] src/main.c}) resolves back to its
@@ -163,7 +180,6 @@ class AngbandDirsTest {
         assertTrue(AngbandDirs.ANGBAND_DIRS.contains(dir.getName().toUpperCase()));
     }
 
-    // ---- mutation: setPath / setDirectory ----------------------------------
 
     /**
      * {@code contains} is false for a name no constant uses.
@@ -173,13 +189,80 @@ class AngbandDirsTest {
         assertFalse(AngbandDirs.ANGBAND_DIRS.contains("archives"));
     }
 
-    @AfterEach
-    void restoreSave() {
-        if (savedPath != null) {
-            AngbandDirs.ANGBAND_DIRS.SAVE.setPath(savedPath);
-            savedPath = null;
+    // ---- table order and whole-name matching --------------------------------
+
+    /**
+     * The constants run in the order of C's {@code change_path_values} ({@code [C] src/main.c}),
+     * which is also the order the usage text lists them in.
+     */
+    @Test
+    void theNamesRunInTheOrderOfCsChangePathValues() {
+        assertEquals(List.of("scores", "gamedata", "screens", "help", "pref", "fonts", "tiles",
+                        "sounds", "icons", "user", "save", "panic", "archive"),
+                Arrays.stream(AngbandDirs.ANGBAND_DIRS.values())
+                        .map(AngbandDirs.ANGBAND_DIRS::getName).toList());
+    }
+
+    /**
+     * C compares the whole name with {@code my_stricmp}, so a prefix, an extension, a padded name
+     * or the name of the directory on disk ({@code customize}) matches nothing.
+     *
+     * @param name a near miss
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"sav", "savee", " save", "save ", "save=", "customize", "PREFS"})
+    void aNearMissNameMatchesNothing(String name) {
+        assertNull(AngbandDirs.ANGBAND_DIRS.getDirectory(name));
+        assertFalse(AngbandDirs.ANGBAND_DIRS.contains(name));
+    }
+
+    /**
+     * C's {@code change_path()} stores the path it is handed, so {@code setDirectory} must not add
+     * a separator or make a relative path absolute; {@code Main} is where the separator is added.
+     */
+    @Test
+    void setDirectoryStoresTheGivenStringUnchanged() {
+        savedPath = AngbandDirs.ANGBAND_DIRS.SAVE.getPath();
+
+        AngbandDirs.setDirectory("save", "relative/dir");
+
+        assertEquals("relative/dir", AngbandDirs.ANGBAND_DIRS.SAVE.getPath());
+    }
+
+    /**
+     * Each {@code ANGBAND_DIR_*} is its own string in C, so {@code -duser=} leaves the
+     * directories that were built inside the user directory, and every other one, where they were.
+     */
+    @Test
+    void movingUserMovesNoOtherDirectory() {
+        AngbandDirs.ANGBAND_DIRS user = AngbandDirs.ANGBAND_DIRS.USER;
+        List<String> before = pathsOtherThan(user);
+        String original = user.getPath();
+
+        try {
+            AngbandDirs.setDirectory("user", "/somewhere/else/");
+
+            assertEquals("/somewhere/else/", user.getPath());
+            assertEquals(before, pathsOtherThan(user));
+        } finally {
+            user.setPath(original);
         }
     }
+
+    /**
+     * The current paths of every directory but one, in declaration order.
+     *
+     * @param excluded the directory to leave out
+     * @return the other directories' paths
+     */
+    private static List<String> pathsOtherThan(AngbandDirs.ANGBAND_DIRS excluded) {
+        return Arrays.stream(AngbandDirs.ANGBAND_DIRS.values())
+                .filter(dir -> dir != excluded)
+                .map(AngbandDirs.ANGBAND_DIRS::getPath)
+                .toList();
+    }
+
+    // ---- mutation: setPath / setDirectory -----------------------------------
 
     /**
      * {@link AngbandDirs.ANGBAND_DIRS#setPath} repoints the one copy
@@ -196,7 +279,7 @@ class AngbandDirsTest {
 
     /**
      * {@link AngbandDirs#setDirectory} looks the name up and writes through the constant it
-     * finds - the port of C rewriting an {@code ANGBAND_DIR_*} buffer in {@code main()}
+     * finds - the port of C's {@code change_path()} replacing an {@code ANGBAND_DIR_*} string
      * ({@code [C] src/main.c}).
      */
     @Test
@@ -219,5 +302,55 @@ class AngbandDirsTest {
         AngbandDirs.setDirectory("SAVE", "/somewhere/else/");
 
         assertEquals("/somewhere/else/", AngbandDirs.ANGBAND_DIRS.SAVE.getPath());
+    }
+
+    /**
+     * An unknown name ends the program with a failure status. C's {@code change_path()}
+     * ({@code [C] src/main.c}) falls out of its table and calls {@code quit_fmt()}, which exits with
+     * {@code EXIT_FAILURE}; the port exits with -1, its agreed failure status.
+     *
+     * <p>Run in a JVM of its own, because {@code System.exit} would take the test worker with it. The
+     * status is masked to a byte, since Unix reports -1 as 255. {@link UnknownNameProgram} prints a
+     * line on each side of the call, so a child that never reached it, or came back from it, fails.
+     *
+     * @param tempDir the child's working directory, so its log files are not left in the project
+     * @throws Exception if the child cannot be started or waited for
+     */
+    @Test
+    void setDirectoryEndsTheProgramForAnUnknownName(@TempDir Path tempDir) throws Exception {
+        Path output = tempDir.resolve("output.txt");
+        Process child = new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), UnknownNameProgram.class.getName())
+                .directory(tempDir.toFile())
+                .redirectErrorStream(true)
+                .redirectOutput(output.toFile())
+                .start();
+        try {
+            assertTrue(child.waitFor(60, TimeUnit.SECONDS), "the child JVM did not end");
+        } finally {
+            child.destroyForcibly();
+        }
+
+        String printed = Files.readString(output);
+        assertTrue(printed.contains("before"), "the child never reached setDirectory: " + printed);
+        assertFalse(printed.contains("after"), "setDirectory returned: " + printed);
+        assertEquals(255, child.exitValue() & 0xFF, printed);
+    }
+
+    /**
+     * The program {@link #setDirectoryEndsTheProgramForAnUnknownName} runs in its own JVM.
+     */
+    static class UnknownNameProgram {
+        /**
+         * Asks for a directory that does not exist, printing a line before and after.
+         *
+         * @param args unused
+         */
+        public static void main(String[] args) {
+            System.out.println("before");
+            AngbandDirs.setDirectory("archives", "/somewhere/else/");
+            System.out.println("after");
+        }
     }
 }

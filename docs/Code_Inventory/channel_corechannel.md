@@ -10,60 +10,60 @@
 
 ### **`CoreReceiver`** — *public class (top-level)*
   - Outline: The core's reading end of its own inbox: everything the front end has to say to the game.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CoreReceiver.queue`** → `LinkedBlockingQueue<UIMessage>` — *private final field*
-  - Outline: The core's inbox.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The core's inbox, shared with the `UISender` that writes to it.
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CoreReceiver.CoreReceiver(LinkedBlockingQueue<UIMessage>)`** — *public constructor*
-  - Outline: Constructor CoreReceiver commented in full before 260915, provenance stamp added on 260915.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Wraps the queue it is given, without copying it: the `UISender` must hold the same object, or nothing the front end sends ever arrives here.
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CoreReceiver.receive()`** → `UIMessage` — *public method*
   - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`CoreSender.java`](../../src/main/java/uk/co/jackoftradesltd/channel/corechannel/CoreSender.java)
 
 ### **`CoreSender`** — *public class (top-level)*
   - Outline: The core's writing end of the UI thread's inbox: the one way the game can say anything to the front end.
   - Coded: before 260915 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CoreSender.queue`** → `LinkedBlockingQueue<ChannelMessage>` — *private final field*
   - Outline: The UI thread's inbox.
-  - Coded: unstamped · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CoreSender.CoreSender(LinkedBlockingQueue<ChannelMessage>)`** — *public constructor*
-  - Outline: Constructor CoreSender commented in full before 260915, provenance stamp added on 260915.
-  - Coded: unstamped · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Wraps the queue it is given, without copying it: the `UIReceiver` must hold the same object, or nothing sent here is ever delivered.
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CoreSender.send(CoreMessage)`** → `void` — *public method*
   - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

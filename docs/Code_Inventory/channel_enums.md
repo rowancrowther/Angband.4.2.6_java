@@ -256,14 +256,14 @@
 ### **`UILifecycleEvent`** — *public enum (top-level)*
   - Outline: What the front end can ask of the core about its life, as opposed to about the game.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UILifecycleEvent constants`** — *enum constants (2)*
   - Outline: 2 of 2 documented. Names: START, SAVE_AND_STOP.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

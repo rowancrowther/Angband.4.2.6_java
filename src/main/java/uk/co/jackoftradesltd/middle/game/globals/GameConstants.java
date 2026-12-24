@@ -44,6 +44,7 @@ import uk.co.jackoftradesltd.middle.objects.enums.ResType;
 import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import uk.co.jackoftradesltd.middle.player.PlayerProperty;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -175,7 +176,7 @@ public class GameConstants {
      *
      * <p>Field ANGBAND_INI coded before 261010, commented in full on 261010.
      */
-    public static final String ANGBAND_INI = AngbandDirs.BASE_DIR + "angband.ini";
+    public static final String ANGBAND_INI = AngbandDirs.BASE_DIR + File.separatorChar + "angband.ini";
 
     /**
      * Name of the platform-specific back end, C's {@code ANGBAND_SYS} ({@code init.c}, default
@@ -192,7 +193,7 @@ public class GameConstants {
      *
      * <p>Field iniFile coded before 261010, commented in full on 261010.
      */
-    public static final String iniFile = AngbandDirs.BASE_DIR + "angband.ini";
+    public static final String iniFile = AngbandDirs.BASE_DIR + File.separatorChar + "angband.ini";
     /**
      * Number of cave profiles loaded from {@code dungeon_profile.txt} - C's
      * {@code z_info->profile_max}, the bound on the level builders. Written by

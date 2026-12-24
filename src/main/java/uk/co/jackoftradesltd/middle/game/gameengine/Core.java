@@ -366,9 +366,10 @@ public class Core {
                                 .send(new CoreMessage.LifecycleCoreMessage(CoreLifecycleEvent.STOPPED));
                         return true;
                     }
-                    // Nothing to do with it yet - the window is up and the data is
-                    // already loaded by the time it arrives. This is where character
-                    // birth goes in Chapter 3.
+                    // Nothing to do with it yet. The window is up, but the data may not
+                    // be loaded: the load reads this inbox too, while it waits for
+                    // UIEntriesLoaded, and gameConstantsFinishedLoading is unset then.
+                    // This is where character birth goes in Chapter 3.
                     case START -> {
                         if (!gameConstantsFinishedLoading) {
                             // Send a new message to tell the UI to wait and resend the START command?

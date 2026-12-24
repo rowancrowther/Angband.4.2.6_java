@@ -353,17 +353,20 @@ public class SwingUI {
     }
     
     /**
-     * Tell the core the front end is up and it may begin. The document's step 1.5, and the first
-     * message ever to cross in this direction.
+     * Tell the core the front end is up. The document's step 1.5.
      *
-     * <p>Sent after the window is visible, so the core's first act - loading the data and
-     * reporting its progress - has somewhere to be painted. Nothing enforces that ordering, and
-     * nothing needs to: the channel buffers, so a message sent early would wait rather than be
-     * lost. Sending it late is a choice about what the player sees, not about correctness.
+     * <p>Sent from the EDT, on {@link #init()}'s last line, once the window is visible. Everything
+     * else this half tells the core is sent by the UI thread, from {@code UILoop} or
+     * {@code Main.startSwingUI}.
      *
-     * <p>Sent from the EDT, on {@link #init()}'s last line, while the core is already running and
-     * blocked on its inbox waiting for exactly this. Every other thing this half tells the core is
-     * sent by the UI thread from {@code UILoop}.
+     * <p>The core does not wait for this before loading the data: {@code Core.gameLoop} starts the
+     * load as soon as its own thread runs. The channel buffers, so the message sits on the core's
+     * inbox until something reads it. That is either the load, when it stops part-way through to
+     * wait for {@code UIEntriesLoaded}, or the loop that follows the load.
+     *
+     * <p>Outstanding: {@code Core.handleChannelOutput} only logs {@code START}, whichever of the two
+     * reads it. One read during the load is used up there and not kept for afterwards, which will
+     * matter once character birth hangs off it.
      *
      * <p><b>Which makes this the one place the EDT reaches past its own end.</b> The whole point of
      * {@link EDTChannel} is that the event dispatch thread is given a send-only view and so cannot
@@ -375,6 +378,8 @@ public class SwingUI {
      * that end writes to this half's own inbox, not the core's, so the EDT would be telling the UI
      * thread to tell the core - the shapes the close request already has, and a defensible answer,
      * but a different one from what this line does today.
+     *
+     * <p>Function sendStartToCore coded before 261224, commented in full on 261224.
      */
     private void sendStartToCore() {
         UIMessage.LifecycleUIMessage uiMessage = new UIMessage.LifecycleUIMessage(UILifecycleEvent.START);

@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7415 items.
-- Checked (every one of the four boxes ticked): 180 of 634 files, 1411 of 7415 items.
+- Checked (every one of the four boxes ticked): 183 of 634 files, 1448 of 7415 items.
 
 ## Packages
 
@@ -70,8 +70,8 @@
 - [x] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
 - [x] [`channel`](channel.md) — 8 files, 20 items
 - [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
-- [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
-- [ ] [`channel/directories`](channel_directories.md) — 1 files, 29 items
+- [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
+- [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [ ] [`channel/enums`](channel_enums.md) — 8 files, 34 items
 - [ ] [`channel/globals`](channel_globals.md) — 2 files, 12 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
@@ -149,26 +149,27 @@
 
 ## Last merge
 
-- 5647 ticked boxes carried over onto matching items.
+- 5795 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 17 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 18 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_colour.md → ColourEnum.java → ColourEnum
-- channel_colour.md → ColourEnum.java → ColourEnum constants
-- channel_colour.md → ColourEnum.java → ColourEnum.basicColours
-- channel_colour.md → ColourEnum.java → ColourEnum.colourCharacter
-- channel_colour.md → ColourEnum.java → ColourEnum.colourName
-- channel_colour.md → ColourEnum.java → ColourEnum.colourTranslate
-- channel_colour.md → ColourEnum.java → ColourEnum.ColourEnum(char, String, char\[\])
-- channel_colour.md → ColourEnum.java → ColourEnum.attributeToString(ColourEnum)
-- channel_colour.md → ColourEnum.java → ColourEnum.lookup(String)
-- channel_colour.md → ColourEnum.java → ColourEnum.lookup(char)
-- channel_colour.md → ColourEnum.java → ColourEnum.forTranslation(ColourTranslation)
-- channel_colour.md → ColourEnum.java → ColourEnum.translateColour(ColourEnum, ColourTranslation, int)
-- channel_colour.md → ColourTranslation.java → ColourTranslation
-- channel_colour.md → ColourTranslation.java → ColourTranslation constants
-- channel_colour.md → ColourTranslation.java → ColourTranslation.value
-- channel_colour.md → ColourTranslation.java → ColourTranslation.ColourTranslation(int)
-- channel_colour.md → ColourTranslation.java → ColourTranslation.getValue()
+- channel_directories.md → AngbandDirs.java → AngbandDirs
+- channel_directories.md → AngbandDirs.java → AngbandDirs.libPath
+- channel_directories.md → AngbandDirs.java → AngbandDirs.userPath
+- channel_directories.md → AngbandDirs.java → AngbandDirs.logger
+- channel_directories.md → AngbandDirs.java → AngbandDirs.BASE_DIR
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIR_ICONS
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIR_CUSTOMIZE
+- channel_directories.md → AngbandDirs.java → AngbandDirs.setDirectory(String, String)
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS constants
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.name
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.path
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.ANGBAND_DIRS(String, String)
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.getDirectory(String)
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.contains(String)
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.getName()
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.getPath()
+- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.setPath(String)

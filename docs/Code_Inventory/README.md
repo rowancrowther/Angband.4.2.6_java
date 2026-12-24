@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7415 items.
-- Checked (every one of the four boxes ticked): 178 of 634 files, 1394 of 7415 items.
+- Checked (every one of the four boxes ticked): 180 of 634 files, 1411 of 7415 items.
 
 ## Packages
 
@@ -69,7 +69,7 @@
 - [x] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
 - [x] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
 - [x] [`channel`](channel.md) — 8 files, 20 items
-- [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
+- [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [ ] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [ ] [`channel/enums`](channel_enums.md) — 8 files, 34 items
@@ -149,20 +149,26 @@
 
 ## Last merge
 
-- 5579 ticked boxes carried over onto matching items.
+- 5647 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 11 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 17 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel.md → Channels.java → Channels
-- channel.md → Channels.java → Channels.create()
-- channel.md → CoreChannel.java → CoreChannel
-- channel.md → EDTChannel.java → EDTChannel
-- channel.md → EDTSender.java → EDTSender
-- channel.md → EDTSender.java → EDTSender.queue
-- channel.md → EDTSender.java → EDTSender.EDTSender(LinkedBlockingQueue\<ChannelMessage\>)
-- channel.md → EDTSender.java → EDTSender.send(UIMessage)
-- channel.md → Receiver.java → Receiver
-- channel.md → Receiver.java → Receiver.receive()
-- channel.md → StartupOptions.java → StartupOptions
+- channel_colour.md → ColourEnum.java → ColourEnum
+- channel_colour.md → ColourEnum.java → ColourEnum constants
+- channel_colour.md → ColourEnum.java → ColourEnum.basicColours
+- channel_colour.md → ColourEnum.java → ColourEnum.colourCharacter
+- channel_colour.md → ColourEnum.java → ColourEnum.colourName
+- channel_colour.md → ColourEnum.java → ColourEnum.colourTranslate
+- channel_colour.md → ColourEnum.java → ColourEnum.ColourEnum(char, String, char\[\])
+- channel_colour.md → ColourEnum.java → ColourEnum.attributeToString(ColourEnum)
+- channel_colour.md → ColourEnum.java → ColourEnum.lookup(String)
+- channel_colour.md → ColourEnum.java → ColourEnum.lookup(char)
+- channel_colour.md → ColourEnum.java → ColourEnum.forTranslation(ColourTranslation)
+- channel_colour.md → ColourEnum.java → ColourEnum.translateColour(ColourEnum, ColourTranslation, int)
+- channel_colour.md → ColourTranslation.java → ColourTranslation
+- channel_colour.md → ColourTranslation.java → ColourTranslation constants
+- channel_colour.md → ColourTranslation.java → ColourTranslation.value
+- channel_colour.md → ColourTranslation.java → ColourTranslation.ColourTranslation(int)
+- channel_colour.md → ColourTranslation.java → ColourTranslation.getValue()

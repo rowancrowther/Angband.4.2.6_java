@@ -480,18 +480,29 @@ class ChannelsTest {
         }
 
         /**
-         * Sending never blocks, however far behind the reader is. The core must not be paced by
-         * the display: a burst of events during level generation has to be absorbed, not waited
-         * on.
+         * Sending never blocks, however far behind the reader is, and nothing sent is lost. The
+         * core must not be paced by the display: a burst of events during level generation has to
+         * be absorbed, not waited on. The messages are read back because {@code CoreSender}
+         * discards what {@code offer} returns, so a dropped message would otherwise go unnoticed.
+         *
+         * <p>Function sendingDoesNotWaitForAReader coded before 261224, updated on 261224 to check
+         * that every message arrives.
          */
         @Test
-        void sendingDoesNotWaitForAReader() {
+        void sendingDoesNotWaitForAReader() throws InterruptedException {
             Channels channels = Channels.create();
             Sender<CoreMessage> sender = channels.coreChannel().coreSender();
+            List<CoreMessage> sent = new ArrayList<>();
 
             for (int i = 0; i < 1_000; i++) {
-                sender.send(new CoreMessage.TextCoreMessage(GameEventType.EVENT_INITSTATUS,
-                        "note " + i));
+                CoreMessage message = new CoreMessage.TextCoreMessage(
+                        GameEventType.EVENT_INITSTATUS, "note " + i);
+                sender.send(message);
+                sent.add(message);
+            }
+
+            for (CoreMessage message : sent) {
+                assertSame(message, channels.uiChannel().uiReceiver().receive());
             }
         }
     }

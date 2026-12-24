@@ -33,6 +33,10 @@ import java.util.concurrent.LinkedBlockingQueue;
  * {@link CoreMessage}. Wide field, narrow method: that gap is where the core's inability to forge
  * a UI message lives, and it is checked by the compiler rather than by anybody remembering.
  * <p>
+ * C has no counterpart. Its core and front end share one thread: {@code game-event.c}, function
+ * {@code event_signal()}, calls each registered handler directly. The port runs the two halves on
+ * separate threads, so the core puts a message on a queue for the UI thread to take.
+ * <p>
  * Class CoreSender coded before 260915, commented in full on 261224.
  *
  * @see uk.co.jackoftradesltd.channel.uichannel.UIReceiver the other end of this queue
@@ -40,14 +44,20 @@ import java.util.concurrent.LinkedBlockingQueue;
 public class CoreSender implements Sender<CoreMessage> {
 
     /**
-     * The UI thread's inbox. Shared with the {@code UIReceiver} that reads it.
+     * The UI thread's inbox. Shared with the {@code UIReceiver} that reads it, and with the
+     * {@code EDTSender} that is its other writer. It is unbounded, and messages come off it in the
+     * order they went on, whichever of the two writers sent them.
      * <p>
-     * Field queue commented in full before 260915, provenance stamp added on 260915.
+     * Field queue coded before 260915, commented in full on 261224.
      */
     private final LinkedBlockingQueue<ChannelMessage> queue;
 
     /**
-     * Constructor CoreSender commented in full before 260915, provenance stamp added on 260915.
+     * Wraps the queue it is given, without copying it: the {@code UIReceiver} must hold the same
+     * object, or nothing sent here is ever delivered.
+     * {@link uk.co.jackoftradesltd.channel.Channels#create()} sees to that.
+     * <p>
+     * Constructor CoreSender coded before 260915, commented in full on 261224.
      *
      * @param queue the UI thread's inbox, obtained from {@link uk.co.jackoftradesltd.channel.Channels}
      */
@@ -58,12 +68,13 @@ public class CoreSender implements Sender<CoreMessage> {
     /**
      * {@inheritDoc}
      * <p>
-     * {@code offer} rather than {@code put}: on an unbounded queue it can never fail, so its
-     * {@code boolean} return carries no information and discarding it is honest. It also cannot
-     * block, which keeps the core running at the speed of the game rather than the speed of the
-     * display.
+     * {@code offer} rather than {@code put}: on an unbounded queue it always accepts a non-null
+     * message, so its {@code boolean} return carries no information and discarding it is honest. It
+     * also cannot block, which keeps the core running at the speed of the game rather than the speed
+     * of the display. A null message is refused by the queue with a {@link NullPointerException},
+     * and nothing is added.
      * <p>
-     * Function send commented in full before 260915, provenance stamp added on 260915.
+     * Function send coded before 260915, commented in full on 261224.
      */
     @Override
     public void send(CoreMessage message) {

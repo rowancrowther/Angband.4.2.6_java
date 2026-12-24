@@ -42,28 +42,28 @@
 ### **`CoreSender`** — *public class (top-level)*
   - Outline: The core's writing end of the UI thread's inbox: the one way the game can say anything to the front end.
   - Coded: before 260915 · Commented: in full 261224
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`CoreSender.queue`** → `LinkedBlockingQueue<ChannelMessage>` — *private final field*
   - Outline: The UI thread's inbox.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`CoreSender.CoreSender(LinkedBlockingQueue<ChannelMessage>)`** — *public constructor*
   - Outline: Constructor CoreSender commented in full before 260915, provenance stamp added on 260915.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`CoreSender.send(CoreMessage)`** → `void` — *public method*
   - Outline: ``
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

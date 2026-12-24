@@ -96,10 +96,12 @@ public sealed interface CoreMessage extends ChannelMessage permits CoreMessage.S
      * the concrete implementation <em>is</em> the tag — one class per union member, for example
      * {@code EventDataGrid} for {@link GameEventType#EVENT_MAP}'s {@code point} or {@code
      * EventDataExplosion} for {@link GameEventType#EVENT_EXPLOSION}'s {@code explosion} struct.
-     * {@link GameEventType#EVENT_MISSILE} carries no implementation yet, so a message for it cannot
-     * currently be constructed; see that constant's own note.
+     * {@link GameEventType#EVENT_MISSILE}'s implementation, {@code EventDataMissile}, is still on the
+     * core side in {@code middle.game.event}, because it holds a core object; see that constant's own
+     * note.
      * <p>
-     * Record GameEventCoreMessage coded before 260909, commented in full on 260909.
+     * Record GameEventCoreMessage coded before 260909, commented in full on 260909, updated on 261224
+     * for {@code EventDataMissile}.
      *
      * @param type which event occurred
      * @param data the event's payload; the runtime type of this value, not {@code type}, is what a

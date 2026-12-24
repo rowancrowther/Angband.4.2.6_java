@@ -102,6 +102,34 @@ class ChannelEnumsTest {
             assertNotNull(GameEventType.EVENT_MESSAGE);
         }
 
+        /**
+         * C lists each {@code EVENT_ENTER_*} with its {@code EVENT_LEAVE_*} straight after it, for
+         * init, birth, game, world, store and death ({@code game-event.h}). A constant lost or
+         * swapped in that run breaks a pair.
+         */
+        @Test
+        void everyEnterEventIsFollowedByItsLeaveEvent() {
+            GameEventType[] all = GameEventType.values();
+            List<GameEventType> enters = Arrays.stream(all)
+                    .filter(type -> type.name().startsWith("EVENT_ENTER_"))
+                    .toList();
+
+            assertEquals(6, enters.size(), "C has six EVENT_ENTER_* constants");
+            for (GameEventType enter : enters) {
+                assertEquals(enter.name().replace("ENTER", "LEAVE"), all[enter.ordinal() + 1].name());
+            }
+        }
+
+        /**
+         * {@code EVENT_PLAYER_NAME} is sent alongside {@code EVENT_RACE_CLASS}, the event C fires for
+         * {@code PR_MISC}, and sits straight after it.
+         */
+        @Test
+        void thePortOnlyPlayerNameEventFollowsRaceClass() {
+            assertEquals(GameEventType.EVENT_RACE_CLASS.ordinal() + 1,
+                    GameEventType.EVENT_PLAYER_NAME.ordinal());
+        }
+
         @Test
         void noEventTypeIsListedTwice() {
             assertNoDuplicates(GameEventType.values());
@@ -251,7 +279,7 @@ class ChannelEnumsTest {
 
     /**
      * Tests for {@link ChannelEntryFlag}, the port of C's anonymous {@code entry_flag} enum and its
-     * {@code entry_flags[]} table ({@code src/ui-entry.c:77-88}).
+     * {@code entry_flags[]} table ({@code src/ui-entry.c}).
      *
      * @author Rowan Crowther
      */
@@ -260,12 +288,12 @@ class ChannelEnumsTest {
 
         /**
          * C's enum has two members, {@code ENTRY_FLAG_TIMED_AUX} and {@code ENTRY_FLAG_TEMPLATE_ONLY}
-         * ({@code ui-entry.c:77-81}).
+         * ({@code ui-entry.c}).
          */
         @Test
         void thereAreAsManyEntryFlagsAsInTheCOriginal() {
             assertEquals(2, ChannelEntryFlag.values().length,
-                    "C's entry_flag enum has 2 members (ui-entry.c:77-81)");
+                    "C's entry_flag enum has 2 members (ui-entry.c)");
         }
 
         @Test
@@ -276,7 +304,7 @@ class ChannelEnumsTest {
         /**
          * {@code UIEntryAssembler} and {@code UIEntryBaseAssembler} resolve a data file's
          * {@code flags:} string via {@code ChannelEntryFlag.valueOf("ENTRY_FLAG_" + flagName)} — the
-         * Java form of looking a name up in C's {@code entry_flags[]} table ({@code ui-entry.c:86-88}).
+         * Java form of looking a name up in C's {@code entry_flags[]} table ({@code ui-entry.c}).
          * That table has exactly one row, {@code {"TIMED_AS_AUX", ENTRY_FLAG_TIMED_AUX}}, so that is
          * the only string a {@code flags:} directive can ever name.
          */
@@ -285,11 +313,11 @@ class ChannelEnumsTest {
             assertSame(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX,
                     ChannelEntryFlag.valueOf("ENTRY_FLAG_" + "TIMED_AS_AUX"),
                     "C's entry_flags[] table binds the string \"TIMED_AS_AUX\" to ENTRY_FLAG_TIMED_AUX "
-                            + "(ui-entry.c:87)");
+                            + "(ui-entry.c)");
         }
 
         /**
-         * {@code ENTRY_FLAG_TEMPLATE_ONLY} is C's internal-only flag ({@code ui-entry.c:79}: "used
+         * {@code ENTRY_FLAG_TEMPLATE_ONLY} is C's internal-only flag ({@code ui-entry.c}: "used
          * internally; not set from within the configuration files") — it exists as a distinct
          * constant but {@code entry_flags[]} never names it, so no {@code flags:} directive can ever
          * resolve to it the way {@code ENTRY_FLAG_TIMED_AS_AUX} can.

@@ -9,8 +9,8 @@
 ## [`ChannelMessage.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/ChannelMessage.java)
 
 ### **`ChannelMessage`** — *public sealed interface (top-level)*
-  - Outline: The root of the protocol: anything that can cross between the two halves of the game.
-  - Coded: unstamped · Commented: unstamped
+  - Outline: The root of the protocol: anything that can travel on a channel.
+  - Coded: before 261224 · Commented: in full 261224
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -113,7 +113,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`UIMessage.SimpleUIMessage`** — *record (nested)*
-  - Outline: A game event with no data beyond the fact that it happened, sent from the UI side rather than the core's - `CoreMessage.SimpleCoreMessage`'s counterpart, same shapes, opposite direction.
+  - Outline: A game event with no data beyond the fact that it happened, sent from the UI side rather than the core's - `CoreMessage.SimpleCoreMessage`'s counterpart, same shape, opposite direction.
   - Coded: before 260915 · Commented: in full 261223
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

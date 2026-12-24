@@ -11,94 +11,94 @@
 ### **`Angband`** — *public class (top-level)*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Angband.versionName`** → `String` — *public static final field*
   - Outline: The game's name - C's `VERSION_NAME` (`[C] src/buildid.h`).
-  - Coded: before 260915 · Commented: in full 260915
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Angband.versionString`** → `String` — *public static final field*
   - Outline: The game's version number - C's `VERSION_STRING` (`[C] src/buildid.c`), which this port always resolves to the fallback literal since neither of C's build-time overrides (`HAVE_VERSION_H`, `BUILD_ID`) is ported.
-  - Coded: before 260915 · Commented: in full 260915
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Angband.buildId`** → `String` — *public static final field*
-  - Outline: Combined build identifier (name + version) - C's `buildid` (`[C] src/buildid.c`).
-  - Coded: before 260915 · Commented: in full 260915
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The game's name and version number joined by one space, `"Angband 4.2.6"` - C's `buildid` (`[C] src/buildid.c`).
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Angband.buildVer`** → `String` — *public static final field*
-  - Outline: Build version (same as `#versionString`) - C's `buildver` (`[C] src/buildid.c`).
-  - Coded: before 260915 · Commented: in full 260915
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The version number without the game's name (same as `#versionString`) - C's `buildver` (`[C] src/buildid.c`).
+  - Coded: before 260915 · Commented: in full 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Angband.copyright`** → `String` — *public static final field*
-  - Outline: The full copyright and licence notice shown to the player - C's `copyright` (`[C] src/buildid.c`), with one line appended crediting the Java port.
-  - Coded: before 260915 · Commented: in full 260915
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The full copyright and licence notice - C's `copyright` (`[C] src/buildid.c`), followed by a blank line and a line crediting the Java port.
+  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261224
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ChannelRegistry.java`](../../src/main/java/uk/co/jackoftradesltd/channel/globals/ChannelRegistry.java)
 
 ### **`ChannelRegistry`** — *public class (top-level)*
   - Outline: Game constants that both the core and the front end read: the number of player stats, the energy a creature gains at each speed, and the highest character level.
   - Coded: before 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChannelRegistry.STAT_MAX`** → `int` — *public static final field*
   - Outline: The number of player stats, 5: strength, intelligence, wisdom, dexterity and constitution.
   - Coded: before 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChannelRegistry.energyPerSpeed`** → `int[]` — *private static final field*
   - Outline: The energy gained per game turn at each speed, indexed by the speed itself: 200 entries for speeds 0 to 199, where 110 is normal.
   - Coded: before 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChannelRegistry.extractEnergy(int)`** → `int` — *public static method*
   - Outline: Returns the energy a creature moving at `speed` gains in one game turn, before the world's move-energy scaling.
   - Coded: on 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChannelRegistry.PY_MAX_LEVEL`** → `int` — *private static field*
   - Outline: The highest character level.
   - Coded: before 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChannelRegistry.getPYMaxLevel()`** → `int` — *public static method*
   - Outline: Returns the highest character level, C's `PY_MAX_LEVEL` (`player.h`).
   - Coded: before 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ChannelRegistry.setPYMaxLevel(int)`** → `void` — *public static method*
   - Outline: Sets the highest character level.
   - Coded: before 261224 · Commented: in full 261224
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

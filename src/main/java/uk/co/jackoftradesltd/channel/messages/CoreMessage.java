@@ -39,8 +39,8 @@ import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
  * this whole arrangement exists to remove. <b>What crosses a channel is the event, not the
  * drawing.</b>
  * <p>
- * Sealed, so a {@code switch} in the front end covering all three members needs no {@code
- * default}, and adding a fourth breaks the build at every place that must learn about it. That is
+ * Sealed, so a {@code switch} in the front end covering all four members needs no {@code
+ * default}, and adding a fifth breaks the build at every place that must learn about it. That is
  * the intended way to find them.
  *
  * @see UIMessage the traffic going the other way

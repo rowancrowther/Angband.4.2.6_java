@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7418 items.
-- Checked (every one of the four boxes ticked): 191 of 634 files, 1485 of 7418 items.
+- Checked (every one of the four boxes ticked): 193 of 634 files, 1498 of 7418 items.
 
 ## Packages
 
@@ -73,7 +73,7 @@
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
-- [ ] [`channel/globals`](channel_globals.md) — 2 files, 13 items
+- [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 5943 ticked boxes carried over onto matching items.
+- 5995 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

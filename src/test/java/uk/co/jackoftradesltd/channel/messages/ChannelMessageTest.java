@@ -89,6 +89,19 @@ class ChannelMessageTest {
     }
 
     /**
+     * The root declares nothing: it is only the type a queue and a switch are written against. A
+     * member added here would be a first step back towards one message class with a tag field.
+     * C has no counterpart, so the expectation comes from the protocol's design.
+     */
+    @Test
+    void theProtocolRootDeclaresNothing() {
+        assertTrue(ChannelMessage.class.isInterface(), "the root must not carry state");
+        assertEquals(0, ChannelMessage.class.getDeclaredMethods().length);
+        assertEquals(0, ChannelMessage.class.getDeclaredFields().length);
+        assertEquals(0, ChannelMessage.class.getDeclaredClasses().length);
+    }
+
+    /**
      * Both branches are themselves sealed, so a switch can go a level deeper and still be
      * exhaustive without a default arm.
      */
@@ -117,37 +130,37 @@ class ChannelMessageTest {
     }
 
     /**
-     * The core channel is the UI thread's single inbox, so it is typed as the protocol root and
+     * {@code uiQueue} is the UI thread's single inbox, so it is typed as the protocol root and
      * has to carry both senders' messages. Checked against a real queue rather than inferred from
      * the declaration.
      */
     @Test
     void bothSendersFitThroughOneChannelInOrder() throws InterruptedException {
-        LinkedBlockingQueue<ChannelMessage> coreChannel = new LinkedBlockingQueue<>();
+        LinkedBlockingQueue<ChannelMessage> uiQueue = new LinkedBlockingQueue<>();
 
         ChannelMessage fromCore = new CoreMessage.SimpleCoreMessage(GameEventType.EVENT_ENTER_INIT);
         ChannelMessage fromUi = new UIMessage.LifecycleUIMessage(UILifecycleEvent.START);
 
-        coreChannel.put(fromCore);
-        coreChannel.put(fromUi);
+        uiQueue.put(fromCore);
+        uiQueue.put(fromUi);
 
-        assertEquals(fromCore, coreChannel.take());
-        assertEquals(fromUi, coreChannel.take());
-        assertTrue(coreChannel.isEmpty());
+        assertEquals(fromCore, uiQueue.take());
+        assertEquals(fromUi, uiQueue.take());
+        assertTrue(uiQueue.isEmpty());
     }
 
     /**
-     * The UI channel is typed to the UI's messages alone, so the core cannot send on it by type.
+     * {@code coreQueue}, the core's inbox, is typed to the UI's messages alone, so the core cannot send on it by type.
      * Nothing to assert at runtime — the check is that this compiles with the narrower element
      * type, and would not if {@code UIMessage} stopped being a distinct branch.
      */
     @Test
-    void theUiChannelAcceptsOnlyUiMessages() throws InterruptedException {
-        LinkedBlockingQueue<UIMessage> uiChannel = new LinkedBlockingQueue<>();
+    void theCoreInboxAcceptsOnlyUiMessages() throws InterruptedException {
+        LinkedBlockingQueue<UIMessage> coreQueue = new LinkedBlockingQueue<>();
 
-        uiChannel.put(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP));
+        coreQueue.put(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP));
 
-        assertEquals(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP), uiChannel.take());
+        assertEquals(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP), coreQueue.take());
     }
 
     /**

@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code ui_entry_has_category} / {@code ui_entry_search_categories}), the
  * flag test ({@link UIEntry#entryFlagHas(ChannelEntryFlag)}, which ports the
  * {@code entry->flags & ENTRY_FLAG_*} bit test), and
- * {@link StatElemType#fromValue(String)} (which ports the linear scan
+ * {@link StatElemType#lookup(String)} (which ports the linear scan
  * over C's {@code name_parameters[]} table in {@code parse_entry_parameter}).
  *
  * @author Rowan Crowther
@@ -123,25 +123,54 @@ class UIEntryTest {
         assertFalse(e.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY));
     }
 
-    // ---- StatElemType.fromValue -----------------------------------------------------------------
+    // ---- StatElemType.lookup --------------------------------------------------------------------
 
     @Test
-    void fromValueResolvesTheStatAndElementParameterNames() {
+    void lookupResolvesTheStatAndElementParameterNames() {
         // Matches the "stat"/"element" entries of C's name_parameters[] (ui-entry.c).
-        assertEquals(StatElemType.STAT, StatElemType.fromValue("stat"));
-        assertEquals(StatElemType.ELEMENT, StatElemType.fromValue("element"));
+        assertEquals(StatElemType.STAT, StatElemType.lookup("stat"));
+        assertEquals(StatElemType.ELEMENT, StatElemType.lookup("element"));
     }
 
     @Test
-    void fromValueResolvesTheEmptyStringToNone() {
+    void lookupResolvesTheEmptyStringToNone() {
         // Matches C's dummy "" entry in name_parameters[], used when parameter: is unset.
-        assertEquals(StatElemType.NONE, StatElemType.fromValue(""));
+        assertEquals(StatElemType.NONE, StatElemType.lookup(""));
     }
 
     @Test
-    void fromValueReturnsNullForAnUnrecognisedName() {
+    void lookupReturnsNullForAnUnrecognizedName() {
         // Matches parse_entry_parameter (ui-entry.c) falling through to PARSE_ERROR_INVALID_VALUE.
-        assertNull(StatElemType.fromValue("bogus"));
+        assertNull(StatElemType.lookup("bogus"));
+    }
+
+    @Test
+    void lookupIsCaseSensitiveAsStreqIs() {
+        // parse_entry_parameter (ui-entry.c) compares with streq, so only the lower-case names in
+        // name_parameters[] match; any other case is PARSE_ERROR_INVALID_VALUE.
+        assertNull(StatElemType.lookup("STAT"));
+        assertNull(StatElemType.lookup("Element"));
+    }
+
+    @Test
+    void lookupNeedsTheWholeNameAsStreqDoes() {
+        // streq (ui-entry.c, parse_entry_parameter) takes no prefix, extension or padding.
+        for (String name : List.of("sta", "stats", "elem", "elements", "stat ", " element", " ")) {
+            assertNull(StatElemType.lookup(name), "'" + name + "'");
+        }
+    }
+
+    @Test
+    void lookupHasNoSpelledOutNameForTheUnparameterizedCase() {
+        // C's name_parameters[0] is named "", so "none" is PARSE_ERROR_INVALID_VALUE.
+        assertNull(StatElemType.lookup("none"));
+        assertNull(StatElemType.lookup("NONE"));
+    }
+
+    @Test
+    void thereIsOneConstantPerNameParametersRow() {
+        // name_parameters[] (ui-entry.c) has three rows: "", "element" and "stat".
+        assertEquals(3, StatElemType.values().length);
     }
 
     // ---- uiEntryHasCategory: strcmp semantics -------------------------------------------------

@@ -18,33 +18,86 @@
 package uk.co.jackoftradesltd.channel.enums;
 
 /**
- * The kinds of UI event the front end can deliver to the game, mirroring the
- * {@code EVT_*} event types of the C original's user-interface event system
- * ({@code src/ui-event.h}).
+ * The kinds of event the UI works with: the port of C's {@code ui_event_type} in
+ * {@code ui-event.h}. The first four after {@link #EVT_NONE} are raw input from the display; the
+ * last four are what a menu makes of that input.
+ *
+ * <p>C numbers these as separate bits ({@code 0x0001} to {@code 0x0080}), so that several can be
+ * combined into one mask, as {@code menu_select()} in {@code ui-menu.c} does with its
+ * {@code notify} argument. The constants here carry no number: a combination is held as a
+ * {@link uk.co.jackoftradesltd.channel.utils.Flag} of this type instead.
+ *
+ * <p>Class UiEventType coded before 261224, commented in full on 261224.
  *
  * @author Rowan Crowther
  */
 public enum UiEventType {
     /**
-     * No event / empty event. @author Rowan Crowther
+     * No event. C gives it the value 0, so it is what an empty {@code ui_event} holds and it can
+     * never match a bit test. A Java set that has this constant switched on does report it as present,
+     * so it should not be put into a set standing for a C mask.
+     *
+     * <p>Constant EVT_NONE coded before 261224, commented in full on 261224.
      */
     EVT_NONE,
+
     /**
-     * A keyboard key press. @author Rowan Crowther
+     * A keypress.
+     *
+     * <p>Constant EVT_KBRD coded before 261224, commented in full on 261224.
      */
     EVT_KBRD,
-    /** A mouse action (click/move). @author Rowan Crowther */
+
+    /**
+     * A mouse press.
+     *
+     * <p>Constant EVT_MOUSE coded before 261224, commented in full on 261224.
+     */
     EVT_MOUSE,
-    /** The display was resized. @author Rowan Crowther */
+
+    /**
+     * The display was resized. {@code ui-term.c} raises it, and the game and the menus respond by
+     * redrawing.
+     *
+     * <p>Constant EVT_RESIZE coded before 261224, commented in full on 261224.
+     */
     EVT_RESIZE,
-    /** An on-screen button was activated. @author Rowan Crowther */
+
+    /**
+     * An on-screen button was pressed. The input functions in {@code ui-input.c} turn it into a
+     * keypress for callers that only want keys.
+     *
+     * <p>Constant EVT_BUTTON coded before 261224, commented in full on 261224.
+     */
     EVT_BUTTON,
-    /** The user pressed escape / cancelled. @author Rowan Crowther */
+
+    /**
+     * Leave the current menu. One of the abstract events a menu produces in response to input;
+     * {@code menu_select()} in {@code ui-menu.c} always reports it to its caller.
+     *
+     * <p>Constant EVT_ESCAPE coded before 261224, commented in full on 261224.
+     */
     EVT_ESCAPE,
-    /** A movement command. @author Rowan Crowther */
+
+    /**
+     * The menu cursor has moved.
+     *
+     * <p>Constant EVT_MOVE coded before 261224, commented in full on 261224.
+     */
     EVT_MOVE,
-    /** A menu/list selection. @author Rowan Crowther */
+
+    /**
+     * A menu entry has been chosen. {@code menu_select()} always reports it to its caller.
+     *
+     * <p>Constant EVT_SELECT coded before 261224, commented in full on 261224.
+     */
     EVT_SELECT,
-    /** A switch between contexts/panels. @author Rowan Crowther */
+
+    /**
+     * Switch to another menu or panel, as between the columns of the birth screen.
+     * {@code menu_select()} always reports it to its caller.
+     *
+     * <p>Constant EVT_SWITCH coded before 261224, commented in full on 261224.
+     */
     EVT_SWITCH
 }

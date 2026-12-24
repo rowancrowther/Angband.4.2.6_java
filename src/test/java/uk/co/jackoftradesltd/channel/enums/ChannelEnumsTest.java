@@ -19,9 +19,12 @@ package uk.co.jackoftradesltd.channel.enums;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.channel.utils.Flag;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -204,6 +207,23 @@ class ChannelEnumsTest {
             assertEquals(List.of("EVT_NONE", "EVT_KBRD", "EVT_MOUSE", "EVT_RESIZE", "EVT_BUTTON",
                             "EVT_ESCAPE", "EVT_MOVE", "EVT_SELECT", "EVT_SWITCH"),
                     Arrays.stream(UiEventType.values()).map(Enum::name).collect(Collectors.toList()));
+        }
+
+        /**
+         * {@code menu_select()} in {@code ui-menu.c} ORs {@code EVT_SELECT}, {@code EVT_ESCAPE} and
+         * {@code EVT_SWITCH} into its {@code notify} mask. C can do that because each event is its
+         * own bit; the Java set must likewise hold the three without matching any other kind.
+         */
+        @Test
+        void theMenuNotifyMaskMatchesOnlyItsOwnThreeKinds() {
+            Flag<UiEventType> notify = new Flag<>(UiEventType.class, UiEventType.EVT_SELECT,
+                    UiEventType.EVT_ESCAPE, UiEventType.EVT_SWITCH);
+            Set<UiEventType> expected = EnumSet.of(UiEventType.EVT_ESCAPE, UiEventType.EVT_SELECT,
+                    UiEventType.EVT_SWITCH);
+
+            for (UiEventType type : UiEventType.values()) {
+                assertEquals(expected.contains(type), notify.has(type), type.name());
+            }
         }
     }
 

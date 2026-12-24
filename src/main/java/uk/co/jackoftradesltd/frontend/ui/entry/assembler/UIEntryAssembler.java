@@ -279,7 +279,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
 
             ElementEnum parameter = ElementEnum.ELEM_NONE;
             String name = record.name();
-            StatElemType statElemType = StatElemType.fromValue(record.parameter());
+            StatElemType statElemType = StatElemType.lookup(record.parameter());
             if (statElemType == null) {
                 String message = "UI entry starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal parameter value: " + record.parameter();

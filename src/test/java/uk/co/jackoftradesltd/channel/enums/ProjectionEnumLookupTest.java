@@ -39,9 +39,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The Java search puts {@code PROJ_} on a name that lacks it and then compares the whole constant
  * name ignoring case, so the bare C name and the whole constant name find the same constant. The
  * Java-only {@code PROJ_NONE} is an accepted divergence: C finds nothing for {@code "NONE"}, lookup
- * finds the placeholder and the caller refuses it. C's -1 becomes {@code null}.
+ * finds the placeholder, and each caller decides whether to keep it or to treat it as a name that was
+ * not found. C's -1 becomes {@code null}.
  *
- * <p>Class ProjectionEnumLookupTest coded on 261116.
+ * <p>Class ProjectionEnumLookupTest coded on 261116, updated on 261224 to correct what callers do
+ * with {@code PROJ_NONE}.
  *
  * @author Rowan Crowther
  */

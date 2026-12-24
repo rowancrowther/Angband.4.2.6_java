@@ -20,41 +20,69 @@ package uk.co.jackoftradesltd.channel.enums;
 import java.util.Arrays;
 
 /**
- * Whether a UI entry's parameter refers to a player stat or a damage
- * element. Mirrors the {@code "stat"} / {@code "element"} strings the data
- * file's {@code parameter:} field accepts, matched against C's
- * {@code name_parameters} table ({@code ui-entry.c}).
+ * Whether a UI entry is parameterized by player stat, by damage element, or
+ * not at all. Mirrors the three entries of C's {@code name_parameters} table
+ * ({@code ui-entry.c}): the {@code "stat"} and {@code "element"} strings the
+ * data file's {@code parameter:} field accepts, and the {@code ""} default for
+ * a record with no {@code parameter:} line. C keeps the chosen table index in the
+ * embryonic entry's {@code param_index}; the port keeps the constant. C's table
+ * lists {@code element} before {@code stat}, which is not the order declared here:
+ * callers must compare constants and not rely on ordinals.
  *
- * <p>Class StatElemType coded before 260916, commented in full on 260916.
+ * <p>Class StatElemType coded before 260916, commented in full on 260916,
+ * Javadoc updated on 261224 to cover the unparameterized case,
+ * commented in full on 261224.
  *
  * @author Rowan Crowther
  */
 public enum StatElemType {
     /**
-     * No parameter is set; the entry's value does not vary by stat or
-     * element. Has no direct C counterpart of its own — C's dummy
-     * {@code ""} entry in {@code name_parameters} exists to make an unset
-     * {@code parameter:} field resolve to a valid index rather than to
-     * carry a distinct meaning.
+     * The record has no {@code parameter:} line, so it makes a single entry
+     * rather than one per stat or element. Corresponds to the {@code ""} entry
+     * at index 0 of C's {@code name_parameters}, which {@code hatch_embryo}
+     * ({@code ui-entry.c}) treats as "Not parameterized", storing {@code -1} as
+     * the finished entry's {@code param_index}.
      *
-     * <p>Constant NONE coded before 260916, commented in full on 260916.
+     * <p>Constant NONE coded before 260916, commented in full on 260916,
+     * Javadoc corrected on 261224 to name its C counterpart.
      */
     NONE(""),
     /**
-     * The parameter is a player stat (STR, INT, …).
+     * The parameter is a player stat (STR, INT, …): the record makes one entry per
+     * stat, named {@code name<STAT>}, taking the names {@code hatch_embryo}
+     * ({@code ui-entry.c}) reads from {@code stat_names}, built from
+     * {@code list-stats.h}. Corresponds to the {@code "stat"} entry of C's
+     * {@code name_parameters}.
      *
-     * <p>Constant STAT coded before 260916, commented in full on 260916.
+     * <p>Constant STAT coded before 260916, commented in full on 261224.
      */
     STAT("stat"),
     /**
-     * The parameter is a damage element (fire, cold, …).
+     * The parameter is a damage element (fire, cold, …): the record makes one entry
+     * per element, named {@code name<ELEMENT>}, taking the names {@code hatch_embryo}
+     * ({@code ui-entry.c}) reads from {@code element_names}, built from
+     * {@code list-elements.h}. Corresponds to the {@code "element"} entry of C's
+     * {@code name_parameters}.
      *
-     * <p>Constant ELEMENT coded before 260916, commented in full on 260916.
+     * <p>Constant ELEMENT coded before 260916, commented in full on 261224.
      */
     ELEMENT("element");
 
+    /**
+     * The name {@link #lookup} matches for this constant, as spelled in C's
+     * {@code name_parameters} table ({@code ui-entry.c}).
+     *
+     * <p>Field value coded before 261224, commented in full on 261224.
+     */
     private final String value;
 
+    /**
+     * Creates a constant matched by the given parameter name.
+     *
+     * <p>Constructor StatElemType coded before 261224, commented in full on 261224.
+     *
+     * @param value the parameter name, or {@code ""} for the unparameterized case
+     */
     StatElemType(String value) {
         this.value = value;
     }
@@ -64,14 +92,19 @@ public enum StatElemType {
      * {@link StatElemType} constant. Ports the linear scan in C's
      * {@code parse_entry_parameter} ({@code ui-entry.c}), which walks
      * {@code name_parameters[]} until the name matches; this returns
-     * {@code null} where C reports {@code PARSE_ERROR_INVALID_VALUE}.
+     * {@code null} where C reports {@code PARSE_ERROR_INVALID_VALUE}. The match is
+     * exact and case-sensitive, as C's {@code streq} is. C's other check in that
+     * function, refusing {@code parameter:} on an entry that already exists, is not
+     * made here and is left to the caller.
      *
-     * <p>Function fromValue coded before 260916, commented in full on 260916.
+     * <p>Function lookup coded before 260916, commented in full on 261224,
+     * renamed from {@code fromValue} on 261224.
      *
-     * @param value the data-file parameter name ({@code "stat"}, {@code "element"}, or {@code ""})
+     * @param value the data-file parameter name ({@code "stat"} or {@code "element"}), or
+     *              {@code ""} when the record has no {@code parameter:} line
      * @return the matching constant, or {@code null} if none matches
      */
-    public static StatElemType fromValue(String value) {
+    public static StatElemType lookup(String value) {
         return Arrays.stream(StatElemType.values()).filter(s -> s.value.equals(value))
                 .findFirst().orElse(null);
     }

@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7415 items.
-- Checked (every one of the four boxes ticked): 183 of 634 files, 1448 of 7415 items.
+- Checked (every one of the four boxes ticked): 184 of 634 files, 1455 of 7415 items.
 
 ## Packages
 
@@ -149,27 +149,21 @@
 
 ## Last merge
 
-- 5795 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 18 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5826 ticked boxes carried over onto matching items.
+- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- channel_enums.md → StatElemType.java → StatElemType.fromValue(String)#1
 
 ### Ticked but changed since
 
-- channel_directories.md → AngbandDirs.java → AngbandDirs
-- channel_directories.md → AngbandDirs.java → AngbandDirs.libPath
-- channel_directories.md → AngbandDirs.java → AngbandDirs.userPath
-- channel_directories.md → AngbandDirs.java → AngbandDirs.logger
-- channel_directories.md → AngbandDirs.java → AngbandDirs.BASE_DIR
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIR_ICONS
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIR_CUSTOMIZE
-- channel_directories.md → AngbandDirs.java → AngbandDirs.setDirectory(String, String)
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS constants
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.name
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.path
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.ANGBAND_DIRS(String, String)
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.getDirectory(String)
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.contains(String)
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.getName()
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.getPath()
-- channel_directories.md → AngbandDirs.java → AngbandDirs.ANGBAND_DIRS.setPath(String)
+- channel_enums.md → StatElemType.java → StatElemType
+- channel_enums.md → StatElemType.java → StatElemType constants
+- channel_enums.md → StatElemType.java → StatElemType.value
+- channel_enums.md → StatElemType.java → StatElemType.StatElemType(String)
+- channel_enums.md → UiEventType.java → UiEventType
+- channel_enums.md → UiEventType.java → UiEventType constants
+- channel_enums.md → UILifecycleEvent.java → UILifecycleEvent
+- channel_enums.md → UILifecycleEvent.java → UILifecycleEvent constants

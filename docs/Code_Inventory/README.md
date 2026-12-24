@@ -73,7 +73,7 @@
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
-- [ ] [`channel/globals`](channel_globals.md) — 2 files, 12 items
+- [ ] [`channel/globals`](channel_globals.md) — 2 files, 13 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
@@ -120,7 +120,7 @@
 - [ ] [`middle/combat/enums`](middle_combat_enums.md) — 3 files, 6 items
 - [ ] [`middle/effect`](middle_effect.md) — 7 files, 125 items
 - [ ] [`middle/enums`](middle_enums.md) — 11 files, 60 items
-- [ ] [`middle/game`](middle_game.md) — 4 files, 42 items
+- [ ] [`middle/game`](middle_game.md) — 4 files, 41 items
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
 - [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 51 items
 - [ ] [`middle/game/event/birthhandlers`](middle_game_event_birthhandlers.md) — 1 files, 7 items

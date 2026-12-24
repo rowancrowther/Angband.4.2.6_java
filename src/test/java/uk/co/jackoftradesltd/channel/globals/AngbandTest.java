@@ -19,7 +19,8 @@ package uk.co.jackoftradesltd.channel.globals;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AngbandTest {
 
@@ -51,8 +52,8 @@ class AngbandTest {
 
     @Test
     void copyrightStartsWithCCopyrightNotice() {
-        // C's copyright, verbatim (buildid.c), with its trailing "\n" dropped since that
-        // paragraph break is what separates it from the Java port's appended line below.
+        // C's copyright, verbatim (buildid.c), including its trailing "\n". The port adds a blank
+        // line and its own credit line after this text.
         String cCopyright =
                 "Copyright (c) 1987-2022 Angband contributors.\n"
                         + "\n"
@@ -65,15 +66,16 @@ class AngbandTest {
                         + "b) the Angband licence:\n"
                         + "   This software may be copied and distributed for educational, research,\n"
                         + "   and not for profit purposes provided that this copyright and statement\n"
-                        + "   are included in all such copies.  Other copyrights may also apply.";
+                        + "   are included in all such copies.  Other copyrights may also apply.\n";
 
         assertTrue(Angband.copyright.startsWith(cCopyright));
     }
 
     @Test
     void copyrightAppendsJavaPortAttribution() {
-        // The one line C does not have - added by this port, per Angband.java's class Javadoc.
-        assertTrue(Angband.copyright.endsWith("Java code copyright (c) 2026 Rowan Crowther"));
+        // The credit line C does not have - added by this port, per the Javadoc of
+        // Angband.copyright.
+        assertTrue(Angband.copyright.endsWith("Java code and ANTLR4 grammars copyright (c) 2026 Rowan Crowther"));
     }
 
     @Test
@@ -93,7 +95,7 @@ class AngbandTest {
                         + "   and not for profit purposes provided that this copyright and statement\n"
                         + "   are included in all such copies.  Other copyrights may also apply.\n"
                         + "\n"
-                        + "Java code copyright (c) 2026 Rowan Crowther",
+                        + "Java code and ANTLR4 grammars copyright (c) 2026 Rowan Crowther",
                 Angband.copyright);
     }
 }

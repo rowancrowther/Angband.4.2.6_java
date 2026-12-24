@@ -25,6 +25,7 @@ import uk.co.jackoftradesltd.channel.*;
 import uk.co.jackoftradesltd.channel.directories.AngbandDirs;
 import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
+import uk.co.jackoftradesltd.channel.globals.Angband;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import uk.co.jackoftradesltd.frontend.SwingUI;
@@ -596,7 +597,7 @@ public class Main {
         OutputWindow window = new OutputWindow();
 
         // create the window state
-        window.setTitle("Angband 4.2.6 - initial details");
+        window.setTitle(Angband.buildId + " - initial details");
         window.setSize(800, 600);
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         JTextArea textArea = new JTextArea();

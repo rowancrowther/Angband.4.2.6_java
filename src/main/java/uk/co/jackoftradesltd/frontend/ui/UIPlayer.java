@@ -667,8 +667,8 @@ public class UIPlayer {
         if (tmp == 110)
             return "Normal";
 
-        int multiplier = 10 * ChannelRegistry.extractEnergy[tmp]
-                / ChannelRegistry.extractEnergy[110];
+        int multiplier = 10 * ChannelRegistry.extractEnergy(tmp)
+                / ChannelRegistry.extractEnergy(110);
         int intMul = multiplier / 10;
         int decMul = multiplier % 10;
         if (PlayerEventStatusUpdate.getPlayerCharSheetView().optionEffectiveSpeed())

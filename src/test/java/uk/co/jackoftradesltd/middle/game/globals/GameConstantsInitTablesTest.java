@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.Channels;
 import uk.co.jackoftradesltd.channel.StartupOptions;
+import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import uk.co.jackoftradesltd.channel.uichannel.UIEntrySpec;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
@@ -48,11 +49,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 /**
  * Pins what a real {@link GameConstants#init(Core)} leaves behind that the other test classes for
  * {@link GameConstants} do not: the three process-wide constants, the scalar tunables as they stand
- * in C's own {@code constants.txt}, and the object-power tables C declares statically in
- * {@code obj-power.c}.
+ * in C's own {@code constants.txt}, the object-power tables C declares statically in
+ * {@code obj-power.c}, and the level cap handed to {@link ChannelRegistry}.
  *
  * <p>Every expected figure is typed from the C source ({@code obj-util.h}, {@code cmd-core.h},
- * {@code init.c}, {@code lib/gamedata/constants.txt}, {@code obj-power.c}), never read back from the
+ * {@code player.h}, {@code init.c}, {@code lib/gamedata/constants.txt}, {@code obj-power.c}), never read back from the
  * port. {@code GameConstantsAccessorsTest} proves each accessor reads its own record component with
  * invented values; this class proves the components hold the numbers C's file gives them, so a
  * parser that filed a label under the wrong component is caught here. The thirteen-row element power
@@ -61,7 +62,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
  * <p>One full {@link GameConstants#init(Core)} is run once, the same way
  * {@code GameConstantsInitUIBindingTest} runs it.
  *
- * <p>Class GameConstantsInitTablesTest coded on 261010, commented in full on 261010.
+ * <p>Class GameConstantsInitTablesTest coded on 261010, commented in full on 261010, updated on
+ * 261224 for the level cap.
  *
  * @author Rowan Crowther
  */
@@ -71,10 +73,16 @@ class GameConstantsInitTablesTest {
      * Runs the full load, after the front end's UIEntry load has been sent, because
      * {@link GameConstants#init(Core)} blocks waiting for it.
      *
+     * <p>The level cap is zeroed first. It is static, so a test class run earlier in the same JVM
+     * may already have set it to 50, which would let {@link #levelCapReachesTheChannelRegistry()}
+     * pass without the load doing anything.
+     *
      * @throws IOException if a data file cannot be read
      */
     @BeforeAll
     static void bootstrap() throws IOException {
+        ChannelRegistry.setPYMaxLevel(0);
+
         UIDataLoader.loadUIEntryRenderers();
         UIDataLoader.loadUIEntryBases();
         UIDataLoader.loadUIEntries();
@@ -111,6 +119,19 @@ class GameConstantsInitTablesTest {
         assertEquals(32767, GameConstants.MAX_PVAL);
         assertEquals(4, GameConstants.MAX_COMMAND_ARGUMENTS);
         assertEquals("xxx", GameConstants.ANGBAND_SYS);
+    }
+
+    /**
+     * C's {@code PY_MAX_LEVEL} is 50 ({@code player.h}). The load hands it to
+     * {@link ChannelRegistry}, where the front end reads it; without that it would stay at the 0
+     * {@link #bootstrap()} left there.
+     *
+     * <p>Method levelCapReachesTheChannelRegistry coded on 261224, commented in full on 261224.
+     */
+    @Test
+    @DisplayName("the load hands C's level cap of fifty to the channel registry")
+    void levelCapReachesTheChannelRegistry() {
+        assertEquals(50, ChannelRegistry.getPYMaxLevel());
     }
 
     /**

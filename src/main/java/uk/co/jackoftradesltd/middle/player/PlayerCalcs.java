@@ -1113,8 +1113,8 @@ public class PlayerCalcs {
                 case PR_SPEED -> {
                     int playerSpeed = player.getPlayerState() != null ? player.getPlayerState().getSpeed() : 0;
                     boolean playerOptionEffectiveSpeed = player.opt(PlayerOptionEnum.OP_effective_speed);
-                    int extractEnergy = ChannelRegistry.extractEnergy[playerSpeed];
-                    int extractEnergyNormal = ChannelRegistry.extractEnergy[110];
+                    int extractEnergy = ChannelRegistry.extractEnergy(playerSpeed);
+                    int extractEnergyNormal = ChannelRegistry.extractEnergy(110);
                     GameEngine.getEventsBusHandler().eventSignalPlayerSpeed(GameEventType.EVENT_PLAYERSPEED,
                             playerSpeed, playerOptionEffectiveSpeed, extractEnergy, extractEnergyNormal);
                 }

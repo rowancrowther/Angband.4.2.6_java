@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.middle.game;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.Message;
 import uk.co.jackoftradesltd.middle.cave.Chunk;
@@ -87,7 +88,8 @@ import java.util.Map;
  * turn counter, seeds and the {@code character_generated} flag are {@link GameState}'s.
  *
  * <p>The one purely constant piece of this subsystem — the speed-to-energy lookup table — is
- * modelled here as {@link #extractEnergy}; unlike the values in {@link GameConstants} it is baked
+ * held in {@link ChannelRegistry}, because the front end reads it too, and is read here through
+ * {@link ChannelRegistry#extractEnergy(int)}. Unlike the values in {@link GameConstants} it is baked
  * into the source rather than loaded from {@code lib/gamedata}, exactly as in the original.
  *
  * <p><b>Boundaries.</b> Several collaborators this class calls are still stubs awaiting their own
@@ -96,49 +98,12 @@ import java.util.Map;
  * written to C and stand on their own; what each stub will eventually do is that chapter's concern.
  * The affected methods say so in their own blocks.
  *
- * <p>Class GameWorld coded before 261006, commented in full on 261006.
+ * <p>Class GameWorld coded before 261006, commented in full on 261006, updated on 261224 once the
+ * energy table moved to {@link ChannelRegistry}.
  *
  * @author Rowan Crowther
  */
 public class GameWorld {
-    /**
-     * Energy gained per game turn as a function of speed, indexed directly by the speed value
-     * (0–199, with 110 being normal speed) — the port of C's {@code extract_energy[200]}.
-     *
-     * <p>The scale is non-linear and deliberately so: below normal, speed is cheap and most
-     * indices collapse to a single point of energy; above normal, each further step buys less, so
-     * a normal actor banks 10 per turn, {@code +10} speed banks 20 (a true doubling), but the
-     * gains flatten out and cap at 49 near the top of the table. Values are looked up rather than
-     * computed to preserve those hand-tuned break-points exactly.
-     *
-     * <p>The table has 200 entries, so a speed outside {@code 0..199} throws
-     * {@link ArrayIndexOutOfBoundsException}; C would read past the array. Read only through
-     * {@link #turnEnergy(int)}.
-     *
-     * <p>Field extractEnergy coded before 261006, commented in full on 261006.
-     */
-    private static final int[] extractEnergy = {
-            /* Slow */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* Slow */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* Slow */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* Slow */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* Slow */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* Slow */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* S-50 */     1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-            /* S-40 */     2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-            /* S-30 */     2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
-            /* S-20 */     3, 3, 3, 3, 3, 4, 4, 4, 4, 4,
-            /* S-10 */     5, 5, 5, 5, 6, 6, 7, 7, 8, 9,
-            /* Norm */    10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
-            /* F+10 */    20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
-            /* F+20 */    30, 31, 32, 33, 34, 35, 36, 36, 37, 37,
-            /* F+30 */    38, 38, 39, 39, 40, 40, 40, 41, 41, 41,
-            /* F+40 */    42, 42, 42, 43, 43, 43, 44, 44, 44, 44,
-            /* F+50 */    45, 45, 45, 45, 45, 46, 46, 46, 46, 46,
-            /* F+60 */    47, 47, 47, 47, 47, 48, 48, 48, 48, 48,
-            /* F+70 */    49, 49, 49, 49, 49, 49, 49, 49, 49, 49,
-            /* Fast */    49, 49, 49, 49, 49, 49, 49, 49, 49, 49,
-    };
     /**
      * Whether a playable dungeon level currently exists — the port of C's {@code character_dungeon}
      * global. Guards the level-teardown path in {@link #runGameLoop()} so {@link #onLeaveLevel()}
@@ -221,24 +186,26 @@ public class GameWorld {
      * The amount of energy gained in one game turn by an actor moving at the given speed — the
      * port of C's {@code turn_energy}.
      *
-     * <p>Scales the raw table value from {@link #extractEnergy} by the world's move-energy
-     * constant ({@link GameConstants#getWorldMoveEnergy}, C's {@code z_info->move_energy}) so the
+     * <p>Scales the raw table value from {@link ChannelRegistry#extractEnergy(int)} by the world's
+     * move-energy constant ({@link GameConstants#getWorldMoveEnergy}, C's {@code z_info->move_energy}) so the
      * cost of a "move" is data-driven while the speed curve stays fixed. The division is integer
      * division, matching the C semantics exactly. At normal speed (110) with the shipped
      * {@code move_energy} of 100 that is 10; the same figure is what {@link #processWorld()} uses
      * as the basis for digestion, and what {@link #runGameLoop()} adds to the player's energy each
      * game turn.
      *
-     * <p>Method turnEnergy coded before 261006, commented in full on 261006.
+     * <p>Method turnEnergy coded before 261006, commented in full on 261006, updated on 261224 to
+     * read the table through {@link ChannelRegistry}.
      *
-     * @param speed the actor's speed, used directly as the index into {@link #extractEnergy}
+     * @param speed the actor's speed, passed straight to {@link ChannelRegistry#extractEnergy(int)}
      *              (0–199, 110 = normal)
      * @return the energy banked this game turn at that speed
      */
     @Contract(pure = true)
     @CheckReturnValue
     private static int turnEnergy(int speed) {
-        return extractEnergy[speed] * GameConstants.getWorldMoveEnergy() / 100;
+        int energy = ChannelRegistry.extractEnergy(speed);
+        return energy * GameConstants.getWorldMoveEnergy() / 100;
     }
 
     /**

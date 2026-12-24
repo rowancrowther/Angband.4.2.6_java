@@ -157,34 +157,34 @@
 ### **`ElementEnum.lookupStrict(String)`** → `ElementEnum` — *public static method*
   - Outline: Finds the element with a given bare name, compared exactly as C's `streq` compares it.
   - Coded: on 261224 · Commented: in full 261224
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ElementEnum.lookupStrictNoSentinel(String)`** → `ElementEnum` — *public static method*
   - Outline: Finds the real element with a given bare name, accepting exactly the 25 names of C's `list-elements.h` and nothing else.
   - Coded: on 261224 · Commented: in full 261224
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`GameEventType.java`](../../src/main/java/uk/co/jackoftradesltd/channel/enums/GameEventType.java)
 
 ### **`GameEventType`** — *public enum (top-level)*
   - Outline: Every kind of game event the UI/event system can broadcast — display updates (map, stats, HP, …), gameplay notifications (player moved, explosion, message), context transitions (enter/leave birth, game, world, store, death) and dungeon-generation introspection hooks.
   - Coded: before 261224 · Commented: in full 261224
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GameEventType constants`** — *enum constants (66)*
   - Outline: 66 of 66 documented. Names: EVENT_MAP, EVENT_STATS, EVENT_HP, EVENT_MANA, EVENT_AC, EVENT_EXPERIENCE, EVENT_PLAYERLEVEL, EVENT_PLAYERTITLE, EVENT_GOLD, EVENT_MONSTERHEALTH, EVENT_DUNGEONLEVEL, EVENT_PLAYERSPEED, EVENT_RACE_CLASS, EVENT_PLAYER_NAME, EVENT_STUDYSTATUS, EVENT_STATUS, EVENT_DETECTIONSTATUS, EVENT_FEELING, EVENT_LIGHT, EVENT_STATE, EVENT_PLAYERMOVED, EVENT_SEEFLOOR, EVENT_EXPLOSION, EVENT_BOLT, EVENT_MISSILE, ….
   - Coded: 260926, 261224 · Commented: 260926, 261224
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ProjectionEnum.java`](../../src/main/java/uk/co/jackoftradesltd/channel/enums/ProjectionEnum.java)
 

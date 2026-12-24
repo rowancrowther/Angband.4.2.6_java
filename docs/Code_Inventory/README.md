@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7418 items.
-- Checked (every one of the four boxes ticked): 189 of 634 files, 1481 of 7418 items.
+- Checked (every one of the four boxes ticked): 191 of 634 files, 1485 of 7418 items.
 
 ## Packages
 
@@ -72,7 +72,7 @@
 - [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
-- [ ] [`channel/enums`](channel_enums.md) — 8 files, 37 items
+- [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
 - [ ] [`channel/globals`](channel_globals.md) — 2 files, 12 items
 - [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
@@ -149,30 +149,6 @@
 
 ## Last merge
 
-- 5927 ticked boxes carried over onto matching items.
-- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 17 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- channel_enums.md → ElementEnum.java → ElementEnum.lookup(String, boolean)#1
-
-### Ticked but changed since
-
-- backend_parser_bloweffect.md → BlowEffect2Assembler.java → BlowEffect2Assembler.parseResist(BlowEffect, Directive, String)
-- backend_parser_curse.md → CurseAssembler.java → CurseAssembler
-- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.assemble(List\<ObjectBaseParseRecord\>, String)
-- backend_parser_objectproperty.md → ObjectProperty2Assembler.java → ObjectProperty2Assembler
-- backend_parser_objectproperty.md → ObjectProperty2Assembler.java → ObjectProperty2Assembler.parseCode(ObjectProperty, Directive, String)
-- backend_parser_playerrace.md → PlayerRaceAssembler.java → PlayerRaceAssembler.assemble(List\<PlayerRaceParseRecord\>, String)
-- channel_enums.md → ChannelEntryFlag.java → ChannelEntryFlag
-- channel_enums.md → ChannelEntryFlag.java → ChannelEntryFlag constants
-- channel_enums.md → ChannelEntryFlag.java → ChannelEntryFlag.lookupStrict(String)
-- channel_enums.md → ChannelEntryFlag.java → ChannelEntryFlag.lookupStrictNoSentinel(String)
-- channel_enums.md → CoreLifecycleEvent.java → CoreLifecycleEvent
-- channel_enums.md → CoreLifecycleEvent.java → CoreLifecycleEvent constants
-- channel_enums.md → ElementEnum.java → ElementEnum
-- channel_enums.md → ElementEnum.java → ElementEnum.lookupNoSentinel(String)
-- channel_enums.md → ElementEnum.java → ElementEnum.isFlagNoSentinel(String)
-- channel_enums.md → ElementEnum.java → ElementEnum.isFlag(String)
-- channel_enums.md → ElementEnum.java → ElementEnum.lookup(String)
+- 5943 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

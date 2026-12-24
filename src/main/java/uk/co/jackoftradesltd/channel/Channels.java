@@ -27,41 +27,56 @@ import uk.co.jackoftradesltd.channel.uichannel.UISender;
 import java.util.concurrent.LinkedBlockingQueue;
 
 /**
- * The two queues the halves of the game talk over, and the only place they are created.
+ * The two queues the halves of the game talk over, and the channel ends built on them.
  * <p>
- * Everything else in this package is a view onto one end of one of these queues. This record owns
- * both queues, hands each holder exactly the ends it is entitled to, and then gets out of the
- * way. Concentrating that in one method is not tidiness: a sender and the receiver that reads it
- * must hold the <em>same</em> queue object, and nothing in the type system can check that.
- * Separately created queues would compile, run, and simply never deliver anything — both threads
- * would block forever on empty queues, with no exception to point at the mistake.
+ * This record creates both queues and hands out three holders for their ends:
+ * {@link CoreChannel} for the core, {@link UIChannel} for the UI half and {@link EDTChannel} for
+ * the event dispatch thread. Wiring them all in {@link #create()} is not tidiness: a sender and
+ * the receiver that reads it must hold the <em>same</em> queue object, and nothing in the type
+ * system can check that. Separately created queues would compile, run, and simply never deliver
+ * anything - both threads would block forever on empty queues, with no exception to point at the
+ * mistake.
  * <p>
- * <b>Three holders, not two.</b> The UI side is two threads with different rights: the UI thread
- * both sends and receives ({@link #uiChannel()}), while the EDT may only post window events onto
- * the UI thread's inbox ({@link #edtChannel()}, a send-only view of one queue). Handing the EDT a
- * whole {@code UIChannel} would let a listener block the event dispatch thread on
- * {@code receive()} — the one thing the front end must never do — so the narrower record is the
- * containment, and it is enforced by what the EDT is given rather than by a rule to remember.
+ * <b>Three holders, not two.</b> The UI side is two threads: the UI thread both sends and
+ * receives ({@link #uiChannel()}), while {@link #edtChannel()} gives the EDT a send-only end on
+ * the UI thread's inbox. The point of the narrower record is that a listener should never block
+ * the event dispatch thread on {@code receive()}.
+ * <p>
+ * One caveat: the containment is not complete. {@code SwingUI} holds the {@link UIChannel} too,
+ * and its {@code sendStartToCore} runs on the EDT and sends {@code START} through it, because
+ * {@code EDTChannel} has no route to the core. Only convention stops the EDT reading from there.
  * <p>
  * Deliberately not a singleton, and deliberately without a static accessor. A global
- * {@code getUIChannel()} would let the core reach the UI's ends and undo the containment the views
- * exist to provide; it would also share one pair of queues across every test in a run, so a
- * message left unread by one test would surface in the next. Construct one in {@code main}, pass
- * {@link #coreChannel()} to the core and {@link #uiChannel()} to the front end, and let the
- * references go their separate ways.
+ * {@code getUIChannel()} would let the core reach the UI's ends and undo the containment the
+ * holders exist to provide; it would also share one pair of queues across every test in a run, so
+ * a message left unread by one test would surface in the next. {@code Main} constructs one set,
+ * passes {@link #coreChannel()} to the core and {@link #uiChannel()} and {@link #edtChannel()} to
+ * the front end. It keeps the set only for the core thread's uncaught-exception handler, which
+ * sends {@code STOPPED} through the core's sender if that thread dies.
+ * <p>
+ * C has no counterpart. Its core and front end share one thread: {@code game-event.c}, function
+ * {@code event_signal()}, calls the front end's handlers directly, and {@code play_game()} in
+ * {@code ui-game.c} fetches the player's commands by calling {@code cmd_get_hook}. The port runs
+ * the two halves on separate threads, and these queues stand in place of those calls.
+ * <p>
+ * Class Channels coded before 261224, commented in full on 261224.
  *
  * @param coreChannel the core's pair of ends
  * @param uiChannel   the UI thread's pair of ends
- * @param edtChannel  the EDT's send-only end, its whole view of the channels
+ * @param edtChannel  the EDT's send-only end onto the UI thread's inbox
  */
 public record Channels(CoreChannel coreChannel, UIChannel uiChannel, EDTChannel edtChannel) {
 
     /**
      * Creates the two queues and the five views onto them.
      * <p>
-     * The crossover in the wiring is the part to read carefully: {@code coreQueue} is the core's
-     * <em>inbox</em>, so the UI sends to it and the core receives from it, and {@code uiQueue} is
-     * the reverse. Each queue is named for the half that reads it, not the half that writes it.
+     * The wiring crosses over: {@code coreQueue} is the core's <em>inbox</em>, so the UI sends to
+     * it and the core receives from it, and {@code uiQueue} is the reverse. Each queue is named for
+     * the half that reads it, not the half that writes it.
+     * <p>
+     * The compiler rejects an end given the wrong one of these two queues, because their element
+     * types differ. What it cannot catch is an end given a separate queue of the right type: that
+     * compiles, and its messages are never delivered.
      * <p>
      * {@code uiQueue} therefore has two writers and {@code coreQueue} one. The {@code EDTSender}
      * is the second writer onto {@code uiQueue}, and it goes there rather than onto
@@ -74,8 +89,13 @@ public record Channels(CoreChannel coreChannel, UIChannel uiChannel, EDTChannel 
      * holds {@link UIMessage} only, so nothing can put a core message on it, while
      * {@code uiQueue} holds {@link ChannelMessage} because it legitimately carries both the core's
      * traffic and the EDT's.
+     * <p>
+     * Both queues are unbounded, so no send ever blocks. Each call creates a new pair, so two sets
+     * share nothing.
+     * <p>
+     * Function create coded before 261224, commented in full on 261224.
      *
-     * @return a matched set; the only correctly wired one there is
+     * @return a matched set, wired as described above
      */
     public static Channels create() {
         LinkedBlockingQueue<UIMessage> coreQueue = new LinkedBlockingQueue<>();

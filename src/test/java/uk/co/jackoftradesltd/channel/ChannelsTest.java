@@ -44,10 +44,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>What is worth testing here is not the queues, which are the JDK's and already work, but the
  * <b>wiring</b>: that a sender and the receiver meant to read it hold the same queue object.
- * Nothing in the type system can check that, and getting it wrong does not throw. Four separately
- * created queues, or a crossed pair, compile perfectly and simply never deliver — both threads
- * block forever with no exception to point at. So the tests assert delivery in both directions,
- * and, just as importantly, assert that messages do <em>not</em> arrive where they should not.
+ * Nothing in the type system can check that, and getting it wrong does not throw. Separately
+ * created queues compile perfectly and simply never deliver — both threads block forever with no
+ * exception to point at. A crossed pair does not compile today, because the two queues have
+ * different element types, but it would if those types were ever widened to match. So the tests
+ * assert delivery in both directions, and, just as importantly, assert that messages do
+ * <em>not</em> arrive where they should not.
  *
  * <p>The threading tests use two real threads rather than driving the queues from one, because the
  * property under test is that a receiver <em>blocks</em> until the other thread speaks. That
@@ -225,10 +227,9 @@ class ChannelsTest {
         }
 
         /**
-         * The two queues must be distinct. If {@code create} used one queue for both directions
-         * the delivery tests above would still pass — each half would simply read its own
-         * traffic back, and the shutdown handshake would appear to work while the other thread
-         * heard nothing.
+         * The two queues must be distinct. The element types stop {@code create} using one queue
+         * for both directions today. Were they ever widened to match, the delivery tests above
+         * would still pass on a single queue, while each half could read its own traffic back.
          */
         @Test
         void aSenderDoesNotFeedItsOwnHalfsReceiver() throws InterruptedException {
@@ -266,6 +267,42 @@ class ChannelsTest {
             first.coreChannel().coreSender().send(ENTER_INIT);
 
             assertNothingArrives(second.uiChannel().uiReceiver(), "the first set's message");
+        }
+
+        /**
+         * The other two writers are independent between sets too. The test above sends from the
+         * core only, so it would still pass if the core's inbox were shared by every set.
+         *
+         * <p>Function separateChannelsShareNeitherInbox coded on 261224, commented in full on
+         * 261224.
+         */
+        @Test
+        void separateChannelsShareNeitherInbox() throws InterruptedException {
+            Channels first = Channels.create();
+            Channels second = Channels.create();
+
+            first.uiChannel().uiSender().send(START);
+            first.edtChannel().edtSender().send(new UIMessage.WindowCloseRequested());
+
+            assertNothingArrives(second.coreChannel().coreReceiver(), "the first set's command");
+            assertNothingArrives(second.uiChannel().uiReceiver(), "the first set's window event");
+        }
+
+        /**
+         * A set is exactly the three holders. A component of another type, such as a bare queue,
+         * would hand whoever holds the set a way round the holders' restrictions.
+         *
+         * <p>Function aSetIsExactlyTheThreeHolders coded on 261224, commented in full on 261224.
+         */
+        @Test
+        void aSetIsExactlyTheThreeHolders() {
+            List<Class<?>> componentTypes = new ArrayList<>();
+            for (RecordComponent component : Channels.class.getRecordComponents()) {
+                componentTypes.add(component.getType());
+            }
+
+            assertEquals(List.of(CoreChannel.class, UIChannel.class, EDTChannel.class),
+                    componentTypes);
         }
 
         /**
@@ -312,8 +349,9 @@ class ChannelsTest {
 
         /**
          * And does not reach the core. The core has an arm for this message and ignores it, so a
-         * crossed wire here would not throw or hang - the click would be swallowed silently and
-         * the game would look frozen rather than broken.
+         * click sent there would be swallowed silently and the game would look frozen rather than
+         * broken. The compiler rejects that wiring today, because {@code EDTSender} takes a queue
+         * of {@code ChannelMessage}; this test holds if the types are ever widened.
          */
         @Test
         void edtSenderDoesNotReachTheCore() throws InterruptedException {
@@ -531,7 +569,7 @@ class ChannelsTest {
          * touching the other's ends.
          *
          * <p>This is the traffic the migration actually has today, and it is the test that would
-         * catch a crossed pair in the way it matters: the UI asks to save and stop, the core
+         * catch separately created queues in the way it matters: the UI asks to save and stop, the core
          * hears it, does its work, reports {@code STOPPED}, and only then may the front end
          * finish. A break anywhere in that chain leaves one thread waiting forever, which the
          * class timeout turns into a failure rather than a hung build.

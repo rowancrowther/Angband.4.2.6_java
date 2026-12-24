@@ -68,7 +68,7 @@
 - [x] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
 - [x] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
 - [x] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
-- [ ] [`channel`](channel.md) — 8 files, 19 items
+- [X] [`channel`](channel.md) — 8 files, 19 items
 - [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [ ] [`channel/directories`](channel_directories.md) — 1 files, 29 items

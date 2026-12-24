@@ -342,26 +342,40 @@ class ChannelsTest {
         }
 
         /**
-         * The EDT is given no way to read anything, which is the containment the record exists for
+         * The record gives the EDT no way to read anything, which is the containment it exists for
          * rather than a convenience it happens to lack. A receiver added here would compile and
          * work; the first listener to call it would block the event dispatch thread and freeze the
-         * window, and nothing else in the build would object. So the absence is asserted.
+         * window, and nothing else in the build would object.
+         *
+         * <p>So the whole component list is asserted, not just the absence of a {@link Receiver}:
+         * a {@code UIChannel} or a bare queue is not a {@code Receiver}, yet either would let the
+         * EDT block.
+         *
+         * <p>Function theEdtIsGivenNoReceiver coded before 261224, updated on 261224 to check the
+         * whole component list.
          */
         @Test
         void theEdtIsGivenNoReceiver() {
             Channels channels = Channels.create();
 
+            List<Class<?>> componentTypes = new ArrayList<>();
             for (RecordComponent component : EDTChannel.class.getRecordComponents()) {
-                assertFalse(Receiver.class.isAssignableFrom(component.getType()),
-                        "the EDT must not be handed a receiver: " + component.getName());
+                componentTypes.add(component.getType());
             }
 
+            assertEquals(List.of(EDTSender.class), componentTypes,
+                    "the EDT must be handed its sender and nothing else");
+            assertFalse(Receiver.class.isAssignableFrom(EDTSender.class),
+                    "the EDT's sender must not double as a receiver");
             assertNotNull(channels.edtChannel().edtSender());
         }
 
         /**
-         * One EDT sender per set, handed out as constructed - the window listener keeps a
-         * reference to it for the life of the window.
+         * One EDT sender per set, handed out as constructed. The window listener fetches it
+         * through the record on every close request, so each fetch must give the same sender.
+         *
+         * <p>Function theEdtSenderIsTheSameViewEachTime coded before 261224, Javadoc updated on
+         * 261224.
          */
         @Test
         void theEdtSenderIsTheSameViewEachTime() {

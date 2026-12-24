@@ -460,10 +460,10 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
      * <ol>
      *   <li>an empty value, or a null one, gives {@link ColourEnum#COLOUR_DARK}, which is what
      *       {@code color_char_to_attr} returns for the {@code '\0'} of an empty string;</li>
-     *   <li>otherwise {@link ColourEnum#fromCode(String)} resolves it, so {@code "Light Green"},
+     *   <li>otherwise {@link ColourEnum#lookup(String)} resolves it, so {@code "Light Green"},
      *       {@code "light green"} and {@code "G"} agree with C;</li>
      *   <li>a value that matches no colour gives {@link ColourEnum#COLOUR_WHITE}, as C's
-     *       "Default to white" and "we assume white" do, where {@code fromCode} itself answers null.
+     *       "Default to white" and "we assume white" do, where {@code lookup} itself answers null.
      *       {@code "Shade"} is one such value: C has no colour of that name, and neither does
      *       {@link ColourEnum}.</li>
      * </ol>
@@ -485,7 +485,7 @@ public class BlowEffect2Assembler implements Assembler<BlowEffect2ParseRecord, L
             return ColourEnum.COLOUR_DARK;
         }
         
-        ColourEnum result = ColourEnum.fromCode(colour);
+        ColourEnum result = ColourEnum.lookup(colour);
         if (result == null) {
             return ColourEnum.COLOUR_WHITE;
         }

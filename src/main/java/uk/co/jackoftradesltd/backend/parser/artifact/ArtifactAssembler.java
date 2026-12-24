@@ -633,7 +633,7 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
                 
                 if (kind != null) {
                     if (kind.getKindFlags().has(ObjectKindFlag.KF_INSTA_ART)) {
-                        ColourEnum colour = ColourEnum.fromCode(record.colour());
+                        ColourEnum colour = ColourEnum.lookup(record.colour());
                         if (colour == null) colour = ColourEnum.COLOUR_WHITE;
                         if (glyphCharacter.wideGlyphChar() == 0)
                             kind.setCharacter(new AngbandDisplayCharacter(glyphCharacter.glyphChar(), colour));

@@ -119,7 +119,7 @@ public class TextOut {
      * until {@code next_section} reports nothing left. This mirrors that shapes with
      * {@link #nextSection}: {@code start} is seeded with the freshly formatted {@code buf},
      * each {@link SectionDetails} in turn supplies the colour (via
-     * {@link ColourEnum#fromCode(String)}, falling back to {@link ColourEnum#COLOUR_WHITE}
+     * {@link ColourEnum#lookup(String)}, falling back to {@link ColourEnum#COLOUR_WHITE}
      * for an empty or unrecognized tag) and text for one {@link #textOutHook} call, and the
      * loop re-enters on {@link SectionDetails#next} until {@link SectionDetails#found} is
      * {@code false}.
@@ -127,7 +127,21 @@ public class TextOut {
      * <p>C asserts that a tag is shorter than 16 characters before looking its colour up; the port
      * has no such limit, and a tag it cannot name is simply white.
      *
-     * <p>Function textOutE coded on 260910, commented in full on 261011.
+     * <p>Very short tags differ from C, which looks every tag up by name only, with
+     * {@code color_text_to_attr()} ({@code z-color.c}):
+     * <ul>
+     *     <li>A one-letter tag, such as <code>{r}</code>: no colour has that name, so C prints
+     *     white. {@link ColourEnum#lookup(String)} reads one character as an index code, so this
+     *     prints red.</li>
+     *     <li>A tag holding one space: C prints white. {@code lookup} answers
+     *     {@link ColourEnum#COLOUR_DARK}, so this prints in Dark.</li>
+     *     <li>An empty tag, <code>{}</code>: C matches the empty name of {@code color_table} row 28
+     *     and prints in {@code COLOUR_SHADE}. This prints white, as {@link SectionDetails#tag} uses
+     *     the empty string for "no tag", and {@link ColourEnum} has no Shade constant.</li>
+     * </ul>
+     *
+     * <p>Function textOutE coded on 260910, commented in full on 261011, updated on 261224 for the
+     * tags that differ from C.
      *
      * @param fmt  the format string
      * @param args the objects to format {@code fmt} with
@@ -145,7 +159,7 @@ public class TextOut {
             String next = currentSection.next();
 
             if (!tag.isEmpty()) {
-                colourAttr = ColourEnum.fromCode(tag);
+                colourAttr = ColourEnum.lookup(tag);
             }
             
             if (colourAttr == null)

@@ -93,7 +93,7 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      * fatal. An empty plural name becomes a {@code null} name, as C's {@code name} stays
      * {@code NULL} when the optional {@code name:} argument is absent.
      *
-     * <p><b>Colour.</b> {@link ColourEnum#fromCode(String)} reads a single character as an index
+     * <p><b>Colour.</b> {@link ColourEnum#lookup(String)} reads a single character as an index
      * character and anything longer as a name matched without regard to case, as
      * {@code parse_object_base_graphics} chooses between {@code color_char_to_attr} and
      * {@code color_text_to_attr}. Both answer {@code null} for an unknown colour where C answers
@@ -195,7 +195,7 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
             }
             String rawColour = record.colour();
             ColourEnum colour;
-            colour = ColourEnum.fromCode(rawColour);
+            colour = ColourEnum.lookup(rawColour);
             // A colour that names nothing is white, as in C. An empty colour means the record had no
             // graphics: line, so C never ran its handler and the copied default's zero (dark) stays.
             if (colour == null && !rawColour.isEmpty()) {

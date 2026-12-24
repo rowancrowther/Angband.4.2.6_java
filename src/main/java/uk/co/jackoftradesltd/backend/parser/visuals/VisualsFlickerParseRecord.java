@@ -43,7 +43,7 @@ import java.util.List;
  * entry of {@code colours} hold that whole run exactly as written ({@code "d"} in the shipped
  * {@code visuals.txt}, but {@code "Red"}, {@code "q"} or a single blank are equally possible), and
  * nothing here has been resolved or validated. {@code VisualsFlickerAssembler} takes the first
- * character of each and resolves that through {@code ColourEnum.fromCode(char)}, as C's handlers do
+ * character of each and resolves that through {@code ColourEnum.lookup(char)}, as C's handlers do
  * with {@code color_code[0]}. The grammar guarantees each is at least one character long; a
  * hand-built record with an empty string would break the assembler.
  * <p>

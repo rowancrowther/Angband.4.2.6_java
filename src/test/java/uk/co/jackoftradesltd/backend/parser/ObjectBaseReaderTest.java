@@ -194,7 +194,7 @@ class ObjectBaseReaderTest {
                 DEFAULTS + "name:chest:Chest~\ngraphics:slate\n");
 
         ColourEnum attr = result.items().get(0).getAttr();
-        assertEquals(ColourEnum.fromCode("slate"), attr);
+        assertEquals(ColourEnum.lookup("slate"), attr);
         assertNotEquals(ColourEnum.COLOUR_DARK, attr, "colour should resolve, not fall back to DARK");
     }
 
@@ -392,7 +392,7 @@ class ObjectBaseReaderTest {
 
             assertEquals(TValue.valueOf(row[0]), base.gettVal(), where + " tval");
             assertEquals(row[1].isEmpty() ? null : row[1], base.getName(), where + " name");
-            assertEquals(ColourEnum.fromCode(row[2]), base.getAttr(), where + " colour");
+            assertEquals(ColourEnum.lookup(row[2]), base.getAttr(), where + " colour");
             assertEquals(Integer.parseInt(row[3]), base.getBreakPerc(), where + " break");
             assertEquals(40, base.getMaxStack(), where + " max-stack");
             assertEquals(commaSet(row[4]), kindFlagNames(base), where + " kind flags");
@@ -555,7 +555,7 @@ class ObjectBaseReaderTest {
                 DEFAULTS + "name:SWORD:S~\ngraphics:LIGHT UMBER\n");
 
         assertEquals(TValue.TV_SWORD, declared(result).get(0).gettVal());
-        assertEquals(ColourEnum.fromCode("light umber"), declared(result).get(0).getAttr());
+        assertEquals(ColourEnum.lookup("light umber"), declared(result).get(0).getAttr());
     }
 
     /**

@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.channel.colour;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.lang.reflect.Field;
@@ -39,15 +40,17 @@ import static org.junit.jupiter.api.Assertions.*;
  * has exactly one interesting failure mode: a typo. A code that does not name any colour
  * makes {@link ColourEnum#forTranslation} return null, and the null then propagates
  * silently through {@link ColourEnum#translateColour} to whatever tries to draw with it.
- * The structural tests below therefore walk every colour against every translation, which
- * is the only way a single mistyped character in 252 gets caught.
+ * The structural tests below walk every colour against every translation to catch that. A typo
+ * that names a different colour gets past them, so {@code everyRowMatchesCsColorTable} compares
+ * all 252 entries with C's own table.
  *
- * <p>{@link ColourEnum#fromCode(String)} is doubly overloaded by length: a one-character
+ * <p>{@link ColourEnum#lookup(String)} is doubly overloaded by length: a one-character
  * string is a colour code, anything longer is a display name. Both routes are pinned,
  * including the case where they could disagree.
  *
  * <p>Class ColourEnumTest coded before 261224, updated on 261224 to name the right C files and
- * the right number of table entries.
+ * the right number of table entries, and to pin every row against C's {@code color_table}. Updated on 261224 for whole-name matching,
+ * high-bit characters and repeated translation.
  *
  * @author Rowan Crowther
  */
@@ -78,65 +81,65 @@ class ColourEnumTest {
 
         @Test
         void aSingleCharacterResolvesToTheColourWithThatCode() {
-            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.fromCode('d'));
-            assertSame(ColourEnum.COLOUR_WHITE, ColourEnum.fromCode('w'));
-            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.fromCode('B'));
+            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.lookup('d'));
+            assertSame(ColourEnum.COLOUR_WHITE, ColourEnum.lookup('w'));
+            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.lookup('B'));
         }
 
         @Test
         void codesAreCaseSensitiveBecauseCaseIsWhatDistinguishesLightFromDark() {
             // 'b' and 'B' are two different colours in the data files, not one written two
             // ways - a case-insensitive lookup here would merge every light/dark pair.
-            assertSame(ColourEnum.COLOUR_BLUE, ColourEnum.fromCode('b'));
-            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.fromCode('B'));
+            assertSame(ColourEnum.COLOUR_BLUE, ColourEnum.lookup('b'));
+            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.lookup('B'));
         }
 
         @Test
         void aSpaceResolvesToDark() {
             // C's color_char_to_attr() answers COLOUR_DARK for ' ' before it searches the
             // table.
-            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.fromCode(' '));
+            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.lookup(' '));
         }
 
         @Test
         void aNulCharacterResolvesToDark() {
-            // The other half of the same C early return. In C it also keeps the search away from
-            // color_table's unfilled rows 28 to 31, whose index character is '\0'.
-            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.fromCode('\0'));
+            // The other half of the same C early return. In C it also stops '\0' matching
+            // color_table's row 28, which is unfilled and is the last row the search reaches.
+            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.lookup('\0'));
         }
 
         @Test
         void aOneCharacterSpaceStringTakesTheSameRouteAsTheCharacter() {
-            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.fromCode(" "));
+            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.lookup(" "));
         }
 
         @Test
         void anUnusedCharacterResolvesToNull() {
-            assertNull(ColourEnum.fromCode('q'));
-            assertNull(ColourEnum.fromCode('\n'));
+            assertNull(ColourEnum.lookup('q'));
+            assertNull(ColourEnum.lookup('\n'));
         }
 
         @Test
         void aOneCharacterStringIsTreatedAsACode() {
-            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.fromCode("d"));
-            assertNull(ColourEnum.fromCode("q"));
+            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.lookup("d"));
+            assertNull(ColourEnum.lookup("q"));
         }
 
         @Test
         void aLongerStringIsTreatedAsADisplayName() {
-            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.fromCode("Light Blue"));
-            assertSame(ColourEnum.COLOUR_MAGENTA_PINK, ColourEnum.fromCode("Magenta-Pink"));
+            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.lookup("Light Blue"));
+            assertSame(ColourEnum.COLOUR_MAGENTA_PINK, ColourEnum.lookup("Magenta-Pink"));
         }
 
         @Test
         void displayNamesAreMatchedIgnoringCase() {
-            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.fromCode("light blue"));
-            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.fromCode("LIGHT BLUE"));
+            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.lookup("light blue"));
+            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, ColourEnum.lookup("LIGHT BLUE"));
         }
 
         @Test
         void anUnknownNameResolvesToNull() {
-            assertNull(ColourEnum.fromCode("Chartreuse"));
+            assertNull(ColourEnum.lookup("Chartreuse"));
         }
 
         @Test
@@ -144,21 +147,39 @@ class ColourEnumTest {
             // C's color_table names entries 0 to 27 only; row 28 (COLOUR_SHADE) is left with an
             // empty name, so color_text_to_attr matches nothing and answers white. Here the
             // miss is null and each caller supplies the white.
-            assertNull(ColourEnum.fromCode("Shade"));
-            assertNull(ColourEnum.fromCode("shade"));
+            assertNull(ColourEnum.lookup("Shade"));
+            assertNull(ColourEnum.lookup("shade"));
         }
 
         @Test
         void theEmptyStringTakesTheNameRouteAndFindsNothing() {
             // Length 0 is not length 1, so it falls through to the name search rather than
-            // reading a character that is not there.
-            assertNull(ColourEnum.fromCode(""));
+            // reading a character that is not there. C's color_text_to_attr("") matches the empty
+            // name of row 28 and answers 28 (COLOUR_SHADE), which has no constant here. C's
+            // data-file handlers never pass it an empty name, because parser_parse() splits fields
+            // with strtok(), which never returns an empty one.
+            assertNull(ColourEnum.lookup(""));
+        }
+
+        @ParameterizedTest
+        @CsvSource({"' Red'", "'Red '", "'Light'", "'Light  Blue'", "'LightBlue'", "Icky"})
+        void onlyTheWholeNameMatches(String name) {
+            // C's my_stricmp (z-util.c) compares every character up to both terminators, so
+            // blanks and prefixes are misses. "Icky" is attr_to_text's answer for a number past
+            // the table, not a row of it.
+            assertNull(ColourEnum.lookup(name));
+        }
+
+        @Test
+        void aHighBitCharacterResolvesToNull() {
+            // A Java char is never negative, so C's early return for one has no counterpart.
+            assertNull(ColourEnum.lookup('\u00e9'));
         }
 
         @ParameterizedTest
         @EnumSource(ColourEnum.class)
         void everyColourIsFoundByItsOwnDisplayName(ColourEnum colour) {
-            assertSame(colour, ColourEnum.fromCode(ColourEnum.attributeToString(colour)));
+            assertSame(colour, ColourEnum.lookup(ColourEnum.attributeToString(colour)));
         }
     }
 
@@ -167,6 +188,62 @@ class ColourEnumTest {
      */
     @Nested
     class TranslationTables {
+
+        /**
+         * Compares every constant with its row of C's {@code color_table} ({@code z-color.c}). The
+         * rows below were printed from the compiled C table, with each {@code color_translate}
+         * number shown as the {@code index_char} of the row it points at.
+         *
+         * <p>Function everyRowMatchesCsColorTable coded on 261224, commented in full on 261224.
+         *
+         * @param row      the C row number, which is the constant's ordinal
+         * @param code     C's {@code index_char}
+         * @param name     C's {@code name}
+         * @param expected the nine translations, in the order of C's {@code ATTR_*} defines
+         * @throws Exception if the private code or row field cannot be read
+         */
+        @ParameterizedTest
+        @CsvSource({
+                "0, d, Dark, ddddDdDDd",
+                "1, w, White, wwwwyWByw",
+                "2, s, Slate, swssWDWWs",
+                "3, o, Orange, owoWysyyo",
+                "4, r, Red, rwrsRsRRr",
+                "5, g, Green, gwgsGsGGg",
+                "6, b, Blue, bwbsBsBBb",
+                "7, u, Umber, uwuDUDUUu",
+                "8, D, Light Dark, DwDDsDssD",
+                "9, W, Light Slate, WwWWwswws",
+                "10, P, Light Purple, PwPsysyyP",
+                "11, y, Yellow, ywyWYWwwy",
+                "12, R, Light Red, RwRWyryyR",
+                "13, G, Light Green, GwGWygyyG",
+                "14, B, Light Blue, BwBWybyyB",
+                "15, U, Light Umber, UwUWyuyyU",
+                "16, p, Purple, pwPsPsPPP",
+                "17, v, Violet, vwPsPsPPP",
+                "18, t, Teal, twbsTsTTB",
+                "19, m, Mud, mwgsMsMMu",
+                "20, Y, Light Yellow, YwywwywwY",
+                "21, i, Magenta-Pink, iwRsIrIIP",
+                "22, T, Light Teal, TwBWytyyB",
+                "23, V, Light Violet, VwPWyvyyP",
+                "24, I, Light Pink, IwRWyiyyP",
+                "25, M, Mustard, Mwysysyyy",
+                "26, z, Blue Slate, zwWsZsZZW",
+                "27, Z, Deep Light Blue, ZwBWBzBBB"
+        })
+        void everyRowMatchesCsColorTable(int row, char code, String name, String expected) throws Exception {
+            ColourEnum colour = ColourEnum.values()[row];
+            Field codeField = ColourEnum.class.getDeclaredField("colourCharacter");
+            Field rowField = ColourEnum.class.getDeclaredField("colourTranslate");
+            codeField.setAccessible(true);
+            rowField.setAccessible(true);
+
+            assertEquals(code, codeField.getChar(colour));
+            assertEquals(name, ColourEnum.attributeToString(colour));
+            assertEquals(expected, new String((char[]) rowField.get(colour)));
+        }
 
         @Test
         void everyColourHasADistinctDisplayName() {
@@ -181,8 +258,8 @@ class ColourEnumTest {
         @ParameterizedTest
         @EnumSource(ColourEnum.class)
         void everyEntryInEveryTranslationRowNamesARealColour(ColourEnum colour) {
-            // The one failure a transcribed table actually suffers from: a mistyped code,
-            // which resolves to null and then propagates to whatever tries to draw with it.
+            // A mistyped code that names no colour resolves to null, which then propagates to
+            // whatever tries to draw with it.
             for (ColourTranslation translation : ColourTranslation.values()) {
                 assertNotNull(colour.forTranslation(translation),
                         () -> ColourEnum.attributeToString(colour) + " under " + translation);
@@ -200,12 +277,12 @@ class ColourEnumTest {
         @ParameterizedTest
         @EnumSource(ColourEnum.class)
         void everyColourIsFoundByItsOwnCode(ColourEnum colour) throws Exception {
-            // fromCode returns the first match, so if two colours shared a code the later one
+            // lookup returns the first match, so if two colours shared a code the later one
             // could never round-trip back to itself here - this is the uniqueness check on the
             // codes.
             Field code = ColourEnum.class.getDeclaredField("colourCharacter");
             code.setAccessible(true);
-            assertSame(colour, ColourEnum.fromCode(code.getChar(colour)));
+            assertSame(colour, ColourEnum.lookup(code.getChar(colour)));
         }
 
         @ParameterizedTest
@@ -296,6 +373,39 @@ class ColourEnumTest {
                     ColourEnum.COLOUR_RED, ColourTranslation.ATTR_MONO, 10);
 
             assertSame(ColourEnum.COLOUR_WHITE, settled);
+        }
+
+        /**
+         * Compares repeated translation of every colour with C's {@code get_color()}
+         * ({@code z-color.c}). The rows below were printed by compiling that function and
+         * {@code color_table}: one index code per starting colour, in colour order.
+         * {@code ATTR_DARK} twice is what {@code ui-map.c} does for a dark grid.
+         *
+         * <p>Function repeatedTranslationMatchesCsGetColor coded on 261224, commented in full on
+         * 261224.
+         *
+         * @param translation the display mode
+         * @param times       C's {@code n}
+         * @param expected    the resulting index codes, colour 0 first
+         * @throws Exception if the private code field cannot be read
+         */
+        @ParameterizedTest
+        @CsvSource({
+                "ATTR_LIGHT, 2, sYwYyyyyWyYwYYYYyyyyyyYYYYBy",
+                "ATTR_LIGHT, 3, WwywYYYYwYwywwwwYYYYYYwwwwyY",
+                "ATTR_DARK, 2, dsDDDDDDDDDssssDDDDDWsssrDDs",
+                "ATTR_DARK, 3, dDDDDDDDDDDDDDDDDDDDsDDDsDDD"
+        })
+        void repeatedTranslationMatchesCsGetColor(ColourTranslation translation, int times,
+                                                  String expected) throws Exception {
+            Field code = ColourEnum.class.getDeclaredField("colourCharacter");
+            code.setAccessible(true);
+            StringBuilder actual = new StringBuilder();
+            for (ColourEnum colour : ColourEnum.values()) {
+                actual.append(code.getChar(ColourEnum.translateColour(colour, translation, times)));
+            }
+
+            assertEquals(expected, actual.toString());
         }
 
         @ParameterizedTest

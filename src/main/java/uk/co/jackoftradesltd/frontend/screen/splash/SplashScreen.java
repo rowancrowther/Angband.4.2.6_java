@@ -177,7 +177,7 @@ public class SplashScreen {
                         if (colourName.toString().equals("/")) {
                             colour = ColourEnum.COLOUR_WHITE;
                         } else if (!colourName.isEmpty()) {
-                            colour = ColourEnum.fromCode(colourName.toString());
+                            colour = ColourEnum.lookup(colourName.toString());
                             if (colour == null) {
                                 logger.error("Invalid colour name {}", colourName.toString());
                                 colour = ColourEnum.COLOUR_WHITE;

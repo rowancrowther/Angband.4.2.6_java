@@ -604,7 +604,7 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
         
         String [] colourStrings = colour.split(":");
 
-        ColourEnum result = ColourEnum.fromCode(colourStrings[0]);
+        ColourEnum result = ColourEnum.lookup(colourStrings[0]);
         
         if (result == null)
             return ColourEnum.COLOUR_WHITE;

@@ -165,9 +165,9 @@ class FlickerTableTest {
         FlickerTable table = new VisualsReader().parseFlickerWithResults(REAL_FILE).items().getFirst();
 
         for (int i = 0; i < keys.length; i++) {
-            ColourEnum key = ColourEnum.fromCode(keys[i].charAt(0));
+            ColourEnum key = ColourEnum.lookup(keys[i].charAt(0));
             for (int frame = 0; frame < 4; frame++) {
-                ColourEnum expected = ColourEnum.fromCode(steps[i].charAt(frame % 3));
+                ColourEnum expected = ColourEnum.lookup(steps[i].charAt(frame % 3));
                 assertEquals(expected, table.getAttr(key, frame),
                         "block " + keys[i] + " frame " + frame);
             }

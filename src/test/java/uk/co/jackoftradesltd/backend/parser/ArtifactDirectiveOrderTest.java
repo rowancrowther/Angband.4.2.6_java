@@ -202,7 +202,7 @@ class ArtifactDirectiveOrderTest {
     void aGraphicsLineAfterBaseObjectSetsTheKindAsInC() throws Exception {
         loadOne("graphicsAfter.txt", "base-object:light:DirGraphicsAfter\ngraphics:~:y\n");
         assertEquals("~", kind("DirGraphicsAfter").getCharacter().getCharacter());
-        assertEquals(ColourEnum.fromCode('y'), kind("DirGraphicsAfter").getCharacter().getAttributeColour());
+        assertEquals(ColourEnum.lookup('y'), kind("DirGraphicsAfter").getCharacter().getAttributeColour());
     }
 
     @Test
@@ -211,7 +211,7 @@ class ArtifactDirectiveOrderTest {
         // C: the kind found is not KF_INSTA_ART, so parse_artifact_graphics ends the load
         loadOne("graphicsBefore.txt", "graphics:~:y\nbase-object:light:DirGraphicsBefore\n");
         assertEquals("~", kind("DirGraphicsBefore").getCharacter().getCharacter());
-        assertEquals(ColourEnum.fromCode('y'), kind("DirGraphicsBefore").getCharacter().getAttributeColour());
+        assertEquals(ColourEnum.lookup('y'), kind("DirGraphicsBefore").getCharacter().getAttributeColour());
     }
 
     @Test

@@ -127,7 +127,7 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
      * refused an earlier block with 33 colours; both are fatal, so only the message differs.
      * <p>
      * <strong>Colours.</strong> The first character of each code goes through
-     * {@link ColourEnum#fromCode(char)}, as C passes {@code color_code[0]} to
+     * {@link ColourEnum#lookup(char)}, as C passes {@code color_code[0]} to
      * {@code color_char_to_attr()}, so {@code red} is read as {@code r}. A space is
      * {@code COLOUR_DARK}, and a character that matches nothing ({@code null}) becomes
      * {@code COLOUR_WHITE}, C's "we assume white". A non-ASCII character is white too, where C refuses
@@ -183,7 +183,7 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
             List<ColourEnum> colours = new ArrayList<>();
             for (String colour : record.colours()) {
                 if (!colour.isEmpty()) {
-                    ColourEnum colourType = ColourEnum.fromCode(colour.charAt(0));
+                    ColourEnum colourType = ColourEnum.lookup(colour.charAt(0));
                     colours.add(Objects.requireNonNullElse(colourType, ColourEnum.COLOUR_WHITE));
                 } else {
                     String message = "Visuals cycler starting at line: " + line + " of file: " + filename + " has " +

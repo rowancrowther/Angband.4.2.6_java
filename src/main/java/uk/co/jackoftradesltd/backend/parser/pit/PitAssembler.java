@@ -306,14 +306,14 @@ public class PitAssembler implements Assembler<PitParseRecord, List<PitProfile>>
                 bannedSpellFlags.on(monsterSpell);
             }
             // color: each entry is the whole value written after "color:" - a one-character code
-            // or a colour name. ColourEnum.fromCode(String) sends a one-char string to the
+            // or a colour name. ColourEnum.lookup(String) sends a one-char string to the
             // case-sensitive code lookup (color_char_to_attr) and anything longer to the
             // case-insensitive name lookup (color_text_to_attr). It returns null when nothing
             // matches, which becomes white as in both C functions. addFirst: parse_pit_color pushes
             // each colour on the head of the list, so the last one written is held first.
             List<ColourEnum> colours = new ArrayList<>();
             for (String colourString : record.colours()) {
-                ColourEnum colourType = ColourEnum.fromCode(colourString);
+                ColourEnum colourType = ColourEnum.lookup(colourString);
                 if (colourType == null) {
                     colourType = ColourEnum.COLOUR_WHITE;
                 }

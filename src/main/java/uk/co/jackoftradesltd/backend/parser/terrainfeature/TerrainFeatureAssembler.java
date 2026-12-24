@@ -283,7 +283,7 @@ public class TerrainFeatureAssembler implements Assembler<TerrainFeatureParseRec
             AngbandDisplayCharacter adc;
             
             if (!record.glyph().isEmpty()) {
-                ColourEnum colourEnum = ColourEnum.fromCode(record.colour());
+                ColourEnum colourEnum = ColourEnum.lookup(record.colour());
                 // An unknown colour is white, not an error: C's color_text_to_attr and
                 // color_char_to_attr both default to white.
                 if (colourEnum == null)

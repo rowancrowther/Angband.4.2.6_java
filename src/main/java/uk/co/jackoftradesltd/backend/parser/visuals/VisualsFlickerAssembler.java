@@ -88,7 +88,7 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
      * ({@code ui-visuals.c}).
      * <p>
      * <strong>Colours.</strong> For each block, the base-attribute key and every step colour go
-     * through {@link ColourEnum#fromCode(char)} on the <em>first character</em> of the text only, as
+     * through {@link ColourEnum#lookup(char)} on the <em>first character</em> of the text only, as
      * C's two handlers pass just {@code color_code[0]} to {@code color_char_to_attr()}
      * ({@code z-color.c}). So {@code Red} is {@code R} (light red, not the colour named Red),
      * {@code Mauve} is {@code M} (mustard), and {@code r } with a trailing blank is {@code r}. A
@@ -139,7 +139,7 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
             for (int index = 0; index < STEP_COUNT; index++)
                 steps.add(ColourEnum.COLOUR_DARK);
 
-            ColourEnum key = ColourEnum.fromCode(record.colourText().charAt(0));
+            ColourEnum key = ColourEnum.lookup(record.colourText().charAt(0));
             if (key == null) {
                 key = ColourEnum.COLOUR_WHITE;
             }
@@ -152,7 +152,7 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
             
             int count = 0;
             for (String colour : record.colours()) {
-                ColourEnum colourType = ColourEnum.fromCode(colour.charAt(0));
+                ColourEnum colourType = ColourEnum.lookup(colour.charAt(0));
                 // A fourth step is dropped without an error, as visuals_flicker_set_color ignores it.
                 if (count < STEP_COUNT) {
                     steps.set(count, Objects.requireNonNullElse(colourType, ColourEnum.COLOUR_WHITE));

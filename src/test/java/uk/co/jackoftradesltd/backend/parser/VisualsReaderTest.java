@@ -1144,7 +1144,7 @@ class VisualsReaderTest {
             assertEquals(letters.length(), byAttr(t).size());
             for (int attr = 0; attr < letters.length(); attr++) {
                 ColourEnum colour = ColourEnum.values()[attr];
-                assertEquals(colour, ColourEnum.fromCode(letters.charAt(attr)), "row " + attr);
+                assertEquals(colour, ColourEnum.lookup(letters.charAt(attr)), "row " + attr);
                 assertEquals(colour, cycleFor(t, colour).getFirst(), "row " + attr);
             }
         }

@@ -227,7 +227,7 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
                 }
             }
             if (!colour.isEmpty()) {
-                colourEnum = ColourEnum.fromCode(colour);
+                colourEnum = ColourEnum.lookup(colour);
                 if (colourEnum == null) {
                     colourEnum = ColourEnum.COLOUR_WHITE;
                 }

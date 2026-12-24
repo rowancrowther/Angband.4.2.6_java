@@ -298,7 +298,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             if (record.colour().isEmpty()) {
                 colour = ColourEnum.COLOUR_DARK;
             } else {
-                colour = ColourEnum.fromCode(record.colour());
+                colour = ColourEnum.lookup(record.colour());
                 if (colour == null) {
                     colour = ColourEnum.COLOUR_WHITE;
                 }

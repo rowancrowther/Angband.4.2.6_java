@@ -693,7 +693,7 @@ class TerrainFeatureAssemblerTest {
         Rec upper = rec("FLOOR");
         upper.colour = "W";
         assertEquals(ColourEnum.COLOUR_WHITE, one(lower).getDisplayCharacter().getAttributeColour());
-        assertEquals(ColourEnum.fromCode('W'), one(upper).getDisplayCharacter().getAttributeColour());
+        assertEquals(ColourEnum.lookup('W'), one(upper).getDisplayCharacter().getAttributeColour());
         assertNotEquals(ColourEnum.COLOUR_WHITE, one(upper).getDisplayCharacter().getAttributeColour());
     }
 

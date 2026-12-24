@@ -47,7 +47,7 @@ import java.util.List;
  *       field becomes {@link TrapKind}'s {@code description} (C {@code desc}, the
  *       {@code lookupTrap} key) while the {@code desc:} directive becomes its {@code text}
  *       (C {@code text});</li>
- *   <li>{@code graphics:} resolves its colour through {@link ColourEnum#fromCode(String)} into an
+ *   <li>{@code graphics:} resolves its colour through {@link ColourEnum#lookup(String)} into an
  *       {@link AngbandDisplayCharacter}. As in C's {@code parse_trap_graphics()}, a one-character
  *       colour is read as an index character ({@code color_char_to_attr()}) and a longer one as a
  *       name ({@code color_text_to_attr()}); both default an unknown colour to white, so neither
@@ -174,8 +174,8 @@ public class TrapAssembler implements Assembler<TrapParseRecord, List<TrapKind>>
             String colour = record.colour();
             // Check that they both exist
             if (!glyph.isEmpty() && !colour.isEmpty()) {
-                ColourEnum colourType = ColourEnum.fromCode(colour);
-                // fromCode found no colour: C's color_char_to_attr and color_text_to_attr answer white
+                ColourEnum colourType = ColourEnum.lookup(colour);
+                // lookup found no colour: C's color_char_to_attr and color_text_to_attr answer white
                 if (colourType == null) {
                     colourType = ColourEnum.COLOUR_WHITE;
                 }

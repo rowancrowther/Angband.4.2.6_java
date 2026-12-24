@@ -128,9 +128,9 @@ public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flav
      * 12. A value above the range of an {@code int} is clamped, the deviation recorded in the
      * {@link ParseUtils} class block, where C would wrap to 32 bits.
      *
-     * <p>The colour goes through {@link ColourEnum#fromCode(String)}, which sends a one-character
+     * <p>The colour goes through {@link ColourEnum#lookup(String)}, which sends a one-character
      * {@code attr} to C's {@code color_char_to_attr()} and a longer one to
-     * {@code color_text_to_attr()} (case-insensitive on the name). {@code fromCode} answers
+     * {@code color_text_to_attr()} (case-insensitive on the name). {@code lookup} answers
      * {@code null} for a miss, and what that means depends on the length of {@code attr}:
      * <ul>
      *   <li>One character: {@code color_char_to_attr()} answers white for a miss, so the
@@ -171,9 +171,9 @@ public class FlavourAssembler implements Assembler<FlavourParseRecord, List<Flav
         }
         int index = ParseUtils.parseIntString("Flavour", indexStr, line, filename, "index");
         
-        ColourEnum colour = ColourEnum.fromCode(attr);
+        ColourEnum colour = ColourEnum.lookup(attr);
         // C answers white for a miss on both paths: color_char_to_attr() for a one-character attr and
-        // color_text_to_attr() ("Default to white") for a longer name. fromCode returns null for
+        // color_text_to_attr() ("Default to white") for a longer name. lookup returns null for
         // either, so the fall-back to white is made here.
         if (colour == null) {
             colour = ColourEnum.COLOUR_WHITE;

@@ -328,7 +328,7 @@ class ObjectBaseTest {
             String where = "record " + i + " (" + e.tval() + ")";
 
             assertEquals(e.name().isEmpty() ? null : e.name(), a.getName(), where + " name (C leaves an absent one NULL)");
-            assertEquals(ColourEnum.fromCode(e.colour()), a.getAttr(), where + " colour");
+            assertEquals(ColourEnum.lookup(e.colour()), a.getAttr(), where + " colour");
             assertEquals(e.breakPerc(), a.getBreakPerc(), where + " break_perc");
             assertEquals(e.maxStack(), a.getMaxStack(), where + " max_stack");
             assertEquals(e.hated(), a.getElementMap().keySet(), where + " hated elements");

@@ -260,12 +260,12 @@ class TerrainDataLoaderFeaturesTest {
             AngbandDisplayCharacter rubble = (AngbandDisplayCharacter) field(feature(TerrainFlags.FEAT_RUBBLE), "displayCharacter");
 
             assertEquals(' ', none.getNarrowCharacter());
-            assertEquals(ColourEnum.fromCode('w'), none.getAttributeColour());
+            assertEquals(ColourEnum.lookup('w'), none.getAttributeColour());
             assertEquals('+', closed.getNarrowCharacter());
-            assertEquals(ColourEnum.fromCode('U'), closed.getAttributeColour());
+            assertEquals(ColourEnum.lookup('U'), closed.getAttributeColour());
             // a ':' glyph still reads as the glyph, not the separator
             assertEquals(':', rubble.getNarrowCharacter());
-            assertEquals(ColourEnum.fromCode('W'), rubble.getAttributeColour());
+            assertEquals(ColourEnum.lookup('W'), rubble.getAttributeColour());
         }
 
         @Test
@@ -457,7 +457,7 @@ class TerrainDataLoaderFeaturesTest {
             TerrainDataLoader.loadTerrainFeatures();
 
             AngbandDisplayCharacter floor = (AngbandDisplayCharacter) field(feature(TerrainFlags.FEAT_FLOOR), "displayCharacter");
-            assertEquals(ColourEnum.fromCode('U'), floor.getAttributeColour());
+            assertEquals(ColourEnum.lookup('U'), floor.getAttributeColour());
         }
     }
 }

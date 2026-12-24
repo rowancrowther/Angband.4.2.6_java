@@ -95,7 +95,7 @@ public class MonsterSpellLevelAssembler implements Assembler<MonsterSpellParseRe
      * <p>
      * Each colour field is decoded as the C handlers do: a one-character value is a colour code
      * ({@code color_char_to_attr()}) and a longer one a colour name ({@code color_text_to_attr()}),
-     * both via {@link ColourEnum#fromCode(String)}. A value that matches nothing is white, as in C;
+     * both via {@link ColourEnum#lookup(String)}. A value that matches nothing is white, as in C;
      * a blank single character is {@code COLOUR_DARK}. A colour on a merged record replaces the
      * earlier level's colour only when the record names one.
      * <p>
@@ -130,21 +130,21 @@ public class MonsterSpellLevelAssembler implements Assembler<MonsterSpellParseRe
             String lore = record.loreDesc().isEmpty() ? null : record.loreDesc();
             ColourEnum baseAttr = null;
             if (record.loreBaseColour() != null) {
-                baseAttr = ColourEnum.fromCode(record.loreBaseColour());
+                baseAttr = ColourEnum.lookup(record.loreBaseColour());
                 if (baseAttr == null)
                     baseAttr = ColourEnum.COLOUR_WHITE;
             }
             ColourEnum base = baseAttr == null ? ColourEnum.COLOUR_DARK : baseAttr;
             ColourEnum resistAttr = null;
             if (record.loreResistColour() != null) {
-                resistAttr = ColourEnum.fromCode(record.loreResistColour());
+                resistAttr = ColourEnum.lookup(record.loreResistColour());
                 if (resistAttr == null)
                     resistAttr = ColourEnum.COLOUR_WHITE;
             }
             ColourEnum resist = resistAttr == null ? ColourEnum.COLOUR_DARK : resistAttr;
             ColourEnum immuneAttr = null;
             if (record.loreImmuneColour() != null) {
-                immuneAttr = ColourEnum.fromCode(record.loreImmuneColour());
+                immuneAttr = ColourEnum.lookup(record.loreImmuneColour());
                 if (immuneAttr == null)
                     immuneAttr = ColourEnum.COLOUR_WHITE;
             }

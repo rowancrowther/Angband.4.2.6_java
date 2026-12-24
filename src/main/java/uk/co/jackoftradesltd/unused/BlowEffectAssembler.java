@@ -159,19 +159,19 @@ public class BlowEffectAssembler implements Assembler<BlowEffectParseRecord, Lis
             // COLOUR_DARK); resolving that concrete default is deferred to the renderer.
             ColourEnum base = null;
             if (!record.loreColourBase().isEmpty()) {
-                base = ColourEnum.fromCode(record.loreColourBase());
+                base = ColourEnum.lookup(record.loreColourBase());
                 if (base == null)
                     base = ColourEnum.COLOUR_WHITE;
             }
             ColourEnum resist = null;
             if (!record.loreColourResist().isEmpty()) {
-                resist = ColourEnum.fromCode(record.loreColourResist());
+                resist = ColourEnum.lookup(record.loreColourResist());
                 if (resist == null)
                     resist = ColourEnum.COLOUR_WHITE;
                 }
             ColourEnum immune = null;
             if (!record.loreColourImmune().isEmpty()) {
-                immune = ColourEnum.fromCode(record.loreColourImmune());
+                immune = ColourEnum.lookup(record.loreColourImmune());
                 if (immune == null) 
                     immune = ColourEnum.COLOUR_WHITE;
             }

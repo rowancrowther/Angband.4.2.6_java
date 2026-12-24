@@ -38,7 +38,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
  * single character is the index code, anything longer is the display name, matched the same
  * way {@code [C] src/ui-prefs.c}'s {@code parse_prefs_message()} chooses between
  * {@code color_char_to_attr()} and {@code color_text_to_attr()} based on the length of the
- * string. See {@link ColourEnum#fromCode(String)} for that branch, and for the documented
+ * string. See {@link ColourEnum#lookup(String)} for that branch, and for the documented
  * departure from C on an unrecognized colour: C substitutes white, this class lets the
  * caller see {@code null} instead. The other two take a colour already resolved.
  *
@@ -90,7 +90,7 @@ public final class AngbandDisplayCharacter {
     /**
      * The colour this glyph is drawn in, already resolved to a {@link ColourEnum} constant -
      * or {@code null} if the colour spec given at construction did not resolve to one (see
-     * {@link ColourEnum#fromCode(char)} and {@link ColourEnum#fromCode(String)}).
+     * {@link ColourEnum#lookup(char)} and {@link ColourEnum#lookup(String)}).
      *
      * <p>Field attributeColour coded before 2026-09-15, commented in full on 2026-09-15.
      */
@@ -130,12 +130,12 @@ public final class AngbandDisplayCharacter {
      * {@code [C] src/ui-prefs.c}'s {@code parse_prefs_message()} calls
      * {@code color_char_to_attr()} for a single-character colour spec. An unrecognized code
      * leaves {@link #attributeColour} {@code null} rather than substituting a default colour -
-     * see {@link ColourEnum#fromCode(char)} for why that is a deliberate departure from the C
+     * see {@link ColourEnum#lookup(char)} for why that is a deliberate departure from the C
      * original, which defaults to white.
      *
      * <p>C's {@code color_char_to_attr()} ({@code [C] src/z-color.c}) returns
      * {@code COLOUR_DARK} for {@code ' '} and {@code '\0'} before it searches the colour table,
-     * and {@link ColourEnum#fromCode(char)} does the same, so both resolve to
+     * and {@link ColourEnum#lookup(char)} does the same, so both resolve to
      * {@link ColourEnum#COLOUR_DARK} rather than leaving {@link #attributeColour} {@code null}.
      *
      * @param character the glyph to display
@@ -148,7 +148,7 @@ public final class AngbandDisplayCharacter {
     public AngbandDisplayCharacter(char character, char colour) {
         this.character = character;
         this.wideCharacter = 0;
-        this.attributeColour = ColourEnum.fromCode(colour);
+        this.attributeColour = ColourEnum.lookup(colour);
     }
 
     /**
@@ -157,7 +157,7 @@ public final class AngbandDisplayCharacter {
      * mirrors the length check {@code [C] src/ui-prefs.c}'s {@code parse_prefs_message()}
      * makes before choosing between {@code color_char_to_attr()} and
      * {@code color_text_to_attr()}; the same branch is made once, in
-     * {@link ColourEnum#fromCode(String)}. A one-character string therefore takes the
+     * {@link ColourEnum#lookup(String)}. A one-character string therefore takes the
      * single-character path, including its space and NUL behaviour described on
      * {@link #AngbandDisplayCharacter(char, char)}.
      *
@@ -171,7 +171,7 @@ public final class AngbandDisplayCharacter {
     public AngbandDisplayCharacter(char character, @NotNull String colour) {
         this.character = character;
         this.wideCharacter = 0;
-        this.attributeColour = ColourEnum.fromCode(colour);
+        this.attributeColour = ColourEnum.lookup(colour);
     }
 
     /**
@@ -206,7 +206,7 @@ public final class AngbandDisplayCharacter {
             logger.fatal(message);
             throw new IllegalArgumentException(message);
         }
-        this.attributeColour = ColourEnum.fromCode(colour);
+        this.attributeColour = ColourEnum.lookup(colour);
     }
 
     /**

@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.frontend.screen;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TextOutHook;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * {@link TextOut#textOutE}, checked against C's {@code text_out_e} ({@code [C] src/z-textblock.c}).
@@ -97,15 +99,53 @@ class TextOutETest {
     }
 
     /**
-     * A tag name that doesn't name a real colour: C's {@code color_text_to_attr} returns
-     * {@code -1}, and {@code text_out_e}'s {@code if (a == -1) a = COLOUR_WHITE;} falls back
-     * to white rather than dropping the section.
+     * A tag name that doesn't name a real colour: C's {@code color_text_to_attr} itself
+     * answers {@code COLOUR_WHITE} for a miss, so the section is printed in white.
      */
     @Test
     void anUnrecognisedTagNameFallsBackToWhite() {
         textOut.textOutE("{zzz}text{/}");
 
         assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "text")), hook.calls);
+    }
+
+    /**
+     * C looks a tag up by name only, and no colour is named "r", so {@code color_text_to_attr}
+     * answers white. Java's {@code lookup} reads the one character as Red's index code.
+     */
+    @Test
+    @Disabled("textOutE reads a one-letter tag as an index code; C's text_out_e prints white")
+    void aOneLetterTagIsWhite() {
+        textOut.textOutE("{r}text{/}");
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "text")), hook.calls);
+    }
+
+    /**
+     * {@code next_section} accepts a space in a tag, and no colour is named " ", so C prints
+     * white. Java's {@code lookup} answers Dark for a space.
+     */
+    @Test
+    @Disabled("textOutE reads a one-space tag as Dark; C's text_out_e prints white")
+    void aOneSpaceTagIsWhite() {
+        textOut.textOutE("{ }text{/}");
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "text")), hook.calls);
+    }
+
+    /**
+     * An empty tag matches the empty name of {@code color_table} row 28, so C prints in
+     * {@code COLOUR_SHADE}. {@link ColourEnum} has no such constant, so this can only pin that the
+     * answer is not white.
+     */
+    @Test
+    @Disabled("textOutE prints an empty tag in white; C uses colour 28 (Shade), which has no ColourEnum constant")
+    void anEmptyTagIsNotWhite() {
+        textOut.textOutE("{}text{/}");
+
+        assertEquals(1, hook.calls.size());
+        assertEquals("text", hook.calls.get(0).string());
+        assertNotEquals(ColourEnum.COLOUR_WHITE, hook.calls.get(0).colour());
     }
 
     /**

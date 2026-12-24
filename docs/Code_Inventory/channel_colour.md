@@ -11,87 +11,87 @@
 ### **`ColourEnum`** — *public enum (top-level)*
   - Outline: The game's named colours - the Java form of C's `COLOUR_*` defines (`[C] src/z-color.h`) together with the name and translation columns of its `color_table[]` (`[C] src/z-color.c`).
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum constants`** — *enum constants (28)*
   - Outline: 0 of 28 documented. Names: COLOUR_DARK, COLOUR_WHITE, COLOUR_SLATE, COLOUR_ORANGE, COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE, COLOUR_UMBER, COLOUR_LIGHT_DARK, COLOUR_LIGHT_SLATE, COLOUR_LIGHT_PURPLE, COLOUR_YELLOW, COLOUR_LIGHT_RED, COLOUR_LIGHT_GREEN, COLOUR_LIGHT_BLUE, COLOUR_LIGHT_UMBER, COLOUR_PURPLE, COLOUR_VIOLET, COLOUR_TEAL, COLOUR_MUD, COLOUR_LIGHT_YELLOW, COLOUR_MAGENTA_PINK, COLOUR_LIGHT_TEAL, COLOUR_LIGHT_VIOLET, ….
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.basicColours`** → `int` — *public final static field*
   - Outline: The number of named colours, 28.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.colourCharacter`** → `char` — *private final field*
   - Outline: Single-character code identifying this colour in data files and preferences - C's `index_char`.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.colourName`** → `String` — *private final field*
   - Outline: Human-readable name of this colour, such as `"Light Green"` - C's `name`.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.colourTranslate`** → `char[]` — *private final field*
   - Outline: What this colour becomes under each display mode: nine index codes, positioned by `ColourTranslation#getValue()` - C's `color_translate`, with codes in place of colour numbers.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.ColourEnum(char, String, char[])`** — *constructor*
   - Outline: Builds one colour-table entry.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.attributeToString(ColourEnum)`** → `String` — *public static method*
   - Outline: The colour's display name, as data files spell it - the port of `attr_to_text()` (`[C] src/z-color.c`).
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`ColourEnum.fromCode(String)`** → `ColourEnum` — *public static method*
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
+### **`ColourEnum.lookup(String)`** → `ColourEnum` — *public static method*
   - Outline: Resolve a data-file colour to its constant, accepting either spelling: a single character is the index code (`"y"`), anything longer is the display name (`"Light Green"`), matched without regard to case.
   - Coded: unstamped · Commented: in full 261217
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`ColourEnum.fromCode(char)`** → `ColourEnum` — *public static method*
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
+### **`ColourEnum.lookup(char)`** → `ColourEnum` — *public static method*
   - Outline: Resolve a single index character to its colour - C's `color_char_to_attr()` (`[C] src/z-color.c`).
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.forTranslation(ColourTranslation)`** → `ColourEnum` — *public method*
   - Outline: What this colour becomes under one display mode - one step of C's `get_color()` (`[C] src/z-color.c`), which reads `color_table[a].color_translate[attr]`.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`ColourEnum.translateColour(ColourEnum, ColourTranslation, int)`** → `ColourEnum` — *public static method*
   - Outline: Applies a display-mode translation repeatedly - the port of `get_color()` (`[C] src/z-color.c`), whose `n` is `numberOfTimes`.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`ColourTranslation.java`](../../src/main/java/uk/co/jackoftradesltd/channel/colour/ColourTranslation.java)
 

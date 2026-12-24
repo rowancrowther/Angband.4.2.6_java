@@ -67,7 +67,7 @@ fragment COLOUR_CODE
  *
  * The full colour names, accepted in both minuscule (as written in most
  * gamedata) and Title case (as written in a few preference-style lines).
- * Ordered to mirror COLOUR_CODE above. ColourEnum.fromCode resolves either
+ * Ordered to mirror COLOUR_CODE above. ColourEnum.lookup resolves either
  * case, so the two variants are equivalent to the consuming grammar.
  *
  * Shade is not listed: it is not a C colour name, so C's name lookup,

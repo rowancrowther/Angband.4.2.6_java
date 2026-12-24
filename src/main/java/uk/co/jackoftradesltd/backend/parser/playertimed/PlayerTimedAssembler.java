@@ -130,7 +130,7 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
      *
      * <p>Stands in for the {@code parse_player_timed_*} handlers of {@code player-timed.c}. For each
      * record in file order it resolves the name, then the optional parts. A grade's colour goes
-     * through {@link ColourEnum#fromCode(String)} and an unknown colour becomes white as in C; its
+     * through {@link ColourEnum#lookup(String)} and an unknown colour becomes white as in C; its
      * maximum must be from 1 to 32767 (divided by the food value for {@code FOOD}) and strictly above every earlier
      * grade, and the stored maximum is scaled up by the food value. A status or up message of one
      * character is a dummy and becomes {@code null}; the down message is kept as written, and is
@@ -243,7 +243,7 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
                 String status = g.status().length() > 1 ? g.status() : null;
                 String msgDown = g.msgDown();
                 String msgUp = g.msgUp().length() > 1 ? g.msgUp() : null;
-                ColourEnum colourType = ColourEnum.fromCode(colour);
+                ColourEnum colourType = ColourEnum.lookup(colour);
                 if (colourType == null) {
                     colourType = ColourEnum.COLOUR_WHITE;
                 }

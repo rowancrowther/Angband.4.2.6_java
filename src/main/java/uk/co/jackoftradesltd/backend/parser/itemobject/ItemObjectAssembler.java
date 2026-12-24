@@ -55,7 +55,7 @@ import java.util.*;
  *       more than one character ({@code PARSE_ERROR_FIELD_TOO_LONG}); here that refusal is the
  *       lexer's, since the glyph token matches exactly one code point and anything longer never
  *       reaches the assembler, so {@code codePointAt(0)} is the whole token. The colour goes through
- *       {@link ColourEnum#fromCode(String)}: one character is a colour code, longer text a colour
+ *       {@link ColourEnum#lookup(String)}: one character is a colour code, longer text a colour
  *       name, as C chooses between {@code color_char_to_attr} and {@code color_text_to_attr} on the
  *       length. One that does not resolve becomes {@link ColourEnum#COLOUR_WHITE}, as both C
  *       functions return white. A record with no glyph keeps a {@code null} cell, where C leaves
@@ -217,7 +217,7 @@ public class ItemObjectAssembler implements Assembler<ItemObjectParseRecord, Lis
             String glyphColour = record.colour();
             AngbandDisplayCharacter adc = null;
             if (!glyphChar.isEmpty()) {
-                ColourEnum colourType = ColourEnum.fromCode(glyphColour);
+                ColourEnum colourType = ColourEnum.lookup(glyphColour);
                 if (colourType == null) {
                     colourType = ColourEnum.COLOUR_WHITE;
                 }

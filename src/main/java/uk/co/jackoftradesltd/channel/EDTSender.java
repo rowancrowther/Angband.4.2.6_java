@@ -23,8 +23,12 @@ import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import java.util.concurrent.LinkedBlockingQueue;
 
 /**
- * The EDT's writing end of the UI thread's inbox: the one way a Swing listener can say anything to
- * the rest of the program.
+ * The EDT's writing end of the UI thread's inbox, on which the window listener reports that the
+ * player has asked to close the window.
+ * <p>
+ * It is not the EDT's only route out. {@code SwingUI.sendStartToCore} also runs on the EDT, and
+ * sends {@code START} through {@link uk.co.jackoftradesltd.channel.uichannel.UISender} instead,
+ * because that message is for the core and this queue does not lead there.
  * <p>
  * <b>Field and method disagree on type, deliberately.</b> The queue holds {@link ChannelMessage},
  * because the UI thread's inbox also carries everything the core sends; the {@code send} method
@@ -38,7 +42,12 @@ import java.util.concurrent.LinkedBlockingQueue;
  * message safely, which is why a window event needs no synchronization of its own on the way
  * across.
  * <p>
- * Class EDTSender commented in full before 260902, provenance stamp added on 260915.
+ * C has no counterpart. A C front end handles its window's close request itself, on the game's
+ * only thread: the {@code WM_CLOSE} case in {@code main-win.c} and {@code handle_quit()} in
+ * {@code main-sdl2.c} both call {@code save_game()} there and then, when their own conditions
+ * allow. Here the EDT only reports the request, and the UI thread and the core act on it.
+ * <p>
+ * Class EDTSender coded before 260902, commented in full on 261224.
  *
  * @see uk.co.jackoftradesltd.channel.uichannel.UIReceiver the end that reads what this writes
  */
@@ -48,12 +57,16 @@ public class EDTSender implements Sender<UIMessage> {
      * The UI thread's inbox. Shared with the {@code UIReceiver} that reads it, and with the
      * {@code CoreSender} that is its other writer.
      * <p>
-     * Field queue commented in full before 260902, provenance stamp added on 260915.
+     * Field queue coded before 260902, commented in full before 260902, provenance stamp added on
+     * 260915.
      */
     private final LinkedBlockingQueue<ChannelMessage> queue;
 
     /**
-     * Constructor EDTSender commented in full before 260902, provenance stamp added on 260915.
+     * Wraps the queue it is given, without copying it: the {@code UIReceiver} must hold the same
+     * object, or nothing sent here is ever delivered. {@link Channels#create()} sees to that.
+     * <p>
+     * Constructor EDTSender coded before 260902, commented in full on 261224.
      *
      * @param queue the UI thread's inbox, obtained from {@link Channels}
      */
@@ -64,11 +77,12 @@ public class EDTSender implements Sender<UIMessage> {
     /**
      * {@inheritDoc}
      * <p>
-     * Never blocks, which matters more here than on the other senders: this runs on the EDT, and a
-     * send that waited would freeze the window. The queue is unbounded, so {@code offer} cannot
-     * fail and the discarded {@code boolean} return loses nothing.
+     * Never blocks, which matters here because this sender is for the EDT, and a send that waited
+     * would freeze the window. The queue is unbounded, so {@code offer} cannot fail and the
+     * discarded {@code boolean} return loses nothing. A null message is refused by the queue with a
+     * {@link NullPointerException}, and nothing is added.
      * <p>
-     * Function send commented in full before 260902, provenance stamp added on 260915.
+     * Function send coded before 260902, commented in full on 261224.
      */
     @Override
     public void send(UIMessage message) {

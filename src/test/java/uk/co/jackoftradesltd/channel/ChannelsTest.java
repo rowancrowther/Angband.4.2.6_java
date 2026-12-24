@@ -372,16 +372,28 @@ class ChannelsTest {
         }
 
         /**
-         * Posting never waits. This matters more here than on the other senders: this call happens
-         * on the EDT, so a send that blocked would freeze the window it was trying to close.
+         * Posting never waits, and nothing posted is lost. This call happens on the EDT, so a send
+         * that blocked would freeze the window it was trying to close. The messages are read back
+         * because {@code EDTSender} discards what {@code offer} returns: were the queue given a
+         * bound, the excess would vanish without a sound, and the read-back would time out.
+         *
+         * <p>Function postingFromTheEdtDoesNotWaitForAReader coded before 261224, updated on 261224
+         * to check that every message arrives.
          */
         @Test
-        void postingFromTheEdtDoesNotWaitForAReader() {
+        void postingFromTheEdtDoesNotWaitForAReader() throws InterruptedException {
             Channels channels = Channels.create();
             Sender<UIMessage> sender = channels.edtChannel().edtSender();
+            List<UIMessage> sent = new ArrayList<>();
 
             for (int i = 0; i < 1_000; i++) {
-                sender.send(new UIMessage.WindowCloseRequested());
+                UIMessage message = new UIMessage.WindowCloseRequested();
+                sender.send(message);
+                sent.add(message);
+            }
+
+            for (UIMessage message : sent) {
+                assertSame(message, channels.uiChannel().uiReceiver().receive());
             }
         }
     }
@@ -471,8 +483,12 @@ class ChannelsTest {
 
         /**
          * Interrupting a blocked receiver raises {@link InterruptedException} rather than
-         * returning. That is how a thread parked on an empty channel is told to shut down, so it
-         * has to escape the queue rather than be swallowed by it.
+         * returning. No shutdown path relies on it, since that goes by message, but a thread
+         * interrupted while parked on an empty channel must find out, so the exception has to
+         * escape the queue rather than be swallowed by it.
+         *
+         * <p>Function interruptingABlockedReceiverEndsTheWait coded before 261224, Javadoc updated
+         * on 261224.
          */
         @Test
         void interruptingABlockedReceiverEndsTheWait() throws Exception {

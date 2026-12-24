@@ -69,48 +69,48 @@
 ### **`EDTSender`** — *public class (top-level)*
   - Outline: The EDT's writing end of the UI thread's inbox: the one way a Swing listener can say anything to the rest of the program.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`EDTSender.queue`** → `LinkedBlockingQueue<ChannelMessage>` — *private final field*
   - Outline: The UI thread's inbox.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`EDTSender.EDTSender(LinkedBlockingQueue<ChannelMessage>)`** — *public constructor*
   - Outline: Constructor EDTSender commented in full before 260902, provenance stamp added on 260915.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`EDTSender.send(UIMessage)`** → `void` — *public method*
   - Outline: ``
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`Receiver.java`](../../src/main/java/uk/co/jackoftradesltd/channel/Receiver.java)
 
 ### **`Receiver`** — *public interface (top-level)*
   - Outline: A receive-only view of one channel, typed to everything that can arrive on it.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`Receiver.receive()`** → `T` — *method*
   - Outline: Waits for the next message and returns it.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`Sender.java`](../../src/main/java/uk/co/jackoftradesltd/channel/Sender.java)
 

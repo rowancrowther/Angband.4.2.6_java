@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.messages.data.EventDataBirthPoints;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.middle.enums.Stats;
 import uk.co.jackoftradesltd.middle.game.enums.CommandCode;
@@ -308,6 +309,29 @@ class PlayerBirthDoCmdRollStatsTest {
     }
 
     /**
+     * The dummy info C gives the UI after a roll: {@code do_cmd_roll_stats} ({@code player-birth.c})
+     * sets {@code points_left} and every {@code points_spent} and {@code points_inc} entry to 0
+     * before {@code event_signal_birthpoints}. The registry is seeded with point-buy totals first, so
+     * a payload built before the reset would show.
+     */
+    @Test
+    @DisplayName("sends an all-zero birthpoints payload after a roll")
+    void sendsZeroedBirthPointsAfterARoll() {
+        for (Stats stat : Stats.values()) {
+            if (stat == Stats.STAT_NONE || stat == Stats.STAT_MAX) continue;
+            PlayerBirthStateRegistry.setPointsSpent(stat, 3);
+            PlayerBirthStateRegistry.setPointsInc(stat, 1);
+        }
+        PlayerBirthStateRegistry.setPointsLeft(5);
+
+        PlayerBirth.doCmdRollStats(rollStatsCommand());
+
+        assertArrayEquals(new int[]{0, 0, 0, 0, 0}, bus.birthPoints.points());
+        assertArrayEquals(new int[]{0, 0, 0, 0, 0}, bus.birthPoints.incPoints());
+        assertEquals(0, bus.birthPoints.remaining());
+    }
+
+    /**
      * {@code get_ahw(player)} rolls the age as {@code base_age + randint1(mod_age)}; the fixture's
      * race gives 14 and 6, so a genuine roll must land in 15 to 20 - nowhere near the sentinel 999
      * the fixture seeded beforehand.
@@ -362,6 +386,7 @@ class PlayerBirthDoCmdRollStatsTest {
      */
     private static class CapturingBus implements EventsHandler {
         private final List<GameEventType> events = new ArrayList<>();
+        private EventDataBirthPoints birthPoints;
 
         @Override
         public void eventAddHandler(GameEventType eventType, EventHandlerInterface handler) {
@@ -378,6 +403,7 @@ class PlayerBirthDoCmdRollStatsTest {
         @Override
         public void gameEventDispatch(GameEventType eventType, GameEventData eventData) {
             events.add(eventType);
+            if (eventData instanceof EventDataBirthPoints points) birthPoints = points;
         }
     }
 }

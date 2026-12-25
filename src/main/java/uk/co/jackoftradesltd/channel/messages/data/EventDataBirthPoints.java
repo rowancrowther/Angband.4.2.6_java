@@ -17,100 +17,49 @@
 
 package uk.co.jackoftradesltd.channel.messages.data;
 
-import uk.co.jackoftradesltd.middle.enums.Stats;
-
-import java.util.HashMap;
-import java.util.Map;
-
 /**
  * {@link GameEventData} payload for the point-buy stage of character creation —
  * the points currently spent per stat, the cost to increment each stat, and the
- * points still available. Drives the stat point-buy UI.
+ * points still available. It is meant for the point-buy screen; as of 261225 nothing
+ * subscribes to {@code EVENT_BIRTHPOINTS}, so nothing reads it yet.
  * <p>
  * Port of C's anonymous {@code birthpoints} struct nested in {@code game_event_data}
- * ({@code game-event.h:133-138}), populated and dispatched by
- * {@code event_signal_birthpoints} ({@code game-event.c:194}). C holds the two point
- * arrays as {@code const int *}, each indexed {@code 0 <= i < STAT_MAX}; the port
- * carries the same data as {@code Map<Stats, Integer>} so a caller reads a stat by
- * its {@link Stats} constant rather than by the raw index C uses to walk the array.
- * That is purely a representational change — the C side never mutates the struct
- * through the pointers it hands over, so there is no aliasing behaviour lost by
- * copying into a map instead of borrowing the caller's arrays.
+ * ({@code game-event.h}), populated and dispatched by {@code event_signal_birthpoints}
+ * ({@code game-event.c}). As in C, both arrays are indexed by stat, from
+ * {@code STAT_STR} at 0 to {@code STAT_CON} at 4, and hold
+ * {@link uk.co.jackoftradesltd.channel.globals.ChannelRegistry#STAT_MAX} entries. Plain
+ * indexes keep the core's {@code Stats} enum out of the message, so the front end can
+ * read it without naming a core type.
  * <p>
- * Class EventDataBirthPoints coded before 260915, commented in full on 260915.
+ * C's one reader is {@code point_based_points} ({@code ui-birth.c}), which is what a port
+ * of the point-buy screen has to do with the three fields. It lets a stat be sold when its
+ * {@code points} entry is above 0 and bought when its {@code incPoints} entry is no more
+ * than {@code remaining}, prints each {@code points} entry as that stat's cost, and shows
+ * their sum out of the sum plus {@code remaining}. The buy test does not look at the stat
+ * itself, so a stat at 18 can be marked as buyable although {@code buy_stat}
+ * ({@code player-birth.c}) refuses it.
+ * <p>
+ * The record stores the arrays it is given and does not copy them. The copying is done
+ * by {@code EventsHandler.eventSignalBirthpoints}, which fills two new arrays for each
+ * event, so a payload does not change when the player buys or sells another point.
+ * <p>
+ * Two payloads holding equal numbers in different arrays are not {@code equals()}: a
+ * record compares its array components by identity. Compare the contents with
+ * {@link java.util.Arrays#equals(int[], int[])}.
+ * <p>
+ * A dice roll sends all three as zeros ({@code do_cmd_roll_stats}, {@code player-birth.c}), so a
+ * reader sees no points spent, a next cost of 0 for every stat and nothing left to spend.
+ * <p>
+ * Record EventDataBirthPoints coded before 260915, changed from a class holding maps to a
+ * record holding arrays on 261225, commented in full on 261225.
  *
+ * @param points    the points already spent on each stat, C's {@code points}
+ * @param incPoints the cost of raising each stat by one more, C's {@code inc_points}. Two
+ *                  cases are not a real cost. A stat bought up to 18 cannot be raised
+ *                  again; C reads one past the end of {@code birth_stat_costs}
+ *                  ({@code player-birth.c}) there, and the port leaves the last cost, 4, in
+ *                  place. After a dice roll every entry is 0, dummy values in C as well
+ * @param remaining the points still available to spend, C's {@code remaining}
  * @author Rowan Crowther
  */
-public class EventDataBirthPoints implements GameEventData {
-    /**
-     * Points currently allocated to each stat, keyed the way C's {@code points[i]}
-     * is indexed — one entry per real stat, {@code STAT_STR} through {@code STAT_CON}.
-     * <p>
-     * Field points coded before 260915, commented in full on 260915.
-     */
-    private Map<Stats, Integer> points;
-    /**
-     * Cost to increment each stat by one, the port of C's {@code inc_points[i]} —
-     * how many more points the next increase of that stat would cost.
-     * <p>
-     * Field incPoints coded before 260915, commented in full on 260915.
-     */
-    private Map<Stats, Integer> incPoints;
-    /**
-     * Points still available to spend, the direct port of C's {@code remaining}.
-     * <p>
-     * Field remaining coded before 260915, commented in full on 260915.
-     */
-    private int remaining;
-
-    /**
-     * Build a birth point-buy payload, the port of {@code event_signal_birthpoints}'s
-     * three parameters ({@code game-event.c:194-203}) collected into one payload
-     * object rather than assigned into a shared union field by field.
-     *
-     * @param points    points allocated per stat
-     * @param incPoints increment cost per stat
-     * @param remaining points still available
-     *                  <p>
-     *                  Constructor EventDataBirthPoints coded before 260915, commented in full on 260915.
-     */
-    public EventDataBirthPoints(Map<Stats, Integer> points, Map<Stats, Integer> incPoints, int remaining) {
-        this.points = points;
-        this.incPoints = incPoints;
-        this.remaining = remaining;
-    }
-
-    /**
-     * The points allocated per stat, the port of C's {@code data->birthpoints.points}.
-     * <p>
-     * Method getPoints coded before 260915, commented in full on 260915.
-     *
-     * @return the points allocated per stat
-     */
-    public Map<Stats, Integer> getPoints() {
-        return points;
-    }
-
-    /**
-     * The increment cost per stat, the port of C's {@code data->birthpoints.inc_points}.
-     * <p>
-     * Method getIncPoints coded before 260915, commented in full on 260915.
-     *
-     * @return the increment cost per stat
-     */
-    public Map<Stats, Integer> getIncPoints() {
-        return incPoints;
-    }
-
-    /**
-     * The points still available to spend, the port of C's
-     * {@code data->birthpoints.remaining}.
-     * <p>
-     * Method getRemaining coded before 260915, commented in full on 260915.
-     *
-     * @return the points still available
-     */
-    public int getRemaining() {
-        return remaining;
-    }
-}
+public record EventDataBirthPoints (int [] points, int [] incPoints, int remaining) implements GameEventData { }

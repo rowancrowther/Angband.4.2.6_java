@@ -277,13 +277,16 @@ is built on.**
 `Optional.empty()` with a `TODO`. `getString` (`:144`) is the one birth needs for the name prompt. None of them is wired
 to anything that could answer. All of it is Part 2.
 
-### The two birth handlers — logging stubs on both sides
+### The two birth handlers — logging stubs on both sides *(updated 2026-12-25)*
 
 `UIBirth.java` (core side) registers `uiEnterBirthscreen` / `uiLeaveBirthscreen` on the event bus
-(`UIBirth.java:96–97`); each logs and sends a bare `SimpleCoreMessage`. `BirthEvents.java` (UI side)
-receives them from `UILoop` (`UILoop.java:247–248`); `enterBirth()` and `leaveBirth()` log and return. The
-`quickstart_allowed` flag C carries on the payload is **not** carried — `UIBirth` sends
-`SimpleCoreMessage`, which has no payload slot, and `BirthEvents.enterBirth` takes no argument.
+(`UIBirth.java:96–97`). Each logs and sends one message: entering goes as a `GameEventCoreMessage` with its payload,
+leaving as a bare `SimpleCoreMessage`. `UILoop` (`UILoop.java:228` and `:333`) passes them to `BirthEvents.java` (UI
+side), where `enterBirth(GameEventData)` and `leaveBirth()` log and return.
+
+The `quickstart_allowed` flag C carries on the payload now reaches the UI, as the data handed to `enterBirth`. Nothing
+acts on it yet: C's `ui_enter_birthscreen` (`ui-birth.c`) stores the flag and then builds the menus, while `enterBirth`
+only logs it.
 
 These two are Part 1's landing sites, and the only ones that already exist.
 
@@ -295,18 +298,21 @@ All 13 birth command codes are in `CommandCode.java:56–68`, and `CommandContex
 `CommandGetter` for the UI side**, so there is no Java counterpart to `textui_get_cmd`, and therefore nowhere
 `textui_do_birth` would be called from. All Part 2: the display half pushes no commands.
 
-### Channel messages — three records, none of them event-plus-payload
+### Channel messages — the event-plus-payload record exists *(updated 2026-12-25)*
 
-`CoreMessage` is sealed over `SimpleCoreMessage`, `TextCoreMessage` and `LifecycleCoreMessage`
-(`CoreMessage.java:47–82`). The `PR_*` drain proposal (`docs/implementation/260820_redraw_drain.md:157`) identified a
-fourth member pairing a
-`GameEventType` with a `GameEventData` as necessary and it has not landed. Birth's display half needs it too:
-`EVENT_ENTER_BIRTH` carries a boolean and `EVENT_BIRTHPOINTS` carries three arrays. Without it the cost column has
-nothing to paint, which is why it is D1 rather than a later stage.
+`CoreMessage` is sealed over five records: `SimpleCoreMessage`, `TextCoreMessage`, `LifecycleCoreMessage`,
+`GameEventCoreMessage` and `TextCoreCategoryMessage`. `GameEventCoreMessage` pairs a `GameEventType` with a
+`GameEventData`. It is the record the `PR_*` drain proposal (`docs/implementation/260820_redraw_drain.md`) identified as
+necessary, and the one D1 below asked for.
 
-`EventDataBirthPoints.java` already holds the point-buy payload as
-`HashMap<Stats, Integer>` spent / inc plus an `int remaining` — a map where C has an array, which removes the `STAT_MAX`
--indexing that `buysell[]` depends on.
+Birth's display half needs it for two events. `EVENT_ENTER_BIRTH` carries a boolean and already travels this way.
+`EVENT_BIRTHPOINTS` carries two arrays and a count, and has no subscriber on the core side to forward it yet, nor a case
+in `UILoop` to receive it. The cost column has nothing to paint until both exist.
+
+`EventDataBirthPoints` holds the point-buy payload as two `int[]`, `points` and `incPoints`, plus an `int remaining`. As
+in C, the arrays are indexed by stat, 0 to 4, so `point_based_points` can loop up to `ChannelRegistry.STAT_MAX` as the C
+does. The front end never has to name the core's `Stats` enum. `EventsHandler.eventSignalBirthpoints` copies the core's
+maps into new arrays for each event, so the UI thread can read a payload while the core goes on changing its own totals.
 
 ### Tests
 

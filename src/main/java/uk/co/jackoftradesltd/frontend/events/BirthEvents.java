@@ -64,10 +64,13 @@ public class BirthEvents {
      * {@code setup_menus()}.
      *
      * <p><b>The flag is the interesting half.</b> C carries "may this player quickstart?" on the
-     * event payload, which means the ported form cannot stay a bare
-     * {@code SimpleCoreMessage} - it needs the boolean, and {@code EventDataBoolean} is the
-     * payload type that already exists to hold one. Nothing reads it yet because nothing draws the
-     * menus yet, so the wire stays simple until the menus need it.
+     * event payload, and so does the port: the event arrives as a {@code GameEventCoreMessage}
+     * whose payload is an {@code EventDataBoolean}. So far this method only logs the payload,
+     * because nothing draws the menus the flag decides between.
+     *
+     * <p>Function enterBirth coded before 261225, commented in full on 261225.
+     *
+     * @param data the quickstart flag, C's {@code data->flag}; must not be {@code null}
      */
     public void enterBirth(GameEventData data) {
         logger.info("Executing EVENT_ENTER_BIRTH\nEvent data: {}", data.toString());

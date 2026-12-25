@@ -476,8 +476,10 @@ C's own separation. A record rather than bare ints because `EventDataExplosion` 
 **Why `Stats` does not move.** C's `birthpoints` payload is `const int *points`, `const int *inc_points`,
 `int remaining` — indexed arrays carrying no stat identity whatever. The labels live entirely front-end side:
 `stat_names[]` and `stat_names_reduced[]` are *defined* in `ui-display.c` and used from `ui-player.c` and `ui-birth.c`.
-The core never sends a stat's name. So `EventDataBirthPoints` carries indexed ints — its `HashMap<Stats, Integer>` is
-already a divergence from C's array — and the UI owns its own label table.
+The core never sends a stat's name. So `EventDataBirthPoints` carries indexed ints, and the UI owns its own label table.
+*(Done 2026-12-25: the payload is a record of two `int[]` and an `int`, in place of its earlier `Map<Stats, Integer>`
+pair. `EventsHandler.eventSignalBirthpoints` copies the core's maps into the arrays, so a payload keeps its values
+when the core changes those maps later.)*
 
 There is a sting worth recording: `Stats.getStatString()` returns `"STR"`, `"INT"`, `"WIS"` — that *is* C's
 `stat_names_reduced`, currently living in `middle.enums`. A UI table in the core. Moving `Stats` to `channel` would

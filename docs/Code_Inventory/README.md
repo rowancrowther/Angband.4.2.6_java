@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7420 items.
-- Checked (every one of the four boxes ticked): 196 of 634 files, 1518 of 7420 items.
+- 634 files, 7414 items.
+- Checked (every one of the four boxes ticked): 196 of 634 files, 1519 of 7414 items.
 
 ## Packages
 
@@ -74,8 +74,8 @@
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
-- [X] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
+- [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
+- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 131 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
@@ -149,13 +149,20 @@
 
 ## Last merge
 
-- 6075 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6079 ticked boxes carried over onto matching items.
+- 7 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.points#1
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.incPoints#1
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.remaining#1
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.EventDataBirthPoints(Map\<Stats,Integer\>, Map\<Stats,Integer\>, int)#1
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.getPoints()#1
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.getIncPoints()#1
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints.getRemaining()#1
 
 ### Ticked but changed since
 
-- channel.md → UIChannel.java → UIChannel
-- channel_messages.md → UIMessage.java → UIMessage
-- channel_messages.md → UIMessage.java → UIMessage.LifecycleUIMessage
-- channel_messages.md → UIMessage.java → UIMessage.WindowCloseRequested
+- channel_messages_data.md → EventDataBirthPoints.java → EventDataBirthPoints

@@ -58,11 +58,17 @@ import static org.junit.jupiter.api.Assertions.*;
  * two-branch shapes itself: with {@code rolled_stats} true, the method must return without
  * touching the event bus at all; with it false, the method must re-signal {@code
  * EVENT_BIRTHPOINTS} carrying exactly {@link PlayerBirthStateRegistry}'s current {@code
- * pointsSpent}/{@code pointsInc}/{@code pointsLeft} - the same three values, not recomputed
- * copies. The {@code cmd} argument is never read in C, so one case here passes a command with a
+ * pointsSpent}/{@code pointsInc}/{@code pointsLeft} - the same three values, not recomputed.
+ * The {@code cmd} argument is never read in C, so one case here passes a command with a
  * {@code choice} arg set anyway, to pin down that it changes nothing.
  *
- * <p>Class PlayerBirthDoCmdRefreshStatsTest coded on 260907, commented in full on 260907.
+ * <p><b>The payload's arrays are pinned here too.</b> {@link EventsHandler#eventSignalBirthpoints}
+ * turns the registry's two maps into arrays in C's stat order, and this command is the shortest way
+ * to drive it. So these tests also cover the order, a stat with no entry, and the payload and the
+ * maps being independent of each other.
+ *
+ * <p>Class PlayerBirthDoCmdRefreshStatsTest coded on 260907, commented in full on 260907, updated on
+ * 261225 for a payload that holds arrays.
  *
  * @author Rowan Crowther
  */
@@ -90,6 +96,26 @@ class PlayerBirthDoCmdRefreshStatsTest {
         return cmd;
     }
 
+    /**
+     * Builds a per-stat map with one entry for each real stat.
+     *
+     * @param str   the strength value
+     * @param intel the intelligence value
+     * @param wis   the wisdom value
+     * @param dex   the dexterity value
+     * @param con   the constitution value
+     * @return the map, which the caller may change
+     */
+    private static Map<Stats, Integer> statsMap(int str, int intel, int wis, int dex, int con) {
+        Map<Stats, Integer> stats = new HashMap<>();
+        stats.put(Stats.STAT_STR, str);
+        stats.put(Stats.STAT_INT, intel);
+        stats.put(Stats.STAT_WIS, wis);
+        stats.put(Stats.STAT_DEX, dex);
+        stats.put(Stats.STAT_CON, con);
+        return stats;
+    }
+
     @BeforeEach
     void seedFixture() {
         bus = new CapturingBus();
@@ -114,30 +140,76 @@ class PlayerBirthDoCmdRefreshStatsTest {
 
     /**
      * The ordinary path: with {@code rolled_stats} false, the method must re-signal
-     * {@code EVENT_BIRTHPOINTS} carrying exactly the registry's current three values - the same
-     * map instances, not copies, matching C passing {@code points_spent}/{@code points_inc}/
-     * {@code points_left} straight through without recalculating anything.
+     * {@code EVENT_BIRTHPOINTS} carrying the registry's current three values, each stat at the index
+     * {@code list-stats.h} gives it: STR, INT, WIS, DEX, CON. All five values in the points array
+     * differ, so any two stats changing places would show.
      */
     @Test
     @DisplayName("with point-buy stats active, re-signals EVENT_BIRTHPOINTS with the current totals")
     void pointBuyActiveResignalsCurrentTotals() {
-        Map<Stats, Integer> pointsSpent = new HashMap<>();
-        Map<Stats, Integer> pointsInc = new HashMap<>();
-        pointsSpent.put(Stats.STAT_STR, 8);
-        pointsInc.put(Stats.STAT_STR, 3);
-        PlayerBirthStateRegistry.setPointsSpent(pointsSpent);
-        PlayerBirthStateRegistry.setPointsInc(pointsInc);
-        PlayerBirthStateRegistry.setPointsLeft(4);
+        PlayerBirthStateRegistry.setPointsSpent(statsMap(8, 0, 3, 6, 1));
+        PlayerBirthStateRegistry.setPointsInc(statsMap(4, 1, 1, 2, 1));
+        PlayerBirthStateRegistry.setPointsLeft(2);
         PlayerBirthStateRegistry.setRolledStats(false);
 
         PlayerBirth.doCmdRefreshStats(refreshStatsCommand(null));
 
-        assertEquals(1, bus.events.size(), "exactly one event should have been signalled");
-        assertEquals(GameEventType.EVENT_BIRTHPOINTS, bus.events.get(0));
+        assertEquals(List.of(GameEventType.EVENT_BIRTHPOINTS), bus.events);
         EventDataBirthPoints payload = bus.payloads.get(0);
-        assertSame(pointsSpent, payload.getPoints(), "C passes points_spent through, not a copy");
-        assertSame(pointsInc, payload.getIncPoints(), "C passes points_inc through, not a copy");
-        assertEquals(4, payload.getRemaining());
+        assertArrayEquals(new int[]{8, 0, 3, 6, 1}, payload.points(), "points spent, in C's stat order");
+        assertArrayEquals(new int[]{4, 1, 1, 2, 1}, payload.incPoints(), "next costs, in C's stat order");
+        assertEquals(2, payload.remaining());
+    }
+
+    /**
+     * C's {@code points_spent} and {@code points_inc} are file-scope arrays, so a refresh before any
+     * reset sends zeros. The port's maps start empty instead, and a stat with no entry must be sent
+     * as 0 too. The maps must come out as they went in: C's {@code event_signal_birthpoints} takes
+     * {@code const int *} and only reads.
+     */
+    @Test
+    @DisplayName("a stat with no entry is sent as 0, and the maps are not written to")
+    void missingStatIsSentAsZeroAndNotStored() {
+        Map<Stats, Integer> pointsSpent = new HashMap<>();
+        Map<Stats, Integer> pointsInc = new HashMap<>();
+        pointsSpent.put(Stats.STAT_DEX, 6);
+        PlayerBirthStateRegistry.setPointsSpent(pointsSpent);
+        PlayerBirthStateRegistry.setPointsInc(pointsInc);
+        PlayerBirthStateRegistry.setPointsLeft(14);
+        PlayerBirthStateRegistry.setRolledStats(false);
+
+        PlayerBirth.doCmdRefreshStats(refreshStatsCommand(null));
+
+        EventDataBirthPoints payload = bus.payloads.get(0);
+        assertArrayEquals(new int[]{0, 0, 0, 6, 0}, payload.points());
+        assertArrayEquals(new int[]{0, 0, 0, 0, 0}, payload.incPoints());
+        assertEquals(Map.of(Stats.STAT_DEX, 6), pointsSpent, "signalling must not add entries");
+        assertTrue(pointsInc.isEmpty(), "signalling must not add entries");
+    }
+
+    /**
+     * The port's own guarantee, with no C counterpart: C's handlers finish before the arrays can
+     * change, but a Java handler may pass the payload to the UI thread. So a payload already sent
+     * must keep its values when the registry's maps, which {@code buyStat} and {@code sellStat}
+     * change in place, move on.
+     */
+    @Test
+    @DisplayName("changing the registry's maps afterwards leaves a sent payload alone")
+    void sentPayloadIsACopy() {
+        Map<Stats, Integer> pointsSpent = statsMap(8, 0, 3, 6, 1);
+        Map<Stats, Integer> pointsInc = statsMap(4, 1, 1, 2, 1);
+        PlayerBirthStateRegistry.setPointsSpent(pointsSpent);
+        PlayerBirthStateRegistry.setPointsInc(pointsInc);
+        PlayerBirthStateRegistry.setPointsLeft(2);
+        PlayerBirthStateRegistry.setRolledStats(false);
+
+        PlayerBirth.doCmdRefreshStats(refreshStatsCommand(null));
+        pointsSpent.put(Stats.STAT_DEX, 8);
+        pointsInc.put(Stats.STAT_DEX, 4);
+
+        EventDataBirthPoints payload = bus.payloads.get(0);
+        assertArrayEquals(new int[]{8, 0, 3, 6, 1}, payload.points());
+        assertArrayEquals(new int[]{4, 1, 1, 2, 1}, payload.incPoints());
     }
 
     /**
@@ -172,7 +244,7 @@ class PlayerBirthDoCmdRefreshStatsTest {
         PlayerBirth.doCmdRefreshStats(refreshStatsCommand(1));
 
         assertEquals(List.of(GameEventType.EVENT_BIRTHPOINTS), bus.events);
-        assertEquals(0, bus.payloads.get(0).getRemaining());
+        assertEquals(0, bus.payloads.get(0).remaining());
     }
 
     /**

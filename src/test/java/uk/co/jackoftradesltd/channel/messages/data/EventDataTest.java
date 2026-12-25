@@ -22,9 +22,10 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.middle.cave.Loc;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
-import uk.co.jackoftradesltd.middle.enums.Stats;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -63,7 +64,7 @@ class EventDataTest {
         assertInstanceOf(GameEventData.class, new EventDataTunnel(1, 2, 3, 4, 5, false));
         assertInstanceOf(GameEventData.class, new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, true, true,
                 new EventDataGrid(1, 2), new EventDataGrid(3, 4)));
-        assertInstanceOf(GameEventData.class, new EventDataBirthPoints(Map.of(), Map.of(), 20));
+        assertInstanceOf(GameEventData.class, new EventDataBirthPoints(new int[5], new int[5], 20));
         assertInstanceOf(GameEventData.class, new EventDataExplosion(1, 0, new ArrayList<>(), false,
                 new ArrayList<>(), new ArrayList<>(), Loc.zero));
         assertInstanceOf(GameEventData.class, new EventDataStat(1, 2));
@@ -418,13 +419,18 @@ class EventDataTest {
 
     /**
      * Tests for {@link EventDataBirthPoints}, the port of C's {@code birthpoints} struct
-     * ({@code game-event.h:133-138}).
+     * ({@code game-event.h}).
      *
-     * <p>{@code points} and {@code incPoints} are both {@code Map<Stats, Integer>}, the same
-     * argument-order risk the class doc above calls out for two same-typed components in a row,
-     * so {@link #swappingPointsAndIncPointsIsADifferentPayload} pins the order against
-     * {@code event_signal_birthpoints}'s parameter list ({@code game-event.c:194}), which takes
-     * {@code points} before {@code inc_points}.
+     * <p>{@code points} and {@code incPoints} are both {@code int[]}, the same argument-order risk
+     * the class doc above calls out for two same-typed components in a row, so the tests pin the
+     * order against {@code event_signal_birthpoints}'s parameter list ({@code game-event.c}), which
+     * takes {@code points} before {@code inc_points}.
+     *
+     * <p>How the arrays are filled from the core's maps is {@code EventsHandler}'s job, and is
+     * tested in {@code PlayerBirthDoCmdRefreshStatsTest}.
+     *
+     * <p>Class BirthPoints coded before 261225, rewritten for arrays on 261225, commented in full on
+     * 261225.
      *
      * @author Rowan Crowther
      */
@@ -432,79 +438,101 @@ class EventDataTest {
     class BirthPoints {
 
         /**
-         * Every component read back by name, with the two maps holding disjoint values so a swap
-         * of either would be visible.
+         * The points spent on a character with base stats 17, 10, 13, 16 and 11, added up from
+         * {@code birth_stat_costs} ({@code player-birth.c}): 1 for each step from 10 to 16, and 2
+         * for the step to 17.
+         */
+        private static final int[] SPENT = {8, 0, 3, 6, 1};
+
+        /**
+         * What the next point costs on those same stats, from the same table: 4 to reach 18, 2 to
+         * reach 17, and 1 for the rest.
+         */
+        private static final int[] COST = {4, 1, 1, 2, 1};
+
+        /**
+         * What is left of the 20 birth points once {@link #SPENT}'s 18 are gone.
+         */
+        private static final int REMAINING = 2;
+
+        /**
+         * Every component read back by name, with two arrays that differ so a swap would show.
          */
         @Test
-        void birthPointsCarriesItsMapsAndRemainingInOrder() {
-            Map<Stats, Integer> spent = Map.of(Stats.STAT_STR, 0, Stats.STAT_INT, 3,
-                    Stats.STAT_WIS, 6, Stats.STAT_DEX, 0, Stats.STAT_CON, 12);
-            Map<Stats, Integer> cost = Map.of(Stats.STAT_STR, 1, Stats.STAT_INT, 2,
-                    Stats.STAT_WIS, 3, Stats.STAT_DEX, 1, Stats.STAT_CON, 4);
+        void birthPointsCarriesItsArraysAndRemainingInOrder() {
+            EventDataBirthPoints birthPoints = new EventDataBirthPoints(SPENT, COST, REMAINING);
 
-            EventDataBirthPoints birthPoints = new EventDataBirthPoints(spent, cost, 8);
-
-            assertEquals(spent, birthPoints.getPoints(), "first map is points already spent");
-            assertEquals(cost, birthPoints.getIncPoints(), "second map is the increment cost, not points spent again");
-            assertEquals(8, birthPoints.getRemaining());
+            assertArrayEquals(new int[]{8, 0, 3, 6, 1}, birthPoints.points(), "first array is points already spent");
+            assertArrayEquals(new int[]{4, 1, 1, 2, 1}, birthPoints.incPoints(), "second array is the cost of the next point");
+            assertEquals(2, birthPoints.remaining());
         }
 
         /**
-         * The transposition guard proper: the same two maps the other way round must not read
-         * back the same values from {@code getPoints()}.
+         * The transposition guard proper: a payload built with the two arrays the other way round
+         * reports the costs as points spent and the points spent as costs.
          */
         @Test
         void swappingPointsAndIncPointsIsADifferentPayload() {
-            Map<Stats, Integer> spent = Map.of(Stats.STAT_STR, 5);
-            Map<Stats, Integer> cost = Map.of(Stats.STAT_STR, 9);
+            EventDataBirthPoints swapped = new EventDataBirthPoints(COST, SPENT, REMAINING);
 
-            EventDataBirthPoints birthPoints = new EventDataBirthPoints(spent, cost, 15);
-
-            assertNotEquals(cost, birthPoints.getPoints());
-            assertEquals(spent, birthPoints.getPoints());
-            assertEquals(cost, birthPoints.getIncPoints());
+            assertArrayEquals(COST, swapped.points());
+            assertArrayEquals(SPENT, swapped.incPoints());
+            assertFalse(Arrays.equals(SPENT, swapped.points()), "the swap must be visible");
         }
 
         /**
-         * C's struct fields are bare {@code const int *} pointers into the caller's own arrays —
-         * {@code event_signal_birthpoints} never copies. The port's getters must be just as
-         * transparent: the very map instance handed to the constructor, not a defensive copy of
-         * it.
+         * C's struct fields are bare {@code const int *} pointers, and the record is as transparent:
+         * it hands back the arrays it was given. The copy that keeps a sent payload from changing is
+         * made before the record is built.
          */
         @Test
-        void gettersReturnTheSameMapInstancesGivenToTheConstructor() {
-            Map<Stats, Integer> spent = new HashMap<>();
-            Map<Stats, Integer> cost = new HashMap<>();
+        void theRecordStoresTheArraysItIsGiven() {
+            int[] spent = new int[5];
+            int[] cost = new int[5];
 
             EventDataBirthPoints birthPoints = new EventDataBirthPoints(spent, cost, 20);
 
-            assertSame(spent, birthPoints.getPoints());
-            assertSame(cost, birthPoints.getIncPoints());
+            assertSame(spent, birthPoints.points());
+            assertSame(cost, birthPoints.incPoints());
         }
 
         /**
-         * {@code reset_stats} ({@code player-birth.c:713-737}) seeds {@code points_left_local}
-         * with {@code MAX_BIRTH_POINTS} (20, {@code player-birth.c:687}) before anything has been
-         * spent — the top of the boundary.
+         * The port's record has no C counterpart for equality. An array component is compared by
+         * identity, so equal numbers in different arrays make unequal payloads, and a reader has to
+         * compare the contents.
+         */
+        @Test
+        void equalNumbersInDifferentArraysAreNotEqualPayloads() {
+            EventDataBirthPoints first = new EventDataBirthPoints(SPENT.clone(), COST.clone(), REMAINING);
+            EventDataBirthPoints second = new EventDataBirthPoints(SPENT.clone(), COST.clone(), REMAINING);
+
+            assertNotEquals(first, second);
+            assertArrayEquals(first.points(), second.points());
+            assertArrayEquals(first.incPoints(), second.incPoints());
+        }
+
+        /**
+         * {@code reset_stats} ({@code player-birth.c}) seeds {@code points_left_local} with
+         * {@code MAX_BIRTH_POINTS}, 20, before anything has been spent — the top of the range.
          */
         @Test
         void remainingAtTheFullBirthPointBudgetIsStoredUnchanged() {
-            EventDataBirthPoints birthPoints = new EventDataBirthPoints(Map.of(), Map.of(), 20);
+            EventDataBirthPoints birthPoints = new EventDataBirthPoints(new int[5], new int[5], 20);
 
-            assertEquals(20, birthPoints.getRemaining());
+            assertEquals(20, birthPoints.remaining());
         }
 
         /**
-         * {@code buy_stat} ({@code player-birth.c:741-770}) only deducts a cost that is
+         * {@code buy_stat} ({@code player-birth.c}) only deducts a cost that is
          * {@code <= *points_left_local}, so it can drive {@code remaining} down to exactly zero
-         * but never below it — the bottom of the boundary, and a real reachable value rather than
+         * but never below it — the bottom of the range, and a real reachable value rather than
          * a clamp the payload itself would need to enforce.
          */
         @Test
         void remainingAtZeroIsStoredUnchanged() {
-            EventDataBirthPoints birthPoints = new EventDataBirthPoints(Map.of(), Map.of(), 0);
+            EventDataBirthPoints birthPoints = new EventDataBirthPoints(new int[5], new int[5], 0);
 
-            assertEquals(0, birthPoints.getRemaining());
+            assertEquals(0, birthPoints.remaining());
         }
     }
 

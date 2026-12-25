@@ -81,7 +81,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link PlayerBirth#recalculateStats}, so every test installs its own player and bus the same way
  * {@link PlayerBirthRecalculateStatsTest} does, and restores whatever was installed before.
  *
- * <p>Class PlayerBirthResetStatsTest coded on 260906, commented in full on 260906.
+ * <p>Class PlayerBirthResetStatsTest coded on 260906, commented in full on 260906, updated on 261225
+ * for a birthpoints payload that holds arrays.
  *
  * @author Rowan Crowther
  */
@@ -447,9 +448,10 @@ class PlayerBirthResetStatsTest {
 
             EventDataBirthPoints birthPoints =
                     (EventDataBirthPoints) bus.payloads.get(bus.payloads.size() - 1);
-            assertEquals(MAX_BIRTH_POINTS, birthPoints.getRemaining());
-            assertAllRealStats(birthPoints.getPoints(), 0, "signalled points spent");
-            assertAllRealStats(birthPoints.getIncPoints(), COST_AT_TEN, "signalled increment cost");
+            assertEquals(MAX_BIRTH_POINTS, birthPoints.remaining());
+            assertArrayEquals(new int[]{0, 0, 0, 0, 0}, birthPoints.points(), "signalled points spent");
+            assertArrayEquals(new int[]{COST_AT_TEN, COST_AT_TEN, COST_AT_TEN, COST_AT_TEN, COST_AT_TEN},
+                    birthPoints.incPoints(), "signalled increment cost");
         }
 
         /**

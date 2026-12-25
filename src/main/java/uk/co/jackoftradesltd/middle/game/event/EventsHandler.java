@@ -345,19 +345,40 @@ public interface EventsHandler {
     }
 
     /**
-     * Send a signal to dispatch all events of a given type with Birthpoint data
+     * Signal a change or refresh in the point-buy totals, the port of C's
+     * {@code event_signal_birthpoints} ({@code game-event.c}). C's function always signals
+     * {@code EVENT_BIRTHPOINTS}; the port takes the event type as a parameter, like its neighbours.
      *
-     * @param eventType The event we are signalling
-     * @param stats     A HashMap of Stats to amount of points already spent for each stat
-     * @param incPoints A HashMap of Stats to the amount it would take to increase the stat by a further point for each
-     *                  stat
-     * @param remaining The remaining number of points to spend
+     * <p>C hands its handlers pointers to the caller's own arrays. Here the two maps are copied into
+     * two new arrays indexed by {@link Stats#getValue()}, because {@code PlayerBirth} goes on
+     * changing its maps in place and a handler may pass the payload on to the UI thread. The maps
+     * are only read, never written.
+     *
+     * <p>A stat with no entry in a map is sent as 0, the value C's file-scope arrays start with.
+     *
+     * <p>Function eventSignalBirthpoints coded before 261225, changed to copy into arrays on 261225,
+     * commented in full on 261225.
+     *
+     * @param eventType the event we are signalling
+     * @param stats     the points already spent on each stat
+     * @param incPoints the cost of raising each stat by one more point
+     * @param remaining the points still available to spend
      */
     default void eventSignalBirthpoints(GameEventType eventType,
                                         Map<Stats, Integer> stats,
                                         Map<Stats, Integer> incPoints,
                                         int remaining) {
-        gameEventDispatch(eventType, new EventDataBirthPoints(stats, incPoints, remaining));
+        int [] birthStats = new int[Stats.STAT_MAX.getValue()];
+        int [] incBirthStats = new int[Stats.STAT_MAX.getValue()];
+
+        for (int index = 0; index < Stats.STAT_MAX.getValue(); index++) {
+            Stats stat = Stats.getStats(index);
+
+            birthStats[index] = stats.getOrDefault(stat, 0);
+            incBirthStats[index] = incPoints.getOrDefault(stat, 0);
+        }
+
+        gameEventDispatch(eventType, new EventDataBirthPoints(birthStats, incBirthStats, remaining));
     }
 
     /**

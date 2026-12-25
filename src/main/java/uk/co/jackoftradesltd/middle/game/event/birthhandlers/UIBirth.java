@@ -36,19 +36,24 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
  * grow the most of the four phases. {@code InitHandlers.initHandlers()} calls into here, so there
  * is still one entry point for the whole of start-up.
  *
- * <p>Both handlers only log so far. C's counterparts push and pop the birth menu's display state.
+ * <p>Both handlers log the event and forward it to the UI thread, where {@code BirthEvents}
+ * receives it. C's counterparts do the work themselves: one stores the quickstart flag and sets up
+ * the birth menus, the other names the savefile if it has no name and frees the menus.
  *
- * <p><b>Instance-shaped, and holding a sender it does not use yet.</b> Stage 5 turned the start-up
- * handlers from statics reaching {@code StatusDisplayHolder} into objects holding the channel end
- * they report on, and this follows {@code InitHandlers} into that shapes rather than being left
- * behind - the two are one subsystem, and a half-converted one is harder to read than either
- * whole. The field is unused until these handlers do more than log, which is Chapter 3.
+ * <p><b>Instance-shaped, and holding a sender.</b> Stage 5 turned the start-up handlers from
+ * statics reaching {@code StatusDisplayHolder} into objects holding the channel end they report on,
+ * and this follows {@code InitHandlers} into that shape rather than being left behind - the two are
+ * one subsystem, and a half-converted one is harder to read than either whole.
+ *
+ * <p>Class UIBirth coded before 261225, commented in full on 261225.
  *
  * @author Rowan Crowther
  */
 public class UIBirth {
     /**
-     * Logger for the birth transitions, which is currently all these handlers do.
+     * Logger for the birth transitions.
+     *
+     * <p>Field logger coded before 261225, commented in full on 261225.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -56,14 +61,15 @@ public class UIBirth {
      * The core's writing end of the UI thread's inbox, handed down by
      * {@code InitHandlers.initHandlers()} so both halves of start-up report on the same end.
      *
-     * <p>Nothing reads it yet - the birth screen is where the input boundary lands, and that is
-     * Chapter 3's design set piece: the core sends a request and blocks on the UI channel for the
-     * reply, rather than narrating one way as the init handlers do. The field is here because the
-     * shapes of this class was being decided anyway, not as a guess at what that will need.
+     * <p>Both handlers send on it, one way, as the init handlers do. The birth screen is also where
+     * the input boundary lands, with the core sending a request and blocking on the UI channel for
+     * the reply; nothing here does that yet.
      *
      * <p>Typed as {@link Sender} rather than the concrete {@code CoreSender} for the reason
      * {@code InitHandlers} records on its own field: one {@code send} is the whole requirement, and
      * the payload type is what stops anything travelling the wrong way.
+     *
+     * <p>Field coreSender coded before 261225, commented in full on 261225.
      */
     private final Sender<CoreMessage> coreSender;
 
@@ -98,10 +104,14 @@ public class UIBirth {
     }
 
     /**
-     * Character creation is starting. C sets the birth screen up here; this logs and returns.
+     * Character creation is starting. C's {@code ui_enter_birthscreen} ({@code ui-birth.c}) stores
+     * the quickstart flag and sets the birth menus up here; this logs the event and forwards it to
+     * the UI thread with its payload.
      *
-     * @param eventType the event being handled, always {@code EVENT_ENTER_BIRTH}; not read
-     * @param data      the payload; not read
+     * <p>Function uiEnterBirthscreen coded before 261225, commented in full on 261225.
+     *
+     * @param eventType the event being handled, always {@code EVENT_ENTER_BIRTH}
+     * @param data      the quickstart flag, forwarded without being read
      */
     private void uiEnterBirthscreen(GameEventType eventType, GameEventData data) {
         logger.info("Entering birthscreen");
@@ -109,9 +119,13 @@ public class UIBirth {
     }
 
     /**
-     * Character creation has finished. C restores the previous display here; this logs and returns.
+     * Character creation has finished. C's {@code ui_leave_birthscreen} ({@code ui-birth.c}) names
+     * the savefile if it has no name and frees the birth menus here; this logs the event and
+     * forwards it to the UI thread without a payload.
      *
-     * @param eventType the event being handled, always {@code EVENT_LEAVE_BIRTH}; not read
+     * <p>Function uiLeaveBirthscreen coded before 261225, commented in full on 261225.
+     *
+     * @param eventType the event being handled, always {@code EVENT_LEAVE_BIRTH}
      * @param data      the payload; not read
      */
     private void uiLeaveBirthscreen(GameEventType eventType, GameEventData data) {

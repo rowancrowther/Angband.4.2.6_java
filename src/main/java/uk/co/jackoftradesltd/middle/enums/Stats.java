@@ -259,6 +259,21 @@ public enum Stats {
         return Arrays.stream(Stats.values()).filter(s -> str.equals(s.name())).findFirst().orElse(null);
     }
 
+    /**
+     * Looks a stat up by name as {@link #lookup(String)} does, but finds only the five real stats:
+     * {@code NONE} and {@code MAX}, with or without the {@code STAT_} prefix, give {@code null}.
+     * {@code PlayerRaceAssembler} resolves the names of a race's stat adjustments through it.
+     *
+     * <p>C has no such function. Its {@code stat_name_to_idx} ({@code player.c}) also finds nothing
+     * for {@code NONE}, but does find {@code MAX}, at index 5, and leaves the caller to test for it.
+     *
+     * <p>Function lookupNoSentinel coded before 261225, commented in full on 261225.
+     *
+     * @param stat the stat name, in any case, with or without the {@code STAT_} prefix, or
+     *             {@code null}
+     * @return the matching real stat, or {@code null} if the name is {@code null}, unknown or a
+     * sentinel's
+     */
     public static Stats lookupNoSentinel(String stat) {
         Stats result = lookup(stat);
         

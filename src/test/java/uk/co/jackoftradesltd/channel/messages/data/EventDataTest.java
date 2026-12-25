@@ -168,18 +168,6 @@ class EventDataTest {
             assertTrue(new EventDataBoolean(true).value());
             assertFalse(new EventDataBoolean(false).value());
         }
-
-        /**
-         * The no-argument constructor is a convenience for the negative case, so it has to
-         * actually produce the negative case — and produce something equal to the explicit form,
-         * or callers using the two spellings would build unequal messages meaning the same thing.
-         */
-        @Test
-        void theDefaultBooleanPayloadIsFalse() {
-            assertFalse(new EventDataBoolean().value());
-            assertEquals(new EventDataBoolean(false), new EventDataBoolean());
-            assertNotEquals(new EventDataBoolean(true), new EventDataBoolean());
-        }
     }
 
     /**

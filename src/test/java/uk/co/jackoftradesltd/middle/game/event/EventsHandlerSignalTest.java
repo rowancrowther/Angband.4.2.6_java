@@ -78,6 +78,23 @@ class EventsHandlerSignalTest {
         assertEquals(new EventDataBoolean(true), handler.lastData);
     }
 
+    /**
+     * C's {@code event_signal_flag} copies the {@code bool} into {@code data.flag} untouched, so
+     * a "no" has to arrive as a payload holding false — not as a bare signal. This is the case
+     * {@code EVENT_ENTER_BIRTH} sends when quickstart is not allowed.
+     *
+     * <p>Function aFalseFlagSignalStillCarriesAPayload coded on 261225, commented in full on
+     * 261225.
+     */
+    @Test
+    void aFalseFlagSignalStillCarriesAPayload() {
+        handler.eventSignalFlag(GameEventType.EVENT_ENTER_BIRTH, false);
+
+        assertEquals(GameEventType.EVENT_ENTER_BIRTH, handler.lastType);
+        EventDataBoolean flag = assertInstanceOf(EventDataBoolean.class, handler.lastData);
+        assertFalse(flag.value());
+    }
+
     @Test
     void aStringSignalWrapsItsText() {
         handler.eventSignalString(GameEventType.EVENT_INITSTATUS, "Initializing arrays...");

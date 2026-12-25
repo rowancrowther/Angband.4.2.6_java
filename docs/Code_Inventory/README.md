@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7416 items.
-- Checked (every one of the four boxes ticked): 197 of 634 files, 1522 of 7416 items.
+- 634 files, 7415 items.
+- Checked (every one of the four boxes ticked): 199 of 634 files, 1526 of 7415 items.
 
 ## Packages
 
@@ -75,7 +75,7 @@
 - [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 133 items
+- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 132 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
@@ -149,10 +149,10 @@
 
 ## Last merge
 
-- 6091 ticked boxes carried over onto matching items.
+- 6107 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_messages_data.md → EventDataBolt.java → EventDataBolt
+- channel_messages_data.md → EventDataBoolean.java → EventDataBoolean

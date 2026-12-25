@@ -257,10 +257,19 @@ public interface EventsHandler {
     }
 
     /**
-     * Send a signal to dispatch all the events of a given type with a boolean data type
+     * Send a signal to dispatch all events of a given type with a single yes/no answer - the port
+     * of C's {@code event_signal_flag} ({@code src/game-event.c}).
+     *
+     * <p>C stores the {@code bool} in the {@code flag} arm of its {@code game_event_data} union
+     * and passes it to {@code game_event_dispatch}; here it is wrapped, unchanged, in an
+     * {@link EventDataBoolean} and passed to {@link #gameEventDispatch}. A {@code false} flag
+     * still travels as a payload, so it is never the same as the bare signal
+     * {@link #eventSignal} sends.
+     *
+     * <p>Function eventSignalFlag coded before 261225, commented in full on 261225.
      *
      * @param eventType The event type we are signalling
-     * @param flag      The boolean value we are sending
+     * @param flag      The answer being reported; becomes {@link EventDataBoolean#value()}
      */
     default void eventSignalFlag(GameEventType eventType, boolean flag) {
         gameEventDispatch(eventType, new EventDataBoolean(flag));

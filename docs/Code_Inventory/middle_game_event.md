@@ -256,8 +256,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalFlag(GameEventType, boolean)`** → `void` — *default method*
-  - Outline: Send a signal to dispatch all the events of a given type with a boolean data type
-  - Coded: unstamped · Commented: unstamped
+  - Outline: Send a signal to dispatch all events of a given type with a single yes/no answer - the port of C's `event_signal_flag` (`src/game-event.c`).
+  - Coded: before 261225 · Commented: in full 261225
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

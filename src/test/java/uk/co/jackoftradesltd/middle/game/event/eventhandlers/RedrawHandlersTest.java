@@ -119,18 +119,27 @@ class RedrawHandlersTest {
     }
 
     /**
-     * An {@code EVENT_PLAYERTITLE} signal carrying an {@link EventDataString} is forwarded whole,
-     * as the message's payload, with the event type it was signalled under - the same shapes as
-     * {@link #hpSignalReachesTheSenderAsAGameEventCoreMessage()}, for
-     * {@link RedrawHandlers#eventTitle} rather than {@link RedrawHandlers#eventHP}.
+     * An {@code EVENT_PLAYERTITLE} signal carrying an {@link EventDataStrings} is forwarded whole,
+     * as the message's payload, with the event type it was signalled under. The four strings are the
+     * ones {@code PlayerCalcs.redrawStuff} sends: class title, wizard flag, winner flag and shape
+     * name, the values C's {@code fmt_title} ({@code ui-display.c}) chooses between.
+     *
+     * <p>The contents are read out and compared, for the reason given on
+     * {@link #raceClassSignalReachesTheSenderAsAGameEventCoreMessage()}.
+     *
+     * <p>Method titleSignalReachesTheSenderAsAGameEventCoreMessage coded before 261225, commented in
+     * full on 261225, updated on 261225 to signal four strings instead of one.
      */
     @Test
     void titleSignalReachesTheSenderAsAGameEventCoreMessage() {
-        bus.eventSignalString(GameEventType.EVENT_PLAYERTITLE, "Rogue");
+        bus.eventSignalStrings(GameEventType.EVENT_PLAYERTITLE, "Cutpurse", "true", "false", "fox");
 
-        assertEquals(List.of(new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_PLAYERTITLE,
-                        new EventDataString("Rogue"))),
-                sender.sent);
+        assertEquals(1, sender.sent.size());
+        CoreMessage.GameEventCoreMessage message =
+                assertInstanceOf(CoreMessage.GameEventCoreMessage.class, sender.sent.get(0));
+        assertEquals(GameEventType.EVENT_PLAYERTITLE, message.gameEventType());
+        EventDataStrings strings = assertInstanceOf(EventDataStrings.class, message.data());
+        assertArrayEquals(new String[]{"Cutpurse", "true", "false", "fox"}, strings.strings());
     }
 
     /**
@@ -141,7 +150,7 @@ class RedrawHandlersTest {
     void bareTitleSignalSendsNothing() {
         bus.eventSignal(GameEventType.EVENT_PLAYERTITLE);
 
-        assertTrue(sender.sent.isEmpty(), "eventTitle requires an EventDataString payload");
+        assertTrue(sender.sent.isEmpty(), "eventTitle requires an EventDataStrings payload");
     }
 
     /**
@@ -189,7 +198,7 @@ class RedrawHandlersTest {
         assertEquals(1, sender.sent.size());
         CoreMessage.GameEventCoreMessage message =
                 assertInstanceOf(CoreMessage.GameEventCoreMessage.class, sender.sent.get(0));
-        assertEquals(GameEventType.EVENT_RACE_CLASS, message.type());
+        assertEquals(GameEventType.EVENT_RACE_CLASS, message.gameEventType());
         EventDataStrings strings = assertInstanceOf(EventDataStrings.class, message.data());
         assertArrayEquals(new String[]{"Elf", "Ranger"}, strings.strings());
     }

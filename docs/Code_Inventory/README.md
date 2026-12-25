@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-24
+**Date:** 2026-12-25
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7418 items.
-- Checked (every one of the four boxes ticked): 193 of 634 files, 1498 of 7418 items.
+- Checked (every one of the four boxes ticked): 194 of 634 files, 1499 of 7418 items.
 
 ## Packages
 
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 5995 ticked boxes carried over onto matching items.
+- 5999 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

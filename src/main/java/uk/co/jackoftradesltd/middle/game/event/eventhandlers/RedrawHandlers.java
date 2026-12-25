@@ -191,20 +191,27 @@ public class RedrawHandlers {
 
     /**
      * A redraw has raised {@code PR_TITLE}, and {@code PlayerCalcs.redrawStuff} has signalled
-     * {@code EVENT_PLAYERTITLE} with the player's title already attached as an
-     * {@link EventDataString}. This forwards that record unchanged onto the core channel, exactly
-     * as {@link #eventHP} does for {@code EVENT_HP}.
+     * {@code EVENT_PLAYERTITLE} with four strings already attached as an {@link EventDataStrings}:
+     * the class title, the wizard flag, the winner flag and the shape name, the flags as
+     * {@code "true"} or {@code "false"}. This forwards that record unchanged onto the core channel,
+     * exactly as {@link #eventHP} does for {@code EVENT_HP}.
+     *
+     * <p>All four travel because C's {@code fmt_title} ({@code ui-display.c}) chooses between them
+     * when it draws, and that choice belongs to the front end.
      *
      * <p>Guarded on the payload the same way {@link #eventHP} is: a signal for
-     * {@code EVENT_PLAYERTITLE} carrying anything other than an {@link EventDataString} is dropped
-     * rather than forwarded.
+     * {@code EVENT_PLAYERTITLE} carrying anything other than an {@link EventDataStrings} is dropped
+     * rather than forwarded. The number of strings is not checked here.
+     *
+     * <p>Method eventTitle coded before 261225, commented in full on 261225, updated on 261225 to
+     * accept {@link EventDataStrings} in place of {@link EventDataString}.
      *
      * @param eventType the event being handled, always {@code EVENT_PLAYERTITLE}; forwarded as the
      *                  message's type
-     * @param data      the payload; must be an {@link EventDataString} or nothing is forwarded
+     * @param data      the payload; must be an {@link EventDataStrings} or nothing is forwarded
      */
     private void eventTitle(GameEventType eventType, GameEventData data) {
-        if (data instanceof EventDataString title) {
+        if (data instanceof EventDataStrings title) {
             coreSender.send(new CoreMessage.GameEventCoreMessage(eventType, title));
         }
     }

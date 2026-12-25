@@ -200,17 +200,22 @@ public class InitHandlers {
      * <p><b>Two shapes, chosen by payload rather than by occasion.</b> {@link #enterInit} carries
      * nothing so it sends a {@code SimpleCoreMessage}; this carries text so it sends a
      * {@code TextCoreMessage}. Both put the {@link GameEventType} on the message to say what they
-     * mean, which is why a third handler with a text payload would need no third record. See
+     * mean, so another handler with a plain text payload would need no new record. See
      * {@code CoreMessage}'s Javadoc for why the protocol is built that way round.
      *
-     * <p>Nothing on the wire says whether this is a load note or a birth note - C distinguishes them
-     * with {@code MSG_BIRTH} on the message payload, and the port has no equivalent yet. Chapter 3
-     * is what gives the birth note a caller and has to invent the discriminator; the migration
-     * document records what that needs.
+     * <p>Only startup progress notes come through here. C's {@code splashscreen_note} also draws
+     * savefile notes, which {@code note()} ({@code savefile.c}) marks with the category
+     * {@code MSG_BIRTH}. The port's message for those is {@code CoreMessage.TextCoreCategoryMessage}.
+     *
+     * <p>Outstanding, and parked on 261225 ({@code docs/Parked.md}): this method does not send that
+     * record. A savefile note would arrive as an {@code EventDataMessage} and be dropped by the
+     * guard below. Nothing signals one until savefile loading is ported.
      *
      * <p><b>Guarded on the payload</b>, as {@link #enterInit} is: a signal carrying no
      * {@link EventDataString} is dropped, so a caller using a bare {@code eventSignal} would lose
      * the note silently. {@code InitHandlersTest} pins that.
+     *
+     * <p>Method splashScreenNote coded before 261225, commented in full on 261225.
      *
      * @param eventType the event being handled, always {@code EVENT_INITSTATUS}; forwarded as the
      *                  message's type

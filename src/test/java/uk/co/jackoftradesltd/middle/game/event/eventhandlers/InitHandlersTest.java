@@ -18,10 +18,12 @@
 package uk.co.jackoftradesltd.middle.game.event.eventhandlers;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.Sender;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
+import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.event.EventsBusHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 
@@ -138,6 +140,26 @@ class InitHandlersTest {
         bus.eventSignal(GameEventType.EVENT_INITSTATUS);
 
         assertTrue(sender.sent.isEmpty(), "splashScreenNote requires an EventDataString payload");
+    }
+
+    /**
+     * A savefile note keeps its category across the boundary. C's {@code note()}
+     * ({@code savefile.c}) signals {@code EVENT_INITSTATUS} with {@code MSG_BIRTH}, and
+     * {@code splashscreen_note()} ({@code ui-display.c}) needs that category to give the note its own
+     * row and a pause.
+     *
+     * <p>Method aSavefileNoteKeepsItsCategory coded on 261225, commented in full on 261225.
+     */
+    @Disabled("Parked 2026-12-25 (docs/Parked.md): splashScreenNote does not forward an EventDataMessage yet")
+    @Test
+    void aSavefileNoteKeepsItsCategory() {
+        bus.eventSignalString(GameEventType.EVENT_ENTER_INIT, "Entering Init");
+        sender.sent.clear();
+
+        bus.eventSignalMessage(GameEventType.EVENT_INITSTATUS, MessageType.MSG_BIRTH, "Error reading item");
+
+        assertEquals(List.of(new CoreMessage.TextCoreCategoryMessage(GameEventType.EVENT_INITSTATUS,
+                MessageType.MSG_BIRTH, "Error reading item")), sender.sent);
     }
 
     /**

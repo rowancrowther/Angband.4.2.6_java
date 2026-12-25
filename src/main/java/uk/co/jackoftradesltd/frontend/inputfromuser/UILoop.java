@@ -216,12 +216,15 @@ public class UILoop {
                 ChannelMessage message = uiChannel.uiReceiver().receive();
 
                 switch (message) {
+                    case CoreMessage.TextCoreCategoryMessage ignored -> {
+                        // TODO: This is currently parked and needs developing
+                    }
                     case CoreMessage.GameEventCoreMessage gameEventCoreMessage -> {
 
-                        logger.info("Received game event: " + gameEventCoreMessage.type() + ": "
+                        logger.info("Received game event: " + gameEventCoreMessage.gameEventType() + ": "
                                 + gameEventCoreMessage.data());
 
-                        switch (gameEventCoreMessage.type()) {
+                        switch (gameEventCoreMessage.gameEventType()) {
                             case EVENT_ENTER_BIRTH -> new BirthEvents().enterBirth(gameEventCoreMessage.data());
                             case EVENT_HP -> RedrawRouter.setHP(gameEventCoreMessage.data());
                             case EVENT_MANA -> RedrawRouter.setSP(gameEventCoreMessage.data());

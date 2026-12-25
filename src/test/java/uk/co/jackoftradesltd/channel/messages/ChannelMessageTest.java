@@ -24,6 +24,8 @@ import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataBoolean;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataGrid;
+import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
+import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +51,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li><b>Record equality.</b> Every test that asserts "this message reached the channel"
  *       compares messages by value. Records give that for free — but only for as long as they
  *       stay records, and a payload-free message being a singleton-like value is precisely what
- *       makes the shutdown handshake assertable.</li>
+ *       makes the shutdown handshake assertable. The exception is a payload record holding an
+ *       array, such as {@code EventDataStrings}: arrays compare by identity, so a test has to read
+ *       the contents out and compare those.</li>
  *   <li><b>Queue round-trip.</b> The channels are {@code LinkedBlockingQueue}s of
  *       {@link ChannelMessage}, and both branches have to fit through one. That is checked
  *       directly rather than assumed from the type declaration.</li>
@@ -109,6 +113,22 @@ class ChannelMessageTest {
     void bothBranchesAreThemselvesSealed() {
         assertTrue(CoreMessage.class.isSealed(), "CoreMessage must stay sealed");
         assertTrue(UIMessage.class.isSealed(), "UIMessage must stay sealed");
+    }
+
+    /**
+     * The core's five records: four ways for a game event to carry data, and the lifecycle report.
+     * A sixth fails here, so that whoever adds it first asks whether a new payload class would do.
+     * C has no counterpart, so the expectation comes from the protocol's design.
+     *
+     * <p>Method coreMessageIsSealedOverExactlyItsFiveRecords coded on 261225, commented in full on
+     * 261225.
+     */
+    @Test
+    void coreMessageIsSealedOverExactlyItsFiveRecords() {
+        assertEquals(Set.of(CoreMessage.SimpleCoreMessage.class, CoreMessage.TextCoreMessage.class,
+                        CoreMessage.LifecycleCoreMessage.class, CoreMessage.GameEventCoreMessage.class,
+                        CoreMessage.TextCoreCategoryMessage.class),
+                permitted(CoreMessage.class));
     }
 
     /**
@@ -206,16 +226,52 @@ class ChannelMessageTest {
         /**
          * Same text under a different event is a different message. Worth pinning because the
          * event type is what the UI switches on, and equality that ignored it would let a test
-         * pass while the wrong branch ran.
+         * pass while the wrong branch ran. Both events carry text in C: {@code EVENT_INITSTATUS}
+         * through {@code event_signal_message()} and {@code EVENT_GEN_ROOM_CHOOSE_SUBTYPE} through
+         * {@code event_signal_string()}.
          */
         @Test
         void textMessagesAreDistinguishedByEventTypeAsWellAsText() {
             CoreMessage.TextCoreMessage initNote =
                     new CoreMessage.TextCoreMessage(GameEventType.EVENT_INITSTATUS, "same words");
-            CoreMessage.TextCoreMessage birthNote =
-                    new CoreMessage.TextCoreMessage(GameEventType.EVENT_BIRTHPOINTS, "same words");
+            CoreMessage.TextCoreMessage roomSubtype =
+                    new CoreMessage.TextCoreMessage(GameEventType.EVENT_GEN_ROOM_CHOOSE_SUBTYPE, "same words");
 
-            assertNotEquals(initNote, birthNote);
+            assertNotEquals(initNote, roomSubtype);
+        }
+
+        /**
+         * The three values C's {@code event_signal_message()} takes: the event, the category and the
+         * text.
+         *
+         * <p>Method aCategoryMessageCarriesItsEventTypeCategoryAndText coded on 261225, commented in
+         * full on 261225.
+         */
+        @Test
+        void aCategoryMessageCarriesItsEventTypeCategoryAndText() {
+            CoreMessage.TextCoreCategoryMessage message = new CoreMessage.TextCoreCategoryMessage(
+                    GameEventType.EVENT_INITSTATUS, MessageType.MSG_BIRTH, "Error reading item");
+
+            assertEquals(GameEventType.EVENT_INITSTATUS, message.gameEventType());
+            assertEquals(MessageType.MSG_BIRTH, message.type());
+            assertEquals("Error reading item", message.message());
+        }
+
+        /**
+         * C's {@code splashscreen_note()} draws the same event and text in two ways and chooses by
+         * the category alone, so the category must keep two messages apart.
+         *
+         * <p>Method categoryMessagesAreDistinguishedByCategory coded on 261225, commented in full on
+         * 261225.
+         */
+        @Test
+        void categoryMessagesAreDistinguishedByCategory() {
+            CoreMessage.TextCoreCategoryMessage savefileNote = new CoreMessage.TextCoreCategoryMessage(
+                    GameEventType.EVENT_INITSTATUS, MessageType.MSG_BIRTH, "same words");
+            CoreMessage.TextCoreCategoryMessage progressNote = new CoreMessage.TextCoreCategoryMessage(
+                    GameEventType.EVENT_INITSTATUS, MessageType.MSG_GENERIC, "same words");
+
+            assertNotEquals(savefileNote, progressNote);
         }
 
         /**
@@ -233,7 +289,7 @@ class ChannelMessageTest {
             CoreMessage.GameEventCoreMessage message =
                     new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_MAP, new EventDataGrid(3, 4));
 
-            assertEquals(GameEventType.EVENT_MAP, message.type());
+            assertEquals(GameEventType.EVENT_MAP, message.gameEventType());
             assertEquals(new EventDataGrid(3, 4), message.data());
         }
 
@@ -261,6 +317,44 @@ class ChannelMessageTest {
                     new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_GEN_LEVEL_END, new EventDataBoolean(true));
 
             assertEquals(first, second);
+        }
+
+        /**
+         * C's {@code event_signal()} hands its handlers a NULL data pointer, so "no payload" is a
+         * real state of an event. The record documents that it refuses nothing here.
+         *
+         * <p>Method aGameEventMessageDoesNotRefuseAMissingPayload coded on 261225, commented in
+         * full on 261225.
+         */
+        @Test
+        void aGameEventMessageDoesNotRefuseAMissingPayload() {
+            CoreMessage.GameEventCoreMessage message =
+                    new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_MAP, null);
+
+            assertEquals(GameEventType.EVENT_MAP, message.gameEventType());
+            assertNull(message.data());
+        }
+
+        /**
+         * C's {@code event_signal_message()} carries a category beside the text:
+         * {@code note()} ({@code savefile.c}) sends {@code MSG_BIRTH} under
+         * {@code EVENT_INITSTATUS} and the data load sends 0 under the same event, and
+         * {@code splashscreen_note()} draws the two differently. A game event message holding an
+         * {@link EventDataMessage} must keep them apart.
+         *
+         * <p>Method aGameEventMessageCanCarryTheCategoryOfAStatusNote coded on 261225, commented
+         * in full on 261225.
+         */
+        @Test
+        void aGameEventMessageCanCarryTheCategoryOfAStatusNote() {
+            CoreMessage.GameEventCoreMessage birthNote = new CoreMessage.GameEventCoreMessage(
+                    GameEventType.EVENT_INITSTATUS, new EventDataMessage(MessageType.MSG_BIRTH, "same words"));
+            CoreMessage.GameEventCoreMessage loadNote = new CoreMessage.GameEventCoreMessage(
+                    GameEventType.EVENT_INITSTATUS, new EventDataMessage(MessageType.MSG_GENERIC, "same words"));
+
+            assertNotEquals(birthNote, loadNote);
+            assertEquals(MessageType.MSG_BIRTH,
+                    assertInstanceOf(EventDataMessage.class, birthNote.data()).type());
         }
     }
 

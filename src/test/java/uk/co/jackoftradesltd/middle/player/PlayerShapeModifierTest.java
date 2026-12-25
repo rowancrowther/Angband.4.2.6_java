@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link PlayerShape#getModifier(Stats)}, the port of reading C's
- * {@code shapes->modifiers[i]} for a stat index (the stats loop in {@code calc_shapechange},
+ * {@code shape->modifiers[i]} for a stat index (the stats loop in {@code calc_shapechange},
  * {@code player-calcs.c}).
  *
  * <p><b>C is subscripting one array with two different kinds of index.</b> A shape's modifiers are
@@ -57,10 +57,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerShapeModifierTest {
 
     /**
-     * A shapes carrying the given modifiers and nothing else.
+     * A shape carrying the given modifiers and nothing else.
      *
      * @param modifiers the shape's {@code values:} modifiers
-     * @return the shapes
+     * @return the shape
      */
     private static PlayerShape shape(Map<ObjectModifier, Integer> modifiers) {
         return new PlayerShape("werewolf", 0, 0, 0, Map.<PlayerSkill, Integer>of(),
@@ -91,11 +91,11 @@ class PlayerShapeModifierTest {
     }
 
     /**
-     * A stat the shapes says nothing about is zero, not a neighbour's value — which is what a
+     * A stat the shape says nothing about is zero, not a neighbour's value — which is what a
      * mis-resolved name would most likely produce.
      */
     @Test
-    @DisplayName("a stat the shapes does not modify reads as zero")
+    @DisplayName("a stat the shape does not modify reads as zero")
     void unmodifiedStatIsZero() {
         PlayerShape s = shape(Map.of(ObjectModifier.OM_STR, 4));
 
@@ -124,7 +124,7 @@ class PlayerShapeModifierTest {
     }
 
     /**
-     * Negative modifiers pass through — a shapes that trades intelligence for strength is ordinary,
+     * Negative modifiers pass through — a shape that trades intelligence for strength is ordinary,
      * and nothing clamps on the way out.
      */
     @Test

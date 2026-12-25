@@ -23,15 +23,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 
 /**
- * Tests for {@link Region}, the port of C's {@code struct region} and {@code SCREEN_REGION} in
+ * Tests for {@link OutputRegion}, the port of C's {@code struct region} and {@code SCREEN_REGION} in
  * {@code ui-output.h}. Expected values come from the C definition, not from the Java code:
  * {@code SCREEN_REGION} is {@code {0, 0, 0, 0}}, and the struct stores whatever it is given.
  */
-class RegionTest {
+class OutputRegionTest {
 
     @Test
     void screenRegionIsAllZeros() {
-        Region r = Region.screenRegion();
+        OutputRegion r = OutputRegion.screenRegion();
         assertEquals(0, r.getCol());
         assertEquals(0, r.getRow());
         assertEquals(0, r.getWidth());
@@ -40,21 +40,21 @@ class RegionTest {
 
     @Test
     void screenRegionReturnsFreshCopyEachCall() {
-        Region a = Region.screenRegion();
-        Region b = Region.screenRegion();
+        OutputRegion a = OutputRegion.screenRegion();
+        OutputRegion b = OutputRegion.screenRegion();
         assertNotSame(a, b);
     }
 
     @Test
     void mutatingOneScreenRegionDoesNotAffectLaterOnes() {
         // C's SCREEN_REGION is const; the Java factory must give the same guarantee.
-        Region a = Region.screenRegion();
+        OutputRegion a = OutputRegion.screenRegion();
         a.setCol(5);
         a.setRow(6);
         a.setWidth(7);
         a.setPageRows(8);
 
-        Region b = Region.screenRegion();
+        OutputRegion b = OutputRegion.screenRegion();
         assertEquals(0, b.getCol());
         assertEquals(0, b.getRow());
         assertEquals(0, b.getWidth());
@@ -64,7 +64,7 @@ class RegionTest {
     @Test
     void constructorStoresFieldsInDeclarationOrder() {
         // C's field order: col, row, width, page_rows.
-        Region r = new Region(1, 2, 3, 4);
+        OutputRegion r = new OutputRegion(1, 2, 3, 4);
         assertEquals(1, r.getCol());
         assertEquals(2, r.getRow());
         assertEquals(3, r.getWidth());
@@ -74,11 +74,11 @@ class RegionTest {
     @Test
     void constructorStoresRelativeAndDefaultValuesRaw() {
         // width 1 = system default; non-positive width and page_rows are relative. Stored, not resolved.
-        Region r = new Region(0, 0, 1, 0);
+        OutputRegion r = new OutputRegion(0, 0, 1, 0);
         assertEquals(1, r.getWidth());
         assertEquals(0, r.getPageRows());
 
-        Region neg = new Region(-3, -4, -10, -2);
+        OutputRegion neg = new OutputRegion(-3, -4, -10, -2);
         assertEquals(-3, neg.getCol());
         assertEquals(-4, neg.getRow());
         assertEquals(-10, neg.getWidth());
@@ -87,7 +87,7 @@ class RegionTest {
 
     @Test
     void settersChangeOnlyTheirOwnField() {
-        Region r = new Region(1, 2, 3, 4);
+        OutputRegion r = new OutputRegion(1, 2, 3, 4);
 
         r.setCol(10);
         assertEquals(10, r.getCol());
@@ -116,7 +116,7 @@ class RegionTest {
 
     @Test
     void settersStoreNegativeValuesRaw() {
-        Region r = new Region(0, 0, 0, 0);
+        OutputRegion r = new OutputRegion(0, 0, 0, 0);
         r.setWidth(-1);
         r.setPageRows(-1);
         assertEquals(-1, r.getWidth());

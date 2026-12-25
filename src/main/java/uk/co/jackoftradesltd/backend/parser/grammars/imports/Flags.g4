@@ -27,7 +27,7 @@
  *
  * It has no @header instructions or java-domain-type coupling - it exports
  * only a fragment, so importing it contributes NO token types of its own.
- * Each consumer wraps FLAG_BODY in whatever token shapes it needs (a default-
+ * Each consumer wraps FLAG_BODY in whatever token shape it needs (a default-
  * mode `FLAG : FLAG_BODY ;`, or a mode-scoped `X_FLAG : FLAG_BODY -> popMode ;`),
  * matching the pattern the DiceStrings and Colours imports use.
  *

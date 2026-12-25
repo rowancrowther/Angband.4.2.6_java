@@ -29,14 +29,14 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Tests {@link Region} against the clip contract set out in
+ * Tests {@link GridRegion} against the clip contract set out in
  * {@code docs/UIPanelArchitecture.md} - there is no C original to check against, since this is
  * new architecture, not a port.
  *
  * <p>Every grid built here is 8 rows by 12 columns, and every region under test occupies rows
  * 2-5, columns 3-7 of it - offset from the grid's own origin on purpose, so a check that only
  * ever exercised {@code top == 0, left == 0} could not hide a translation bug the way earlier
- * revisions of {@link Region} did (a coordinate check compared against the region's own size
+ * revisions of {@link GridRegion} did (a coordinate check compared against the region's own size
  * while the corresponding write skipped the {@code top}/{@code left} offset, or vice versa).
  * Every test therefore verifies the whole grid, not just the cells a call was meant to touch -
  * a leak outside the region's rectangle is exactly the bug this class exists to prevent.
@@ -44,11 +44,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * <p>No display is needed anywhere below: the whole point of keeping {@code grid} free of
  * {@code javax.swing} imports is that it, and the operations built on it, are testable headless.
  *
- * <p>Class RegionTest coded on 260909, commented in full on 260909.
+ * <p>Class GridRegionTest coded on 260909, commented in full on 260909.
  *
  * @author Rowan Crowther
  */
-class RegionTest {
+class GridRegionTest {
 
     private static final int GRID_ROWS = 8;
     private static final int GRID_COLS = 12;
@@ -66,14 +66,22 @@ class RegionTest {
             new AngbandDisplayCharacter('#', ColourEnum.COLOUR_RED);
 
     /**
-     * What an erased or cleared cell becomes, per {@link Region#erase} and {@link Region#clear}
+     * What an erased or cleared cell becomes, per {@link GridRegion#erase} and {@link GridRegion#clear}
      * both writing a space in {@link ColourEnum#COLOUR_WHITE}.
      */
     private static final AngbandDisplayCharacter BLANK =
             new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_WHITE);
 
+    /**
+     * A glyph above {@code 0xFFFF}. It is one character to the player and takes one cell, but a
+     * Java string holds it as two {@code char}s.
+     *
+     * <p>Field WIDE coded on 261225, commented in full on 261225.
+     */
+    private static final int WIDE = 0x1F5E1;
+
     private CellGrid grid;
-    private Region region;
+    private GridRegion region;
 
     @BeforeEach
     void buildAFullyMarkedGridAndAnOffsetRegion() {
@@ -84,7 +92,7 @@ class RegionTest {
             }
         }
 
-        region = new Region(grid, TOP, LEFT, REGION_ROWS, REGION_COLS);
+        region = new GridRegion(grid, TOP, LEFT, REGION_ROWS, REGION_COLS);
     }
 
     /**
@@ -282,6 +290,53 @@ class RegionTest {
                     new Coord(TOP, LEFT + 3), new AngbandDisplayCharacter('W', ColourEnum.COLOUR_GREEN),
                     new Coord(TOP, LEFT + 4), new AngbandDisplayCharacter('o', ColourEnum.COLOUR_GREEN)));
         }
+
+        /**
+         * A wide glyph fills one cell, so the letter after it goes in the next one.
+         *
+         * <p>Function aWideGlyphTakesOneCell coded on 261225, commented in full on 261225.
+         */
+        @Test
+        @DisplayName("a wide glyph takes one cell and the next character follows it")
+        void aWideGlyphTakesOneCell() {
+            region.put(0, 1, Character.toString(WIDE) + "A", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of(
+                    new Coord(TOP, LEFT + 1), new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_GREEN),
+                    new Coord(TOP, LEFT + 2), new AngbandDisplayCharacter('A', ColourEnum.COLOUR_GREEN)));
+        }
+
+        /**
+         * A column of -1 drops one whole character. Counting {@code char}s would leave the back half
+         * of the wide glyph in column 0.
+         *
+         * <p>Function negativeColumnDropsAWideGlyphWhole coded on 261225, commented in full on
+         * 261225.
+         */
+        @Test
+        @DisplayName("a negative column drops a wide glyph whole")
+        void negativeColumnDropsAWideGlyphWhole() {
+            region.put(0, -1, Character.toString(WIDE) + "A", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of(
+                    new Coord(TOP, LEFT), new AngbandDisplayCharacter('A', ColourEnum.COLOUR_GREEN)));
+        }
+
+        /**
+         * A wide glyph in the region's last column fits, and only the letter after it is clipped.
+         *
+         * <p>Function aWideGlyphInTheLastColumnIsKeptWhole coded on 261225, commented in full on
+         * 261225.
+         */
+        @Test
+        @DisplayName("a wide glyph in the last column is kept whole")
+        void aWideGlyphInTheLastColumnIsKeptWhole() {
+            region.put(0, REGION_COLS - 1, Character.toString(WIDE) + "A", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of(
+                    new Coord(TOP, LEFT + REGION_COLS - 1),
+                    new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_GREEN)));
+        }
     }
 
     @Nested
@@ -347,8 +402,8 @@ class RegionTest {
 
         /**
          * Deliberately different from the C-derived {@code JPanelArea.erase}/{@code Term_erase},
-         * which reject a negative column outright: {@link Region#erase} clips it instead, the
-         * same as {@link Region#put(int, int, String, ColourEnum)} does for a negative column -
+         * which reject a negative column outright: {@link GridRegion#erase} clips it instead, the
+         * same as {@link GridRegion#put(int, int, String, ColourEnum)} does for a negative column -
          * the overhanging cells are dropped, and the remainder, if any, is still erased.
          */
         @Test
@@ -431,7 +486,7 @@ class RegionTest {
         @Test
         @DisplayName("cols() and rows() are not swapped with each other")
         void colsAndRowsAreNotSwapped() {
-            Region unevenRegion = new Region(grid, 0, 0, 2, 6);
+            GridRegion unevenRegion = new GridRegion(grid, 0, 0, 2, 6);
 
             assertEquals(6, unevenRegion.cols());
             assertEquals(2, unevenRegion.rows());

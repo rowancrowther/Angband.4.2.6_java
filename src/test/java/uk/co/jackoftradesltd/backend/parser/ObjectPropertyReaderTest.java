@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>The headline test runs against the real shipped
  * {@code lib/gamedata/object_property.txt}. Rather than assert only a load count
- * (which the Artifact work showed can stay green while the record <em>shapes</em>
+ * (which the Artifact work showed can stay green while the record <em>shape</em>
  * silently rots), it pins the counts that each field-resolution step has to get
  * right: 79 records, 275 type-mult pairs, the 13 records that carry no
  * {@code bindui}, and the {@code type}/{@code subtype}/{@code id-type} domains.
@@ -137,7 +137,7 @@ class ObjectPropertyReaderTest {
     // ---- headline: the real file ------------------------------------------------------------
 
     /**
-     * The shipped {@code object_property.txt} loads cleanly and with the right shapes.
+     * The shipped {@code object_property.txt} loads cleanly and with the right shape.
      * The counts below are each a proxy for one resolution step: 79 records means every
      * {@code type} string resolved (the four element-relation words — {@code resistance},
      * {@code vulnerability}, {@code immunity}, {@code ignore} — are the ones most likely to
@@ -243,7 +243,7 @@ class ObjectPropertyReaderTest {
      * A {@code <TAG>} is part of the target entry's <em>name</em> in {@code ui_entry.txt}
      * (e.g. {@code stat_mod_ui_compact_0<STR>}), not a separate parameter, so the stored key is
      * {@code bindui + "<" + tag + ">"}. This pins that the decorated key is captured verbatim and
-     * the aux flag is read: {@code stat_mod_ui_compact_0<STR>:1} is the "sustain STR" shapes — aux
+     * the aux flag is read: {@code stat_mod_ui_compact_0<STR>:1} is the "sustain STR" shape — aux
      * true, no explicit value (so the natural value is used).
      */
     @Test

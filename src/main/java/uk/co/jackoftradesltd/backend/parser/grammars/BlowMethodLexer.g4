@@ -7,7 +7,7 @@
 // name:/msg: carry a bare code (HIT, MON_HIT) that the default mode could match on
 // its own, but act:/desc: carry prose with spaces, braces and punctuation
 // ("insults {target}!", "release spores") that no keyword rule can. All four push
-// FREE_TEXT_MODE so the value shapes is uniform: everything after the colon, verbatim.
+// FREE_TEXT_MODE so the value shape is uniform: everything after the colon, verbatim.
 //
 // NOTE the asymmetry with most of the suite: FREE_TEXT_EOL below matches a bare
 // newline, so entering FREE_TEXT_MODE and immediately leaving it is legal. A valueless

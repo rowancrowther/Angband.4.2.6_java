@@ -556,7 +556,7 @@ public class Term {
      * Write a coloured string at a cell, first clearing the rest of that row, the Java
      * port of the C original's {@code c_prt} ({@code [C] src/ui-output.c}). C does this in
      * two steps - {@code Term_erase(col, row, 255)} then {@code Term_addstr(-1, attr, str)}
-     * - and the Java port keeps exactly that shapes, composing {@link #termErase} (the port
+     * - and the Java port keeps exactly that shape, composing {@link #termErase} (the port
      * of {@code Term_erase}) with {@link #addstr} directly, the same way {@link #cPutStr}
      * composes {@link #gotoXY} with the text-hook write. Neither step's outcome is
      * checked before the other runs, matching {@code c_prt} calling both unconditionally.
@@ -645,9 +645,7 @@ public class Term {
         if (output == -1) return -1;
 
         output = addstr(n, colour, str);
-        if (output != 0) return output;
-
-        return 0;
+        return output;
     }
 
     /**
@@ -689,7 +687,8 @@ public class Term {
         int k = (length < 0) ? wid + 1 : length;
 
         // Get the useable string length
-        int n = Math.min(k, str.length());
+        int strLength = str.codePointCount(0, str.length());
+        int n = Math.min(k, strLength);
 
         int res = 0;
         // Check we don't overrun the screen

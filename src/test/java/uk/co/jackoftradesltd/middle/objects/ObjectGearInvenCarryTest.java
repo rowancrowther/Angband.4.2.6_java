@@ -249,7 +249,7 @@ class ObjectGearInvenCarryTest {
     }
 
     /**
-     * A bare potion stack, with a known half attached, that never touches the caves - the shapes the
+     * A bare potion stack, with a known half attached, that never touches the caves - the shape the
      * ordinary insertion path needs, since it does not call {@code objectAbsorb}.
      *
      * @param number the stack size
@@ -260,7 +260,7 @@ class ObjectGearInvenCarryTest {
     }
 
     /**
-     * A potion stack listed in both caves, the shapes {@code objectAbsorb} needs for a clean merge -
+     * A potion stack listed in both caves, the shape {@code objectAbsorb} needs for a clean merge -
      * the combining path's counterpart to {@link #potion(int)}.
      *
      * @param number the stack size

@@ -79,9 +79,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * PlayerBirth#doCmdBirthReset}'s {@code false}), that {@code generate_stats} is gated on the
  * {@code choice} arg's truthiness rather than its presence, and the one place this wiring is not a
  * copy of {@link PlayerBirth#doCmdBuyStat}/{@link PlayerBirth#doCmdSellStat}/{@link
- * PlayerBirth#doCmdChooseClass}'s shapes.
+ * PlayerBirth#doCmdChooseClass}'s shape.
  *
- * <p><b>The shapes that sets this method apart.</b> Every sibling handler that reads a {@code
+ * <p><b>The shape that sets this method apart.</b> Every sibling handler that reads a {@code
  * choice} arg returns early when it is absent, skipping everything else in the method. C's own
  * {@code do_cmd_reset_stats} cannot be read that way: its trailing {@code rolled_stats = false;}
  * sits <em>outside and after</em> the {@code if (choice)} block, so it runs unconditionally, no
@@ -89,7 +89,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * arg at all still clears the flag in C. {@link #argMissingStillResetsAndClearsRolledStats} pins
  * this down: with the arg unset, {@code generateStats} must not run, but {@code resetStats} and the
  * trailing {@code setRolledStats(false)} must both still happen, matching C's unconditional tail
- * rather than the early-return shapes used elsewhere in this class.
+ * rather than the early-return shape used elsewhere in this class.
  *
  * <p>The fixture reuses {@code PlayerBirthDoCmdChooseClassTest}'s non-caster, non-warrior-favoured
  * class ({@code maxAttacks} 6, flat point-buy costs) so the ordinary-path figures are the same known
@@ -166,7 +166,7 @@ class PlayerBirthDoCmdResetStatsTest {
     }
 
     /**
-     * A non-caster, non-warrior-favoured class with flat point-buy costs - the same shapes
+     * A non-caster, non-warrior-favoured class with flat point-buy costs - the same shape
      * {@code PlayerBirthDoCmdChooseClassTest}'s {@code CHOSEN_CLASS_NAME} and
      * {@code PlayerBirthGenerateStatsTest.WarriorFullRun} both use, so their known figures apply
      * here too.
@@ -310,7 +310,7 @@ class PlayerBirthDoCmdResetStatsTest {
     }
 
     /**
-     * The shapes that sets this method apart from {@link PlayerBirth#doCmdBuyStat}, {@link
+     * The shape that sets this method apart from {@link PlayerBirth#doCmdBuyStat}, {@link
      * PlayerBirth#doCmdSellStat} and {@link PlayerBirth#doCmdChooseClass}: those three return
      * early - skipping everything - when the {@code choice} arg is absent. C's own {@code
      * do_cmd_reset_stats} cannot be read that way, since its trailing {@code rolled_stats = false;}

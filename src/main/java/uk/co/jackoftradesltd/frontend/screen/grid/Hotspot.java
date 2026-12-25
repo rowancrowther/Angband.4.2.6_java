@@ -25,7 +25,7 @@ package uk.co.jackoftradesltd.frontend.screen.grid;
  * nothing until something records what was drawn there.
  *
  * <p>{@code top}/{@code left}/{@code rows}/{@code cols} give the rectangle in the same
- * {@code [row][col]} addressing {@link CellGrid} and {@link Region} use. {@code event} is
+ * {@code [row][col]} addressing {@link CellGrid} and {@link GridRegion} use. {@code event} is
  * the opaque payload this hotspot carries back across the boundary when hit - the UI
  * thread turns a raw click into this value before any {@code UIMessage} reaches the core,
  * per the design doc's "Send meaning, never coordinates".

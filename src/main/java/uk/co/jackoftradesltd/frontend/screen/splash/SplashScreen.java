@@ -26,7 +26,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.frontend.screen.Window;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
-import uk.co.jackoftradesltd.frontend.screen.grid.Region;
+import uk.co.jackoftradesltd.frontend.screen.grid.GridRegion;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 
 import javax.swing.*;
@@ -52,7 +52,7 @@ import java.util.Scanner;
  *
  * <p><b>Writes straight into a caller-supplied {@link Screen} now, and no longer hops to the EDT
  * itself.</b> {@link #readAndParse} and {@link #splashScreenNote(String, Screen)} both take a
- * {@code Screen} and mutate its live grid synchronously through {@link Region}, on whatever thread
+ * {@code Screen} and mutate its live grid synchronously through {@link GridRegion}, on whatever thread
  * calls them. The EDT hop that used to happen inside this class, via {@link #onEventDispatchThread},
  * has moved to {@link Window#show} instead, which every caller already goes through afterwards to
  * make a write visible - so {@code onEventDispatchThread} and the per-instance {@link #display}
@@ -100,7 +100,7 @@ public class SplashScreen {
     /**
      * A 24x80 grid of coloured characters, C's term dimensions - built when this class painted its
      * own per-instance grid, before {@link #readAndParse} and {@link #splashScreenNote(String, Screen)}
-     * moved onto the {@link Screen}/{@link Region} pair those methods now take as a parameter instead.
+     * moved onto the {@link Screen}/{@link GridRegion} pair those methods now take as a parameter instead.
      *
      * <p>Currently unused: nothing in this class reads or writes it any longer, since both methods
      * that once shared it now write straight into the {@code Screen} handed to them. Left in place
@@ -151,7 +151,7 @@ public class SplashScreen {
      * @param screen the screen whose grid this paints into
      */
     public void readAndParse(Path path, Screen screen) {
-        Region root = screen.root();
+        GridRegion root = screen.root();
         
         int row = 0;
         try (Scanner newsScanner = new Scanner(path)) {
@@ -274,7 +274,7 @@ public class SplashScreen {
      * included in the length the centring is computed from, as in C.
      *
      * <p>A note wider than the screen would be centred to a negative column. Nothing here rejects
-     * that, and nothing needs to - {@link Region#put(int, int, String, ColourEnum)} drops the
+     * that, and nothing needs to - {@link GridRegion#put(int, int, String, ColourEnum)} drops the
      * overhanging characters at both ends rather than throwing - but the note would lose its
      * beginning as well as its end.
      *
@@ -343,7 +343,7 @@ public class SplashScreen {
      *
      * <p>No caller yet, and the reason is on the wire rather than here: nothing in the message says
      * whether a note is a birth note or a load note, so there is nothing for {@code UILoop} to
-     * dispatch on. C's discriminator is {@code MSG_BIRTH} on the message payload, which is the shapes
+     * dispatch on. C's discriminator is {@code MSG_BIRTH} on the message payload, which is the shape
      * the port will probably follow. The painting below is written and waiting.
      *
      * <p>Method splashScreenBirthNote coded on 260813, commented in full on 260916.

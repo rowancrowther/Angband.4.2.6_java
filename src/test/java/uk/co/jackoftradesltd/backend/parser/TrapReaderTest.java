@@ -929,7 +929,7 @@ class TrapReaderTest {
     /**
      * C: {@code save} is registered as {@code "save str flags"}, a required {@code str}, so a bare
      * {@code save:} is {@code PARSE_ERROR_MISSING_FIELD} and the load stops. Java's {@code save}
-     * rule takes the same shapes as {@code flags}, so the bare line loads with no save flags, mid-file
+     * rule takes the same shape as {@code flags}, so the bare line loads with no save flags, mid-file
      * and as a last line with no final newline. This is the bare-against-blank item parked in
      * {@code docs/Parked.md}.
      *

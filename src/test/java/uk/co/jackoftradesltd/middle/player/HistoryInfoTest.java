@@ -44,7 +44,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * into {@code dlev} and {@code clev} into {@code clev}, and a port that crossed the two adjacent
  * {@code int} parameters would compile and pass every ledger test.
  *
- * <p>The rest of the file covers the three places C's struct and the port disagree in shapes, since
+ * <p>The rest of the file covers the three places C's struct and the port disagree in shape, since
  * each one is a limit C has and the port does not: the artifact is a reference where C has a
  * {@code uint8_t} index (so {@code null} has to mean C's zero), the text is a {@link String} where
  * C has {@code char[80]} (so nothing is truncated at eighty), and the type is a flag set rather
@@ -140,7 +140,7 @@ class HistoryInfoTest {
 
         /**
          * The birth entry C logs at depth zero and level one, with no artifact: the ordinary
-         * shapes of an entry, every field at once.
+         * shape of an entry, every field at once.
          */
         @Test
         @DisplayName("a birth entry holds all six values")

@@ -24,7 +24,7 @@ import java.util.Arrays;
 /**
  * The screen's data — a plain grid of coloured cells, with no Swing and no drawing logic of its own.
  * One of three deliberately separated concerns recorded in {@code docs/UIPanelArchitecture.md}: this
- * class is the data, {@code Region} is the operations built on it, and a Swing panel is the
+ * class is the data, {@code GridRegion} is the operations built on it, and a Swing panel is the
  * presentation, which only ever reads a copy.
  *
  * <p>Addressing is {@code [row][col]}, matching C's {@code term_win} convention that "the attr/char
@@ -35,7 +35,7 @@ import java.util.Arrays;
  * complexity lives.
  *
  * <p>{@link #set} is the only primitive that writes a cell; everything else — drawing a string,
- * erasing a run, clearing a box — is built on it one boundary up, in {@code Region}.
+ * erasing a run, clearing a box — is built on it one boundary up, in {@code GridRegion}.
  *
  * <p>Class CellGrid coded on 260909, commented in full on 260909.
  *
@@ -101,7 +101,7 @@ public class CellGrid {
      *
      * <p>Out of range is not exceptional here the way it is for {@link #set} — a read past the edge
      * answers "nothing there" rather than signalling a defect, which is what lets a caller such as
-     * {@code Region} probe a coordinate without a bounds check of its own.
+     * {@code GridRegion} probe a coordinate without a bounds check of its own.
      *
      * <p>Method get coded on 260909, commented in full on 260909.
      *
@@ -119,7 +119,7 @@ public class CellGrid {
     /**
      * Writes a cell at {@code (row, col)}.
      *
-     * <p>Throws rather than clips. Clipping is a promise the public drawing API ({@code Region})
+     * <p>Throws rather than clips. Clipping is a promise the public drawing API ({@code GridRegion})
      * makes to its callers — the game prints overrunning strings constantly, so silently dropping the
      * overrun is the common case there, not an error. By the time a call reaches this method the
      * region arithmetic has already run, so an out-of-range coordinate here is a defect in that

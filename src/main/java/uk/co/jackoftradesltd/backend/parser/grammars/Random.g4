@@ -132,7 +132,7 @@ bonus
 // The entry rule: parses one whole dice string and builds a Random from it. It is followed by
 // EOF, so the rule must use up the string, and the string may end in a run of blanks.
 //
-// Seven alternatives, one for each shapes C reads. In the sketches, b is the base, n the dice count,
+// Seven alternatives, one for each shape C reads. In the sketches, b is the base, n the dice count,
 // s the sides and m a bonus, and the leading '-' is optional in front of every one and sets negated:
 //
 //     1.  b                       a bare base

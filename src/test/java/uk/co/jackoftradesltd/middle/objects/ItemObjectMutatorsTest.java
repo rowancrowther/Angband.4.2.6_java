@@ -133,7 +133,7 @@ class ItemObjectMutatorsTest {
      * present and empty.
      *
      * <p>Not the no-argument constructor, which leaves the flag sets, the notice set and the
-     * modifier map null — that shapes is for the knowledge code, which fills them in, and most of
+     * modifier map null — that shape is for the knowledge code, which fills them in, and most of
      * the mutators here would throw on it. Two tests below cover that state deliberately.
      */
     @BeforeEach

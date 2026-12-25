@@ -339,7 +339,7 @@ class ItemObjectAbsorbTest {
 
         /**
          * An absorbed stack with no knowledge at all skips the whole knowledge half and is still
-         * disposed of — the shapes an object generated but never seen is in.
+         * disposed of — the shape an object generated but never seen is in.
          *
          * @throws Exception if a fixture field cannot be reached
          */

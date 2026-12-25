@@ -190,7 +190,7 @@ class DepthRowTest {
     }
 
     /**
-     * A payload of the wrong shapes is dropped, leaving the last good level in place.
+     * A payload of the wrong shape is dropped, leaving the last good level in place.
      */
     @Test
     void wrongShapedPayloadIsDropped() throws Exception {

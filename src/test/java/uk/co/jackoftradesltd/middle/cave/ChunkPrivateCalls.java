@@ -62,7 +62,7 @@ final class ChunkPrivateCalls {
     }
 
     /**
-     * Calls a {@code private boolean method(Loc, TrapEnum)} on a chunk, which is the shapes of
+     * Calls a {@code private boolean method(Loc, TrapEnum)} on a chunk, which is the shape of
      * {@code squareTrapFlag}.
      *
      * @param chunk  the chunk to call it on

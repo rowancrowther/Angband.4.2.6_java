@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * these accept any {@code int}, in or out of any terminal's range.
  *
  * <p>Read back by reflection, since {@link TermWin} has no getters of its own -
- * {@link TermGotoXYTest} uses the same helper shapes.
+ * {@link TermGotoXYTest} uses the same helper shape.
  *
  * @author Rowan Crowther
  */

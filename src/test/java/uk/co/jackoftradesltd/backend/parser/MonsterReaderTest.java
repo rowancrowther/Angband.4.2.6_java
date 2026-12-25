@@ -434,11 +434,11 @@ class MonsterReaderTest {
         assertEquals("cave spider", spider.getName());
     }
 
-    // ---- shapes: base-vs-race resolution ----
+    // ---- shape: base-vs-race resolution ----
 
     @Test
     void aSpecificRaceShapeResolvesToARaceAndNotABase() throws Exception {
-        // Sauron, the Sorcerer: shapes:Wolf-Sauron / Vampire-Sauron / Serpent-Sauron -- each a specific
+        // Sauron, the Sorcerer: shape:Wolf-Sauron / Vampire-Sauron / Serpent-Sauron -- each a specific
         // unique race (not a base), and each defined LATER in the file, so this also exercises the
         // deferred forward-ref resolution.
         MonsterRace sauron = MonsterRegistry.lookupMonsterRace("Sauron, the Sorcerer");
@@ -450,7 +450,7 @@ class MonsterReaderTest {
         List<String> raceNames = new ArrayList<>();
         for (Object o : shapes) {
             MonsterShape s = (MonsterShape) o;
-            assertNull(s.getBase(), "a specific-race shapes must not resolve to a base");
+            assertNull(s.getBase(), "a specific-race shape must not resolve to a base");
             assertNotNull(s.getRace(), "so it must resolve to a race");
             raceNames.add(s.getRace().getName());
         }
@@ -459,7 +459,7 @@ class MonsterReaderTest {
 
     @Test
     void aBaseShapeResolvesToABaseAndNotARace() throws Exception {
-        // Maia of Varda: shapes:elemental and shapes:vortex -- both base families (generic shapechange),
+        // Maia of Varda: shape:elemental and shape:vortex -- both base families (generic shapechange),
         // resolved by name against the monster bases, never to a race.
         MonsterRace maia = MonsterRegistry.lookupMonsterRace("Maia of Varda");
         assertNotNull(maia);
@@ -470,7 +470,7 @@ class MonsterReaderTest {
         List<String> baseCodeNames = new ArrayList<>();
         for (Object o : shapes) {
             MonsterShape s = (MonsterShape) o;
-            assertNull(s.getRace(), "a base shapes must not resolve to a race");
+            assertNull(s.getRace(), "a base shape must not resolve to a race");
             assertNotNull(s.getBase(), "elemental/vortex are bases");
             baseCodeNames.add(s.getBase().getCodeName());
         }
@@ -1094,7 +1094,7 @@ class MonsterReaderTest {
 
     /**
      * Shapes that put a delimiter before or after one name, each with a {@code %s} for the name. C's
-     * {@code strtok} skips a leading run and a trailing one, so every shapes gives the one name.
+     * {@code strtok} skips a leading run and a trailing one, so every shape gives the one name.
      *
      * <p>Field EDGE_SHAPES coded on 261120, commented in full on 261120.
      */

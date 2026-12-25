@@ -70,7 +70,7 @@ flagsReq
             (FLAG_OR (f2=FLAG { $flags.add($f2.getText()); })?)*
         ;
 
-// "flags-ban:<FLAG> | ..." - the forbidden race-flag codes (same shapes).
+// "flags-ban:<FLAG> | ..." - the forbidden race-flag codes (same shape).
 flagsBan
         returns[List<String> flags]
         @init {

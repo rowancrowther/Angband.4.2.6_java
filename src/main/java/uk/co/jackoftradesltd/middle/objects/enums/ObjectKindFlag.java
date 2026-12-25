@@ -190,7 +190,7 @@ public enum ObjectKindFlag {
      * The flag's message string — the second column of C's {@code KF(symbol, message)} entries in
      * {@code list-kind-flags.h}. Every entry there is the empty string, so every value here is too;
      * unlike the object-flag list, nothing in C ever prints a kind flag's message. The field is
-     * carried only to keep the list's shapes.
+     * carried only to keep the list's shape.
      *
      * <p>Field flag coded before 261012, commented in full on 261012.
      */

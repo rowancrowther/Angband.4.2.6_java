@@ -48,7 +48,7 @@ import java.util.*;
  * player's rather than the game's ({@code aware}, {@code tried}, {@code ignore}, {@code everseen},
  * and the autoinscriptions) are the ones C also writes to the savefile.
  *
- * <p>Where the port differs in shapes from C: the {@code next} link and the {@code k_info} array
+ * <p>Where the port differs in shape from C: the {@code next} link and the {@code k_info} array
  * position are replaced by {@link #getKindIndex}; fixed-length arrays indexed by registry position
  * ({@code brands}, {@code slays}, {@code curses}, {@code modifiers}, {@code el_info}) become sets and
  * maps that hold only what {@code object.txt} names, with the getters answering a zero value for

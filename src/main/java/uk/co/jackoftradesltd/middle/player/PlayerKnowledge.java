@@ -156,7 +156,7 @@ public class PlayerKnowledge {
      * because the {@code getBrands()} view of a null field is immutable. Slays are handled the same
      * way.
      *
-     * <p>Other divergences from C's shapes, each with the same result:
+     * <p>Other divergences from C's shape, each with the same result:
      * <ul>
      *   <li>modifiers and elements are built over the real ones only, so {@code OM_NONE},
      *       {@code OM_MAX}, {@code ELEM_NONE} and {@code ELEM_MAX} never appear as entries;</li>
@@ -797,7 +797,7 @@ public class PlayerKnowledge {
      * fire in combat. The port of C's {@code player_learn_brand} ({@code obj-knowledge.c}).
      *
      * <p>One of the wrapper functions that {@link PlayerKnowledge#learnRune} exists to serve, and it shows the
-     * shapes they all take: guard on already-knowing, resolve the property to its rune, learn the
+     * shape they all take: guard on already-knowing, resolve the property to its rune, learn the
      * rune. The resolution step is the one that cannot be skipped — a brand belongs to a group of
      * same-named brands sharing a single rune, and {@link Rune#runeIndex(Brand)} returns the rune
      * for the group rather than for the particular strength passed in. Propagating the new
@@ -913,7 +913,7 @@ public class PlayerKnowledge {
      * varieties, each asking {@link Player#itemKnowledge} the question the corresponding {@code learn}
      * arm answers.
      *
-     * <p>This is the method that decided {@link KnownObject}'s shapes. C's version is a seven-armed
+     * <p>This is the method that decided {@link KnownObject}'s shape. C's version is a seven-armed
      * switch in which every arm reads one field of {@code p->obj_k}, so between them the arms
      * enumerate everything a knowledge object has to hold. A port of {@code obj_k} is the right
      * size exactly when it can serve all seven with nothing left over — which is why the twelve
@@ -1157,7 +1157,7 @@ public class PlayerKnowledge {
      * just learned, whether or not any object currently in play happens to carry it.
      *
      * <p>The real work is delegated to {@link PlayerKnowledge#knowObject}, which was written on 260816. What this
-     * method is responsible for is the shapes around it: the populations, their order, the guards and
+     * method is responsible for is the shape around it: the populations, their order, the guards and
      * the signals. See {@code PlayerUpdateObjectKnowledgeTest}, which observes the walk rather than
      * its outcome — deliberately, so that it stays valid however {@code knowObject} changes.
      *
@@ -1214,7 +1214,7 @@ public class PlayerKnowledge {
      * sword. That object has the {@code <curse object>} kind, set by {@code write_curse_kinds} in
      * {@code obj-init.c}, together with a known counterpart marked {@code OBJ_NOTICE_ASSESSED}, so it
      * does not take the null-kind short path its "Curse object structures are finished now" comment
-     * suggests. {@link Curse} flattens those properties onto itself instead — the shapes recorded on that
+     * suggests. {@link Curse} flattens those properties onto itself instead — the shape recorded on that
      * class — so there is no {@link ItemObject} to hand to
      * {@link #knowObject(Player, ItemObject)}, and the curse case becomes a method of its own. The
      * TODO this discharges is the one described at {@link #updateObjectKnowledge}: the curse
@@ -1370,7 +1370,7 @@ public class PlayerKnowledge {
      * <p>C closes with {@code update_player_object_knowledge}, and so does this method. Each
      * {@link PlayerKnowledge#learnRune} that learned anything has already updated, so the closing
      * call repeats that work, but it is not dropped as it is in {@link #learnBrand}: there is no
-     * guard here to guarantee a rune was learned, and keeping C's shapes costs one recomputation at
+     * guard here to guarantee a rune was learned, and keeping C's shape costs one recomputation at
      * birth.
      *
      * <p>Function learnInnate coded before 261004, commented in full on 261011, closing-update
@@ -1446,7 +1446,7 @@ public class PlayerKnowledge {
      * and the one at the foot of the loop are the same test: once
      * {@link KnownObject#toAIsKnown} answers true there is nothing further to learn, so the walk
      * stops rather than announcing the same rune from every remaining slot. That early return is
-     * also what makes the shapes at the end reachable only for an unhelmeted, unarmoured player.
+     * also what makes the shape at the end reachable only for an unhelmeted, unarmoured player.
      *
      * <ol>
      *   <li>each equipped item's own bonus, via {@link ItemObject#getToAC} tested against zero —
@@ -1454,7 +1454,7 @@ public class PlayerKnowledge {
      *       item carries the figure it rolled rather than the dice it rolled from;</li>
      *   <li>each equipped item's curses, via {@link #cursesFindToA}, which learns the
      *       curse's rune as well as the to-AC one;</li>
-     *   <li>the player's assumed shapes, whose {@link PlayerShape#getToAc} is a flat parsed
+     *   <li>the player's assumed shape, whose {@link PlayerShape#getToAc} is a flat parsed
      *       {@code int} — a bear's hide is a to-AC bonus like any other.</li>
      * </ol>
      *
@@ -1465,14 +1465,14 @@ public class PlayerKnowledge {
      * the test above would quietly skip items instead of failing loudly. See
      * {@link ItemObject#isKnown} for why that reading of the name is a trap.
      *
-     * <p>The shapes branch drops C's {@code lookup_player_shape(p->shapes->name)}, which re-fetches by
-     * name the definition {@code p->shapes} already points at.
+     * <p>The shape branch drops C's {@code lookup_player_shape(p->shape->name)}, which re-fetches by
+     * name the definition {@code p->shape} already points at.
      *
      * <p>Function equipLearnOnDefend coded before 260815, commented in full before 260815, updated on
      * 260815 when the item's own bonus arm stopped being a stub, C line number dropped on 261004.
      *
      * @param player the player who has just been struck, and whose equipped items, their curses
-     *               and assumed shapes are searched for a to-AC bonus
+     *               and assumed shape are searched for a to-AC bonus
      */
     public static void equipLearnOnDefend(Player player) {
         if (player.itemKnowledge.toAIsKnown()) return;
@@ -1510,10 +1510,10 @@ public class PlayerKnowledge {
      * sword hanging at the belt cannot have helped the shot; the launcher is skipped because its
      * contribution cannot be told apart from the archer's own skill.
      *
-     * <p>Otherwise the shapes is {@link #equipLearnOnDefend}'s: an empty slot is skipped, each
+     * <p>Otherwise the shape is {@link #equipLearnOnDefend}'s: an empty slot is skipped, each
      * surviving item is asked about its own bonus and then about its curses via
      * {@link #cursesFindToH}, the walk stops at the first success because
-     * {@link KnownObject#toHIsKnown} has nothing left to gain, and the shapes branch at the end is
+     * {@link KnownObject#toHIsKnown} has nothing left to gain, and the shape branch at the end is
      * therefore reachable only by a player carrying nothing that could teach it.
      *
      * <p>The item's own bonus goes through {@link ItemObject#hasStandardToH} rather than a non-zero
@@ -1526,7 +1526,7 @@ public class PlayerKnowledge {
      * updated on 260815 to test the predicate the right way round, C line number dropped on 261004.
      *
      * @param player the player who has just loosed a shot, and whose equipped items, their
-     *               curses and assumed shapes are searched for a to-hit bonus
+     *               curses and assumed shape are searched for a to-hit bonus
      */
     public static void equipLearnOnRangedAttack(Player player) {
         if (player.itemKnowledge.toHIsKnown()) return;
@@ -1574,14 +1574,14 @@ public class PlayerKnowledge {
      * curse pair {@link #cursesFindToH} and {@link #cursesFindToD} is then asked
      * for both, and each learns the offending curse's own rune alongside the combat one.
      *
-     * <p>The shapes branch tests {@link PlayerShape#getToHit} and {@link PlayerShape#getToDam}
-     * independently rather than as alternatives, since a shapes may well grant both.
+     * <p>The shape branch tests {@link PlayerShape#getToHit} and {@link PlayerShape#getToDam}
+     * independently rather than as alternatives, since a shape may well grant both.
      *
      * <p>Function equipLearnOnMeleeAttack coded on 260815, commented in full on 260815, C line number
      * dropped on 261004.
      *
      * @param player the player who has just landed a blow, and whose equipped items, their
-     *               curses and assumed shapes are searched for to-hit and to-damage bonuses
+     *               curses and assumed shape are searched for to-hit and to-damage bonuses
      */
     public static void equipLearnOnMeleeAttack(Player player) {
         if (player.itemKnowledge.toDIsKnown() && player.itemKnowledge.toHIsKnown()) return;
@@ -2234,7 +2234,7 @@ public class PlayerKnowledge {
      * parser always creates one, so as in C it never fires in practice.
      *
      * <p>The loop is over {@link ObjectRegistry#getCurses()}, not over the item's own map, to keep
-     * C's shapes. C starts at index 1 because slot 0 is the reserved no-curse slot; the registry
+     * C's shape. C starts at index 1 because slot 0 is the reserved no-curse slot; the registry
      * list has no such placeholder, so beginning at its first entry visits the same curses.
      *
      * <p><b>Differences from C that are deliberate.</b>

@@ -65,7 +65,7 @@ import java.util.List;
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
  * constructors, the {@link #extract} step and the assembler - and owns the logger.
  * <p>
- * <strong>List shapes and duplicate tvals.</strong> The list is in file order, followed by one
+ * <strong>List shape and duplicate tvals.</strong> The list is in file order, followed by one
  * synthetic {@code TV_NONE} base that {@link ObjectBaseAssembler} always appends to stand in for a
  * zeroed {@code kb_info} slot, so the shipped file's 34 records come back as 35 bases. C's chain is
  * walked from its head, the last record, and each copy overwrites the slot for its tval, so when two

@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>Expected values come from the C bodies. The first reads only the known half
  * ({@code obj->known && obj->known->artifact}); the second requires the real object's artifact,
  * a known half, and the known half's artifact, in that order. The two differ on exactly one input
- * shapes, a known half with an artifact on a real object with none, and a test of that case is the
+ * shape, a known half with an artifact on a real object with none, and a test of that case is the
  * one that would catch the pair being swapped.
  *
  * <p>Every item is built through the full constructor, because {@link ItemObject} has no artifact
@@ -123,7 +123,7 @@ class KnownArtifactTest {
     @Test
     @DisplayName("objIsKnownArtifact: known half with an artifact on a real object with none is false")
     void objKnownHalfOnlyIsFalse() {
-        // The one input shapes on which the two C predicates disagree.
+        // The one input shape on which the two C predicates disagree.
         ItemObject odd = item(null, knownHalf(artifact()));
         assertTrue(odd.isKnownArtifact());
         assertFalse(ObjectUtils.objIsKnownArtifact(odd));

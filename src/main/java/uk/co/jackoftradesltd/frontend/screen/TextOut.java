@@ -116,7 +116,7 @@ public class TextOut {
      * {@code start = buf}, printing each section it returns in the colour named by that
      * section's tag (or {@code COLOUR_WHITE} if the section is untagged, or its tag doesn't
      * name a real colour), and re-entering the loop from the {@code end} that call produced,
-     * until {@code next_section} reports nothing left. This mirrors that shapes with
+     * until {@code next_section} reports nothing left. This mirrors that shape with
      * {@link #nextSection}: {@code start} is seeded with the freshly formatted {@code buf},
      * each {@link SectionDetails} in turn supplies the colour (via
      * {@link ColourEnum#lookup(String)}, falling back to {@link ColourEnum#COLOUR_WHITE}
@@ -181,7 +181,7 @@ public class TextOut {
      * ({@code text}/{@code len}/{@code tag}/{@code taglen}/{@code end}); this bundles the same
      * information into a {@link SectionDetails} record instead, one section per call.
      *
-     * <p>{@code end} exists only for symmetry with the C signature's out-parameter shapes - every
+     * <p>{@code end} exists only for symmetry with the C signature's out-parameter shape - every
      * return path overwrites it before it is read, so whatever the caller passes in is discarded.
      *
      * <p>Mirrors C's outcomes clause for clause. A well-formed {@code {tag}} at the very start of

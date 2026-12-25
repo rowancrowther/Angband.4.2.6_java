@@ -38,7 +38,7 @@ import java.util.*;
  * This is the Java port of the C original's {@code struct ego_item}
  * ({@code src/object.h}).
  *
- * <p>Two things differ in shapes from C. First, C's fixed-length arrays indexed by brand, slay, curse
+ * <p>Two things differ in shape from C. First, C's fixed-length arrays indexed by brand, slay, curse
  * and modifier ({@code bool *brands}, {@code bool *slays}, {@code int *curses},
  * {@code modifiers[OBJ_MOD_MAX]}) become sets and maps that hold only the entries this ego actually
  * has, so a key that is absent is C's zero or {@code false} slot. Second, the player's ignore

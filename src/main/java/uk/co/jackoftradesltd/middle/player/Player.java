@@ -48,7 +48,7 @@ import java.util.*;
      * The player - the port of C's {@code struct player} (player.h), and the central mutable object of a
      * game in progress. It gathers everything about the current character: identity (race, class, name,
      * history), the birth and derived statistics, position and depth, resources (HP, SP, gold, food,
-     * energy), the timed effects and options in force, the body plan and any assumed shapes, the carried
+     * energy), the timed effects and options in force, the body plan and any assumed shape, the carried
      * gear, and the transient per-turn bookkeeping held in {@link PlayerUpkeep}.
      *
      * <p>The middle layer reaches the live player through the swappable
@@ -433,9 +433,9 @@ public class Player {
      */
     private PlayerBody body;
     /**
-     * The player's current shapes, if shapechanged - the port of C's {@code p->shapes}.
+     * The player's current shape, if shapechanged - the port of C's {@code p->shape}.
      *
-     * <p>Field shapes coded before 260815, commented in full on 261008.
+     * <p>Field shape coded before 260815, commented in full on 261008.
      */
     private PlayerShape shape;
     /**
@@ -477,7 +477,7 @@ public class Player {
      * the reference fields, and writing them out is what makes the starting state readable rather
      * than implied.
      *
-     * <p>A player built here is not yet playable: the race, class, state, known state and shapes
+     * <p>A player built here is not yet playable: the race, class, state, known state and shape
      * are null and the level is zero. Birth fills those in. {@link #itemKnowledge} is not among the
      * nulls: it is an empty {@code KnownObject}, the port of the allocation in {@code init_player}.
      *
@@ -554,7 +554,7 @@ public class Player {
      * <p>The result is blank rather than ready. {@code playerInit} goes on to put the saved options
      * back, size the upkeep and the timed-effect table, replace the object knowledge, reset the
      * quests, and point the player at copies of C's default race and class and at the "normal"
-     * shapes. Until then the race, the class and the shapes are {@code null} and the options are the defaults rather
+     * shape. Until then the race, the class and the shape are {@code null} and the options are the defaults rather
      * than the player's own.
      *
      * <p>Clearing the race matches C, whose {@code memset} leaves {@code p->race} as {@code NULL}
@@ -769,16 +769,16 @@ public class Player {
     }
 
     /**
-     * The shapes the player is currently in — the port of C's {@code p->shapes}.
+     * The shape the player is currently in — the port of C's {@code p->shape}.
      *
-     * <p><b>The shapes is shared, not owned.</b> What comes back is the registry's own entry, the
+     * <p><b>The shape is shared, not owned.</b> What comes back is the registry's own entry, the
      * one {@link PlayerRegistry#lookupPlayerShape} hands out and every player of that form points
-     * at, exactly as C's {@code p->shapes} points into the {@code shapes} list. It describes the
+     * at, exactly as C's {@code p->shape} points into the {@code shapes} list. It describes the
      * form rather than this character's state, so nothing may be written through it: a shape's
      * contribution is read out and added to the calculated {@link PlayerState} by
      * {@link PlayerCalcs#calcShapechange}, never stored back.
      *
-     * <p><b>"Normal" is a shapes, not the absence of one.</b> C gives every character
+     * <p><b>"Normal" is a shape, not the absence of one.</b> C gives every character
      * {@code lookup_player_shape("normal")} in {@code player_init} ({@code player-birth.c}) and
      * returns them to it in {@code player_resume_normal_shape} ({@code player-util.c}), so the
      * question "is this player shapechanged?" is a name comparison and not a null test — ask
@@ -787,17 +787,17 @@ public class Player {
      * <p><b>Can be {@code null} in the port, where C's cannot.</b> The constructor and {@link #wipe}
      * leave the field null, and the only ported code that assigns one is
      * {@code PlayerBirth.playerInit}, which sets "normal". So a player that has been through birth
-     * initialization has a shapes, and one that has not — a test fixture, or a player just wiped — does
-     * not. C only ever sees a null shapes while loading a save, and treats that as a corrupt file
+     * initialization has a shape, and one that has not — a test fixture, or a player just wiped — does
+     * not. C only ever sees a null shape while loading a save, and treats that as a corrupt file
      * ({@code load.c}). Callers here have to guard, and the ported readers do — see
-     * {@link PlayerCalcs#calcShapechange}, which returns the totals untouched, the shapes branches of
+     * {@link PlayerCalcs#calcShapechange}, which returns the totals untouched, the shape branches of
      * {@code PlayerKnowledge.equipLearnOnDefend}, {@code equipLearnOnRangedAttack} and
      * {@code equipLearnOnMeleeAttack}, and {@link #isShapeChanged}.
      *
      * <p>Function getShape commented in full on 260901, rewritten on 261008 now that
-     * {@code PlayerBirth.playerInit} assigns the normal shapes.
+     * {@code PlayerBirth.playerInit} assigns the normal shape.
      *
-     * @return the player's current shapes, or {@code null} while none has been set
+     * @return the player's current shape, or {@code null} while none has been set
      */
     public PlayerShape getShape() {
         return shape;
@@ -898,25 +898,25 @@ public class Player {
     }
 
     /**
-     * Reports whether the player is currently in a non-normal shapes - the port of C's
+     * Reports whether the player is currently in a non-normal shape - the port of C's
      * {@code player_is_shapechanged} ({@code player-util.c}), which is
-     * {@code streq(p->shapes->name, "normal") ? false : true}. A shapechanged player is confined to
+     * {@code streq(p->shape->name, "normal") ? false : true}. A shapechanged player is confined to
      * floor items during item selection (see
      * {@link uk.co.jackoftradesltd.middle.game.gameengine.Command#getItem}).
      *
-     * <p><b>Deliberate divergence: a null shapes answers {@code false}.</b> C reads
-     * {@code p->shapes->name} with no guard, because every C player has a shapes from {@code player_init}
+     * <p><b>Deliberate divergence: a null shape answers {@code false}.</b> C reads
+     * {@code p->shape->name} with no guard, because every C player has a shape from {@code player_init}
      * onwards and a missing one is a corrupt savefile. The port's player can lack one: the constructor
      * and {@link #wipe} leave the field null and only {@code PlayerBirth.playerInit} assigns
      * "normal" (see {@link #getShape}). Without the guard this would throw on a player that has not
-     * been through that call; with it, "no shapes" reads as "not shapechanged", which is what a
+     * been through that call; with it, "no shape" reads as "not shapechanged", which is what a
      * normal-shaped player answers.
      *
      * <p>Function isShapeChanged coded before 260815, commented in full on 261008, rewritten after the
-     * earlier text attributed a {@code p->shapes &&} guard to C.
+     * earlier text attributed a {@code p->shape &&} guard to C.
      *
-     * @return {@code true} when the player has a shapes whose name is anything other than
-     * {@code "normal"}; {@code false} when the shapes is {@code "normal"} or unset
+     * @return {@code true} when the player has a shape whose name is anything other than
+     * {@code "normal"}; {@code false} when the shape is {@code "normal"} or unset
      */
     public boolean isShapeChanged() {
         if (shape != null)
@@ -1820,7 +1820,7 @@ public class Player {
      * anything the player is carrying or currently under.
      *
      * <p><b>Replaces the caller's set rather than adding to it</b>, which is the opposite of its
-     * neighbour {@link #flagsTimed} and easy to misread from the shared shapes of the two
+     * neighbour {@link #flagsTimed} and easy to misread from the shared shape of the two
      * signatures. C's first statement is a {@code memcpy} over the whole set, not an
      * {@code of_union}, so anything already in the caller's set is discarded;
      * {@link Flag#copyFrom} wipes before unioning and so agrees. Both C call sites pass a set that
@@ -1838,7 +1838,7 @@ public class Player {
      * become immune to fear at level 30" — and the level threshold is the hard-coded half of the
      * pair. Note that the flag is looked for on the calculated state, C's
      * {@code player_has} being {@code pf_has(p->state.pflags, flag)} ({@code player.h:440}), and
-     * not on the class's own list: a shapes or another later contribution to {@code pflags} counts
+     * not on the class's own list: a shape or another later contribution to {@code pflags} counts
      * too. That in turn means the state must already have its player flags filled in when this is
      * called, which in C holds because {@code calc_bonuses} fills them three lines earlier
      * ({@code player-calcs.c:1917}) than it calls this ({@code player-calcs.c:1922}).
@@ -2915,18 +2915,18 @@ public class Player {
     }
 
     /**
-     * Replaces the shapes the player is currently in - the port of writing C's {@code p->shapes}
+     * Replaces the shape the player is currently in - the port of writing C's {@code p->shape}
      * ({@code player.h}). C assigns the field directly at each of its boundaries: birth sets it to
      * {@code lookup_player_shape("normal")} ({@code player-birth.c:457}), the shapechange effect
      * assigns the chosen form ({@code effect-handler-general.c:3453}), returning to normal form
-     * reassigns {@code "normal"} ({@code player-util.c:1053}), and load restores the saved shapes
+     * reassigns {@code "normal"} ({@code player-util.c:1053}), and load restores the saved shape
      * ({@code load.c:685}). Assignment itself does no validation in either language; see
-     * {@link #getShape} for what a {@code null} shapes means in this port and why C never sees one
+     * {@link #getShape} for what a {@code null} shape means in this port and why C never sees one
      * outside a corrupt save.
      *
      * <p>Function setShape commented in full on 260903.
      *
-     * @param shape the player's new shapes
+     * @param shape the player's new shape
      */
     public void setShape(PlayerShape shape) {
         this.shape = shape;

@@ -18,11 +18,12 @@
 package uk.co.jackoftradesltd.frontend.screen.hooks;
 
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.frontend.screen.grid.GridRegion;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 
 /**
  * The live {@link TermTextHook} implementation, painting directly onto a {@link Screen}'s
- * root {@link uk.co.jackoftradesltd.frontend.screen.grid.Region}. This is the Java
+ * root {@link GridRegion}. This is the Java
  * counterpart to a concrete C {@code struct term} hook table
  * ({@code [C] src/ui-term.h}) - specifically the {@code text_hook} and {@code wipe_hook}
  * function pointers, the only two low-level driver primitives the real hook table exposes.
@@ -66,7 +67,7 @@ public class TermScreenHook implements TermTextHook {
      * counterpart to C's {@code Term_queue_chars} call inside {@code Term_addstr}
      * ({@code [C] src/ui-term.c}). A negative {@code n} means "no limit" - the string is
      * drawn as given, relying on
-     * {@link uk.co.jackoftradesltd.frontend.screen.grid.Region#put}'s own right-edge
+     * {@link GridRegion#put}'s own right-edge
      * clipping - while {@code n >= 0} truncates to exactly the first {@code n} characters
      * first, so an explicit {@code n} of {@code 0} draws nothing rather than the whole
      * string.
@@ -82,8 +83,9 @@ public class TermScreenHook implements TermTextHook {
      */
     @Override
     public void putStr(int x, int y, int n, ColourEnum colour, String string) {
-        if (n >= 0)
-            string = string.substring(0, n);
+        if (n >= 0 && string.codePointCount(0, string.length()) > n)
+            string = string.substring(0, string.offsetByCodePoints(0, n));
+
         screen.root().put(y, x, string, colour);
     }
 
@@ -93,11 +95,11 @@ public class TermScreenHook implements TermTextHook {
      * {@code Term_erase} call inside {@code clear_from} ({@code [C] src/ui-input.c}). The
      * {@code 255} that {@code clearFrom} passes as {@code n} is, as in C, deliberately larger
      * than any real row width -
-     * {@link uk.co.jackoftradesltd.frontend.screen.grid.Region#erase} clips it to the row's
+     * {@link GridRegion#erase} clips it to the row's
      * remaining columns rather than needing the exact count.
      *
      * <p>This method's own parameter order is {@code (col, row, n)}, matching the rest of
-     * {@link TermTextHook}, but {@link uk.co.jackoftradesltd.frontend.screen.grid.Region#erase}
+     * {@link TermTextHook}, but {@link GridRegion#erase}
      * takes {@code (row, col, n)} - the call below swaps them rather than passing straight
      * through.
      *

@@ -18,7 +18,7 @@
 package uk.co.jackoftradesltd.channel.utils;
 
 /**
- * The running fold state passed between the four methods of a {@link Combiner}: the Java shapes of
+ * The running fold state passed between the four methods of a {@link Combiner}: the Java shape of
  * the C original's {@code struct ui_entry_combiner_state} ({@code ui-entry-combiner.h}), which holds
  * a value channel and an auxiliary channel accumulator ({@code accum}, {@code accum_aux}) plus a
  * {@code void *work} scratch pointer.

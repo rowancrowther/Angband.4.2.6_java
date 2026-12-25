@@ -34,7 +34,7 @@ import uk.co.jackoftradesltd.frontend.screen.TermData;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
-import uk.co.jackoftradesltd.frontend.ui.output.Region;
+import uk.co.jackoftradesltd.frontend.ui.output.OutputRegion;
 import uk.co.jackoftradesltd.frontend.ui.player.CharSheetConfig;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
 import uk.co.jackoftradesltd.middle.objects.enums.EquipmentSlotsEnum;
@@ -256,7 +256,7 @@ class UIPlayerTest {
 
         /**
          * The case C's own comment names: the layout was cached for the player's body as it stood,
-         * then the body changed shapes — standing in for a race switch mid-game, which can bring a
+         * then the body changed shape — standing in for a race switch mid-game, which can bring a
          * different equipment slot count. The cache is now stale and must fail even though nothing
          * about the config itself was touched.
          *
@@ -870,7 +870,7 @@ class UIPlayerTest {
      * same comparison a second time ({@code ui-player.c:504-508}). The method is private, so
      * every test reaches it by reflection, and cell contents are read back from the
      * {@link CellGrid} a hand-built {@link Term}/{@link TermData} pair writes into, the same
-     * fixture shapes {@code TermPutStrTest} uses.
+     * fixture shape {@code TermPutStrTest} uses.
      *
      * <p>The five fixture stats are chosen to each exercise a different combination: index 0
      * (STR) is undrained with an ordinary maximum; index 1 (INT) is drained with the natural
@@ -1126,7 +1126,7 @@ class UIPlayerTest {
      * {@link UIPlayer} can construct without reflection, and its three methods are direct field
      * pass-throughs (a {@link java.util.function.Supplier#get()} delegation for {@code getPanel}) with
      * no C-derived computation of their own to check against {@code ui-player.c} — the value worth
-     * fixing was the {@code panelFunc} field's shapes, already covered by the stage-1 review rather
+     * fixing was the {@code panelFunc} field's shape, already covered by the stage-1 review rather
      * than a test.
      */
     @Nested
@@ -1842,13 +1842,13 @@ class UIPlayerTest {
          * Reads a {@code PanelRegions} entry's screen region via its public getter.
          *
          * @param panelRegions the entry, typed as {@link Object} since the class is private
-         * @return its {@link Region}
+         * @return its {@link OutputRegion}
          * @throws Exception if the method cannot be reached
          */
-        private Region bounds(Object panelRegions) throws Exception {
+        private OutputRegion bounds(Object panelRegions) throws Exception {
             Method method = panelRegions.getClass().getDeclaredMethod("getBounds");
             method.setAccessible(true);
-            return (Region) method.invoke(panelRegions);
+            return (OutputRegion) method.invoke(panelRegions);
         }
 
         /**
@@ -1921,7 +1921,7 @@ class UIPlayerTest {
             };
 
             for (int i = 0; i < 5; i++) {
-                Region region = bounds(panels[i]);
+                OutputRegion region = bounds(panels[i]);
                 assertEquals(expected[i][0], region.getCol(), "index " + i + " col");
                 assertEquals(expected[i][1], region.getRow(), "index " + i + " row");
                 assertEquals(expected[i][2], region.getWidth(), "index " + i + " width");

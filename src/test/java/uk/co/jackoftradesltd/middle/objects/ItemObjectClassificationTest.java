@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * first in the table, which is what lets the specific case win; a table walked in the other order
  * would answer "sharp" for everything.
  *
- * <p>The awareness accessors are guarded against an item with no kind, which is the shapes the
+ * <p>The awareness accessors are guarded against an item with no kind, which is the shape the
  * knowledge code builds counterparts in, and answer {@code false} rather than throwing.
  *
  * @author Rowan Crowther

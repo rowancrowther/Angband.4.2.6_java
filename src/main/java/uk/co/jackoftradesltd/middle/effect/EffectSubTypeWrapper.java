@@ -148,7 +148,7 @@ public class EffectSubTypeWrapper {
      */
     private Flag<EffectEnchant> enchantWrapper;
     /**
-     * Payload for {@code EST_SHAPECHANGE}: the target shapes. In C this is the result of
+     * Payload for {@code EST_SHAPECHANGE}: the target shape. In C this is the result of
      * {@code shape_name_to_idx()}, later looked up with {@code player_shape_by_idx()}. A
      * reference to a {@link PlayerShape}, shared by {@link #copy()}.
      *
@@ -277,7 +277,7 @@ public class EffectSubTypeWrapper {
      * <p>Constructor EffectSubTypeWrapper(PlayerShape) coded before 261001, commented in full on
      * 261001.
      *
-     * @param shapeWrapper the target shapes
+     * @param shapeWrapper the target shape
      */
     public EffectSubTypeWrapper(PlayerShape shapeWrapper) {
         setValue(shapeWrapper);
@@ -511,12 +511,12 @@ public class EffectSubTypeWrapper {
     }
 
     /**
-     * Store a shapes payload and set the {@code EST_SHAPECHANGE} discriminator. Other payload fields
+     * Store a shape payload and set the {@code EST_SHAPECHANGE} discriminator. Other payload fields
      * are left as they were.
      *
      * <p>Function setValue(PlayerShape) coded before 261001, commented in full on 261001.
      *
-     * @param shapeWrapper the target shapes
+     * @param shapeWrapper the target shape
      */
     public void setValue(PlayerShape shapeWrapper) {
         this.shapeWrapper = shapeWrapper;
@@ -865,12 +865,12 @@ public class EffectSubTypeWrapper {
     }
 
     /**
-     * Retrieve the shapes payload, refusing unless the discriminator is {@code EST_SHAPECHANGE}.
+     * Retrieve the shape payload, refusing unless the discriminator is {@code EST_SHAPECHANGE}.
      * The returned {@link PlayerShape} is the same object the wrapper holds, not a copy.
      *
      * <p>Function getShapeWrapper coded before 261001, commented in full on 261001.
      *
-     * @return the stored target shapes
+     * @return the stored target shape
      * @throws Exception if the live sub-type is not {@code EST_SHAPECHANGE}
      */
     public PlayerShape getShapeWrapper() throws Exception {

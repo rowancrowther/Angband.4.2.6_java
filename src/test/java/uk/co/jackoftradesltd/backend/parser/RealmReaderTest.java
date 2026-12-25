@@ -471,7 +471,7 @@ class RealmReaderTest {
         assertTrue(e.getMessage().startsWith("Realm starting at line: 6 of file: "), e::getMessage);
     }
 
-    // ---- Added 261212: list shapes and handler semantics from init.c (parse_realm_*) ----
+    // ---- Added 261212: list shape and handler semantics from init.c (parse_realm_*) ----
 
     /**
      * A file of synthetic realms comes back last-first, not only the shipped one.

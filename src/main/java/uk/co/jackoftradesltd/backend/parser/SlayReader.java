@@ -80,7 +80,7 @@ import java.util.List;
  * <p>
  * <strong>Which fault is named.</strong> Whatever the fault, the load stops and nothing is
  * returned; only the one named can differ from C. C reads line by line and stops at the first
- * line that fails, shapes or value. Here the whole file is parsed before any record is assembled, so
+ * line that fails, shape or value. Here the whole file is parsed before any record is assembled, so
  * a syntax error anywhere is named ahead of a refused value earlier in the file (see "Load order
  * in every data file" in {@code docs/Accepted_Deviations.md}). Inside one record, {@link SlayAssembler}
  * checks a repeated race flag, a repeated base, a race flag with a base, the race flag or base

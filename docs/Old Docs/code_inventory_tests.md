@@ -4330,7 +4330,7 @@
 
 **Responsible for:** Tests Region against the clip contract set out in docs/UIPanelArchitecture.md - there is no C original to check against, since this is new architecture, not a port.
 
-**class `RegionTest`** — class Javadoc: ✔ · type stamp: on 260909
+**class `GridRegionTest`** — class Javadoc: ✔ · type stamp: on 260909
 
 - Fields (2/10 documented): ✔ `MARKER`, `BLANK` — ✘ `GRID_ROWS`, `GRID_COLS`, `TOP`, `LEFT`, `REGION_ROWS`, `REGION_COLS`, `grid`, `region`
 
@@ -5406,7 +5406,7 @@
 
 **Responsible for:** Tests for Region, the port of C's struct region and SCREEN_REGION in ui-output.h.
 
-**class `RegionTest`** — class Javadoc: ✔ · type stamp: —
+**class `GridRegionTest`** — class Javadoc: ✔ · type stamp: —
 
 | Function | Ported (coded) | Javadoc |
 |---|---|---|

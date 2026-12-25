@@ -226,7 +226,7 @@ class SpeedRowTest {
     }
 
     /**
-     * A payload of another shapes is ignored, as with the other routing methods.
+     * A payload of another shape is ignored, as with the other routing methods.
      */
     @Test
     void routerIgnoresOtherPayloads() {

@@ -60,7 +60,7 @@ import java.util.Map;
  * {@link MonsterBase} template is applied first, so a monster's own flags and glyph layer on top of
  * the ones it inherits from its base.
  *
- * <p>Friend and shapes references to other <em>races</em> are deliberately not resolved here: those
+ * <p>Friend and shape references to other <em>races</em> are deliberately not resolved here: those
  * names may point forward to races not yet loaded, so they are carried as strings and resolved in a
  * second pass ({@link MonsterRace#resolveFriends()} / {@link MonsterRace#resolveShapes()}) once every
  * race exists. References to <em>bases</em>, which are all loaded before monsters, are resolved inline.
@@ -95,7 +95,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
 
     /**
      * Assemble each parsed record into a {@link MonsterRace}, standing in for the {@code parse_monster_*}
-     * functions of {@code mon-init.c} (and the friend and shapes conversion in {@code finish_parse_monster},
+     * functions of {@code mon-init.c} (and the friend and shape conversion in {@code finish_parse_monster},
      * which {@link MonsterRace} finishes in its second pass). Per record, in this order:
      * <ul>
      *   <li>the name and plural are passed on as the record holds them. A record with no
@@ -140,7 +140,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
      *   <li>{@code friends:} and {@code friends-base:} refuse a leading minus on the chance, need a die,
      *       and take a role of exactly {@code servant} or {@code bodyguard}; a {@code friends-base:}
      *       name must be a known base. {@code mimic:} needs a known tval and kind.</li>
-     *   <li>{@code shapes:} names are carried unresolved, and a {@code color-cycle:} that names no known
+     *   <li>{@code shape:} names are carried unresolved, and a {@code color-cycle:} that names no known
      *       group or cycle is silently left {@code null}, as {@code visuals_cycler_set_cycle_for_race}
      *       leaves it.</li>
      * </ul>
@@ -499,7 +499,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
                 mimics.add(mimicKind);
             }
             // Shape names are kept as bare strings and resolved (to a base or a race) in the second
-            // pass, since a shapes may name a race defined later in the file.
+            // pass, since a shape may name a race defined later in the file.
             List<MonsterShape> shapes = new ArrayList<>();
             for (String shapeBase : record.shapes()) {
                 shapes.add(new MonsterShape(shapeBase));

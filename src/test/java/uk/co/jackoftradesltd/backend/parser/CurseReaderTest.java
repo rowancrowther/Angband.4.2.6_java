@@ -1243,7 +1243,7 @@ class CurseReaderTest {
     /**
      * C reads a {@code values:} value of delimiters only as a list with no entries, so {@code |},
      * {@code ||}, {@code | |} and a lone blank load with no modifiers. The grammar takes a run of
-     * {@code VALUE_FLAG_OR} straight after {@code values:}, so the bar, blank, bar shapes is one run.
+     * {@code VALUE_FLAG_OR} straight after {@code values:}, so the bar, blank, bar shape is one run.
      *
      * <p>Function aDelimiterOnlyValuesLineLoadsWithNoEntriesAsInC coded on 261120, commented in full
      * on 261120 (replaces aDelimiterOnlyValuesLineIsRefusedHereWhereCLoadsIt and

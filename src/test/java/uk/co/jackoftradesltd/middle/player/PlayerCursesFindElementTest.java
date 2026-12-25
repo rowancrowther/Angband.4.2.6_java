@@ -55,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * the curse's own rune is learned on every hit; and the return value is the "did any curse mention
  * this element" answer its callers gate on.
  *
- * <p>Two of the cases exist because the port's data shapes differs from C's. C reads
+ * <p>Two of the cases exist because the port's data shape differs from C's. C reads
  * {@code curse->obj->el_info[elem]} out of an array of length {@code ELEM_MAX}, so the entry is
  * always there with a {@code res_level} of zero by default. {@link ItemObject#getElInfo()} on the curse's object is a map
  * carrying only the elements that curse's data lines actually name — and 24 of the curses in

@@ -576,7 +576,7 @@ class PlayerIncCheckTest {
 
     /**
      * C's {@code TMD_FAIL_FLAG_RESIST} and {@code TMD_FAIL_FLAG_VULN}
-     * ({@code player-timed.c:962-993}). The pair are the same shapes with the comparison reversed,
+     * ({@code player-timed.c:962-993}). The pair are the same shape with the comparison reversed,
      * which is what the crossed cases below pin down.
      *
      * @author Rowan Crowther

@@ -21,7 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
+import uk.co.jackoftradesltd.frontend.screen.grid.GridRegion;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 
 import java.util.ArrayList;
@@ -34,10 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * {@link TermScreenHook}, checked directly rather than through {@link uk.co.jackoftradesltd.frontend.screen.Term}.
  * Every live caller in {@code Term} pre-clips {@code n} to a non-negative value before
  * calling {@link TermTextHook#putStr} - {@code Term.addstr} always computes
- * {@code n = min(k, str.length())} first - so the hook's own {@code n < 0} "unlimited"
- * branch, and its reliance on {@link uk.co.jackoftradesltd.frontend.screen.grid.Region}'s
- * own clipping rather than clipping itself, is never exercised by any {@code Term}-level
- * test. These tests call the hook directly to cover that branch, and the
+ * {@code n} as the smaller of {@code k} and the string's code point count first - so the
+ * hook's own {@code n < 0} "unlimited" branch, and its reliance on {@link GridRegion}'s own
+ * clipping rather than clipping itself, is never exercised by any {@code Term}-level test. These tests call the hook directly to cover that branch, and the
  * {@code (col, row)} to {@code (row, col)} parameter swap in {@link TermScreenHook#erase},
  * on their own terms.
  *
@@ -77,7 +78,7 @@ class TermScreenHookTest {
 
     /**
      * A negative {@code n} that would overrun the region's right edge is still not
-     * clipped by the hook - it is handed to {@link uk.co.jackoftradesltd.frontend.screen.grid.Region#put}
+     * clipped by the hook - it is handed to {@link GridRegion#put}
      * exactly as given, which does the actual clipping. The write must not throw despite
      * the string running past the grid's width.
      */
@@ -113,8 +114,42 @@ class TermScreenHookTest {
     }
 
     /**
+     * {@code n} counts whole characters, as the {@code n} of C's {@code Term_queue_chars} counts
+     * {@code wchar_t}s. A glyph above {@code 0xFFFF} is two {@code char}s in a Java string, so a cut
+     * by {@code char} at an {@code n} of 1 would keep only half of it.
+     *
+     * <p>Function explicitNKeepsAWideGlyphWhole coded on 261225, commented in full on 261225.
+     */
+    @Test
+    void explicitNKeepsAWideGlyphWhole() {
+        int wide = 0x1F5E1;
+
+        hook.putStr(0, 0, 1, ColourEnum.COLOUR_RED, Character.toString(wide) + "A");
+
+        assertEquals(new AngbandDisplayCharacter(wide, ColourEnum.COLOUR_RED), grid.get(0, 0));
+        assertNull(grid.get(0, 1));
+    }
+
+    /**
+     * An {@code n} longer than the string draws the whole string and does not throw, a wide glyph
+     * included.
+     *
+     * <p>Function anNLongerThanTheStringDrawsAllOfIt coded on 261225, commented in full on 261225.
+     */
+    @Test
+    void anNLongerThanTheStringDrawsAllOfIt() {
+        int wide = 0x1F5E1;
+
+        hook.putStr(0, 0, 5, ColourEnum.COLOUR_RED, "A" + Character.toString(wide));
+
+        assertEquals('A', grid.get(0, 0).getNarrowCharacter());
+        assertEquals(new AngbandDisplayCharacter(wide, ColourEnum.COLOUR_RED), grid.get(0, 1));
+        assertNull(grid.get(0, 2));
+    }
+
+    /**
      * {@code erase}'s own parameter order is {@code (col, row, n)}, but it must call
-     * {@link uk.co.jackoftradesltd.frontend.screen.grid.Region#erase} with {@code (row, col, n)} -
+     * {@link GridRegion#erase} with {@code (row, col, n)} -
      * this proves the swap happens, rather than the two coordinates being passed straight
      * through. A sentinel character is placed at the transposed cell first; if the swap
      * were missing, that sentinel would be the one erased instead of the run at

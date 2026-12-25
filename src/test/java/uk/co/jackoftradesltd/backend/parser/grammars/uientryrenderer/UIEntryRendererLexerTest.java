@@ -78,7 +78,7 @@ class UIEntryRendererLexerTest {
 
     @Test
     void aWholeRecordExercisesEveryDirectiveAndBothTextModes() {
-        // One directive of each shapes, showing FREE_TEXT_MODE (name/symbols), FLAG_MODE (code/sign)
+        // One directive of each shape, showing FREE_TEXT_MODE (name/symbols), FLAG_MODE (code/sign)
         // and the default-mode COLOURCHARS/INTEGER all push/pop cleanly between directives.
         assertEquals(
                 List.of("NAME=name:", "STRING=foo",

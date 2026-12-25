@@ -18,14 +18,9 @@
 package uk.co.jackoftradesltd.frontend.ui.player;
 
 import org.junit.jupiter.api.Test;
-import uk.co.jackoftradesltd.frontend.ui.output.Region;
+import uk.co.jackoftradesltd.frontend.ui.output.OutputRegion;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for {@link CharSheetConfig}, the Java form of C's {@code struct char_sheet_config}
@@ -44,7 +39,7 @@ class CharSheetConfigTest {
     void constructorPopulatesRegionsAndMaps() {
         CharSheetConfig config = new CharSheetConfig();
         for (int i = 0; i < 4; i++) {
-            Region region = config.getResRegion(i);
+            OutputRegion region = config.getResRegion(i);
             assertNotNull(region);
             assertEquals(0, region.getCol());
             assertEquals(0, region.getRow());
@@ -92,7 +87,7 @@ class CharSheetConfigTest {
         int[] counts = {7, 12, 3, 12};
         config.setResRows(0);
         for (int i = 0; i < 4; i++) {
-            Region region = config.getResRegion(i);
+            OutputRegion region = config.getResRegion(i);
             region.setCol(i * (config.getResCols() + 1));
             region.setRow(2 + statMax);
             region.setWidth(config.getResCols());
@@ -233,8 +228,8 @@ class CharSheetConfigTest {
     @Test
     void setResRegionReplacesReference() {
         CharSheetConfig config = new CharSheetConfig();
-        Region old = config.getResRegion(1);
-        Region replacement = new Region(20, 7, 19, 14);
+        OutputRegion old = config.getResRegion(1);
+        OutputRegion replacement = new OutputRegion(20, 7, 19, 14);
         config.setResRegion(1, replacement);
         assertSame(replacement, config.getResRegion(1));
         assertNotSame(old, config.getResRegion(1));

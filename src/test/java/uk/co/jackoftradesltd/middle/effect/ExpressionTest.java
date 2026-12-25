@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Expression#copy()}, {@link Expression#equals(Object)} and {@link Expression#hashCode()}
- * on the shapes C's unit test {@code tests/z-expression/expression.c} exercises.
+ * on the shape C's unit test {@code tests/z-expression/expression.c} exercises.
  *
  * <p>C's {@code test_alloc} copies an expression with {@code expression_copy} and passes it to
  * {@code expression_test_copy}, which wants the copy equal in value and a different object. The

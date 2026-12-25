@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code p->stat_birth[stat]}.
  *
  * <p>Both are storage, so nothing is proved by reading a value back on its own. What is worth
- * pinning is the shapes the C array gives the pair: five independent slots, written together at
+ * pinning is the shape the C array gives the pair: five independent slots, written together at
  * birth and never touched again by play. The plain roller seeds it from the same roll that opens
  * the working and maximal values, in one statement per stat:
  *

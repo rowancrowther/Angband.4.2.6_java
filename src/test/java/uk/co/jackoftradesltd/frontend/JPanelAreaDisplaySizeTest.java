@@ -75,7 +75,7 @@ class JPanelAreaDisplaySizeTest {
 
     /**
      * Both getters read {@link SwingUI.JPanelArea#setChars}'s grid, not a stored field - a grid
-     * of a different (still valid) shapes changes what they report. {@code setChars} only accepts
+     * of a different (still valid) shape changes what they report. {@code setChars} only accepts
      * 24x80, so this exercises the getters against a freshly replaced array rather than proving
      * anything about other sizes.
      */

@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Every expectation below is read off that C. The function is one line - two assertions and
  * {@code player_set_timed(p, idx, 0, notify, can_disturb)} - so there is no arithmetic of its own
- * to test. What there is to test is the shapes of the delegation, and one point where a reader can
+ * to test. What there is to test is the shape of the delegation, and one point where a reader can
  * reasonably guess wrong.
  *
  * <p><b>The guess worth pinning is the notify flag.</b> Its sibling {@code player_dec_timed}

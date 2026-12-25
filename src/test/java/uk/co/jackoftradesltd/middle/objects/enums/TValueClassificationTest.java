@@ -271,7 +271,7 @@ class TValueClassificationTest {
 
     /**
      * The two helpers that count and list the object kinds of a given type. Both read the object
-     * registry, so the tests seed it with three kinds of known shapes and put it back afterwards.
+     * registry, so the tests seed it with three kinds of known shape and put it back afterwards.
      */
     @Nested
     @DisplayName("registry-backed lookups")

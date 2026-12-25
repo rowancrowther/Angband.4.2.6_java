@@ -92,7 +92,7 @@ class CoreTest {
 
     /**
      * Defaults for every switch, since none of them reaches the loop yet. Passed rather than
-     * {@code null} so that the day one of them is read, these tests exercise the same shapes
+     * {@code null} so that the day one of them is read, these tests exercise the same shape
      * {@code main()} builds.
      */
     private static final StartupOptions NO_OPTIONS =

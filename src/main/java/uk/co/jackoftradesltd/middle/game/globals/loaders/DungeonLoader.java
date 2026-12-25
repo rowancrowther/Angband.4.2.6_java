@@ -42,7 +42,7 @@ import java.io.IOException;
  * ({@code init.c}), which loads the other data files; the module table runs {@code arrays_module},
  * then {@code player_module}, then {@code generate_module}.
  *
- * <p>Every loader follows the same shapes: build the reader, parse the file under
+ * <p>Every loader follows the same shape: build the reader, parse the file under
  * {@code lib/gamedata}, and install the assembled list into {@link DungeonRegistry}.
  *
  * <p>Every error is fatal, as in C, where {@code run_template_parser()} quits on a missing file

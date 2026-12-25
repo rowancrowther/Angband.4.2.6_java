@@ -87,7 +87,7 @@ class PlayerTimedAccessorTest {
     }
 
     /**
-     * Empties the timed table, leaving a character in the shapes a hand-built fixture has: no key for
+     * Empties the timed table, leaving a character in the shape a hand-built fixture has: no key for
      * any effect at all.
      *
      * @throws Exception if the field cannot be reached

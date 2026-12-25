@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The contract every "combining algorithm" implements: the rule Angband uses to fold several
  * equipment slots' contributions to one displayed property (a resistance, a stat bonus, a sustain
- * flag) down to the single figure shown on the character sheet. This is the Java shapes of the C
+ * flag) down to the single figure shown on the character sheet. This is the Java shape of the C
  * original's {@code struct ui_entry_combiner_funcs} ({@code ui-entry-combiner.h}), whose four
  * function pointers - {@code init_func}, {@code accum_func}, {@code finish_func}, {@code vec_func} -
  * become the four methods below; the table of named algorithms it indexes ({@code combiners[]} in

@@ -264,7 +264,7 @@ class PlayerClassCopyTest {
 
     /**
      * A non-caster with nothing in any collection copies to an equally empty class. This is the
-     * shipped warrior's shapes, and the case where an accidental {@code null} or a shared empty
+     * shipped warrior's shape, and the case where an accidental {@code null} or a shared empty
      * singleton would go unnoticed in the fuller fixture above.
      *
      * @throws ReflectiveOperationException if a field has been renamed

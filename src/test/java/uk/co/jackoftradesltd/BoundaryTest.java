@@ -146,7 +146,7 @@ class BoundaryTest {
      * {@code ui-player.c}), which is what would first read it. C keeps {@code int param_index} on
      * {@code struct ui_entry} and resolves the name through a front-end-local
      * {@code element_names[]} table, so the port's typed field should flatten rather than
-     * {@code ElementEnum} moving to {@code channel} — but the right flattened shapes is a guess
+     * {@code ElementEnum} moving to {@code channel} — but the right flattened shape is a guess
      * until something renders it. {@code getParameter()} has no caller in {@code src/main} today.
      */
     private static final Set<String> FRONTEND_BASELINE = Set.of(
@@ -829,7 +829,7 @@ class BoundaryTest {
          *
          * <p>The stale-entry half of the ratchet would catch a typo eventually, but it would report
          * it as "no longer crosses the boundary" — which reads as good news and is the opposite of
-         * the truth. Checking the shapes up front means a mistyped path fails as a mistyped path.
+         * the truth. Checking the shape up front means a mistyped path fails as a mistyped path.
          */
         @Test
         void everyBaselineEntryIsWellFormed() {

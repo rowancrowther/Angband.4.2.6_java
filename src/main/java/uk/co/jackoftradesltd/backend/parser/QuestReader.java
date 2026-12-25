@@ -66,7 +66,7 @@ import java.util.List;
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  *
  * <p><b>Load order.</b> C's {@code parse_file} reads one line, runs its hook and stops at the first line
- * that fails, whether the fault is in the line's shapes or its value. Here the grammar reads the whole
+ * that fails, whether the fault is in the line's shape or its value. Here the grammar reads the whole
  * file before {@link QuestAssembler} sees any of it, so with two faults, a refused {@code race:} above an
  * unknown directive, C names the {@code race:} line and this reader names the unknown directive (the
  * "Load order in every data file" entry in {@code docs/Accepted_Deviations.md}, decided 261211). The load

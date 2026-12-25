@@ -59,7 +59,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The rolls are driven through {@link RandomValueUtils#stateInit(long)} so each case is
  * reproducible, and the ranged assertions are run over a sweep of seeds rather than one.
  *
- * <p>What is deliberately <em>not</em> asserted here is the shapes of the height and weight
+ * <p>What is deliberately <em>not</em> asserted here is the shape of the height and weight
  * distributions. Those come from {@link RandomValueUtils#normal}, which is a separate port with its
  * own tests; pinning its output here would test that method twice and this one not at all.
  *

@@ -54,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p><b>What is tested.</b> A missing file for each of the eight loaders (an empty temporary
  * directory stands in for the gamedata directory), then, using {@code shape.txt} as the example,
- * the two error kinds: a shapes that does not resolve and a grammar error each stop the load and
+ * the two error kinds: a shape that does not resolve and a grammar error each stop the load and
  * leave the registry alone, and a clean file replaces it. The clean path through all eight is
  * covered by the tests that run
  * {@code GameConstants.init} on the real gamedata.
@@ -151,7 +151,7 @@ class PlayerDataLoaderFailurePathsTest {
      * the registry is not touched.
      */
     @Test
-    @DisplayName("a shapes that does not resolve stops the load and leaves the registry alone")
+    @DisplayName("a shape that does not resolve stops the load and leaves the registry alone")
     void anUnresolvedShapeStopsTheLoad() throws IOException {
         Files.writeString(tempDir.resolve("shape.txt"),
                 "name:weird\nobj-flags:NOTAFLAG\n");
@@ -165,7 +165,7 @@ class PlayerDataLoaderFailurePathsTest {
     }
 
     /**
-     * A clean one-shapes file replaces whatever was registered, and the counter follows.
+     * A clean one-shape file replaces whatever was registered, and the counter follows.
      *
      * <p>Function aCleanFileReplacesTheShapes coded on 261104, commented in full on 261104. It
      * replaces aRecordCountMismatchRegistersTheShapesRead, which needed the removed
@@ -180,15 +180,15 @@ class PlayerDataLoaderFailurePathsTest {
         PlayerDataLoader.loadPlayerShapes();
 
         List<PlayerShape> shapes = PlayerRegistry.getPlayerShapes();
-        assertEquals(1, shapes.size(), "shapes count");
+        assertEquals(1, shapes.size(), "shape count");
         assertEquals("plain", shapes.get(0).getName());
-        assertEquals(1, PlayerRegistry.getPlayerShapeMax(), "shapes counter");
+        assertEquals(1, PlayerRegistry.getPlayerShapeMax(), "shape counter");
     }
 
     /**
      * A line that is not a directive is a grammar error. The {@link ParseCancellationException}
      * passes through the loader unwrapped and the registry is not touched. (An empty file used to
-     * be the example, but the shapes grammar now takes one, as C does.)
+     * be the example, but the shape grammar now takes one, as C does.)
      *
      * <p>Function syntaxErrorStopsTheLoad coded on 261011, commented in full on 261011, rewritten on
      * 261104 for the removal of the soft-error path.

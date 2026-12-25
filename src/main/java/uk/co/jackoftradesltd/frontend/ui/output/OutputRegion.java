@@ -33,11 +33,11 @@ package uk.co.jackoftradesltd.frontend.ui.output;
  * is {@code SCREEN_REGION}, which is why {@link #screenRegion()} is a factory rather than a shared
  * instance.
  *
- * <p>Class Region coded on 260911, commented in full on 260929.
+ * <p>Class OutputRegion coded on 260911, commented in full on 260929.
  *
  * @author Rowan Crowther
  */
-public class Region {
+public class OutputRegion {
     /**
      * The x-coordinate of the region's corner - the port of C's {@code col} in
      * {@code struct region}.
@@ -73,7 +73,7 @@ public class Region {
      * Returns a new region covering the full screen - the port of C's {@code SCREEN_REGION}
      * ({@code static const region SCREEN_REGION = {0, 0, 0, 0}} in {@code ui-output.h}). C's is
      * read-only, and each translation unit gets its own copy; a shared Java instance would be
-     * writable through the setters, so every call builds a fresh {@code Region(0, 0, 0, 0)} that a
+     * writable through the setters, so every call builds a fresh {@code OutputRegion(0, 0, 0, 0)} that a
      * caller may alter without affecting anyone else. All four zeros are the "relative" values, so
      * the region resolves to the whole screen once {@code region_calculate} is applied.
      *
@@ -81,8 +81,8 @@ public class Region {
      *
      * @return a new full-screen region
      */
-    public static final Region screenRegion() {
-        return new Region(0, 0, 0, 0);
+    public static OutputRegion screenRegion() {
+        return new OutputRegion(0, 0, 0, 0);
     }
 
     /**
@@ -90,7 +90,7 @@ public class Region {
      * {@code struct region} literal or field-by-field initialization. No validation or resolution
      * of relative {@link #width}/{@link #pageRows} values happens here; see the class Javadoc.
      *
-     * <p>Constructor Region coded on 260911, commented in full on 260911.
+     * <p>Constructor OutputRegion coded on 260911, commented in full on 260911.
      *
      * @param col      the x-coordinate of the region's corner
      * @param row      the y-coordinate of the region's corner
@@ -98,7 +98,7 @@ public class Region {
      *                 the right of the screen
      * @param pageRows the page row count, non-positive for relative to the bottom of the screen
      */
-    public Region(int col, int row, int width, int pageRows) {
+    public OutputRegion(int col, int row, int width, int pageRows) {
         this.col = col;
         this.row = row;
         this.width = width;

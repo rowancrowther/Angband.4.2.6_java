@@ -209,7 +209,7 @@ class ScreenTest {
         CellGrid live = new CellGrid(24, 80);
         Screen screen = new Screen(live, List.of());
 
-        // "[" + 88 'x's + "]" is 90 characters; (80 - 90) / 2 == -5, so Region's negative-column
+        // "[" + 88 'x's + "]" is 90 characters; (80 - 90) / 2 == -5, so GridRegion's negative-column
         // rule drops the bracketed string's first 5 characters ('[' plus four 'x's) and its
         // right-edge rule then clips the remainder to the row's 80 columns - all 'x', with
         // neither bracket surviving. This mirrors C's Term_putstr silently clipping to Term->wid.

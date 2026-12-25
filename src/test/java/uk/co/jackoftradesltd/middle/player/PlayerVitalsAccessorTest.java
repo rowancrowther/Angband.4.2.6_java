@@ -302,7 +302,7 @@ class PlayerVitalsAccessorTest {
 
         /**
          * Both are stored by identity, not copied. That is what makes the calculate-into-a-copy,
-         * swap-at-the-end shapes of {@code updateBonuses} work: the state the player answers from
+         * swap-at-the-end shape of {@code updateBonuses} work: the state the player answers from
          * after the swap must be the object the calculation filled.
          */
         @Test

@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * happened to be equal, and an {@link ArrayIndexOutOfBoundsException} otherwise.
  *
  * <p>Read back by reflection, since {@link TermWin} exposes no accessor for its content
- * layers - {@link TermWinCursorTest} uses the same helper shapes for the cursor fields.
+ * layers - {@link TermWinCursorTest} uses the same helper shape for the cursor fields.
  *
  * @author Rowan Crowther
  */
@@ -57,9 +57,9 @@ class TermWinInitTest {
     }
 
     /**
-     * A wide-short window (width &gt; height, the shapes of a real terminal - e.g. Angband's
+     * A wide-short window (width &gt; height, the shape of a real terminal - e.g. Angband's
      * default 80x24) sizes every layer {@code height} rows by {@code width} columns. This is
-     * the exact shapes that threw {@link ArrayIndexOutOfBoundsException} before the
+     * the exact shape that threw {@link ArrayIndexOutOfBoundsException} before the
      * {@code [row][col]} ordering was corrected.
      */
     @Test
@@ -118,7 +118,7 @@ class TermWinInitTest {
     }
 
     /**
-     * A 1x1 window is the smallest legal shapes - a single blank cell in every layer, with no
+     * A 1x1 window is the smallest legal shape - a single blank cell in every layer, with no
      * off-by-one on either dimension.
      */
     @Test

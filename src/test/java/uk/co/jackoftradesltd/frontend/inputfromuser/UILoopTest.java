@@ -467,7 +467,7 @@ class UILoopTest {
         /**
          * An {@code EVENT_MANA} message's current/maximum pair lands in {@link SidebarModel} in
          * the same order C's {@code get_panel_topleft} ({@code [C] ui-player.c}) reads
-         * {@code player->csp} then {@code player->msp} - the same shapes as
+         * {@code player->csp} then {@code player->msp} - the same shape as
          * {@link #anEventHpMessageWritesIntoTheSidebarModel()}, for mana rather than hit points.
          */
         @Test

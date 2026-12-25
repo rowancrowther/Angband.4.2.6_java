@@ -205,7 +205,7 @@ posts the raw hit, the UI thread turns it into meaning, and only then does a `UI
 
 ## Decisions taken
 
-**Settled: `Region` clips silently, and there is no nesting.** A region is a flat rectangle into the grid; no `sub()`
+**Settled: `GridRegion` clips silently, and there is no nesting.** A region is a flat rectangle into the grid; no `sub()`
 method on day one. The game prints overrunning strings constantly, so clipping is the common case rather than an error,
 and a flat region list is easy to nest later if it earns its keep.
 
@@ -222,13 +222,13 @@ The clip contract, in full — this is the specification the unit tests are writ
 
 Clipping is a promise the **public** API makes. `CellGrid.set` does not repeat it — it throws.
 
-If `set` also clipped, a coordinate bug in `Region` would silently draw nothing instead of failing, and the hunt would
+If `set` also clipped, a coordinate bug in `GridRegion` would silently draw nothing instead of failing, and the hunt would
 be for a blank screen with no exception to point at. By the time `set` is reached the arithmetic is already done, so an
 out-of-range call there is a defect, not a normal case.
 
 ## Where the classes live
 
-**`uk.co.jackoftradesltd.frontend.screen.grid`** — `CellGrid`, `Region`, `Frame`, `Screen`, `Hotspot`.
+**`uk.co.jackoftradesltd.frontend.screen.grid`** — `CellGrid`, `GridRegion`, `Frame`, `Screen`, `Hotspot`.
 
 The rule that earns it a package of its own: **nothing in it imports `javax.swing`**. That is greppable in one line, and
 it is the property that keeps the drawing layer testable with no display. Putting these into `frontend.screen` would
@@ -266,7 +266,7 @@ structure. A per-row `Arrays.copyOf` is correct; there is no deep copy to write.
 ## Build order
 
 1. `CellGrid` — plain data, no Swing import, fully testable headless.
-2. `Region` — the drawing helpers and the clip contract above. Still no Swing.
+2. `GridRegion` — the drawing helpers and the clip contract above. Still no Swing.
 3. `Frame` and the panel repaint path.
 4. The flush, wired into the UI thread's message loop.
 5. `Hotspot` and hit-testing, last — when there is something worth clicking.
@@ -334,7 +334,7 @@ For `JPanelArea` to become that panel, its role has to shrink to match the three
 currently does all three at once:
 
 - Holds the grid (`display` field, `SwingUI.java:522`) — becomes `CellGrid`'s job.
-- Mutates it (`setChars`, `put`, `erase`) — becomes `Region`'s job, called on the UI thread, never on the panel.
+- Mutates it (`setChars`, `put`, `erase`) — becomes `GridRegion`'s job, called on the UI thread, never on the panel.
 - Paints it (`paintComponent`) — the only part that stays.
 
 `setChars`/`put`/`erase` come off `JPanelArea`, `display` is replaced by a held `Frame`, and
@@ -343,7 +343,7 @@ currently does all three at once:
 **This is a migration, not a rename.** `Window.erase`/`Window.clear`/`Window.display`
 (`Window.java:145,171,117`) call `area.erase`/`area.setChars` directly today, and
 `SplashScreen.java:239,318,391` reach `JPanelArea` the same way. Cutting those methods breaks every one of those call
-sites — they would need to go through `Screen`/`Region` and a flushed `Frame` instead. Tracked as its own step rather
+sites — they would need to go through `Screen`/`GridRegion` and a flushed `Frame` instead. Tracked as its own step rather
 than assumed to fall out of building the `grid` package.
 
 ## Migration hazards for the `display`/`erase`/`put`/`setChars` cutover (260909)
@@ -364,7 +364,7 @@ Discussion held before writing any of the migration itself. Full call-site inven
 `area.erase(x, y, n)` → `region.erase(x, y, n)` silently transposes row and column. `put`'s order already agrees between
 the two, so this trap is specific to `erase`.
 
-**2. `setChars` has no `Region`/`Screen` equivalent.** `Region`/`Screen` are built around cell-by-cell
+**2. `setChars` has no `GridRegion`/`Screen` equivalent.** `GridRegion`/`Screen` are built around cell-by-cell
 `put`/`clear` on a grid `Screen` already owns — there's no "install this whole externally-built grid"
 primitive. All three `setChars` call sites hand in a grid they built themselves (`Window.clear`'s inline blank array,
 `SplashScreen`'s parsed news/birth grids). Either `Screen` gets a way to adopt an external `CellGrid` wholesale (`live`
@@ -395,11 +395,11 @@ gets the same "blank on construction" treatment.
 **6. `JPanelArea.put`'s Javadoc and its code already disagree — don't port the Javadoc's claim forward.** The Javadoc
 says an out-of-range `put` "throws a raw `ArrayIndexOutOfBoundsException`"
 (`SwingUI.java:689-693`), but the code is a silent bounds-check-and-return (`SwingUI.java:700-701`). The real behaviour
-is closer to a subset of `Region`'s clip contract — drop the whole call rather than clip a string — not a throw.
+is closer to a subset of `GridRegion`'s clip contract — drop the whole call rather than clip a string — not a throw.
 
 **7. `getArea()` is a second public escape hatch that needs its own decision.** `Window.getArea()`
 (`Window.java:129`) and `SplashScreen`'s two `activeWindow.getArea()` calls (`SplashScreen.java:234,
-390`) reach past `Window`'s own methods straight to the panel. If `Screen`/`Region` become the only mutation path,
+390`) reach past `Window`'s own methods straight to the panel. If `Screen`/`GridRegion` become the only mutation path,
 `getArea()` either disappears or is replaced with an equivalent `getScreen()`/`root()`
 accessor — otherwise `SplashScreen` keeps a live route around the new architecture.
 
@@ -413,4 +413,4 @@ does inline today (`Window.java:146-151`) moves up to wherever `Screen` lives.
 (`Term.java:459-465`), and `Term`/`TermWin` carry their own diff-shaped buffers (`old`/`scr`, per-row `x1`/`x2` dirty
 bounds) that this design deliberately does not replicate (see
 "Departure from C, deliberate" above). None of `Term`'s hooks currently call `put`/`erase`/`setChars`, so wiring `Term`
-through `Region` is a separate, harder question this pass doesn't answer.
+through `GridRegion` is a separate, harder question this pass doesn't answer.

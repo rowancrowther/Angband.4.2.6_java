@@ -68,7 +68,7 @@ class KnownObjectTest {
     private static final Map<String, Object> SAVED = new HashMap<>();
 
     /**
-     * Two strengths of acid, two of fire. This is the shapes of the shipped data — {@code brand.txt}
+     * Two strengths of acid, two of fire. This is the shape of the shipped data — {@code brand.txt}
      * holds ten brands that are five names twice over — reduced to the smallest fixture that can
      * tell a fan-out from a single mark.
      */

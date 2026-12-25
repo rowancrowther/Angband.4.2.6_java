@@ -198,7 +198,7 @@ class ChunkAddLightTest {
     }
 
     /**
-     * The shapes of the contribution on an empty level, where no filter but distance applies.
+     * The shape of the contribution on an empty level, where no filter but distance applies.
      */
     @Nested
     @DisplayName("on open ground")

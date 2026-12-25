@@ -20,6 +20,9 @@ package uk.co.jackoftradesltd.frontend.screen.grid;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
+import java.util.Arrays;
+import java.util.stream.IntStream;
+
 /**
  * A rectangle into a {@link CellGrid} that translates and clips coordinates - the operations
  * layer of the drawing architecture set out in {@code docs/UIPanelArchitecture.md}. No C
@@ -36,9 +39,9 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * <p>There is no {@code sub()} method and no nesting: a region is a flat rectangle into the
  * grid.
  *
- * <p>Class Region coded on 260909, commented in full on 260909.
+ * <p>Class GridRegion coded on 260909, commented in full on 260909.
  */
-public final class Region {
+public final class GridRegion {
     /**
      * The grid this region writes into. Coordinates passed to this class are region-local;
      * they are translated by {@link #top}/{@link #left} only at the point of writing here.
@@ -72,7 +75,7 @@ public final class Region {
      * @param rows this region's height, in region-local rows
      * @param cols this region's width, in region-local columns
      */
-    public Region(CellGrid grid, int top, int left, int rows, int cols) {
+    public GridRegion(CellGrid grid, int top, int left, int rows, int cols) {
         this.grid = grid;
         this.top = top;
         this.left = left;
@@ -144,15 +147,16 @@ public final class Region {
      * @param colour the colour to display it in
      */
     public void put(int row, int col, String s, ColourEnum colour) {
-        String toDisplay = s;
+        IntStream characters = s.codePoints();
+        int [] chars = characters.toArray();
 
         // Is it out of bounds horizontally
         if (row < 0 || row >= rows) return;
 
         // Is the string starting before the screen
         if (col < 0) {
-            if (toDisplay.length() + col < 0) return;
-            toDisplay = toDisplay.substring(-col);
+            if (chars.length + col < 0) return;
+            chars = Arrays.stream(chars).skip(-col).toArray();
             col = 0;
         }
 
@@ -160,14 +164,13 @@ public final class Region {
         if (col >= cols) return;
 
         // Is the string too long for the screen or dropping off the end
-        if (col + toDisplay.length() > cols) {
-            toDisplay = toDisplay.substring(0, cols - col);
+        if (col + chars.length > cols) {
+            chars = Arrays.copyOf(chars, cols - col);
         }
 
-        int stringIndex = 0;
-        for (int i = col; i < cols && stringIndex < toDisplay.length(); i++) {
-            put(row, i, new AngbandDisplayCharacter(toDisplay.charAt(stringIndex), colour));
-            stringIndex++;
+        for (int index = 0; index < chars.length; index++) {
+            AngbandDisplayCharacter character = new AngbandDisplayCharacter(chars[index], colour);
+            put(row, col + index, character);
         }
     }
 

@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * every object-property family in {@code compute_ui_entry_values_for_object} (modifier, stat, ignore,
  * resist, immunity, vulnerability), the {@code have_value} override and the unknown sentinel for each,
  * the auxiliary and {@code ENTRY_FLAG_TIMED_AUX} bookkeeping, curse order, and, for
- * {@code compute_ui_entry_values_for_player}, the ability types, the shapes and race contributions,
+ * {@code compute_ui_entry_values_for_player}, the ability types, the shape and race contributions,
  * {@code get_timed_modifier_effect} and {@code modifier_to_skill}.
  *
  * <p>Expected values come from {@code ui-entry.c} and {@code ui-entry-combiner.c}, not from running the
@@ -220,7 +220,7 @@ class UIEntryValueRegistryBoundariesTest {
     }
 
     /**
-     * A player with a plain race and shapes, ready for a stat/mod entry.
+     * A player with a plain race and shape, ready for a stat/mod entry.
      */
     private static Player modifierPlayer(int diggingSkill) {
         Player player = newPlayer();
@@ -585,7 +585,7 @@ class UIEntryValueRegistryBoundariesTest {
         }
 
         @Test
-        @DisplayName("an object-flag ability the shapes grants counts only once the player has learned the flag")
+        @DisplayName("an object-flag ability the shape grants counts only once the player has learned the flag")
         void shapeFlagNeedsKnowledge() {
             bindPlayer(noEntryFlags(), objectFlagPlayerProperty(ObjectFlag.OF_FREE_ACT, false));
             Player player = newPlayer();
@@ -593,7 +593,7 @@ class UIEntryValueRegistryBoundariesTest {
             shape.getFlags().on(ObjectFlag.OF_FREE_ACT);
             player.setShape(shape);
 
-            assertEquals(0, forPlayer(player).val(), "the shapes grants it but the player cannot read it");
+            assertEquals(0, forPlayer(player).val(), "the shape grants it but the player cannot read it");
 
             player.getItemKnowledge().learnFlag(ObjectFlag.OF_FREE_ACT);
             assertEquals(1, forPlayer(player).val());
@@ -616,7 +616,7 @@ class UIEntryValueRegistryBoundariesTest {
             assertEquals(1, forPlayer(player).val(), "the race's 1 alone while the player has not learned fire");
 
             player.getItemKnowledge().learnResistance(ElementEnum.ELEM_FIRE);
-            assertEquals(2, forPlayer(player).val(), "race 1 plus shapes 1");
+            assertEquals(2, forPlayer(player).val(), "race 1 plus shape 1");
         }
 
         @Test

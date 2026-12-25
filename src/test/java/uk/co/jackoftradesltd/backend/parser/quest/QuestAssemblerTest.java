@@ -633,7 +633,7 @@ class QuestAssemblerTest {
     }
 
     /**
-     * A name followed by any directive is the ordinary shapes, so the guard must not fire: this is the
+     * A name followed by any directive is the ordinary shape, so the guard must not fire: this is the
      * boundary against the cases above.
      */
     @Test

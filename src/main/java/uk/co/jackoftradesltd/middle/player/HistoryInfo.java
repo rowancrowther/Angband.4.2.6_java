@@ -34,7 +34,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerHistoryType;
  * {@code history_unmask_unknown} all scan the ledger and turn type flags on or off on an entry
  * that is already in it. Nothing else about a logged entry ever changes.
  *
- * <p>Two of C's fields changed shapes in the port, and both changes remove a limit rather than add
+ * <p>Two of C's fields changed shape in the port, and both changes remove a limit rather than add
  * one. C identifies an artifact by {@code a_idx}, a {@code uint8_t} index into the artifact table
  * with zero standing for "no artifact"; the port holds the {@link Artifact} itself and uses
  * {@code null} for none, so identity is the object rather than a number and there is no ceiling at

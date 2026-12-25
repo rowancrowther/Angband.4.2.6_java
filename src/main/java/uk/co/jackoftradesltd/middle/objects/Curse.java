@@ -35,7 +35,7 @@ import java.util.TreeMap;
  * In C a curse is little more than a name plus a nested {@code struct object *obj} that carries
  * all the mechanical properties; when the game works out an item's real attributes it walks the
  * item's curses and merges each curse's {@code obj} onto the item ({@code obj-curse.c}, function
- * {@code apply_curse_attributes()}). The port keeps that shapes: the mechanical properties live on
+ * {@code apply_curse_attributes()}). The port keeps that shape: the mechanical properties live on
  * the curse's own {@link ItemObject}, reached through {@link #getItemObject()}, and this class
  * holds only what {@code struct curse} holds around it.
  * <ul>

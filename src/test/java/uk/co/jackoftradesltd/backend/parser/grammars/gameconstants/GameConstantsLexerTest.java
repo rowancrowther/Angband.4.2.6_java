@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Unit tests for the generated {@link GameConstantsLexer} (grammar-track step 8, lexer half).
  *
  * <p>These exercise the lexer in isolation, asserting the exact token stream — symbolic name plus
- * text — for each {@code constants.txt} directive shapes. They pin down the behaviours designed by
+ * text — for each {@code constants.txt} directive shape. They pin down the behaviours designed by
  * hand: the three token kinds ({@code GC_NAME}, {@code GC_MSG}, {@code COLON}), hyphenated
  * lowercase names, the lexer modes that decide which of them a field is, and that the imported {@code CommentsAndEol} comment/EOL rules are skipped (so
  * CRLF gamedata tokenises clean — C9).

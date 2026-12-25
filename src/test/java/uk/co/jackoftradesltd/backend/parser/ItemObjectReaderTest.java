@@ -264,7 +264,7 @@ class ItemObjectReaderTest {
      * a live {@code struct object}, not of a data-file record.
      *
      * <p>Until this existed the only curse coverage was the unknown-curse error path, so the map's
-     * shapes was untested — {@link #powerZeroCurseIsNotRecorded()} covers the other half.
+     * shape was untested — {@link #powerZeroCurseIsNotRecorded()} covers the other half.
      */
     @Test
     void curseResolvesToAnEntryKeyedByCurseCarryingItsPower() throws Exception {
@@ -1335,7 +1335,7 @@ class ItemObjectReaderTest {
     /**
      * {@code grab_int_range} in {@code datafile.c} reads each figure with {@code strtol}, which
      * skips leading white space, takes any run of spaces or tabs before {@code to}, and allows
-     * only spaces or tabs after the second figure. So C loads every shapes below as 1 to 100.
+     * only spaces or tabs after the second figure. So C loads every shape below as 1 to 100.
      * The lexer's {@code ALLOC_COLON} takes blanks or tabs after the colon, {@code ALLOC_TO}
      * takes any run of them on each side, and {@code ALLOC_EOL} takes them before the newline.
      *
@@ -1722,7 +1722,7 @@ class ItemObjectReaderTest {
      * {@code grab_element_flag} compares the text before the underscore with {@code strncmp} and
      * the object and kind tables with {@code streq}, which are case-sensitive, so these lower-case
      * and mixed-case element tokens are no flag in C and none here: {@code IGNORE} and
-     * {@code HATES} are upper-case words, and no kind flag has this shapes.
+     * {@code HATES} are upper-case words, and no kind flag has this shape.
      */
     @Test
     void elementFlagTokensAreCaseSensitiveAsInC() {

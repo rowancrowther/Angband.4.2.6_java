@@ -28,7 +28,7 @@ import uk.co.jackoftradesltd.frontend.globals.UIGlobals;
 import uk.co.jackoftradesltd.frontend.screen.Term;
 import uk.co.jackoftradesltd.frontend.screen.TermData;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
-import uk.co.jackoftradesltd.frontend.ui.output.Region;
+import uk.co.jackoftradesltd.frontend.ui.output.OutputRegion;
 import uk.co.jackoftradesltd.frontend.ui.player.CharSheetConfig;
 import uk.co.jackoftradesltd.frontend.ui.player.CharSheetResist;
 
@@ -47,7 +47,7 @@ import java.util.function.Supplier;
  *
  * <p>Also owns the five-entry {@link #panels} dispatch table built once by the constructor,
  * pairing each of the top-left/misc/mid-left/combat/skills panels with its screen
- * {@link Region} and builder — the Java form of C's file-scope {@code panels[]} table in
+ * {@link OutputRegion} and builder — the Java form of C's file-scope {@code panels[]} table in
  * {@code ui-player.c}.
  *
  * <p>Unlike C, which draws to the one global {@code Term}, each instance draws onto the
@@ -116,7 +116,7 @@ public class UIPlayer {
      * <p>{@code null} until the first {@link #configureCharSheet()} call, mirroring C's
      * {@code static struct char_sheet_config *cached_config = NULL;} initialization. Once built,
      * it is reused across draws for as long as {@link #haveValidCharSheetConfig()} reports the
-     * layout still matches the player's current body shapes; when it does not, a fresh
+     * layout still matches the player's current body shape; when it does not, a fresh
      * {@link CharSheetConfig} replaces this field outright rather than being mutated in place.
      *
      * <p>Field cachedConfig coded before 260925, commented in full on 260925.
@@ -140,7 +140,7 @@ public class UIPlayer {
      * Builds the five character-sheet panel/region pairings, in the same order as C's
      * file-scope {@code panels[]} table in {@code ui-player.c}: top-left
      * (name/class/title/HP/SP), misc (age/height/weight/etc.), mid-left, combat, and skills.
-     * Each {@link PanelRegions} pairs a {@link Region} (position and size) and a
+     * Each {@link PanelRegions} pairs a {@link OutputRegion} (position and size) and a
      * flush-left/flush-right alignment flag with a method reference standing in for C's
      * {@code get_panel_*} function pointer, both read straight off C's brace-initialized rows.
      * Stores the five in {@link #panels}, the Java form of the same file-scope array.
@@ -148,11 +148,11 @@ public class UIPlayer {
      * <p>Constructor UIPlayer coded on 260925, commented in full on 260925.
      */
     public UIPlayer() {
-        Region region1 = new Region(1, 1, 40, 7);
-        Region region2 = new Region(21, 1, 18, 3);
-        Region region3 = new Region(1, 9, 24, 9);
-        Region region4 = new Region(29, 9, 19, 9);
-        Region region5 = new Region(52, 9, 20, 8);
+        OutputRegion region1 = new OutputRegion(1, 1, 40, 7);
+        OutputRegion region2 = new OutputRegion(21, 1, 18, 3);
+        OutputRegion region3 = new OutputRegion(1, 9, 24, 9);
+        OutputRegion region4 = new OutputRegion(29, 9, 19, 9);
+        OutputRegion region5 = new OutputRegion(52, 9, 20, 8);
         PanelRegions pr1 = new PanelRegions(region1, true, this::getPanelTopLeft);
         PanelRegions pr2 = new PanelRegions(region2, false, this::getPanelMisc);
         PanelRegions pr3 = new PanelRegions(region3, false, this::getPanelMidLeft);
@@ -1067,7 +1067,7 @@ public class UIPlayer {
      *
      * <p>Then, for each of the four resistance-panel regions ({@code "resistances"},
      * {@code "abilities"}, {@code "hindrances"}, {@code "modifiers"}, in that order): positions
-     * the region's {@link Region} at column {@code index * (resCols + 1)}, row
+     * the region's {@link OutputRegion} at column {@code index * (resCols + 1)}, row
      * {@code 2 + STAT_MAX} and width {@code resCols}; counts the matching entries and, if fitting
      * them plus two rows of chrome below that region's row would overflow row 22, shortens the
      * count to {@code 20 - row} instead — the same 22/20 bounds C uses to keep the panel inside
@@ -1240,7 +1240,7 @@ public class UIPlayer {
      * narrower: it only re-derives {@code resCols} from {@code resNLabel} and the player's
      * current body part count and compares that against the cached value. C computes
      * {@code res_cols} the same way in {@code configure_char_sheet} ({@code ui-player.c:223-224}),
-     * so the two can only disagree when the player's body shapes has changed since the
+     * so the two can only disagree when the player's body shape has changed since the
      * layout was cached — a race switch mid-game being the case that matters, since a
      * different race can bring a different equipment slot count.
      *
@@ -1649,7 +1649,7 @@ public class UIPlayer {
          *
          * <p>Field bounds coded before 260925, commented in full on 260925.
          */
-        Region bounds;
+        OutputRegion bounds;
         /**
          * Whether {@link #bounds} draws its {@link PanelLine} labels flush left rather than flush
          * right — the Java form of C's {@code bool align_left} field, read by the eventual port
@@ -1679,7 +1679,7 @@ public class UIPlayer {
          * @param alignLeft whether this entry's labels align flush left rather than flush right
          * @param panelFunc the builder invoked to obtain this entry's {@link Panel}
          */
-        public PanelRegions(Region bounds, boolean alignLeft, Supplier<Panel> panelFunc) {
+        public PanelRegions(OutputRegion bounds, boolean alignLeft, Supplier<Panel> panelFunc) {
             this.bounds = bounds;
             this.alignLeft = alignLeft;
             this.panelFunc = panelFunc;
@@ -1693,7 +1693,7 @@ public class UIPlayer {
          *
          * @return the region this entry draws into
          */
-        public Region getBounds() {
+        public OutputRegion getBounds() {
             return bounds;
         }
 

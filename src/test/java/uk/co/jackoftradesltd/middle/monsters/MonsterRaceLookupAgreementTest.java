@@ -89,7 +89,7 @@ class MonsterRaceLookupAgreementTest {
      * @param flags   its race flags
      * @param blows   its blows
      * @param friends its companion entries
-     * @param shapes  its shapes entries
+     * @param shapes  its shape entries
      * @return the race
      */
     private static MonsterRace race(String name, int level, Flag<MonsterRaceFlag> flags,
@@ -485,7 +485,7 @@ class MonsterRaceLookupAgreementTest {
         }
 
         /**
-         * The race half of the shapes lookup is {@code lookup_monster}, so an exact name beats an
+         * The race half of the shape lookup is {@code lookup_monster}, so an exact name beats an
          * earlier partial match here as well.
          */
         @Test
@@ -504,13 +504,13 @@ class MonsterRaceLookupAgreementTest {
         }
 
         /**
-         * Each shapes is judged on its own: one that names a base and one that names a race, in the
+         * Each shape is judged on its own: one that names a base and one that names a race, in the
          * same list, each end with the matching field set and the other clear.
          *
          * @throws Exception if the registry cannot be reached
          */
         @Test
-        @DisplayName("a base shapes and a race shapes in one list are each resolved on their own")
+        @DisplayName("a base shape and a race shape in one list are each resolved on their own")
         void mixedShapes() throws Exception {
             MonsterBase dragon = new MonsterBase("dragon");
             addBase(dragon);
@@ -529,11 +529,11 @@ class MonsterRaceLookupAgreementTest {
         }
 
         /**
-         * An empty shapes name is neither a base nor a race (the race lookup never matches an empty
+         * An empty shape name is neither a base nor a race (the race lookup never matches an empty
          * pattern), so it is refused like any other unknown name.
          */
         @Test
-        @DisplayName("an empty shapes name is refused")
+        @DisplayName("an empty shape name is refused")
         void emptyShapeRefused() {
             MonsterRegistry.monsterRaces.add(named("wolf"));
             MonsterRace shifter = race("shapeshifter", 0, new Flag<>(MonsterRaceFlag.class),

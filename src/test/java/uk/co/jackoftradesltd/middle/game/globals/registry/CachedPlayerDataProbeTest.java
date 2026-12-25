@@ -169,7 +169,7 @@ class CachedPlayerDataProbeTest {
         CachedPlayerData cache = new CachedPlayerData();
         UIEntryValue result = UIEntryValueRegistry.computeForPlayer(ENTRY, player, cache);
 
-        assertEquals(1, result.val(), "race grants OF_FREE_ACT; shapes contributes nothing");
+        assertEquals(1, result.val(), "race grants OF_FREE_ACT; shape contributes nothing");
         assertTrue(cache.hasUntimedFlag(ObjectFlag.OF_FREE_ACT), "the caller keeps the filled cache");
     }
 

@@ -211,8 +211,8 @@ fragment DEC_FRAGMENT
         :   ('-' | '+')? ('0'..'9')+
         ;
 
-// An optionally signed number in the shapes C's strtol with base 0 accepts: an optional 0x or 0X
-// prefix, then one or more hexadecimal digits. The lexer only checks the shapes; a figure that is
+// An optionally signed number in the shape C's strtol with base 0 accepts: an optional 0x or 0X
+// prefix, then one or more hexadecimal digits. The lexer only checks the shape; a figure that is
 // not a number in the base its prefix chooses is refused later, by the assembler.
 //
 // Fragment INT_FRAGMENT coded before 261112, commented in full on 261112.
@@ -263,7 +263,7 @@ SIMPLE_DICE_TIME_STRING
 mode ALLOC_INTRO;
 
 // The commonness: the first figure of alloc:, the chance out of 100 that the artifact is made.
-// C reads it as an "int", so it takes the INT_FRAGMENT shapes, signed and with a possible 0x
+// C reads it as an "int", so it takes the INT_FRAGMENT shape, signed and with a possible 0x
 // prefix, and has no tail.
 //
 // Token ALLOC_COMMONNESS_INT coded before 261112, commented in full on 261112.
@@ -414,7 +414,7 @@ VALUES_INTRO_OR
         ;
 
 // A label: the name of an object modifier, or an element resistance with the RES_ prefix, in
-// the FLAG_BODY shapes of Flags. The lexer moves to VALUES_MODE for its figure.
+// the FLAG_BODY shape of Flags. The lexer moves to VALUES_MODE for its figure.
 //
 // Token VALUES_STRING coded before 261112, commented in full on 261112.
 VALUES_STRING
@@ -458,7 +458,7 @@ VALUES_RBRACKET
         :   ']' -> skip, mode(VALUES_BREAK)
         ;
 
-// The figure inside the brackets, in the INT_FRAGMENT shapes. The assembler reads a values:
+// The figure inside the brackets, in the INT_FRAGMENT shape. The assembler reads a values:
 // figure as a plain decimal, as C's find_value_arg does, and refuses one that is not.
 //
 // Token VALUES_INTEGER coded before 261112, commented in full on 261112.

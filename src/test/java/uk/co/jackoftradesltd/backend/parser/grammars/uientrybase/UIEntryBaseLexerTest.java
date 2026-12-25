@@ -79,7 +79,7 @@ class UIEntryBaseLexerTest {
 
     @Test
     void aWholeRecordExercisesEveryDirectiveAndAllThreeModes() {
-        // One directive of each shapes, showing default-mode NAME/RENDERER (LCASE) and INTEGER,
+        // One directive of each shape, showing default-mode NAME/RENDERER (LCASE) and INTEGER,
         // FLAG_MODE (combine/flags) and FREE_TEXT_MODE (category/desc) all push/pop cleanly.
         assertEquals(
                 List.of("NAME=name:", "LCASE=foo",

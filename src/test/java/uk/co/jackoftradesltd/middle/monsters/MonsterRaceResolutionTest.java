@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests {@link MonsterRace}'s second-pass resolution — the two methods that turn the names in
  * {@code monster.txt} into the races and bases they refer to.
  *
- * <p>They exist because the file is not ordered: a monster may name a companion or a shapes defined
+ * <p>They exist because the file is not ordered: a monster may name a companion or a shape defined
  * further down, so the loader records the name on the first pass and resolves it on a second, once
  * every race exists. That makes the resolution registry-dependent, so these tests seed the monster
  * registry and put it back afterwards.
@@ -86,7 +86,7 @@ class MonsterRaceResolutionTest {
      *
      * @param name    the race's name
      * @param friends its companion entries
-     * @param shapes  its shapes entries
+     * @param shapes  its shape entries
      * @return the race
      */
     private static MonsterRace race(String name, List<MonsterFriends> friends, List<MonsterShape> shapes) {
@@ -177,7 +177,7 @@ class MonsterRaceResolutionTest {
     class Shapes {
 
         /**
-         * A shapes naming a base resolves to the base and leaves the race unset — the shapechange is
+         * A shape naming a base resolves to the base and leaves the race unset — the shapechange is
          * to a whole family, and which member is chosen later.
          *
          * @throws Exception if the registry cannot be reached

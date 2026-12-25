@@ -127,11 +127,11 @@ class MonsterIsStupidTest {
 
     /**
      * The shapechange case in the direction that would break a copy of {@code monster_is_unique}:
-     * a clever monster wearing a stupid shapes. C reads {@code mon->race} with no fallback, so it is
-     * stupid while the shapes holds, even though its original race is not.
+     * a clever monster wearing a stupid shape. C reads {@code mon->race} with no fallback, so it is
+     * stupid while the shape holds, even though its original race is not.
      */
     @Test
-    @DisplayName("a clever monster in a stupid shapes is stupid")
+    @DisplayName("a clever monster in a stupid shape is stupid")
     void currentRaceStupidOriginalNot() throws Exception {
         Monster mon = monsterOf(raceWith(MonsterRaceFlag.RF_STUPID),
                 raceWith(MonsterRaceFlag.RF_SMART));
@@ -140,11 +140,11 @@ class MonsterIsStupidTest {
     }
 
     /**
-     * The mirror case: a stupid monster wearing a clever shapes. Falling back to
+     * The mirror case: a stupid monster wearing a clever shape. Falling back to
      * {@code original_race} would wrongly answer true, so this pins the absence of that fallback.
      */
     @Test
-    @DisplayName("a stupid monster in a clever shapes is not stupid")
+    @DisplayName("a stupid monster in a clever shape is not stupid")
     void originalRaceStupidCurrentNot() throws Exception {
         Monster mon = monsterOf(raceWith(), raceWith(MonsterRaceFlag.RF_STUPID));
 

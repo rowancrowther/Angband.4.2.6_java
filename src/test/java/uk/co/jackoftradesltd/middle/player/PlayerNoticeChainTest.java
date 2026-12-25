@@ -51,7 +51,7 @@ import static uk.co.jackoftradesltd.testsupport.ItemFixture.set;
  * Tests {@link PlayerCalcs#noticeStuff(Player)} and the inventory rebuild it ends with — the port
  * of C's {@code notice_stuff} ({@code player-calcs.c}) and the top of {@code calc_inventory}.
  *
- * <p>The dispatcher's shapes is what these tests are about. Each flag is cleared <em>before</em> the
+ * <p>The dispatcher's shape is what these tests are about. Each flag is cleared <em>before</em> the
  * work it asks for runs, and that ordering is deliberate: {@code ignoreDrop} raises the combine flag
  * again as its last act, and because the ignore flag has already been cleared the newly raised one
  * survives to be seen on the next pass rather than being wiped by this one. A dispatcher that

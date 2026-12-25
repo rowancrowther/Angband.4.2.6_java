@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Unit tests for the generated {@link WorldLexer} (grammar-track step 8, lexer half).
  *
  * <p>These exercise the lexer in isolation, asserting the exact token stream — symbolic name plus
- * text — for each {@code world.txt} directive shapes. They pin down the behaviours designed by hand:
+ * text — for each {@code world.txt} directive shape. They pin down the behaviours designed by hand:
  * the four token kinds ({@code LEVEL}, {@code COLON}, {@code INTEGER}, {@code NAME}), the single sign-capable {@code INTEGER} (C7), {@code INTEGER} winning the
  * longest-match tie against {@code NAME} for a bare depth, names carrying embedded spaces, and the
  * imported {@code CommentsAndEol} comment/EOL rules being skipped (so CRLF gamedata tokenises clean

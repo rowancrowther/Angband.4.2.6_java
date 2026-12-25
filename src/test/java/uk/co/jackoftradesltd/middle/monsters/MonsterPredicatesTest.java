@@ -98,7 +98,7 @@ class MonsterPredicatesTest {
     }
 
     @Test
-    @DisplayName("isUnique: a common monster in a unique's shapes is not unique")
+    @DisplayName("isUnique: a common monster in a unique's shape is not unique")
     void commonOriginalUniqueShape() {
         assertFalse(monster(raceWith(MonsterRaceFlag.RF_UNIQUE), raceWith()).isUnique());
     }

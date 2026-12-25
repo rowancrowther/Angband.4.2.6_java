@@ -50,7 +50,7 @@ import uk.co.jackoftradesltd.middle.player.Player;
  *
  * <p>Record Source coded on 260829, commented in full on 260829.
  *
- * @param what  which kind of thing set the effect off; the discriminant that decides which shapes
+ * @param what  which kind of thing set the effect off; the discriminant that decides which shape
  *              {@code which} takes
  * @param which the thing itself, or {@code null} where the discriminant carries no payload
  */

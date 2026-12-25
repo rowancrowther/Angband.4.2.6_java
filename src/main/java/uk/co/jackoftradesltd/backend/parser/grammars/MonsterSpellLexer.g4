@@ -82,7 +82,7 @@ LORE_COLOUR_BASE
         ;
 
 // "lore-color-resist:<colour>" - the lore colour for the tier when the spell is resisted (C: lore_attr_resist). Same
-// value shapes as lore-color-base:.
+// value shape as lore-color-base:.
 //
 // Token LORE_COLOUR_RESIST coded before 261112, commented in full on 261112.
 LORE_COLOUR_RESIST
@@ -90,7 +90,7 @@ LORE_COLOUR_RESIST
         ;
 
 // "lore-color-immune:<colour>" - the lore colour for the tier when the player is immune (C: lore_attr_immune).
-// Same value shapes as lore-color-base:.
+// Same value shape as lore-color-base:.
 //
 // Token LORE_COLOUR_IMMUNE coded before 261112, commented in full on 261112.
 LORE_COLOUR_IMMUNE

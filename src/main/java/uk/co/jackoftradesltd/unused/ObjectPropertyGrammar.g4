@@ -16,7 +16,7 @@
 // (C requires it, since code resolves against a table chosen by type); subtype: and
 // id-type: appear only on flags; msg:/desc:/bindui: appear at most once per record.
 //
-// Record shapes: name: first, then any directive in any order, any number of times, or
+// Record shape: name: first, then any directive in any order, any number of times, or
 // none at all. type: is optional, as in C, where a record with no type: keeps
 // OBJ_PROPERTY_NONE. A file may hold no records. A repeated directive replaces the
 // earlier one, as in C, except msg:/desc: (see the NOTE) and bindui: (C binds every line).

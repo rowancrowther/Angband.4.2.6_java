@@ -38,13 +38,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>None of the three has a C counterpart. C's {@code p->timed} is an {@code int16_t} array of
  * {@code TMD_MAX} slots embedded in the player struct, so it cannot be absent and no slot can be
  * missing; the original simply subscripts it. The port holds a {@link HashMap} instead, and these
- * three methods are the guards that stand where C's array shapes did the work for free. What they
+ * three methods are the guards that stand where C's array shape did the work for free. What they
  * have to get right is therefore a Java question, and three things are worth pinning.
  *
  * <p><b>A count of zero is not an absent entry.</b> The constructor seeds the map with a zero for
  * every {@link TimedEffect}, matching C's zeroed array, so a fresh character has every key present
  * and none of the defaults or guards is ever reached. Every test that wants to see the absent branch
- * has to reach in and empty the table, which is the shapes a hand-built fixture has rather than
+ * has to reach in and empty the table, which is the shape a hand-built fixture has rather than
  * anything the game produces. A non-zero default separates the two cases.
  *
  * <p><b>Presence is not running.</b> {@code playerTimedContains} answers {@code true} for an effect
@@ -239,7 +239,7 @@ class PlayerTimedTableAccessorTest {
 
         /**
          * The constructor seeds a key for every effect, so a fresh character answers {@code true}
-         * throughout - C's array shapes, reproduced.
+         * throughout - C's array shape, reproduced.
          */
         @Test
         @DisplayName("a fresh character has an entry for every effect")

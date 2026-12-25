@@ -53,6 +53,13 @@ class TermAddstrTest {
     private static final int WIDTH = 10;
     private static final int HEIGHT = 5;
 
+    /**
+     * A glyph above {@code 0xFFFF}: one {@code wchar_t} in C, two {@code char}s in a Java string.
+     *
+     * <p>Field WIDE coded on 261225, commented in full on 261225.
+     */
+    private static final int WIDE = 0x1F5E1;
+
     private Term term;
     private CellGrid grid;
 
@@ -181,5 +188,51 @@ class TermAddstrTest {
         assertEquals(-1, term.putstr(-1, 0, -1, ColourEnum.COLOUR_RED, "Hi"));
 
         assertNull(cell(0, 0));
+    }
+
+    /**
+     * {@code Term_addstr} counts {@code wchar_t}s and moves {@code cx} by that count, so one wide
+     * glyph moves the cursor one column and the next write lands beside it.
+     *
+     * <p>Function aWideGlyphMovesTheCursorOneColumn coded on 261225, commented in full on 261225.
+     */
+    @Test
+    void aWideGlyphMovesTheCursorOneColumn() {
+        assertEquals(0, term.addstr(-1, ColourEnum.COLOUR_RED, Character.toString(WIDE)));
+        assertEquals(0, term.addstr(-1, ColourEnum.COLOUR_RED, "A"));
+
+        assertEquals(new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_RED), cell(0, 0));
+        assertEquals(new AngbandDisplayCharacter('A', ColourEnum.COLOUR_RED), cell(0, 1));
+        assertNull(cell(0, 2));
+    }
+
+    /**
+     * In the last column, C's {@code res = n = w - cx} is 1, which is the whole glyph: it is drawn
+     * complete and the call returns 1.
+     *
+     * <p>Function aWideGlyphInTheLastColumnIsDrawnWhole coded on 261225, commented in full on
+     * 261225.
+     */
+    @Test
+    void aWideGlyphInTheLastColumnIsDrawnWhole() {
+        assertEquals(1, term.putstr(9, 0, -1, ColourEnum.COLOUR_RED, Character.toString(WIDE)));
+
+        assertEquals(new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_RED), cell(0, 9));
+    }
+
+    /**
+     * An explicit length counts {@code wchar_t}s, so a length of 2 takes the wide glyph and the
+     * letter after it.
+     *
+     * <p>Function anExplicitLengthCountsAWideGlyphAsOne coded on 261225, commented in full on
+     * 261225.
+     */
+    @Test
+    void anExplicitLengthCountsAWideGlyphAsOne() {
+        assertEquals(0, term.putstr(0, 0, 2, ColourEnum.COLOUR_RED, Character.toString(WIDE) + "AB"));
+
+        assertEquals(new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_RED), cell(0, 0));
+        assertEquals(new AngbandDisplayCharacter('A', ColourEnum.COLOUR_RED), cell(0, 1));
+        assertNull(cell(0, 2));
     }
 }

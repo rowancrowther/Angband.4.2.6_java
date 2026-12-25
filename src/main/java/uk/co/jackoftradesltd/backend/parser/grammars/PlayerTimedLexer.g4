@@ -2,7 +2,7 @@
  * @author Rowan Crowther
  *
  * Lexer for player_timed.txt. Each directive keyword (name:, grade:, fail:, ...) is its own token
- * that switches the lexer into the mode matching that directive's value shapes, so the parser sees
+ * that switches the lexer into the mode matching that directive's value shape, so the parser sees
  * cleanly typed value tokens. The modes are:
  *   - the default mode  : directive keywords, and the plain INTEGER of effect-dice: and
  *                         lower-bound:

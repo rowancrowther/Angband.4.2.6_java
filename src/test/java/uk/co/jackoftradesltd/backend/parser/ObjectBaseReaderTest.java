@@ -657,7 +657,7 @@ class ObjectBaseReaderTest {
      * {@code graphics:} line after it still belongs to the same record. The {@code object_base}
      * rule has no {@code default:} alternative, so this ends the load.
      *
-     * <p>Accepted deviation, the second shapes of the entry named on
+     * <p>Accepted deviation, the second shape of the entry named on
      * {@link #aDefaultLineAfterARecordIsAHardErrorHereWhereCAcceptsIt}. When the rule takes the
      * line, this goes red: flip it to expect a white record with a break chance of 10.
      */

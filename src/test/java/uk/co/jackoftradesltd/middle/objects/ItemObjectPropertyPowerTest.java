@@ -668,7 +668,7 @@ class ItemObjectPropertyPowerTest {
         }
 
         /**
-         * Burns-out has a power of zero, which is the shapes of a derived flag, and adds nothing.
+         * Burns-out has a power of zero, which is the shape of a derived flag, and adds nothing.
          */
         @Test
         @DisplayName("a flag priced at zero adds nothing")

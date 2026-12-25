@@ -173,7 +173,7 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
      * The create path builds one {@link EmbryonicCategoryReferencies} per category (mirroring
      * {@code embryo->categories} before it is parameterized) and then expands the entry once per
      * element or per stat if the source record's parameter says to, or once outright otherwise -
-     * the same three-way shapes as {@code hatch_embryo}'s parameterized-name loop, though
+     * the same three-way shape as {@code hatch_embryo}'s parameterized-name loop, though
      * {@code ui_entry_base.txt} only ever takes the "otherwise" branch, since none of its records
      * set a {@code parameter:}. It throws if the entry has no combiner, mirroring the
      * required-field check at the top of {@code hatch_embryo}.

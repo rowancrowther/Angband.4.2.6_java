@@ -35,7 +35,7 @@ import uk.co.jackoftradesltd.middle.objects.enums.ResType;
  * <p><b>Counted in place, and re-zeroed by each caller.</b> {@link #count} is working state, not
  * data: {@code ItemObject.elementPower} clears every row, walks the elements incrementing rows as it
  * goes, and only then reads the counts back. C does exactly the same on its own static table, and
- * the port keeps the shapes — so the rows are shared mutable state, and two power calculations must
+ * the port keeps the shape — so the rows are shared mutable state, and two power calculations must
  * not interleave. They cannot: {@code ItemObject.objectPower} calls {@code elementPower} to
  * completion before it calls {@code cursePower}, and the curse recursion is the only way a second
  * power calculation can start.

@@ -233,7 +233,7 @@ class ItemObjectWipeTest {
     /**
      * The collection fields — C zeroes each to a null pointer, which every accessor here would read
      * as "nothing", but a null field is not what this port stores: {@code wipe} assigns a fresh
-     * empty collection instead, matching the shapes every other collection field already carries.
+     * empty collection instead, matching the shape every other collection field already carries.
      */
     @Test
     @DisplayName("collections are replaced with fresh, empty ones - never null")

@@ -33,11 +33,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Player#setShape(PlayerShape)} - the port of the plain field write C makes to
- * {@code p->shapes} at each of its assignment sites: birth's
+ * {@code p->shape} at each of its assignment sites: birth's
  * {@code lookup_player_shape("normal")} ({@code player-birth.c:457}), the shapechange effect
  * ({@code effect-handler-general.c:3453}), returning to normal form
  * ({@code player-util.c:1053}), and load restoring a save ({@code load.c:685}). None of those
- * sites validate or copy the shapes being assigned, and these tests check that the port does the
+ * sites validate or copy the shape being assigned, and these tests check that the port does the
  * same, following {@link PlayerSetOptionsTest}'s pattern for the sibling setter.
  *
  * <p>Class PlayerSetShapeTest coded on 260903, commented in full on 260903.
@@ -48,13 +48,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerSetShapeTest {
 
     /**
-     * The character whose shapes field is written, fresh for each test.
+     * The character whose shape field is written, fresh for each test.
      */
     private Player player;
 
     /**
-     * Builds a minimal named shapes, the same construction {@link PlayerScalarStateTest} uses for
-     * its own shapes fixtures.
+     * Builds a minimal named shape, the same construction {@link PlayerScalarStateTest} uses for
+     * its own shape fixtures.
      *
      * @param name the shape's display name
      * @return a bare {@link PlayerShape} carrying that name and no other contribution
@@ -74,12 +74,12 @@ class PlayerSetShapeTest {
     }
 
     /**
-     * The shapes handed in is the shapes held afterwards - the same reference, not a copy, exactly
+     * The shape handed in is the shape held afterwards - the same reference, not a copy, exactly
      * as {@link Player#getShape} documents the field as pointing at the registry's own entry
      * rather than owning a private one.
      */
     @Test
-    @DisplayName("stores the given shapes by identity")
+    @DisplayName("stores the given shape by identity")
     void storesByIdentity() {
         PlayerShape bat = shape("bat");
         player.setShape(bat);
@@ -87,8 +87,8 @@ class PlayerSetShapeTest {
     }
 
     /**
-     * A second call replaces the first shapes outright, discarding it rather than merging into it
-     * - C's {@code p->shapes} assignment likewise always overwrites whatever the pointer held
+     * A second call replaces the first shape outright, discarding it rather than merging into it
+     * - C's {@code p->shape} assignment likewise always overwrites whatever the pointer held
      * before, whether that was another form or {@code "normal"}.
      */
     @Test
@@ -105,13 +105,13 @@ class PlayerSetShapeTest {
     }
 
     /**
-     * Writing {@code null} back over a held shapes is accepted without complaint - the port never
+     * Writing {@code null} back over a held shape is accepted without complaint - the port never
      * validates the incoming value, matching C's unconditional field write. The field starts
      * {@code null} until birth is ported ({@link Player#getShape}), so returning to that state
      * from a shapechanged one has to work too.
      */
     @Test
-    @DisplayName("a null write clears a previously set shapes")
+    @DisplayName("a null write clears a previously set shape")
     void nullWriteClears() {
         player.setShape(shape("bat"));
         player.setShape(null);

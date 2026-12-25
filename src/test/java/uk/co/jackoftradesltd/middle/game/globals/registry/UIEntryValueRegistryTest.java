@@ -226,7 +226,7 @@ class UIEntryValueRegistryTest {
     }
 
     /**
-     * A shapes that contributes nothing: every skill and object modifier at zero, every element at
+     * A shape that contributes nothing: every skill and object modifier at zero, every element at
      * its neutral {@link ElementInfo}, no flags. Individual tests mutate the maps this returns
      * before use, since {@link PlayerShape} stores them by reference.
      */
@@ -815,7 +815,7 @@ class UIEntryValueRegistryTest {
             player.setShape(shape);
 
             UIEntryValue result = UIEntryValueRegistry.computeForPlayer(ENTRY, player, new CachedPlayerData());
-            assertEquals(3 + (100 * 1) / 20, result.val(), "shapes modifier plus race digging skill / 20");
+            assertEquals(3 + (100 * 1) / 20, result.val(), "shape modifier plus race digging skill / 20");
         }
 
         @Test
@@ -831,7 +831,7 @@ class UIEntryValueRegistryTest {
             player.setShape(shape);
 
             UIEntryValue result = UIEntryValueRegistry.computeForPlayer(ENTRY, player, new CachedPlayerData());
-            assertEquals(4, result.val(), "shapes modifier (0) plus the race's own infravision (4)");
+            assertEquals(4, result.val(), "shape modifier (0) plus the race's own infravision (4)");
         }
 
         @Test

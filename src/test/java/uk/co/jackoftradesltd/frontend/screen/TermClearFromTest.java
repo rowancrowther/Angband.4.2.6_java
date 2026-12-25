@@ -134,7 +134,7 @@ class TermClearFromTest {
 
     /**
      * A negative row runs the loop from a negative index, but each of those out-of-range
-     * calls no-ops the way {@code Region.put} clips a negative row - so the net effect is
+     * calls no-ops the way {@code GridRegion.put} clips a negative row - so the net effect is
      * the same as clearing from {@code 0}, not a crash and not "clear nothing".
      */
     @Test

@@ -75,18 +75,18 @@
 
 ### **`EventDataColourString`** — *public record (top-level)*
   - Outline: Payload for a redraw event that carries an array of `AngbandDisplayCharacter`s, one per displayed cell — used today only by `EVENT_EQUIPMENT`, the equippy row `HandlersHolder.prtEquippy` draws.
-  - Coded: on 260927 · Commented: in full 260928
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260927 · Commented: in full 261225
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataColourString components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `AngbandDisplayCharacter[] string`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataExplosion.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataExplosion.java)
 
@@ -444,7 +444,7 @@
 ## [`PlayerCharSheetView.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/PlayerCharSheetView.java)
 
 ### **`PlayerCharSheetView`** — *public record (top-level)*
-  - Outline: Immutable snapshot of the character-sheet values the still-unported `display_panel` family in `src/ui-player.c` reads directly from `player`/`player->upkeep` — the same boundary-crossing shapes as `PlayerStatusView`, split out into its own record because these fields have nothing to do …
+  - Outline: Immutable snapshot of the character-sheet values the still-unported `display_panel` family in `src/ui-player.c` reads directly from `player`/`player->upkeep` — the same boundary-crossing shape as `PlayerStatusView`, split out into its own record because these fields have nothing to do with …
   - Coded: on 260925 · Commented: in full 260925
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

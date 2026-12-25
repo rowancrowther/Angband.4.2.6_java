@@ -217,7 +217,7 @@ public class Monster {
 
     /**
      * Read the race this monster currently is (C: {@code mon->race}). After a shapechange this is
-     * the shapes being worn; the form it started as is held in {@link #originalRace}.
+     * the shape being worn; the form it started as is held in {@link #originalRace}.
      *
      * <p>Method getMonsterRace coded before 261009, commented in full on 261009.
      *
@@ -291,7 +291,7 @@ public class Monster {
      *
      * <p>The test reads {@code RF_UNIQUE} off the original race when there is one and off the
      * current race otherwise; it never combines the two. A unique that has shapechanged into a
-     * common race is therefore still unique, and a common monster that takes a unique's shapes is
+     * common race is therefore still unique, and a common monster that takes a unique's shape is
      * not. C keeps the other reading separately as {@code monster_is_shape_unique}, which looks at
      * {@code mon->race} alone and is not ported. Contrast {@link #monsterIsSmart()}, which takes
      * either race, and {@link #monsterIsStupid()}, which takes the current race only.
@@ -542,8 +542,8 @@ public class Monster {
      * carrying the flag answers {@code true} outright, and only when it does not (or when there is
      * no original race, the monster never having shapechanged) does the current race decide. C's
      * comment names this "is (or was) smart", and the asymmetry is deliberate — cunning learned
-     * before a shapechange is not forgotten by wearing a dull shapes, but a dull monster that takes
-     * a clever shapes does gain the wits that go with it. Contrast {@link #monsterIsStupid()}, which
+     * before a shapechange is not forgotten by wearing a dull shape, but a dull monster that takes
+     * a clever shape does gain the wits that go with it. Contrast {@link #monsterIsStupid()}, which
      * consults the current race alone, and {@link #isUnique()}, which prefers the original race and
      * ignores the current one when there is an original to read.
      *
@@ -574,8 +574,8 @@ public class Monster {
      * <p>The predicate reads {@code RF_STUPID} off the monster's <em>current</em> race and consults
      * nothing else. That distinction matters after a shapechange: unlike {@link #isUnique()}, which
      * prefers the original race, C deliberately looks only at {@code mon->race} here, so a clever
-     * monster wearing a stupid shapes counts as stupid for as long as it holds that shapes, and a
-     * stupid monster in a clever shapes does not.
+     * monster wearing a stupid shape counts as stupid for as long as it holds that shape, and a
+     * stupid monster in a clever shape does not.
      *
      * <p>The flag is a property of the race rather than transient state on the individual monster,
      * so the answer changes only when the monster's race does.

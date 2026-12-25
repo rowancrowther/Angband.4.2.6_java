@@ -37,7 +37,7 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`SplashScreen.display`** → `AngbandDisplayCharacter[][]` — *private field*
-  - Outline: A 24x80 grid of coloured characters, C's term dimensions - built when this class painted its own per-instance grid, before `#readAndParse` and `#splashScreenNote(String, Screen)` moved onto the `Screen`/`Region` pair those methods now take as a parameter instead.
+  - Outline: A 24x80 grid of coloured characters, C's term dimensions - built when this class painted its own per-instance grid, before `#readAndParse` and `#splashScreenNote(String, Screen)` moved onto the `Screen`/`GridRegion` pair those methods now take as a parameter instead.
   - Coded: on 260813 · Commented: in full 260916
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan

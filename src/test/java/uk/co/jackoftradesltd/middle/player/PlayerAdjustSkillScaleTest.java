@@ -76,7 +76,7 @@ class PlayerAdjustSkillScaleTest {
     class Bonuses {
 
         /**
-         * A twentieth of the value, added — the shapes of the blessing bonus
+         * A twentieth of the value, added — the shape of the blessing bonus
          * ({@code adjust_skill_scale(&skills[SKILL_DEVICE], 1, 20, 0)}). Proportional, so it is
          * worth more to a character who is already skilled.
          */
@@ -122,7 +122,7 @@ class PlayerAdjustSkillScaleTest {
     class Penalties {
 
         /**
-         * A tenth of the value, taken away — the shapes of the heavy-stun and hunger penalties.
+         * A tenth of the value, taken away — the shape of the heavy-stun and hunger penalties.
          */
         @Test
         @DisplayName("a fraction of the value is subtracted")

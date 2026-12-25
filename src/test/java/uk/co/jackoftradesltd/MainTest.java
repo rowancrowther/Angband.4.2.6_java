@@ -156,7 +156,7 @@ class MainTest {
 
     /**
      * An argument that does not split into exactly a name and a path is rejected, and the message
-     * quotes what was typed and the shapes that was wanted.
+     * quotes what was typed and the shape that was wanted.
      *
      * <p>With a limit of 2 there is only one way to come back with fewer than two parts: no
      * {@code '='} anywhere. {@code -dsave} is that case with a name, {@code -d} is that case with
@@ -183,7 +183,7 @@ class MainTest {
         assertTrue(message.contains("'" + arg + "'"),
                 "the message must quote what was actually typed, so it can be corrected: " + message);
         assertTrue(message.contains("-d<dir>=<path>"),
-                "the message must show the shapes that was wanted: " + message);
+                "the message must show the shape that was wanted: " + message);
     }
 
     /**
@@ -241,7 +241,7 @@ class MainTest {
 
         assertNotNull(message, arg + " names no path, and the empty path is not an override");
         assertTrue(message.contains("-d<dir>=<path>"),
-                "the message must show the shapes that was wanted: " + message);
+                "the message must show the shape that was wanted: " + message);
     }
 
     // ---- rejected: unknown name ------------------------------------------

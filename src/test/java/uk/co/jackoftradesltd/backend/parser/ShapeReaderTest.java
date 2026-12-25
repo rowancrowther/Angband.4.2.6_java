@@ -70,7 +70,7 @@ class ShapeReaderTest {
 
 
     /**
-     * A shapes record: a name line followed by whatever body lines the test supplies.
+     * A shape record: a name line followed by whatever body lines the test supplies.
      */
     private static String shape(String name, String body) {
         return "name:" + name + "\n" + body;
@@ -86,7 +86,7 @@ class ShapeReaderTest {
         return shapes.stream().filter(s -> s.getName().equals(name)).findFirst().orElse(null);
     }
 
-    /** The assembler fills the eight skills a shapes can set; C's zero-filled array holds 0 for an unset one. */
+    /** The assembler fills the eight skills a shape can set; C's zero-filled array holds 0 for an unset one. */
     private static final List<PlayerSkill> SHAPE_SKILLS = List.of(
             PlayerSkill.SKILL_DISARM_PHYS, PlayerSkill.SKILL_DISARM_MAGIC, PlayerSkill.SKILL_SAVE,
             PlayerSkill.SKILL_SEARCH, PlayerSkill.SKILL_STEALTH, PlayerSkill.SKILL_TO_HIT_MELEE,
@@ -188,7 +188,7 @@ class ShapeReaderTest {
 
     @Test
     void effectsAreAssembledOnTheRealFile() throws IOException {
-        // 'bat' fires a DAMAGE effect on taking the shapes.
+        // 'bat' fires a DAMAGE effect on taking the shape.
         List<PlayerShape> shapes = new ShapeReader().parseWithResults(REAL_FILE).items();
         PlayerShape bat = byName(shapes, "bat");
 
@@ -304,7 +304,7 @@ class ShapeReaderTest {
     @Test
     void shapesComeBackInReverseFileOrderAsCsListIs() throws IOException {
         // C's finish_parse_shape installs a list built by head insertion: reverse file order, with
-        // each sidx counted up in file order. The Java list is in C's order, so the last shapes in
+        // each sidx counted up in file order. The Java list is in C's order, so the last shape in
         // the file is at index 0 and each shape's sidx is its place in the FILE.
         List<String> fileOrder = List.of("normal", "fox", "Pukel-man", "bear", "eagle", "bat", "warg",
                 "vampire", "werewolf");
@@ -344,7 +344,7 @@ class ShapeReaderTest {
             List<PlayerShape> shapes = reader.parse(REAL_FILE);
 
             assertEquals(9, shapes.size(), "pass " + pass);
-            // reverse file order: the last shapes is first in the list and holds sidx 8, the first holds 0.
+            // reverse file order: the last shape is first in the list and holds sidx 8, the first holds 0.
             assertEquals(8, shapes.getFirst().getShapeIndex(), "pass " + pass);
             assertEquals(0, shapes.getLast().getShapeIndex(), "pass " + pass);
             assertEquals("normal", shapes.getLast().getName(), "pass " + pass);
@@ -364,8 +364,8 @@ class ShapeReaderTest {
     }
 
     /**
-     * The first {@code name:} line is shapes 0 whatever else is in the file ({@code shapes->sidx =
-     * z_info->shape_max++}), and the lone shapes is also the last, so the list holds only it.
+     * The first {@code name:} line is shape 0 whatever else is in the file ({@code shape->sidx =
+     * z_info->shape_max++}), and the lone shape is also the last, so the list holds only it.
      *
      * <p>Function aSingleShapeHoldsSidxZeroAsInC coded on 261212, commented in full on 261212.
      */
@@ -378,8 +378,8 @@ class ShapeReaderTest {
     }
 
     /**
-     * A three-shapes file with distinct names shows the list reversed and each {@code sidx} counted
-     * up in file order: C numbers a shapes when {@code parse_shape_name} runs, and pushes it on the head.
+     * A three-shape file with distinct names shows the list reversed and each {@code sidx} counted
+     * up in file order: C numbers a shape when {@code parse_shape_name} runs, and pushes it on the head.
      *
      * <p>Function threeShapesAreReversedAndNumberedInFileOrderAsInC coded on 261212, commented in full
      * on 261212.
@@ -507,7 +507,7 @@ class ShapeReaderTest {
 
     @Test
     void repeatedFlagAndValuesLinesAccumulate() throws IOException {
-        // The flag handlers OR into shapes->flags and the values handler writes by index.
+        // The flag handlers OR into shape->flags and the values handler writes by index.
         PlayerShape s = load("accumulate.txt", shape("acc",
                 "obj-flags:REGEN\nobj-flags:FREE_ACT\nplayer-flags:ROCK\n"
                         + "values:STR[1]\nvalues:INT[2] | RES_FIRE[1]\n")).items().get(0);
@@ -546,7 +546,7 @@ class ShapeReaderTest {
         assertEquals(0, s.getSkills().get(PlayerSkill.SKILL_DIGGING));
     }
 
-    // ---- The first bad shapes ends the load, so a later good one is never returned ----
+    // ---- The first bad shape ends the load, so a later good one is never returned ----
 
     @Test
     void aBadShapeEndsTheLoadBeforeTheNextOneIsBuilt() {
@@ -663,13 +663,13 @@ class ShapeReaderTest {
     private static final List<String> DELIMITER_RUNS = List.of(" ", "|", " | ", "||", " | | ", "|  |");
 
     /**
-     * Loads one shapes whose only line is {@code line}, which carries its own line end (or none, for a
+     * Loads one shape whose only line is {@code line}, which carries its own line end (or none, for a
      * last line with no final newline).
      *
      * <p>Function shapeWith coded on 261120, commented in full on 261120.
      *
      * @param line the body line, with its line end if it has one
-     * @return the one shapes loaded
+     * @return the one shape loaded
      * @throws IOException if the temporary file cannot be written
      */
     private PlayerShape shapeWith(String line) throws IOException {
@@ -743,7 +743,7 @@ class ShapeReaderTest {
     /**
      * {@code strtok} skips delimiters before the first name and finds nothing after the last, so a
      * leading or trailing run in {@link #DELIMITER_RUNS} changes nothing on any of the three lists. The
-     * upstream {@code shape.txt} bear line, {@code values: STR[3] | ...}, has this shapes.
+     * upstream {@code shape.txt} bear line, {@code values: STR[3] | ...}, has this shape.
      *
      * <p>Function aLeadingOrTrailingDelimiterOnEveryShapeListLoadsAsInC coded on 261120, commented in
      * full on 261120; replaces the pin aBlankAfterValuesColonIsAHardErrorWhereCSkipsIt.
@@ -976,7 +976,7 @@ class ShapeReaderTest {
     @Test
     void anEffectMessageBeforeTheFirstEffectIsDroppedAsInC() throws Exception {
         // The upstream werewolf record opens its effects with an effect-msg line; parse_shape_effect_msg
-        // returns PARSE_ERROR_NONE when shapes->effect is NULL. The shipped copy moves that line down.
+        // returns PARSE_ERROR_NONE when shape->effect is NULL. The shipped copy moves that line down.
         ParseResult<PlayerShape> r = load("msg-first.txt", shape("w",
                 "effect-msg:taking form\neffect:DAMAGE\ndice:5\n"));
 
@@ -1017,7 +1017,7 @@ class ShapeReaderTest {
 
     @Test
     void diceBeforeTheFirstEffectIsDroppedAsInC() throws Exception {
-        // parse_shape_dice returns PARSE_ERROR_NONE when the shapes has no effect yet.
+        // parse_shape_dice returns PARSE_ERROR_NONE when the shape has no effect yet.
         ParseResult<PlayerShape> r = load("dice-first.txt", shape("w", "dice:5\neffect:DAMAGE\n"));
 
         assertEquals(1, r.items().getFirst().getEffect().size());
@@ -1070,11 +1070,11 @@ class ShapeReaderTest {
                 .getMessage().contains("illegal element name value: RES_MAX"));
     }
 
-    // ---- Order and shapes of what is built --------------------------------
+    // ---- Order and shape of what is built --------------------------------
 
     @Test
     void blowsAreHeldInReverseFileOrderAsCPushesThemOnTheHead() throws IOException {
-        // parse_shape_blow sets blow->next = shapes->blows; shapes->blows = blow. player-attack.c walks
+        // parse_shape_blow sets blow->next = shape->blows; shape->blows = blow. player-attack.c walks
         // `choice` steps from the head, so index 0 is the LAST blow: line and index 2 the first.
         PlayerShape s = load("blow-order.txt", shape("b", "blow:hit\nblow:bite\nblow:claw\n"))
                 .items().get(0);
@@ -1097,7 +1097,7 @@ class ShapeReaderTest {
 
     @Test
     void aShapeWithNoSkillLinesHoldsAllEightSkillsAtZero() throws IOException {
-        // C's zero-filled struct holds 0 for every skill a shapes does not name.
+        // C's zero-filled struct holds 0 for every skill a shape does not name.
         PlayerShape s = load("no-skills.txt", shape("n", "combat:1:2:3\n")).items().get(0);
 
         assertEquals(allEightSkills(Map.of()), s.getSkills());

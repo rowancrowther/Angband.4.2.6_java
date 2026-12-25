@@ -452,7 +452,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * Overwrites this flag set with the contents of another, so that afterwards this set has
      * exactly the flags that {@code flag} has. This is the port of {@code flag_copy}
      * ({@code z-bitflag.c}), which is a {@code memcpy} over the destination array — and it
-     * is the direction of that copy which decides the shapes of this method. C writes into
+     * is the direction of that copy which decides the shape of this method. C writes into
      * its first argument, so the call sites of the wrapper macros
      * ({@code rsf_copy}, {@code of_copy}, {@code pf_copy}, ...) copy into a flag set that
      * lives inside some longer-lived struct. This port holds those in {@code final} fields,
@@ -881,7 +881,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      *
      * <p>The bounds check has nothing to check here: {@code flag} is typed {@code E}, so an
      * out-of-range flag id cannot be constructed, and this method is therefore identical to
-     * {@link #on}. That is a deliberate simplification, not a gap — the same shapes of divergence
+     * {@link #on}. That is a deliberate simplification, not a gap — the same shape of divergence
      * as {@link #isFull}.
      *
      * <p>Function onDbg coded on 260904, commented in full on 260904.
@@ -903,7 +903,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      *
      * <p>Has no single C counterpart — C has no call that hands back the set flags as a list.
      * This is a Java-side convenience alongside {@link #iterator()}, which visits the same
-     * flags in the same order; use whichever shapes the caller needs. The returned list is a
+     * flags in the same order; use whichever shape the caller needs. The returned list is a
      * fresh copy, so mutating it has no effect on this set.
      *
      * <p>Function toList coded on 260904, commented in full on 260904.

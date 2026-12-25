@@ -54,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * each array carries a blank slot; that is the accepted deviation recorded in the registry's class
  * block, so the tests assert the plain record count.
  *
- * <p>A successful {@code loadMonsters} also proves the second pass: every friend and shapes
+ * <p>A successful {@code loadMonsters} also proves the second pass: every friend and shape
  * reference in the 624 races resolved, because an unresolvable one throws out of
  * {@code resolveFriends} or {@code resolveShapes}. Lore sizing has its own class,
  * {@link MonsterDataLoaderLoreTest}.

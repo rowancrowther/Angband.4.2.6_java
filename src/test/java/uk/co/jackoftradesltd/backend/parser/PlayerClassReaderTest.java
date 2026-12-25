@@ -732,11 +732,11 @@ class PlayerClassReaderTest {
                         + "effect:SHAPECHANGE:notashape\n";
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("bad-shape.txt", file));
 
-        // As in C, the sub-type token reaches the case-exact shapes lookup as written in the file,
+        // As in C, the sub-type token reaches the case-exact shape lookup as written in the file,
         // so the message carries the name in its original case.
         assertTrue(e.getMessage().contains("Effect starting at line: "
                 + lineOf(file, "effect:SHAPECHANGE:notashape")), e::getMessage);
-        assertTrue(e.getMessage().contains("illegal shapes name value: notashape"), e::getMessage);
+        assertTrue(e.getMessage().contains("illegal shape name value: notashape"), e::getMessage);
     }
 
     @Test

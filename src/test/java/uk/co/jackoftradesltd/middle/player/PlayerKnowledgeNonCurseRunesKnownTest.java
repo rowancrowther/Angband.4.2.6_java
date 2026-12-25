@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code object_non_curse_runes_known} ({@code obj-knowledge.c}).
  *
  * <p>The function compares an object with its own known counterpart, and C's comparisons are not all
- * the same shapes, which is what the cases are built around:
+ * the same shape, which is what the cases are built around:
  *
  * <ul>
  *   <li><b>Exact, both ways:</b> {@code to_a}, {@code to_h}, {@code to_d} and every modifier, all

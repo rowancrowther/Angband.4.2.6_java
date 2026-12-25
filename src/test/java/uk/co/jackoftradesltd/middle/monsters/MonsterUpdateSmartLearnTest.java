@@ -261,7 +261,7 @@ class MonsterUpdateSmartLearnTest {
 
     /**
      * A flag on its own is enough to get past the sanity check, C's first disjunct. This is the
-     * shapes of the {@code mon-blows.c:554} call, which passes a flag and {@code -1}.
+     * shape of the {@code mon-blows.c:554} call, which passes a flag and {@code -1}.
      */
     @Test
     @DisplayName("a flag alone gets past the sanity check")
@@ -274,7 +274,7 @@ class MonsterUpdateSmartLearnTest {
     }
 
     /**
-     * An element on its own is the other disjunct, and the shapes of the {@code mon-blows.c:689}
+     * An element on its own is the other disjunct, and the shape of the {@code mon-blows.c:689}
      * call, which passes {@code 0} and an element.
      */
     @Test

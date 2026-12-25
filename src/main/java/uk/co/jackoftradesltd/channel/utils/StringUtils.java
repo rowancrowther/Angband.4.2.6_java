@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
  * formatting, length-bounded copies/concatenation, prefix/suffix tests,
  * case-insensitive comparison, pluralization and so on; these methods provide
  * the same behaviour over Java {@link String}s so ported code can keep its
- * original shapes. Abstract because it is a pure utility holder.
+ * original shape. Abstract because it is a pure utility holder.
  *
  * @author Rowan Crowther
  */

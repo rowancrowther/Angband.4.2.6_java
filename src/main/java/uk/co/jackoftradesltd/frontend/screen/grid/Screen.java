@@ -18,7 +18,6 @@
 package uk.co.jackoftradesltd.frontend.screen.grid;
 
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
-import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
 import javax.swing.*;
 import java.util.List;
@@ -26,12 +25,12 @@ import java.util.List;
 /**
  * The owner of the screen's live state, and the only route out of it — the third of the three
  * concerns recorded in {@code docs/UIPanelArchitecture.md}: {@link CellGrid} is the data,
- * {@link Region} is the operations, and this class is the boundary between the thread that
+ * {@link GridRegion} is the operations, and this class is the boundary between the thread that
  * composes a screen and the thread that paints it. No C original: this class is new
  * architecture, not a port.
  *
  * <p>{@link #live} is mutated freely by whatever holds this {@code Screen} — through
- * {@link #root()} and the {@link Region} it returns — on the composing thread only. Nothing
+ * {@link #root()} and the {@link GridRegion} it returns — on the composing thread only. Nothing
  * about that mutation is thread-safe, by design: safety comes from a single owner, not from
  * synchronization, per {@code docs/UIPanelArchitecture.md}'s "Option B" ("Who owns the grid").
  *
@@ -93,15 +92,15 @@ public class Screen {
     /**
      * A region spanning the whole of {@link #live}, at offset {@code (0, 0)} and sized to
      * exactly match the grid. This is the entry point the composing thread draws through —
-     * every write to the screen passes through the {@link Region} this returns, or a
+     * every write to the screen passes through the {@link GridRegion} this returns, or a
      * sub-rectangle built from it elsewhere.
      *
      * <p>Method root coded on 260909, commented in full on 260909.
      *
      * @return a region covering the entire live grid
      */
-    public Region root() {
-        return new Region(live, 0, 0, live.rows(), live.cols());
+    public GridRegion root() {
+        return new GridRegion(live, 0, 0, live.rows(), live.cols());
     }
 
     /**

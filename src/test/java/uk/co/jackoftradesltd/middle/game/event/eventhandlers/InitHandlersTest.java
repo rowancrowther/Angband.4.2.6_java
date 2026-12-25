@@ -68,7 +68,7 @@ class InitHandlersTest {
 
     /**
      * The order {@code GameConstants.init()} actually uses: enter-init first, then the notes. Each
-     * must reach the sender as the record matching its payload shapes - nothing for the splash
+     * must reach the sender as the record matching its payload shape - nothing for the splash
      * screen, text for a note.
      */
     @Test
@@ -177,7 +177,7 @@ class InitHandlersTest {
      * is {@code UIBirth.uiEnterBirthscreen}'s to forward, and it carries whatever payload the signal
      * arrived with - here {@code null}, since {@link uk.co.jackoftradesltd.middle.game.event.EventsHandler#eventSignal}
      * is the bare, payload-free form - as a {@code GameEventCoreMessage}. The other six carry no
-     * payload at all, so the plain shapes is the one to expect, and a handler that started sending
+     * payload at all, so the plain shape is the one to expect, and a handler that started sending
      * text would be sending something the protocol says it has no reason to have.
      */
     @Test

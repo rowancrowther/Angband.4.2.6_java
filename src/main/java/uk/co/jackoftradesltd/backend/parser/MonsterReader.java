@@ -182,7 +182,7 @@ public class MonsterReader implements Reader<MonsterRace> {
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      * <p>
-     * The result is only the first half of {@code finish_parse_monster}; the friend and shapes names
+     * The result is only the first half of {@code finish_parse_monster}; the friend and shape names
      * are still text until {@code MonsterDataLoader.loadMonsters} runs its second pass.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on

@@ -19,7 +19,9 @@ package uk.co.jackoftradesltd.channel.messages.data;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
+import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.middle.cave.Loc;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
 
@@ -51,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EventDataTest {
 
     /**
-     * Every payload shapes is a {@link GameEventData}, which is what lets the bus carry them all
+     * Every payload shape is a {@link GameEventData}, which is what lets the bus carry them all
      * through one dispatch signature.
      */
     @Test
@@ -279,6 +281,55 @@ class EventDataTest {
         @Test
         void aSingleStringIsAValidPayload() {
             assertArrayEquals(new String[]{"solo"}, new EventDataStrings("solo").strings());
+        }
+    }
+
+    /**
+     * Tests for {@link EventDataColourString}, the equippy row. It has no C counterpart:
+     * {@code prt_equippy} ({@code src/ui-display.c}) reads {@code player->body} as it draws, so these
+     * pin what the record's own Javadoc promises about its array.
+     *
+     * <p>Class ColourStrings coded on 261225, commented in full on 261225.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class ColourStrings {
+
+        /**
+         * The record hands back the array it was given, not a copy. Keeping a sent row from changing
+         * is the sender's job.
+         *
+         * <p>Function theRecordStoresTheArrayItIsGiven coded on 261225, commented in full on 261225.
+         */
+        @Test
+        void theRecordStoresTheArrayItIsGiven() {
+            AngbandDisplayCharacter[] row = {
+                    new AngbandDisplayCharacter('|', ColourEnum.COLOUR_WHITE),
+                    new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_WHITE)
+            };
+
+            assertSame(row, new EventDataColourString(row).string());
+        }
+
+        /**
+         * An array component is compared by identity, so equal cells in different arrays make unequal
+         * payloads, and a reader has to compare the contents.
+         *
+         * <p>Function equalCellsInDifferentArraysAreNotEqualPayloads coded on 261225, commented in
+         * full on 261225.
+         */
+        @Test
+        void equalCellsInDifferentArraysAreNotEqualPayloads() {
+            AngbandDisplayCharacter[] row = {
+                    new AngbandDisplayCharacter('|', ColourEnum.COLOUR_WHITE),
+                    new AngbandDisplayCharacter(')', ColourEnum.COLOUR_UMBER)
+            };
+            EventDataColourString first = new EventDataColourString(row.clone());
+            EventDataColourString second = new EventDataColourString(row.clone());
+
+            assertNotEquals(first, second);
+            assertArrayEquals(first.string(), second.string());
         }
     }
 

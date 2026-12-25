@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests {@link ObjectUtils#copyBrands}, the port of C's {@code copy_brands}
  * ({@code obj-slays.c}).
  *
- * <p>Same shapes as {@link ObjectUtilsCopySlaysTest}: C ORs a fixed-index {@code bool} table and
+ * <p>Same shape as {@link ObjectUtilsCopySlaysTest}: C ORs a fixed-index {@code bool} table and
  * dedups by clearing the weaker of any pair sharing a name; the port scans the item's brands for a
  * name match and keeps whichever of the pair has the higher {@link Brand#getMultiplier()}. Private,
  * so reached by reflection rather than through its only caller, {@link ObjectUtils#objectPrep}.

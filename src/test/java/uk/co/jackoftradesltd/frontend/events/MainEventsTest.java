@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p><b>What is worth pinning about a stub.</b> Not that it logs - that is trivia - but that the
  * five methods are <em>distinct</em>. They are near-identical one-liners differing only by an event
- * name, which is the shapes that copy-paste damages silently: {@code enterWorld()} announcing
+ * name, which is the shape that copy-paste damages silently: {@code enterWorld()} announcing
  * {@code EVENT_ENTER_GAME} is invisible in review, harmless today, and thoroughly confusing on the
  * day someone debugs a real phase transition by reading the log. So the tests here check that each
  * method names the event it stands for, and that no two name the same one.

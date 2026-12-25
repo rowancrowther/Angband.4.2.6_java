@@ -340,7 +340,7 @@ public class PlayerDataLoader {
 
     /**
      * Load the player shapes from {@code shape.txt} into {@link PlayerRegistry}. Must run before the
-     * effects that reference a shapes by name (C's {@code EST_SHAPECHANGE}). The port of C's
+     * effects that reference a shape by name (C's {@code EST_SHAPECHANGE}). The port of C's
      * {@code shape_parser} ({@code init.c}), whose {@code run_parse_shape} reads {@code shape.txt};
      * C runs it before the objects, as the Java load order does.
      *

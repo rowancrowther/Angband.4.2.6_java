@@ -24,14 +24,21 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * displayed cell — used today only by {@code EVENT_EQUIPMENT}, the equippy row
  * {@code HandlersHolder.prtEquippy} draws.
  *
- * <p>There is no {@code event_signal_*} counterpart for this shapes in C: C's {@code prt_equippy}
+ * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's {@code prt_equippy}
  * ({@code [C] ui-display.c}) reads {@code player->body} and calls {@code object_attr}/
  * {@code object_char} on each slot's object directly at draw time. A handler on the far side of
  * the core-to-front-end boundary has no such global to read, so {@code PlayerCalcs.redrawStuff}'s
  * {@code PR_EQUIP} arm builds the whole glyph/colour array up front and sends it as this payload
  * instead; {@code RedrawRouter.setEquippy} is what unpacks it.
  *
- * <p>Record EventDataColourString coded on 260927, commented in full on 260928.
+ * <p>The record stores the array it is given and does not copy it. {@code PlayerCalcs.redrawStuff}
+ * fills a new array for each event, so a row already sent does not change when the equipment does.
+ *
+ * <p>Two payloads holding equal cells in different arrays are not {@code equals()}: a record
+ * compares its array component by identity. Compare the contents with
+ * {@link java.util.Arrays#equals(Object[], Object[])}.
+ *
+ * <p>Record EventDataColourString coded on 260927, commented in full on 261225.
  *
  * @param string one {@link AngbandDisplayCharacter} per cell, in display order
  * @author Rowan Crowther

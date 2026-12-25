@@ -44,7 +44,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link CoreMessage} (what the core sends) and {@link UIMessage} (what the UI sends).
  *
  * <p>These types carry no behaviour, so there is no logic here to catch out. What the tests
- * defend is the <em>shapes</em> of the protocol, which later stages lean on in ways that fail
+ * defend is the <em>shape</em> of the protocol, which later stages lean on in ways that fail
  * quietly if it drifts:
  *
  * <ul>
@@ -221,7 +221,7 @@ class ChannelMessageTest {
 
         /**
          * The point of one record serving many events: the payload-free constants all ride the
-         * same shapes, and only the event type tells them apart. If that stopped being true the
+         * same shape, and only the event type tells them apart. If that stopped being true the
          * record count would start tracking game content instead of payload variety.
          */
         @Test
@@ -446,7 +446,7 @@ class ChannelMessageTest {
 
         /**
          * {@link UIMessage.SimpleUIMessage} is {@link CoreMessage.SimpleCoreMessage}'s counterpart
-         * for the UI's own occasions - same shapes, opposite sender - so it is held to the same
+         * for the UI's own occasions - same shape, opposite sender - so it is held to the same
          * "carries the event type and nothing else" contract.
          */
         @Test

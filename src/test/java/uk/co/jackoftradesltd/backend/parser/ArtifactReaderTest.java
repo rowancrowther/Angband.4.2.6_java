@@ -918,7 +918,7 @@ class ArtifactReaderTest {
     }
 
     /**
-     * Each shapes {@code parse_random} accepts, with its base, dice, sides and m-bonus. A {@code d}
+     * Each shape {@code parse_random} accepts, with its base, dice, sides and m-bonus. A {@code d}
      * with no number before it means one die, and a negated value has its base pushed down by
      * {@code m_bonus + dice * (sides + 1)} so the random part stays positive: {@code -5+d5} is a
      * base of {@code -5 - 1 * (5 + 1) = -11}.
@@ -950,7 +950,7 @@ class ArtifactReaderTest {
 
     /**
      * {@code time:0x10} and {@code time:5M3} are refused by {@code parse_random}: its {@code strtoul}
-     * is base 10, so it stops at the {@code x}, and a base followed by {@code M} is not a shapes it
+     * is base 10, so it stops at the {@code x}, and a base followed by {@code M} is not a shape it
      * knows. An empty {@code time:} has no figure at all. The lexer or the grammar refuses each.
      *
      * <p>Method timeFiguresParseRandomRefusesAreHardErrorsAsInC coded on 261112, commented in full
@@ -1040,7 +1040,7 @@ class ArtifactReaderTest {
     }
 
     /**
-     * Each shapes {@code parse_random} or {@code strtol} refuses stops the load: no dice, a missing
+     * Each shape {@code parse_random} or {@code strtol} refuses stops the load: no dice, a missing
      * bonus, an upper-case {@code D}, an empty bonus, and a bonus that is not a number. A fourth
      * field is dropped by C but refused here; that is the accepted extra-colon-field difference.
      *
@@ -1178,7 +1178,7 @@ class ArtifactReaderTest {
     /**
      * Both handlers walk their text with {@code strtok(s, " |")}, so any run of spaces and bars is one
      * separator, with a leading or trailing run skipped. The three-flag and three-value lines are the
-     * shapes most of the shipped file uses.
+     * shape most of the shipped file uses.
      *
      * <p>Method anyRunOfBlanksAndBarsSeparatesFlagsAndValuesAsInC coded on 261119, commented in full
      * on 261119 (replaces
@@ -1278,7 +1278,7 @@ class ArtifactReaderTest {
     /**
      * {@code grab_int_range} in {@code datafile.c} reads each figure with {@code strtol}, which
      * skips leading white space, takes any run of spaces or tabs before {@code to}, and allows only
-     * spaces or tabs after the second figure. So C loads every shapes below as 1, 2, 3. The lexer's
+     * spaces or tabs after the second figure. So C loads every shape below as 1, 2, 3. The lexer's
      * {@code ALLOC_COLON} takes blanks or tabs after the colon, {@code ALLOC_TO} takes any run of
      * them on each side of {@code to}, and {@code ALLOC_EOL} takes them before the newline.
      *
@@ -1309,7 +1309,7 @@ class ArtifactReaderTest {
      * <p>Method allocWithNoBlankEitherSideOfToIsAHardErrorAsInC coded on 261120, commented in full
      * on 261120 (its {@code 2to3} case came from
      * allocSpacingOtherThanOneSpaceEitherSideOfToIsASyntaxErrorHereWhereCAcceptsIt, where it was
-     * wrongly listed as a shapes C accepts).
+     * wrongly listed as a shape C accepts).
      */
     @Test
     void allocWithNoBlankEitherSideOfToIsAHardErrorAsInC() {

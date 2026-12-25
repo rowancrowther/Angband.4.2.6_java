@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * what lets the label code walk them by index and see the pack as it currently stands; a defensive
  * copy in either would be correct-looking and wrong, so both are asserted by identity. The two
  * setters are the one place the port does something C never does — replace the array reference
- * outright rather than write through a slot — so what they're tested against is the shapes of that
+ * outright rather than write through a slot — so what they're tested against is the shape of that
  * difference rather than a C-derived value.
  *
  * <p>Class PlayerUpkeepGearViewsTest coded on 260816, commented in full on 260816, gear-replacement
@@ -138,7 +138,7 @@ class PlayerUpkeepGearViewsTest {
         }
 
         /**
-         * The pack is the same shapes as the quiver: pack-size slots, every one empty. C's
+         * The pack is the same shape as the quiver: pack-size slots, every one empty. C's
          * {@code p->upkeep->inven} is an array of that length with {@code NULL} for an empty slot,
          * and the rebuild in {@code calcInventory} writes into it by index.
          */

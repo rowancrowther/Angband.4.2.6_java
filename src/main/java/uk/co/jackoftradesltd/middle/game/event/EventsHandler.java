@@ -188,7 +188,7 @@ public interface EventsHandler {
      * whole row of glyph/colour pairs rather than plain text. Used today only for
      * {@code EVENT_EQUIPMENT}, sent by {@code PlayerCalcs.redrawStuff}'s {@code PR_EQUIP} arm.
      *
-     * <p>There is no {@code event_signal_*} counterpart for this shapes in C, for the same reason
+     * <p>There is no {@code event_signal_*} counterpart for this shape in C, for the same reason
      * {@link #eventSignalStat} has none: C's {@code prt_equippy} ({@code [C] ui-display.c}) reads
      * {@code player->body} and calls {@code object_attr}/{@code object_char} on each slot directly
      * at draw time, rather than through a signal. See {@link EventDataColourString}'s Javadoc for
@@ -211,7 +211,7 @@ public interface EventsHandler {
      * {@code EVENT_STATS}, sent once per stat by {@code PlayerCalcs.redrawStuff}'s
      * {@code PR_STATS} arm.
      *
-     * <p>There is no {@code event_signal_*} counterpart for this shapes in C: C's {@code prt_stat}
+     * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's {@code prt_stat}
      * ({@code [C] ui-display.c}, function {@code prt_stat}) reads {@code player->stat_cur[stat]},
      * {@code player->stat_max[stat]} and {@code player->state.stat_use[stat]} straight off the
      * shared {@code player} global, indexed by whichever stat its {@code prt_str}/{@code prt_int}/
@@ -236,7 +236,7 @@ public interface EventsHandler {
      * Send a signal to dispatch all events of a given type with a pair of numbers - the value the
      * redraw is about, and whatever second value it is paired with for display.
      *
-     * <p>There is no {@code event_signal_*} counterpart for this shapes in C: C's UI handlers for
+     * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's UI handlers for
      * these events ({@code prt_hp}, {@code prt_sp}, {@code prt_level} -
      * {@code src/ui-display.c:207,314,332}) read the pair straight off the shared {@code player}
      * global at signal time rather than receiving it as an argument. This method exists because a
@@ -324,7 +324,7 @@ public interface EventsHandler {
      * multi-value sibling of {@link #eventSignalString}, used where a redraw needs more than one
      * label in the same signal.
      *
-     * <p>There is no {@code event_signal_*} counterpart for this shapes in C, for the same reason
+     * <p>There is no {@code event_signal_*} counterpart for this shape in C, for the same reason
      * {@link #eventSignalStat} has none: C's {@code redraw_events} table ({@code player-calcs.c})
      * fires {@code EVENT_RACE_CLASS} as a bare signal, and its handlers ({@code prt_race},
      * {@code prt_class} - {@code src/ui-display.c}) read {@code player->race->name}/
@@ -552,7 +552,7 @@ public interface EventsHandler {
      * once. Used today only for {@code EVENT_MONSTERHEALTH}, sent by
      * {@code PlayerCalcs.redrawStuff}'s {@code PR_HEALTH} arm.
      *
-     * <p>There is no {@code event_signal_*} counterpart for this shapes in C: C's
+     * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's
      * {@code prt_health_aux} and {@code monster_health_attr} ({@code [C] ui-display.c}) read
      * {@code player->upkeep->health_who} and the monster behind it directly, and C's
      * {@code redraw_events} table ({@code player-calcs.c}) fires {@code EVENT_MONSTERHEALTH} as a

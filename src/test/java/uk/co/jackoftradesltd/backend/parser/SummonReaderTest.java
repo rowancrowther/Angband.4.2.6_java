@@ -349,7 +349,7 @@ class SummonReaderTest {
         assertTrue(e.getMessage().contains("NOTREAL"), e::getMessage);
     }
 
-    // ---- Order, shapes and reader contract, against mon-summon.c ------------
+    // ---- Order, shape and reader contract, against mon-summon.c ------------
 
     /**
      * Name, message type, uniques flag, base names (in file order), race flag and fallback name for

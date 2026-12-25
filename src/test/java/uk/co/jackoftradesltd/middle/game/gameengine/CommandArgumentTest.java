@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for {@link CommandArgument}, the port of C's {@code struct cmd_arg} (cmd-core.h). Expected
- * values come from the C struct's shapes (type, data, name) and from {@code cmd_copy} in
+ * values come from the C struct's shape (type, data, name) and from {@code cmd_copy} in
  * cmd-core.c, whose copy leaves the source and destination arguments independent.
  *
  * <p>Class CommandArgumentTest coded on 261001, commented in full on 261001.

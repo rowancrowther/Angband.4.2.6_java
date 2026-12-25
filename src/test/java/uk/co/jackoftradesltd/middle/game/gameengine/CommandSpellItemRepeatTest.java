@@ -405,7 +405,7 @@ class CommandSpellItemRepeatTest {
         }
 
         @Test
-        @DisplayName("the normal shapes is not shapechanged, so every location stays open")
+        @DisplayName("the normal shape is not shapechanged, so every location stays open")
         void normalShapeUnmasked() {
             player.setShape(shape("normal"));
 

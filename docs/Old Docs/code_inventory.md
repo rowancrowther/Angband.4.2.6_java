@@ -3682,11 +3682,11 @@
 - Record components (via `@param`) (5/5 documented): ✔ `top`, `left`, `rows`, `cols`, `event`
 
 
-##### `Region.java`
+##### `OutputRegion.java`
 
 **Responsible for:** A rectangle into a CellGrid that translates and clips coordinates - the operations layer of the drawing architecture set out in docs/UIPanelArchitecture.md.
 
-**class `Region`** — class Javadoc: ✔ · type stamp: on 260909
+**class `GridRegion`** — class Javadoc: ✔ · type stamp: on 260909
 
 - Fields (2/5 documented): ✔ `grid`, `top` — ✘ `left`, `rows`, `cols`
 
@@ -3810,7 +3810,7 @@
 
 ##### `TermScreenHook.java`
 
-**Responsible for:** The live TermTextHook implementation, painting directly onto a Screen's root uk.co.jackoftradesltd.frontend.screen.grid.Region.
+**Responsible for:** The live TermTextHook implementation, painting directly onto a Screen's root uk.co.jackoftradesltd.frontend.screen.grid.GridRegion.
 
 **class `TermScreenHook`** — class Javadoc: ✔ · type stamp: on 260910
 
@@ -4402,11 +4402,11 @@
 
 ## frontend/ui/output
 
-##### `Region.java`
+##### `OutputRegion.java`
 
 **Responsible for:** A rectangle on the screen bound to a panel or subpanel - the port of C's struct region in ui-output.h.
 
-**class `Region`** — class Javadoc: ✔ · type stamp: on 260911
+**class `GridRegion`** — class Javadoc: ✔ · type stamp: on 260911
 
 - Fields (4/4 documented): ✔ `col`, `row`, `width`, `pageRows`
 

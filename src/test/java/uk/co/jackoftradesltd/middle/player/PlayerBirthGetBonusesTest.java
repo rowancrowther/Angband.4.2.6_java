@@ -58,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * pass runs, and each of those has its own suite — {@link PlayerCalcHitpointsTest},
  * {@link PlayerCalcManaTest}, {@link PlayerUpdateBonusesTest} — with the dispatch itself pinned by
  * {@link PlayerUpdateStuffTest}. What is left here, and what these tests read off the C, is the
- * shapes of the four lines: which two flags are raised, that one update pass services them, and that
+ * shape of the four lines: which two flags are raised, that one update pass services them, and that
  * the two fills come <em>after</em> that pass and take the maxima it has just produced rather than
  * the maxima that were there before.
  *

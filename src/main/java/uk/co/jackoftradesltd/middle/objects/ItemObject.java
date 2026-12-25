@@ -2525,7 +2525,7 @@ public class ItemObject {
      * <p>The out-parameter form of {@link #getFlags}. C has no way to return an array, so it hands
      * the function a caller-owned {@code bitflag flags[OF_SIZE]} to fill; the callers that already
      * hold a working set — {@code object_flags_known} building on it, {@code obj-power.c} reusing
-     * one across an item — are the reason to keep that shapes here rather than making every caller
+     * one across an item — are the reason to keep that shape here rather than making every caller
      * take a fresh allocation.
      *
      * <p>The set is wiped before the copy, so whatever the caller had in it is discarded, not
@@ -5222,7 +5222,7 @@ public class ItemObject {
      *
      * <p>The guard asks whether there is an activation <em>at all</em>. C tests a single pointer,
      * which a zeroed object leaves null. The port holds a list, so the equivalent question is whether
-     * the list exists, is not empty and has a first entry; a list that is null or empty is the shapes
+     * the list exists, is not empty and has a first entry; a list that is null or empty is the shape
      * an object with no activation has, and treating either as an activation would throw and hide the
      * fallback. Only the first entry is priced, because C's pointer names one activation.
      *

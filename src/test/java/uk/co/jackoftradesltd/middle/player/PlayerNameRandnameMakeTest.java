@@ -147,7 +147,7 @@ public class PlayerNameRandnameMakeTest {
         /**
          * A doubled letter makes {@code (a,a)} the end-of-word pair without making the walk
          * ambiguous — {@code (26,26)→a}, {@code (26,a)→a}, {@code (a,a)→end}. It is worth its own
-         * case because it is the one shapes where {@code c_cur} and {@code c_next} coincide.
+         * case because it is the one shape where {@code c_cur} and {@code c_next} coincide.
          */
         @Test
         @DisplayName("handles a repeated letter in the only walk")

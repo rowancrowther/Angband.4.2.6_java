@@ -24,7 +24,7 @@ import uk.co.jackoftradesltd.middle.cave.Loc;
  * Builds a room from a template — the port of C's {@code build_template}.
  *
  * <p>Lays down one of the room layouts defined in {@code room_template.txt} rather than generating
- * a shapes. Unlike every other room builder, this one uses the rating: it selects which template of
+ * a shape. Unlike every other room builder, this one uses the rating: it selects which template of
  * that rating to place.
  *
  * <p><b>Stub:</b> not yet implemented; returns {@code false}.

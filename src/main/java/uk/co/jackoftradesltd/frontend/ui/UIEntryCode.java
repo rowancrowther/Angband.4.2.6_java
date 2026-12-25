@@ -32,7 +32,7 @@ import java.util.function.BiPredicate;
  * ({@code [C] ui-entry.c:392-483}). C's {@code sort()}/{@code qsort}-based comparator has no closure
  * argument, so the category it sorts by is threaded through a file-scope static,
  * {@code category_for_cmp_desc_prio} ({@code [C] ui-entry.c:392}); {@link #sortCategoryName} is that
- * same shapes carried into Java, since {@link List#sort} does not pass extra state to its comparator
+ * same shape carried into Java, since {@link List#sort} does not pass extra state to its comparator
  * either.
  *
  * <p>Class UIEntryCode coded before 260924, commented in full on 260924.

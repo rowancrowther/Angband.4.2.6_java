@@ -18,7 +18,7 @@
 // Parser for lib/gamedata/flavor.txt. Pairs with FlavourLexer. Cf. the C
 // directive table in init_parse_flavor() (src/init.c).
 //
-// Grammar shapes mirrors the file's block structure: a "kind:" line and the run
+// Grammar shape mirrors the file's block structure: a "kind:" line and the run
 // of "flavor:"/"fixed:" lines beneath it form one section, and the file is
 // one or more sections. Each rule builds the
 // matching raw ParseRecord (all fields kept as their source strings); resolving

@@ -52,13 +52,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code player_know_object} for real objects — the step that rewrites an object's known
  * counterpart from what the player has learned to read.
  *
- * <p>Every expected value here is derived from C's function, not from the port. The shapes C
+ * <p>Every expected value here is derived from C's function, not from the port. The shape C
  * guarantees is the thing under test: afterwards, each property on the counterpart is the object's
  * own property if and only if the player's knowledge entitles them to read it, and absent or zero
  * otherwise. Cases are therefore written as "the item carries X, the player knows Y, the counterpart
  * started as Z" and the answer is read off C's loops.
  *
- * <p><b>Brands and slays have the most cases</b> because they are where the port changed shapes. C
+ * <p><b>Brands and slays have the most cases</b> because they are where the port changed shape. C
  * walks every index and gates on the object's own array; the port walks the registry. The cases
  * that would tell the two apart are the ones that matter — a brand carried by an ego and not by
  * the kind, a stale entry already on the counterpart, a counterpart whose set is null, and a

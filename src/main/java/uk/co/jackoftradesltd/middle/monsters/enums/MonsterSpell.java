@@ -204,7 +204,7 @@ public enum MonsterSpell {
     RSF_TRAPS(new MonsterSpellTypeEnum[]{RST_ANNOY}),
     /** Cause amnesia. */
     RSF_FORGET(new MonsterSpellTypeEnum[]{RST_ANNOY}),
-    /** Change shapes. */
+    /** Change shape. */
     RSF_SHAPECHANGE(new MonsterSpellTypeEnum[]{RST_TACTIC}),
     /** Summon similar monsters. */
     RSF_S_KIN(new MonsterSpellTypeEnum[]{RST_SUMMON}),

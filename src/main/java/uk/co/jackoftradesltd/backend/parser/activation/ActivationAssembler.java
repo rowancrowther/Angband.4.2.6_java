@@ -177,7 +177,7 @@ public class ActivationAssembler implements Assembler<ActivationParseRecord, Lis
      * {@code uint} token that starts with {@code -}. An absent {@code aim:}, {@code level:} or
      * {@code power:} never reaches those tests and leaves false or 0.
      *
-     * <p>Two checks guard the shapes of the record itself, and both are for a hand-built record,
+     * <p>Two checks guard the shape of the record itself, and both are for a hand-built record,
      * since the grammar never builds one that fails them. A record with no directives at all is
      * refused before anything is read, because C has no activation without a {@code name:} line.
      * There is no directive to take a line from, so that message names the file only, and reads

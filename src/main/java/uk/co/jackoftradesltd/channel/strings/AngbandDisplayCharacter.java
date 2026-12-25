@@ -152,7 +152,7 @@ public final class AngbandDisplayCharacter {
     }
 
     /**
-     * Builds a display cell from a data-file colour spec of either shapes: a single character
+     * Builds a display cell from a data-file colour spec of either shape: a single character
      * is the index code, anything longer is treated as the colour's display name. This
      * mirrors the length check {@code [C] src/ui-prefs.c}'s {@code parse_prefs_message()}
      * makes before choosing between {@code color_char_to_attr()} and
@@ -175,7 +175,7 @@ public final class AngbandDisplayCharacter {
     }
 
     /**
-     * Builds a display cell from a code point and a data-file colour spec of either shapes, as
+     * Builds a display cell from a code point and a data-file colour spec of either shape, as
      * {@link #AngbandDisplayCharacter(char, String)} does for the colour.
      *
      * <p>The code point is sorted once here. One that fits in a {@code char}

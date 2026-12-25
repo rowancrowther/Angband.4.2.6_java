@@ -52,7 +52,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * learned if the player cannot yet read it, with {@code mod_message} said only while playing; and
  * the curse's own rune is learned for every such modifier, whether or not the modifier was new.
  *
- * <p>Three of the cases exist because the port's data shapes differs from C's. C walks a dense
+ * <p>Three of the cases exist because the port's data shape differs from C's. C walks a dense
  * array, so a curse the item does not carry is a slot of power zero and is skipped; the port's
  * {@link ItemObject#getCurses()} is a map with no entry for it, so {@code get} answers
  * {@code null}, and the absent curse has to be skipped the same way - without throwing, and without

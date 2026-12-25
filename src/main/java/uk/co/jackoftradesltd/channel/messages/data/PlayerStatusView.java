@@ -26,7 +26,7 @@ package uk.co.jackoftradesltd.channel.messages.data;
  * {@code prt_*} call across as it changes; {@link PlayerEventStatusUpdate} accumulates the pushed
  * values into one {@code PlayerStatusView} per change and hands the whole snapshot to the UI
  * thread through {@link PlayerEventStatusUpdate#getPlayerStatusView()}. There is no single C
- * struct behind this shapes — it exists only because the port needs one boundary-crossing payload
+ * struct behind this shape — it exists only because the port needs one boundary-crossing payload
  * where C has many independent global reads.
  *
  * <p>The character-sheet fields C's {@code display_panel} family reads from {@code player}

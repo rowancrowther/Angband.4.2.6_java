@@ -24,7 +24,7 @@
 // a repeated line whole, so the assembler can do what C does with each directive: a
 // repeated msg: or desc: replaces the earlier text, and every bindui: binds.
 //
-// Record shapes: name: first, then any directive in any order, any number of times, or
+// Record shape: name: first, then any directive in any order, any number of times, or
 // none at all. type: is optional, as in C, where a record with no type: keeps
 // OBJ_PROPERTY_NONE, so an absent directive is simply not in the list. A directive before
 // the first name: is a syntax error here, as it is an error in C

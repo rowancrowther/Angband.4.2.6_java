@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * {@code Term_putstr} - move first, then dump the string - and {@code put_str} is just
  * {@code c_put_str} fixed to {@code COLOUR_WHITE}.
  *
- * <p>The Java split keeps that same two-step shapes across {@link Term#gotoXY} and the
+ * <p>The Java split keeps that same two-step shape across {@link Term#gotoXY} and the
  * installed {@code outputHook}, so an out-of-range {@code row}/{@code col} must reject
  * before the hook ever writes a cell - matching {@code Term_putstr} returning early,
  * without reaching {@code Term_addstr}, when {@code Term_gotoxy} fails.

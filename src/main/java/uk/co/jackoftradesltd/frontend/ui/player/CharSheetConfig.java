@@ -18,7 +18,7 @@
 package uk.co.jackoftradesltd.frontend.ui.player;
 
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
-import uk.co.jackoftradesltd.frontend.ui.output.Region;
+import uk.co.jackoftradesltd.frontend.ui.output.OutputRegion;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -60,14 +60,14 @@ public class CharSheetConfig {
      * ({@code "resistances"}, {@code "abilities"}, {@code "hindrances"}, {@code "modifiers"}) —
      * the Java form of C's {@code res_regions[4]} ({@code [C] ui-player.c},
      * {@code struct char_sheet_config}). Pre-populated
-     * with zero-valued {@link Region}s by the constructor so every slot has a real object to
+     * with zero-valued {@link OutputRegion}s by the constructor so every slot has a real object to
      * mutate before its column, row and width are set; C needs no such step, since
      * {@code res_regions} is a value-typed array embedded directly in {@code char_sheet_config}
      * rather than an array of pointers.
      *
      * <p>Field resRegions coded on 260925, commented in full on 260929.
      */
-    Region[] resRegions = new Region[4];
+    OutputRegion[] resRegions = new OutputRegion[4];
 
     /**
      * The resistance entries within each of the four regions, keyed first by region index (0-3)
@@ -113,7 +113,7 @@ public class CharSheetConfig {
      * player's current body-part count — the Java form of C's {@code res_cols}
      * ({@code [C] ui-player.c}, {@code struct char_sheet_config} and function
      * {@code configure_char_sheet}). Re-derived and compared against this cached value
-     * by {@code have_valid_char_sheet_config} to detect a stale layout after a body-shapes change.
+     * by {@code have_valid_char_sheet_config} to detect a stale layout after a body-shape change.
      *
      * <p>Field resCols coded on 260925, commented in full on 260929.
      */
@@ -122,7 +122,7 @@ public class CharSheetConfig {
     /**
      * The tallest per-region resistance entry count seen across all four regions — the Java form
      * of C's {@code res_rows} ({@code [C] ui-player.c}, {@code struct char_sheet_config}). Used
-     * to give every region's {@link Region#getPageRows()} the same value ({@code resRows + 2})
+     * to give every region's {@link OutputRegion#getPageRows()} the same value ({@code resRows + 2})
      * once all four have been measured.
      *
      * <p>Field resRows coded on 260925, commented in full on 260929.
@@ -139,7 +139,7 @@ public class CharSheetConfig {
 
     /**
      * Builds an empty configuration with all four {@link #resRegions} slots holding a zero-valued
-     * {@link Region} and all four {@link #resistsByRegion} slots holding an empty map, ready to
+     * {@link OutputRegion} and all four {@link #resistsByRegion} slots holding an empty map, ready to
      * be populated. C needs no equivalent step, since its {@code res_regions} array is embedded
      * by value and its {@code resists_by_region} pointers are left null until each region's own
      * {@code mem_alloc} call. The scalar fields start at zero; C's {@code mem_alloc} leaves them
@@ -150,7 +150,7 @@ public class CharSheetConfig {
      */
     public CharSheetConfig() {
         for (int index = 0; index < 4; index++) {
-            resRegions[index] = new Region(0, 0, 0, 0);
+            resRegions[index] = new OutputRegion(0, 0, 0, 0);
             resistsByRegion[index] = new HashMap<>();
         }
     }
@@ -301,7 +301,7 @@ public class CharSheetConfig {
     }
 
     /**
-     * Returns the live {@link Region} for one category, not a copy, so the caller can go on to
+     * Returns the live {@link OutputRegion} for one category, not a copy, so the caller can go on to
      * set its column, row, width and page rows in place — the Java form of taking
      * {@code &config->res_regions[index]}.
      *
@@ -310,12 +310,12 @@ public class CharSheetConfig {
      * @param index the region index, 0-3
      * @return that region's screen position
      */
-    public Region getResRegion(int index) {
+    public OutputRegion getResRegion(int index) {
         return resRegions[index];
     }
 
     /**
-     * Replaces one category's {@link Region} with the one supplied; the previous object is
+     * Replaces one category's {@link OutputRegion} with the one supplied; the previous object is
      * dropped rather than copied into.
      *
      * <p>Method setResRegion coded on 260925, commented in full on 260929.
@@ -323,7 +323,7 @@ public class CharSheetConfig {
      * @param index  the region index, 0-3
      * @param region the screen position to store there
      */
-    public void setResRegion(int index, Region region) {
+    public void setResRegion(int index, OutputRegion region) {
         resRegions[index] = region;
     }
 

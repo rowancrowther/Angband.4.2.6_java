@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7415 items.
-- Checked (every one of the four boxes ticked): 199 of 634 files, 1526 of 7415 items.
+- Checked (every one of the four boxes ticked): 200 of 634 files, 1528 of 7415 items.
 
 ## Packages
 
@@ -149,10 +149,6 @@
 
 ## Last merge
 
-- 6107 ticked boxes carried over onto matching items.
+- 6115 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- channel_messages_data.md → EventDataBoolean.java → EventDataBoolean
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

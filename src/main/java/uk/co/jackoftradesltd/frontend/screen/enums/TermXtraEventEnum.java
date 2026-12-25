@@ -36,7 +36,7 @@ public enum TermXtraEventEnum {
     TERM_XTRA_FLUSH,
     /** Clear the whole terminal. @author Rowan Crowther */
     TERM_XTRA_CLEAR,
-    /** Change the cursor shapes/visibility. @author Rowan Crowther */
+    /** Change the cursor shape/visibility. @author Rowan Crowther */
     TERM_XTRA_SHAPE,
     /** Flush a row of pending output to the display. @author Rowan Crowther */
     TERM_XTRA_FROSH,

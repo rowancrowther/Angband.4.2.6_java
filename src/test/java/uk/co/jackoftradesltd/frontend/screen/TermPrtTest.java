@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * ({@code [C] src/ui-output.c}): both clear the rest of the line with {@code Term_erase} and
  * then dump the string with {@code Term_addstr} directly - unlike {@code c_put_str}, there is
  * no {@code Term_gotoxy} step, so an out-of-range {@code row}/{@code col} is never rejected up
- * front. It is only clipped, the way every write through {@code Region} is clipped
- * ({@code Region.put}/{@code Region.erase}), which is why these tests check what gets drawn
+ * front. It is only clipped, the way every write through {@code GridRegion} is clipped
+ * ({@code GridRegion.put}/{@code GridRegion.erase}), which is why these tests check what gets drawn
  * rather than a returned status code the way {@code TermPutStrTest} does for {@code cPutStr}.
  *
  * @author Rowan Crowther
@@ -124,7 +124,7 @@ class TermPrtTest {
     }
 
     /**
-     * A negative row draws nothing at all - {@code Region.put}/{@code Region.erase} clip a bad
+     * A negative row draws nothing at all - {@code GridRegion.put}/{@code GridRegion.erase} clip a bad
      * row rather than wrapping or throwing, and there is no {@code gotoXY} step here to reject
      * the call up front instead.
      */
@@ -147,7 +147,7 @@ class TermPrtTest {
 
     /**
      * A column equal to the width is one past the last valid column and draws nothing -
-     * {@code Region.put}'s {@code col >= cols} check, reached directly since there is no
+     * {@code GridRegion.put}'s {@code col >= cols} check, reached directly since there is no
      * {@code gotoXY} to reject it first.
      */
     @Test

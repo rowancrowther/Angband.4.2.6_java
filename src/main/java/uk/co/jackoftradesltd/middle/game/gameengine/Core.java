@@ -208,7 +208,7 @@ public class Core {
      * <p>The port of C's {@code play_game()} ({@code src/ui-game.c}), at the stage
      * where only its skeleton exists. C initializes and then alternates between
      * fetching a command and running the game world; this initializes and then waits
-     * for messages, which is the same shapes with a queue where C has a blocking call
+     * for messages, which is the same shape with a queue where C has a blocking call
      * into the display module. The alternation itself is Chapter 5's.
      *
      * <p><b>What of {@code play_game()} is not here yet.</b> C opens with a switch on the

@@ -551,6 +551,30 @@ class HandlersHolderTest {
     }
 
     /**
+     * {@code prt_equippy} ({@code [C] ui-display.c}) hands each slot's whole {@code wchar_t} to
+     * {@code Term_putch}, so any glyph fills exactly one cell. A Java string holds a glyph above
+     * {@code 0xFFFF} as two {@code char}s, so this checks that the pair is not split: the slot's
+     * cell holds the whole glyph, and the cell after the last slot is left alone.
+     *
+     * <p>Function prtEquippyDrawsAGlyphAboveFfffWholeInOneCell coded on 261225, commented in full
+     * on 261225.
+     */
+    @Test
+    void prtEquippyDrawsAGlyphAboveFfffWholeInOneCell() throws Exception {
+        AngbandDisplayCharacter wide = new AngbandDisplayCharacter(0x1F5E1, ColourEnum.COLOUR_WHITE);
+        AngbandDisplayCharacter narrow = new AngbandDisplayCharacter('/', ColourEnum.COLOUR_UMBER);
+        AngbandDisplayCharacter afterTheRow = cell(11, 3);
+        setEquippyStringMethod().invoke(null, (Object) new AngbandDisplayCharacter[]{wide, narrow, wide});
+
+        prtEquippyMethod().invoke(null, 11, 0);
+
+        assertEquals(wide, cell(11, 0), "a wide glyph with a slot after it");
+        assertEquals(narrow, cell(11, 1), "the slot after a wide glyph");
+        assertEquals(wide, cell(11, 2), "a wide glyph in the last slot");
+        assertEquals(afterTheRow, cell(11, 3), "the cell after the row");
+    }
+
+    /**
      * {@code prt_class} ({@code [C] ui-display.c}): the ordinary path writes
      * {@code player->class->name} - here, {@link SidebarModel#getClassName()} - into the field.
      */
@@ -682,7 +706,7 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code fmt_title}: the shapechanged branch capitalises the shapes name's first letter, the
+     * {@code fmt_title}: the shapechanged branch capitalises the shape name's first letter, the
      * port of C's {@code my_strcap(buf)}, and leaves the rest of the name as given.
      */
     @Test
@@ -700,7 +724,7 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code fmt_title}: a shapes name shorter than {@code size} must round-trip unchanged rather
+     * {@code fmt_title}: a shape name shorter than {@code size} must round-trip unchanged rather
      * than throw - C's {@code my_strcpy(buf, src, max)} copies a short {@code src} unchanged, and a
      * bare {@code substring(0, size)} would instead throw
      * {@code StringIndexOutOfBoundsException} here.

@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Tests {@link PlayerRegistry#lookupPlayerTimedEffect}, added on 260818.
  *
- * <p>This is the port of C's {@code &timed_effects[idx]}, and the shapes differs in a way the tests
+ * <p>This is the port of C's {@code &timed_effects[idx]}, and the shape differs in a way the tests
  * are here to hold down. C indexes a fixed array by the {@code TMD_*} constant itself, so the
  * lookup cannot fail. The port searches a list loaded from {@code player_timed.txt} and keyed by
  * enum identity, so an effect the data file never defined has no entry at all — and the method

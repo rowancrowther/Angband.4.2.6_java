@@ -41,10 +41,11 @@ import uk.co.jackoftradesltd.channel.uichannel.UISender;
  * sends {@code START} through {@link #uiSender()}, because that message is for the core and
  * {@code EDTChannel} has no route there. So the EDT can reach a whole {@code UIChannel}, and only
  * convention stops it calling {@code receive()} on {@link #uiReceiver()}. Nor do the types say
- * which queue a {@code UIMessage} belongs on; splitting that interface by sender is the fix, and it
- * is deferred to Chapter 5.
+ * which queue a {@code UIMessage} belongs on; splitting that interface by receiving queue is the
+ * fix, and it is deferred to Chapter 5.
  * <p>
- * Class UIChannel coded before 261223, commented in full on 261223.
+ * Class UIChannel coded before 261223, commented in full on 261223, comment updated on 261225 to
+ * split by receiving queue.
  *
  * @param uiReceiver the UI thread's inbox, carrying both the core's events and the EDT's window
  *                   messages

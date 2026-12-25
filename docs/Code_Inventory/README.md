@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7418 items.
-- Checked (every one of the four boxes ticked): 194 of 634 files, 1499 of 7418 items.
+- 634 files, 7420 items.
+- Checked (every one of the four boxes ticked): 196 of 634 files, 1518 of 7420 items.
 
 ## Packages
 
@@ -74,7 +74,7 @@
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
-- [ ] [`channel/messages`](channel_messages.md) — 3 files, 18 items
+- [X] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 137 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
@@ -149,6 +149,13 @@
 
 ## Last merge
 
-- 5999 ticked boxes carried over onto matching items.
+- 6075 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel.md → UIChannel.java → UIChannel
+- channel_messages.md → UIMessage.java → UIMessage
+- channel_messages.md → UIMessage.java → UIMessage.LifecycleUIMessage
+- channel_messages.md → UIMessage.java → UIMessage.WindowCloseRequested

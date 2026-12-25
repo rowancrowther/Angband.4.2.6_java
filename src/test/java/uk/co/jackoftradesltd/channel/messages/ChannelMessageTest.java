@@ -19,12 +19,16 @@ package uk.co.jackoftradesltd.channel.messages;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataBoolean;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataGrid;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
+import uk.co.jackoftradesltd.channel.uichannel.UIEntrySpec;
+import uk.co.jackoftradesltd.channel.utils.Flag;
+import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 import java.util.ArrayList;
@@ -129,6 +133,21 @@ class ChannelMessageTest {
                         CoreMessage.LifecycleCoreMessage.class, CoreMessage.GameEventCoreMessage.class,
                         CoreMessage.TextCoreCategoryMessage.class),
                 permitted(CoreMessage.class));
+    }
+
+    /**
+     * The UI's four records: the lifecycle request, the window-close report, the loaded UI entries
+     * and the bare event. A fifth fails here, so that whoever adds it decides which inbox it is for.
+     * C has no counterpart, so the expectation comes from the protocol's design.
+     *
+     * <p>Method uiMessageIsSealedOverExactlyItsFourRecords coded on 261225, commented in full on
+     * 261225.
+     */
+    @Test
+    void uiMessageIsSealedOverExactlyItsFourRecords() {
+        assertEquals(Set.of(UIMessage.LifecycleUIMessage.class, UIMessage.WindowCloseRequested.class,
+                        UIMessage.SimpleUIMessage.class, UIMessage.UIEntriesLoaded.class),
+                permitted(UIMessage.class));
     }
 
     /**
@@ -413,6 +432,19 @@ class ChannelMessageTest {
         }
 
         /**
+         * The report carries nothing across the threads: no window, no event object. C's
+         * {@code WM_CLOSE} case in {@code main-win.c} acts on the spot with the handle it was
+         * given; here only the fact of the close may cross.
+         *
+         * <p>Method theWindowCloseRequestDeclaresNoComponents coded on 261225, commented in full on
+         * 261225.
+         */
+        @Test
+        void theWindowCloseRequestDeclaresNoComponents() {
+            assertEquals(0, UIMessage.WindowCloseRequested.class.getRecordComponents().length);
+        }
+
+        /**
          * {@link UIMessage.SimpleUIMessage} is {@link CoreMessage.SimpleCoreMessage}'s counterpart
          * for the UI's own occasions - same shapes, opposite sender - so it is held to the same
          * "carries the event type and nothing else" contract.
@@ -433,6 +465,38 @@ class ChannelMessageTest {
 
             assertEquals(enterInit, new UIMessage.SimpleUIMessage(GameEventType.EVENT_ENTER_INIT));
             assertNotEquals(enterInit, leaveInit);
+        }
+
+        /**
+         * The specs arrive in the order they were sent, which is the UI registry's, and two messages
+         * built separately from the same values are equal. Order counts towards that equality.
+         * C has no counterpart, so the expectation comes from the record's documented contract.
+         *
+         * <p>Method theLoadedEntriesKeepTheirOrderAndCompareByValue coded on 261225, commented in
+         * full on 261225.
+         */
+        @Test
+        void theLoadedEntriesKeepTheirOrderAndCompareByValue() {
+            UIMessage.UIEntriesLoaded loaded =
+                    new UIMessage.UIEntriesLoaded(List.of(spec("first"), spec("second")));
+
+            assertEquals(List.of("first", "second"),
+                    loaded.entrySpecs().stream().map(UIEntrySpec::entryName).toList());
+            assertEquals(loaded, new UIMessage.UIEntriesLoaded(List.of(spec("first"), spec("second"))));
+            assertNotEquals(loaded, new UIMessage.UIEntriesLoaded(List.of(spec("second"), spec("first"))));
+        }
+
+        /**
+         * Builds a spec with its own flag set, so equality cannot pass by shared identity.
+         *
+         * <p>Method spec coded on 261225, commented in full on 261225.
+         *
+         * @param name the entry's name
+         * @return a new spec of that name, combining by {@code ADD}
+         */
+        private UIEntrySpec spec(String name) {
+            return new UIEntrySpec(name, CombinerName.ADD,
+                    new Flag<>(ChannelEntryFlag.class, ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX));
         }
     }
 }

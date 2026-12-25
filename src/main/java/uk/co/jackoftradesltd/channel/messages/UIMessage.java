@@ -52,11 +52,16 @@ import java.util.List;
  * waits on. So the compiler alone cannot stop one being posted to the wrong channel — which is no
  * longer hypothetical now that both kinds of record exist, and is why {@code UILoop} and the core's loop
  * each keep an arm for the message they should never be handed. The fix, when it is worth having,
- * is two sealed sub-interfaces here — one per UI-side sender — and it is deferred to Chapter 5,
- * because the raw-input side would currently have one member. The raw input and intent populations
- * above <em>are</em> that split; it is arriving anyway.
+ * is two sealed sub-interfaces here, one per receiving queue: messages for the core's inbox, and
+ * messages for the UI thread's own. It is deferred to Chapter 5, because the second would currently
+ * have one member.
  * <p>
- * Interface UIMessage coded before 261223, commented in full on 261223.
+ * Splitting by sender instead would not do it. The raw input and intent populations above nearly
+ * match the two queues, but {@link UILifecycleEvent#START} crosses over: {@code SwingUI} sends it
+ * from the EDT, and it goes straight to the core.
+ * <p>
+ * Interface UIMessage coded before 261223, commented in full on 261223, comment updated on 261225
+ * to split by receiving queue.
  *
  * @see CoreMessage the traffic going the other way
  */
@@ -70,8 +75,17 @@ public sealed interface UIMessage extends ChannelMessage permits UIMessage.Lifec
      * The meaning lives in the enum field rather than in the record's identity — one record
      * carrying {@link UILifecycleEvent#START} or {@link UILifecycleEvent#SAVE_AND_STOP}, not a
      * record apiece. Its opposite number is {@link CoreMessage.LifecycleCoreMessage}, and the
-     * pair of them carry the whole shutdown handshake: the UI asks, the core does the saving, the
-     * core reports {@code STOPPED}, and only then may the front end exit.
+     * pair of them carry the whole shutdown handshake: the UI asks, the core saves and reports
+     * {@code STOPPED}, and only then may the front end exit.
+     * <p>
+     * The exception is a UI thread ended by a {@link RuntimeException}, whether a crash or a quit:
+     * {@code Main.startSwingUI} sends {@link UILifecycleEvent#SAVE_AND_STOP} and, unless
+     * {@code debug} is set, exits the JVM without waiting for the reply.
+     * <p>
+     * Outstanding: nothing is saved yet. {@code Core.handleChannelOutput} answers with
+     * {@code STOPPED} straight away; the save belongs before that reply.
+     * <p>
+     * Record LifecycleUIMessage coded before 261225, commented in full on 261225.
      *
      * @param event what the front end is asking for
      */
@@ -85,6 +99,13 @@ public sealed interface UIMessage extends ChannelMessage permits UIMessage.Lifec
      * front end's {@code WndProc} ({@code [C] src/main-win.c}), one of several platform front ends
      * that each field the same moment in their own event loop.
      * <p>
+     * That C case does more than notice. With a generated character in a game in progress, it
+     * refuses the close while the game is not waiting for a command ({@code inkey_flag} unset),
+     * telling the player to leave any open menus, and otherwise calls {@code save_game()} and
+     * {@code close_game()} before {@code quit()}. With no such character it quits straight away.
+     * This record carries none of that: it reports the click, and what follows is the receiver's
+     * to decide.
+     * <p>
      * <b>An event, not an instruction.</b> It says what happened, not what should follow: the
      * listener that sends it decides nothing, and the UI thread is where it becomes a
      * {@link LifecycleUIMessage} carrying {@link UILifecycleEvent#SAVE_AND_STOP}. Keeping the
@@ -97,6 +118,8 @@ public sealed interface UIMessage extends ChannelMessage permits UIMessage.Lifec
      * thread's queue is exactly the coupling the channel exists to prevent. There is only one
      * window today; when there are several, this gains a component identifying which, not the
      * frame itself.
+     * <p>
+     * Record WindowCloseRequested coded before 261225, commented in full on 261225.
      */
     record WindowCloseRequested() implements UIMessage {
     }

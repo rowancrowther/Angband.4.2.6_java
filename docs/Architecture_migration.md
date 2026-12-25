@@ -283,6 +283,10 @@ the *only* thing both halves share.
   there may be nothing to decide at stage 1 — with one record on each side there is very little for the sub-interfaces
   to separate, and Chapter 5 brings both the need and the members. Deferring is the cheaper bet; the cost of being wrong
   is that the wrapper views get written twice.
+
+  *(Corrected 2026-12-25.)* When the split comes, make it one sub-interface per **receiving queue**, not one per UI-side
+  sender. `SwingUI.sendStartToCore` sends `LifecycleUIMessage(START)` from the EDT straight to the core, so a split by
+  sender would put that record on the wrong side. The rest of this point stands: it is still deferred to Chapter 5.
 - [x] Claude: tests — message equality, channel round-trip across two real threads.
 
 *Primer candidates:* sealed interfaces + records as a message protocol (you've met sealed with

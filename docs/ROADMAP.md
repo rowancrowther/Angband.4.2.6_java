@@ -108,6 +108,10 @@ The game loop runs; a `@` moves; you can see. C: `game-world.c`, `cmd-core.c`, `
 - [ ] Map: the command/event loop (builds on the big map)
 - [ ] Game loop + turn structure
 - [ ] Movement commands
+- [ ] Window close while a menu is open: C's `WM_CLOSE` case (`main-win.c`) refuses the close when a generated character
+  is in a game in progress and `inkey_flag` is unset (the game is not waiting for a command), and tells the player to
+  exit any open menus first. `UILoop.java` turns every `WindowCloseRequested` into `SAVE_AND_STOP`. Decided 2026-12-25:
+  Chapter 5, because it needs the port's equivalent of `inkey_flag`.
 - [ ] Field of view / light
 
 ## Chapter 6 — Monsters live and combat works

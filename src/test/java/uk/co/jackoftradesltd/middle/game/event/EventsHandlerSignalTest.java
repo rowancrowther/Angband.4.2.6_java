@@ -253,8 +253,11 @@ class EventsHandlerSignalTest {
 
     /**
      * The bolt signal now takes grids rather than four loose coordinates, so the transposition
-     * risk has moved to the caller — but the three adjacent booleans remain, and are driven here
-     * in a pattern that no single swap reproduces.
+     * risk has moved to the caller — but the three adjacent booleans remain. Any single pattern of
+     * three booleans survives one swap, so each flag is set on its own in turn.
+     *
+     * <p>Function aBoltSignalPassesEveryComponentThrough coded before 261225, commented in full on
+     * 261225, changed on 261225 to set one flag at a time.
      */
     @Test
     void aBoltSignalPassesEveryComponentThrough() {
@@ -262,10 +265,19 @@ class EventsHandlerSignalTest {
         EventDataGrid current = new EventDataGrid(7, 11);
 
         handler.eventSignalBolt(GameEventType.EVENT_BOLT, ProjectionEnum.PROJ_FIRE,
-                true, false, true, origin, current);
+                true, false, false, origin, current);
+        assertEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, false, false, origin, current),
+                handler.lastData, "drawing alone");
 
-        assertEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, false, true, origin, current),
-                handler.lastData);
+        handler.eventSignalBolt(GameEventType.EVENT_BOLT, ProjectionEnum.PROJ_FIRE,
+                false, true, false, origin, current);
+        assertEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, false, true, false, origin, current),
+                handler.lastData, "seen alone");
+
+        handler.eventSignalBolt(GameEventType.EVENT_BOLT, ProjectionEnum.PROJ_FIRE,
+                false, false, true, origin, current);
+        assertEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, false, false, true, origin, current),
+                handler.lastData, "beam alone");
     }
 
     /**

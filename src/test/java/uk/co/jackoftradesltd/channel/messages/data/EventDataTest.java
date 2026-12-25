@@ -331,49 +331,95 @@ class EventDataTest {
     class Bolts {
 
         /**
-         * Every component read back individually, with the three booleans set to a pattern no
-         * permutation of them reproduces (true, false, true would survive a swap of the outer
-         * two; true, true, false does not survive any single swap that matters here, so each is
-         * asserted by name rather than trusting the shapes).
+         * The type and the two grids read back individually. Origin and current are both grids, so
+         * swapping them compiles; C's {@code event_signal_bolt} takes {@code (oy, ox, y, x)},
+         * origin before current, and a bolt drawn from the wrong end animates backwards.
+         *
+         * <p>Function aBoltCarriesItsTypeAndGridsInOrder coded on 261225, commented in full on
+         * 261225.
          */
         @Test
-        void aBoltCarriesEveryComponentInOrder() {
-            EventDataBolt bolt = new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, false, true,
-                    new EventDataGrid(2, 5), new EventDataGrid(7, 11));
+        void aBoltCarriesItsTypeAndGridsInOrder() {
+            EventDataBolt bolt = boltWith(false, false, false);
 
             assertEquals(ProjectionEnum.PROJ_FIRE, bolt.projectionType());
-            assertTrue(bolt.drawing(), "drawing is the first of the three flags");
-            assertFalse(bolt.seen(), "seen is the second of the three flags");
-            assertTrue(bolt.beam(), "beam is the third of the three flags");
             assertEquals(new EventDataGrid(2, 5), bolt.origin());
             assertEquals(new EventDataGrid(7, 11), bolt.current());
         }
 
         /**
-         * Origin and current are both grids, so swapping them compiles. C passes
-         * {@code (oy, ox, y, x)} — origin before current — and a bolt drawn from the wrong end
-         * animates backwards.
+         * Each flag set on its own, in the order of C's {@code event_signal_bolt}: drawing, seen,
+         * beam. Three booleans cannot all differ, so any single pattern survives one swap; one flag
+         * at a time leaves no swap unseen.
+         *
+         * <p>Function eachBoltFlagIsReadBackFromItsOwnPosition coded on 261225, commented in full
+         * on 261225.
          */
         @Test
-        void swappingOriginAndCurrentIsADifferentBolt() {
-            EventDataGrid from = new EventDataGrid(2, 5);
-            EventDataGrid to = new EventDataGrid(7, 11);
-
-            assertNotEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, true, false, from, to),
-                    new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, true, false, to, from));
+        void eachBoltFlagIsReadBackFromItsOwnPosition() {
+            assertFlags(true, false, false, boltWith(true, false, false));
+            assertFlags(false, true, false, boltWith(false, true, false));
+            assertFlags(false, false, true, boltWith(false, false, true));
         }
 
         /**
-         * A bolt that is not seen must not be equal to one that is, because {@code seen} is what
-         * suppresses drawing entirely.
+         * C passes {@code proj_type} as an {@code int}, so a bolt always has a type; a missing one
+         * is a caller's bug. Only the type is null here, so no other check can cause the throw.
+         *
+         * <p>Function aNullProjectionTypeIsRefused coded on 261225, commented in full on 261225.
          */
         @Test
-        void theVisibilityFlagIsPartOfABoltsIdentity() {
-            EventDataGrid from = new EventDataGrid(2, 5);
-            EventDataGrid to = new EventDataGrid(7, 11);
+        void aNullProjectionTypeIsRefused() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new EventDataBolt(null, false, true, false,
+                            new EventDataGrid(2, 5), new EventDataGrid(7, 11)));
+        }
 
-            assertNotEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, true, false, from, to),
-                    new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, false, false, from, to));
+        /**
+         * C passes {@code oy} and {@code ox} as {@code int}s, so the grid a step starts from cannot
+         * be missing. Only the origin is null here.
+         *
+         * <p>Function aNullOriginIsRefused coded on 261225, commented in full on 261225.
+         */
+        @Test
+        void aNullOriginIsRefused() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new EventDataBolt(ProjectionEnum.PROJ_FIRE, false, true, false,
+                            null, new EventDataGrid(7, 11)));
+        }
+
+        /**
+         * C passes {@code y} and {@code x} as {@code int}s, so the grid a step reaches cannot be
+         * missing. Only the current grid is null here.
+         *
+         * <p>Function aNullCurrentGridIsRefused coded on 261225, commented in full on 261225.
+         */
+        @Test
+        void aNullCurrentGridIsRefused() {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new EventDataBolt(ProjectionEnum.PROJ_FIRE, false, true, false,
+                            new EventDataGrid(2, 5), null));
+        }
+
+        /**
+         * A fire bolt between two fixed grids, with the flags given.
+         *
+         * <p>Function boltWith coded on 261225, commented in full on 261225.
+         */
+        private EventDataBolt boltWith(boolean first, boolean second, boolean third) {
+            return new EventDataBolt(ProjectionEnum.PROJ_FIRE, first, second, third,
+                    new EventDataGrid(2, 5), new EventDataGrid(7, 11));
+        }
+
+        /**
+         * Checks the three flags of a bolt by name.
+         *
+         * <p>Function assertFlags coded on 261225, commented in full on 261225.
+         */
+        private void assertFlags(boolean drawing, boolean seen, boolean beam, EventDataBolt bolt) {
+            assertEquals(drawing, bolt.drawing(), "drawing is the first of the three flags");
+            assertEquals(seen, bolt.seen(), "seen is the second of the three flags");
+            assertEquals(beam, bolt.beam(), "beam is the third of the three flags");
         }
     }
 

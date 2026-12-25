@@ -312,8 +312,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalBolt(GameEventType, ProjectionEnum, boolean, boolean, boolean, EventDataGrid, EventDataGrid)`** → `void` — *default method*
-  - Outline: Sends a signal to dispatch all events of a given type with a Bolt
-  - Coded: unstamped · Commented: unstamped
+  - Outline: Sends a signal to dispatch all events of a given type with a Bolt, one step of its flight.
+  - Coded: before 261225 · Commented: in full 261225
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

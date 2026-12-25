@@ -516,9 +516,9 @@ UI never wants the object, only its glyph and colour — `AngbandDisplayCharacte
 leave both where they are with a comment: the flattened form is better designed against a real caller than guessed at
 now. This is the same caution recorded against `cmd_arg` in the previous note, arriving early on the event side.
 
-*One to know before it bites:* `EventDataBolt.projType` and `EventDataExplosion.projType` are both `int`, each with a
-"probably going to be replaced by an Enum" comment. When that enum arrives it is channel vocabulary, not `middle` —
-worth knowing before choosing where to put it.
+*One to know before it bites (updated 2026-12-25):* the projection type is channel vocabulary, not `middle`, and its
+enum now exists as `ProjectionEnum` in `channel/enums`. `EventDataBolt.projectionType` uses it;
+`EventDataExplosion.projType` is an `int`, with a "likely to be replaced by an enum" comment.
 
 ### Stage 2 — Core→UI traffic crosses the core channel
 

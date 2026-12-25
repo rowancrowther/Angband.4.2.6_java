@@ -414,15 +414,22 @@ public interface EventsHandler {
     }
 
     /**
-     * Sends a signal to dispatch all events of a given type with a Bolt
+     * Sends a signal to dispatch all events of a given type with a Bolt, one step of its flight.
+     * The port of C's {@code event_signal_bolt} ({@code game-event.c}), with its four loose
+     * coordinates carried as two grids. See {@link EventDataBolt} for what each flag means to the
+     * display.
+     *
+     * <p>Function eventSignalBolt coded before 261225, commented in full on 261225.
      *
      * @param eventType The event we are signalling
-     * @param projType  The projection type - TODO: currently integer, probably will change to an enum
-     * @param drawing   Whether we are drawing the bolt?
-     * @param seen      Whether the bolt is seen?
-     * @param beam      Whether the bolt is a beam?
-     * @param origin    The origin of the bolt
-     * @param current   The target
+     * @param projType  The projection type
+     * @param drawing   Whether a step the player cannot see should still take its usual delay
+     * @param seen      Whether the grid reached is in the player's view
+     * @param beam      Whether the bolt is a beam, which leaves a trail
+     * @param origin    The grid this step starts from, C's {@code oy} and {@code ox}; not the grid
+     *                  the bolt was fired from, except on the first step
+     * @param current   The grid this step reaches, C's {@code y} and {@code x}; not the target,
+     *                  except on the last step of a bolt that gets there
      */
     default void eventSignalBolt(GameEventType eventType,
                                  ProjectionEnum projType,

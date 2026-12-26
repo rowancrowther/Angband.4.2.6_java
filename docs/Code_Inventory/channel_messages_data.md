@@ -199,17 +199,17 @@
 ### **`EventDataLongStat`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a pair of numbers the port holds as `long` — the `long`-valued sibling of `EventDataStat`, and today the (current, maximum) experience pair `EVENT_EXPERIENCE` sends: C's `player->exp` and `player->max_exp`.
   - Coded: on 260927 · Commented: in full 261226
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataLongStat components`** — *record components (2)*
-  - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `long value, long other`.
+  - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `long current, long other`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataMessage.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataMessage.java)
 

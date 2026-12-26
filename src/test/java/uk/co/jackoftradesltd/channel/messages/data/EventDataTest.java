@@ -929,4 +929,64 @@ class EventDataTest {
             assertEquals(-1L, new EventDataLong(-1L).value());
         }
     }
+
+    /**
+     * Tests for {@link EventDataLongStat}, the (current, maximum) experience pair under
+     * {@code EVENT_EXPERIENCE} — the {@code player->exp} and {@code player->max_exp} that C's
+     * {@code prt_exp} ({@code [C] ui-display.c}) compares.
+     *
+     * <p>Class LongStats coded on 261226, commented in full on 261226.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class LongStats {
+
+        /**
+         * Current first, other second. The pair is a drained one, 300 against a maximum of 350, so
+         * swapping the two components would turn C's {@code exp >= max_exp} from false to true and
+         * draw a drained row as a full one.
+         *
+         * <p>Function aLongStatCarriesCurrentThenOther coded on 261226, commented in full on 261226.
+         */
+        @Test
+        void aLongStatCarriesCurrentThenOther() {
+            EventDataLongStat drained = new EventDataLongStat(300L, 350L);
+
+            assertEquals(300L, drained.current(), "first component is current - C's player->exp");
+            assertEquals(350L, drained.other(), "second component is other - C's player->max_exp");
+        }
+
+        /**
+         * The boundary of {@code prt_exp}'s {@code exp >= max_exp}: a character who has never been
+         * drained has the two equal, and both must arrive equal for the row to be drawn full.
+         *
+         * <p>Function anUndrainedPairArrivesEqual coded on 261226, commented in full on 261226.
+         */
+        @Test
+        void anUndrainedPairArrivesEqual() {
+            EventDataLongStat undrained = new EventDataLongStat(350L, 350L);
+
+            assertEquals(350L, undrained.current());
+            assertEquals(undrained.current(), undrained.other());
+        }
+
+        /**
+         * C holds {@code exp} and {@code max_exp} as {@code int32_t} ({@code [C] player.h}), so both
+         * ends of that range arrive unchanged in either component.
+         *
+         * <p>Function bothComponentsCarryTheWholeOfCsRange coded on 261226, commented in full on
+         * 261226.
+         */
+        @Test
+        void bothComponentsCarryTheWholeOfCsRange() {
+            EventDataLongStat lowThenHigh = new EventDataLongStat(Integer.MIN_VALUE, Integer.MAX_VALUE);
+            EventDataLongStat highThenLow = new EventDataLongStat(Integer.MAX_VALUE, Integer.MIN_VALUE);
+
+            assertEquals(-2_147_483_648L, lowThenHigh.current());
+            assertEquals(2_147_483_647L, lowThenHigh.other());
+            assertEquals(2_147_483_647L, highThenLow.current());
+            assertEquals(-2_147_483_648L, highThenLow.other());
+        }
+    }
 }

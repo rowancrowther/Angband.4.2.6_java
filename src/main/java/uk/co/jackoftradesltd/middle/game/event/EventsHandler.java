@@ -506,15 +506,16 @@ public interface EventsHandler {
     /**
      * Send a signal to dispatch all events of a given type with a pair of {@code long} numbers - the
      * {@code long}-valued sibling of {@link #eventSignalStat}, for a redraw whose current/other pair
-     * does not fit an {@code int}. Used today only by {@code PlayerCalcs.redrawStuff}'s
+     * the port holds as {@code long}. Used today only by {@code PlayerCalcs.redrawStuff}'s
      * {@code PR_EXP} arm, sending the player's (current, maximum) experience - see
      * {@link EventDataLongStat}'s Javadoc for why the wider type and why there is no
      * {@code event_signal_*} counterpart in C.
      *
-     * <p>Function eventSignalLongStat coded on 260927, commented in full on 260928.
+     * <p>Function eventSignalLongStat coded on 260927, commented in full on 260928, updated on 261226
+     * to say why the pair is {@code long}.
      *
      * @param eventType The event type we are signalling
-     * @param value     the value the redraw is about; becomes {@link EventDataLongStat#value()}
+     * @param value     the value the redraw is about; becomes {@link EventDataLongStat#current()}
      * @param other     whatever {@code value} is paired with for display; becomes
      *                  {@link EventDataLongStat#other()}
      */

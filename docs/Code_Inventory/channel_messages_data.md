@@ -131,17 +131,17 @@
 ### **`EventDataFullStat`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying one stat row's full redraw state — the Java stand-in for C's `prt_stat` (`[C] ui-display.c`, function `prt_stat`) reading `player->stat_cur[stat]`, `player->stat_max[stat]` and `player->state.stat_use[stat]` directly off the shared {@code …
   - Coded: on 260927 · Commented: in full 260928
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`EventDataFullStat components`** — *record components (4)*
   - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `int statIndex, int current, int max, int use`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`EventDataGrid.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataGrid.java)
 

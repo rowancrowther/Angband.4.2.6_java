@@ -902,7 +902,7 @@ public class PlayerCalcs {
      * first, since nothing has ported the shapechange effect yet and a null shape has no name to
      * read; and {@code PR_MISC} sends two signals under two events, {@code eventSignalStrings} under
      * {@code EVENT_RACE_CLASS} with the race name, class name and shapechanged flag, then
-     * {@code eventSignalString} under {@code EVENT_PLAYER_NAME} with the full name. {@code PR_EXP} is the one flag that dispatches twice under
+     * {@code eventSignalString} under {@code EVENT_PLAYER_NAME} with the full name. {@code PR_EXP}, like {@code PR_HP}, dispatches twice under
      * its own event: {@code eventSignalLongStat} sends the (current, maximum) experience pair as
      * C's {@code player->exp}/{@code max_exp} comparison needs it, and a second, separate
      * {@code eventSignalLong} sends whatever C's local {@code xp} in {@code prt_exp} would hold —
@@ -955,7 +955,8 @@ public class PlayerCalcs {
      * honoured is the map coming after the rest of the events, and {@code EVENT_END} coming last of
      * all.
      *
-     * <p>Function redrawStuff coded on 260828, commented in full on 261014.
+     * <p>Function redrawStuff coded on 260828, commented in full on 261014 ({@code PR_EXP} sentence
+     * corrected 261226).
      *
      * @param player the character whose flagged display elements are re-sent to the front end
      * @see #updateStuff(Player)

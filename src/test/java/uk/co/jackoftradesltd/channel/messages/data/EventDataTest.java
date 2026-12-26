@@ -70,6 +70,7 @@ class EventDataTest {
         assertInstanceOf(GameEventData.class, new EventDataExplosion(ProjectionEnum.PROJ_FIRE, 0,
                 new ArrayList<>(), false, new ArrayList<>(), new ArrayList<>(), new EventDataGrid(0, 0)));
         assertInstanceOf(GameEventData.class, new EventDataStat(1, 2));
+        assertInstanceOf(GameEventData.class, new EventDataFullStat(0, 1, 2, 3));
         assertInstanceOf(GameEventData.class, new EventDataStrings("a", "b"));
     }
 
@@ -238,6 +239,37 @@ class EventDataTest {
         @Test
         void statPairsAreComparedByValue() {
             assertEquals(new EventDataStat(30, 40), new EventDataStat(30, 40));
+        }
+    }
+
+    /**
+     * Tests for {@link EventDataFullStat}, the four numbers C's {@code prt_stat}
+     * ({@code [C] ui-display.c}) works from: the stat index it is passed, and
+     * {@code stat_cur}, {@code stat_max} and {@code state.stat_use} read off the player.
+     *
+     * <p>Class FullStats coded on 261226, commented in full on 261226.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class FullStats {
+
+        /**
+         * Each component is read back by name. The record is built and unpacked by position
+         * everywhere else, so two components swapped in its declaration would go unnoticed without
+         * this. All four values differ, so any swap is visible.
+         *
+         * <p>Function aFullStatCarriesIndexCurrentMaxAndUseInOrder coded on 261226, commented in
+         * full on 261226.
+         */
+        @Test
+        void aFullStatCarriesIndexCurrentMaxAndUseInOrder() {
+            EventDataFullStat stat = new EventDataFullStat(3, 11, 18, 14);
+
+            assertEquals(3, stat.statIndex(), "first component is the index - C's STAT_DEX is 3");
+            assertEquals(11, stat.current(), "second component is current - C's stat_cur");
+            assertEquals(18, stat.max(), "third component is max - C's stat_max");
+            assertEquals(14, stat.use(), "fourth component is use - C's state.stat_use");
         }
     }
 

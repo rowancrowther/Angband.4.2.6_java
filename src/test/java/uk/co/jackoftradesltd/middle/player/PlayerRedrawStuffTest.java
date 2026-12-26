@@ -24,6 +24,7 @@ import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.channel.utils.Flag;
+import uk.co.jackoftradesltd.middle.enums.Stats;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
@@ -439,6 +440,42 @@ class PlayerRedrawStuffTest {
 
             int lev = bus.events.indexOf(GameEventType.EVENT_PLAYERLEVEL);
             assertEquals(new EventDataStat(9, 12), bus.data.get(lev));
+        }
+
+        /**
+         * {@code PR_STATS} is special-cased to send one payload per stat - the port's substitute for
+         * C's {@code prt_stat} ({@code [C] ui-display.c}) reading {@code player->stat_cur},
+         * {@code player->stat_max} and {@code player->state.stat_use} at the index it is given. The
+         * indices are C's, from {@code list-stats.h}: STR 0, INT 1, WIS 2, DEX 3, CON 4. All fifteen
+         * values differ, so neither a swap of two values nor one of two stats can pass by accident.
+         *
+         * <p>Function statsCarryIndexCurrentMaxAndUseForEachStat coded on 261226, commented in full
+         * on 261226.
+         */
+        @Test
+        @DisplayName("the stats events carry each stat's index, current, maximum and displayed value")
+        void statsCarryIndexCurrentMaxAndUseForEachStat() {
+            List<Stats> cOrder = List.of(Stats.STAT_STR, Stats.STAT_INT, Stats.STAT_WIS,
+                    Stats.STAT_DEX, Stats.STAT_CON);
+            for (int i = 0; i < cOrder.size(); i++) {
+                player.setCurrStatValue(cOrder.get(i), 20 + i);
+                player.setStatMax(cOrder.get(i), 30 + i);
+                player.getPlayerState().setStatUse(cOrder.get(i), 40 + i);
+            }
+            raise(PlayerRedraw.PR_STATS);
+
+            PlayerCalcs.redrawStuff(player);
+
+            List<GameEventData> sent = new ArrayList<>();
+            for (int i = 0; i < bus.events.size(); i++) {
+                if (bus.events.get(i) == GameEventType.EVENT_STATS) sent.add(bus.data.get(i));
+            }
+            assertEquals(List.of(
+                    new EventDataFullStat(0, 20, 30, 40),
+                    new EventDataFullStat(1, 21, 31, 41),
+                    new EventDataFullStat(2, 22, 32, 42),
+                    new EventDataFullStat(3, 23, 33, 43),
+                    new EventDataFullStat(4, 24, 34, 44)), sent);
         }
 
         /**

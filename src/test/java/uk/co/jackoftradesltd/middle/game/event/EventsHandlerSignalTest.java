@@ -184,21 +184,45 @@ class EventsHandlerSignalTest {
      */
     @Test
     void aBlastSignalWithANullGridOrCentreIsRejectedAndNothingIsDispatched() {
-        ArrayList<Loc> withNullElement = new ArrayList<>(Arrays.asList(Loc.row(1).col(2), null));
-        ArrayList<Loc> grids = new ArrayList<>(List.of(Loc.row(1).col(2)));
+        ArrayList<EventDataGrid> withNullElement = new ArrayList<>(Arrays.asList(new EventDataGrid(1, 2), null));
+        ArrayList<EventDataGrid> grids = new ArrayList<>(List.of(new EventDataGrid(1, 2)));
 
         assertAll(
-                () -> assertThrows(IllegalArgumentException.class, () -> blast(null, Loc.row(1).col(2))),
+                () -> assertThrows(IllegalArgumentException.class, () -> blast(null, new EventDataGrid(1, 2))),
                 () -> assertThrows(IllegalArgumentException.class, () -> blast(grids, null)),
-                () -> assertThrows(IllegalArgumentException.class, () -> blast(withNullElement, Loc.row(1).col(2))));
+                () -> assertThrows(IllegalArgumentException.class, () -> blast(withNullElement, new EventDataGrid(1, 2))));
 
         assertNull(handler.lastType, "a rejected explosion must not reach the bus");
         assertNull(handler.lastData);
     }
 
-    private void blast(ArrayList<Loc> blastGrid, Loc centre) {
-        handler.eventSignalBlast(GameEventType.EVENT_EXPLOSION, 1, 1, new ArrayList<>(List.of(0)), true,
-                new ArrayList<>(List.of(true)), blastGrid, centre);
+    /**
+     * A valid blast arrives as one payload under the given type, each of C's
+     * {@code event_signal_blast} ({@code game-event.c}) arguments in its own field. C's
+     * {@code project()} ({@code project.c}) always sends {@code drawing} false, and the grids
+     * nearest first; the order given is the order received.
+     *
+     * <p>Function aBlastSignalCarriesEveryArgumentToItsField coded on 261225, commented in full on
+     * 261225.
+     */
+    @Test
+    void aBlastSignalCarriesEveryArgumentToItsField() {
+        ArrayList<Integer> distances = new ArrayList<>(List.of(0, 1));
+        ArrayList<Boolean> seen = new ArrayList<>(List.of(false, true));
+        ArrayList<EventDataGrid> grids = new ArrayList<>(List.of(new EventDataGrid(3, 7), new EventDataGrid(2, 7)));
+
+        handler.eventSignalBlast(GameEventType.EVENT_EXPLOSION, ProjectionEnum.PROJ_FIRE, 2,
+                distances, false, seen, grids, new EventDataGrid(3, 7));
+
+        assertEquals(GameEventType.EVENT_EXPLOSION, handler.lastType);
+        assertEquals(new EventDataExplosion(ProjectionEnum.PROJ_FIRE, 2, List.of(0, 1), false,
+                List.of(false, true), List.of(new EventDataGrid(3, 7), new EventDataGrid(2, 7)),
+                new EventDataGrid(3, 7)), handler.lastData);
+    }
+
+    private void blast(ArrayList<EventDataGrid> blastGrid, EventDataGrid centre) {
+        handler.eventSignalBlast(GameEventType.EVENT_EXPLOSION, ProjectionEnum.PROJ_FIRE, 1,
+                new ArrayList<>(List.of(0)), true, new ArrayList<>(List.of(true)), blastGrid, centre);
     }
 
     /**

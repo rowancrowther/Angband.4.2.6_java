@@ -464,8 +464,10 @@ stays where it is. *(Rowan's challenge, 2026-08-10: the first draft moved `Loc` 
 `rand_loc` and friends are free functions in `cave.c`. The Java port fused the struct and its helpers into one 268-line
 class, so moving it would drag `nextGrid(DirectionEnum)`, `rand(xSpread, ySpread)`, the arithmetic and the
 `RowBuilder` DSL into the shared package — dungeon movement and RNG, in the package the UI imports. Flattening restores
-C's own separation. A record rather than bare ints because `EventDataExplosion` holds an `ArrayList<Loc> blastGrid`;
+C's own separation. A record rather than bare ints because `EventDataExplosion` holds a list of squares, `blastGrid`;
 `Grid` is Angband's own word for a map square and does not collide with `Loc`, which stays in `middle.cave`.
+*(Done 2026-12-25: `Grid` became `EventDataGrid`, and `EventDataExplosion` now holds a `List<EventDataGrid>` and an
+`EventDataGrid` centre in place of `Loc`.)*
 
 > ⚠️ **The transposition trap.** `Loc`'s constructor is `Loc(int x, int y)` — x first — and `Grid` is written y first,
 > matching how most of Angband's older code passes coordinates. Two int fields means a swapped pair compiles silently
@@ -517,8 +519,8 @@ leave both where they are with a comment: the flattened form is better designed 
 now. This is the same caution recorded against `cmd_arg` in the previous note, arriving early on the event side.
 
 *One to know before it bites (updated 2026-12-25):* the projection type is channel vocabulary, not `middle`, and its
-enum now exists as `ProjectionEnum` in `channel/enums`. `EventDataBolt.projectionType` uses it;
-`EventDataExplosion.projType` is an `int`, with a "likely to be replaced by an enum" comment.
+enum now exists as `ProjectionEnum` in `channel/enums`. `EventDataBolt.projectionType` and
+`EventDataExplosion.projType` both use it.
 
 ### Stage 2 — Core→UI traffic crosses the core channel
 

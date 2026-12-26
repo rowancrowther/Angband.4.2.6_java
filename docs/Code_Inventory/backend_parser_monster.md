@@ -11,115 +11,115 @@
 ### **`MonsterAssembler`** — *public class (top-level)*
   - Outline: Turns the raw `MonsterParseRecord`s parsed from `monster.txt` into fully-formed `MonsterRace` domain objects.
   - Coded: before 260915 · Commented: in full 261218 · Later edits: 261105
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterAssembler.logger`** → `Logger` — *private static final field*
   - Outline: The logger every failure message is sent to, at `fatal`, just before the `DataFileParseException` carrying the same text is thrown.
   - Coded: before 260915 · Commented: in full 261026
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterAssembler.assemble(List<MonsterParseRecord>, String)`** → `List<MonsterRace>` — *public method*
   - Outline: Assemble each parsed record into a `MonsterRace`, standing in for the `parse_monster_*` functions of `mon-init.c` (and the friend and shape conversion in `finish_parse_monster`, which `MonsterRace` finishes in its second pass).
   - Coded: before 260915 · Commented: in full 261218 · Later edits: 261105
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterAssembler.createError(int, String, String, String)`** → `DataFileParseException` — *private method*
   - Outline: Builds the exception for a record C's parser would refuse, and logs its message at `fatal`.
   - Coded: on or before 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`MonsterParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/monster/MonsterParseRecord.java)
 
 ### **`MonsterParseRecord`** — *public record (top-level)*
   - Outline: The raw, unresolved result of parsing one `monster.txt` record: every field is captured as the plain text the grammar read, and cross-references (base, blows, drops, mimics, friends, shapes) are left as names or strings for the `MonsterAssembler` to resolve into domain objects.
   - Coded: before 260815 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord components`** — *record components (33)*
   - Outline: 33 of 33 have an `@param` in the record's Javadoc. Components: `String name, String plural, String base, String glyph, String colour, String speed, String hitPoints, String light, String hearing, String smell, List<String> shapes, String colourCycleGroup, String colourCycleName, String armourClass, String sleepiness, String depth, boolean spellPowerFromSpellLine, String rarity, String experience, List<MonsterBlowParseRecord> blows, List<String> flagsOn, …`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.SpellMessageParseRecord`** — *public record (nested)*
   - Outline: One `message-vis:`, `message-invis:` or `message-miss:` entry: the text that replaces one spell's standard message when the player sees the monster, cannot see it, or the spell misses.
   - Coded: before 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.SpellMessageParseRecord components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `MonsterSpellText.MonsterSpellMessageType messageType, String spellName, String messageString`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterMimicParseRecord`** — *public record (nested)*
   - Outline: One `mimic:` entry: the tval/sval pair of an object kind this monster can disguise itself as, unresolved.
   - Coded: before 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterMimicParseRecord components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `String tVal, String sVal`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterBlowParseRecord`** — *public record (nested)*
   - Outline: One `blow:` entry: a monster attack's method, effect and damage dice, all unresolved.
   - Coded: before 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterBlowParseRecord components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `String method, String effect, String damage`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterDropParseRecord`** — *public record (nested)*
   - Outline: One `drop:` or `drop-base:` entry: an object this monster can drop, with its allocation chance and quantity range, all unresolved.
   - Coded: before 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterDropParseRecord components`** — *record components (5)*
   - Outline: 5 of 5 have an `@param` in the record's Javadoc. Components: `String type, String name, String chance, String min, String max`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterFriendsParseRecord`** — *public record (nested)*
   - Outline: One `friends:` or `friends-base:` entry: an ally summoned alongside this monster, with its chance, count die and group role, all unresolved.
   - Coded: before 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`MonsterParseRecord.MonsterFriendsParseRecord components`** — *record components (4)*
   - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `String chance, String number, String name, String role`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked

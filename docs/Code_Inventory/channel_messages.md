@@ -11,146 +11,146 @@
 ### **`ChannelMessage`** — *public sealed interface (top-level)*
   - Outline: The root of the protocol: anything that can travel on a channel.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`CoreMessage.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/CoreMessage.java)
 
 ### **`CoreMessage`** — *public sealed interface (top-level)*
   - Outline: Everything the core can say to the front end.
   - Coded: before 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.SimpleCoreMessage`** — *record (nested)*
   - Outline: A game event with no data beyond the fact that it happened — the port of C's `event_signal()`.
   - Coded: before 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.SimpleCoreMessage components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `GameEventType gameEventType`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.TextCoreMessage`** — *record (nested)*
   - Outline: A game event carrying one string and nothing else — the shape of C's `event_signal_string()`.
   - Coded: before 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.TextCoreMessage components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `GameEventType gameEventType, String message`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.LifecycleCoreMessage`** — *record (nested)*
   - Outline: Protocol rather than gameplay: the core reporting on its own life, currently only that it has stopped and the front end may now close.
   - Coded: before 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.LifecycleCoreMessage components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `CoreLifecycleEvent event`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.GameEventCoreMessage`** — *record (nested)*
   - Outline: A game event with a `GameEventData` payload, which may be as small as one flag or one string — the port of C's pairing of a `game_event_type` with a `game_event_data` union in the `game_event_handler` callback (`game-event.h`).
   - Coded: before 260909 · Commented: in full 260909 · Later edits: 261224, 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.GameEventCoreMessage components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `GameEventType gameEventType, GameEventData data`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.TextCoreCategoryMessage`** — *record (nested)*
   - Outline: A game event carrying a line of text and its message category — the shape of C's `event_signal_message()` (`game-event.c`), which fills the `message` member of `game_event_data` with the same two values.
   - Coded: on 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreMessage.TextCoreCategoryMessage components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `GameEventType gameEventType, MessageType type, String message`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`UIMessage.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/UIMessage.java)
 
 ### **`UIMessage`** — *public sealed interface (top-level)*
   - Outline: Everything the UI side can say, to the core and to itself.
   - Coded: before 261223 · Commented: in full 261223 · Later edits: 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.LifecycleUIMessage`** — *record (nested)*
   - Outline: Protocol rather than gameplay: the front end telling the core to begin, or to save and shut down.
   - Coded: before 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.LifecycleUIMessage components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `UILifecycleEvent event`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.WindowCloseRequested`** — *record (nested)*
   - Outline: The player clicked the window's close button.
   - Coded: before 261225 · Commented: in full 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.SimpleUIMessage`** — *record (nested)*
   - Outline: A game event with no data beyond the fact that it happened, sent from the UI side rather than the core's - `CoreMessage.SimpleCoreMessage`'s counterpart, same shape, opposite direction.
   - Coded: before 260915 · Commented: in full 261223
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.SimpleUIMessage components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `GameEventType type`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.UIEntriesLoaded`** — *record (nested)*
   - Outline: The front end has finished loading its UI entries, and here is what the core needs of them.
   - Coded: before 261223 · Commented: in full 261223
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIMessage.UIEntriesLoaded components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `List<UIEntrySpec> entrySpecs`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked

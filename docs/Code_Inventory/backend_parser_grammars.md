@@ -11,432 +11,432 @@
 ### **`Directive`** — *public record (top-level)*
   - Outline: One directive line of a data file, as the grammar hands it to an assembler: the directive's name, the values on its line as raw text, and the line it was read from.
   - Coded: on 261114 · Commented: in full 261115 · Later edits: 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Directive components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `String name, List<String> values, int line`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`Effect2Assembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/grammars/Effect2Assembler.java)
 
 ### **`Effect2Assembler`** — *public class (top-level)*
   - Outline: Resolves the `effect:`, `effect-yx:`, `dice:` and `expr:` `Directive`s of one record into domain `Effect`s.
   - Coded: before 261209 · Commented: in full 261209 · Later edits: 260915, 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.logger`** → `Logger` — *private static final field*
   - Outline: Logger for this assembler.
   - Coded: before 261125 · Commented: in full 261029
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.assemble(List<Directive>, String)`** → `List<Effect>` — *public method*
   - Outline: Assemble the effect directives of one record into resolved `Effect`s, in file order.
   - Coded: before 261209 · Commented: in full 261209 · Later edits: 260915
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.checkDirectiveValueCount(Directive, String, int, String)`** → `void` — *private static method*
   - Outline: Stops the load unless the directive has exactly `expected` values.
   - Coded: on 261218 · Commented: in full 261218 · Later edits: 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.parseExpr(Directive, String, Effect)`** → `void` — *private static method*
   - Outline: Binds one `expr:` directive to the effect's dice, as `parse_act_expr` (`obj-init.c`) does: the letter, the base name and the operations text are kept as an `Expression` on the effect.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.parseDice(Directive, String, Effect)`** → `void` — *private static method*
   - Outline: Sets the effect's dice from one `dice:` directive, as `parse_act_dice` (`obj-init.c`) does.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.parseName(Directive, String, Effect)`** → `void` — *private static method*
   - Outline: Fills a new effect from one `effect:` directive, as `grab_effect_data` (`init.c`) does, in C's order: the name, then the sub-type, then the radius, then the other parameter.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.parseEffectYX(Directive, String, Effect)`** → `void` — *private static method*
   - Outline: Sets the effect's `y` and `x` from one `effect-yx:` directive, as `parse_act_effect_yx` (`obj-init.c`) does.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.getWrapper(EffectSubTypeEnum, String, Directive, String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Turns an effect's sub-type token into the payload for its kind, as `effect_subtype` (`effects.c`) does: a projection, timed effect, monster timed effect, summon, shape or earthquake by name; a nourish mode by its four names; a stat, glyph or enchant set by name; the `AWAY` flag for a teleport and the …
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildNone(String, Directive, String)`** → `EffectSubTypeEnum` — *private static method*
   - Outline: Checks the sub-type token of an effect that takes no sub-type of its own.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildTeleportTo(String, Directive, String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type token of a teleport-to effect: the `EF_TELEPORT_TO` case of `effect_subtype` (`effects.c`) accepts only `SELF`, which it gives as 1, and refuses anything else, `AWAY` included.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildTeleport(String, Directive, String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type token of a teleport effect: the `EF_TELEPORT` case of `effect_subtype` (`effects.c`) accepts only `AWAY`, which it gives as 1, and refuses anything else, `SELF` included.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildGlyphType(String, Directive, String)`** → `GlyphType` — *private static method*
   - Outline: Resolves the sub-type token of a glyph effect: the `EF_GLYPH` case of `effect_subtype` (`effects.c`), which knows `WARDING`, as 1, and `DECOY`, as 2 (`GLYPH_NONE` is 0 in `trap.h`).
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildNumericGlyphType(String, Directive, String)`** → `GlyphType` — *private static method*
   - Outline: Resolves a glyph sub-type written as digits.
   - Coded: before 261209 · Commented: in full 261209 · Later edits: 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildEarthquake(String, Directive, String)`** → `Earthquake` — *private static method*
   - Outline: Resolves the sub-type token of an earthquake effect: the `EF_EARTHQUAKE` case of `effect_subtype` (`effects.c`) knows `TARGETED`, as 1, and `NONE`, as 0.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildSummon(String, Directive, String)`** → `Summon` — *private static method*
   - Outline: Resolves the sub-type token of a summon effect: `effect_subtype` (`effects.c`) calls `summon_name_to_idx`, which finds a summon by its name in `summon.txt`.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildPlayerShape(String, Directive, String)`** → `PlayerShape` — *private static method*
   - Outline: Resolves the sub-type token of a shapechange effect: `effect_subtype` (`effects.c`) calls `shape_name_to_idx`, which finds a shape by its name in `shape.txt`.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildMonTimedEffect(String, Directive, String)`** → `MonTimed` — *private static method*
   - Outline: Resolves the sub-type token of a monster timed effect: `effect_subtype` (`effects.c`) calls `mon_timed_name_to_idx`, which finds the effect by the name in `list-mon-timed.h`.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildTimedEffect(String, Directive, String)`** → `TimedEffect` — *private static method*
   - Outline: Resolves the sub-type token of a player timed effect: `effect_subtype` (`effects.c`) calls `timed_name_to_idx` (`player-timed.c`), which finds the effect by name.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildProjection(String, Directive, String)`** → `ProjectionEnum` — *private static method*
   - Outline: Resolves the sub-type token of an effect that takes a projection: `effect_subtype` (`effects.c`) calls `proj_name_to_idx` (`project.c`), which finds the projection by name.
   - Coded: before 261209 · Commented: in full 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildNourish(String, Directive, String)`** → `EffectNourish` — *private static method*
   - Outline: Resolves the sub-type token of a nourish effect: the `EF_NOURISH` case of `effect_subtype` (`effects.c`) knows `INC_BY` (0), `DEC_BY` (1), `SET_TO` (2) and `INC_TO` (3).
   - Coded: before 261209 · Commented: in full 261209 · Later edits: 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildStat(String, Directive, String)`** → `Stats` — *private static method*
   - Outline: Resolves a stat effect's sub-type token, as `stat_name_to_idx` does for the `effect_subtype` cases of the stat effects (`effects.c`).
   - Coded: before 261209 · Commented: in full 261209 · Later edits: 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.buildEnchant(String, Directive, String)`** → `Flag<EffectEnchant>` — *private static method*
   - Outline: Resolves an enchant effect's sub-type token into the set of things it enchants, as the `EF_ENCHANT` case of `effect_subtype` (`effects.c`) does.
   - Coded: before 261209 · Commented: in full 261209 · Later edits: 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Effect2Assembler.createError(String, int, String, String)`** → `DataFileParseException` — *private static method*
   - Outline: Builds the exception for a refused directive and logs its message at `fatal`.
   - Coded: on 261218 · Commented: in full 261218
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`EffectAssembler.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/grammars/EffectAssembler.java)
 
 ### **`EffectAssembler`** — *public class (top-level)*
   - Outline: Resolves the raw `EffectParseRecord`s captured from an `effect:` block into domain `Effect`s.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261026, 261105, 261125, 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.logger`** → `Logger` — *private static final field*
   - Outline: Logger for this assembler.
   - Coded: before 261125 · Commented: in full 261029
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.errorMsgStart`** → `String` — *private static final field*
   - Outline: The opening words of every error message, up to the line number: the message goes on as `errorMsgStart + line + " of file: " + filename + " has ..."`.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.filename`** → `String` — *private static field*
   - Outline: The name of the data file being assembled, for the error messages.
   - Coded: before 261125 · Commented: in full 261029
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.line`** → `int` — *private static field*
   - Outline: The source line of the effect being assembled, for the error messages.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.assemble(List<EffectParseRecord>, String)`** → `List<Effect>` — *public static method*
   - Outline: Assemble every effect in one block into resolved `Effect`s, in the order given.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261105
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.assembleOne(EffectParseRecord)`** → `Effect` — *private static method*
   - Outline: Resolves one `EffectParseRecord` into an `Effect`: the type name to an `EffectEnum`, the sub-type token to a payload-specific `EffectSubTypeWrapper` via `#getWrapperSubType`, the radius, other parameter and `effect-yx:` pair from text to `int`, and the dice expression's bound …
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261125, 261209
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.getWrapperSubType(EffectSubTypeEnum, String)`** → `EffectSubTypeWrapper` — *static method*
   - Outline: Resolves an effect's raw sub-type token into the payload-specific `EffectSubTypeWrapper` its `EffectSubTypeEnum` kind expects.
   - Coded: before 260915 · Commented: in full 261029 · Later edits: 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildProj(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of the effects whose C case in `effect_subtype` (`effects.c`) is `proj_name_to_idx`, the projection effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildTimed(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of the effects whose C case in `effect_subtype` is `timed_name_to_idx`, the player timed-effect effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildNourish(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `NOURISH` effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildMonTimed(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `MON_TIMED_INC` effects, C's `mon_timed_name_to_idx`.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildShapeChange(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `SHAPECHANGE` effects, C's `shape_name_to_idx`.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildSummon(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `SUMMON` effects, C's `summon_name_to_idx`.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildStat(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of the stat effects, C's `stat_name_to_idx`.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildEnchant(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `ENCHANT` effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildEarthquake(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `EARTHQUAKE` effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildGlyph(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `GLYPH` effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildTeleport(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `TELEPORT` effects.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildTeleportTo(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of `TELEPORT_TO` effects, the mirror of `#buildTeleport`.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.buildNone(String)`** → `EffectSubTypeWrapper` — *private static method*
   - Outline: Resolves the sub-type of every effect that takes none.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectAssembler.throwError(String)`** → `DataFileParseException` — *private static method*
   - Outline: Logs a failure at `fatal` and builds the exception that stops the load.
   - Coded: on 261125 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`EffectParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/grammars/EffectParseRecord.java)
 
 ### **`EffectParseRecord`** — *public record (top-level)*
   - Outline: Immutable extraction record for one parsed `effect:` block (the shared effect/dice grammar reused across many data files): the raw, still-unresolved fields, later turned into the `Effect` domain type by `EffectAssembler`.
   - Coded: before 261119 · Commented: in full 261119
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecord components`** — *record components (12)*
   - Outline: 12 of 12 have an `@param` in the record's Javadoc. Components: `String typeInit, String subTypeWrapper, String radius, String other, String diceString, String yVal, String xVal, String expressionChars, String expressionBases, String expressionOperations, String effectMessage, int line`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecord.amendYX(String, String)`** → `EffectParseRecord` — *public method*
   - Outline: A copy of this record with the y and x parameters replaced, for an `effect-yx:` line.
   - Coded: before 261119 · Commented: in full 261119
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecord.amendExpression(String, String, String, String)`** → `EffectParseRecord` — *public method*
   - Outline: A copy of this record with the dice string and the three expression fields replaced as a set, for a `dice:` or `expr:` line.
   - Coded: before 261119 · Commented: in full 261119
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecord.appendMessage(String)`** → `EffectParseRecord` — *public method*
   - Outline: A copy of this record with `text` added to the end of the message, for an `effect-msg:` line.
   - Coded: before 261119 · Commented: in full 261119
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`EffectParseRecordType.java`](../../src/main/java/uk/co/jackoftradesltd/backend/parser/grammars/EffectParseRecordType.java)
 
 ### **`EffectParseRecordType`** — *public record (top-level)*
   - Outline: A parse-time working copy of an `EffectParseRecord` that also says which chain the effect belongs to, so one list can hold the effects of two chains in the order the file gave them.
   - Coded: on 261119 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecordType components`** — *record components (13)*
   - Outline: 13 of 13 have an `@param` in the record's Javadoc. Components: `String type, String typeInit, String subTypeWrapper, String radius, String other, String diceString, String yVal, String xVal, String expressionChars, String expressionBases, String expressionOperations, String effectMessage, int line`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecordType.convertToRecord()`** → `EffectParseRecord` — *public method*
   - Outline: The plain `EffectParseRecord` for this effect: every field except `#type` carried over as it stands.
   - Coded: on 261119 · Commented: in full 261119
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecordType.amendDice(String)`** → `EffectParseRecordType` — *public method*
   - Outline: A copy of this effect with the dice string replaced, for an `effect-dice:` line.
   - Coded: on 261119 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecordType.amendYX(String, String)`** → `EffectParseRecordType` — *public method*
   - Outline: A copy of this effect with the y and x parameters replaced together, for an `effect-yx:` line, as `EffectParseRecord#amendYX` does.
   - Coded: on 261119 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecordType.amendExpression(String, String, String, String)`** → `EffectParseRecordType` — *public method*
   - Outline: A copy of this effect with the dice string and the three expression fields replaced as a set, for an `effect-expr:` line, as `EffectParseRecord#amendExpression` does: the fields are replaced, not added to, so a caller binding a further expression passes back what is held with the new part joined on with …
   - Coded: on 261119 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EffectParseRecordType.appendMessage(String)`** → `EffectParseRecordType` — *public method*
   - Outline: A copy of this effect with `text` added to the end of the message, for an `effect-msg:` line, as `EffectParseRecord#appendMessage` does: joined on with no separator, and the text alone when there is no message yet.
   - Coded: on 261119 · Commented: in full 261125
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked

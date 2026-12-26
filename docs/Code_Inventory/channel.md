@@ -11,140 +11,140 @@
 ### **`Channels`** — *public record (top-level)*
   - Outline: The two queues the halves of the game talk over, and the channel ends built on them.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Channels components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `CoreChannel coreChannel, UIChannel uiChannel, EDTChannel edtChannel`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Channels.create()`** → `Channels` — *public static method*
   - Outline: Creates the two queues and the five views onto them.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`CoreChannel.java`](../../src/main/java/uk/co/jackoftradesltd/channel/CoreChannel.java)
 
 ### **`CoreChannel`** — *public record (top-level)*
   - Outline: Everything the core is allowed to do with the channels, and nothing else.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`CoreChannel components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `CoreReceiver coreReceiver, CoreSender coreSender`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`EDTChannel.java`](../../src/main/java/uk/co/jackoftradesltd/channel/EDTChannel.java)
 
 ### **`EDTChannel`** — *public record (top-level)*
   - Outline: The EDT's own view of the channels: it can post a message to the UI thread, and nothing else.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EDTChannel components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `EDTSender edtSender`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`EDTSender.java`](../../src/main/java/uk/co/jackoftradesltd/channel/EDTSender.java)
 
 ### **`EDTSender`** — *public class (top-level)*
   - Outline: The EDT's writing end of the UI thread's inbox, on which the window listener reports that the player has asked to close the window.
   - Coded: before 260902 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EDTSender.queue`** → `LinkedBlockingQueue<ChannelMessage>` — *private final field*
   - Outline: The UI thread's inbox.
   - Coded: before 260902 · Commented: unstamped · Later edits: 260915
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EDTSender.EDTSender(LinkedBlockingQueue<ChannelMessage>)`** — *public constructor*
   - Outline: Wraps the queue it is given, without copying it: the `UIReceiver` must hold the same object, or nothing sent here is ever delivered.
   - Coded: before 260902 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`EDTSender.send(UIMessage)`** → `void` — *public method*
   - Outline: ``
   - Coded: before 260902 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`Receiver.java`](../../src/main/java/uk/co/jackoftradesltd/channel/Receiver.java)
 
 ### **`Receiver`** — *public interface (top-level)*
   - Outline: A receive-only view of one channel, typed to everything that can arrive on it.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Receiver.receive()`** → `T` — *method*
   - Outline: Waits for the next message and returns it.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`Sender.java`](../../src/main/java/uk/co/jackoftradesltd/channel/Sender.java)
 
 ### **`Sender`** — *public interface (top-level)*
   - Outline: A send-only view of one channel, narrowed to the messages its holder is entitled to send.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`Sender.send(T)`** → `void` — *method*
   - Outline: Sends a message and returns immediately.
   - Coded: before 261224 · Commented: in full 261224
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 
 ## [`StartupOptions.java`](../../src/main/java/uk/co/jackoftradesltd/channel/StartupOptions.java)
 
 ### **`StartupOptions`** — *public record (top-level)*
   - Outline: The command line, parsed: the start-up settings the `-` switches chose, in one immutable value.
   - Coded: before 261223 · Commented: in full 261223
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`StartupOptions components`** — *record components (7)*
   - Outline: 7 of 7 have an `@param` in the record's Javadoc. Components: `boolean selectSavefile, boolean startNewCharacter, boolean resurrectDeadCharacter, boolean requestGraphicsMode, String useSpecificCharacter, String useSoundModule, List<String> useModuleSystem`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`StartupOptions.StartupOptions(compact)`** — *public compact constructor*
   - Outline: Replace `useModuleSystem` with an unmodifiable copy, and take the other six components as given.
   - Coded: on 261223 · Commented: in full 261223
@@ -158,14 +158,14 @@
 ### **`UIChannel`** — *public record (top-level)*
   - Outline: Everything the UI half is allowed to do with the channels, and nothing else.
   - Coded: before 261223 · Commented: in full 261223 · Later edits: 261225
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`UIChannel components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `UIReceiver uiReceiver, UISender uiSender`.
   - Coded and commented dates: see the record item above.
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked

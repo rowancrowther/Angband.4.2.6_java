@@ -19,10 +19,10 @@ package uk.co.jackoftradesltd.channel.messages.data;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
-import uk.co.jackoftradesltd.middle.cave.Loc;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 import java.util.ArrayList;
@@ -67,8 +67,8 @@ class EventDataTest {
         assertInstanceOf(GameEventData.class, new EventDataBolt(ProjectionEnum.PROJ_FIRE, true, true, true,
                 new EventDataGrid(1, 2), new EventDataGrid(3, 4)));
         assertInstanceOf(GameEventData.class, new EventDataBirthPoints(new int[5], new int[5], 20));
-        assertInstanceOf(GameEventData.class, new EventDataExplosion(1, 0, new ArrayList<>(), false,
-                new ArrayList<>(), new ArrayList<>(), Loc.zero));
+        assertInstanceOf(GameEventData.class, new EventDataExplosion(ProjectionEnum.PROJ_FIRE, 0,
+                new ArrayList<>(), false, new ArrayList<>(), new ArrayList<>(), new EventDataGrid(0, 0)));
         assertInstanceOf(GameEventData.class, new EventDataStat(1, 2));
         assertInstanceOf(GameEventData.class, new EventDataStrings("a", "b"));
     }
@@ -623,159 +623,160 @@ class EventDataTest {
 
     /**
      * Tests for {@link EventDataExplosion}, the port of C's {@code explosion} struct
-     * ({@code game-event.h:141-150}).
+     * ({@code game-event.h}).
      *
-     * <p>{@code projType} and {@code numGrids} are both {@code int} and adjacent in the
-     * constructor, the same argument-order risk the class doc above calls out, so
-     * {@link #swappingProjTypeAndNumGridsIsADifferentPayload} pins the order against
-     * {@code event_signal_blast}'s parameter list ({@code game-event.c:206-213}), which
-     * takes {@code proj_type} before {@code num_grids}. The three per-grid lists are
-     * different generic types ({@code ArrayList<Integer>}, {@code ArrayList<Boolean>},
-     * {@code ArrayList<Loc>}), so a swap between any pair of them would not compile —
-     * that risk does not need a runtime guard.
+     * <p>No two neighbouring components share a type, and the three per-grid lists hold three
+     * different element types, so a swapped pair of arguments does not compile and needs no test.
+     * What the tests pin instead is what the constructor refuses. C's {@code project()}
+     * ({@code project.c}) always sends three real arrays with {@code num_grids} entries filled in
+     * each, and a type and a centre passed by value, so anything less is a caller's bug.
+     *
+     * <p>Class Explosions coded before 261225, rewritten for the record and its new guards on 261225,
+     * commented in full on 261225.
      *
      * @author Rowan Crowther
      */
     @Nested
     class Explosions {
 
+        private static final ProjectionEnum FIRE = ProjectionEnum.PROJ_FIRE;
+        private static final EventDataGrid CENTRE = new EventDataGrid(5, 9);
+
         /**
-         * Every component read back by name, with the parallel lists holding values no
-         * uniform pattern would survive a shuffle of.
+         * Two-grid lists that are valid together, for the tests that spoil one argument at a time.
          */
-        @Test
-        void anExplosionCarriesEveryComponentInOrder() {
-            ArrayList<Integer> distances = new ArrayList<>(List.of(0, 1, 1, 2));
-            ArrayList<Boolean> seen = new ArrayList<>(List.of(true, false, true, false));
-            ArrayList<Loc> grids = new ArrayList<>(List.of(
-                    Loc.row(5).col(5), Loc.row(4).col(5), Loc.row(5).col(6), Loc.row(6).col(5)));
-            Loc centre = Loc.row(5).col(5);
+        private static final List<Integer> DISTANCES = List.of(0, 1);
+        private static final List<Boolean> SEEN = List.of(true, false);
+        private static final List<EventDataGrid> GRIDS = List.of(CENTRE, new EventDataGrid(4, 9));
 
-            EventDataExplosion explosion = new EventDataExplosion(3, 4, distances, true, seen, grids, centre);
+        /**
+         * Asserts that the payload is refused and that the message names the component at fault.
+         */
+        private void assertRefused(String component, Executable construction) {
+            IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, construction);
 
-            assertEquals(3, explosion.getProjType(), "first int is the projection type");
-            assertEquals(4, explosion.getNumGrids(), "second int is the grid count");
-            assertEquals(distances, explosion.getDistanceToGrid());
-            assertTrue(explosion.isDrawing());
-            assertEquals(seen, explosion.getPlayerSeesGrid());
-            assertEquals(grids, explosion.getBlastGrid());
-            assertEquals(centre, explosion.getCentre());
+            assertTrue(thrown.getMessage().contains(component), thrown.getMessage());
         }
 
         /**
-         * The transposition guard proper: the same two ints the other way round must not
-         * read back the same values.
+         * Every component read back by name. The grids are listed nearest first, the order C's
+         * {@code project()} sorts them into, with the distance of each from the centre.
          */
         @Test
-        void swappingProjTypeAndNumGridsIsADifferentPayload() {
-            EventDataExplosion explosion = new EventDataExplosion(3, 9, new ArrayList<>(), false,
-                    new ArrayList<>(), new ArrayList<>(), Loc.zero);
+        void anExplosionCarriesEveryComponent() {
+            List<Integer> distances = List.of(0, 1, 1, 2);
+            List<Boolean> seen = List.of(true, false, true, false);
+            List<EventDataGrid> grids = List.of(CENTRE, new EventDataGrid(4, 9),
+                    new EventDataGrid(5, 10), new EventDataGrid(7, 9));
 
-            assertEquals(3, explosion.getProjType());
-            assertNotEquals(9, explosion.getProjType());
-            assertEquals(9, explosion.getNumGrids());
+            EventDataExplosion explosion = new EventDataExplosion(FIRE, 4, distances, true, seen, grids, CENTRE);
+
+            assertEquals(ProjectionEnum.PROJ_FIRE, explosion.projType());
+            assertEquals(4, explosion.numGrids());
+            assertEquals(List.of(0, 1, 1, 2), explosion.distanceToGrid());
+            assertTrue(explosion.drawing());
+            assertEquals(List.of(true, false, true, false), explosion.playerSeesGrid());
+            assertEquals(grids, explosion.blastGrid());
+            assertEquals(new EventDataGrid(5, 9), explosion.centre());
         }
 
         /**
-         * C's struct fields for the three per-grid arrays are bare pointers into the
-         * caller's own arrays — {@code event_signal_blast} never copies. The port's
-         * getters must be just as transparent: the very list instances handed to the
-         * constructor, not defensive copies of them.
+         * C's {@code event_signal_blast} ({@code game-event.c}) stores the three pointers it is given
+         * and copies nothing, and the record does the same with its lists. The lists here are empty
+         * and {@code numGrids} is 0, the smallest payload the size check lets through.
          */
         @Test
-        void gettersReturnTheSameListInstancesGivenToTheConstructor() {
+        void theRecordStoresTheListsItIsGiven() {
             ArrayList<Integer> distances = new ArrayList<>();
             ArrayList<Boolean> seen = new ArrayList<>();
-            ArrayList<Loc> grids = new ArrayList<>();
+            ArrayList<EventDataGrid> grids = new ArrayList<>();
 
-            EventDataExplosion explosion = new EventDataExplosion(1, 0, distances, false, seen, grids, Loc.zero);
+            EventDataExplosion explosion = new EventDataExplosion(FIRE, 0, distances, false, seen, grids, CENTRE);
 
-            assertSame(distances, explosion.getDistanceToGrid());
-            assertSame(seen, explosion.getPlayerSeesGrid());
-            assertSame(grids, explosion.getBlastGrid());
+            assertSame(distances, explosion.distanceToGrid());
+            assertSame(seen, explosion.playerSeesGrid());
+            assertSame(grids, explosion.blastGrid());
         }
 
         /**
-         * {@code project.c:761-766}: when no grid has been recorded yet, the explosion
-         * centre itself is stored first, as {@code blast_grid[0]} at
-         * {@code distance_to_grid[0] == 0} — the one-grid case, and the real starting
-         * state every wider blast grows from.
+         * C passes {@code proj_type} as an {@code int}, which cannot be missing.
          */
         @Test
-        void theCentreGridIsStoredAtDistanceZero() {
-            ArrayList<Integer> distances = new ArrayList<>(List.of(0));
-            ArrayList<Loc> grids = new ArrayList<>(List.of(Loc.row(10).col(10)));
-
-            EventDataExplosion explosion = new EventDataExplosion(1, 1, distances, true,
-                    new ArrayList<>(List.of(true)), grids, Loc.row(10).col(10));
-
-            assertEquals(1, explosion.getNumGrids());
-            assertEquals(0, explosion.getDistanceToGrid().get(0));
-            assertEquals(explosion.getCentre(), explosion.getBlastGrid().get(0));
+        void aNullProjectionTypeIsRejectedByName() {
+            assertRefused("projType", () -> new EventDataExplosion(null, 2, DISTANCES, true, SEEN, GRIDS, CENTRE));
         }
 
         /**
-         * Builds an explosion with the given blast list and centre and valid everything else.
-         */
-        private EventDataExplosion explosionWith(ArrayList<Loc> grids, Loc centre) {
-            return new EventDataExplosion(1, 1, new ArrayList<>(List.of(0)), true,
-                    new ArrayList<>(List.of(true)), grids, centre);
-        }
-
-        /**
-         * C fills {@code blast_grid} with {@code num_grids} real grids, and (0, 0) is a real grid on
-         * the map, so a missing list is a caller bug and is rejected rather than replaced.
-         */
-        @Test
-        void aNullBlastGridListIsRejectedByName() {
-            IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
-                    () -> explosionWith(null, Loc.row(3).col(4)));
-
-            assertTrue(thrown.getMessage().contains("blastGrid"), thrown.getMessage());
-            assertFalse(thrown.getMessage().contains("centre"), thrown.getMessage());
-        }
-
-        /**
-         * C passes {@code centre} as a {@code struct loc} by value, which cannot be null; storing
-         * {@link Loc#zero} would draw the blast in the top-left corner and hide the bug.
+         * C passes {@code centre} as a {@code struct loc} by value, which cannot be missing. Storing
+         * (0, 0) in its place would draw the blast in the top-left corner and hide the bug.
          */
         @Test
         void aNullCentreIsRejectedByName() {
-            IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
-                    () -> explosionWith(new ArrayList<>(List.of(Loc.row(3).col(4))), null));
-
-            assertTrue(thrown.getMessage().contains("centre"), thrown.getMessage());
-            assertFalse(thrown.getMessage().contains("blastGrid"), thrown.getMessage());
+            assertRefused("centre", () -> new EventDataExplosion(FIRE, 2, DISTANCES, true, SEEN, GRIDS, null));
         }
 
         /**
-         * A null element is rejected, and the message gives the index of the first null so the
-         * producer can find it. The list has two nulls, to show it is the first that is reported.
+         * C's three arrays always exist, so each list is refused when it is {@code null}.
          */
         @Test
-        void aNullBlastGridElementIsRejectedWithItsIndex() {
-            ArrayList<Loc> grids = new ArrayList<>(Arrays.asList(
-                    Loc.row(1).col(1), null, Loc.row(2).col(2), null));
-
-            IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
-                    () -> explosionWith(grids, Loc.row(1).col(1)));
-
-            assertTrue(thrown.getMessage().contains("blastGrid"), thrown.getMessage());
-            assertTrue(thrown.getMessage().contains("value: 1 "), thrown.getMessage());
+        void aNullListIsRejectedByName() {
+            assertAll(
+                    () -> assertRefused("distanceToGrid",
+                            () -> new EventDataExplosion(FIRE, 2, null, true, SEEN, GRIDS, CENTRE)),
+                    () -> assertRefused("playerSeesGrid",
+                            () -> new EventDataExplosion(FIRE, 2, DISTANCES, true, null, GRIDS, CENTRE)),
+                    () -> assertRefused("blastGrid",
+                            () -> new EventDataExplosion(FIRE, 2, DISTANCES, true, SEEN, null, CENTRE)));
         }
 
         /**
-         * The origin is a real grid, not a stand-in for a missing one: a list that holds
-         * {@link Loc#zero} deliberately, and a centre at the origin, are accepted and kept as given.
+         * C's arrays hold plain {@code int}, {@code bool} and {@code struct loc} values, none of which
+         * can be missing. The {@code null} is the second of two entries, so the sizes are right and
+         * only the element check can refuse it.
+         */
+        @Test
+        void aNullElementIsRejectedByTheNameOfItsList() {
+            assertAll(
+                    () -> assertRefused("distanceToGrid", () -> new EventDataExplosion(FIRE, 2,
+                            Arrays.asList(0, null), true, SEEN, GRIDS, CENTRE)),
+                    () -> assertRefused("playerSeesGrid", () -> new EventDataExplosion(FIRE, 2,
+                            DISTANCES, true, Arrays.asList(true, null), GRIDS, CENTRE)),
+                    () -> assertRefused("blastGrid", () -> new EventDataExplosion(FIRE, 2,
+                            DISTANCES, true, SEEN, Arrays.asList(CENTRE, null), CENTRE)));
+        }
+
+        /**
+         * C's {@code num_grids} counts the filled entries of all three arrays at once, and
+         * {@code display_explosion} ({@code ui-display.c}) loops up to it. Each list is made one too
+         * long on its own, so dropping any one of the three comparisons fails here, and the last case
+         * makes the count itself too big.
+         */
+        @Test
+        void aListWhoseSizeIsNotNumGridsIsRejected() {
+            assertAll(
+                    () -> assertRefused("2 long", () -> new EventDataExplosion(FIRE, 2,
+                            List.of(0, 1, 1), true, SEEN, GRIDS, CENTRE)),
+                    () -> assertRefused("2 long", () -> new EventDataExplosion(FIRE, 2,
+                            DISTANCES, true, List.of(true, false, true), GRIDS, CENTRE)),
+                    () -> assertRefused("2 long", () -> new EventDataExplosion(FIRE, 2,
+                            DISTANCES, true, SEEN, List.of(CENTRE, CENTRE, CENTRE), CENTRE)),
+                    () -> assertRefused("3 long", () -> new EventDataExplosion(FIRE, 3,
+                            DISTANCES, true, SEEN, GRIDS, CENTRE)));
+        }
+
+        /**
+         * (0, 0) is a real grid on the map, not a stand-in for a missing one, so it is accepted both
+         * in the list and as the centre.
          */
         @Test
         void theOriginIsAnAcceptedGridAndCentre() {
-            ArrayList<Loc> grids = new ArrayList<>(List.of(Loc.zero, Loc.row(1).col(1)));
+            EventDataGrid origin = new EventDataGrid(0, 0);
 
-            EventDataExplosion explosion = explosionWith(grids, Loc.zero);
+            EventDataExplosion explosion = new EventDataExplosion(FIRE, 2, DISTANCES, true, SEEN,
+                    List.of(origin, new EventDataGrid(1, 0)), origin);
 
-            assertSame(grids, explosion.getBlastGrid());
-            assertSame(Loc.zero, explosion.getCentre());
+            assertEquals(new EventDataGrid(0, 0), explosion.blastGrid().get(0));
+            assertEquals(new EventDataGrid(0, 0), explosion.centre());
         }
     }
 }

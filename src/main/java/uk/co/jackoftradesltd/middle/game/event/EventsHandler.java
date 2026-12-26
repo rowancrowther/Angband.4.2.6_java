@@ -391,33 +391,37 @@ public interface EventsHandler {
     }
 
     /**
-     * Send a signal to dispatch all events of a given type with an Explosion
+     * Send a signal to dispatch all events of a given type with an Explosion. The port of C's
+     * {@code event_signal_blast} ({@code game-event.c}).
      *
-     * <p>The payload constructor rejects a {@code null} {@code blastGrid}, a {@code null}
-     * {@code centre} and a {@code null} element of {@code blastGrid}, so this method throws before
-     * anything is dispatched. See {@link EventDataExplosion#EventDataExplosion}.
+     * <p>The payload constructor refuses anything missing and any list whose size is not
+     * {@code numGrids}, so this method throws before anything is dispatched. The lists are not
+     * copied, so the caller must not change them afterwards. See
+     * {@link EventDataExplosion#EventDataExplosion}.
      *
-     * <p>Function eventSignalBlast null rule noted on 261012.
+     * <p>Function eventSignalBlast coded on or before 261012, commented in full on 261225.
      *
      * @param eventType      The event we are signalling
-     * @param projType       The projection type - TODO: currently integer, probably will change to an enum
-     * @param numGrids       The number of grids affected by the explosion
-     * @param distanceToGrid The distance to the grids from the Loc of the player
-     * @param drawing        Whether we are drawing the explosion?
+     * @param projType       The projection type
+     * @param numGrids       The number of grids affected by the explosion, and so the size of each list
+     * @param distanceToGrid The distance of each grid from the centre of the explosion
+     * @param drawing        Whether each radius should still take its usual delay when the player has
+     *                       seen none of the explosion so far
      * @param playerSeesGrid Whether the player sees the explosion on a particular grid
      * @param blastGrid      The grids we are blasting with this explosion
      * @param centre         The centre of the explosion
-     * @throws IllegalArgumentException if {@code blastGrid} or {@code centre} is {@code null}, or
-     *                                  if {@code blastGrid} holds a {@code null} element
+     * @throws IllegalArgumentException if {@code projType}, {@code centre} or any of the three lists
+     *                                  is {@code null}, if a list holds a {@code null} element, or if
+     *                                  the size of a list is not {@code numGrids}
      */
     default void eventSignalBlast(GameEventType eventType,
-                                  int projType,
+                                  ProjectionEnum projType,
                                   int numGrids,
                                   ArrayList<Integer> distanceToGrid,
                                   boolean drawing,
                                   ArrayList<Boolean> playerSeesGrid,
-                                  ArrayList<Loc> blastGrid,
-                                  Loc centre) {
+                                  ArrayList<EventDataGrid> blastGrid,
+                                  EventDataGrid centre) {
         gameEventDispatch(eventType, new EventDataExplosion(projType, numGrids, distanceToGrid, drawing, playerSeesGrid,
                 blastGrid, centre));
     }

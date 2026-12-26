@@ -16,66 +16,66 @@
 
 ## Totals
 
-- 634 files, 7415 items.
-- Checked (every one of the four boxes ticked): 200 of 634 files, 1528 of 7415 items.
+- 634 files, 7402 items.
+- Checked (every one of the four boxes ticked): 12 of 634 files, 111 of 7402 items.
 
 ## Packages
 
-- [x] [`(source root)`](source_root.md) — 2 files, 12 items
-- [x] [`backend`](backend.md) — 1 files, 4 items
-- [x] [`backend/io`](backend_io.md) — 5 files, 68 items
-- [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
-- [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
-- [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
-- [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
-- [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
-- [x] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
-- [x] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
-- [x] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
-- [x] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
-- [x] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
-- [x] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
-- [x] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
-- [x] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
-- [x] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
-- [x] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
-- [x] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
-- [x] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
-- [x] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
-- [x] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
-- [x] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
-- [x] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
-- [x] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
-- [x] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
-- [x] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
-- [x] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
-- [x] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
-- [x] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
-- [x] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
-- [x] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
-- [x] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
-- [x] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
-- [x] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
-- [x] [`backend/parser/projection`](backend_parser_projection.md) — 2 files, 10 items
-- [x] [`backend/parser/quest`](backend_parser_quest.md) — 2 files, 12 items
-- [x] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 6 items
-- [x] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 6 items
-- [x] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 6 items
-- [x] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
-- [x] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 6 items
-- [x] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 8 items
-- [x] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 6 items
-- [x] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
-- [x] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
-- [x] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
-- [x] [`channel`](channel.md) — 8 files, 20 items
-- [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
-- [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
-- [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
-- [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
-- [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
-- [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 132 items
+- [ ] [`(source root)`](source_root.md) — 2 files, 12 items
+- [ ] [`backend`](backend.md) — 1 files, 4 items
+- [ ] [`backend/io`](backend_io.md) — 5 files, 68 items
+- [ ] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
+- [ ] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
+- [ ] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
+- [ ] [`backend/parser`](backend_parser.md) — 41 files, 202 items
+- [ ] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
+- [ ] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
+- [ ] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
+- [ ] [`backend/parser/blowmethod`](backend_parser_blowmethod.md) — 2 files, 7 items
+- [ ] [`backend/parser/body`](backend_parser_body.md) — 2 files, 8 items
+- [ ] [`backend/parser/brand`](backend_parser_brand.md) — 2 files, 8 items
+- [ ] [`backend/parser/chesttrap`](backend_parser_chesttrap.md) — 2 files, 7 items
+- [ ] [`backend/parser/curse`](backend_parser_curse.md) — 3 files, 9 items
+- [ ] [`backend/parser/dungeonprofile`](backend_parser_dungeonprofile.md) — 5 files, 23 items
+- [ ] [`backend/parser/egoitem`](backend_parser_egoitem.md) — 2 files, 30 items
+- [ ] [`backend/parser/flavour`](backend_parser_flavour.md) — 4 files, 13 items
+- [ ] [`backend/parser/gameconstants`](backend_parser_gameconstants.md) — 2 files, 32 items
+- [ ] [`backend/parser/grammars`](backend_parser_grammars.md) — 5 files, 60 items
+- [ ] [`backend/parser/hint`](backend_parser_hint.md) — 2 files, 4 items
+- [ ] [`backend/parser/history`](backend_parser_history.md) — 2 files, 5 items
+- [ ] [`backend/parser/itemobject`](backend_parser_itemobject.md) — 2 files, 6 items
+- [ ] [`backend/parser/monster`](backend_parser_monster.md) — 2 files, 16 items
+- [ ] [`backend/parser/monsterbase`](backend_parser_monsterbase.md) — 2 files, 5 items
+- [ ] [`backend/parser/monsterspell`](backend_parser_monsterspell.md) — 3 files, 9 items
+- [ ] [`backend/parser/names`](backend_parser_names.md) — 2 files, 5 items
+- [ ] [`backend/parser/objectbase`](backend_parser_objectbase.md) — 2 files, 9 items
+- [ ] [`backend/parser/objectproperty`](backend_parser_objectproperty.md) — 2 files, 25 items
+- [ ] [`backend/parser/pain`](backend_parser_pain.md) — 2 files, 6 items
+- [ ] [`backend/parser/pit`](backend_parser_pit.md) — 2 files, 5 items
+- [ ] [`backend/parser/playerclass`](backend_parser_playerclass.md) — 10 files, 28 items
+- [ ] [`backend/parser/playerproperty`](backend_parser_playerproperty.md) — 2 files, 6 items
+- [ ] [`backend/parser/playerrace`](backend_parser_playerrace.md) — 2 files, 5 items
+- [ ] [`backend/parser/playertimed`](backend_parser_playertimed.md) — 2 files, 10 items
+- [ ] [`backend/parser/projection`](backend_parser_projection.md) — 2 files, 10 items
+- [ ] [`backend/parser/quest`](backend_parser_quest.md) — 2 files, 12 items
+- [ ] [`backend/parser/realm`](backend_parser_realm.md) — 2 files, 6 items
+- [ ] [`backend/parser/roomprofile`](backend_parser_roomprofile.md) — 2 files, 6 items
+- [ ] [`backend/parser/shape`](backend_parser_shape.md) — 2 files, 6 items
+- [ ] [`backend/parser/slay`](backend_parser_slay.md) — 2 files, 6 items
+- [ ] [`backend/parser/summon`](backend_parser_summon.md) — 2 files, 6 items
+- [ ] [`backend/parser/terrainfeature`](backend_parser_terrainfeature.md) — 2 files, 8 items
+- [ ] [`backend/parser/trap`](backend_parser_trap.md) — 2 files, 6 items
+- [ ] [`backend/parser/vault`](backend_parser_vault.md) — 2 files, 17 items
+- [ ] [`backend/parser/visuals`](backend_parser_visuals.md) — 4 files, 13 items
+- [ ] [`backend/parser/world`](backend_parser_world.md) — 2 files, 4 items
+- [ ] [`channel`](channel.md) — 8 files, 20 items
+- [ ] [`channel/colour`](channel_colour.md) — 2 files, 17 items
+- [ ] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
+- [ ] [`channel/directories`](channel_directories.md) — 1 files, 29 items
+- [ ] [`channel/enums`](channel_enums.md) — 8 files, 37 items
+- [ ] [`channel/globals`](channel_globals.md) — 2 files, 13 items
+- [ ] [`channel/messages`](channel_messages.md) — 3 files, 20 items
+- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 6115 ticked boxes carried over onto matching items.
+- 447 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

@@ -214,8 +214,8 @@
 ## [`EventDataMessage.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataMessage.java)
 
 ### **`EventDataMessage`** — *public record (top-level)*
-  - Outline: `GameEventData` payload carrying a line of text for the player and the category it falls under — the port of C's `game_event_data.message` (`src/game-event.h`), signalled from `msgt` (`src/message.c`).
-  - Coded: unstamped · Commented: unstamped
+  - Outline: `GameEventData` payload carrying a message category and, usually, a line of text for the player — the port of the `message` arm of C's `game_event_data` union (`[C] game-event.h`), signalled by `event_signal_message`.
+  - Coded: before 261226 · Commented: in full 261226
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

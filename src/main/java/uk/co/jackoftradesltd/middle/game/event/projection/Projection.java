@@ -18,10 +18,10 @@
 package uk.co.jackoftradesltd.middle.game.event.projection;
 
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
-import uk.co.jackoftradesltd.middle.numerics.Random;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.middle.combat.enums.ProjectionType;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.middle.numerics.Random;
 
 /**
  * The definition of one projection type, as loaded from {@code projection.txt} — its identity, the

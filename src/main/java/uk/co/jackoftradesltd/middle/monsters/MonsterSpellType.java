@@ -18,8 +18,8 @@
 package uk.co.jackoftradesltd.middle.monsters;
 
 import org.jetbrains.annotations.Contract;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.middle.effect.Effect;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterSpell;
 
 import java.util.ArrayList;

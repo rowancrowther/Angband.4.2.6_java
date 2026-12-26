@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.MonsterBaseReader;
 import uk.co.jackoftradesltd.backend.parser.PainReader;
 import uk.co.jackoftradesltd.backend.parser.SummonReader;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.globals.registry.MonsterRegistry;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 

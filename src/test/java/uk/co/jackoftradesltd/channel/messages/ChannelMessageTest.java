@@ -19,17 +19,13 @@ package uk.co.jackoftradesltd.channel.messages;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
-import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
-import uk.co.jackoftradesltd.channel.enums.GameEventType;
-import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
+import uk.co.jackoftradesltd.channel.enums.*;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataBoolean;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataGrid;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
 import uk.co.jackoftradesltd.channel.uichannel.UIEntrySpec;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 import java.util.ArrayList;
 import java.util.List;

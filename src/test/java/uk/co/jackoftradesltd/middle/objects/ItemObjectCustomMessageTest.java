@@ -17,16 +17,12 @@
 
 package uk.co.jackoftradesltd.middle.objects;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.channel.utils.Flag;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
@@ -124,10 +120,11 @@ class ItemObjectCustomMessageTest {
     /**
      * Stands a capturing bus in front of the real one, and empties the message log.
      *
-     * <p>The log has to be cleared because {@link uk.co.jackoftradesltd.middle.Message} coalesces a
-     * message identical to the newest entry and decorates the text it signals with a
-     * {@code " (x2)"} count. The log is static and outlives a test, so two tests that expect the
-     * same text would otherwise fail on whichever ran second.
+     * <p>The log is cleared because {@link uk.co.jackoftradesltd.middle.Message} keeps it in a
+     * static field that outlives a test, so each test would otherwise start with the last one's
+     * entries. The repeat count stays in the log; the text signalled is always plain.
+     *
+     * <p>Function setUp coded before 261226, commented in full on 261226.
      *
      * @throws Exception if the log cannot be reached
      */

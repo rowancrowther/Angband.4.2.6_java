@@ -21,9 +21,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -411,6 +411,19 @@ class EventDataTest {
         void theSameTextUnderADifferentTypeIsADifferentMessage() {
             assertNotEquals(new EventDataMessage(MessageType.MSG_GENERIC, "same words"),
                     new EventDataMessage(MessageType.MSG_HIT, "same words"));
+        }
+
+        /**
+         * C's {@code sound} ({@code message.c}) signals a category with a {@code NULL} text, and
+         * {@code bell} does the same under {@code MSG_BELL}. No text is not empty text.
+         */
+        @Test
+        void aPayloadMayCarryACategoryAlone() {
+            EventDataMessage sound = new EventDataMessage(MessageType.MSG_BELL, null);
+
+            assertEquals(MessageType.MSG_BELL, sound.type());
+            assertNull(sound.message());
+            assertNotEquals(new EventDataMessage(MessageType.MSG_BELL, ""), sound);
         }
     }
 

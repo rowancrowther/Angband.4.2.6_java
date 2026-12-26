@@ -72,7 +72,7 @@
 - [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
-- [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
+- [x] [`channel/enums`](channel_enums.md) — 9 files, 43 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 120 items
@@ -119,7 +119,7 @@
 - [ ] [`middle/combat`](middle_combat.md) — 3 files, 40 items
 - [ ] [`middle/combat/enums`](middle_combat_enums.md) — 3 files, 6 items
 - [ ] [`middle/effect`](middle_effect.md) — 7 files, 125 items
-- [ ] [`middle/enums`](middle_enums.md) — 11 files, 60 items
+- [ ] [`middle/enums`](middle_enums.md) — 10 files, 54 items
 - [ ] [`middle/game`](middle_game.md) — 4 files, 41 items
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
 - [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 43 items
@@ -151,8 +151,4 @@
 
 - 6175 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- channel_messages_data.md → EventDataLongStat.java → EventDataLongStat components
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

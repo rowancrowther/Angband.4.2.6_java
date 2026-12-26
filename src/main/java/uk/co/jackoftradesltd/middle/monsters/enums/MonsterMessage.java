@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.monsters.enums;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 /**
  * The set of templated messages describing what happens to a monster (dies, resists, wakes up,

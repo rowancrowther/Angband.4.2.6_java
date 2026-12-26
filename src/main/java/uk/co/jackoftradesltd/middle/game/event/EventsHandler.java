@@ -21,11 +21,11 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.middle.cave.Loc;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.enums.Stats;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
@@ -344,10 +344,21 @@ public interface EventsHandler {
     }
 
     /**
-     * Send a signal to dispatch all events of a given type with a Message data type
+     * Send a signal to dispatch all events of a given type with a message category and its text -
+     * the port of C's {@code event_signal_message} ({@code game-event.c}).
+     *
+     * <p>C stores both in the {@code message} arm of its {@code game_event_data} union without
+     * checking either; here they are wrapped, unchanged, in an {@link EventDataMessage} and passed
+     * to {@link #gameEventDispatch}. A {@code null} text is legal: C's {@code sound}
+     * ({@code message.c}) signals {@code EVENT_SOUND} with a category and no text, and so does the
+     * port's.
+     *
+     * <p>Function eventSignalMessage coded before 261226, commented in full on 261226.
      *
      * @param eventType The event type we are signalling
-     * @param message   The Message we are using in signalling the event
+     * @param type      The category of the message; becomes {@link EventDataMessage#type()}
+     * @param message   The text, already formatted, or {@code null} for none; becomes
+     *                  {@link EventDataMessage#message()}
      */
     default void eventSignalMessage(GameEventType eventType, MessageType type, String message) {
         gameEventDispatch(eventType, new EventDataMessage(type, message));

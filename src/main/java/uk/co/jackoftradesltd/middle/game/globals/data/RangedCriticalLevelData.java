@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.game.globals.data;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 /**
  * Ranged critical level, used to determine the level of the critical, and extra damage

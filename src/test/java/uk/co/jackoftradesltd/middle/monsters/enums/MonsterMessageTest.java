@@ -19,7 +19,7 @@ package uk.co.jackoftradesltd.middle.monsters.enums;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 import java.util.List;
 

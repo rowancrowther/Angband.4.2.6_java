@@ -19,8 +19,8 @@ package uk.co.jackoftradesltd.channel.messages;
 
 import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 /**
  * Everything the core can say to the front end.

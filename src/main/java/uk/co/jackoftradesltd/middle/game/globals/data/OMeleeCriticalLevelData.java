@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.game.globals.data;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 /**
  * Level for non-standard (O) melee criticals. These are normally visited in the order they are

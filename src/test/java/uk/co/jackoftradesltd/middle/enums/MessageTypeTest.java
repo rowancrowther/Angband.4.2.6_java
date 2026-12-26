@@ -19,6 +19,7 @@ package uk.co.jackoftradesltd.middle.enums;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 import static org.junit.jupiter.api.Assertions.*;
 

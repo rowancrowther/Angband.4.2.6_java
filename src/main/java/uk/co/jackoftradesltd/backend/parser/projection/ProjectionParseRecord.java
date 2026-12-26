@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.backend.parser.projection;
 
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 
 /**
@@ -79,7 +80,7 @@ import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
  * @param damageCap   The {@code damage-cap:} directive. Maximum amount of damage regardless
  *                    of monster HP before resistance is applied
  * @param msgt        The message type name, resolved to a
- *                    {@link uk.co.jackoftradesltd.middle.enums.MessageType} used by the
+ *                    {@link MessageType} used by the
  *                    message system. C refuses a name that is not a message type
  * @param obvious     Indicates whether the nature of the projection effect is
  *                    obvious to the player. Should be "1" if it is, or any other

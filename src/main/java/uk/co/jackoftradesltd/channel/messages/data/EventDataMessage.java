@@ -17,24 +17,44 @@
 
 package uk.co.jackoftradesltd.channel.messages.data;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 /**
- * {@link GameEventData} payload carrying a line of text for the player and the category it falls
- * under — the port of C's {@code game_event_data.message} ({@code src/game-event.h}), signalled
- * from {@code msgt} ({@code src/message.c}).
+ * {@link GameEventData} payload carrying a message category and, usually, a line of text for the
+ * player — the port of the {@code message} arm of C's {@code game_event_data} union
+ * ({@code [C] game-event.h}), signalled by {@code event_signal_message}.
  *
- * <p>The type travels with the text because the display is what acts on it: C colours the message
- * by category and plays the category's sound. Deciding <em>which</em> category a message belongs
- * to is the core's judgement; deciding what that category looks and sounds like is not.
+ * <p>In the port {@link uk.co.jackoftradesltd.middle.Message} sends it, under two events:
+ * <ul>
+ *   <li>{@code EVENT_MESSAGE} — a line for the player, with the category that selects its colour.
+ *       C sends it from {@code msg}, always as {@code MSG_GENERIC}, and from {@code msgt}
+ *       ({@code [C] message.c});</li>
+ *   <li>{@code EVENT_SOUND} — the category whose sound to play, with a {@code null} text. C sends
+ *       it from {@code sound}, which {@code msgt} calls just before it signals the message.</li>
+ * </ul>
  *
- * <p>Repeated messages arrive already decorated. {@link uk.co.jackoftradesltd.middle.Message}
- * coalesces a run of identical messages in its log and appends the count to the text it sends, so
- * a payload may read {@code "You miss the orc. (x3)"} where C would have sent the plain line three
- * times and left the counting to the front end.
+ * <p>C also sends this shape under {@code EVENT_BELL}, from {@code bell} with no text, and under
+ * {@code EVENT_INITSTATUS}, for the start-up notes and for the savefile notes that {@code note}
+ * ({@code [C] savefile.c}) marks {@code MSG_BIRTH}. The port sends its start-up notes as an
+ * {@link EventDataString}. Nothing in the port signals {@code EVENT_BELL}, as C's {@code bell} is not
+ * ported.
  *
- * @param type    the category the message falls under, which selects its colour and sound
- * @param message the text to show, already formatted and already carrying any repeat count
+ * <p>C's {@code msg} pointer is borrowed: {@code msg} and {@code msgt} point it at a buffer on their
+ * own stack, so a C handler that wants the words later has to copy them. The {@link String} here is
+ * immutable, so a handler may keep it.
+ *
+ * <p>The type travels with the text because the display is what acts on it. Deciding <em>which</em>
+ * category a message belongs to is the core's judgement; deciding what that category looks and
+ * sounds like is not.
+ *
+ * <p>The text is always plain, as in C. A message repeated three times is signalled three times
+ * with the same words; the repeat count is kept in the message log alone.
+ *
+ * <p>Class EventDataMessage coded before 261226, commented in full on 261226.
+ *
+ * @param type    the category the message falls under, which selects its colour or its sound
+ * @param message the text to show, already formatted and without any repeat count, or {@code null}
+ *                where the event carries only a category
  * @author Rowan Crowther
  */
 public record EventDataMessage(MessageType type, String message) implements GameEventData {

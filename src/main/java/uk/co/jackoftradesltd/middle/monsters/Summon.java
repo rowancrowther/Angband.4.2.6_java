@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.monsters;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.middle.monsters.enums.MonsterRaceFlag;
 
 import java.util.List;

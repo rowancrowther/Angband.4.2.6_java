@@ -21,11 +21,11 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.Message;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.enums.Stats;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
@@ -437,11 +437,11 @@ class PlayerRuneLearningTest {
     /**
      * Empties {@link uk.co.jackoftradesltd.middle.Message}'s log, which is static and outlives a test.
      *
-     * <p>C's {@code message_add} bumps a count in place when the newest entry repeats, and the port
-     * decorates the outgoing text with {@code (x2)} when it does. The log is process-wide, so a test
-     * class that has already announced "You have learned the rune of enchantment to hit." makes the
-     * next class to announce it see the decorated form — a failure that depends on which classes ran
-     * first, and so appears and disappears with the run order rather than with the code.
+     * <p>The log is process-wide, so without this a test would start with whatever entries an
+     * earlier class left. As in C's {@code message_add}, a repeat of the newest entry only bumps a
+     * count in the log; the text signalled is always plain, so the count never shows in it.
+     *
+     * <p>Function clearMessageLog coded before 261226, commented in full on 261226.
      */
     @SuppressWarnings("unchecked")
     private static void clearMessageLog() {

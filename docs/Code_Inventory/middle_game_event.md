@@ -235,8 +235,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalMessage(GameEventType, MessageType, String)`** → `void` — *default method*
-  - Outline: Send a signal to dispatch all events of a given type with a Message data type
-  - Coded: unstamped · Commented: unstamped
+  - Outline: Send a signal to dispatch all events of a given type with a message category and its text - the port of C's `event_signal_message` (`game-event.c`).
+  - Coded: before 261226 · Commented: in full 261226
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

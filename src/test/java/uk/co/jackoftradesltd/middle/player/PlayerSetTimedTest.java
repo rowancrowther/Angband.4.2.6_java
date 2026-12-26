@@ -22,9 +22,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataMessage;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
@@ -205,8 +205,8 @@ class PlayerSetTimedTest {
         bus = new CapturingBus();
         GameEngine.setEventsBusHandler(bus);
 
-        // Message coalesces a repeat of the newest entry into a "(x2)" count, and the log is static,
-        // so two tests expecting the same text would collide on whichever ran second.
+        // Message's log is static and outlives a test, so each test starts with it empty. The repeat
+        // count stays in the log; the text Message signals is always plain.
         Field log = uk.co.jackoftradesltd.middle.Message.class.getDeclaredField("messageLog");
         log.setAccessible(true);
         ((Deque<?>) log.get(null)).clear();

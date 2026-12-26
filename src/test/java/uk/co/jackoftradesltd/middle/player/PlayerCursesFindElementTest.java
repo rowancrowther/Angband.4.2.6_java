@@ -237,9 +237,11 @@ class PlayerCursesFindElementTest {
     }
 
     /**
-     * Empties {@link Message}'s log, which is static and outlives a test. C's {@code message_add}
-     * bumps a count in place when the newest entry repeats and the port decorates the text with
-     * {@code (x2)}, so a log left dirty by an earlier class makes assertions depend on run order.
+     * Empties {@link Message}'s log, which is static and outlives a test, so that no test starts
+     * with entries left by an earlier class. As in C's {@code message_add}, a repeat of the newest
+     * entry only bumps a count in the log; the text signalled is always plain.
+     *
+     * <p>Function clearMessageLog coded before 261226, commented in full on 261226.
      */
     @SuppressWarnings("unchecked")
     private static void clearMessageLog() {

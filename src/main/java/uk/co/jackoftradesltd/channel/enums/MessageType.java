@@ -15,7 +15,7 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.middle.enums;
+package uk.co.jackoftradesltd.channel.enums;
 
 import java.util.Locale;
 

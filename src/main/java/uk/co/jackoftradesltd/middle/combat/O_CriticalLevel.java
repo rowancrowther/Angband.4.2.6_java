@@ -20,7 +20,7 @@ package uk.co.jackoftradesltd.middle.combat;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import uk.co.jackoftradesltd.backend.io.bespokeexceptions.InvalidTokenFoundDuringParse;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 /**
  * One level in the O-combat critical-hit table: a 1/chance probability paired

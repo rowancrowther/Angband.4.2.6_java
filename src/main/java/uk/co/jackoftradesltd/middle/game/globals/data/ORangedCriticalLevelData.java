@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.game.globals.data;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 /**
  * Each of the levels of a ranged critical. They are considered in the order they appear, so the Java

@@ -17,21 +17,17 @@
 
 package uk.co.jackoftradesltd.middle.player;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
-import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 
@@ -41,10 +37,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@code PlayerTimed.playerDecTimed}, the port of C's {@code player_dec_timed}
@@ -158,7 +151,8 @@ class PlayerDecTimedTest {
         realBus = GameEngine.getEventsBusHandler();
         GameEngine.setEventsBusHandler(new SilentBus());
 
-        // Message coalesces a repeat of the newest entry into a "(x2)" count, and the log is static.
+        // Message's log is static and outlives a test, so each test starts with it empty. The repeat
+        // count stays in the log; the text Message signals is always plain.
         Field log = uk.co.jackoftradesltd.middle.Message.class.getDeclaredField("messageLog");
         log.setAccessible(true);
         ((Deque<?>) log.get(null)).clear();

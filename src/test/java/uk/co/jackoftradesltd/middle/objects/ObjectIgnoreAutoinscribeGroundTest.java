@@ -168,7 +168,8 @@ class ObjectIgnoreAutoinscribeGroundTest {
 
         savedRunes = ObjectRegistry.getRunes();
 
-        // Message coalesces a repeat of the newest entry into a "(xN)" count, and the log is static.
+        // Message's log is static and outlives a test, so each test starts with it empty. The repeat
+        // count stays in the log; the text Message signals is always plain.
         Field log = uk.co.jackoftradesltd.middle.Message.class.getDeclaredField("messageLog");
         log.setAccessible(true);
         ((Deque<?>) log.get(null)).clear();

@@ -225,8 +225,11 @@ class PlayerEquipLearnElementTest {
     }
 
     /**
-     * Empties {@link Message}'s static log, which outlives a test and would otherwise make the
-     * repeat-count decoration depend on run order.
+     * Empties {@link Message}'s log, which is static and outlives a test, so that no test starts
+     * with entries left by an earlier class. The repeat count stays in the log; the text signalled
+     * is always plain.
+     *
+     * <p>Function clearMessageLog coded before 261226, commented in full on 261226.
      */
     @SuppressWarnings("unchecked")
     private static void clearMessageLog() {

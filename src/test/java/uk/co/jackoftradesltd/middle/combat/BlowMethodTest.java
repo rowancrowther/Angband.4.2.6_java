@@ -19,8 +19,8 @@ package uk.co.jackoftradesltd.middle.combat;
 
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.backend.parser.BlowMethodReader;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
-import uk.co.jackoftradesltd.middle.enums.MessageType;
 
 import java.io.IOException;
 import java.util.List;

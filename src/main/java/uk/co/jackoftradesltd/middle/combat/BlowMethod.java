@@ -17,7 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.combat;
 
-import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 
 import java.util.List;
 

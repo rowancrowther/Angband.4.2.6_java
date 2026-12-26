@@ -367,7 +367,7 @@ class RedrawRouterTest {
     }
 
     /**
-     * {@link EventDataInt#data()} becomes {@link SidebarModel#getAc()}.
+     * {@link EventDataInt#value()} becomes {@link SidebarModel#getAc()}.
      */
     @Test
     void acIsWrittenFromTheIntPayload() {

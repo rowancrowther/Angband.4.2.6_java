@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.game.event;
 
+import uk.co.jackoftradesltd.channel.messages.data.EventDataGrid;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
@@ -36,92 +37,5 @@ import uk.co.jackoftradesltd.middle.objects.ItemObject;
  *
  * @author Rowan Crowther
  */
-public class EventDataMissile implements GameEventData {
-    /**
-     * The missile object in flight ({@code struct object *obj} in C).
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     */
-    private ItemObject itemObject;
-    /**
-     * Whether the player can see the missile ({@code bool seen} in C). The display
-     * handler skips all drawing and delay when this is false.
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     */
-    private boolean seen;
-    /**
-     * Row of the missile's current grid ({@code int y} in C).
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     */
-    private int y;
-    /**
-     * Column of the missile's current grid ({@code int x} in C).
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     */
-    private int x;
-
-    /**
-     * Builds a missile payload; argument order matches {@code event_signal_missile()}
-     * in {@code game-event.c} (object, seen, y, x). Nothing is validated or copied.
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     *
-     * @param itemObject the missile object
-     * @param seen       whether the player sees it
-     * @param y          current row
-     * @param x          current column
-     */
-    public EventDataMissile(ItemObject itemObject, boolean seen, int y, int x) {
-        this.itemObject = itemObject;
-        this.seen = seen;
-        this.y = y;
-        this.x = x;
+public record EventDataMissile (ItemObject itemObject, boolean seen, EventDataGrid location) implements GameEventData {
     }
-
-    /**
-     * Reads {@code data->missile.obj}.
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     *
-     * @return the missile object, by reference
-     */
-    public ItemObject getItemObject() {
-        return itemObject;
-    }
-
-    /**
-     * Reads {@code data->missile.seen}.
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     *
-     * @return whether the player sees the missile
-     */
-    public boolean isSeen() {
-        return seen;
-    }
-
-    /**
-     * Reads {@code data->missile.y}.
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     *
-     * @return the current row
-     */
-    public int getY() {
-        return y;
-    }
-
-    /**
-     * Reads {@code data->missile.x}.
-     *
-     * <p>coded on 260929 / commented in full on 261001
-     *
-     * @return the current column
-     */
-    public int getX() {
-        return x;
-    }
-}

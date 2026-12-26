@@ -26,6 +26,7 @@ import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.middle.cave.Loc;
 import uk.co.jackoftradesltd.middle.enums.MessageType;
+import uk.co.jackoftradesltd.middle.objects.ItemObject;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -143,6 +144,22 @@ class EventsHandlerSignalTest {
         assertEquals(new EventDataGrid(3, 17), handler.lastData,
                 "x=17,y=3 must become row=3,col=17 - EventDataGrid is row-first, "
                         + "event_signal_point takes x first");
+    }
+
+    /**
+     * C's {@code event_signal_point} copies both coordinates unchecked, so the whole-map value
+     * (-1, -1) and a half of it such as x=-1, y=0 reach the receiver as given.
+     */
+    @Test
+    void aPointSignalCarriesMinusOneUnchanged() {
+        handler.eventSignalPoint(GameEventType.EVENT_MAP, -1, -1);
+        assertEquals(new EventDataGrid(-1, -1), handler.lastData);
+
+        handler.eventSignalPoint(GameEventType.EVENT_MAP, -1, 0);
+        assertEquals(new EventDataGrid(0, -1), handler.lastData);
+
+        handler.eventSignalPoint(GameEventType.EVENT_MAP, 0, -1);
+        assertEquals(new EventDataGrid(-1, 0), handler.lastData);
     }
 
     /**
@@ -319,6 +336,29 @@ class EventsHandlerSignalTest {
                 false, false, true, origin, current);
         assertEquals(new EventDataBolt(ProjectionEnum.PROJ_FIRE, false, false, true, origin, current),
                 handler.lastData, "beam alone");
+    }
+
+    /**
+     * The missile signal passes the object, the flag and the grid straight through, as C's
+     * {@code event_signal_missile} ({@code game-event.c}) does with {@code obj}, {@code seen},
+     * {@code y} and {@code x}. The flag is sent both ways, so a fixed value cannot pass.
+     *
+     * <p>Function aMissileSignalPassesEveryComponentThrough coded on 261226, commented in full on
+     * 261226.
+     */
+    @Test
+    void aMissileSignalPassesEveryComponentThrough() {
+        ItemObject arrow = new ItemObject();
+
+        handler.eventSignalMissile(GameEventType.EVENT_MISSILE, arrow, true, new EventDataGrid(7, 41));
+        assertEquals(GameEventType.EVENT_MISSILE, handler.lastType);
+        EventDataMissile seen = assertInstanceOf(EventDataMissile.class, handler.lastData);
+        assertSame(arrow, seen.itemObject());
+        assertTrue(seen.seen());
+        assertEquals(new EventDataGrid(7, 41), seen.location());
+
+        handler.eventSignalMissile(GameEventType.EVENT_MISSILE, arrow, false, new EventDataGrid(7, 41));
+        assertFalse(assertInstanceOf(EventDataMissile.class, handler.lastData).seen());
     }
 
     /**

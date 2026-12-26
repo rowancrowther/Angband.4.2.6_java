@@ -455,20 +455,25 @@ public interface EventsHandler {
     }
 
     /**
-     * Sends a signal to dispatch all events of a given type with a Missile
+     * Sends a signal to dispatch all events of a given type with a Missile, one step of its flight.
+     * The port of C's {@code event_signal_missile} ({@code game-event.c}), with its loose {@code y}
+     * and {@code x} carried as one grid.
+     *
+     * <p>Function eventSignalMissile coded before 261226, changed on 261226 to take a grid,
+     * commented in full on 261226.
      *
      * @param eventType  The event we are signalling
-     * @param itemObject The object which is the missile?
-     * @param seen       Whether the missile is seen?
-     * @param y          The y location of the missile (start/end/current)?
-     * @param x          The x location of the missile (start/end/current)?
+     * @param itemObject The object in flight
+     * @param seen       Whether the grid reached is in the player's view; C's display draws the
+     *                   missile only when it is
+     * @param location   The grid this step reaches, C's {@code y} and {@code x}; not the target,
+     *                   except on the last step of a missile that gets there
      */
     default void eventSignalMissile(GameEventType eventType,
                                     ItemObject itemObject,
                                     boolean seen,
-                                    int y,
-                                    int x) {
-        gameEventDispatch(eventType, new EventDataMissile(itemObject, seen, y, x));
+                                    EventDataGrid location) {
+        gameEventDispatch(eventType, new EventDataMissile(itemObject, seen, location));
     }
 
     /**
@@ -537,14 +542,16 @@ public interface EventsHandler {
     /**
      * Send a signal to dispatch all events of a given type with a single {@code int} number - the
      * {@code int}-valued sibling of {@link #eventSignalLong}, for a redraw whose figure fits an
-     * {@code int}. Used today only by {@code PlayerCalcs.redrawStuff}'s {@code PR_ARMOR} arm,
-     * sending the player's armour class - see {@link EventDataInt}'s Javadoc for why there is no
-     * {@code event_signal_*} counterpart in C.
+     * {@code int}. {@code PlayerCalcs.redrawStuff} calls it from four arms: {@code PR_HP} (the
+     * hit-point warning option), {@code PR_MANA} (the level of the class's first spell),
+     * {@code PR_ARMOR} (the known armour class) and {@code PR_DEPTH} (the dungeon level) - see
+     * {@link EventDataInt}'s Javadoc for why there is no {@code event_signal_*} counterpart in C.
      *
-     * <p>Function eventSignalInt coded on 260927, commented in full on 260928.
+     * <p>Function eventSignalInt coded on 260927, commented in full on 260928, updated on 261226 to
+     * cover all four arms.
      *
      * @param eventType The event type we are signalling
-     * @param value     the number this event is reporting; becomes {@link EventDataInt#data()}
+     * @param value     the number this event is reporting; becomes {@link EventDataInt#value()}
      */
     default void eventSignalInt(GameEventType eventType, int value) {
         gameEventDispatch(eventType, new EventDataInt(value));

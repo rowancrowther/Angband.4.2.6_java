@@ -72,6 +72,13 @@ class EventDataTest {
         assertInstanceOf(GameEventData.class, new EventDataStat(1, 2));
         assertInstanceOf(GameEventData.class, new EventDataFullStat(0, 1, 2, 3));
         assertInstanceOf(GameEventData.class, new EventDataStrings("a", "b"));
+        assertInstanceOf(GameEventData.class, new EventDataInt(1));
+        assertInstanceOf(GameEventData.class, new EventDataLong(1L));
+        assertInstanceOf(GameEventData.class, new EventDataLongStat(1L, 2L));
+        assertInstanceOf(GameEventData.class, new EventDataColourString(new AngbandDisplayCharacter[0]));
+        assertInstanceOf(GameEventData.class, new EventDataMonsterInfo(1, 2, true, true, false, false,
+                false, false, false, false, false, false));
+        assertInstanceOf(GameEventData.class, new EventDataPlayerSpeed(110, false, 10, 20));
     }
 
     /**
@@ -102,6 +109,21 @@ class EventDataTest {
         @Test
         void aTransposedGridIsADifferentGrid() {
             assertNotEquals(new EventDataGrid(3, 17), new EventDataGrid(17, 3));
+        }
+
+        /**
+         * C's {@code update_maps} ({@code ui-display.c}) redraws the whole map only when both
+         * coordinates are -1, so both must be carried as given, and a grid with one -1 is a
+         * different value from the whole-map one.
+         */
+        @Test
+        void theWholeMapValueIsBothCoordinatesMinusOne() {
+            EventDataGrid wholeMap = new EventDataGrid(-1, -1);
+
+            assertEquals(-1, wholeMap.row());
+            assertEquals(-1, wholeMap.col());
+            assertNotEquals(wholeMap, new EventDataGrid(-1, 0));
+            assertNotEquals(wholeMap, new EventDataGrid(0, -1));
         }
 
         @Test
@@ -836,6 +858,38 @@ class EventDataTest {
 
             assertEquals(new EventDataGrid(0, 0), explosion.blastGrid().get(0));
             assertEquals(new EventDataGrid(0, 0), explosion.centre());
+        }
+    }
+
+    /**
+     * Tests for {@link EventDataInt}, the single number the redraw sends where C's draw functions
+     * read the {@code player} global.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class Ints {
+
+        /**
+         * C's {@code prt_ac} ({@code [C] ui-display.c}) prints {@code known_state.ac + to_a} as a
+         * signed number with no floor, so a total below zero is carried as it is.
+         *
+         * <p>Function aNegativeArmourClassIsKept coded on 261226, commented in full on 261226.
+         */
+        @Test
+        void aNegativeArmourClassIsKept() {
+            assertEquals(-7, new EventDataInt(-7).value());
+        }
+
+        /**
+         * Zero is a value in its own right: C's {@code fmt_depth} ({@code [C] ui-display.c})
+         * reads depth 0 as the town.
+         *
+         * <p>Function zeroIsKept coded on 261226, commented in full on 261226.
+         */
+        @Test
+        void zeroIsKept() {
+            assertEquals(0, new EventDataInt(0).value());
         }
     }
 }

@@ -31,6 +31,7 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
 import uk.co.jackoftradesltd.middle.gameinput.DefaultGameInput;
 import uk.co.jackoftradesltd.middle.gameinput.GameInputHolder;
+import uk.co.jackoftradesltd.middle.magic.ClassMagic;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
@@ -476,6 +477,108 @@ class PlayerRedrawStuffTest {
                     new EventDataFullStat(2, 22, 32, 42),
                     new EventDataFullStat(3, 23, 33, 43),
                     new EventDataFullStat(4, 24, 34, 44)), sent);
+        }
+
+        /**
+         * Picks out the single-number payloads sent under one event, in the order sent.
+         *
+         * <p>Function intsSentUnder coded on 261226, commented in full on 261226.
+         *
+         * @param eventType the event to look under
+         * @return every {@link EventDataInt} that event carried
+         */
+        private List<GameEventData> intsSentUnder(GameEventType eventType) {
+            List<GameEventData> sent = new ArrayList<>();
+            for (int i = 0; i < bus.events.size(); i++) {
+                if (bus.events.get(i) == eventType && bus.data.get(i) instanceof EventDataInt) {
+                    sent.add(bus.data.get(i));
+                }
+            }
+            return sent;
+        }
+
+        /**
+         * {@code PR_ARMOR} sends the sum C's {@code prt_ac} ({@code [C] ui-display.c}) prints:
+         * {@code player->known_state.ac + player->known_state.to_a}. The two halves differ, so
+         * dropping either is caught, and the real state holds other numbers, so reading
+         * {@code player->state} instead is caught too.
+         *
+         * <p>Function armourCarriesKnownBasePlusBonus coded on 261226, commented in full on 261226.
+         */
+        @Test
+        @DisplayName("the armour event carries the known base armour plus the known bonus")
+        void armourCarriesKnownBasePlusBonus() {
+            player.getKnownState().setBaseAc(12);
+            player.getKnownState().toAcAdd(5);
+            player.getPlayerState().setBaseAc(40);
+            player.getPlayerState().toAcAdd(9);
+            raise(PlayerRedraw.PR_ARMOR);
+
+            PlayerCalcs.redrawStuff(player);
+
+            assertEquals(List.of(new EventDataInt(17)), intsSentUnder(GameEventType.EVENT_AC));
+        }
+
+        /**
+         * {@code PR_HP}'s second payload is the warning option C's {@code player_hp_attr}
+         * ({@code [C] player.c}) reads, {@code p->opts.hitpoint_warn}. It is set to 7 because C's
+         * default is 3, which a constant would match.
+         *
+         * <p>Function hpCarriesTheWarningOption coded on 261226, commented in full on 261226.
+         */
+        @Test
+        @DisplayName("the HP event also carries the hit-point warning option")
+        void hpCarriesTheWarningOption() throws ReflectiveOperationException {
+            Field warn = PlayerOptions.class.getDeclaredField("hitpointWarn");
+            warn.setAccessible(true);
+            warn.set(player.getPlayerOptions(), 7);
+            raise(PlayerRedraw.PR_HP);
+
+            PlayerCalcs.redrawStuff(player);
+
+            assertEquals(List.of(new EventDataInt(7)), intsSentUnder(GameEventType.EVENT_HP));
+        }
+
+        /**
+         * {@code PR_MANA}'s single number is the first-spell level C's {@code prt_sp}
+         * ({@code [C] ui-display.c}) compares the player's level with,
+         * {@code player->class->magic.spell_first}. The armour allowance beside it in the
+         * constructor differs, so reading the wrong one is caught.
+         *
+         * <p>Function manaCarriesTheFirstSpellLevel coded on 261226, commented in full on 261226.
+         */
+        @Test
+        @DisplayName("the mana event carries the level of the class's first spell")
+        void manaCarriesTheFirstSpellLevel() throws ReflectiveOperationException {
+            Field magic = PlayerClass.class.getDeclaredField("magic");
+            magic.setAccessible(true);
+            magic.set(player.getPlayerClass(), new ClassMagic(5, 300, List.of()));
+            raise(PlayerRedraw.PR_MANA);
+
+            PlayerCalcs.redrawStuff(player);
+
+            assertEquals(List.of(new EventDataInt(5)), intsSentUnder(GameEventType.EVENT_MANA));
+        }
+
+        /**
+         * {@code PR_DEPTH} sends the level C's {@code fmt_depth} ({@code [C] ui-display.c}) reads,
+         * {@code player->depth}, and not the feet: C multiplies by 50 only while drawing. The field
+         * is written directly because {@link Player#setDepth} also updates a cache shared between
+         * tests.
+         *
+         * <p>Function depthCarriesTheLevelNotTheFeet coded on 261226, commented in full on 261226.
+         */
+        @Test
+        @DisplayName("the depth event carries the dungeon level, not the depth in feet")
+        void depthCarriesTheLevelNotTheFeet() throws ReflectiveOperationException {
+            Field depth = Player.class.getDeclaredField("depth");
+            depth.setAccessible(true);
+            depth.set(player, 6);
+            raise(PlayerRedraw.PR_DEPTH);
+
+            PlayerCalcs.redrawStuff(player);
+
+            assertEquals(List.of(new EventDataInt(6)), intsSentUnder(GameEventType.EVENT_DUNGEONLEVEL));
         }
 
         /**

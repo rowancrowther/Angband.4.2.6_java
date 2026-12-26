@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7403 items.
-- Checked (every one of the four boxes ticked): 200 of 634 files, 1528 of 7403 items.
+- 634 files, 7395 items.
+- Checked (every one of the four boxes ticked): 204 of 634 files, 1539 of 7395 items.
 
 ## Packages
 
@@ -122,7 +122,7 @@
 - [ ] [`middle/enums`](middle_enums.md) — 11 files, 60 items
 - [ ] [`middle/game`](middle_game.md) — 4 files, 41 items
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
-- [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 51 items
+- [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 43 items
 - [ ] [`middle/game/event/birthhandlers`](middle_game_event_birthhandlers.md) — 1 files, 7 items
 - [ ] [`middle/game/event/eventhandlers`](middle_game_event_eventhandlers.md) — 2 files, 21 items
 - [ ] [`middle/game/event/projection`](middle_game_event_projection.md) — 4 files, 44 items
@@ -149,6 +149,11 @@
 
 ## Last merge
 
-- 6115 ticked boxes carried over onto matching items.
+- 6159 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel_messages_data.md → EventDataInt.java → EventDataInt
+- channel_messages_data.md → EventDataInt.java → EventDataInt components

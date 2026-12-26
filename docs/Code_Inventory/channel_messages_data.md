@@ -93,89 +93,89 @@
 ### **`EventDataExplosion`** — *public record (top-level)*
   - Outline: `GameEventData` payload describing an explosion ("ball") effect — the projection type, the affected grids with their distances from the centre and per-grid visibility, and the blast centre.
   - Coded: before 260915 · Commented: in full 261226 · Later edits: 261225
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataExplosion components`** — *record components (7)*
   - Outline: 7 of 7 have an `@param` in the record's Javadoc. Components: `ProjectionEnum projType, int numGrids, List<Integer> distanceToGrid, boolean drawing, List<Boolean> playerSeesGrid, List<EventDataGrid> blastGrid, EventDataGrid centre`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataExplosion.logger`** → `Logger` — *private static final field*
   - Outline: Where `#createError` reports why the constructor is refusing a payload, at fatal level.
   - Coded: before 261225 · Commented: in full 261226
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataExplosion.EventDataExplosion(compact)`** — *public compact constructor*
   - Outline: Refuses a payload with anything missing, or with a list whose size is not `numGrids`.
   - Coded: before 261225 · Commented: in full 261226
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataExplosion.createError(String)`** → `IllegalArgumentException` — *private static method*
   - Outline: Logs why a payload is refused, at fatal level, and returns the exception for the constructor to throw.
   - Coded: on 261226 · Commented: in full 261226
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataFullStat.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataFullStat.java)
 
 ### **`EventDataFullStat`** — *public record (top-level)*
-  - Outline: `GameEventData` payload carrying one stat row's full redraw state — the Java stand-in for C's `prt_stat` (`[C] ui-display.c`, function `prt_stat`) reading `player->stat_cur[stat]`, `player->stat_max[stat]` and `player->state.stat_use[stat]` directly off the shared {@code …
-  - Coded: on 260927 · Commented: in full 260928
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: `GameEventData` payload carrying one stat's index and the three values its row is drawn from.
+  - Coded: on 260927 · Commented: in full 261226
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataFullStat components`** — *record components (4)*
   - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `int statIndex, int current, int max, int use`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataGrid.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataGrid.java)
 
 ### **`EventDataGrid`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying one map square.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261226 · Commented: in full 261226
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataGrid components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `int row, int col`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataInt.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataInt.java)
 
 ### **`EventDataInt`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a single `int`-wide number — the `int`-valued sibling of `EventDataLong`, for a redraw whose figure fits an `int` and so does not need the wider type.
-  - Coded: on 260927 · Commented: in full 260928
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260927 · Commented: in full 261226
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataInt components`** — *record components (1)*
-  - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `int data`.
+  - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `int value`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataLong.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataLong.java)
 

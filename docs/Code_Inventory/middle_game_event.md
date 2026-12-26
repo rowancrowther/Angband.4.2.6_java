@@ -304,9 +304,9 @@
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`EventsHandler.eventSignalBlast(GameEventType, ProjectionEnum, int, ArrayList<Integer>, boolean, ArrayList<Boolean>, ArrayList<EventDataGrid>, EventDataGrid)`** → `void` — *default method*
-  - Outline: Send a signal to dispatch all events of a given type with an Explosion.
-  - Coded: on or before 261012 · Commented: in full 261225
+### **`EventsHandler.eventSignalBlast(GameEventType, int, int, ArrayList<Integer>, boolean, ArrayList<Boolean>, ArrayList<Loc>, Loc)`** → `void` — *default method*
+  - Outline: Send a signal to dispatch all events of a given type with an Explosion
+  - Coded: unstamped · Commented: unstamped
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

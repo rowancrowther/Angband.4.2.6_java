@@ -11,109 +11,109 @@
 ### **`EventDataBirthPoints`** — *public record (top-level)*
   - Outline: `GameEventData` payload for the point-buy stage of character creation — the points currently spent per stat, the cost to increment each stat, and the points still available.
   - Coded: before 260915 · Commented: in full 261225
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataBirthPoints components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `int[] points, int[] incPoints, int remaining`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataBolt.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataBolt.java)
 
 ### **`EventDataBolt`** — *public record (top-level)*
   - Outline: `GameEventData` payload describing one frame of a bolt travelling between two grids — the port of C's `game_event_data.bolt` (`src/game-event.h`), signalled by `event_signal_bolt`.
   - Coded: before 261225 · Commented: in full 261225
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataBolt components`** — *record components (6)*
   - Outline: 6 of 6 have an `@param` in the record's Javadoc. Components: `ProjectionEnum projectionType, boolean drawing, boolean seen, boolean beam, EventDataGrid origin, EventDataGrid current`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataBolt.logger`** → `Logger` — *private static final field*
   - Outline: Where the constructor reports a refused payload, at fatal level, before it throws.
   - Coded: on 261225 · Commented: in full 261225
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataBolt.EventDataBolt(compact)`** — *public compact constructor*
   - Outline: Refuses a `null` projection type, origin or current grid.
   - Coded: on 261225 · Commented: in full 261225
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataBoolean.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataBoolean.java)
 
 ### **`EventDataBoolean`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a single yes/no answer — the port of the `flag` arm of C's `game_event_data` union (`src/game-event.h`), signalled by `event_signal_flag` (`game-event.c`).
   - Coded: before 261225 · Commented: in full 261225
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataBoolean components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `boolean value`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataColourString.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataColourString.java)
 
 ### **`EventDataColourString`** — *public record (top-level)*
   - Outline: Payload for a redraw event that carries an array of `AngbandDisplayCharacter`s, one per displayed cell — used today only by `EVENT_EQUIPMENT`, the equippy row `HandlersHolder.prtEquippy` draws.
   - Coded: on 260927 · Commented: in full 261225
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataColourString components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `AngbandDisplayCharacter[] string`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataExplosion.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataExplosion.java)
 
 ### **`EventDataExplosion`** — *public record (top-level)*
   - Outline: `GameEventData` payload describing an explosion ("ball") effect — the projection type, the affected grids with their distances from the centre and per-grid visibility, and the blast centre.
-  - Coded: before 260915 · Commented: in full 261225
+  - Coded: before 260915 · Commented: in full 260915 · Later edits: 261012
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventDataExplosion components`** — *record components (7)*
-  - Outline: 7 of 7 have an `@param` in the record's Javadoc. Components: `ProjectionEnum projType, int numGrids, List<Integer> distanceToGrid, boolean drawing, List<Boolean> playerSeesGrid, List<EventDataGrid> blastGrid, EventDataGrid centre`.
+  - Outline: 0 of 7 have an `@param` in the record's Javadoc. Components: `int projType, int numGrids, List<Integer> distanceToGrid, boolean drawing, List<Boolean> playerSeesGrid, List<Loc> blastGrid, Loc centre`.
   - Coded and commented dates: see the record item above.
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventDataExplosion.logger`** → `Logger` — *private static final field*
-  - Outline: Where the constructor reports a refused payload, at fatal level, before it throws.
-  - Coded: before 261225 · Commented: in full 261225
+  - Outline: No Javadoc.
+  - Coded: no stamp · Commented: no Javadoc
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventDataExplosion.EventDataExplosion(compact)`** — *public compact constructor*
-  - Outline: Refuses a payload with anything missing, or with a list whose size is not `numGrids`.
-  - Coded: before 261225 · Commented: in full 261225
+  - Outline: No Javadoc.
+  - Coded: no stamp · Commented: no Javadoc
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

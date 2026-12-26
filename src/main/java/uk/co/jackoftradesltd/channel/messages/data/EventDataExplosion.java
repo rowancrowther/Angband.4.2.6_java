@@ -28,7 +28,7 @@ import java.util.List;
  * {@link GameEventData} payload describing an explosion ("ball") effect — the
  * projection type, the affected grids with their distances from the centre and
  * per-grid visibility, and the blast centre. It is meant for the display, to
- * animate the blast one radius at a time; as of 261225 nothing reads it yet.
+ * animate the blast one radius at a time; as of 261226 nothing reads it yet.
  * <p>
  * Port of C's anonymous {@code explosion} struct nested in {@code game_event_data}
  * ({@code game-event.h}), populated and dispatched by
@@ -50,7 +50,7 @@ import java.util.List;
  * The record does not check the order.
  * <p>
  * Record EventDataExplosion coded before 260915, changed from a class to a record on 261225,
- * commented in full on 261225.
+ * commented in full on 261226.
  *
  * @param projType       what is exploding, C's {@code proj_type}; selects the colour, or the tile,
  *                       the display draws it in
@@ -69,9 +69,9 @@ import java.util.List;
 public record EventDataExplosion (ProjectionEnum projType, int numGrids, List<Integer> distanceToGrid, boolean drawing,
                                   List<Boolean> playerSeesGrid, List<EventDataGrid> blastGrid, EventDataGrid centre) implements GameEventData {
     /**
-     * Where the constructor reports a refused payload, at fatal level, before it throws.
+     * Where {@link #createError} reports why the constructor is refusing a payload, at fatal level.
      * <p>
-     * Field logger coded before 261225, commented in full on 261225.
+     * Field logger coded before 261225, commented in full on 261226.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -86,7 +86,7 @@ public record EventDataExplosion (ProjectionEnum projType, int numGrids, List<In
      * names the component. The sizes are compared last, once all three lists are known to exist.
      * {@code drawing} is stored as given.
      * <p>
-     * Constructor EventDataExplosion coded before 261225, commented in full on 261225.
+     * Constructor EventDataExplosion coded before 261225, commented in full on 261226.
      *
      * @throws IllegalArgumentException if {@code projType}, {@code centre} or any of the three
      *                                  lists is {@code null}, if a list holds a {@code null}
@@ -94,55 +94,52 @@ public record EventDataExplosion (ProjectionEnum projType, int numGrids, List<In
      */
     public EventDataExplosion {
         if (projType == null) {
-            String msg = "Unable to deal with null value for projType in constructor";
-            logger.fatal(msg);
-            throw new IllegalArgumentException(msg);
+            throw createError("Unable to deal with null value for projType in constructor");
         }
         if (blastGrid == null) {
-            String msg = "Unable to deal with null values for blastGrid in constructor";
-            logger.fatal(msg);
-            throw new IllegalArgumentException(msg);
-        }
-        if (centre == null) {
-            String msg = "Unable to deal with null values for centre in constructor";
-            logger.fatal(msg);
-            throw new IllegalArgumentException(msg);
+            throw createError("Unable to deal with null values for blastGrid in constructor");
         }
         for (EventDataGrid loc : blastGrid) {
             if (loc == null) {
-                String msg = "Null value found in blastGrid array in constructor";
-                logger.fatal(msg);
-                throw new IllegalArgumentException(msg);
+                throw createError("Null value found in blastGrid array in constructor");
             }
         }
+        if (centre == null) {
+            throw createError("Unable to deal with null values for centre in constructor");
+        }
         if (distanceToGrid == null) {
-            String msg = "Unable to deal with null value for distanceToGrid in constructor";
-            logger.fatal(msg);
-            throw new IllegalArgumentException(msg);
+            throw createError("Unable to deal with null value for distanceToGrid in constructor");
         }
         for (Integer distance : distanceToGrid) {
             if (distance == null) {
-                String msg = "Null value found in distanceToGrid array in constructor";
-                logger.fatal(msg);
-                throw new IllegalArgumentException(msg);
+                throw createError("Null value found in distanceToGrid array in constructor");
             }
         }
         if (playerSeesGrid == null) {
-            String msg = "Unable to deal with null values for playerSeesGrid in constructor";
-            logger.fatal(msg);
-            throw new IllegalArgumentException(msg);
+            throw createError("Unable to deal with null values for playerSeesGrid in constructor");
         }
         for (Boolean playerSees : playerSeesGrid) {
             if (playerSees == null) {
-                String msg = "Null value found in playerSeesGrid array in constructor";
-                logger.fatal(msg);
-                throw new IllegalArgumentException(msg);
+                throw createError("Null value found in playerSeesGrid array in constructor");
             }
         }
         if (numGrids != distanceToGrid.size() || numGrids != blastGrid.size() || numGrids != playerSeesGrid.size()) {
-            String msg = "Array parameters have incorrect sizes (should all be " + numGrids + " long)";
-            logger.fatal(msg);
-            throw new IllegalArgumentException(msg);
+            throw createError("Array parameters have incorrect sizes (should all be " + numGrids + " long)");
         }
+    }
+
+    /**
+     * Logs why a payload is refused, at fatal level, and returns the exception for the constructor
+     * to throw. It does not throw the exception itself, so a call without {@code throw} in front of
+     * it would let the bad payload through.
+     * <p>
+     * Function createError coded on 261226, commented in full on 261226.
+     *
+     * @param msg what is wrong with the payload, used for both the log line and the exception
+     * @return a new exception carrying {@code msg}
+     */
+    private static IllegalArgumentException createError(String msg) {
+        logger.fatal(msg);
+        return new IllegalArgumentException(msg);
     }
 }

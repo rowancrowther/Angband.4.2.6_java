@@ -632,7 +632,7 @@ class EventDataTest {
      * each, and a type and a centre passed by value, so anything less is a caller's bug.
      *
      * <p>Class Explosions coded before 261225, rewritten for the record and its new guards on 261225,
-     * commented in full on 261225.
+     * commented in full on 261226.
      *
      * @author Rowan Crowther
      */
@@ -762,6 +762,33 @@ class EventDataTest {
                             DISTANCES, true, SEEN, List.of(CENTRE, CENTRE, CENTRE), CENTRE)),
                     () -> assertRefused("3 long", () -> new EventDataExplosion(FIRE, 3,
                             DISTANCES, true, SEEN, GRIDS, CENTRE)));
+        }
+
+        /**
+         * {@code display_explosion} ({@code ui-display.c}) indexes all three arrays up to
+         * {@code num_grids}, so a list that is too short would be read past its end. Each list is
+         * made one entry short on its own.
+         */
+        @Test
+        void aListShorterThanNumGridsIsRejected() {
+            assertAll(
+                    () -> assertRefused("2 long", () -> new EventDataExplosion(FIRE, 2,
+                            List.of(0), true, SEEN, GRIDS, CENTRE)),
+                    () -> assertRefused("2 long", () -> new EventDataExplosion(FIRE, 2,
+                            DISTANCES, true, List.of(true), GRIDS, CENTRE)),
+                    () -> assertRefused("2 long", () -> new EventDataExplosion(FIRE, 2,
+                            DISTANCES, true, SEEN, List.of(CENTRE), CENTRE)));
+        }
+
+        /**
+         * C's {@code project()} ({@code project.c}) sets {@code drawing} to false and never changes
+         * it, so false is the value the game sends. It is stored as given.
+         */
+        @Test
+        void aFalseDrawingFlagIsKept() {
+            EventDataExplosion explosion = new EventDataExplosion(FIRE, 2, DISTANCES, false, SEEN, GRIDS, CENTRE);
+
+            assertFalse(explosion.drawing());
         }
 
         /**

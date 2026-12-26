@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-25
+**Date:** 2026-12-26
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7402 items.
-- Checked (every one of the four boxes ticked): 200 of 634 files, 1528 of 7402 items.
+- 634 files, 7403 items.
+- Checked (every one of the four boxes ticked): 200 of 634 files, 1528 of 7403 items.
 
 ## Packages
 
@@ -75,7 +75,7 @@
 - [x] [`channel/enums`](channel_enums.md) — 8 files, 37 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
+- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 120 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items

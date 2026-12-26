@@ -524,13 +524,15 @@ public interface EventsHandler {
 
     /**
      * Send a signal to dispatch all events of a given type with a single {@code long} number - the
-     * {@code long}-valued sibling of a bare stat value, for a redraw whose figure does not fit an
-     * {@code int}. Used today only by {@code PlayerCalcs.redrawStuff}'s {@code PR_EXP} arm, sending
-     * the experience needed for the next level (or the current total at level fifty) as a second,
-     * separate dispatch alongside the {@link #eventSignalLongStat} pair - see {@link EventDataLong}'s
-     * Javadoc for why the wider type and why there is no {@code event_signal_*} counterpart in C.
+     * {@code long}-valued sibling of {@link #eventSignalInt}, for a redraw whose figure the port holds
+     * as a {@code long}. {@code PlayerCalcs.redrawStuff} calls it from two arms: {@code PR_EXP} (the
+     * experience needed for the next level, or the current total at level fifty, as a second dispatch
+     * after the {@link #eventSignalLongStat} pair) and {@code PR_GOLD} (the player's current gold) -
+     * see {@link EventDataLong}'s Javadoc for why the wider type and why there is no
+     * {@code event_signal_*} counterpart in C.
      *
-     * <p>Function eventSignalLong coded on 260927, commented in full on 260928.
+     * <p>Function eventSignalLong coded on 260927, commented in full on 260928, updated on 261226 to
+     * cover both arms.
      *
      * @param eventType The event type we are signalling
      * @param value     the number this event is reporting; becomes {@link EventDataLong#value()}

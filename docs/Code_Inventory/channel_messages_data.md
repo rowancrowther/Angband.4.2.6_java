@@ -180,25 +180,25 @@
 ## [`EventDataLong.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataLong.java)
 
 ### **`EventDataLong`** — *public record (top-level)*
-  - Outline: `GameEventData` payload carrying a single number too wide for `EventDataStat`'s `int` pair — today, the figure `EVENT_EXPERIENCE` sends alongside its `EventDataLongStat` pair: the experience needed to reach the next level, or the current total at level fifty.
-  - Coded: on 260927 · Commented: in full 260928
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: `GameEventData` payload carrying a single number the port holds as a `long` — the `long`-valued sibling of `EventDataInt`.
+  - Coded: on 260927 · Commented: in full 261226
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataLong components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `long value`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataLongStat.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataLongStat.java)
 
 ### **`EventDataLongStat`** — *public record (top-level)*
-  - Outline: `GameEventData` payload carrying a pair of numbers too wide for `EventDataStat`'s `int` pair — the `long`-valued sibling of that record, and today the (current, maximum) experience pair `EVENT_EXPERIENCE` sends: C's `player->exp` and `player->max_exp`, both held as `long` …
-  - Coded: on 260927 · Commented: in full 260928
+  - Outline: `GameEventData` payload carrying a pair of numbers the port holds as `long` — the `long`-valued sibling of `EventDataStat`, and today the (current, maximum) experience pair `EVENT_EXPERIENCE` sends: C's `player->exp` and `player->max_exp`.
+  - Coded: on 260927 · Commented: in full 261226
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

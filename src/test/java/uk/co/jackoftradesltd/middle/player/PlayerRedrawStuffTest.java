@@ -29,6 +29,7 @@ import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameState;
+import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
 import uk.co.jackoftradesltd.middle.gameinput.DefaultGameInput;
 import uk.co.jackoftradesltd.middle.gameinput.GameInputHolder;
 import uk.co.jackoftradesltd.middle.magic.ClassMagic;
@@ -579,6 +580,96 @@ class PlayerRedrawStuffTest {
             PlayerCalcs.redrawStuff(player);
 
             assertEquals(List.of(new EventDataInt(6)), intsSentUnder(GameEventType.EVENT_DUNGEONLEVEL));
+        }
+
+        /**
+         * {@code PR_GOLD} sends the number C's {@code prt_gold} ({@code [C] ui-display.c}) prints,
+         * {@code player->au}. The birth gold beside it differs, so reading the wrong one is caught.
+         *
+         * <p>Function goldCarriesTheCurrentGold coded on 261226, commented in full on 261226.
+         */
+        @Test
+        @DisplayName("the gold event carries the player's current gold")
+        void goldCarriesTheCurrentGold() {
+            player.setAU(1234L);
+            player.setAUBirth(600L);
+            raise(PlayerRedraw.PR_GOLD);
+
+            PlayerCalcs.redrawStuff(player);
+
+            int gold = bus.events.indexOf(GameEventType.EVENT_GOLD);
+            assertEquals(new EventDataLong(1234L), bus.data.get(gold));
+        }
+
+        /**
+         * Raises {@code PR_EXP} for a player with the given level and experience and returns
+         * everything {@code EVENT_EXPERIENCE} carried. The experience factor is 117, and only the
+         * level-9 entry of C's {@code player_exp} ({@code [C] player.c}) is loaded, 380 at index 8,
+         * so reading a neighbouring entry gives a different answer. The table is put back afterwards.
+         *
+         * <p>Function experienceSentAt coded on 261226, commented in full on 261226.
+         *
+         * @param level  the player's level
+         * @param exp    the player's current experience
+         * @param maxExp the player's highest experience
+         * @return the payloads sent under {@code EVENT_EXPERIENCE}, in the order sent
+         * @throws ReflectiveOperationException if the level field cannot be reached
+         */
+        private List<GameEventData> experienceSentAt(int level, long exp, long maxExp)
+                throws ReflectiveOperationException {
+            Map<Integer, Long> savedTable = new HashMap<>(PlayerRegistry.playerExperience);
+            try {
+                PlayerRegistry.playerExperience.clear();
+                PlayerRegistry.playerExperience.put(8, 380L);
+                Field levelField = Player.class.getDeclaredField("level");
+                levelField.setAccessible(true);
+                levelField.set(player, level);
+                player.setExpFact(117);
+                player.setExp(exp);
+                player.setMaxExp(maxExp);
+                raise(PlayerRedraw.PR_EXP);
+
+                PlayerCalcs.redrawStuff(player);
+            } finally {
+                PlayerRegistry.playerExperience.clear();
+                PlayerRegistry.playerExperience.putAll(savedTable);
+            }
+
+            List<GameEventData> sent = new ArrayList<>();
+            for (int i = 0; i < bus.events.size(); i++) {
+                if (bus.events.get(i) == GameEventType.EVENT_EXPERIENCE) sent.add(bus.data.get(i));
+            }
+            return sent;
+        }
+
+        /**
+         * Below level fifty C's {@code prt_exp} ({@code [C] ui-display.c}) prints
+         * {@code player_exp[lev - 1] * expfact / 100 - exp}. At level 9 that is
+         * {@code 380 * 117 / 100 = 444}, the division dropping the remainder, less 300, so 144. The
+         * (current, maximum) pair goes first.
+         *
+         * <p>Function experienceBelowLevelFiftyIsTheAmountStillNeeded coded on 261226, commented in
+         * full on 261226.
+         */
+        @Test
+        @DisplayName("below level fifty the experience event carries the amount still needed")
+        void experienceBelowLevelFiftyIsTheAmountStillNeeded() throws ReflectiveOperationException {
+            assertEquals(List.of(new EventDataLongStat(300L, 350L), new EventDataLong(144L)),
+                    experienceSentAt(9, 300L, 350L));
+        }
+
+        /**
+         * At level fifty C's {@code prt_exp} ({@code [C] ui-display.c}) skips the calculation and
+         * prints {@code player->exp} itself. The maximum differs, so sending that instead is caught.
+         *
+         * <p>Function experienceAtLevelFiftyIsTheCurrentTotal coded on 261226, commented in full on
+         * 261226.
+         */
+        @Test
+        @DisplayName("at level fifty the experience event carries the current total")
+        void experienceAtLevelFiftyIsTheCurrentTotal() throws ReflectiveOperationException {
+            assertEquals(List.of(new EventDataLongStat(6_000_000L, 6_500_000L), new EventDataLong(6_000_000L)),
+                    experienceSentAt(50, 6_000_000L, 6_500_000L));
         }
 
         /**

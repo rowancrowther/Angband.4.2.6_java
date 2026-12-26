@@ -291,8 +291,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalLong(GameEventType, long)`** → `void` — *default method*
-  - Outline: Send a signal to dispatch all events of a given type with a single `long` number - the `long`-valued sibling of a bare stat value, for a redraw whose figure does not fit an `int`.
-  - Coded: on 260927 · Commented: in full 260928
+  - Outline: Send a signal to dispatch all events of a given type with a single `long` number - the `long`-valued sibling of `#eventSignalInt`, for a redraw whose figure the port holds as a `long`.
+  - Coded: on 260927 · Commented: in full 260928 · Later edits: 261226
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

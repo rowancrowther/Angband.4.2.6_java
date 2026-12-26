@@ -892,4 +892,41 @@ class EventDataTest {
             assertEquals(0, new EventDataInt(0).value());
         }
     }
+
+    /**
+     * Tests for {@link EventDataLong}, the lone number under {@code EVENT_GOLD} and
+     * {@code EVENT_EXPERIENCE}.
+     *
+     * <p>Class Longs coded on 261226, commented in full on 261226.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class Longs {
+
+        /**
+         * C holds {@code au} as {@code int32_t} ({@code [C] player.h}), so both ends of that range
+         * arrive unchanged, and so does {@code PY_MAX_EXP}, the most experience a player can have.
+         *
+         * <p>Function carriesTheWholeOfCsRange coded on 261226, commented in full on 261226.
+         */
+        @Test
+        void carriesTheWholeOfCsRange() {
+            assertEquals(2_147_483_647L, new EventDataLong(Integer.MAX_VALUE).value());
+            assertEquals(-2_147_483_648L, new EventDataLong(Integer.MIN_VALUE).value());
+            assertEquals(99_999_999L, new EventDataLong(99_999_999L).value());
+            assertEquals(0L, new EventDataLong(0L).value());
+        }
+
+        /**
+         * C's {@code prt_exp} ({@code [C] ui-display.c}) formats its {@code xp} as a signed
+         * {@code long} with no floor, so a negative figure is carried as it is.
+         *
+         * <p>Function aNegativeFigureIsNotClamped coded on 261226, commented in full on 261226.
+         */
+        @Test
+        void aNegativeFigureIsNotClamped() {
+            assertEquals(-1L, new EventDataLong(-1L).value());
+        }
+    }
 }

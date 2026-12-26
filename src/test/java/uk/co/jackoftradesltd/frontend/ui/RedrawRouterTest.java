@@ -65,6 +65,9 @@ class RedrawRouterTest {
     private int savedLevel;
     private int savedMaxLevel;
     private long savedGold;
+    private long savedExperience;
+    private long savedMaxXp;
+    private long savedXpToLevel;
     private int savedAc;
     private AngbandDisplayCharacter[] savedEquipString;
     private int[] savedCurrentStats;
@@ -88,6 +91,9 @@ class RedrawRouterTest {
         savedLevel = SidebarModel.getLevel();
         savedMaxLevel = SidebarModel.getMaxLevel();
         savedGold = SidebarModel.getGold();
+        savedExperience = SidebarModel.getExperience();
+        savedMaxXp = SidebarModel.getMaxXp();
+        savedXpToLevel = SidebarModel.getXpToLevel();
         savedAc = SidebarModel.getAc();
         savedEquipString = SidebarModel.getEquippyString();
         savedCurrentStats = new int[5];
@@ -117,6 +123,9 @@ class RedrawRouterTest {
         SidebarModel.setLevel(savedLevel);
         SidebarModel.setMaxLevel(savedMaxLevel);
         SidebarModel.setGold(savedGold);
+        SidebarModel.setExperience(savedExperience);
+        SidebarModel.setMaxXp(savedMaxXp);
+        SidebarModel.setXpToLevel(savedXpToLevel);
         SidebarModel.setAc(savedAc);
         SidebarModel.setEquippyString(savedEquipString);
         for (int index = 0; index < 5; index++) {
@@ -329,6 +338,26 @@ class RedrawRouterTest {
 
         assertEquals(9, SidebarModel.getLevel(), "a mismatched payload must not overwrite level");
         assertEquals(12, SidebarModel.getMaxLevel(), "a mismatched payload must not overwrite maxLevel");
+    }
+
+    /**
+     * {@code EVENT_EXPERIENCE}'s lone number is the figure C's {@code prt_exp}
+     * ({@code [C] ui-display.c}) prints, and it is separate from the {@code player->exp} and
+     * {@code player->max_exp} that function compares to choose the colour. So it must land in
+     * {@link SidebarModel#getXpToLevel()} and leave the pair sent before it alone.
+     *
+     * <p>Function theLoneExperienceNumberIsTheDisplayedFigure coded on 261226, commented in full on
+     * 261226.
+     */
+    @Test
+    void theLoneExperienceNumberIsTheDisplayedFigure() {
+        RedrawRouter.setExperience(new EventDataLongStat(300L, 350L));
+
+        RedrawRouter.setExperience(new EventDataLong(144L));
+
+        assertEquals(144L, SidebarModel.getXpToLevel());
+        assertEquals(300L, SidebarModel.getExperience(), "the lone number must not overwrite experience");
+        assertEquals(350L, SidebarModel.getMaxXp(), "the lone number must not overwrite maxXp");
     }
 
     /**

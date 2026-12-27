@@ -213,7 +213,7 @@ class EventDataTest {
      * Tests for {@link EventDataStat}, reused for {@code EVENT_HP} ({@code chp}/{@code mhp}),
      * {@code EVENT_MANA} ({@code csp}/{@code msp}) and {@code EVENT_PLAYERLEVEL} ({@code lev}/
      * {@code max_lev}) — three C globals read directly by {@code prt_hp}, {@code prt_sp} and
-     * {@code prt_level} ({@code src/ui-display.c:207,314,332}), no struct behind any of them.
+     * {@code prt_level} ({@code [C] ui-display.c}), no struct behind any of them.
      *
      * @author Rowan Crowther
      */
@@ -239,7 +239,7 @@ class EventDataTest {
         /**
          * {@code prt_hp}/{@code prt_sp} colour full green when current has reached its pair and
          * {@code prt_level} switches "Level"/"LEVEL" the same way ({@code lev >= max_lev},
-         * {@code ui-display.c:213}) — the record stores the equal pair verbatim; the colour choice
+         * {@code [C] ui-display.c}) — the record stores the equal pair verbatim; the colour choice
          * itself is the front end's, not this payload's.
          */
         @Test
@@ -264,12 +264,60 @@ class EventDataTest {
         }
 
         /**
-         * {@code current} at zero is a reachable value — a player at 0 HP is dead, not clamped to
-         * a minimum by this payload — so it must round-trip like any other value.
+         * {@code current} at zero is a reachable value: C's {@code take_hit}
+         * ({@code [C] player-util.c}) kills only when {@code chp < 0}, so a player at 0 HP is alive
+         * and their row is still drawn.
          */
         @Test
         void currentAtZeroIsStoredUnchanged() {
             assertEquals(0, new EventDataStat(0, 40).current());
+        }
+
+        /**
+         * {@code current} below zero is reachable too: {@code take_hit} subtracts the damage and
+         * raises {@code PR_HP} before it tests for death, and bloodlust can keep a player alive
+         * there. The record does not clamp it to zero.
+         *
+         * <p>Function currentBelowZeroIsStoredUnchanged coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        void currentBelowZeroIsStoredUnchanged() {
+            EventDataStat dying = new EventDataStat(-3, 40);
+
+            assertEquals(-3, dying.current());
+            assertEquals(40, dying.other());
+        }
+
+        /**
+         * {@code prt_hp}, {@code prt_sp} and {@code prt_level} ({@code [C] ui-display.c}) each
+         * treat current above its pair the same as equal to it ({@code >=}), so the record must
+         * not clamp it down.
+         *
+         * <p>Function currentAboveOtherIsStoredAsGiven coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        void currentAboveOtherIsStoredAsGiven() {
+            EventDataStat over = new EventDataStat(41, 40);
+
+            assertEquals(41, over.current());
+            assertEquals(40, over.other());
+        }
+
+        /**
+         * C holds all six fields as {@code int16_t} ({@code [C] player.h}), so both ends of that
+         * range must arrive unchanged in either position.
+         *
+         * <p>Function theSixteenBitLimitsArriveUnchanged coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        void theSixteenBitLimitsArriveUnchanged() {
+            EventDataStat limits = new EventDataStat(Short.MIN_VALUE, Short.MAX_VALUE);
+
+            assertEquals(-32768, limits.current());
+            assertEquals(32767, limits.other());
         }
 
         @Test

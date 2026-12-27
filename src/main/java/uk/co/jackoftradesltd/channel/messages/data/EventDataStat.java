@@ -23,23 +23,32 @@ package uk.co.jackoftradesltd.channel.messages.data;
  * {@code PR_*} redraws of the same shape: {@code EVENT_HP} ({@code chp}, {@code mhp}),
  * {@code EVENT_MANA} ({@code csp}, {@code msp}) and {@code EVENT_PLAYERLEVEL} ({@code lev},
  * {@code max_lev}) all fit it. C's {@code prt_hp}, {@code prt_sp} and {@code prt_level}
- * ({@code src/ui-display.c:207,314,332}) each read their pair straight off the {@code player}
+ * ({@code [C] ui-display.c}) each read their pair straight off the {@code player}
  * global rather than receiving it as an argument — there is no union arm or
  * {@code event_signal_*} function behind this shape in C, only the port's need to carry across a
  * boundary what C reaches for directly.
  *
- * <p>{@code other} rather than {@code max}: the second number is whatever the event pairs
- * {@code current} with, and this record is not in a position to say more than that.
- * {@code EVENT_PLAYERLEVEL} pairs {@code lev} with {@code max_lev} to decide whether the level
- * label is drawn drained or full — the same shape as an HP/mana current/maximum pair, but not a
- * maximum in its own right. Naming the field for one reading of it would mislead the first event
- * that pairs the current value with something else.
+ * <p>C holds all six fields as {@code int16_t} ({@code [C] player.h}); each widens to {@code int}
+ * unchanged, and the pair is neither clamped nor ordered, so {@code current} may be negative or
+ * exceed {@code other}.
  *
- * <p>What the payload does not send: a colour, or a drained/full verdict. {@code prt_hp} picks
- * its colour from the ratio and {@code prt_level} from the comparison, and both of those stay the
- * front end's business — the core sends the two numbers and nothing else.
+ * <p>{@code other} rather than {@code max}: all three events pair {@code current} with its maximum
+ * today, {@code max_lev} being the highest level the character has reached. The name leaves room
+ * for an event that pairs the current value with something else.
  *
- * <p>Class EventDataStat coded before 260915, commented in full on 260915.
+ * <p>What the payload does not send: a colour, or a drained/full verdict. Those stay the front
+ * end's business. {@code prt_level} needs only this pair, drawing the level full when
+ * {@code lev >= max_lev} and drained otherwise. The hit-point and spell-point colours also need
+ * {@code opts.hitpoint_warn}, which C's {@code player_hp_attr} and {@code player_sp_attr}
+ * ({@code [C] player.c}) use to choose between yellow and red.
+ *
+ * <p>So this pair is not always the whole of an event. {@code PlayerCalcs.redrawStuff} follows it
+ * under {@code EVENT_HP} with an {@link EventDataInt} of that warning option, and under
+ * {@code EVENT_MANA} with an {@link EventDataInt} of the class's first-spell level and an
+ * {@link EventDataBoolean} of whether the class has any spells. {@code EVENT_PLAYERLEVEL} carries
+ * the pair alone.
+ *
+ * <p>Class EventDataStat coded before 260915, commented in full on 261227.
  *
  * @param current the value the redraw is about — C's {@code chp}, {@code csp} or {@code lev}
  * @param other   whatever the event pairs {@code current} with — C's {@code mhp}, {@code msp} or

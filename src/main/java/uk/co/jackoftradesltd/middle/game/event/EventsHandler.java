@@ -238,14 +238,14 @@ public interface EventsHandler {
      *
      * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's UI handlers for
      * these events ({@code prt_hp}, {@code prt_sp}, {@code prt_level} -
-     * {@code src/ui-display.c:207,314,332}) read the pair straight off the shared {@code player}
+     * {@code [C] ui-display.c}) read the pair straight off the shared {@code player}
      * global at signal time rather than receiving it as an argument. This method exists because a
      * handler on the far side of the core-to-front-end boundary has no such global to read, so the
      * values have to travel with the signal instead. See {@link EventDataStat}'s Javadoc for the
      * full rationale and the naming of {@code current}/{@code other} over {@code current}/{@code
      * max}.
      *
-     * <p>Function eventSignalStat coded before 260926, commented in full on 260928.
+     * <p>Function eventSignalStat coded before 260926, commented in full on 261227.
      *
      * @param eventType The event type we are signalling
      * @param main      the value the redraw is about; becomes {@link EventDataStat#current()}

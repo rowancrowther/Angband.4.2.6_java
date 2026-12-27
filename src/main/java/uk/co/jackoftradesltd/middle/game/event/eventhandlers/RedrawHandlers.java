@@ -20,10 +20,7 @@ package uk.co.jackoftradesltd.middle.game.event.eventhandlers;
 import uk.co.jackoftradesltd.channel.Sender;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStat;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataString;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStrings;
-import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 
@@ -107,45 +104,66 @@ public class RedrawHandlers {
 
     /**
      * A redraw has raised {@code PR_HP}, and {@code PlayerCalcs.redrawStuff} has signalled
-     * {@code EVENT_HP} with the player's current and maximum hit points already attached as an
-     * {@link EventDataStat}. This forwards that record unchanged onto the core channel - unlike
+     * {@code EVENT_HP} twice: with the player's current and maximum hit points as an
+     * {@link EventDataStat}, then with the hit-point warning option as an {@link EventDataInt}.
+     * This is called once for each and forwards the record unchanged onto the core channel - unlike
      * {@code InitHandlers.splashScreenNote}, which unwraps a string payload before resending it,
-     * there is nothing here to unwrap: the shape {@code EventDataStat} arrives in is the shape the
-     * front end needs it in.
+     * there is nothing here to unwrap: the shape each payload arrives in is the shape the front end
+     * needs it in.
      *
-     * <p>Guarded on the payload: a signal for {@code EVENT_HP} carrying anything other than an
-     * {@link EventDataStat} is dropped rather than forwarded, which is really a check that the
-     * caller used {@link EventsHandler#eventSignalStat} rather than a bare
-     * {@link EventsHandler#eventSignal}. Nothing sends {@code EVENT_HP} that way today, but the
-     * guard means a future caller that did would lose the redraw silently rather than send a
-     * malformed message.
+     * <p>Both have to cross, because C's {@code player_hp_attr} ({@code [C] player.c}) reads
+     * {@code chp}, {@code mhp} and {@code opts.hitpoint_warn} together to choose the colour.
+     *
+     * <p>Guarded on the payload: a signal for {@code EVENT_HP} carrying neither of those two shapes
+     * is dropped rather than forwarded. That includes the bare {@link EventsHandler#eventSignal}
+     * {@code PlayerBirth} sends during character creation, which has no values to forward.
+     *
+     * <p>Method eventHP coded before 261227, commented in full on 261227, updated on 261227 to
+     * forward the warning option.
      *
      * @param eventType the event being handled, always {@code EVENT_HP}; forwarded as the
      *                  message's type
-     * @param data      the payload; must be an {@link EventDataStat} or nothing is forwarded
+     * @param data      the payload; must be an {@link EventDataStat} or an {@link EventDataInt}, or
+     *                  nothing is forwarded
      */
     private void eventHP(GameEventType eventType, GameEventData data) {
         if (data instanceof EventDataStat hp) {
             coreSender.send(new CoreMessage.GameEventCoreMessage(eventType, hp));
+        } else if (data instanceof EventDataInt warn) {
+            coreSender.send(new CoreMessage.GameEventCoreMessage(eventType, warn));
         }
     }
 
     /**
      * A redraw has raised {@code PR_MANA}, and {@code PlayerCalcs.redrawStuff} has signalled
-     * {@code EVENT_MANA} with the player's current and maximum spell points already attached as an
-     * {@link EventDataStat}. This forwards that record unchanged onto the core channel, exactly as
-     * {@link #eventHP} does for {@code EVENT_HP}.
+     * {@code EVENT_MANA} three times: with the player's current and maximum spell points as an
+     * {@link EventDataStat}, with the level of the class's first spell as an {@link EventDataInt},
+     * and with whether the class has any spells as an {@link EventDataBoolean}. This is called once
+     * for each and forwards the record unchanged onto the core channel, exactly as {@link #eventHP}
+     * does for {@code EVENT_HP}.
+     *
+     * <p>All three have to cross, because C's {@code prt_sp} ({@code [C] ui-display.c}) reads
+     * {@code magic.total_spells} and {@code magic.spell_first} to decide whether to draw the row at
+     * all, before it prints {@code csp} and {@code msp}.
      *
      * <p>Guarded on the payload the same way {@link #eventHP} is: a signal for {@code EVENT_MANA}
-     * carrying anything other than an {@link EventDataStat} is dropped rather than forwarded.
+     * carrying none of those three shapes is dropped rather than forwarded.
+     *
+     * <p>Method eventSP coded before 261227, commented in full on 261227, updated on 261227 to
+     * forward the first-spell level and the has-spells flag.
      *
      * @param eventType the event being handled, always {@code EVENT_MANA}; forwarded as the
      *                  message's type
-     * @param data      the payload; must be an {@link EventDataStat} or nothing is forwarded
+     * @param data      the payload; must be an {@link EventDataStat}, an {@link EventDataInt} or an
+     *                  {@link EventDataBoolean}, or nothing is forwarded
      */
     private void eventSP(GameEventType eventType, GameEventData data) {
         if (data instanceof EventDataStat sp) {
             coreSender.send(new CoreMessage.GameEventCoreMessage(eventType, sp));
+        } else if (data instanceof EventDataInt firstLevel) {
+            coreSender.send(new CoreMessage.GameEventCoreMessage(eventType, firstLevel));
+        } else if (data instanceof EventDataBoolean hasMagic) {
+            coreSender.send(new CoreMessage.GameEventCoreMessage(eventType, hasMagic));
         }
     }
 

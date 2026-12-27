@@ -429,6 +429,30 @@ class PlayerRedrawStuffTest {
         }
 
         /**
+         * {@code PR_MANA}'s first payload is the player's current and maximum spell points, which
+         * C's {@code prt_sp} ({@code [C] ui-display.c}) reads as {@code player->csp} and
+         * {@code player->msp}. The two differ, so a swap of the arguments cannot pass by accident.
+         *
+         * <p>Function manaCarriesCurrentAndMaxSpellPoints coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        @DisplayName("the mana event carries the player's current and maximum spell points")
+        void manaCarriesCurrentAndMaxSpellPoints() throws ReflectiveOperationException {
+            Field magic = PlayerClass.class.getDeclaredField("magic");
+            magic.setAccessible(true);
+            magic.set(player.getPlayerClass(), new ClassMagic(5, 300, List.of()));
+            player.setMaxSP(20);
+            player.setCurSp(4);
+            raise(PlayerRedraw.PR_MANA);
+
+            PlayerCalcs.redrawStuff(player);
+
+            int mana = bus.events.indexOf(GameEventType.EVENT_MANA);
+            assertEquals(new EventDataStat(4, 20), bus.data.get(mana));
+        }
+
+        /**
          * {@code PR_LEV} is special-cased to carry the player's current and maximum character
          * level - the port's substitute for C's {@code prt_level} reading
          * {@code p->lev}/{@code p->max_lev} off the shared player global. Chosen distinct and

@@ -284,17 +284,17 @@
 ### **`EventDataStat`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a pair of numbers — the value a redraw is really about, and whatever second number the event pairs it with for display.
   - Coded: before 260915 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`EventDataStat components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `int current, int other`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`EventDataString.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataString.java)
 

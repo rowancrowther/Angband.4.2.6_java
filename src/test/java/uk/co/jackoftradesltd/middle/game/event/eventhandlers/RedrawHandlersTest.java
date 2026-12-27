@@ -22,9 +22,7 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.Sender;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStat;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataString;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStrings;
+import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.middle.game.event.EventsBusHandler;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 
@@ -78,6 +76,22 @@ class RedrawHandlersTest {
     }
 
     /**
+     * The second {@code EVENT_HP} signal, the warning option as an {@link EventDataInt}, is
+     * forwarded too. C's {@code player_hp_attr} ({@code [C] player.c}) needs it to choose between
+     * yellow and red. The value is 7 because C's default is 3.
+     *
+     * <p>Function hpWarningSignalReachesTheSender coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void hpWarningSignalReachesTheSender() {
+        bus.eventSignalInt(GameEventType.EVENT_HP, 7);
+
+        assertEquals(List.of(new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_HP,
+                        new EventDataInt(7))),
+                sender.sent);
+    }
+
+    /**
      * A bare {@code eventSignal} carries no payload, so the guard on
      * {@link RedrawHandlers#initHandlers()}'s handler rejects it - the same shape of guard
      * {@code InitHandlers.enterInit} uses, and for the same reason: a caller that used
@@ -88,7 +102,7 @@ class RedrawHandlersTest {
     void bareHpSignalSendsNothing() {
         bus.eventSignal(GameEventType.EVENT_HP);
 
-        assertTrue(sender.sent.isEmpty(), "eventHP requires an EventDataStat payload");
+        assertTrue(sender.sent.isEmpty(), "eventHP requires an EventDataStat or EventDataInt payload");
     }
 
     /**
@@ -107,6 +121,44 @@ class RedrawHandlersTest {
     }
 
     /**
+     * The second {@code EVENT_MANA} signal, the level of the class's first spell as an
+     * {@link EventDataInt}, is forwarded too. C's {@code prt_sp} ({@code [C] ui-display.c}) draws
+     * no row below that level.
+     *
+     * <p>Function firstSpellLevelSignalReachesTheSender coded on 261227, commented in full on
+     * 261227.
+     */
+    @Test
+    void firstSpellLevelSignalReachesTheSender() {
+        bus.eventSignalInt(GameEventType.EVENT_MANA, 5);
+
+        assertEquals(List.of(new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_MANA,
+                        new EventDataInt(5))),
+                sender.sent);
+    }
+
+    /**
+     * The third {@code EVENT_MANA} signal, whether the class has any spells as an
+     * {@link EventDataBoolean}, is forwarded for both answers. C's {@code prt_sp}
+     * ({@code [C] ui-display.c}) draws no row when {@code magic.total_spells} is zero, so a
+     * {@code false} has to arrive as well as a {@code true}.
+     *
+     * <p>Function hasSpellsSignalReachesTheSender coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void hasSpellsSignalReachesTheSender() {
+        bus.eventSignalFlag(GameEventType.EVENT_MANA, true);
+        bus.eventSignalFlag(GameEventType.EVENT_MANA, false);
+
+        assertEquals(List.of(
+                        new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_MANA,
+                                new EventDataBoolean(true)),
+                        new CoreMessage.GameEventCoreMessage(GameEventType.EVENT_MANA,
+                                new EventDataBoolean(false))),
+                sender.sent);
+    }
+
+    /**
      * A bare {@code eventSignal} carries no payload, so the guard on
      * {@link RedrawHandlers#eventSP} rejects it, the same way {@link #bareHpSignalSendsNothing()}
      * pins the guard on {@link RedrawHandlers#eventHP}.
@@ -115,7 +167,7 @@ class RedrawHandlersTest {
     void bareManaSignalSendsNothing() {
         bus.eventSignal(GameEventType.EVENT_MANA);
 
-        assertTrue(sender.sent.isEmpty(), "eventSP requires an EventDataStat payload");
+        assertTrue(sender.sent.isEmpty(), "eventSP requires an EventDataStat, EventDataInt or EventDataBoolean payload");
     }
 
     /**

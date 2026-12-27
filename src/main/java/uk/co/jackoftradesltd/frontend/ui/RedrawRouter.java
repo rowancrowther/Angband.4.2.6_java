@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.frontend.ui;
 
+import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
 import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
@@ -343,29 +344,32 @@ public class RedrawRouter {
     }
 
     /**
-     * Unpacks an {@code EVENT_PLAYERSPEED} payload and writes its four parts into
-     * {@link SidebarModel}, C's {@code prt_speed_aux} ({@code [C] ui-display.c}, function
-     * {@code prt_speed_aux}) reading {@code player->state.speed}, the {@code effective_speed}
-     * option and {@code extract_energy[]} directly by comparison. Guarded on the payload shape, the
-     * same way {@link #setGold} is guarded.
+     * Unpacks an {@code EVENT_PLAYERSPEED} payload and writes the speed and the effective-speed
+     * option into {@link SidebarModel}, with the energy at that speed and at normal speed beside
+     * them. C's {@code prt_speed_aux} ({@code [C] ui-display.c}, function {@code prt_speed_aux})
+     * reads {@code player->state.speed}, the {@code effective_speed} option and
+     * {@code extract_energy[]} directly by comparison. Guarded on the payload shape, the same way
+     * {@link #setGold} is guarded.
      *
-     * <p>All four parts are written every time, whether or not the effective-speed option is on;
-     * it is {@code HandlersHolder.prtSpeed}'s job to ignore the energy figures when it is off.
+     * <p>The payload does not carry the two energies: they are looked up here, from
+     * {@link ChannelRegistry#extractEnergy(int)} and {@link ChannelRegistry#NORMAL_ENERGY}. Both
+     * are written every time, whether or not the option is on; it is
+     * {@code HandlersHolder.prtSpeedAux}'s job to ignore them when it is off.
      *
-     * <p>Method setPlayerSpeed coded on 260929, commented in full on 260929.
+     * <p>Method setPlayerSpeed coded on 260929, commented in full on 260929, updated on 261227 to
+     * look the energies up instead of unpacking them.
      *
      * @param gameEventData the routed payload; must be an {@link EventDataPlayerSpeed} or nothing
      *                      is written
      */
     public static void setPlayerSpeed(GameEventData gameEventData) {
         if (gameEventData instanceof EventDataPlayerSpeed(
-                int speed, boolean effectiveSpeed, int energy,
-                int energyNormal
+                int speed, boolean effectiveSpeed
         )) {
             SidebarModel.setPlayerSpeed(speed);
             SidebarModel.setPlayerEffectiveSpeed(effectiveSpeed);
-            SidebarModel.setEnergy(energy);
-            SidebarModel.setEnergyNormal(energyNormal);
+            SidebarModel.setEnergy(ChannelRegistry.extractEnergy(speed));
+            SidebarModel.setEnergyNormal(ChannelRegistry.NORMAL_ENERGY);
         }
     }
 

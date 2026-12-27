@@ -47,6 +47,18 @@ public class ChannelRegistry {
      * {@link Stats} instead of the cached player view.
      */
     public static final int STAT_MAX = Stats.STAT_MAX.getValue();
+    /**
+     * The energy gained per game turn at normal speed, 110, before the world's move-energy scaling.
+     * C has no name for it: it reads {@code extract_energy[110]} ({@code game-world.c}) wherever it
+     * needs the figure, as {@code prt_speed_aux} ({@code ui-display.c}) does for the divisor of the
+     * speed multiplier.
+     *
+     * <p>It repeats the entry {@link #extractEnergy(int)} returns for 110, so the two must be
+     * changed together.
+     *
+     * <p>Field NORMAL_ENERGY coded on 261227, commented in full on 261227.
+     */
+    public static final int NORMAL_ENERGY = 10;
 
     /**
      * The energy gained per game turn at each speed, indexed by the speed itself: 200 entries for

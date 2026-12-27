@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7399 items.
-- Checked (every one of the four boxes ticked): 208 of 634 files, 1555 of 7399 items.
+- 634 files, 7400 items.
+- Checked (every one of the four boxes ticked): 209 of 634 files, 1559 of 7400 items.
 
 ## Packages
 
@@ -73,7 +73,7 @@
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [x] [`channel/enums`](channel_enums.md) — 9 files, 47 items
-- [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
+- [x] [`channel/globals`](channel_globals.md) — 2 files, 14 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 120 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
@@ -149,10 +149,11 @@
 
 ## Last merge
 
-- 6223 ticked boxes carried over onto matching items.
+- 6239 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_messages_data.md → EventDataMessage.java → EventDataMessage
+- channel_messages_data.md → EventDataPlayerSpeed.java → EventDataPlayerSpeed
+- channel_messages_data.md → EventDataPlayerSpeed.java → EventDataPlayerSpeed components

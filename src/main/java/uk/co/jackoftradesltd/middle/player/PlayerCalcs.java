@@ -935,9 +935,10 @@ public class PlayerCalcs {
      * The player's {@code TMD_IMAGE} (hallucination) is read whether or not a monster is tracked;
      * every monster-derived component is a placeholder ({@code 0}/{@code false}) when none is.
      * {@code PR_SPEED} calls {@code eventSignalPlayerSpeed} once, packing what C's
-     * {@code prt_speed_aux} ({@code ui-display.c}) reads at draw time: the speed from
-     * {@code player->state.speed}, the {@code effective_speed} option, and
-     * {@link ChannelRegistry#extractEnergy} at the speed and at 110, C's {@code extract_energy[]}.
+     * {@code prt_speed_aux} ({@code ui-display.c}) reads off the player at draw time: the speed
+     * from {@code player->state.speed} and the {@code effective_speed} option. The
+     * {@code extract_energy[]} figures C reads beside them are not sent; the front end looks them
+     * up through {@link ChannelRegistry#extractEnergy}.
      * A player with no state yet sends speed {@code 0}, where C would already have one.
      * {@code PR_DEPTH} calls {@code eventSignalInt} with {@code player.getDepth()}, C's
      * {@code player->depth}, which C's {@code prt_depth} ({@code ui-display.c}) reads directly;
@@ -956,7 +957,7 @@ public class PlayerCalcs {
      * all.
      *
      * <p>Function redrawStuff coded on 260828, commented in full on 261014 ({@code PR_EXP} sentence
-     * corrected 261226).
+     * corrected 261226, {@code PR_SPEED} sentence updated 261227).
      *
      * @param player the character whose flagged display elements are re-sent to the front end
      * @see #updateStuff(Player)
@@ -1114,10 +1115,8 @@ public class PlayerCalcs {
                 case PR_SPEED -> {
                     int playerSpeed = player.getPlayerState() != null ? player.getPlayerState().getSpeed() : 0;
                     boolean playerOptionEffectiveSpeed = player.opt(PlayerOptionEnum.OP_effective_speed);
-                    int extractEnergy = ChannelRegistry.extractEnergy(playerSpeed);
-                    int extractEnergyNormal = ChannelRegistry.extractEnergy(110);
                     GameEngine.getEventsBusHandler().eventSignalPlayerSpeed(GameEventType.EVENT_PLAYERSPEED,
-                            playerSpeed, playerOptionEffectiveSpeed, extractEnergy, extractEnergyNormal);
+                            playerSpeed, playerOptionEffectiveSpeed);
                 }
                 case PR_DEPTH -> GameEngine.getEventsBusHandler().eventSignalInt(GameEventType.EVENT_DUNGEONLEVEL,
                         player.getDepth());

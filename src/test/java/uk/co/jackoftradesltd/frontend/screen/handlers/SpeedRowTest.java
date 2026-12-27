@@ -48,7 +48,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * arithmetic, with the table values read from {@code [C] game-world.c}; and the field padded to
  * eleven columns by {@code "%-11s"}.
  *
- * <p>Class SpeedRowTest coded on 260929, commented in full on 260929.
+ * <p>Class SpeedRowTest coded on 260929, commented in full on 260929, updated on 261227 when the
+ * payload stopped carrying the energy figures.
  *
  * @author Rowan Crowther
  */
@@ -76,8 +77,8 @@ class SpeedRowTest {
     /**
      * Sends the payload the core would, then draws the row at column 0.
      */
-    private void draw(int speed, boolean effective, int energy, int energyNormal) throws Exception {
-        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(speed, effective, energy, energyNormal));
+    private void draw(int speed, boolean effective) throws Exception {
+        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(speed, effective));
         prtSpeed(ROW, 0);
     }
 
@@ -108,7 +109,7 @@ class SpeedRowTest {
     @AfterEach
     void restore() throws Exception {
         termField().set(null, savedTerm);
-        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(0, false, 0, 0));
+        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(0, false));
     }
 
     /**
@@ -116,7 +117,7 @@ class SpeedRowTest {
      */
     @Test
     void normalSpeedBlanksTheField() throws Exception {
-        draw(110, false, 10, 10);
+        draw(110, false);
 
         assertEquals("           ", field());
     }
@@ -126,8 +127,8 @@ class SpeedRowTest {
      */
     @Test
     void returningToNormalSpeedWipesThePreviousText() throws Exception {
-        draw(199, false, 49, 10);
-        draw(110, false, 10, 10);
+        draw(199, false);
+        draw(110, false);
 
         assertEquals("           ", field());
     }
@@ -137,7 +138,7 @@ class SpeedRowTest {
      */
     @Test
     void offsetFormFast() throws Exception {
-        draw(120, false, 20, 10);
+        draw(120, false);
 
         assertEquals("Fast (+10) ", field());
         assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, colourAt(0));
@@ -145,7 +146,7 @@ class SpeedRowTest {
 
     @Test
     void offsetFormSlow() throws Exception {
-        draw(100, false, 5, 10);
+        draw(100, false);
 
         assertEquals("Slow (-10) ", field());
         assertEquals(ColourEnum.COLOUR_LIGHT_UMBER, colourAt(0));
@@ -156,10 +157,10 @@ class SpeedRowTest {
      */
     @Test
     void oneStepEitherSideOfNormal() throws Exception {
-        draw(111, false, 11, 10);
+        draw(111, false);
         assertEquals("Fast (+1)  ", field());
 
-        draw(109, false, 9, 10);
+        draw(109, false);
         assertEquals("Slow (-1)  ", field());
     }
 
@@ -168,10 +169,10 @@ class SpeedRowTest {
      */
     @Test
     void extremesOfTheSpeedRange() throws Exception {
-        draw(0, false, 1, 10);
+        draw(0, false);
         assertEquals("Slow (-110)", field());
 
-        draw(199, false, 49, 10);
+        draw(199, false);
         assertEquals("Fast (+89) ", field());
     }
 
@@ -180,26 +181,16 @@ class SpeedRowTest {
      */
     @Test
     void multiplierForm() throws Exception {
-        draw(120, true, 20, 10);
+        draw(120, true);
         assertEquals("Fast (2.0x)", field());
         assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, colourAt(0));
 
-        draw(100, true, 5, 10);
+        draw(100, true);
         assertEquals("Slow (0.5x)", field());
         assertEquals(ColourEnum.COLOUR_LIGHT_UMBER, colourAt(0));
 
-        draw(140, true, 38, 10);
+        draw(140, true);
         assertEquals("Fast (3.8x)", field());
-    }
-
-    /**
-     * The multiplier is truncated, not rounded: 10 * 199 / 100 = 19 gives 1.9x, not 2.0x.
-     */
-    @Test
-    void multiplierTruncates() throws Exception {
-        draw(150, true, 199, 100);
-
-        assertEquals("Fast (1.9x)", field());
     }
 
     /**
@@ -207,17 +198,22 @@ class SpeedRowTest {
      */
     @Test
     void normalSpeedWithEffectiveOptionIsBlank() throws Exception {
-        draw(110, true, 10, 10);
+        draw(110, true);
 
         assertEquals("           ", field());
     }
 
     /**
-     * The router writes all four parts of the payload into the model.
+     * The router writes the payload's speed and option into the model, and beside them the two
+     * energies C reads from {@code extract_energy[]} ({@code [C] game-world.c}): 33 at speed 133
+     * and 10 at 110.
+     *
+     * <p>Function routerWritesTheSpeedTheOptionAndBothEnergies coded on 260929, commented in full
+     * on 261227, renamed from {@code routerWritesAllFourParts} on 261227.
      */
     @Test
-    void routerWritesAllFourParts() {
-        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(133, true, 33, 10));
+    void routerWritesTheSpeedTheOptionAndBothEnergies() {
+        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(133, true));
 
         assertEquals(133, SidebarModel.getPlayerSpeed());
         assertEquals(true, SidebarModel.getPlayerEffectiveSpeed());
@@ -226,11 +222,32 @@ class SpeedRowTest {
     }
 
     /**
+     * The energy looked up for each payload speed is the entry C's {@code extract_energy[]}
+     * ({@code [C] game-world.c}) holds there, at both ends of the table and either side of normal,
+     * and the divisor stays at entry 110. The option is off, and the figures are written all the
+     * same.
+     *
+     * <p>Function routerLooksUpTheEnergyAcrossTheTable coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void routerLooksUpTheEnergyAcrossTheTable() {
+        int[][] speedAndEnergy = {{0, 1}, {109, 9}, {110, 10}, {111, 11}, {199, 49}};
+
+        for (int[] row : speedAndEnergy) {
+            RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(row[0], false));
+
+            assertEquals(row[0], SidebarModel.getPlayerSpeed());
+            assertEquals(row[1], SidebarModel.getEnergy(), "speed " + row[0]);
+            assertEquals(10, SidebarModel.getEnergyNormal(), "speed " + row[0]);
+        }
+    }
+
+    /**
      * A payload of another shape is ignored, as with the other routing methods.
      */
     @Test
     void routerIgnoresOtherPayloads() {
-        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(133, true, 33, 10));
+        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(133, true));
         RedrawRouter.setPlayerSpeed(new EventDataInt(5));
 
         assertEquals(133, SidebarModel.getPlayerSpeed());

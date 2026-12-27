@@ -78,7 +78,7 @@ class EventDataTest {
         assertInstanceOf(GameEventData.class, new EventDataColourString(new AngbandDisplayCharacter[0]));
         assertInstanceOf(GameEventData.class, new EventDataMonsterInfo(1, 2, true, true, false, false,
                 false, false, false, false, false, false));
-        assertInstanceOf(GameEventData.class, new EventDataPlayerSpeed(110, false, 10, 20));
+        assertInstanceOf(GameEventData.class, new EventDataPlayerSpeed(110, false));
     }
 
     /**
@@ -1068,6 +1068,35 @@ class EventDataTest {
 
                 assertEquals(hp, info.monHP());
                 assertEquals(20, info.monMaxHP());
+            }
+        }
+    }
+
+    /**
+     * Tests for {@link EventDataPlayerSpeed}, the speed and the display option C's
+     * {@code prt_speed_aux} ({@code [C] ui-display.c}) reads off the player.
+     *
+     * <p>Class PlayerSpeeds coded on 261227, commented in full on 261227.
+     */
+    @Nested
+    class PlayerSpeeds {
+
+        /**
+         * The speed is C's raw {@code player->state.speed}, not the offset from 110 that C works
+         * out while drawing, so both ends of {@code extract_energy[200]} and the values either side
+         * of normal must arrive unchanged, whichever way the option is set.
+         *
+         * <p>Function speedArrivesRawBesideTheOption coded on 261227, commented in full on 261227.
+         */
+        @Test
+        void speedArrivesRawBesideTheOption() {
+            for (int speed : new int[]{0, 109, 110, 111, 199}) {
+                for (boolean effective : new boolean[]{false, true}) {
+                    EventDataPlayerSpeed payload = new EventDataPlayerSpeed(speed, effective);
+
+                    assertEquals(speed, payload.speed());
+                    assertEquals(effective, payload.optEffectiveSpeed(), "speed " + speed);
+                }
             }
         }
     }

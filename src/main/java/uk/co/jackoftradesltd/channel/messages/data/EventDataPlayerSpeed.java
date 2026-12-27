@@ -18,38 +18,40 @@
 package uk.co.jackoftradesltd.channel.messages.data;
 
 /**
- * The payload of an {@code EVENT_PLAYERSPEED} message - everything C's {@code prt_speed_aux}
- * ({@code [C] ui-display.c}, function {@code prt_speed_aux}) reads at draw time, packed so the
- * front end never has to follow a pointer back into the core. C reads {@code player->state.speed},
- * {@code OPT(player, effective_speed)} and, for the multiplier form, the global
- * {@code extract_energy[]} table ({@code game-world.c}) at two indices; none of them is visible
- * across the channel boundary, so their values travel with the signal. C's {@code redraw_events}
- * table ({@code player-calcs.c}) fires {@code EVENT_PLAYERSPEED} as a bare signal.
+ * The payload of an {@code EVENT_PLAYERSPEED} message - the player's speed and the option that
+ * says how to show it, packed so the front end never has to follow a pointer back into the core.
+ * C's {@code prt_speed_aux} ({@code [C] ui-display.c}, function {@code prt_speed_aux}) reads both
+ * off the player at draw time, as {@code player->state.speed} and
+ * {@code OPT(player, effective_speed)}, and C's {@code redraw_events} table
+ * ({@code player-calcs.c}) fires {@code EVENT_PLAYERSPEED} as a bare signal. The player is not
+ * visible across the channel boundary, so here the two values travel with the signal.
  *
- * <p>The two energy figures are the table entries, not the speed: {@code extractEnergy} is
- * {@code extract_energy[speed]} and {@code extractEnergyNormal} is {@code extract_energy[110]}, so
- * the front end forms the "Fast (1.5x)" multiplier as
- * {@code 10 * extractEnergy / extractEnergyNormal} without holding the table. They are meaningful
- * only when {@code optEffectiveSpeed} is {@code true}, but are always filled in.
+ * <p>For the "Fast (1.5x)" multiplier C also reads the global {@code extract_energy[]} table
+ * ({@code game-world.c}), at the speed and at 110. Those two figures are not carried: the table is
+ * on the channel, so the front end can look them up from {@code speed} through
+ * {@link uk.co.jackoftradesltd.channel.globals.ChannelRegistry#extractEnergy(int)}, and take the
+ * figure for 110 from {@link uk.co.jackoftradesltd.channel.globals.ChannelRegistry#NORMAL_ENERGY}.
+ *
+ * <p>The speed is the raw figure, not the offset from 110: the sign, the word "Fast" or "Slow", the
+ * colour and the multiplier's integer division are all worked out on the drawing side, as C works
+ * them out in {@code prt_speed_aux}. The record checks no range of its own. A speed to be drawn has
+ * to lie in 0 to 199, the indices of C's {@code extract_energy[200]}, or the look-up throws.
  *
  * <p>One instance is dispatched per {@code PR_SPEED} redraw, by
  * {@link uk.co.jackoftradesltd.middle.player.PlayerCalcs#redrawStuff}'s {@code PR_SPEED} case;
- * {@code RedrawRouter.setPlayerSpeed} unpacks it into {@code SidebarModel}.
+ * {@code RedrawRouter.setPlayerSpeed} unpacks it into {@code SidebarModel}. A player with no state
+ * yet is sent as speed {@code 0}, a case C does not have, since its {@code player->state} is part
+ * of the player struct.
  *
- * <p>Class EventDataPlayerSpeed coded on 260929, commented in full on 260929.
+ * <p>Class EventDataPlayerSpeed coded on 260929, commented in full on 261227, updated on 261227
+ * when the two energy figures were dropped.
  *
- * @param speed               the player's speed, C's {@code player->state.speed}; 110 is normal
- *                            and draws nothing
- * @param optEffectiveSpeed   whether to show the speed as a multiplier rather than a signed
- *                            offset, C's {@code OPT(player, effective_speed)}
- * @param extractEnergy       the energy gained per game turn at {@code speed}, C's
- *                            {@code extract_energy[speed]}
- * @param extractEnergyNormal the energy gained per game turn at normal speed, C's
- *                            {@code extract_energy[110]}
+ * @param speed             the player's speed, C's {@code player->state.speed}; 110 is normal and
+ *                          draws nothing
+ * @param optEffectiveSpeed whether to show the speed as a multiplier rather than a signed offset,
+ *                          C's {@code OPT(player, effective_speed)}
  * @author Rowan Crowther
  */
 public record EventDataPlayerSpeed(int speed,
-                                   boolean optEffectiveSpeed,
-                                   int extractEnergy,
-                                   int extractEnergyNormal) implements GameEventData {
+                                   boolean optEffectiveSpeed ) implements GameEventData {
 }

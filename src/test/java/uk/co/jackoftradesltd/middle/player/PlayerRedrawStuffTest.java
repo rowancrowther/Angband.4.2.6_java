@@ -41,6 +41,7 @@ import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
+import uk.co.jackoftradesltd.middle.player.enums.PlayerOptionEnum;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerRedraw;
 import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 import uk.co.jackoftradesltd.testsupport.CalcBonusesFixture;
@@ -673,6 +674,40 @@ class PlayerRedrawStuffTest {
             PlayerCalcs.redrawStuff(player);
 
             assertEquals(List.of(new EventDataInt(6)), intsSentUnder(GameEventType.EVENT_DUNGEONLEVEL));
+        }
+
+        /**
+         * {@code PR_SPEED} sends what C's {@code prt_speed_aux} ({@code [C] ui-display.c}) reads
+         * off the player: {@code player->state.speed}, raw rather than as an offset from 110, and
+         * {@code OPT(player, effective_speed)}. The known state's speed differs, so reading the
+         * wrong state is caught. The option set is written directly because {@link PlayerOptions}
+         * has no setter for a single option.
+         *
+         * <p>Function speedCarriesTheRawSpeedAndTheOption coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        @DisplayName("the speed event carries the raw speed and the effective-speed option")
+        void speedCarriesTheRawSpeedAndTheOption() throws ReflectiveOperationException {
+            Field options = PlayerOptions.class.getDeclaredField("options");
+            options.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            Flag<PlayerOptionEnum> flags = (Flag<PlayerOptionEnum>) options.get(player.getPlayerOptions());
+            player.getPlayerState().setSpeed(120);
+            player.getKnownState().setSpeed(105);
+
+            for (boolean effective : new boolean[]{false, true}) {
+                if (effective) flags.on(PlayerOptionEnum.OP_effective_speed);
+                else flags.off(PlayerOptionEnum.OP_effective_speed);
+                bus.events.clear();
+                bus.data.clear();
+                raise(PlayerRedraw.PR_SPEED);
+
+                PlayerCalcs.redrawStuff(player);
+
+                int speed = bus.events.indexOf(GameEventType.EVENT_PLAYERSPEED);
+                assertEquals(new EventDataPlayerSpeed(120, effective), bus.data.get(speed));
+            }
         }
 
         /**

@@ -231,36 +231,36 @@
 ## [`EventDataMonsterInfo.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataMonsterInfo.java)
 
 ### **`EventDataMonsterInfo`** — *public record (top-level)*
-  - Outline: `GameEventData` payload carrying everything the sidebar's monster health bar needs about the tracked monster - the Java stand-in for C's `prt_health_aux` and `monster_health_attr` (`[C] ui-display.c`) reading `player->upkeep->health_who` and, through it, `mon->hp`, {@code …
-  - Coded: on 260929 · Commented: in full 260929
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: `GameEventData` payload carrying everything the sidebar's monster health bar needs to draw the tracked monster.
+  - Coded: on 260929 · Commented: in full 260929 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataMonsterInfo components`** — *record components (12)*
-  - Outline: 12 of 12 have an `@param` in the record's Javadoc. Components: `int monHP, int monMaxHP, boolean monsterExists, boolean monsterVisible, boolean feared, boolean disen, boolean command, boolean conf, boolean stuned, boolean slept, boolean held, boolean playerTmdImage`.
+  - Outline: 12 of 12 have an `@param` in the record's Javadoc. Components: `int monHP, int monMaxHP, boolean monsterExists, boolean monsterVisible, boolean feared, boolean disen, boolean command, boolean conf, boolean stunned, boolean slept, boolean held, boolean playerTmdImage`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataPlayerSpeed.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataPlayerSpeed.java)
 
 ### **`EventDataPlayerSpeed`** — *public record (top-level)*
-  - Outline: The payload of an `EVENT_PLAYERSPEED` message - everything C's `prt_speed_aux` (`[C] ui-display.c`, function `prt_speed_aux`) reads at draw time, packed so the front end never has to follow a pointer back into the core.
-  - Coded: on 260929 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`EventDataPlayerSpeed components`** — *record components (4)*
-  - Outline: 4 of 4 have an `@param` in the record's Javadoc. Components: `int speed, boolean optEffectiveSpeed, int extractEnergy, int extractEnergyNormal`.
+  - Outline: The payload of an `EVENT_PLAYERSPEED` message - the player's speed and the option that says how to show it, packed so the front end never has to follow a pointer back into the core.
+  - Coded: on 260929 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`EventDataPlayerSpeed components`** — *record components (2)*
+  - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `int speed, boolean optEffectiveSpeed`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataSize.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataSize.java)
 

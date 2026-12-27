@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7403 items.
-- Checked (every one of the four boxes ticked): 218 of 634 files, 1648 of 7403 items.
+- Checked (every one of the four boxes ticked): 219 of 634 files, 1650 of 7403 items.
 
 ## Packages
 
@@ -149,11 +149,6 @@
 
 ## Last merge
 
-- 6595 ticked boxes carried over onto matching items.
+- 6603 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- channel_parser.md → Assembler.java → Assembler
-- channel_parser.md → Assembler.java → Assembler.assemble(List\<R\>, String)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

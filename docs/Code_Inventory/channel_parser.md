@@ -26,19 +26,19 @@
 ## [`DataFileParseException.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/DataFileParseException.java)
 
 ### **`DataFileParseException`** — *public class (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Thrown when a game data file parses cleanly but holds a value the game cannot accept, such as an unknown name or a number out of range.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`DataFileParseException.DataFileParseException(String)`** — *public constructor*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Builds the exception with the thrower's message, which `#getMessage()` returns unchanged.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`GrammarDriver.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/GrammarDriver.java)
 

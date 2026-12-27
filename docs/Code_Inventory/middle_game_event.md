@@ -299,7 +299,7 @@
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalInt(GameEventType, int)`** → `void` — *default method*
   - Outline: Send a signal to dispatch all events of a given type with a single `int` number - the `int`-valued sibling of `#eventSignalLong`, for a redraw whose figure fits an `int`.
-  - Coded: on 260927 · Commented: in full 260928 · Later edits: 261226
+  - Coded: on 260927 · Commented: in full 260928 · Later edits: 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

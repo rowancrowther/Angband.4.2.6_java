@@ -39,7 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * pair and the title/race/class/name quartet the same way: a value written to one field is the
  * value read back from it, and no field disturbs another.
  *
- * <p>Class SidebarModelTest coded on 260926, commented in full on 260928.
+ * <p>Class SidebarModelTest coded on 260926, commented in full on 260928, updated on 261227 for the
+ * armour class held as two figures.
  *
  * @author Rowan Crowther
  */
@@ -64,7 +65,8 @@ class SidebarModelTest {
     private int savedLevel;
     private int savedMaxLevel;
     private long savedGold;
-    private int savedAc;
+    private int savedBaseAc;
+    private int savedToAc;
     private AngbandDisplayCharacter[] savedEquipString;
     private int[] savedCurrentStats;
     private int[] savedMaxStats;
@@ -87,7 +89,8 @@ class SidebarModelTest {
         savedLevel = SidebarModel.getLevel();
         savedMaxLevel = SidebarModel.getMaxLevel();
         savedGold = SidebarModel.getGold();
-        savedAc = SidebarModel.getAc();
+        savedBaseAc = SidebarModel.getBaseAc();
+        savedToAc = SidebarModel.getToAc();
         savedEquipString = SidebarModel.getEquippyString();
         savedCurrentStats = new int[5];
         savedMaxStats = new int[5];
@@ -116,7 +119,8 @@ class SidebarModelTest {
         SidebarModel.setLevel(savedLevel);
         SidebarModel.setMaxLevel(savedMaxLevel);
         SidebarModel.setGold(savedGold);
-        SidebarModel.setAc(savedAc);
+        SidebarModel.setBaseAc(savedBaseAc);
+        SidebarModel.setToAc(savedToAc);
         SidebarModel.setEquippyString(savedEquipString);
         for (int index = 0; index < 5; index++) {
             SidebarModel.setCurrentStat(index, savedCurrentStats[index]);
@@ -401,15 +405,17 @@ class SidebarModelTest {
     }
 
     /**
-     * A written armour class is the value read back, unrelated to whatever gold total is already
-     * held.
+     * A written base armour class and bonus are the values read back, each from its own getter, and
+     * neither disturbs whatever gold total is already held.
      */
     @Test
     void acRoundTrips() {
         SidebarModel.setGold(1234L);
-        SidebarModel.setAc(15);
+        SidebarModel.setBaseAc(15);
+        SidebarModel.setToAc(-4);
 
-        assertEquals(15, SidebarModel.getAc());
+        assertEquals(15, SidebarModel.getBaseAc());
+        assertEquals(-4, SidebarModel.getToAc());
         assertEquals(1234L, SidebarModel.getGold(), "writing ac must not disturb gold");
     }
 
@@ -419,9 +425,11 @@ class SidebarModelTest {
      */
     @Test
     void zeroAcRoundTrips() {
-        SidebarModel.setAc(0);
+        SidebarModel.setBaseAc(0);
+        SidebarModel.setToAc(0);
 
-        assertEquals(0, SidebarModel.getAc());
+        assertEquals(0, SidebarModel.getBaseAc());
+        assertEquals(0, SidebarModel.getToAc());
     }
 
     /**

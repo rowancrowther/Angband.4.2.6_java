@@ -21,7 +21,7 @@ package uk.co.jackoftradesltd.channel.messages.data;
  * {@link GameEventData} payload carrying a single {@code int}-wide number — the
  * {@code int}-valued sibling of {@link EventDataLong}, for a redraw whose figure fits an
  * {@code int} and so does not need the wider type. {@code PlayerCalcs.redrawStuff} sends it under
- * four events, and what the number means depends on which:
+ * three events, and what the number means depends on which:
  * <ul>
  *   <li>{@code EVENT_HP} — the hit-point warning option, C's {@code opts.hitpoint_warn}, sent
  *       after the {@link EventDataStat} pair. It counts in tenths of the maximum, and C colours
@@ -31,21 +31,19 @@ package uk.co.jackoftradesltd.channel.messages.data;
  *       {@code class->magic.spell_first}, sent between the {@link EventDataStat} pair and an
  *       {@link EventDataBoolean}. C's {@code prt_sp} draws no spell points while the player's
  *       level is below it;</li>
- *   <li>{@code EVENT_AC} — the known armour class, C's
- *       {@code known_state.ac + known_state.to_a}, already summed. The penalties can exceed the
- *       base, so it may be negative;</li>
  *   <li>{@code EVENT_DUNGEONLEVEL} — the dungeon level, C's {@code depth}, not the depth in
  *       feet. Level {@code 0} is the town.</li>
  * </ul>
  *
  * <p>No C counterpart, for the same reason as {@link EventDataStat}: C's {@code redraw_stuff}
- * ({@code [C] player-calcs.c}) raises these four events with a bare {@code event_signal}, and
+ * ({@code [C] player-calcs.c}) raises these three events with a bare {@code event_signal}, and
  * {@code game_event_data} has no plain number member. C's {@code prt_hp},
- * {@code prt_sp}, {@code prt_ac} and {@code prt_depth} ({@code [C] ui-display.c}), with the helpers
+ * {@code prt_sp} and {@code prt_depth} ({@code [C] ui-display.c}), with the helpers
  * they call, read these numbers straight off the shared {@code player} global at draw time, with
  * nothing to carry across a boundary C does not have.
  *
- * <p>Class EventDataInt coded on 260927, commented in full on 261226.
+ * <p>Class EventDataInt coded on 260927, commented in full on 261226, updated on 261227 when
+ * {@code EVENT_AC} moved to {@link EventDataStat}.
  *
  * @param value the number this event is reporting; its meaning is set by the event it is sent under
  * @author Rowan Crowther

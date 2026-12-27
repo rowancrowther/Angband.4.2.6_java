@@ -44,13 +44,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code <clinit>}, decoupled from every other test's mutations of the copy the rest of the suite
  * shares.
  *
- * <p>C has nothing to cross-reference here: its {@code player} global is zero-initialised static
- * storage from process start, so there is no C initializer to port, only the Java-side claim (see
- * the static initializer's Javadoc in {@code PlayerEventStatusUpdate.java}) that this block
- * reproduces that all-zero starting state one field at a time.
+ * <p>C's {@code player} is a pointer that starts as {@code NULL}; {@code init_player}
+ * ({@code player.c}) then allocates the struct zeroed. The block tested here sets the same zero
+ * values one field at a time (see the comment on it in {@code PlayerEventStatusUpdate.java}), so the
+ * expected values below are that zeroed struct's.
  *
  * <p>Class PlayerEventStatusUpdateDefaultTest coded on 260912, commented in full on 260925, updated on
- * 261227 for the split combat bonuses and the false {@code playerIsPlaying} seed.
+ * 261227 for the split combat bonuses, the false {@code playerIsPlaying} seed and C's
+ * {@code player} pointer.
  *
  * @author Rowan Crowther
  */

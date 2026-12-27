@@ -2993,7 +2993,7 @@ class UIPlayerTest {
      * every test reaches them, and the fields of the rows they produce, by reflection.
      *
      * <p>Class GetPanelCombat coded on 260926, commented in full on 260926, updated on 261227 for the
-     * split melee and ranged bonuses.
+     * split melee and ranged bonuses and the armour figures read from {@link SidebarModel}.
      *
      * @author Rowan Crowther
      */
@@ -3003,23 +3003,31 @@ class UIPlayerTest {
 
         private PlayerStatusView savedStatusView;
         private PlayerCharSheetView savedCharSheetView;
+        private int savedBaseAc;
+        private int savedToAc;
 
         /**
-         * Saves both view caches so this test's fixture cannot leak into another test, then
-         * installs ones carrying known values for the fields this method reads: {@code armourClass}
-         * on the status view, and {@code toA}/{@code meleeToD}/{@code meleeToH}/
+         * Saves both view caches and the two armour figures in {@link SidebarModel} so this test's
+         * fixture cannot leak into another test, then installs known values for what this method
+         * reads: base armour 45 and bonus 12 in {@link SidebarModel}, and {@code meleeToD}/{@code meleeToH}/
          * {@code rangedToD}/{@code rangedToH}/{@code meleeSkill}/{@code shootSkill}/
          * {@code meleeDice}/{@code meleeSides}/{@code numBlows}/{@code numShots} on the char-sheet
-         * view. The four bonuses all differ, so a row reading its neighbour's shows up.
+         * view. The four bonuses all differ, so a row reading its neighbour's shows up. The
+         * views' own {@code armourClass} and {@code toA} hold 99 and 88, which must not be shown.
          */
         @BeforeEach
         void installFixture() {
             savedStatusView = PlayerEventStatusUpdate.getPlayerStatusView();
             savedCharSheetView = PlayerEventStatusUpdate.getPlayerCharSheetView();
+            savedBaseAc = SidebarModel.getBaseAc();
+            savedToAc = SidebarModel.getToAc();
+
+            SidebarModel.setBaseAc(45);
+            SidebarModel.setToAc(12);
 
             PlayerEventStatusUpdate.updatePlayerStatusView(new PlayerStatusView(
                     "Test", "Test", "Test", "Test", 0, 0, 0L, 0L, 0L,
-                    0, 0, 0, 0, 45, 0,
+                    0, 0, 0, 0, 99, 0,
                     new int[0], new int[0], new String[0],
                     0, 0, false, false, false, false, false, false, false, false, false, false,
                     0, 0, null, null, null, null, null, null,
@@ -3027,17 +3035,19 @@ class UIPlayerTest {
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
                     new long[0], 0, 0, 0, 0,
-                    12, 7, -2, 4, 9, 55, 27, 3, 8, 234, 47,
+                    88, 7, -2, 4, 9, 55, 27, 3, 8, 234, 47,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
         /**
-         * Restores the views saved by {@link #installFixture()}.
+         * Restores the views and armour figures saved by {@link #installFixture()}.
          */
         @AfterEach
         void restoreFixture() {
             PlayerEventStatusUpdate.updatePlayerStatusView(savedStatusView);
             PlayerEventStatusUpdate.updatePlayerCharSheetView(savedCharSheetView);
+            SidebarModel.setBaseAc(savedBaseAc);
+            SidebarModel.setToAc(savedToAc);
         }
 
         /**

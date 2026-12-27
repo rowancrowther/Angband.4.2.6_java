@@ -164,7 +164,7 @@
 
 ### **`EventDataInt`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a single `int`-wide number — the `int`-valued sibling of `EventDataLong`, for a redraw whose figure fits an `int` and so does not need the wider type.
-  - Coded: on 260927 · Commented: in full 261226
+  - Coded: on 260927 · Commented: in full 261226 · Later edits: 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -379,514 +379,514 @@
 ### **`PlayerEventStatusUpdate`** — *public class (top-level)*
   - Outline: The UI thread's cached snapshot of the player-status sidebar and the character sheet — the two-channel migration's stand-in for C's live reads of the `player`/`cave` globals inside the `prt_*` family in `ui-display.c` and the `display_panel` family in `ui-player.c`.
   - Coded: before 260912 · Commented: in full 260925 · Later edits: 261227
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.cachedPlayerStatusView`** → `PlayerStatusView` — *private static field*
   - Outline: The current player-status-sidebar snapshot — replaced wholesale by `#updatePlayerStatusView` or rebuilt field-by-field by the `updatePlayerStatus*` setters below; see the class Javadoc above for why this cache exists in Java where C keeps none.
   - Coded: before 260912 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.cachedPlayerCharSheetView`** → `PlayerCharSheetView` — *private static field*
   - Outline: The current character-sheet snapshot — replaced wholesale by `#updatePlayerCharSheetView` or rebuilt field-by-field by the `updatePlayerCharSheet*` setters below; the `PlayerCharSheetView` counterpart to `#cachedPlayerStatusView`, split out because its fields answer to C's `display_panel` …
   - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.static {…}`** — *static initialiser block*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusView(PlayerStatusView)`** → `void` — *public static method*
   - Outline: Replaces the whole `#cachedPlayerStatusView` snapshot wholesale, rather than rebuilding it field-by-field like the `updatePlayerStatus*` family below.
-  - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260912 · Commented: in full 260912 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.getPlayerStatusView()`** → `PlayerStatusView` — *public static method*
-  - Outline: The current player-status snapshot most recently published to the UI channel — see `#updatePlayerStatusView` and the `updatePlayerStatus*` field setters below.
-  - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The current player-status snapshot, read straight from the static field the core writes, not received over a channel — see `#updatePlayerStatusView` and the `updatePlayerStatus*` field setters below.
+  - Coded: before 260912 · Commented: in full 260912 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetView(PlayerCharSheetView)`** → `void` — *public static method*
   - Outline: Replaces the whole `#cachedPlayerCharSheetView` snapshot wholesale, rather than rebuilding it field-by-field like the `updatePlayerCharSheet*` family below — the `PlayerCharSheetView` counterpart to `#updatePlayerStatusView`.
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.getPlayerCharSheetView()`** → `PlayerCharSheetView` — *public static method*
-  - Outline: The current character-sheet snapshot most recently published to the UI channel — see `#updatePlayerCharSheetView` and the `updatePlayerCharSheet*` field setters below.
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The current character-sheet snapshot, read straight from the static field the core writes, not received over a channel — see `#updatePlayerCharSheetView` and the `updatePlayerCharSheet*` field setters below.
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusPlayerName(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new player name, leaving every other field untouched — the Java-side equivalent of C repainting a single sidebar line in place.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusPlayerTitle(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new title, leaving every other field untouched — the port of C's `prt_title` (`ui-display.c:195`), which formats `player->class->title[...]` (or the wizard/winner/shapechange overrides from `fmt_title`) and reprints it in place.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusRaceName(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new race name, leaving every other field untouched — the port of C's `prt_race` (`ui-display.c:553`).
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusClassName(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new class name, leaving every other field untouched — the port of C's `prt_class` (`ui-display.c:576`).
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusLevel(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new character level, leaving every other field untouched — the port of C's `prt_level` (`ui-display.c:207`), which reads `player->lev` directly.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxLevel(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `maxLevel` , leaving every other field untouched.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusExperience(long)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new experience total, leaving every other field untouched — the port of C's `prt_exp` (`ui-display.c:226`), which reads `player->exp` (or the XP-to-next-level figure derived from it, below level 50).
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxExperience(long)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new maximum-experience total, leaving every other field untouched — the port of C's `player->max_exp`, the threshold `prt_exp` (`ui-display.c:226`) compares against to decide whether to print `"Exp"`/`"Nxt"` (still climbing) or {@code …
-  - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new maximum-experience total, leaving every other field untouched — the port of C's `player->max_exp`, the threshold `prt_exp` (`ui-display.c`) compares against to decide whether to print `"Exp"`/`"Nxt"` (experience has been drained below its …
+  - Coded: before 260912 · Commented: in full 260912 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusGold(long)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new gold total, leaving every other field untouched — the port of C's `prt_gold` (`ui-display.c:256`), which reads `player->au`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusCurrentHP(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new current-hit-point total, leaving every other field untouched — the port of C's `prt_hp` (`ui-display.c:314`), which reads `player->chp`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxHP(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new maximum-hit-point total, leaving every other field untouched — the port of C's `prt_hp` (`ui-display.c:314`), which reads `player->mhp`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusCurrentSP(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new current-spell-point total, leaving every other field untouched — the port of C's `prt_sp` (`ui-display.c:332`), which reads `player->csp`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxSP(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new maximum-spell-point total, leaving every other field untouched — the port of C's `prt_sp` (`ui-display.c:332`), which reads `player->msp`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusArmourClass(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new armour class, leaving every other field untouched — the port of C's `prt_ac` (`ui-display.c:301`), which reads `player->known_state.ac + player->known_state.to_a`.
-  - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new armour class, leaving every other field untouched.
+  - Coded: before 260912 · Commented: in full 260912 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusSpeed(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new speed, leaving every other field untouched — the port of C's `prt_speed`/`prt_speed_aux` (`ui-display.c:508, 475`), which reads `player->state.speed` (110 is normal).
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusCurrentStats(int[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with new current stat values, leaving every other field untouched — the port of C's `prt_stat` (`ui-display.c:153`), which reads `player->state.stat_use[stat]` for each of the five stats in one pass per stat.
-  - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with new current stat values, leaving every other field untouched — the port of C's `player->stat_cur[stat]`, which `prt_stat` (`ui-display.c`) and `display_player_stat_info` (`ui-player.c`) compare with `stat_max[stat]` to tell a drained stat …
+  - Coded: before 260912 · Commented: in full 260912 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxStats(int[])`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with new maximum stat values, leaving every other field untouched — the port of C's `prt_stat` (`ui-display.c:153`), which compares `player->stat_cur[stat]` against `player->stat_max[stat]` to decide whether a stat is shown injured (reduced name, yellow) …
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusStatsString(String[])`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with new stat-label strings, leaving every other field untouched — the port of C's `stat_names` array (`ui-display.c:99-102`), the abbreviation each stat row is printed under in `prt_stat` (`ui-display.c:153`).
   - Coded: before 260912 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetBodyCount(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new body-part count, leaving every other field untouched — the port of C's `player->body.count`, as read by `configure_char_sheet`/`have_valid_char_sheet_config` (`src/ui-player.c`) to size the character screen's resistance-panel column count …
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new body-part count, leaving every other field untouched except the nine the class Javadoc says are reset — the port of C's `player->body.count`, as read by `configure_char_sheet`/`have_valid_char_sheet_config` (`src/ui-player.c`) to size the …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonsterHealth(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with the tracked monster's current hit points, leaving every other field untouched — the port of C's `prt_health_aux` (`ui-display.c:425`), which reads `mon->hp` for the monster at `player->upkeep->health_who`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxMonsterHealth(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with the tracked monster's maximum hit points, leaving every other field untouched — the port of C's `prt_health_aux` (`ui-display.c:425`), which reads `mon->maxhp` to compute the health-bar percentage.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonsterVisible(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is currently visible, leaving every other field untouched — the port of C's `prt_health_aux` (`ui-display.c:425`), which calls `monster_is_visible(mon)` to decide between the real health bar and the "unknown" {@code …
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusPlayerHallucinating(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the player is hallucinating, leaving every other field untouched — the port of C's `player->timed[TMD_IMAGE]` check in `prt_health_aux` (`ui-display.c:425`), which forces the "unknown" health-bar placeholder while hallucinating even for a visible, …
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonsterTracked(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether a monster is currently being tracked, leaving every other field untouched — the port of C's `player->upkeep->health_who` null check in `prt_health_aux` (`ui-display.c:425`), which clears the health bar entirely when nothing is tracked.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdFear(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is afraid, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_FEAR]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar violet while it holds.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdDisen(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is disenchanted, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_DISEN]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar light umber while it holds.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdCommand(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is under command, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_COMMAND]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar light purple while it holds.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdConf(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is confused, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_CONF]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar umber while it holds.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdStun(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is stunned, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_STUN]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar light blue while it holds.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdSleep(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is asleep, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_SLEEP]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar blue while it holds.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMonTmdHold(boolean)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with whether the tracked monster is held, leaving every other field untouched — the port of C's `mon->m_timed[MON_TMD_HOLD]` check in `monster_health_attr` (`ui-display.c:365`), which colours the health bar blue while it holds (the same colour as asleep — C …
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusDepth(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new dungeon depth, leaving every other field untouched — the port of C's `prt_depth` (`ui-display.c:532`), which formats `player->depth` via `fmt_depth`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxDepth(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new dungeon depth, leaving every other field untouched — the port of C's `prt_depth` (`ui-display.c:532`), which formats `player->depth` via `fmt_depth`.
-  - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `maxDepth` , leaving every other field untouched.
+  - Coded: before 260912 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusStudyStatus(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new study-status message, leaving every other field untouched — the port of C's `prt_study` (`ui-display.c:1226`), which formats `"Study (%d)"` from `player->upkeep->new_spells` when the player can learn a new spell.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusStudyConditions(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new study-conditions message, leaving every other field untouched — the port of C's `player_book_has_unlearned_spells` check in `prt_study` (`ui-display.c:1226`), which dims the study message when the player is not carrying a book with spells left to …
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusDetectionStatus(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new detection-status message, leaving every other field untouched — the port of C's `prt_dtrap` (`ui-display.c:1207`), which prints `"DTrap"` (yellow on the border of a trap-detected area, green within it) while the player's grid has been trap-detected.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusRestingRepeatStatus(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new resting/repeat-status message, leaving every other field untouched — the port of C's `prt_state` (`ui-display.c:957`), which prints `"Rest"` with a turn count while resting, or `"Repeat"` with a count while a command is being repeated.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusLevelFeeling(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new level-feeling message, leaving every other field untouched — the port of C's `prt_level_feeling` (`ui-display.c:1053`), which formats `"LF:"` followed by the monster and object feelings derived from `cave->feeling`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusLightLevel(String)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new light-level message, leaving every other field untouched — the port of C's `prt_light` (`ui-display.c:1129`), which formats `"Light %d"` from `square_light(cave, player->grid)`.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusEquipSlotCount(int)`** → `void` — *public static method*
   - Outline: Rebuilds `#cachedPlayerStatusView` with a new equipment-slot count, leaving every other field untouched — the port of C's `prt_equippy` (`ui-display.c:269`), which loops `player->body.count` times to draw one equippy character per slot.
   - Coded: before 260912 · Commented: in full 260912
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusTurn(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `turn` , leaving every other field untouched.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusTotalEnergy(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `totalEnergy` , leaving every other field untouched.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusRestingEnergy(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `restingTurn` , leaving every other field untouched.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetIsPlaying(boolean)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with whether the player is actively in a live game, leaving every other field untouched — the port of C's `player->upkeep->playing` check in `display_player` (`src/ui-player.c`), which skips repainting the character screen in a background sub-window once …
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`PlayerEventStatusUpdate.updatePlayerCharSheetRaceStatBonuses(int[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new racial stat-bonus values, leaving every other field untouched — the port of the "Race Bonus" (RB) column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->race->r_adj[stat]` for each of the five stats.
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`PlayerEventStatusUpdate.updatePlayerCharSheetClassStatBonuses(int[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new class stat-bonus values, leaving every other field untouched — the port of the "Class Bonus" (CB) column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->class->c_adj[stat]` for each of the five stats.
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`PlayerEventStatusUpdate.updatePlayerCharSheetEquipStatBonuses(int[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new equipment stat-bonus values, leaving every other field untouched — the port of the "Equipment Bonus" (EB) column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->state.stat_add[stat]` for each of the five stats.
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`PlayerEventStatusUpdate.updatePlayerCharSheetStatTop(int[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new resulting-maximum stat values, leaving every other field untouched — the port of the "Best" column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->state.stat_top[stat]`, the natural maximum after racial, class and …
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`PlayerEventStatusUpdate.updatePlayerCharSheetStatUse(int[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new current (drained) stat values, leaving every other field untouched — the port of C's `player->state.stat_use[stat]` read in `display_player_stat_info` (`src/ui-player.c`), which prints this value only for a stat currently below its maximum ({@code …
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with whether the player is actively in a live game, leaving every other field untouched except the nine the class Javadoc says are reset — the port of C's `player->upkeep->playing` check in `display_player` (`src/ui-player.c`), which skips repainting the …
   - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`PlayerEventStatusUpdate.updatePlayerCharSheetRaceStatBonuses(int[])`** → `void` — *public static method*
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new racial stat-bonus values, leaving every other field untouched except the nine the class Javadoc says are reset — the port of the "Race Bonus" (RB) column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->race->r_adj[stat]` …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`PlayerEventStatusUpdate.updatePlayerCharSheetClassStatBonuses(int[])`** → `void` — *public static method*
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new class stat-bonus values, leaving every other field untouched except the nine the class Javadoc says are reset — the port of the "Class Bonus" (CB) column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->class->c_adj[stat]` …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`PlayerEventStatusUpdate.updatePlayerCharSheetEquipStatBonuses(int[])`** → `void` — *public static method*
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new equipment stat-bonus values, leaving every other field untouched except the nine the class Javadoc says are reset — the port of the "Equipment Bonus" (EB) column in C's `display_player_stat_info` (`src/ui-player.c`), which reads {@code …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`PlayerEventStatusUpdate.updatePlayerCharSheetStatTop(int[])`** → `void` — *public static method*
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new resulting-maximum stat values, leaving every other field untouched except the nine the class Javadoc says are reset — the port of the "Best" column in C's `display_player_stat_info` (`src/ui-player.c`), which reads `player->state.stat_top[stat]`, …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`PlayerEventStatusUpdate.updatePlayerCharSheetStatUse(int[])`** → `void` — *public static method*
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with new current (drained) stat values, leaving every other field untouched except the nine the class Javadoc says are reset — the port of C's `player->state.stat_use[stat]` read in `display_player_stat_info` (`src/ui-player.c`), which prints this value only …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetTotalWeight(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new total carried weight, leaving every other field untouched — the port of C's `player->upkeep->total_weight` (`player.h:487`), read by the "Burden" line in `get_panel_midleft` (`src/ui-player.c`).
-  - Coded: on 260925 · Commented: in full 260925
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new total carried weight, leaving every other field untouched except the nine the class Javadoc says are reset — the port of C's `player->upkeep->total_weight` (`player.h:487`), read by the "Burden" line in `get_panel_midleft` ({@code …
+  - Coded: on 260925 · Commented: in full 260925 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetWeightLimit(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `weightLimit` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetExpToLevel(long[])`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `expToLevel` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetExpFactor(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `expFactor` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetHeight(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `height` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetWeight(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `weight` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetAge(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `age` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetToA(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `toA` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeToD(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeToD` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeToH(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeToH` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSkill(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeSkill` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetShootSkill(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `shootSkill` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeDice(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeDice` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSides(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeSides` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetnumBlows(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `numBlows` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetNumShots(int)`** → `void` — *public static method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `numShots` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PlayerStatusView.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/PlayerStatusView.java)
 

@@ -291,19 +291,22 @@ public class RedrawRouter {
     }
 
     /**
-     * Unpacks an {@code EVENT_AC} payload and writes it into {@link SidebarModel}, C's
-     * {@code prt_ac} ({@code [C] ui-display.c}, function {@code prt_ac}) reading
-     * {@code player->known_state.ac}/{@code to_a} directly by comparison. Guarded on the payload
-     * shape, the same way {@link #setGold} is guarded.
+     * Unpacks an {@code EVENT_AC} payload and writes its base and bonus into {@link SidebarModel}
+     * separately. C's {@code prt_ac} ({@code [C] ui-display.c}) and {@code get_panel_combat}
+     * ({@code [C] ui-player.c}) read {@code player->known_state.ac}/{@code to_a} directly by
+     * comparison, the first to print the sum and the second to print them side by side, so neither
+     * is worked out here. Guarded on the payload shape, the same way {@link #setGold} is guarded.
      *
-     * <p>Method setAC coded on 260927, commented in full on 260928.
+     * <p>Method setAC coded on 260927, commented in full on 260928, updated on 261227 when the two
+     * figures were sent apart.
      *
-     * @param gameEventData the routed payload; must be an {@link EventDataInt} of the player's
-     *                      armour class or nothing is written
+     * @param gameEventData the routed payload; must be an {@link EventDataStat} of the player's
+     *                      known base armour class and the bonus to it, or nothing is written
      */
     public static void setAC(GameEventData gameEventData) {
-        if (gameEventData instanceof EventDataInt(int ac)) {
-            SidebarModel.setAc(ac);
+        if (gameEventData instanceof EventDataStat(int base, int to)) {
+            SidebarModel.setBaseAc(base);
+            SidebarModel.setToAc(to);
         }
     }
 

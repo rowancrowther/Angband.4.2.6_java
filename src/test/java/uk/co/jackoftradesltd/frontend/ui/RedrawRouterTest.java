@@ -40,7 +40,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * so there is nothing to transpose. There is no C function to diverge from for any of them - this
  * is the port's own translation step.
  *
- * <p>Class RedrawRouterTest coded on 260926, commented in full on 260928.
+ * <p>Class RedrawRouterTest coded on 260926, commented in full on 260928, updated on 261227 for the
+ * armour class sent as two figures.
  *
  * @author Rowan Crowther
  */
@@ -68,7 +69,8 @@ class RedrawRouterTest {
     private long savedExperience;
     private long savedMaxXp;
     private long savedXpToLevel;
-    private int savedAc;
+    private int savedBaseAc;
+    private int savedToAc;
     private AngbandDisplayCharacter[] savedEquipString;
     private int[] savedCurrentStats;
     private int[] savedMaxStats;
@@ -94,7 +96,8 @@ class RedrawRouterTest {
         savedExperience = SidebarModel.getExperience();
         savedMaxXp = SidebarModel.getMaxXp();
         savedXpToLevel = SidebarModel.getXpToLevel();
-        savedAc = SidebarModel.getAc();
+        savedBaseAc = SidebarModel.getBaseAc();
+        savedToAc = SidebarModel.getToAc();
         savedEquipString = SidebarModel.getEquippyString();
         savedCurrentStats = new int[5];
         savedMaxStats = new int[5];
@@ -126,7 +129,8 @@ class RedrawRouterTest {
         SidebarModel.setExperience(savedExperience);
         SidebarModel.setMaxXp(savedMaxXp);
         SidebarModel.setXpToLevel(savedXpToLevel);
-        SidebarModel.setAc(savedAc);
+        SidebarModel.setBaseAc(savedBaseAc);
+        SidebarModel.setToAc(savedToAc);
         SidebarModel.setEquippyString(savedEquipString);
         for (int index = 0; index < 5; index++) {
             SidebarModel.setCurrentStat(index, savedCurrentStats[index]);
@@ -396,25 +400,30 @@ class RedrawRouterTest {
     }
 
     /**
-     * {@link EventDataInt#value()} becomes {@link SidebarModel#getAc()}.
+     * {@link EventDataStat#current()} becomes {@link SidebarModel#getBaseAc()} and
+     * {@link EventDataStat#other()} becomes {@link SidebarModel#getToAc()}. The two differ, so a swap
+     * would show.
      */
     @Test
-    void acIsWrittenFromTheIntPayload() {
-        RedrawRouter.setAC(new EventDataInt(15));
+    void acIsWrittenFromTheStatPayload() {
+        RedrawRouter.setAC(new EventDataStat(12, 3));
 
-        assertEquals(15, SidebarModel.getAc());
+        assertEquals(12, SidebarModel.getBaseAc());
+        assertEquals(3, SidebarModel.getToAc());
     }
 
     /**
      * A later {@code EVENT_AC} overwrites the model rather than merging with it, matching a redraw
-     * always sending the player's whole current armour class.
+     * always sending the player's whole current armour class. The second bonus is a penalty, which C
+     * allows, since {@code known_state.to_a} is a signed {@code int}.
      */
     @Test
     void aSecondAcMessageOverwritesTheFirst() {
-        RedrawRouter.setAC(new EventDataInt(15));
-        RedrawRouter.setAC(new EventDataInt(3));
+        RedrawRouter.setAC(new EventDataStat(12, 3));
+        RedrawRouter.setAC(new EventDataStat(4, -1));
 
-        assertEquals(3, SidebarModel.getAc());
+        assertEquals(4, SidebarModel.getBaseAc());
+        assertEquals(-1, SidebarModel.getToAc());
     }
 
     /**
@@ -422,12 +431,13 @@ class RedrawRouterTest {
      * own test pins for {@link RedrawRouter#setHP}.
      */
     @Test
-    void aNonIntAcPayloadLeavesTheModelUntouched() {
+    void aNonStatAcPayloadLeavesTheModelUntouched() {
+        RedrawRouter.setAC(new EventDataStat(12, 3));
+
         RedrawRouter.setAC(new EventDataInt(15));
 
-        RedrawRouter.setAC(new EventDataBoolean(true));
-
-        assertEquals(15, SidebarModel.getAc(), "a mismatched payload must not overwrite ac");
+        assertEquals(12, SidebarModel.getBaseAc(), "a mismatched payload must not overwrite the base");
+        assertEquals(3, SidebarModel.getToAc(), "a mismatched payload must not overwrite the bonus");
     }
 
     /**

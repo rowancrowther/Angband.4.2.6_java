@@ -237,7 +237,7 @@ public interface EventsHandler {
      * redraw is about, and whatever second value it is paired with for display.
      *
      * <p>There is no {@code event_signal_*} counterpart for this shape in C: C's UI handlers for
-     * these events ({@code prt_hp}, {@code prt_sp}, {@code prt_level} -
+     * these events ({@code prt_hp}, {@code prt_sp}, {@code prt_level}, {@code prt_ac} -
      * {@code [C] ui-display.c}) read the pair straight off the shared {@code player}
      * global at signal time rather than receiving it as an argument. This method exists because a
      * handler on the far side of the core-to-front-end boundary has no such global to read, so the
@@ -245,7 +245,8 @@ public interface EventsHandler {
      * full rationale and the naming of {@code current}/{@code other} over {@code current}/{@code
      * max}.
      *
-     * <p>Function eventSignalStat coded before 260926, commented in full on 261227.
+     * <p>Function eventSignalStat coded before 260926, commented in full on 261227, updated on 261227
+     * for the armour class.
      *
      * @param eventType The event type we are signalling
      * @param main      the value the redraw is about; becomes {@link EventDataStat#current()}
@@ -560,13 +561,13 @@ public interface EventsHandler {
     /**
      * Send a signal to dispatch all events of a given type with a single {@code int} number - the
      * {@code int}-valued sibling of {@link #eventSignalLong}, for a redraw whose figure fits an
-     * {@code int}. {@code PlayerCalcs.redrawStuff} calls it from four arms: {@code PR_HP} (the
-     * hit-point warning option), {@code PR_MANA} (the level of the class's first spell),
-     * {@code PR_ARMOR} (the known armour class) and {@code PR_DEPTH} (the dungeon level) - see
+     * {@code int}. {@code PlayerCalcs.redrawStuff} calls it from three arms: {@code PR_HP} (the
+     * hit-point warning option), {@code PR_MANA} (the level of the class's first spell) and
+     * {@code PR_DEPTH} (the dungeon level) - see
      * {@link EventDataInt}'s Javadoc for why there is no {@code event_signal_*} counterpart in C.
      *
-     * <p>Function eventSignalInt coded on 260927, commented in full on 260928, updated on 261226 to
-     * cover all four arms.
+     * <p>Function eventSignalInt coded on 260927, commented in full on 260928, updated on 261227 when
+     * the armour class moved to {@link #eventSignalStat}.
      *
      * @param eventType The event type we are signalling
      * @param value     the number this event is reporting; becomes {@link EventDataInt#value()}

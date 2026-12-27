@@ -236,14 +236,29 @@ class EventDataTest {
 
     /**
      * Tests for {@link EventDataStat}, reused for {@code EVENT_HP} ({@code chp}/{@code mhp}),
-     * {@code EVENT_MANA} ({@code csp}/{@code msp}) and {@code EVENT_PLAYERLEVEL} ({@code lev}/
-     * {@code max_lev}) — three C globals read directly by {@code prt_hp}, {@code prt_sp} and
-     * {@code prt_level} ({@code [C] ui-display.c}), no struct behind any of them.
+     * {@code EVENT_MANA} ({@code csp}/{@code msp}), {@code EVENT_PLAYERLEVEL} ({@code lev}/
+     * {@code max_lev}) and {@code EVENT_AC} ({@code known_state.ac}/{@code known_state.to_a}) — pairs
+     * read directly off C's {@code player} by {@code prt_hp}, {@code prt_sp}, {@code prt_level} and
+     * {@code prt_ac} ({@code [C] ui-display.c}), with no payload struct behind any of them.
      *
      * @author Rowan Crowther
      */
     @Nested
     class StatPairs {
+
+        /**
+         * C's {@code get_panel_combat} ({@code [C] ui-player.c}) prints {@code known_state.to_a} with
+         * {@code "%+d"} and no floor, so a penalty larger than the base is carried as it is.
+         *
+         * <p>Function aNegativeArmourBonusIsKept coded on 261227, commented in full on 261227.
+         */
+        @Test
+        void aNegativeArmourBonusIsKept() {
+            EventDataStat cursed = new EventDataStat(3, -10);
+
+            assertEquals(3, cursed.current());
+            assertEquals(-10, cursed.other());
+        }
 
         /**
          * Current first, other second — asymmetric values, so a swap of the two would be visible.
@@ -1048,17 +1063,6 @@ class EventDataTest {
      */
     @Nested
     class Ints {
-
-        /**
-         * C's {@code prt_ac} ({@code [C] ui-display.c}) prints {@code known_state.ac + to_a} as a
-         * signed number with no floor, so a total below zero is carried as it is.
-         *
-         * <p>Function aNegativeArmourClassIsKept coded on 261226, commented in full on 261226.
-         */
-        @Test
-        void aNegativeArmourClassIsKept() {
-            assertEquals(-7, new EventDataInt(-7).value());
-        }
 
         /**
          * Zero is a value in its own right: C's {@code fmt_depth} ({@code [C] ui-display.c})

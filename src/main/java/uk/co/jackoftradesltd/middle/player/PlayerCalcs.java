@@ -922,11 +922,11 @@ public class PlayerCalcs {
      * alongside its current value, recorded maximum and displayed use figure - C's {@code prt_stat}
      * ({@code ui-display.c}) reads {@code player->stat_cur}/{@code stat_max}/
      * {@code state.stat_use}, indexed by stat, directly instead of receiving them as an argument.
-     * {@code PR_ARMOR} calls {@code eventSignalInt} with the player's armour class, computed here as
-     * {@link PlayerState#getBaseAc()} plus {@link PlayerState#getToAc()} on
-     * {@link Player#getKnownState()} — C's {@code prt_ac} ({@code ui-display.c}) reads
-     * {@code player->known_state.ac}/{@code to_a} directly instead of receiving the sum as an
-     * argument.
+     * {@code PR_ARMOR} calls {@code eventSignalStat} with {@link PlayerState#getBaseAc()} and
+     * {@link PlayerState#getToAc()} on {@link Player#getKnownState()}, not added together: C reads
+     * {@code player->known_state.ac}/{@code to_a} directly, and shows them as a sum in the sidebar
+     * ({@code prt_ac}, {@code ui-display.c}) and side by side on the character sheet
+     * ({@code get_panel_combat}, {@code ui-player.c}).
      * {@code PR_HEALTH} calls {@code eventSignalMonInfo} once, packing what C's
      * {@code prt_health_aux} and {@code monster_health_attr} ({@code ui-display.c}) read off
      * {@code player->upkeep->health_who} at draw time: whether a monster is tracked
@@ -957,7 +957,7 @@ public class PlayerCalcs {
      * all.
      *
      * <p>Function redrawStuff coded on 260828, commented in full on 261014 ({@code PR_EXP} sentence
-     * corrected 261226, {@code PR_SPEED} sentence updated 261227).
+     * corrected 261226, {@code PR_SPEED} and {@code PR_ARMOR} sentences updated 261227).
      *
      * @param player the character whose flagged display elements are re-sent to the front end
      * @see #updateStuff(Player)
@@ -1067,8 +1067,8 @@ public class PlayerCalcs {
                     }
                 }
                 case PR_ARMOR -> {
-                    int ac = player.getKnownState().getBaseAc() + player.getKnownState().getToAc();
-                    GameEngine.getEventsBusHandler().eventSignalInt(GameEventType.EVENT_AC, ac);
+                    GameEngine.getEventsBusHandler().eventSignalStat(GameEventType.EVENT_AC,
+                            player.getKnownState().getBaseAc(), player.getKnownState().getToAc());
                 }
                 case PR_HEALTH -> {
                     boolean monsterExists = player.getPlayerUpkeep().healthWho();

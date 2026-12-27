@@ -1991,7 +1991,7 @@ public class Player {
 
         // Update the cached values for AC
         if (this.knownState != null) {
-            PlayerEventStatusUpdate.updatePlayerStatusArmourClass(this.knownState.getBaseAc() + this.knownState.getToAc());
+            PlayerEventStatusUpdate.updatePlayerStatusArmourClass(this.knownState.getBaseAc());
             PlayerEventStatusUpdate.updatePlayerStatusSpeed(this.knownState.getSpeed());
         } else {
             PlayerEventStatusUpdate.updatePlayerStatusArmourClass(0);

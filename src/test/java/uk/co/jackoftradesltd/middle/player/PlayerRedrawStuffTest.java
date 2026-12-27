@@ -80,7 +80,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>Globals are involved ({@link GameState#getCharacterGenerated()}, the {@code GameInput} boundary and
  * the events bus), so all three are set explicitly here and put back afterwards.
  *
- * <p>Class PlayerRedrawStuffTest coded on 260828, commented in full on 260828.
+ * <p>Class PlayerRedrawStuffTest coded on 260828, commented in full on 260828, updated on 261227 for
+ * the armour class sent as two figures.
  *
  * @author Rowan Crowther
  */
@@ -528,6 +529,24 @@ class PlayerRedrawStuffTest {
         }
 
         /**
+         * Picks out every payload sent under one event, whatever its shape, in the order sent.
+         *
+         * <p>Function payloadsSentUnder coded on 261227, commented in full on 261227.
+         *
+         * @param eventType the event to look under
+         * @return every payload that event carried
+         */
+        private List<GameEventData> payloadsSentUnder(GameEventType eventType) {
+            List<GameEventData> sent = new ArrayList<>();
+            for (int i = 0; i < bus.events.size(); i++) {
+                if (bus.events.get(i) == eventType) {
+                    sent.add(bus.data.get(i));
+                }
+            }
+            return sent;
+        }
+
+        /**
          * Picks out the health-bar payloads sent since the bus was last cleared, in the order sent.
          *
          * <p>Function healthPayloadsSent coded on 261227, commented in full on 261227.
@@ -617,16 +636,18 @@ class PlayerRedrawStuffTest {
         }
 
         /**
-         * {@code PR_ARMOR} sends the sum C's {@code prt_ac} ({@code [C] ui-display.c}) prints:
-         * {@code player->known_state.ac + player->known_state.to_a}. The two halves differ, so
-         * dropping either is caught, and the real state holds other numbers, so reading
-         * {@code player->state} instead is caught too.
+         * {@code PR_ARMOR} sends {@code player->known_state.ac} and {@code player->known_state.to_a}
+         * apart, because C prints their sum in the sidebar ({@code prt_ac}, {@code [C] ui-display.c})
+         * and the two side by side on the character sheet ({@code get_panel_combat},
+         * {@code [C] ui-player.c}). They differ, so a swap is caught, and the real state holds other
+         * numbers, so reading {@code player->state} instead is caught too.
          *
-         * <p>Function armourCarriesKnownBasePlusBonus coded on 261226, commented in full on 261226.
+         * <p>Function armourCarriesKnownBaseAndBonus coded on 261226, commented in full on 261226,
+         * updated on 261227 when the two figures were sent apart.
          */
         @Test
-        @DisplayName("the armour event carries the known base armour plus the known bonus")
-        void armourCarriesKnownBasePlusBonus() {
+        @DisplayName("the armour event carries the known base armour and the known bonus")
+        void armourCarriesKnownBaseAndBonus() {
             player.getKnownState().setBaseAc(12);
             player.getKnownState().toAcAdd(5);
             player.getPlayerState().setBaseAc(40);
@@ -635,7 +656,7 @@ class PlayerRedrawStuffTest {
 
             PlayerCalcs.redrawStuff(player);
 
-            assertEquals(List.of(new EventDataInt(17)), intsSentUnder(GameEventType.EVENT_AC));
+            assertEquals(List.of(new EventDataStat(12, 5)), payloadsSentUnder(GameEventType.EVENT_AC));
         }
 
         /**

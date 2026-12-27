@@ -23,7 +23,6 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.StatElemType;
-import uk.co.jackoftradesltd.channel.messages.data.PlayerEventStatusUpdate;
 import uk.co.jackoftradesltd.channel.parser.Assembler;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.utils.Flag;
@@ -33,6 +32,7 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReferencies;
+import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.HelperFunctions;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
@@ -323,7 +323,7 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                 }
             } else if (entry.getStatOrElement() == StatElemType.STAT) {
                 for (int index = 0; index < 5; index++) {
-                    String pName = PlayerEventStatusUpdate.getPlayerStatusView().statString()[index];
+                    String pName = HelperFunctions.stats[index];
                     UIEntry out = nullEntry.copy();
                     String name = (statIndex == -1) ? entry.getName()
                             : entry.getName() + "<" + pName + ">";

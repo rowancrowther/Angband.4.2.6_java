@@ -48,7 +48,7 @@ package uk.co.jackoftradesltd.channel.messages.data;
  * direct mutation of the live {@code player} struct.
  *
  * <p>Record PlayerStatusView coded before 260912, commented in full on 260925, updated on 261227
- * for the deprecation.
+ * for the deprecation, the C field behind {@code currentStats} and the base-only armour class.
  *
  * @deprecated to be removed once every value here reaches the UI in a message from the core, held in
  * a model the UI owns, as {@code SidebarModel} already does for some of them. Add no new uses.
@@ -84,15 +84,18 @@ package uk.co.jackoftradesltd.channel.messages.data;
  *                              ({@code ui-display.c:341}), which reads {@code player->csp}
  * @param msp                   maximum spell points, the port of {@code prt_sp}
  *                              ({@code ui-display.c:341}), which reads {@code player->msp}
- * @param armourClass           the armour class, the port of {@code prt_ac}
- *                              ({@code ui-display.c:308}), which reads
- *                              {@code player->known_state.ac + player->known_state.to_a}
+ * @param armourClass           the base armour class without its bonus, C's
+ *                              {@code player->known_state.ac}; nothing reads it, since the
+ *                              sidebar and the character sheet take both figures from
+ *                              {@code SidebarModel}
  * @param speed                 the character's speed, the port of {@code prt_speed}/
  *                              {@code prt_speed_aux} ({@code ui-display.c:521, 487}), which read
  *                              {@code player->state.speed} (110 is normal)
- * @param currentStats          the five current stat values in {@code STAT_STR}..{@code STAT_CON}
- *                              order, the port of {@code prt_stat} ({@code ui-display.c:154}),
- *                              which reads {@code player->state.stat_use[stat]}
+ * @param currentStats          the five current natural stat values in
+ *                              {@code STAT_STR}..{@code STAT_CON} order, C's
+ *                              {@code player->stat_cur[stat]}, compared with {@code maxStats} to
+ *                              tell a drained stat; not {@code player->state.stat_use[stat]},
+ *                              which is {@link PlayerCharSheetView#playerStatUse()}
  * @param maxStats              the five maximum stat values in the same order, the port of the
  *                              {@code player->stat_cur[stat] < player->stat_max[stat]} comparison
  *                              in {@code prt_stat} ({@code ui-display.c:154}) that decides

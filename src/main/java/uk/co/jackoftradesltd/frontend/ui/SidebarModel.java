@@ -40,8 +40,8 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * being architected out in their favour. Today this class holds the HP and SP pairs, the
  * hit-point warning option, whether the class has spells and its first-spell level, the player's
  * level and maximum level, title, race name, class name, full name, wizard and total-winner flags,
- * shape name and shapechanged status, current and displayed experience, gold, armour class, and the
- * five stats' current/maximum/displayed-use values, and the tracked monster's
+ * shape name and shapechanged status, current and displayed experience, gold, base armour class and
+ * its bonus, and the five stats' current/maximum/displayed-use values, and the tracked monster's
  * health-bar state (hit points, visibility, seven timed-effect flags, and whether the player is
  * hallucinating), and the player's speed with the effective-speed option and the two energy-table
  * figures its multiplier needs, and the player's dungeon level; the rest of C's {@code prt_*}
@@ -50,7 +50,8 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * <p>The setters are package-private and the getters public, so only a class in this package —
  * today, only {@link RedrawRouter} — can write, while any caller may read.
  *
- * <p>Class SidebarModel coded on 260926, commented in full on 260929.
+ * <p>Class SidebarModel coded on 260926, commented in full on 260929, updated on 261227 for the
+ * armour class held as two figures.
  *
  * @author Rowan Crowther
  */
@@ -275,13 +276,22 @@ public class SidebarModel {
     private static int[] useStats = new int[5];
 
     /**
-     * The player's armour class, C's {@code player->known_state.ac + known_state.to_a}, written
-     * each time an {@code EVENT_AC} message is routed and read whenever the sidebar's AC row is
-     * drawn.
+     * The player's known base armour class without its bonus, C's {@code player->known_state.ac},
+     * written each time an {@code EVENT_AC} message is routed. The sidebar's AC row adds
+     * {@link #toAc} to it; the character sheet's armour row shows the two side by side.
      *
-     * <p>Field ac coded on 260927, commented in full on 260928.
+     * <p>Field baseAC coded on 260927, commented in full on 260928, updated on 261227 when the bonus
+     * was split out.
      */
-    private static int ac;
+    private static int baseAC;
+
+    /**
+     * The player's known bonus to armour class, C's {@code player->known_state.to_a}, written with
+     * {@link #baseAC} from the same {@code EVENT_AC} message. Penalties can make it negative.
+     *
+     * <p>Field toAc coded on 261227, commented in full on 261227.
+     */
+    private static int toAc;
 
     /**
      * The player's hit-point warning option, C's {@code player->opts.hitpoint_warn} - the tenths of
@@ -1002,28 +1012,32 @@ public class SidebarModel {
     }
 
     /**
-     * Read the armour class last written by {@link #setAc(int)}, for the sidebar's AC row -
-     * {@code HandlersHolder.prtAc(int, int)}'s port
-     * of C's {@code prt_ac} ({@code [C] ui-display.c}) is today's only reader.
+     * Read the base armour class last written by {@link #setBaseAc(int)}. Its two readers are
+     * {@code HandlersHolder.prtAc(int, int)}, the port of C's {@code prt_ac}
+     * ({@code [C] ui-display.c}), which adds {@link #getToAc()} to it, and
+     * {@code UIPlayer.getPanelCombat()}, the port of C's {@code get_panel_combat}
+     * ({@code [C] ui-player.c}), which shows the two side by side.
      *
-     * <p>Method getAc coded on 260927, commented in full on 260928.
+     * <p>Method getBaseAc coded on 260927, commented in full on 260928, updated on 261227 when the
+     * bonus was split out.
      *
-     * @return the player's armour class, C's {@code known_state.ac + known_state.to_a}
+     * @return the player's known base armour class, C's {@code known_state.ac}
      */
-    public static int getAc() {
-        return ac;
+    public static int getBaseAc() {
+        return baseAC;
     }
 
     /**
-     * Write the armour class. Package-private, so only {@link RedrawRouter#setAC} - the only class
+     * Write the base armour class. Package-private, so only {@link RedrawRouter#setAC} - the only class
      * in this package today - can write the model directly.
      *
-     * <p>Method setAc coded on 260927, commented in full on 260928.
+     * <p>Method setBaseAc coded on 260927, commented in full on 260928, updated on 261227 when the
+     * bonus was split out.
      *
-     * @param ac the player's armour class, C's {@code known_state.ac + known_state.to_a}
+     * @param baseAC the player's known base armour class, C's {@code known_state.ac}
      */
-    static void setAc(int ac) {
-        SidebarModel.ac = ac;
+    static void setBaseAc(int baseAC) {
+        SidebarModel.baseAC = baseAC;
     }
 
     /**
@@ -1630,5 +1644,29 @@ public class SidebarModel {
      */
     static void setPlayerIsShapechanged(boolean playerIsShapechanged) {
         SidebarModel.playerIsShapechanged = playerIsShapechanged;
+    }
+
+    /**
+     * Read the bonus to armour class last written by {@link #setToAc(int)}, for the same two readers
+     * as {@link #getBaseAc()}.
+     *
+     * <p>Method getToAc coded on 261227, commented in full on 261227.
+     *
+     * @return the player's known bonus to armour class, C's {@code known_state.to_a}; may be negative
+     */
+    public static int getToAc() {
+        return toAc;
+    }
+
+    /**
+     * Write the bonus to armour class. Package-private, so only {@link RedrawRouter#setAC} - the only
+     * class in this package today - can write the model directly.
+     *
+     * <p>Method setToAc coded on 261227, commented in full on 261227.
+     *
+     * @param toAc the player's known bonus to armour class, C's {@code known_state.to_a}
+     */
+    static void setToAc(int toAc) {
+        SidebarModel.toAc = toAc;
     }
 }

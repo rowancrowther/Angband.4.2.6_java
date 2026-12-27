@@ -542,20 +542,22 @@ public class HandlersHolder {
      * a five-wide field.
      *
      * <p>Matches C exactly: {@code "Cur AC "} at {@code col}, then {@code "%5d"} against
-     * {@link SidebarModel#getAc()} written at {@code col + 7} - the port of C's
+     * {@link SidebarModel#getBaseAc()} plus {@link SidebarModel#getToAc()}, added here as C adds
+     * them, written at {@code col + 7} - the port of C's
      * {@code strnfmt(tmp, sizeof(tmp), "%5d", player->known_state.ac + player->known_state.to_a)}
      * written after the same seven-character label. Like {@link #prtGold}, the figure carries no
      * threshold test - it is always light green, matching C's single unconditional
      * {@code c_put_str(COLOUR_L_GREEN, tmp, row, col + 7)} call.
      *
-     * <p>Method prtAc coded on 260927, commented in full on 260928.
+     * <p>Method prtAc coded on 260927, commented in full on 260928, updated on 261227 to add the two
+     * figures.
      *
      * @param row the row to draw at
      * @param col the column to draw at
      */
     private static void prtAc(int row, int col) {
         term.putStr("Cur AC ", row, col);
-        String acString = String.format("%5d", SidebarModel.getAc());
+        String acString = String.format("%5d", SidebarModel.getBaseAc() + SidebarModel.getToAc());
         term.cPutStr(ColourEnum.COLOUR_LIGHT_GREEN, acString, row, col + 7);
     }
 

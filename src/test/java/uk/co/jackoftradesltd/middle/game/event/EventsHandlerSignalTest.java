@@ -276,13 +276,12 @@ class EventsHandlerSignalTest {
     /**
      * The int signal wraps its number straight through - there is no C {@code event_signal_*}
      * counterpart to cross against, for the same reason {@link #aStatSignalWrapsCurrentAndOtherInOrder()}
-     * has none: C's {@code prt_ac} ({@code [C] ui-display.c}) reads
-     * {@code player->known_state.ac}/{@code to_a} off the shared global instead of receiving their
-     * sum.
+     * has none: C's {@code prt_depth} ({@code [C] ui-display.c}) reads {@code player->depth} off the
+     * shared global instead of receiving it.
      */
     @Test
     void anIntSignalWrapsItsValue() {
-        handler.eventSignalInt(GameEventType.EVENT_AC, 15);
+        handler.eventSignalInt(GameEventType.EVENT_DUNGEONLEVEL, 15);
 
         assertEquals(new EventDataInt(15), handler.lastData);
     }

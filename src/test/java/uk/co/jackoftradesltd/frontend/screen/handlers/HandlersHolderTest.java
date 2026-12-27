@@ -54,7 +54,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * rather than moving this test into {@code frontend.ui} - since the class under test here is
  * {@link HandlersHolder}, not {@link SidebarModel} (which has its own test).
  *
- * <p>Class HandlersHolderTest coded on 260927, commented in full on 260928.
+ * <p>Class HandlersHolderTest coded on 260927, commented in full on 260928, updated on 261227 for the
+ * armour class held as two figures.
  *
  * @author Rowan Crowther
  */
@@ -75,7 +76,8 @@ class HandlersHolderTest {
     private int savedLevel;
     private int savedMaxLevel;
     private long savedGold;
-    private int savedAc;
+    private int savedBaseAc;
+    private int savedToAc;
     private int savedPyMaxLevel;
     private AngbandDisplayCharacter[] savedEquipString;
     private int[] savedCurrentStats;
@@ -256,10 +258,21 @@ class HandlersHolderTest {
         return method;
     }
 
-    private static Method setAcMethod() throws Exception {
-        Method method = SidebarModel.class.getDeclaredMethod("setAc", int.class);
-        method.setAccessible(true);
-        return method;
+    /**
+     * Writes the two armour figures into {@link SidebarModel}, whose setters are package-private.
+     *
+     * @param base  C's {@code known_state.ac}
+     * @param bonus C's {@code known_state.to_a}
+     * @throws Exception if a setter cannot be reached
+     */
+    private static void setArmour(int base, int bonus) throws Exception {
+        Method setBase = SidebarModel.class.getDeclaredMethod("setBaseAc", int.class);
+        setBase.setAccessible(true);
+        setBase.invoke(null, base);
+
+        Method setBonus = SidebarModel.class.getDeclaredMethod("setToAc", int.class);
+        setBonus.setAccessible(true);
+        setBonus.invoke(null, bonus);
     }
 
     private static Method setEquippyStringMethod() throws Exception {
@@ -292,7 +305,8 @@ class HandlersHolderTest {
         savedLevel = SidebarModel.getLevel();
         savedMaxLevel = SidebarModel.getMaxLevel();
         savedGold = SidebarModel.getGold();
-        savedAc = SidebarModel.getAc();
+        savedBaseAc = SidebarModel.getBaseAc();
+        savedToAc = SidebarModel.getToAc();
         savedPyMaxLevel = ChannelRegistry.getPYMaxLevel();
         savedEquipString = SidebarModel.getEquippyString();
         savedCurrentStats = new int[5];
@@ -318,7 +332,7 @@ class HandlersHolderTest {
         setLevelMethod().invoke(null, savedLevel);
         setMaxLevelMethod().invoke(null, savedMaxLevel);
         setGoldMethod().invoke(null, savedGold);
-        setAcMethod().invoke(null, savedAc);
+        setArmour(savedBaseAc, savedToAc);
         ChannelRegistry.setPYMaxLevel(savedPyMaxLevel);
         setEquippyStringMethod().invoke(null, (Object) savedEquipString);
         for (int index = 0; index < 5; index++) {
@@ -522,7 +536,7 @@ class HandlersHolderTest {
         handlers.get(7).getResult(12, 0);
         assertEquals('S', cell(12, 0).getNarrowCharacter());
 
-        setAcMethod().invoke(null, 15);
+        setArmour(12, 3);
         handlers.get(13).getResult(13, 0);
         assertEquals('C', cell(13, 0).getNarrowCharacter());
     }
@@ -824,12 +838,13 @@ class HandlersHolderTest {
 
     /**
      * {@code prt_ac} ({@code [C] ui-display.c}): writes the "Cur AC " label followed by the armour
-     * class right-justified in a five-wide field, matching C's {@code "%5d"} - here with
-     * {@code "%5d"} of {@code 15}, three leading spaces then the two digits.
+     * class right-justified in a five-wide field, matching C's {@code "%5d"}. C prints
+     * {@code known_state.ac + known_state.to_a}, so a base of 12 and a bonus of 3 show as
+     * {@code 15}: three leading spaces then the two digits.
      */
     @Test
     void prtAcWritesLabelAndFormattedFigure() throws Exception {
-        setAcMethod().invoke(null, 15);
+        setArmour(12, 3);
 
         prtAcMethod().invoke(null, 9, 0);
 
@@ -852,11 +867,12 @@ class HandlersHolderTest {
 
     /**
      * {@code prt_ac}: zero AC is a real value, not an "unset" sentinel, so it must format through
-     * the same five-wide field as any other value - four leading spaces then "0".
+     * the same five-wide field as any other value - four leading spaces then "0". Here a base of 5
+     * is cancelled by a penalty of 5, so either figure printed alone would show.
      */
     @Test
     void prtAcFormatsZeroAsFiveWideField() throws Exception {
-        setAcMethod().invoke(null, 0);
+        setArmour(5, -5);
 
         prtAcMethod().invoke(null, 9, 0);
 

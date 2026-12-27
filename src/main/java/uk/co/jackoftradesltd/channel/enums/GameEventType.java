@@ -77,11 +77,12 @@ public enum GameEventType {
      */
     EVENT_MANA,
     /**
-     * Armour Class. A redraw sends the known total, base plus bonus, as an
-     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataInt}; character creation
+     * Armour Class. A redraw sends the known base and the known bonus, not added together, as an
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataStat}; character creation
      * ({@code PlayerBirth}) sends it with no payload.
      *
-     * <p>Constant EVENT_AC coded before 261224, commented in full on 261224.
+     * <p>Constant EVENT_AC coded before 261224, commented in full on 261224, updated on 261227 when
+     * the two figures were sent apart.
      */
     EVENT_AC,
     /**

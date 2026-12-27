@@ -544,9 +544,8 @@ public class UIPlayer {
      *
      * <p>Allocates a nine-row {@link Panel} via {@link #panelAllocate(int)} and fills it, all in
      * {@link ColourEnum#COLOUR_LIGHT_BLUE} matching C's {@code COLOUR_L_BLUE}: Armour a
-     * {@code "[%d,%+d]"} of {@link PlayerEventStatusUpdate#getPlayerStatusView()}'s
-     * {@code armourClass()} and {@link PlayerEventStatusUpdate#getPlayerCharSheetView()}'s
-     * {@code toA()}, standing in for C's {@code player->known_state.ac}/{@code to_a}; a blank
+     * {@code "[%d,%+d]"} of {@link SidebarModel#getBaseAc()} and {@link SidebarModel#getToAc()},
+     * standing in for C's {@code player->known_state.ac}/{@code to_a}; a blank
      * spacer row (via {@link Panel#space()}); Melee a {@code "%dd%d,%+d"} of {@code meleeDice()},
      * {@code meleeSides()} and {@code meleeToD()}; To-hit a {@code "%d,%+d"} of a locally computed
      * {@code bth} ({@code meleeSkill() * 10 / BTH_PLUS_ADJ}, matching C's
@@ -590,7 +589,7 @@ public class UIPlayer {
      * {@code display_panel}) that would read it is not ported yet.
      *
      * <p>Method getPanelCombat coded on 260926, commented in full on 260929, updated on 261227 to read
-     * separate melee and ranged bonuses.
+     * separate melee and ranged bonuses, and the armour figures from {@link SidebarModel}.
      *
      * @return a freshly built, fully populated nine-row {@link Panel} for the armour/melee/ranged
      * combat block
@@ -600,8 +599,7 @@ public class UIPlayer {
 
         combat.initLines();
         combat.panelLine(ColourEnum.COLOUR_LIGHT_BLUE, "Armour", "[%d,%+d]",
-                PlayerEventStatusUpdate.getPlayerStatusView().armourClass(),
-                PlayerEventStatusUpdate.getPlayerCharSheetView().toA());
+                SidebarModel.getBaseAc(), SidebarModel.getToAc());
 
         // Melee
         int bth = PlayerEventStatusUpdate.getPlayerCharSheetView().meleeSkill() * 10

@@ -58,7 +58,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code characterDungeon}.
  *
  * <p>Class PlayerEventStatusUpdateTest coded on 260912, commented in full on 260925, updated on 261227
- * for the split melee and ranged bonuses.
+ * for the split melee and ranged bonuses and the negative HP test.
  *
  * @author Rowan Crowther
  */
@@ -99,6 +99,16 @@ class PlayerEventStatusUpdateTest {
      * @return the baseline view
      */
     private static PlayerStatusView baseline() {
+        return baseline(10);
+    }
+
+    /**
+     * {@link #baseline()} with a chosen current HP.
+     *
+     * @param currentHP the current hit points to hold
+     * @return the view
+     */
+    private static PlayerStatusView baseline(int currentHP) {
         return new PlayerStatusView(
                 "Baseline Name",
                 "Baseline Title",
@@ -109,7 +119,7 @@ class PlayerEventStatusUpdateTest {
                 1000L,
                 2000L,
                 3000L,
-                10,
+                currentHP,
                 20,
                 3,
                 6,
@@ -280,6 +290,7 @@ class PlayerEventStatusUpdateTest {
                 Arguments.of("updatePlayerStatusRaceName", String.class, "New Race", "raceName"),
                 Arguments.of("updatePlayerStatusClassName", String.class, "New Class", "className"),
                 Arguments.of("updatePlayerStatusLevel", int.class, 99, "level"),
+                Arguments.of("updatePlayerStatusMaxLevel", int.class, 45, "maxLevel"),
                 Arguments.of("updatePlayerStatusExperience", long.class, 999L, "experience"),
                 Arguments.of("updatePlayerStatusMaxExperience", long.class, 1999L, "maxExperience"),
                 Arguments.of("updatePlayerStatusGold", long.class, 5000L, "gold"),
@@ -429,18 +440,19 @@ class PlayerEventStatusUpdateTest {
     }
 
     /**
-     * The boundary stage 1 turned up: none of these setters validate or clamp, matching C, whose
-     * {@code prt_hp} ({@code ui-display.c:314}) formats {@code player->chp} with a bare
-     * {@code "%4d"} regardless of sign. A current-HP value below zero — the state a character is
-     * in for the instant between a killing blow and the death check running — must survive the
-     * rebuild unchanged rather than being floored at zero.
+     * None of these setters validate or clamp, matching C, whose {@code prt_hp}
+     * ({@code ui-display.c}) formats {@code player->chp} with a bare {@code "%4d"} regardless of
+     * sign. A current HP below zero — the state a character is in for the instant between a killing
+     * blow and the death check running — must survive another field's rebuild rather than being
+     * floored at zero. It goes through the gold setter because nothing reads the cached HP any more,
+     * so the HP setter itself can be deleted.
      */
     @Test
-    @DisplayName("a negative current HP passes through unclamped")
+    @DisplayName("a negative current HP survives another field's rebuild unclamped")
     void negativeCurrentHpIsNotClamped() {
-        PlayerEventStatusUpdate.updatePlayerStatusView(baseline());
+        PlayerEventStatusUpdate.updatePlayerStatusView(baseline(-5));
 
-        PlayerEventStatusUpdate.updatePlayerStatusCurrentHP(-5);
+        PlayerEventStatusUpdate.updatePlayerStatusGold(5000L);
 
         assertEquals(-5, PlayerEventStatusUpdate.getPlayerStatusView().chp());
     }

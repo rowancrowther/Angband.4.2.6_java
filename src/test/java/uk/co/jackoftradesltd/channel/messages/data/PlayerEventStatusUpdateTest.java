@@ -332,7 +332,7 @@ class PlayerEventStatusUpdateTest {
                 Arguments.of("updatePlayerStatusLightLevel", String.class, "Light 3", "lightLevel"),
                 Arguments.of("updatePlayerStatusEquipSlotCount", int.class, 14, "equipmentSlotCount"),
                 Arguments.of("updatePlayerStatusTurn", int.class, 9999, "turn"),
-                Arguments.of("updatePlayerStatusTotalEnergy", int.class, 8888, "totalEnergy"),
+                Arguments.of("updatePlayerStatusTotalEnergy", long.class, 3_000_000_000L, "totalEnergy"),
                 Arguments.of("updatePlayerStatusRestingEnergy", int.class, 7777, "restingTurn")
         );
     }
@@ -397,7 +397,7 @@ class PlayerEventStatusUpdateTest {
     }
 
     /**
-     * The ordinary path for every sidebar field setter, all 41 in one sweep: calling it changes
+     * The ordinary path for every sidebar field setter, all 42 in one sweep: calling it changes
      * exactly the {@link PlayerStatusView} component it is named for, and leaves the other 41
      * exactly as {@link #baseline()} held them.
      */

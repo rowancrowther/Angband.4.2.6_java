@@ -685,7 +685,7 @@
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`Player.totalEnergy`** → `int` — *private field*
+### **`Player.totalEnergy`** → `long` — *private field*
   - Outline: Total energy ever used, including resting - the port of C's `p->total_energy`.
   - Coded: before 260815 · Commented: in full 261008
   - [ ] Onceover by Claude
@@ -1126,14 +1126,14 @@
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`Player.getTotalEnergy()`** → `int` — *public method*
+### **`Player.getTotalEnergy()`** → `long` — *public method*
   - Outline: Returns the running total of energy the player has ever used - the port of reading C's `p->total_energy`, which counts resting as well.
-  - Coded: before 260815 · Commented: in full 261008
+  - Coded: before 260815 · Commented: in full 261008 · Later edits: 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`Player.setTotalEnergy(int)`** → `void` — *public method*
+### **`Player.setTotalEnergy(long)`** → `void` — *public method*
   - Outline: Sets the running total of energy the player has ever used - the port of writing C's `p->total_energy`.
   - Coded: before 260815 · Commented: in full 261008
   - [ ] Onceover by Claude

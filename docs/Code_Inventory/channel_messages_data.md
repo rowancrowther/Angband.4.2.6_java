@@ -468,7 +468,7 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxLevel(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `maxLevel` , leaving every other field untouched.
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `maxLevel`, leaving every other field untouched.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
@@ -657,7 +657,7 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusMaxDepth(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `maxDepth` , leaving every other field untouched.
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `maxDepth`, leaving every other field untouched.
   - Coded: before 260912 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
@@ -713,21 +713,21 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusTurn(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `turn` , leaving every other field untouched.
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `turn`, leaving every other field untouched.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`PlayerEventStatusUpdate.updatePlayerStatusTotalEnergy(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `totalEnergy` , leaving every other field untouched.
+### **`PlayerEventStatusUpdate.updatePlayerStatusTotalEnergy(long)`** → `void` — *public static method*
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `totalEnergy`, leaving every other field untouched.
   - Coded: before 261227 · Commented: in full 261227
-  - [x] Onceover by Claude
-  - [x] Onceover by Rowan
-  - [x] Internal comments created and checked
-  - [x] Class javadoc created and checked
+  - [ ] Onceover by Claude
+  - [ ] Onceover by Rowan
+  - [ ] Internal comments created and checked
+  - [ ] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerStatusRestingEnergy(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `restingTurn` , leaving every other field untouched.
+  - Outline: Rebuilds `#cachedPlayerStatusView` with a new `restingTurn`, leaving every other field untouched.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
@@ -783,105 +783,105 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetWeightLimit(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `weightLimit` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `weightLimit`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetExpToLevel(long[])`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `expToLevel` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `expToLevel`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetExpFactor(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `expFactor` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `expFactor`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetHeight(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `height` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `height`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetWeight(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `weight` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `weight`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetAge(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `age` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `age`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetToA(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `toA` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `toA`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeToD(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeToD` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeToD`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeToH(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeToH` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeToH`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSkill(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeSkill` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeSkill`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetShootSkill(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `shootSkill` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `shootSkill`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeDice(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeDice` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeDice`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSides(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeSides` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `meleeSides`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetnumBlows(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `numBlows` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `numBlows`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`PlayerEventStatusUpdate.updatePlayerCharSheetNumShots(int)`** → `void` — *public static method*
-  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `numShots` , leaving every other field untouched except the nine the class Javadoc says are reset.
+  - Outline: Rebuilds `#cachedPlayerCharSheetView` with a new `numShots`, leaving every other field untouched except the nine the class Javadoc says are reset.
   - Coded: before 261227 · Commented: in full 261227
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
@@ -891,16 +891,16 @@
 ## [`PlayerStatusView.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/PlayerStatusView.java)
 
 ### **`PlayerStatusView`** — *public record (top-level)*
-  - Outline: Immutable snapshot of the player-status sidebar — the two-channel migration's stand-in for C's direct reads of the `player`/`cave` globals scattered across the `prt_*` family in `src/ui-display.c`.
-  - Coded: before 260912 · Commented: in full 260925 · Later edits: 261227
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Snapshot of the player values the UI draws from — the two-channel migration's stand-in for C's direct reads of the `player` and `cave` globals in the `prt_*` functions of `ui-display.c` and the panel builders of `ui-player.c`.
+  - Coded: before 260912 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`PlayerStatusView components`** — *record components (42)*
-  - Outline: 37 of 42 have an `@param` in the record's Javadoc. Components: `String name, String title, String raceName, String className, int level, int maxLevel, long experience, long maxExperience, long gold, int chp, int mhp, int csp, int msp, int armourClass, int speed, int[] currentStats, int[] maxStats, String[] statString, int monsterHealth, int maxMonsterHealth, boolean monsterVisible, boolean playerHallucinating, boolean monsterTracked, boolean monsterTmdFear, …`.
+  - Outline: 42 of 42 have an `@param` in the record's Javadoc. Components: `String name, String title, String raceName, String className, int level, int maxLevel, long experience, long maxExperience, long gold, int chp, int mhp, int csp, int msp, int armourClass, int speed, int[] currentStats, int[] maxStats, String[] statString, int monsterHealth, int maxMonsterHealth, boolean monsterVisible, boolean playerHallucinating, boolean monsterTracked, boolean monsterTmdFear, …`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

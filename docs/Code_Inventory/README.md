@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7403 items.
-- Checked (every one of the four boxes ticked): 217 of 634 files, 1645 of 7403 items.
+- Checked (every one of the four boxes ticked): 217 of 634 files, 1646 of 7403 items.
 
 ## Packages
 
@@ -75,7 +75,7 @@
 - [x] [`channel/enums`](channel_enums.md) — 9 files, 47 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 15 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
+- [X] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
@@ -149,33 +149,20 @@
 
 ## Last merge
 
-- 6583 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 36 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6587 ticked boxes carried over onto matching items.
+- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 21 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusTotalEnergy(int)#1
 
 ### Ticked but changed since
 
-- channel_messages_data.md → EventDataInt.java → EventDataInt
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusView(PlayerStatusView)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.getPlayerStatusView()
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetView(PlayerCharSheetView)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.getPlayerCharSheetView()
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusMaxLevel(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusMaxExperience(long)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusArmourClass(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusCurrentStats(int\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetBodyCount(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusMaxDepth(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusTurn(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusTotalEnergy(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusRestingEnergy(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetIsPlaying(boolean)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetRaceStatBonuses(int\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetClassStatBonuses(int\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetEquipStatBonuses(int\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetStatTop(int\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetStatUse(int\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetTotalWeight(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetWeightLimit(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetExpToLevel(long\[\])
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetExpFactor(int)
@@ -191,3 +178,5 @@
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSides(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetnumBlows(int)
 - channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetNumShots(int)
+- channel_messages_data.md → PlayerStatusView.java → PlayerStatusView
+- channel_messages_data.md → PlayerStatusView.java → PlayerStatusView components

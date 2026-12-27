@@ -461,8 +461,8 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code maxLevel} , leaving every other
-     * field untouched. The component holds C's {@code player->max_lev} , which {@code prt_level}
+     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code maxLevel}, leaving every other
+     * field untouched. The component holds C's {@code player->max_lev}, which {@code prt_level}
      * ({@code ui-display.c}) and {@code get_panel_midleft} ({@code ui-player.c}) compare with
      * {@code player->lev} to colour a drained level.
      *
@@ -1955,11 +1955,11 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code maxDepth} , leaving every other
-     * field untouched. The component holds C's {@code player->max_depth} , the deepest level
+     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code maxDepth}, leaving every other
+     * field untouched. The component holds C's {@code player->max_depth}, the deepest level
      * reached, which {@code show_depth} ({@code ui-player.c}) formats for the "Max Depth" line of
-     * the character sheet. It is not {@code player->depth} , which is
-     * {@link #updatePlayerStatusDepth} 's.
+     * the character sheet. It is not {@code player->depth}, which is
+     * {@link #updatePlayerStatusDepth}'s.
      *
      * <p>Method updatePlayerStatusMaxDepth coded before 260912, commented in full on 261227.
      *
@@ -2399,8 +2399,8 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code turn} , leaving every other field
-     * untouched. The component holds C's global {@code turn} , the "Game" line of
+     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code turn}, leaving every other field
+     * untouched. The component holds C's global {@code turn}, the "Game" line of
      * {@code get_panel_misc} ({@code ui-player.c}).
      *
      * <p>Method updatePlayerStatusTurn coded before 261227, commented in full on 261227.
@@ -2453,15 +2453,15 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code totalEnergy} , leaving every other
-     * field untouched. The component holds C's {@code player->total_energy} , unscaled;
+     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code totalEnergy}, leaving every other
+     * field untouched. The component holds C's {@code player->total_energy}, unscaled;
      * {@code get_panel_misc} ({@code ui-player.c}) divides it by 100 for the "Standard" turns line.
      *
      * <p>Method updatePlayerStatusTotalEnergy coded before 261227, commented in full on 261227.
      *
      * @param value the total energy used
      */
-    public static void updatePlayerStatusTotalEnergy(int value) {
+    public static void updatePlayerStatusTotalEnergy(long value) {
         cachedPlayerStatusView = new PlayerStatusView(cachedPlayerStatusView.name(),
                 cachedPlayerStatusView.title(),
                 cachedPlayerStatusView.raceName(),
@@ -2507,8 +2507,8 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code restingTurn} , leaving every other
-     * field untouched. The component holds C's {@code player->resting_turn} , the "Resting" line of
+     * Rebuilds {@link #cachedPlayerStatusView} with a new {@code restingTurn}, leaving every other
+     * field untouched. The component holds C's {@code player->resting_turn}, the "Resting" line of
      * {@code get_panel_misc} ({@code ui-player.c}). Despite the method's name it is a count of
      * turns, not energy.
      *
@@ -2853,7 +2853,7 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code weightLimit} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code weightLimit}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
      * C's {@code adj_str_wgt} entry for the player's strength, unscaled; {@code weight_remaining}
      * ({@code player-calcs.c}) multiplies it by 60.
@@ -2892,7 +2892,7 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code expToLevel} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code expToLevel}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
      * C's {@code player_exp} table ({@code player.c}), before the experience factor is applied;
      * entry 0 is level 1. The array is stored without a copy.
@@ -2931,9 +2931,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code expFactor} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code expFactor}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
-     * C's {@code player->expfact} , the percentage {@code show_adv_exp} ({@code ui-player.c}) and
+     * C's {@code player->expfact}, the percentage {@code show_adv_exp} ({@code ui-player.c}) and
      * {@code prt_exp} ({@code ui-display.c}) scale the experience table by.
      *
      * <p>Method updatePlayerCharSheetExpFactor coded before 261227, commented in full on 261227.
@@ -2970,9 +2970,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code height} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code height}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds C's
-     * {@code player->ht} , shown in feet and inches by {@code get_panel_misc} ({@code
+     * {@code player->ht}, shown in feet and inches by {@code get_panel_misc} ({@code
      * ui-player.c}).
      *
      * <p>Method updatePlayerCharSheetHeight coded before 261227, commented in full on 261227.
@@ -3009,9 +3009,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code weight} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code weight}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds C's
-     * {@code player->wt} , the player's body weight, shown in stones and pounds by
+     * {@code player->wt}, the player's body weight, shown in stones and pounds by
      * {@code get_panel_misc} ({@code ui-player.c}).
      *
      * <p>Method updatePlayerCharSheetWeight coded before 261227, commented in full on 261227.
@@ -3048,9 +3048,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code age} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code age}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds C's
-     * {@code player->age} , shown by {@code get_panel_misc} ({@code ui-player.c}).
+     * {@code player->age}, shown by {@code get_panel_misc} ({@code ui-player.c}).
      *
      * <p>Method updatePlayerCharSheetAge coded before 261227, commented in full on 261227.
      *
@@ -3086,9 +3086,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code toA} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code toA}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds C's
-     * {@code player->known_state.to_a} , the known armour class bonus.
+     * {@code player->known_state.to_a}, the known armour class bonus.
      *
      * <p>Method updatePlayerCharSheetToA coded before 261227, commented in full on 261227.
      *
@@ -3124,7 +3124,7 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeToD} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeToD}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds the
      * to-dam shown for melee: C's {@code player->known_state.to_d} plus the known to-dam of the
      * wielded weapon, as summed in {@code get_panel_combat} ({@code ui-player.c}).
@@ -3163,10 +3163,10 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeToH} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeToH}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds the
      * to-hit shown for melee: C's {@code player->known_state.to_h} plus the known to-hit of the
-     * wielded weapon, plus 2 under {@code bless_wield} , as summed in {@code get_panel_combat}
+     * wielded weapon, plus 2 under {@code bless_wield}, as summed in {@code get_panel_combat}
      * ({@code ui-player.c}).
      *
      * <p>Method updatePlayerCharSheetMeleeToH coded before 261227, commented in full on 261227.
@@ -3203,10 +3203,10 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeSkill} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeSkill}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
-     * C's {@code player->state.skills[SKILL_TO_HIT_MELEE]} , before division by
-     * {@code BTH_PLUS_ADJ} .
+     * C's {@code player->state.skills[SKILL_TO_HIT_MELEE]}, before division by
+     * {@code BTH_PLUS_ADJ}.
      *
      * <p>Method updatePlayerCharSheetMeleeSkill coded before 261227, commented in full on 261227.
      *
@@ -3242,10 +3242,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code shootSkill} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code shootSkill}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
-     * C's {@code player->state.skills[SKILL_TO_HIT_BOW]} , before division by {@code BTH_PLUS_ADJ}
-     * .
+     * C's {@code player->state.skills[SKILL_TO_HIT_BOW]}, before division by {@code BTH_PLUS_ADJ}.
      *
      * <p>Method updatePlayerCharSheetShootSkill coded before 261227, commented in full on 261227.
      *
@@ -3281,7 +3280,7 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeDice} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeDice}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
      * C's {@code obj->known->dd} for the wielded weapon, or 1 with no known weapon, as
      * {@code get_panel_combat} ({@code ui-player.c}) defaults it.
@@ -3320,7 +3319,7 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeSides} , leaving every
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code meleeSides}, leaving every
      * other field untouched except the nine the class Javadoc says are reset. The component holds
      * C's {@code obj->known->ds} for the wielded weapon, or 1 with no known weapon.
      *
@@ -3359,9 +3358,9 @@ public class PlayerEventStatusUpdate {
 
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code numBlows} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code numBlows}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds C's
-     * {@code player->state.num_blows} , blows per turn times 100.
+     * {@code player->state.num_blows}, blows per turn times 100.
      *
      * <p>Method updatePlayerCharSheetnumBlows coded before 261227, commented in full on 261227.
      *
@@ -3397,9 +3396,9 @@ public class PlayerEventStatusUpdate {
     }
 
     /**
-     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code numShots} , leaving every other
+     * Rebuilds {@link #cachedPlayerCharSheetView} with a new {@code numShots}, leaving every other
      * field untouched except the nine the class Javadoc says are reset. The component holds C's
-     * {@code player->state.num_shots} , shots per turn times 10.
+     * {@code player->state.num_shots}, shots per turn times 10.
      *
      * <p>Method updatePlayerCharSheetNumShots coded before 261227, commented in full on 261227.
      *

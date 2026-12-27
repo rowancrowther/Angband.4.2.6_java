@@ -297,7 +297,7 @@ public class Player {
      *
      * <p>Field totalEnergy coded before 260815, commented in full on 261008.
      */
-    private int totalEnergy;
+    private long totalEnergy;
     /**
      * Number of player turns spent resting - the port of C's {@code p->resting_turn}.
      *
@@ -1271,13 +1271,15 @@ public class Player {
     /**
      * Returns the running total of energy the player has ever used - the port of reading C's
      * {@code p->total_energy}, which counts resting as well. C holds it as {@code uint32_t} and the
-     * port as {@code int}; the writer is {@link #setTotalEnergy}.
+     * port as {@code long}, since an {@code int} would go negative halfway through C's range; the
+     * writer is {@link #setTotalEnergy}.
      *
-     * <p>Function getTotalEnergy coded before 260815, commented in full on 261008.
+     * <p>Function getTotalEnergy coded before 260815, commented in full on 261008, updated on 261227
+     * when the type became {@code long}.
      *
      * @return the running total of energy the player has ever used
      */
-    public int getTotalEnergy() {
+    public long getTotalEnergy() {
         return totalEnergy;
     }
 
@@ -1290,7 +1292,7 @@ public class Player {
      *
      * @param totalEnergy the new cumulative energy total
      */
-    public void setTotalEnergy(int totalEnergy) {
+    public void setTotalEnergy(long totalEnergy) {
         this.totalEnergy = totalEnergy;
     }
 

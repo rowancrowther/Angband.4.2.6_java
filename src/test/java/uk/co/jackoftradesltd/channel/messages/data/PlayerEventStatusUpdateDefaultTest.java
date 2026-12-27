@@ -144,9 +144,9 @@ class PlayerEventStatusUpdateDefaultTest {
                                 component.getName());
                 case "level", "maxLevel", "chp", "mhp", "csp", "msp", "armourClass", "speed",
                      "monsterHealth", "maxMonsterHealth", "depth", "maxDepth", "equipmentSlotCount",
-                     "turn", "totalEnergy", "restingTurn" ->
+                     "turn", "restingTurn" ->
                         assertEquals(0, value, component.getName());
-                case "experience", "maxExperience", "gold" -> assertEquals(0L, value, component.getName());
+                case "experience", "maxExperience", "gold", "totalEnergy" -> assertEquals(0L, value, component.getName());
                 case "monsterVisible", "playerHallucinating", "monsterTracked", "monsterTmdFear",
                      "monsterTmdDisen", "monsterTmdCommand", "monsterTmdConf", "monsterTmdStun",
                      "monsterTmdSleep", "monsterTmdHold" -> assertEquals(false, value, component.getName());

@@ -122,7 +122,8 @@ public class PlayerHistory {
      * @return {@code true} always, following C
      */
     private static boolean historyAddWithFlags(Player player, String buf, Flag<PlayerHistoryType> flags, Artifact artifact) {
-        return historyAddFull(player, flags, artifact, player.getDepth(), player.getLevel(), player.getTotalEnergy() / 100, buf);
+        return historyAddFull(player, flags, artifact, player.getDepth(), player.getLevel(),
+                (int) (player.getTotalEnergy() / 100), buf);
     }
 
     /**

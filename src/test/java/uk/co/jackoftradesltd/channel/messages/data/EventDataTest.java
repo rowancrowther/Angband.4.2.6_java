@@ -24,10 +24,13 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.ProjectionEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
+import uk.co.jackoftradesltd.channel.uichannel.UIEntryValueSnapshot;
+import uk.co.jackoftradesltd.middle.game.event.EventDataMissile;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -53,8 +56,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class EventDataTest {
 
     /**
-     * Every payload shape is a {@link GameEventData}, which is what lets the bus carry them all
-     * through one dispatch signature.
+     * Every payload shape in use is a {@link GameEventData}, which is what lets the bus carry them
+     * all through one dispatch signature. Two of them live outside this package:
+     * {@link EventDataMissile} and {@link UIEntryValueSnapshot}. The deprecated
+     * {@code EventDataBirthStage} is left out, because nothing uses it.
+     *
+     * <p>Function everyShapeIsAGameEventData coded before 261227, commented in full on 261227,
+     * given the two payloads from other packages on 261227.
      */
     @Test
     void everyShapeIsAGameEventData() {
@@ -79,6 +87,8 @@ class EventDataTest {
         assertInstanceOf(GameEventData.class, new EventDataMonsterInfo(1, 2, true, true, false, false,
                 false, false, false, false, false, false));
         assertInstanceOf(GameEventData.class, new EventDataPlayerSpeed(110, false));
+        assertInstanceOf(GameEventData.class, new EventDataMissile(null, true, new EventDataGrid(1, 2)));
+        assertInstanceOf(GameEventData.class, new UIEntryValueSnapshot(Map.of()));
     }
 
     /**

@@ -351,11 +351,11 @@
 
 ### **`GameEventData`** — *public interface (top-level)*
   - Outline: Marker interface for the payload carried by a `GameEventType` event.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`PlayerCharSheetView.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/PlayerCharSheetView.java)
 

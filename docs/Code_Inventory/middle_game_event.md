@@ -278,7 +278,7 @@
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalTunnel(GameEventType, int, int, int, int, int, boolean)`** → `void` — *default method*
   - Outline: Sends a signal to dispatch all events of a given type with a tunnel
-  - Coded: unstamped · Commented: unstamped
+  - Coded: before 261227 · Commented: in full 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

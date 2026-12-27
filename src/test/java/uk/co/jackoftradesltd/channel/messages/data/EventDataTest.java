@@ -163,6 +163,20 @@ class EventDataTest {
             assertEquals(33, size.width(), "second component is the width - C's w");
         }
 
+        /**
+         * C's {@code event_signal_size} assigns both {@code int}s straight into the union with no
+         * range check or clamp, so whatever a room builder computes arrives unchanged.
+         */
+        @Test
+        void sizesAreCarriedUnchangedWithoutRangeChecks() {
+            for (int[] pair : new int[][]{{0, 0}, {-1, -2}, {Integer.MIN_VALUE, Integer.MAX_VALUE}}) {
+                EventDataSize size = new EventDataSize(pair[0], pair[1]);
+
+                assertEquals(pair[0], size.height(), "height");
+                assertEquals(pair[1], size.width(), "width");
+            }
+        }
+
         @Test
         void aTransposedSizeIsADifferentSize() {
             assertNotEquals(new EventDataSize(11, 33), new EventDataSize(33, 11));

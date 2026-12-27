@@ -266,18 +266,18 @@
 
 ### **`EventDataSize`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a pair of dimensions — the port of C's `game_event_data.size` (`src/game-event.h`), signalled by `event_signal_size`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataSize components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `int height, int width`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataStat.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataStat.java)
 

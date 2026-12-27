@@ -194,7 +194,7 @@
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalStat(GameEventType, int, int)`** → `void` — *default method*
   - Outline: Send a signal to dispatch all events of a given type with a pair of numbers - the value the redraw is about, and whatever second value it is paired with for display.
-  - Coded: before 260926 · Commented: in full 260928
+  - Coded: before 260926 · Commented: in full 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

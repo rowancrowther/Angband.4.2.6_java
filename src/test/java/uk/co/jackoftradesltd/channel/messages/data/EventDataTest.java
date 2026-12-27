@@ -202,6 +202,21 @@ class EventDataTest {
             assertNotEquals(new EventDataString("room"), new EventDataString("vault"));
         }
 
+        /**
+         * C's {@code event_signal_string} ({@code game-event.c}) stores the pointer it is given
+         * without a check, and the handlers in {@code wiz-stats.c} test it for {@code NULL}. No
+         * text is not empty text.
+         *
+         * <p>Method aStringPayloadMayCarryNoText coded on 261227, commented in full on 261227.
+         */
+        @Test
+        void aStringPayloadMayCarryNoText() {
+            EventDataString noText = new EventDataString(null);
+
+            assertNull(noText.string());
+            assertNotEquals(new EventDataString(""), noText);
+        }
+
         @Test
         void aBooleanPayloadCarriesItsFlag() {
             assertTrue(new EventDataBoolean(true).value());

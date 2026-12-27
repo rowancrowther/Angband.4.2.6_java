@@ -283,35 +283,35 @@
 
 ### **`EventDataStat`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a pair of numbers — the value a redraw is really about, and whatever second number the event pairs it with for display.
-  - Coded: before 260915 · Commented: in full 260915
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataStat components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `int current, int other`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataString.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataString.java)
 
 ### **`EventDataString`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a single piece of text — the port of the `string` arm of C's `game_event_data` union (`src/game-event.h`), signalled by `event_signal_string`.
   - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`EventDataString components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `String string`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`EventDataStrings.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataStrings.java)
 

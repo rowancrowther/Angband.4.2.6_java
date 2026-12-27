@@ -502,13 +502,16 @@ public interface EventsHandler {
     /**
      * Sends a signal to dispatch all events of a given type with a tunnel
      *
+     * <p>Function eventSignalTunnel coded before 261227, commented in full on 261227.
+     *
      * @param eventType The event type we are signalling
-     * @param nStep     The number of steps in the tunnel
+     * @param nStep     The number of steps in the tunnel, including tries that were blocked
      * @param nPierce   The number of wall piercings
      * @param nDug      The number of spaces dug ignoring wall piercings
-     * @param dStart    The city block distance from the start of the tunnel
-     * @param dEnd      The city block distance to the goal of the tunnel
-     * @param early     Whether the tunnelling has been stopped early
+     * @param dStart    The city block distance from the start of the tunnel to its goal
+     * @param dEnd      The city block distance from where the tunnel finished to its goal; zero
+     *                  means it arrived
+     * @param early     Whether the tunnelling was stopped early at random
      */
     default void eventSignalTunnel(GameEventType eventType, int nStep, int nPierce, int nDug,
                                    int dStart, int dEnd, boolean early) {

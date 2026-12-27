@@ -334,18 +334,18 @@
 
 ### **`EventDataTunnel`** — *public record (top-level)*
   - Outline: `GameEventData` payload reporting how one tunnel turned out during level generation — the port of C's `game_event_data.tunnel` (`src/game-event.h`).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataTunnel components`** — *record components (6)*
   - Outline: 6 of 6 have an `@param` in the record's Javadoc. Components: `int nStep, int nPierce, int nDug, int dStart, int dEnd, boolean early`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`GameEventData.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/GameEventData.java)
 

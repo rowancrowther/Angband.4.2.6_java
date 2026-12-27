@@ -680,18 +680,48 @@ class EventDataTest {
         }
 
         /**
-         * The documented success test: {@code dEnd} of zero means the tunneller arrived. Nothing
-         * enforces that reading, so this pins the two cases the Javadoc describes.
+         * The three ways C's {@code build_tunnel} ({@code gen-cave.c}) can end, each with counts it
+         * could send. {@code dEnd} of zero means the tunneller arrived; {@code early} alone does not
+         * say so, because it is false at the loop limit too.
+         *
+         * <p>The random stop comes on a step into an existing corridor, which is not dug: twelve
+         * steps here are one blocked try, ten squares dug and that last step. The loop limit is
+         * tested as {@code main_loop_count++ > 2000}, so the count sent is 2002.
+         *
+         * <p>Function theThreeWaysATunnelEndsAreDistinguishable coded before 261227, commented in full
+         * on 261227, renamed and given the loop-limit case on 261227.
          */
         @Test
-        void aTunnelThatStoppedShortIsDistinguishableFromOneThatArrived() {
+        void theThreeWaysATunnelEndsAreDistinguishable() {
             EventDataTunnel arrived = new EventDataTunnel(40, 3, 31, 25, 0, false);
-            EventDataTunnel gaveUp = new EventDataTunnel(12, 0, 12, 25, 14, true);
+            EventDataTunnel stoppedAtRandom = new EventDataTunnel(12, 0, 10, 25, 14, true);
+            EventDataTunnel hitLoopLimit = new EventDataTunnel(2002, 1, 60, 25, 6, false);
 
             assertEquals(0, arrived.dEnd());
-            assertNotEquals(0, gaveUp.dEnd());
-            assertTrue(gaveUp.early());
-            assertNotEquals(arrived, gaveUp);
+            assertFalse(arrived.early());
+
+            assertNotEquals(0, stoppedAtRandom.dEnd());
+            assertTrue(stoppedAtRandom.early());
+
+            assertNotEquals(0, hitLoopLimit.dEnd());
+            assertFalse(hitLoopLimit.early(), "giving up at the loop limit is not an early stop");
+        }
+
+        /**
+         * C's {@code build_tunnel} ({@code gen-cave.c}) tests for the random stop on a corridor
+         * step before the loop condition is tested again, so a step onto a goal that is itself a
+         * corridor can send {@code early} true with a {@code dEnd} of zero. The payload must carry
+         * both as given.
+         *
+         * <p>Function anEarlyStopOnTheGoalCarriesBoth coded before 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        void anEarlyStopOnTheGoalCarriesBoth() {
+            EventDataTunnel tunnel = new EventDataTunnel(14, 0, 12, 13, 0, true);
+
+            assertEquals(0, tunnel.dEnd());
+            assertTrue(tunnel.early());
         }
     }
 

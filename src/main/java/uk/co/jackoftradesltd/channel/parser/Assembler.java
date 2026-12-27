@@ -22,15 +22,16 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * <p><code>Assembler</code> interface</p>
+ * The final step of a parser boundary: it takes the raw parse-records pulled out of
+ * one {@code lib/gamedata} file and combines them into the finished result type the
+ * rest of the game uses. Implementations decide how the records map onto {@code T}
+ * (for example, resolving names to registry entries, or indexing a list of records
+ * by id); this interface only fixes the shape of that step so
+ * {@link GrammarDriver#run} can drive every list-shaped reader the same way.
  * <p>
- * The final step of a parser boundary: it takes the raw parse-records a
- * {@link Reader} has pulled out of one {@code lib/gamedata} file and combines them
- * into the finished result type the rest of the game uses. Implementations decide
- * how the records map onto {@code T} (for example, resolving names to registry
- * entries, or indexing a list of records by id); this interface only fixes the
- * shape of that step so {@link GrammarDriver#run} can drive every list-shaped
- * reader the same way.
+ * Some implementations handle only part of a file: another assembler calls them on
+ * the records nested inside one of its own, as {@code PlayerClassAssembler} does with
+ * a class's magic and equipment.
  * <p>
  * The C counterpart is the {@code finish} hook of {@code struct file_parser} in
  * {@code datafile.h}, which {@code datafile.c}, function {@code run_parser()}, calls
@@ -42,11 +43,15 @@ import java.util.List;
  * since the C hook writes into a global such as {@code k_info} instead.
  * <p>
  * Since the soft errors were turned fatal there is no error list to carry: an
- * assembly check that fails throws instead, which is the Java stand-in for C's
- * non-zero {@code finish} return and quit. Implementations name {@code filename}
- * in the message of that exception.
+ * assembly check that fails throws a {@link DataFileParseException} instead, with
+ * {@code filename} in its message. That one exception covers both of the ways
+ * {@code run_parser()} quits over bad data: a directive handler that returns an error
+ * while the file is being read ("Parse error in &lt;file&gt; line ..."), and a non-zero
+ * {@code finish} return. Most assembler checks stand in for the first kind, because
+ * most C {@code finish} hooks only ever return 0.
  * <p>
- * Interface Assembler coded on 260911 / commented in full on 261104.
+ * Interface Assembler coded on 260911 / commented in full on 261104 / updated on 261227
+ * for the two C failure paths and the nested assemblers.
  *
  * @param <R> parse-record type produced by the parser
  * @param <T> assembled result type consumed by the rest of the game
@@ -54,21 +59,29 @@ import java.util.List;
  */
 public interface Assembler<R, T> {
     /**
-     * Combines the parse-records read from one file into the assembled result.
+     * Combines a list of parse-records from one file into the assembled result.
      * <p>
      * This is the Java form of the {@code finish} hook that {@code datafile.c},
-     * function {@code run_parser()}, calls after a clean parse. {@link GrammarDriver#run}
-     * calls it once per file, after the extractor has returned, and wraps the
-     * result in a {@link ParseResult}. C's {@code finish} returns a non-zero
-     * {@code errr} to stop the game; an implementation throws instead and does not
-     * return a partial result.
+     * function {@code run_parser()}, calls after a clean parse. There are three kinds
+     * of caller:
+     * <ul>
+     *   <li>{@link GrammarDriver#run} calls it once per run, after the extractor has
+     *       returned, and wraps the result in a {@link ParseResult};</li>
+     *   <li>{@code GameConstantsReader} calls it directly, because its result is not a
+     *       list;</li>
+     *   <li>another assembler calls it on the records nested inside one of its own.</li>
+     * </ul>
+     * A record that is refused stops the load with an exception, so an implementation
+     * never returns a partial result.
      * <p>
-     * Method assemble coded on 260911 / commented in full on 261104.
+     * Method assemble coded on 260911 / commented in full on 261104 / updated on 261227
+     * for the three kinds of caller and the named exception.
      *
      * @param records  list of parse-records, one per parsed entry, in file order
      * @param filename the file the records were read from, for implementations that name it in
      *                 the message of a failure that stops the load
      * @return the assembled result of type {@code T}
+     * @throws DataFileParseException if a record holds a value the implementation refuses
      */
     T assemble(@NotNull List<R> records, String filename) ;
 }

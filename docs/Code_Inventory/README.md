@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7403 items.
-- Checked (every one of the four boxes ticked): 217 of 634 files, 1646 of 7403 items.
+- Checked (every one of the four boxes ticked): 218 of 634 files, 1648 of 7403 items.
 
 ## Packages
 
@@ -75,7 +75,7 @@
 - [x] [`channel/enums`](channel_enums.md) — 9 files, 47 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 15 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [X] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
+- [x] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
@@ -149,34 +149,11 @@
 
 ## Last merge
 
-- 6587 ticked boxes carried over onto matching items.
-- 1 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 21 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusTotalEnergy(int)#1
+- 6595 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusMaxLevel(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusMaxDepth(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusTurn(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerStatusRestingEnergy(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetWeightLimit(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetExpToLevel(long\[\])
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetExpFactor(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetHeight(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetWeight(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetAge(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetToA(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetMeleeToD(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetMeleeToH(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSkill(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetShootSkill(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetMeleeDice(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetMeleeSides(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetnumBlows(int)
-- channel_messages_data.md → PlayerEventStatusUpdate.java → PlayerEventStatusUpdate.updatePlayerCharSheetNumShots(int)
-- channel_messages_data.md → PlayerStatusView.java → PlayerStatusView
-- channel_messages_data.md → PlayerStatusView.java → PlayerStatusView components
+- channel_parser.md → Assembler.java → Assembler
+- channel_parser.md → Assembler.java → Assembler.assemble(List\<R\>, String)

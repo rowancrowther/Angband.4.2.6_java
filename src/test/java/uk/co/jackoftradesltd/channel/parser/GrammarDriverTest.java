@@ -29,6 +29,7 @@ import uk.co.jackoftradesltd.backend.parser.grammars.activations.ActivationsLexe
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * test doubles, so the tests are about the driver's plumbing rather than any one grammar:
  * <ul>
  *   <li>a clean run hands the extractor's records to the assembler and wraps its list;</li>
+ *   <li>the assembler runs once, with the file name, even when there are no records;</li>
  *   <li>a grammar error raised through {@link ParseErrors#throwIfAny()} inside the extractor
  *       propagates as a {@link ParseCancellationException}, and the assembler never runs;</li>
  *   <li>a {@link DataFileParseException} from the assembler propagates unchanged;</li>
@@ -52,7 +54,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Rowan Crowther
  *
  * <p>Class GrammarDriverTest coded on 260915, commented in full on 260915, rewritten on 261104
- * for the removal of the soft-error path and of {@code checkRecordCount}.
+ * for the removal of the soft-error path and of {@code checkRecordCount}, updated on 261227 for the
+ * single assembler call.
  */
 class GrammarDriverTest {
 
@@ -122,6 +125,43 @@ class GrammarDriverTest {
         DataFileParseException caught = assertThrows(DataFileParseException.class, () -> GrammarDriver.run(file,
                 ActivationsLexer::new, ActivationsGrammar::new, extractor, assembler, logger));
         assertSame(thrown, caught);
+    }
+
+    @Test
+    void theAssemblerRunsOnceWithTheExtractorsRecordsAndTheFileName() throws IOException {
+        // C: run_parser() calls finish once, after the whole file has parsed.
+        List<String> extracted = List.of("second", "first", "second");
+        List<List<String>> calls = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        GrammarDriver.Extractor<ActivationsGrammar, String> extractor = (parser, errorCatcher) -> extracted;
+        Assembler<String, List<String>> assembler = (records, filename) -> {
+            calls.add(records);
+            names.add(filename);
+            return records;
+        };
+        String file = anyFile();
+
+        GrammarDriver.run(file, ActivationsLexer::new, ActivationsGrammar::new, extractor, assembler, logger);
+
+        assertEquals(List.of(extracted), calls);
+        assertEquals(List.of(file), names);
+    }
+
+    @Test
+    void aFileWithNoRecordsStillReachesTheAssembler() throws IOException {
+        // C: run_parser() calls finish whenever run returns 0, however many records there were.
+        List<List<Object>> calls = new ArrayList<>();
+        GrammarDriver.Extractor<ActivationsGrammar, Object> extractor = (parser, errorCatcher) -> List.of();
+        Assembler<Object, List<Object>> assembler = (records, filename) -> {
+            calls.add(records);
+            return List.of();
+        };
+
+        ParseResult<Object> result = GrammarDriver.run(anyFile(), ActivationsLexer::new,
+                ActivationsGrammar::new, extractor, assembler, logger);
+
+        assertEquals(List.of(List.of()), calls);
+        assertTrue(result.items().isEmpty());
     }
 
     @Test

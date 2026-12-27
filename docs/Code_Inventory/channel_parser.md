@@ -9,19 +9,19 @@
 ## [`Assembler.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/Assembler.java)
 
 ### **`Assembler`** — *public interface (top-level)*
-  - Outline: `Assembler` interface
-  - Coded: on 260911 · Commented: in full 261104
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The final step of a parser boundary: it takes the raw parse-records pulled out of one `lib/gamedata` file and combines them into the finished result type the rest of the game uses.
+  - Coded: on 260911 · Commented: in full 261104 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Assembler.assemble(List<R>, String)`** → `T` — *method*
-  - Outline: Combines the parse-records read from one file into the assembled result.
-  - Coded: on 260911 · Commented: in full 261104
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Combines a list of parse-records from one file into the assembled result.
+  - Coded: on 260911 · Commented: in full 261104 · Later edits: 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`DataFileParseException.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/DataFileParseException.java)
 

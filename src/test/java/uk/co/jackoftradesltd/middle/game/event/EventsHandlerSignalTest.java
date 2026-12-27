@@ -288,6 +288,42 @@ class EventsHandlerSignalTest {
     }
 
     /**
+     * The monster-info signal wraps two numbers and ten adjacent booleans straight through. There is
+     * no C {@code event_signal_*} counterpart to cross against: C's {@code prt_health_aux} and
+     * {@code monster_health_attr} ({@code [C] ui-display.c}) read the monster and the player directly.
+     * Each boolean is set on its own in turn, and every component is read back by name, so neither a
+     * crossed parameter nor a reordered record can pass.
+     *
+     * <p>Function aMonsterInfoSignalCarriesEachArgumentToItsComponent coded on 261227, commented in
+     * full on 261227.
+     */
+    @Test
+    void aMonsterInfoSignalCarriesEachArgumentToItsComponent() {
+        List<String> names = List.of("exists", "visible", "feared", "disenchanted", "commanded",
+                "confused", "stunned", "asleep", "held", "hallucinating");
+        for (int alone = 0; alone < names.size(); alone++) {
+            handler.eventSignalMonInfo(GameEventType.EVENT_MONSTERHEALTH, 7, 20,
+                    alone == 0, alone == 1, alone == 2, alone == 3, alone == 4,
+                    alone == 5, alone == 6, alone == 7, alone == 8, alone == 9);
+
+            EventDataMonsterInfo info = assertInstanceOf(EventDataMonsterInfo.class, handler.lastData);
+            String message = names.get(alone) + " alone";
+            assertEquals(7, info.monHP(), message);
+            assertEquals(20, info.monMaxHP(), message);
+            assertEquals(alone == 0, info.monsterExists(), message);
+            assertEquals(alone == 1, info.monsterVisible(), message);
+            assertEquals(alone == 2, info.feared(), message);
+            assertEquals(alone == 3, info.disen(), message);
+            assertEquals(alone == 4, info.command(), message);
+            assertEquals(alone == 5, info.conf(), message);
+            assertEquals(alone == 6, info.stunned(), message);
+            assertEquals(alone == 7, info.slept(), message);
+            assertEquals(alone == 8, info.held(), message);
+            assertEquals(alone == 9, info.playerTmdImage(), message);
+        }
+    }
+
+    /**
      * The size signal is height-first, matching C's {@code event_signal_size(type, h, w)} and its
      * {@code struct { int h, w; }}.
      */

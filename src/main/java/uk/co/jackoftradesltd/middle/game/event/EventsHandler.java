@@ -600,7 +600,7 @@ public interface EventsHandler {
      * @param disen       whether it is disenchanted; becomes {@link EventDataMonsterInfo#disen()}
      * @param comm        whether it is commanded; becomes {@link EventDataMonsterInfo#command()}
      * @param conf        whether it is confused; becomes {@link EventDataMonsterInfo#conf()}
-     * @param stun        whether it is stunned; becomes {@link EventDataMonsterInfo#stuned()}
+     * @param stun        whether it is stunned; becomes {@link EventDataMonsterInfo#stunned()}
      * @param slept       whether it is asleep; becomes {@link EventDataMonsterInfo#slept()}
      * @param held        whether it is held; becomes {@link EventDataMonsterInfo#held()}
      * @param playerImage whether the player is hallucinating; becomes

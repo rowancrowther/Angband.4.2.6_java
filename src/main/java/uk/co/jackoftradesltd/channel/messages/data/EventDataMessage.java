@@ -50,7 +50,11 @@ import uk.co.jackoftradesltd.channel.enums.MessageType;
  * <p>The text is always plain, as in C. A message repeated three times is signalled three times
  * with the same words; the repeat count is kept in the message log alone.
  *
- * <p>Class EventDataMessage coded before 261226, commented in full on 261226.
+ * <p>Neither value is checked or altered here, as C's {@code event_signal_message}
+ * ({@code [C] game-event.c}) stores the two as it is given them. A {@code null} text is therefore
+ * different from an empty one.
+ *
+ * <p>Class EventDataMessage coded before 261226, commented in full on 261227.
  *
  * @param type    the category the message falls under, which selects its colour or its sound
  * @param message the text to show, already formatted and without any repeat count, or {@code null}

@@ -395,6 +395,22 @@ class EventDataTest {
     @Nested
     class Messages {
 
+        /**
+         * C's {@code event_signal_message} ({@code game-event.c}) stores the text pointer as given:
+         * it does not trim, format or cut it. So blanks, a {@code %} and an empty string all
+         * arrive unchanged.
+         *
+         * <p>Method aMessagePayloadLeavesItsTextAsGiven coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        void aMessagePayloadLeavesItsTextAsGiven() {
+            assertEquals("  50% of %s \n", new EventDataMessage(MessageType.MSG_GENERIC, "  50% of %s \n").message());
+            assertEquals("", new EventDataMessage(MessageType.MSG_GENERIC, "").message());
+            assertEquals("x".repeat(2000),
+                    new EventDataMessage(MessageType.MSG_GENERIC, "x".repeat(2000)).message());
+        }
+
         @Test
         void aMessagePayloadCarriesItsTypeAndText() {
             EventDataMessage message = new EventDataMessage(MessageType.MSG_GENERIC, "You miss the orc.");
@@ -1000,6 +1016,59 @@ class EventDataTest {
             assertEquals(2_147_483_647L, lowThenHigh.other());
             assertEquals(2_147_483_647L, highThenLow.current());
             assertEquals(-2_147_483_648L, highThenLow.other());
+        }
+    }
+
+    /**
+     * Tests for {@link EventDataMonsterInfo}, which carries what C's {@code monster_health_attr}
+     * and {@code prt_health_aux} ({@code [C] ui-display.c}) read off the tracked monster and the
+     * player.
+     *
+     * <p>Class MonsterInfos coded on 261227, commented in full on 261227.
+     */
+    @Nested
+    class MonsterInfos {
+
+        /**
+         * Ten adjacent {@code boolean}s are the transposition risk, so exactly one is raised at a
+         * time and must come back from its own accessor only. The order after the two monster
+         * tests is C's: fear, disenchantment, command, confusion, stun, sleep, hold, then the
+         * player's hallucination.
+         *
+         * <p>Function eachBooleanIsReadFromItsOwnComponent coded on 261227, commented in full on
+         * 261227.
+         */
+        @Test
+        void eachBooleanIsReadFromItsOwnComponent() {
+            for (int raised = 0; raised < 10; raised++) {
+                boolean[] b = new boolean[10];
+                b[raised] = true;
+                EventDataMonsterInfo info = new EventDataMonsterInfo(7, 20,
+                        b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9]);
+
+                boolean[] read = {info.monsterExists(), info.monsterVisible(), info.feared(),
+                        info.disen(), info.command(), info.conf(), info.stunned(), info.slept(),
+                        info.held(), info.playerTmdImage()};
+                assertArrayEquals(b, read, "component " + raised);
+            }
+        }
+
+        /**
+         * C tests {@code mon->hp < 0} at draw time, so a negative value must arrive unclamped, and
+         * current and maximum must not swap. Both are {@code int16_t} in C's
+         * {@code struct monster}.
+         *
+         * <p>Function hitPointsArriveRaw coded on 261227, commented in full on 261227.
+         */
+        @Test
+        void hitPointsArriveRaw() {
+            for (int hp : new int[]{Short.MIN_VALUE, -1, 0, 1, Short.MAX_VALUE}) {
+                EventDataMonsterInfo info = new EventDataMonsterInfo(hp, 20, true, true,
+                        false, false, false, false, false, false, false, false);
+
+                assertEquals(hp, info.monHP());
+                assertEquals(20, info.monMaxHP());
+            }
         }
     }
 }

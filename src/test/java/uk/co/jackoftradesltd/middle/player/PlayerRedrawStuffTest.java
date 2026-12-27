@@ -33,12 +33,16 @@ import uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistry;
 import uk.co.jackoftradesltd.middle.gameinput.DefaultGameInput;
 import uk.co.jackoftradesltd.middle.gameinput.GameInputHolder;
 import uk.co.jackoftradesltd.middle.magic.ClassMagic;
+import uk.co.jackoftradesltd.middle.monsters.Monster;
+import uk.co.jackoftradesltd.middle.monsters.enums.MonTimed;
+import uk.co.jackoftradesltd.middle.monsters.enums.MonsterFlag;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 import uk.co.jackoftradesltd.middle.objects.enums.ObjectFlag;
 import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerFlag;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerRedraw;
+import uk.co.jackoftradesltd.middle.player.enums.TimedEffect;
 import uk.co.jackoftradesltd.testsupport.CalcBonusesFixture;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
 
@@ -496,6 +500,95 @@ class PlayerRedrawStuffTest {
                 }
             }
             return sent;
+        }
+
+        /**
+         * Picks out the health-bar payloads sent since the bus was last cleared, in the order sent.
+         *
+         * <p>Function healthPayloadsSent coded on 261227, commented in full on 261227.
+         *
+         * @return the data every {@code EVENT_MONSTERHEALTH} carried
+         */
+        private List<GameEventData> healthPayloadsSent() {
+            List<GameEventData> sent = new ArrayList<>();
+            for (int i = 0; i < bus.events.size(); i++) {
+                if (bus.events.get(i) == GameEventType.EVENT_MONSTERHEALTH) sent.add(bus.data.get(i));
+            }
+            return sent;
+        }
+
+        /**
+         * {@code PR_HEALTH} sends one payload holding what C's {@code prt_health_aux} and
+         * {@code monster_health_attr} ({@code [C] ui-display.c}) read from
+         * {@code player->upkeep->health_who}: {@code mon->hp}, {@code mon->maxhp},
+         * {@code monster_is_visible(mon)} and the seven {@code mon->m_timed[]} effects, plus
+         * {@code player->timed[TMD_IMAGE]}. Each effect is set on its own, so one read into another's
+         * place is caught, and each is tried with the monster seen and unseen and with the player
+         * hallucinating and not.
+         *
+         * <p>Function healthCarriesEachEffectOfTheTrackedMonster coded on 261227, commented in full
+         * on 261227.
+         */
+        @Test
+        @DisplayName("the health event carries the tracked monster's hit points, visibility and effects")
+        void healthCarriesEachEffectOfTheTrackedMonster() {
+            List<MonTimed> effects = List.of(MonTimed.MON_TMD_FEAR, MonTimed.MON_TMD_DISEN,
+                    MonTimed.MON_TMD_COMMAND, MonTimed.MON_TMD_CONF, MonTimed.MON_TMD_STUN,
+                    MonTimed.MON_TMD_SLEEP, MonTimed.MON_TMD_HOLD);
+            for (boolean visible : new boolean[]{true, false}) {
+                for (boolean image : new boolean[]{true, false}) {
+                    for (MonTimed effect : effects) {
+                        Flag<MonsterFlag> flags = new Flag<>(MonsterFlag.class);
+                        if (visible) flags.on(MonsterFlag.MFLAG_VISIBLE);
+                        Monster monster = new Monster(null, null, null, 7, 20, Map.of(effect, 5), 0, 0, 0,
+                                flags, null, null, null, null, null, null, 0, 0);
+                        player.putTimed(TimedEffect.TMD_IMAGE, image ? 5 : 0);
+                        player.getPlayerUpkeep().setHealthWho(monster);
+                        raise(PlayerRedraw.PR_HEALTH);
+                        bus.events.clear();
+                        bus.data.clear();
+
+                        PlayerCalcs.redrawStuff(player);
+
+                        assertEquals(List.of(new EventDataMonsterInfo(7, 20, true, visible,
+                                        effect == MonTimed.MON_TMD_FEAR,
+                                        effect == MonTimed.MON_TMD_DISEN,
+                                        effect == MonTimed.MON_TMD_COMMAND,
+                                        effect == MonTimed.MON_TMD_CONF,
+                                        effect == MonTimed.MON_TMD_STUN,
+                                        effect == MonTimed.MON_TMD_SLEEP,
+                                        effect == MonTimed.MON_TMD_HOLD,
+                                        image)), healthPayloadsSent(),
+                                effect + ", visible " + visible + ", hallucinating " + image);
+                    }
+                }
+            }
+        }
+
+        /**
+         * With no monster tracked, C's {@code health_who} is {@code NULL} and both functions stop
+         * before reading anything else, so the monster's values are sent as {@code 0} and
+         * {@code false}. The player's hallucination does not depend on a monster, so it is still
+         * sent as it stands.
+         *
+         * <p>Function healthWithNoMonsterCarriesOnlyTheHallucination coded on 261227, commented in
+         * full on 261227.
+         */
+        @Test
+        @DisplayName("with no monster tracked the health event carries only the hallucination")
+        void healthWithNoMonsterCarriesOnlyTheHallucination() {
+            for (boolean image : new boolean[]{true, false}) {
+                player.putTimed(TimedEffect.TMD_IMAGE, image ? 5 : 0);
+                raise(PlayerRedraw.PR_HEALTH);
+                bus.events.clear();
+                bus.data.clear();
+
+                PlayerCalcs.redrawStuff(player);
+
+                assertEquals(List.of(new EventDataMonsterInfo(0, 0, false, false,
+                                false, false, false, false, false, false, false, image)),
+                        healthPayloadsSent(), "hallucinating " + image);
+            }
         }
 
         /**

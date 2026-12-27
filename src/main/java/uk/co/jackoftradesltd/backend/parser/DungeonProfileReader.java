@@ -21,24 +21,22 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.dungeonprofile.DungeonProfileAssembler;
-import uk.co.jackoftradesltd.backend.parser.dungeonprofile.DungeonProfileParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.dungeonprofile.DungeonProfileGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.dungeonprofile.DungeonProfileLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.profiles.dungeon.CaveProfile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Reads {@code lib/gamedata/dungeon_profile.txt} into {@link CaveProfile}s. The four
- * {@code dungeon_profile}-specific pieces — {@link DungeonProfileLexer}, {@link DungeonProfileGrammar},
- * {@link #extract} and {@link DungeonProfileAssembler} — are handed to {@link GrammarDriver}, which
- * owns the shared lex/parse/assemble ritual every {@code lib/gamedata} reader follows.
+ * {@code dungeon_profile}-specific pieces — {@link DungeonProfileLexer},
+ * {@link DungeonProfileGrammar}, the {@code file} rule lambda and {@link DungeonProfileAssembler} —
+ * are handed to {@link GrammarDriver}, which owns the shared lex/parse/assemble ritual every
+ * {@code lib/gamedata} reader follows.
  *
  * <p><b>C counterpart:</b> {@code profile_parser} in {@code generate.c}, run as the first of the
  * three parsers in {@code run_template_parser}. Its seven
@@ -68,15 +66,15 @@ import java.util.List;
  * "numbers in every data file" deviation.
  *
  * <p><b>Errors:</b> as in C, where every {@code PARSE_ERROR_*} result stops the load, the first
- * error stops it here and nothing is returned. A syntax error is thrown from {@link #extract} as a
- * {@code ParseCancellationException}. That includes a value that does not start with an optional
- * {@code +} or {@code -} and a hexadecimal digit ({@code alloc:x5}, {@code alloc:+}), because the
- * lexer's {@code INTEGER} token refuses it before the assembler sees it. The assembler throws a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} for an unknown profile or
- * room name, and {@code ParseUtils} throws one for a value that lexes but has no digit for
- * {@code strtol} to read ({@code alloc:abc}); C stops on {@code PARSE_ERROR_NOT_NUMBER} for both
- * kinds of non-number. A value outside the {@code int} range is clamped and loads. Neither
- * exception is caught here.
+ * error stops it here and nothing is returned. A syntax error is thrown from
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}. That includes a value that
+ * does not start with an optional {@code +} or {@code -} and a hexadecimal digit ({@code alloc:x5},
+ * {@code alloc:+}), because the lexer's {@code INTEGER} token refuses it before the assembler sees
+ * it. The assembler throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}
+ * for an unknown profile or room name, and {@code ParseUtils} throws one for a value that lexes but
+ * has no digit for {@code strtol} to read ({@code alloc:abc}); C stops on
+ * {@code PARSE_ERROR_NOT_NUMBER} for both kinds of non-number. A value outside the {@code int}
+ * range is clamped and loads. Neither exception is caught here.
  *
  * <p><b>A directive before the first {@code name:}:</b> {@code DungeonProfileGrammar}'s
  * {@code profile} rule opens with {@code name}, so a leading {@code params:}, {@code tunnel:},
@@ -89,10 +87,10 @@ import java.util.List;
  *
  * <p>Class DungeonProfileReader coded before 260915, commented in full on 261211 (first written
  * 261019; updated 261105 for the removal of the soft-error path and the {@code record-count:}
- * header, and 261211 for the grammar now taking an empty file, a bare {@code name:} and an
- * indented line, for the directive-before-{@code name:} paragraph, {@code cleanup_profile} and
- * the blank before a value, and for the lexer now taking a leading {@code +}, a hexadecimal value
- * and text after the digits).
+ * header, and 261211 for the grammar now taking an empty file, a bare {@code name:} and an indented
+ * line, for the directive-before-{@code name:} paragraph, {@code cleanup_profile} and the blank
+ * before a value, and for the lexer now taking a leading {@code +}, a hexadecimal value and text
+ * after the digits), updated on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -132,35 +130,6 @@ public class DungeonProfileReader implements Reader<CaveProfile> {
     }
 
     /**
-     * The one grammar-specific step {@link GrammarDriver} cannot perform for itself: run the
-     * parser's {@code file} rule and hand back the parse records.
-     *
-     * <p>Ordering is deliberate. {@link ParseErrors#throwIfAny()} fires straight after the parse,
-     * so a file with a hard syntax error is abandoned with a {@code ParseCancellationException}
-     * before any record is used. The records come back in file order, and the grammar's own
-     * {@code ArrayList} is copied so the caller owns the result. {@link DungeonProfileAssembler}
-     * then converts them, and is where the narrowing from text to {@code int} happens.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261211 (first written 261019;
-     * updated 261105 for the removal of the soft-error path and the {@code record-count:} header).
-     *
-     * @param parser       the parser, positioned at the start of the file
-     * @param errorCatcher collects hard lexer/parser errors; fails the parse if any were seen
-     * @return the parsed profile records, in file order
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or parser reported
-     *         any error
-     */
-    private static List<DungeonProfileParseRecord> extract(
-            @NotNull DungeonProfileGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        DungeonProfileGrammar.FileContext output = parser.file();
-        List<DungeonProfileParseRecord> records = output.profiles;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled profiles, in file order, wrapped in a
      * {@link ParseResult}.
      *
@@ -191,7 +160,7 @@ public class DungeonProfileReader implements Reader<CaveProfile> {
         return GrammarDriver.run(filename,
                 DungeonProfileLexer::new,
                 DungeonProfileGrammar::new,
-                DungeonProfileReader::extract,
+                parser -> parser.file().profiles,
                 new DungeonProfileAssembler(), logger);
     }
 }

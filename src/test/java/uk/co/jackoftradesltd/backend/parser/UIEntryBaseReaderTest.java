@@ -57,7 +57,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link UIEntryBaseAssemblerTest} for the same rationale).
  *
  * <p>Class UIEntryBaseReaderTest coded before 261104, updated on 261104 for the removal of the
- * soft-error path and the {@code record-count:} header.
+ * soft-error path and the {@code record-count:} header, and on 261227 for {@code parse}, a missing
+ * file and an empty file.
  *
  * @author Rowan Crowther
  */
@@ -130,14 +131,51 @@ class UIEntryBaseReaderTest {
 
     // ---- grammar errors -----------------------------------------------------------------------
 
+    /**
+     * C needs only {@code name:} and a combiner ({@code hatch_embryo} in {@code ui-entry.c}), so a
+     * record with no {@code desc:} loads there. The grammar here needs all six directives, in one
+     * order. Parked, in {@code docs/Parked.md}.
+     *
+     * <p>Function aRecordWithNoDescIsRefusedHereWhereCLoadsIt coded before 261227, renamed from
+     * recordMissingMandatoryDescFailsClosed and commented in full on 261227.
+     */
     @Test
-    void recordMissingMandatoryDescFailsClosed() throws IOException {
-        // desc: is mandatory; a record that stops after flags cannot complete the fixed sequence.
+    void aRecordWithNoDescIsRefusedHereWhereCLoadsIt() throws IOException {
         String path = tempFile("no-desc.txt",
                 "name:x\nrenderer:char_screen1_flag_renderer\ncombine:LOGICAL_OR\n"
                         + "category:CHAR_SCREEN1\nflags:TIMED_AS_AUX\n");
 
         assertThrows(ParseCancellationException.class, () -> new UIEntryBaseReader().parseWithResults(path));
+    }
+
+    // ---- reader plumbing ---------------------------------------------------------------------
+
+    @Test
+    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
+        List<String> withResults = new UIEntryBaseReader().parseWithResults(REAL_FILE).items().stream()
+                .map(UIEntry::getName).toList();
+        List<String> plain = new UIEntryBaseReader().parse(REAL_FILE).stream().map(UIEntry::getName).toList();
+
+        assertEquals(3, plain.size());
+        assertEquals(withResults, plain);
+    }
+
+    @Test
+    void missingFileIsAnIOException() {
+        String path = tempDir.resolve("does-not-exist.txt").toString();
+
+        assertThrows(IOException.class, () -> new UIEntryBaseReader().parseWithResults(path));
+    }
+
+    /**
+     * C's {@code parse_file} returns 0 for a file with no records and {@code hatch_last_embryo} has
+     * nothing to hatch, so the load goes on.
+     *
+     * <p>Function anEmptyFileLoadsNothingAsInC coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void anEmptyFileLoadsNothingAsInC() throws IOException {
+        assertTrue(new UIEntryBaseReader().parse(tempFile("empty.txt", "")).isEmpty());
     }
 
     // ---- several distinct failures at once ---------------------------------------------------
@@ -161,5 +199,35 @@ class UIEntryBaseReaderTest {
 
         assertTrue(thrown.getMessage().contains("no_such_renderer"), thrown.getMessage());
         assertFalse(thrown.getMessage().contains("BOGUS"), thrown.getMessage());
+    }
+
+    // ---- lines that are not records -----------------------------------------------------------
+
+    /**
+     * C's {@code parser_parse} ({@code parser.c}) passes over blank lines and {@code #} lines, so a
+     * file of nothing else is as clean as an empty one.
+     *
+     * <p>Function aFileOfCommentsAndBlankLinesLoadsNothing coded on 261227, commented in full on
+     * 261227.
+     */
+    @Test
+    void aFileOfCommentsAndBlankLinesLoadsNothing() throws IOException {
+        String path = tempFile("comments.txt", "# a comment\n\n# another\n\n");
+
+        assertTrue(new UIEntryBaseReader().parse(path).isEmpty());
+    }
+
+    /**
+     * A directive with no {@code name:} above it. C's {@code parse_entry_renderer} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}, which ends the load.
+     *
+     * <p>Function aDirectiveBeforeAnyNameStopsTheLoad coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void aDirectiveBeforeAnyNameStopsTheLoad() throws IOException {
+        String path = tempFile("headless.txt", "renderer:anything\n");
+
+        assertThrows(ParseCancellationException.class,
+                () -> new UIEntryBaseReader().parseWithResults(path));
     }
 }

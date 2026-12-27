@@ -23,9 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.world.WorldGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.world.WorldLexer;
 import uk.co.jackoftradesltd.backend.parser.world.WorldAssembler;
-import uk.co.jackoftradesltd.backend.parser.world.WorldParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.World;
@@ -59,20 +57,20 @@ import java.util.List;
  * <p>The level number is read in base 0 as C's {@code strtol} reads it: {@code 0x10} is 16, {@code 010}
  * is 8, and a sign is allowed.
  *
- * <p>Every error is fatal, as in C: a grammar error is thrown from {@link #extract} as a
+ * <p>Every error is fatal, as in C: a grammar error is thrown from {@link GrammarDriver#run} as a
  * {@code ParseCancellationException}, and a level number with no digits (such as {@code abc}) is
  * thrown from {@code WorldAssembler} as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and no
- * levels are returned.
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
+ * no levels are returned.
  *
  * <p>Class WorldReader coded before 260915, commented in full on 261019, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261124 for the base 0
- * level number and its clamp, and on 261212 for the removal of the note that an empty file is refused
- * (it loads as an empty world, as in C) and for the file name reaching {@link #extract} as a
+ * level number and its clamp, and on 261212 for the removal of the note that an empty file is
+ * refused (it loads as an empty world, as in C) and for the file name reaching {@code extract} as a
  * parameter, where it was read from a static field, and on 261212 for the {@code init_parse_world}
- * registration and the linked list of C being a {@link List} here, and on 261223 for the level number
- * check moving to {@code WorldAssembler}, which took the file name parameter of {@link #extract} with
- * it.
+ * registration and the linked list of C being a {@link List} here, and on 261223 for the level
+ * number check moving to {@code WorldAssembler}, which took the file name parameter of
+ * {@code extract} with it, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -105,53 +103,17 @@ public class WorldReader implements Reader<World> {
     }
 
     /**
-     * The grammar-specific extraction step handed to {@link GrammarDriver}: runs the {@code file}
-     * rule and returns its records, one {@link WorldParseRecord} per level.
-     *
-     * <p>The one check is for grammar errors, which are fatal: {@code errorCatcher} collects them and
-     * {@link ParseErrors#throwIfAny()} throws them as a {@code ParseCancellationException} straight
-     * after the parse, so any records built from a faulty file are dropped. The level number is not
-     * read here. The lexer's {@code INTEGER} token lets a run of hex letters through ({@code abc}), so
-     * a level number with no digits goes onto the record as text and {@code WorldAssembler} refuses it.
-     *
-     * <p>The {@code line} rule of {@code WorldGrammar.g4} builds each record from the depth text, the
-     * name, the {@code up} name, the {@code down} name, and the line the record starts on. The four
-     * fields are kept verbatim, {@code "None"} included, as C's {@code streq(up, "None")} test is left
-     * to {@code WorldDataLoader}. Records are in file order, as C appends each to the tail of its
-     * list.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
-     * the file name arriving as a parameter, where it was read from a static field, and for the
-     * shape of each grammar result, and on 261223 for the level number check moving to
-     * {@code WorldAssembler} and the file name parameter going with it, and for the grammar building
-     * the records itself.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts on a grammar error
-     * @return the parsed world-level records, in file order
-     */
-    private static List<WorldParseRecord> extract(
-            @NotNull WorldGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        WorldGrammar.FileContext output = parser.file();
-        List<WorldParseRecord> results = output.levels;
-        errorCatcher.throwIfAny();
-
-        return results;
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled {@link World} levels wrapped in a
-     * {@link ParseResult}. Two faults in the text of the file stop the load, and each throws and gives
-     * no result: a grammar error, from {@link #extract}, and a level number with no digits, from
-     * {@code WorldAssembler}. A file that cannot be read throws an {@link IOException}, where C quits.
-     * {@link #parse} is the items-only convenience over this.
+     * {@link ParseResult}. Two faults in the text of the file stop the load, and each throws and
+     * gives no result: a grammar error, from {@link GrammarDriver#run}, and a level number with no
+     * digits, from {@code WorldAssembler}. A file that cannot be read throws an
+     * {@link IOException}, where C quits. {@link #parse} is the items-only convenience over this.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for the file name reaching
-     * {@link #extract} through a lambda, where it was read from a static field, and on 261223 for the
-     * level number check moving to {@code WorldAssembler} and the lambda becoming a method reference.
+     * {@code extract} through a lambda, where it was read from a static field, and on 261223 for
+     * the level number check moving to {@code WorldAssembler} and the lambda becoming a method
+     * reference, and on 261227 once {@code extract} became a lambda.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} of type {@link World}
@@ -162,7 +124,7 @@ public class WorldReader implements Reader<World> {
         return GrammarDriver.run(filename,
                 WorldLexer::new,
                 WorldGrammar::new,
-                WorldReader::extract,
+                parser -> parser.file().levels,
                 new WorldAssembler(), logger);
     }
 }

@@ -21,11 +21,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.artifact.ArtifactAssembler;
-import uk.co.jackoftradesltd.backend.parser.artifact.ArtifactParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.artifact.ArtifactGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.artifact.ArtifactLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Artifact;
@@ -62,7 +60,8 @@ import java.util.List;
  *       {@code ObjectRegistry.loadUnknownKinds}.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The list is in file order, which is {@code a_info} order:
  * {@code parse_artifact_name} pushes each record on the head of a chain, but
@@ -83,16 +82,16 @@ import java.util.List;
  * registers none; see {@code ObjectDataLoader.loadArtifacts} for why that matters at birth.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses is
- * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The assembler
- * refuses an unknown tval, base object, flag, value name, element, brand, slay or curse; a number
- * or dice string that does not parse; a {@code values:} figure of {@code INT_MAX} or
- * {@code INT_MIN} or beyond, as C's {@code find_value_arg} does; an {@code alloc:} figure outside
- * 0 to 255, as C's {@code parse_artifact_alloc} does; a {@code graphics:} line on an ordinary
- * kind, as C's {@code parse_artifact_graphics} does; and a record with no {@code base-object:}
- * line, which C loads with tval 0 (an accepted deviation). Neither exception is caught here. An
- * unknown {@code act:} name is only a warning, as {@code findact} returning {@code NULL} is not an
- * error in C.
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The
+ * assembler refuses an unknown tval, base object, flag, value name, element, brand, slay or curse;
+ * a number or dice string that does not parse; a {@code values:} figure of {@code INT_MAX} or
+ * {@code INT_MIN} or beyond, as C's {@code find_value_arg} does; an {@code alloc:} figure outside 0
+ * to 255, as C's {@code parse_artifact_alloc} does; a {@code graphics:} line on an ordinary kind,
+ * as C's {@code parse_artifact_graphics} does; and a record with no {@code base-object:} line,
+ * which C loads with tval 0 (an accepted deviation). Neither exception is caught here. An unknown
+ * {@code act:} name is only a warning, as {@code findact} returning {@code NULL} is not an error in
+ * C.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -112,7 +111,8 @@ import java.util.List;
  *
  * <p>Class ArtifactReader coded before 260915, commented in full on 261017, updated on 261105 for
  * the removal of the soft-error path, and on 261211 for the name-only record, the full list of
- * refused records and the move from the raw {@code Reader} type to {@code Reader<Artifact>}.
+ * refused records and the move from the raw {@code Reader} type to {@code Reader<Artifact>}, and on
+ * 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -149,62 +149,25 @@ public class ArtifactReader implements Reader<Artifact> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: runs the parser's {@code file} entry
-     * rule, fails closed on any hard lexer/parser error, and hands back the raw
-     * {@link ArtifactParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an unknown directive
-     * ({@code PARSE_ERROR_UNDEFINED_DIRECTIVE}) and a required field with nothing after its colon,
-     * such as an empty {@code desc:} or {@code msg:} ({@code PARSE_ERROR_MISSING_FIELD}). An empty
-     * {@code flags:} is not one of them: its field is optional in C, and it loads with no flags.
-     * <p>
-     * The records stay in file order, which is the order the artifacts are returned in. The list is
-     * the grammar's own, not a copy. The grammar's {@code file} rule takes zero or more records and
-     * then the end of the file, so an empty file gives an empty list, as in C, where an empty
-     * {@code artifact.txt} leaves {@code a_max} at 1 (the blank slot alone).
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
-     * the optional {@code flags:} field and the empty file.
-     *
-     * @param parser       the generated {@code ArtifactGrammar} parser, positioned at the start of the file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link ArtifactParseRecord}s in file order
-     */
-    private static List<ArtifactParseRecord> extract(
-            @NotNull ArtifactGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        ArtifactGrammar.FileContext output = parser.file();
-        List<ArtifactParseRecord> result = output.records;
-        errorCatcher.throwIfAny();
-
-        return result;
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled {@link Artifact} list (in file order)
      * wrapped in a {@link ParseResult}. {@link #parse} is the items-only convenience over this.
      * <p>
      * This is the Java counterpart of {@code run_parse_artifact} and the {@code parse_artifact_*}
-     * handlers in {@code obj-init.c}: it wires {@code ArtifactLexer}, {@code ArtifactGrammar},
-     * {@link #extract} and {@link ArtifactAssembler} into {@link GrammarDriver#run}. As C stops at
-     * the first error, so does this: a syntax error throws a {@code ParseCancellationException},
-     * and a record the assembler refuses throws a
+     * handlers in {@code obj-init.c}: it wires {@code ArtifactLexer}, {@code ArtifactGrammar}, the
+     * {@code file} rule lambda and {@link ArtifactAssembler} into {@link GrammarDriver#run}. As C
+     * stops at the first error, so does this: a syntax error throws a
+     * {@code ParseCancellationException}, and a record the assembler refuses throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} (the class description
      * lists what it refuses), and no result is returned. An unknown {@code act:} name is only a
-     * warning, as in C. An unreadable file is an
-     * {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s {@code quit()}.
+     * warning, as in C. An unreadable file is an {@link IOException}, the analogue of
+     * {@code parse_file_quit_not_found}'s {@code quit()}.
      * <p>
      * The first call also registers the object kinds of the special artifacts in
      * {@code ObjectRegistry} (see the class description); a repeat call finds them and adds none.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 to point to the full list of
-     * refused records.
+     * refused records, and on 261227 once {@code extract} became a lambda.
      *
      * @param filename the artifact data file to read
      * @return every artifact in the file, in file order
@@ -214,7 +177,7 @@ public class ArtifactReader implements Reader<Artifact> {
         return GrammarDriver.run(filename,
                 ArtifactLexer::new,
                 ArtifactGrammar::new,
-                ArtifactReader::extract,
+                parser -> parser.file().records,
                 new ArtifactAssembler(), logger);
     }
 }

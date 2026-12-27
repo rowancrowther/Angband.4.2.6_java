@@ -23,9 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.objectproperty2.ObjectProperty2Grammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.objectproperty2.ObjectProperty2Lexer;
 import uk.co.jackoftradesltd.backend.parser.objectproperty.ObjectProperty2Assembler;
-import uk.co.jackoftradesltd.backend.parser.objectproperty.ObjectProperty2ParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ObjectProperty;
@@ -65,7 +63,8 @@ import java.util.List;
  *       records.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The list comes back in file order, and that is C's order too, unlike
  * the slays, brands and curses. {@code parse_object_property_name} pushes each record on the head of
@@ -86,9 +85,9 @@ import java.util.List;
  * needed.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown type, subtype, id-type or code, a {@code code:} or {@code bindui:} on a record with no
- * type, a {@code type-mult:} naming no tval, a malformed integer) is thrown as a
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown type, subtype, id-type or code, a {@code code:} or {@code bindui:} on a
+ * record with no type, a {@code type-mult:} naming no tval, a malformed integer) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  * <p>
  * <strong>Which error is reported.</strong> The whole file is parsed before any record is
@@ -129,7 +128,8 @@ import java.util.List;
  * matching C; type-less records, repeated directives and the order differences added 261113; the
  * differences list rewritten 261115 for the switch to {@link ObjectProperty2Assembler}, which now
  * matches C on repeated and out-of-order directives; the {@code bindui:} paragraph rewritten 261116
- * for the check of the entry name; the paragraph on which error is reported added 261212).
+ * for the check of the entry name; the paragraph on which error is reported added 261212), and on
+ * 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -165,56 +165,18 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link ObjectProperty2ParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an unknown directive
-     * ({@code PARSE_ERROR_UNDEFINED_DIRECTIVE}) and a numeric directive with no number
-     * ({@code PARSE_ERROR_NOT_NUMBER}). {@code code:} or {@code bindui:} before {@code type:}
-     * ({@code PARSE_ERROR_MISSING_OBJ_PROP_TYPE}) is not among them: the grammar takes the
-     * directives in any order, so that case is left to {@link ObjectProperty2Assembler}, which
-     * applies the directives in file order and refuses the line when no {@code type:} line has come
-     * before it.
-     * <p>
-     * The records stay in file order, and that is the order the assembler keeps. The list returned is
-     * the one the grammar built, not a copy, and it holds no {@code null} entries.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261212 (updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header; order handling
-     * corrected 261113 and again 261115).
-     *
-     * @param parser       the generated object-property parser, positioned at the start of the file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link ObjectProperty2ParseRecord}s in file order
-     */
-    private static List<ObjectProperty2ParseRecord> extract(
-            @NotNull ObjectProperty2Grammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        ObjectProperty2Grammar.FileContext output = parser.file();
-        List<ObjectProperty2ParseRecord> result = output.properties;
-        errorCatcher.throwIfAny();
-
-        return result;
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link ObjectProperty} list (in file order, see
      * the class block) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_object_property} and the
      * {@code parse_object_property_*} handlers in {@code obj-init.c}: it wires
-     * {@code ObjectProperty2Lexer}, {@code ObjectProperty2Grammar}, {@link #extract} and
-     * {@link ObjectProperty2Assembler} into {@link GrammarDriver#run}. As C stops at the first error,
-     * so does this: a syntax error throws a {@code ParseCancellationException}, and an unresolved
-     * type, subtype, id-type or code, a {@code code:} or {@code bindui:} on a record with no type, a
-     * malformed integer or a {@code type-mult:} naming no tval throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result
-     * is returned. An unreadable file is an {@link IOException}, the analogue of
+     * {@code ObjectProperty2Lexer}, {@code ObjectProperty2Grammar}, the {@code file} rule lambda
+     * and {@link ObjectProperty2Assembler} into {@link GrammarDriver#run}. As C stops at the first
+     * error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
+     * unresolved type, subtype, id-type or code, a {@code code:} or {@code bindui:} on a record
+     * with no type, a malformed integer or a {@code type-mult:} naming no tval throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
+     * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}. A file with no records is not an error:
      * it gives an empty list, as C loads nothing.
      * <p>
@@ -223,7 +185,8 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212 (updated on
      * 261105 for the removal of the soft-error path; type-less records and the empty file added
-     * 261113; the assembler made per call noted 261212).
+     * 261113; the assembler made per call noted 261212), and on 261227 once {@code extract} became
+     * a lambda.
      *
      * @param filename the object-property data file to read
      * @return every object property in the file, in file order; empty for a file with no records
@@ -233,7 +196,7 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
         return GrammarDriver.run(filename,
                 ObjectProperty2Lexer::new,
                 ObjectProperty2Grammar::new,
-                ObjectPropertyReader::extract,
+                parser -> parser.file().properties,
                 new ObjectProperty2Assembler(), logger);
     }
 }

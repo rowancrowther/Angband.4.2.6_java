@@ -23,18 +23,14 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.visuals.VisualsGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.visuals.VisualsLexer;
 import uk.co.jackoftradesltd.backend.parser.visuals.VisualsCycleAssembler;
-import uk.co.jackoftradesltd.backend.parser.visuals.VisualsCycleParseRecord;
 import uk.co.jackoftradesltd.backend.parser.visuals.VisualsFlickerAssembler;
-import uk.co.jackoftradesltd.backend.parser.visuals.VisualsFlickerParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.frontend.colour.FlickerTable;
 import uk.co.jackoftradesltd.frontend.colour.VisualsCycler;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/visuals.txt} into its two colour-cycling tables by driving the
@@ -66,12 +62,12 @@ import java.util.List;
  * refactor. C parses the file once.
  * <p>
  * <strong>Errors.</strong> C quits on a missing file and on any handler error, and so does this
- * reader: a missing file is an {@code IOException}, a hard parse failure is thrown from the
- * extractors as a {@code ParseCancellationException}, and a cycle the assembler refuses is thrown
- * as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. None is caught here, so
- * no result is returned for a file that fails. That includes a file with {@code flicker:} blocks
- * and no {@code cycle:} blocks, where C's {@code visuals_cycler_new(0)} returns NULL and
- * {@code visuals_file_parser_finish} fails the load.
+ * reader: a missing file is an {@code IOException}, a hard parse failure is thrown from
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a cycle the assembler
+ * refuses is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. None
+ * is caught here, so no result is returned for a file that fails. That includes a file with
+ * {@code flicker:} blocks and no {@code cycle:} blocks, where C's {@code visuals_cycler_new(0)}
+ * returns NULL and {@code visuals_file_parser_finish} fails the load.
  * <p>
  * <strong>Load order.</strong> C's {@code parse_file} ({@code datafile.c}) feeds the file to the
  * parser one line at a time and stops at the first line any handler refuses. {@link GrammarDriver#run}
@@ -99,10 +95,11 @@ import java.util.List;
  * {@code cycle:} line stops the load, and a ninth group or a 65th new name in a group is dropped
  * without error. Every flicker cycle holds exactly three steps, as in C.
  *
- * <p>Class VisualsReader coded before 261212, commented in full on 261019, updated on 261105 for the removal of the soft-error path
- * and the cycle caps the assembler now enforces, updated on 261212 for the closed grammar
- * differences and the caps and flicker width the assemblers now enforce, re-checked clause by
- * clause against {@code ui-visuals.c} on 261212 (file location note added, load order note added).
+ * <p>Class VisualsReader coded before 261212, commented in full on 261019, updated on 261105 for
+ * the removal of the soft-error path and the cycle caps the assembler now enforces, updated on
+ * 261212 for the closed grammar differences and the caps and flicker width the assemblers now
+ * enforce, re-checked clause by clause against {@code ui-visuals.c} on 261212 (file location note
+ * added, load order note added), and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -158,70 +155,6 @@ public class VisualsReader {
     }
 
     /**
-     * {@link GrammarDriver.Extractor} for the cycler half: run the {@code file} rule, fail closed on
-     * any hard parse error, and return only its {@code cycle:} records (the flicker half is ignored on
-     * this pass).
-     *
-     * <p>The {@code file} rule is the whole parse here: it stands in for C's reading of every line
-     * through the {@code visuals_parse_cycle} and {@code visuals_parse_cycle_color} handlers, and the
-     * grammar decides which line may follow which. {@code errorCatcher} turns any lexer or parser
-     * error into a failure, where C quits on a handler error.
-     *
-     * <p>Function extractCycles coded before 260915, commented in full on 261019, updated on 261212
-     * for the {@code IOException} wording.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the shared hard-error catcher; {@link ParseErrors#throwIfAny()} fires after
-     *                     the parse to fail closed before the records are used
-     * @return the parsed {@code cycle:} records
-     * @throws IOException never thrown here: nothing in the body can raise it. It is declared only
-     *                     because the {@link GrammarDriver.Extractor} contract allows it; the method
-     *                     reference would compile without it
-     */
-    @NotNull
-    private static List<VisualsCycleParseRecord> extractCycles(
-            @NotNull VisualsGrammar parser,
-            @NotNull ParseErrors errorCatcher) throws IOException {
-        VisualsGrammar.FileContext output = parser.file();
-        List<VisualsCycleParseRecord> result = output.cycles;
-        errorCatcher.throwIfAny();
-
-        return result;
-    }
-
-    /**
-     * {@link GrammarDriver.Extractor} for the flicker half: run the {@code file} rule, fail closed on
-     * any hard parse error, and return only its {@code flicker:} records (the cycle half is ignored on
-     * this pass).
-     *
-     * <p>The {@code file} rule is the whole parse here: it stands in for C's reading of every line
-     * through the {@code visuals_parse_flicker} and {@code visuals_parse_flicker_color} handlers, and
-     * the grammar decides which line may follow which. {@code errorCatcher} turns any lexer or parser
-     * error into a failure, where C quits on a handler error.
-     *
-     * <p>Function extractFlickers coded before 260915, commented in full on 261019, updated on 261212
-     * for the {@code IOException} wording.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the shared hard-error catcher; {@link ParseErrors#throwIfAny()} fires after
-     *                     the parse to fail closed before the records are used
-     * @return the parsed {@code flicker:} records
-     * @throws IOException never thrown here: nothing in the body can raise it. It is declared only
-     *                     because the {@link GrammarDriver.Extractor} contract allows it; the method
-     *                     reference would compile without it
-     */
-    @NotNull
-    private static List<VisualsFlickerParseRecord> extractFlickers(
-            @NotNull VisualsGrammar parser,
-            @NotNull ParseErrors errorCatcher) throws IOException {
-        VisualsGrammar.FileContext output = parser.file();
-        List<VisualsFlickerParseRecord> result = output.flickers;
-        errorCatcher.throwIfAny();
-
-        return result;
-    }
-
-    /**
      * Parse visuals.txt into its {@link VisualsCycler}, the sole element of the returned result's
      * item list. A hard parse failure throws a {@code ParseCancellationException} instead, and no
      * result is returned.
@@ -248,7 +181,7 @@ public class VisualsReader {
         return GrammarDriver.run(filename,
                 VisualsLexer::new,
                 VisualsGrammar::new,
-                VisualsReader::extractCycles,
+                parser -> parser.file().cycles,
                 new VisualsCycleAssembler(), logger);
     }
 
@@ -277,7 +210,7 @@ public class VisualsReader {
         return GrammarDriver.run(filename,
                 VisualsLexer::new,
                 VisualsGrammar::new,
-                VisualsReader::extractFlickers,
+                parser -> parser.file().flickers,
                 new VisualsFlickerAssembler(), logger);
     }
 }

@@ -21,17 +21,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.ui.entry.antlr4.uientry.UIEntryGrammar;
 import uk.co.jackoftradesltd.frontend.ui.entry.antlr4.uientry.UIEntryLexer;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
-import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryParseRecord;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -41,8 +38,8 @@ import java.util.List;
  * <p>
  * All the heavy lifting is delegated to {@link GrammarDriver#run}: this class
  * only supplies the three pieces the driver cannot know - the
- * {@link UIEntryLexer}/{@link UIEntryGrammar} constructors, the {@link #extract}
- * step that pulls the parse records off the {@code file} parse tree, and the
+ * {@link UIEntryLexer}/{@link UIEntryGrammar} constructors, the lambda
+ * that pulls the parse records off the {@code file} parse tree, and the
  * {@link UIEntryAssembler} that resolves them into domain objects. It implements
  * the shared {@link Reader} contract so callers can treat every data file
  * uniformly.
@@ -58,57 +55,44 @@ import java.util.List;
  * is enforced by {@code UIDataLoader}, not here. The assembler seeds its result list from the
  * entries already in {@code UIRegistry}, so a call to this reader is only meaningful after
  * the base file has been loaded.
+ * <p>
+ * C opens a copy of the file in the user directory in preference to the shipped one
+ * ({@code parse_file} in {@code datafile.c}); this reader opens only the path it is given, and
+ * that difference is parked in {@code docs/Parked.md}.
+ *
+ * <p>Class UIEntryReader coded before 260929, commented in full on 260929, updated on 261227 once
+ * {@code extract} became a lambda and for the user-directory copy.
  *
  * @author Rowan Crowther
- *
- * <p>Class UIEntryReader coded before 260929, commented in full on 260929.
  */
 public class UIEntryReader implements Reader<UIEntry> {
     /**
      * Logger handed to {@link GrammarDriver#run} so an IO failure while reading
-     * {@code ui_entry.txt} is logged under this reader's name.
+     * {@code ui_entry.txt} is logged under this reader's name. Lexer and grammar errors are logged by
+     * {@code ParseErrors}, and a refused record by {@link UIEntryAssembler}, each under its own name.
      *
-     * <p>Field logger coded before 260929, commented in full on 260929.
+     * <p>Field logger coded before 260929, commented in full on 261227.
      */
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Driver callback that runs the {@code file} start rule and pulls the raw
-     * {@link UIEntryParseRecord}s off the resulting parse tree.
-     * <p>
-     * Syntax errors are fatal: {@link ParseErrors#throwIfAny()} is called before
-     * anything is returned, so a malformed file aborts the load rather than
-     * yielding a partial list.
-     *
-     * @param parser       the parser positioned at the start of the file.
-     * @param errorCatcher the collector holding any syntax errors seen so far.
-     * @return a fresh, mutable copy of the parsed records, in file order.
-     *
-     * <p>Method extract coded before 260929, commented in full on 260929,
-     * updated on 261104 for the removal of the soft-error path and the
-     * {@code record-count:} header.
-     */
-    private static List<UIEntryParseRecord> extract(
-            @NotNull UIEntryGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        UIEntryGrammar.FileContext output = parser.file();
-        List<UIEntryParseRecord> results = output.entries;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Parse the file into assembled {@link UIEntry} objects, unwrapping the
      * {@link ParseResult} that {@link #parseWithResults} returns. Every error
-     * is thrown, as there.
-     *
-     * @param filename the path of the {@code ui_entry.txt} data file to read.
-     * @return the assembled entries, in file order.
-     * @throws IOException if the file cannot be read.
+     * is thrown, as there. It is the {@link Reader} contract's shorter form and
+     * has no C function of its own.
      *
      * <p>Method parse coded before 260929, commented in full on 260929,
-     * updated on 261104 for the removal of the soft-error path.
+     * updated on 261104 for the removal of the soft-error path, and on 261227 for
+     * the order of the list and the parse errors it throws.
+     *
+     * @param filename the path of the {@code ui_entry.txt} data file to read.
+     * @return the entries already in {@code UIRegistry} plus those assembled from
+     * the file, sorted by name as C's {@code entries[]} is.
+     * @throws IOException if the file cannot be read.
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the parse raised any lexer or
+     *                                                              grammar error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if the assembler refuses
+     *                                                                      a record
      */
     @Override
     public @NotNull List<UIEntry> parse(@NotNull String filename) throws IOException {
@@ -120,25 +104,31 @@ public class UIEntryReader implements Reader<UIEntry> {
      * in a {@link ParseResult}, by driving it through {@link GrammarDriver#run}.
      * <p>
      * Every error is fatal and none is caught here, mirroring C's
-     * {@code parse_file} returning non-zero and {@code run_parse_ui_entry}
-     * bailing out without reading further. A syntax error is thrown as a
-     * {@code ParseCancellationException} by {@link #extract}; an entry the
+     * {@code parse_file} returning non-zero, which {@code run_parse_ui_entry}
+     * ({@code ui-entry.c}) passes straight back to {@code run_parser}. A syntax error is thrown as a
+     * {@code ParseCancellationException} by {@link GrammarDriver#run}; an entry the
      * assembler refuses is thrown as a {@code DataFileParseException}. A
-     * result is only returned for a clean file, so an empty item list means a
-     * file with no entries, not a failed load.
-     *
-     * @param filename the path of the {@code ui_entry.txt} data file to read.
-     * @return the assembled entries.
-     * @throws IOException if the file cannot be read.
+     * result is only returned for a clean file. A file with no entries is
+     * clean, as in C, and gives back only the entries already registered.
      *
      * <p>Method parseWithResults coded before 260929, commented in full on 260929,
-     * updated on 261104 for the removal of the soft-error path.
+     * updated on 261104 for the removal of the soft-error path, and on 261227 once
+     * {@code extract} became a lambda and for the file with no entries.
+     *
+     * @param filename the path of the {@code ui_entry.txt} data file to read.
+     * @return the entries already in {@code UIRegistry} plus those assembled from
+     * the file, sorted by name as C's {@code entries[]} is.
+     * @throws IOException if the file cannot be read.
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the parse raised any lexer or
+     *                                                              grammar error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if the assembler refuses
+     *                                                                      a record
      */
     public @NotNull ParseResult<UIEntry> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 UIEntryLexer::new,
                 UIEntryGrammar::new,
-                UIEntryReader::extract,
+                parser -> parser.file().entries,
                 new UIEntryAssembler(), logger);
     }
 }

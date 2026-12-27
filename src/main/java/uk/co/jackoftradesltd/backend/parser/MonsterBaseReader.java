@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.monsterbase.MonsterBaseGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.monsterbase.MonsterBaseLexer;
 import uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseAssembler;
-import uk.co.jackoftradesltd.backend.parser.monsterbase.MonsterBaseParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.MonsterBase;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -62,7 +59,8 @@ import java.util.List;
  *   <li>{@code cleanup_mon_base} has no counterpart; the garbage collector frees the bases.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>Load order.</strong> The pain sets must already be in {@code MonsterRegistry}, because the
  * assembler resolves {@code pain:} through {@code lookupMonsterPain}; C has the same dependency, as
@@ -72,18 +70,19 @@ import java.util.List;
  * C's {@code parse_mon_base_name} pushes each record on the head of a chain ({@code rb->next = h})
  * and {@code finish_parse_mon_base} keeps the chain as it is, so {@code rb_info} starts with the
  * <em>last</em> record in the file ({@code Morgoth}) and ends with the first.
- * {@link MonsterBaseAssembler} builds the list the same way, putting each base at the front;
- * {@link #extract} itself keeps file order. So with a name used twice, C's
- * {@code lookup_monster_base} and the first-match search in {@code MonsterRegistry.lookupMonsterBase}
- * both find the later record. See {@code docs/Assembler_Issues.md}.
+ * {@link MonsterBaseAssembler} builds the list the same way, putting each base at the front; the
+ * grammar itself keeps file order. So with a name used twice, C's {@code lookup_monster_base} and
+ * the first-match search in {@code MonsterRegistry.lookupMonsterBase} both find the later record.
+ * See {@code docs/Assembler_Issues.md}.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown race flag, or a {@code pain:} value that is negative, not a number, or a serial no loaded
- * set has) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here. A glyph never reaches the assembler malformed: the grammar takes exactly
- * one code point, so a second character is already a syntax error, as C's
- * {@code PARSE_ERROR_FIELD_TOO_LONG} is a parser error.
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown race flag, or a {@code pain:} value that is negative, not a number, or a
+ * serial no loaded set has) is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. A
+ * glyph never reaches the assembler malformed: the grammar takes exactly one code point, so a
+ * second character is already a syntax error, as C's {@code PARSE_ERROR_FIELD_TOO_LONG} is a parser
+ * error.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -105,7 +104,8 @@ import java.util.List;
  *
  * <p>Class MonsterBaseReader coded before 260915, commented in full on 261017, updated on 261105
  * for the removal of the soft-error path, and on 261211 for C's chain order, the unordered
- * directives, the blank-and-bar flag separators and the one-code-point glyph.
+ * directives, the blank-and-bar flag separators and the one-code-point glyph, and on 261227 once
+ * {@code extract} became a lambda.
  */
 public class MonsterBaseReader implements Reader<MonsterBase> {
     /**
@@ -140,62 +140,24 @@ public class MonsterBaseReader implements Reader<MonsterBase> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link MonsterBaseParseRecord}s, still holding unconverted text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}) and a {@code glyph:} longer than one character
-     * (C's {@code PARSE_ERROR_FIELD_TOO_LONG}). A bare {@code name:}, {@code glyph:}, {@code pain:} or
-     * {@code desc:} with nothing after the colon is refused here too, as C's
-     * {@code PARSE_ERROR_MISSING_FIELD} refuses a required field with no token; {@code flags:} alone
-     * is optional ({@code ?str} in C) and loads with no flags. An empty or comment-only file gives an
-     * empty list.
-     * <p>
-     * The records stay in file order; reversing them into C's chain order is the assembler's job,
-     * not this method's. The copy at the end detaches the result from the parse tree, so the
-     * returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
-     * the required and optional directives.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the records are used
-     * @return the parsed {@link MonsterBaseParseRecord}s in file order
-     */
-    private static List<MonsterBaseParseRecord> extract(
-            @NotNull MonsterBaseGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        MonsterBaseGrammar.FileContext output = parser.file();
-        List<MonsterBaseParseRecord> records = output.bases;
-        
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link MonsterBase} list (in C's chain order,
      * the reverse of file order) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_mon_base} and the {@code parse_mon_base_*}
-     * handlers in {@code mon-init.c}: it wires {@code MonsterBaseLexer}, {@code MonsterBaseGrammar},
-     * {@link #extract} and {@link MonsterBaseAssembler} into {@link GrammarDriver#run}, so the
-     * reader stays a thin wiring layer. As C stops at the first error, so does this: a syntax error
-     * throws a {@code ParseCancellationException}, and an unknown race flag or a bad or unknown
-     * pain set throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException},
-     * and no result is returned. An unreadable file is an {@link IOException}, the analogue of
+     * handlers in {@code mon-init.c}: it wires {@code MonsterBaseLexer},
+     * {@code MonsterBaseGrammar}, the {@code file} rule lambda and {@link MonsterBaseAssembler}
+     * into {@link GrammarDriver#run}, so the reader stays a thin wiring layer. As C stops at the
+     * first error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
+     * unknown race flag or a bad or unknown pain set throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
+     * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      * <p>
      * {@code pain.txt} must have been loaded first.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for C's chain order and the
-     * one-code-point glyph.
+     * one-code-point glyph, and on 261227 once {@code extract} became a lambda.
      *
      * @param filename the monster-base data file to read
      * @return every monster base in the file, last record first
@@ -205,7 +167,7 @@ public class MonsterBaseReader implements Reader<MonsterBase> {
         return GrammarDriver.run(filename,
                 MonsterBaseLexer::new,
                 MonsterBaseGrammar::new,
-                MonsterBaseReader::extract,
+                parser -> parser.file().bases,
                 new MonsterBaseAssembler(), logger);
     }
 }

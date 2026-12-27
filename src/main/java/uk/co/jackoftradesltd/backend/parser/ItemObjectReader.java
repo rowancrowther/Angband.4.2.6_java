@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.itemobject.ItemObjectGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.itemobject.ItemObjectLexer;
 import uk.co.jackoftradesltd.backend.parser.itemobject.ItemObjectAssembler;
-import uk.co.jackoftradesltd.backend.parser.itemobject.ItemObjectParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,7 +60,8 @@ import java.util.List;
  *       Java counterpart: the garbage collector reclaims the kinds.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The list is in file order, which is {@code k_info} order:
  * {@code parse_object_name} pushes each record on the head of a chain, but
@@ -75,9 +73,9 @@ import java.util.List;
  * ones it needs out afterwards.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown tval, flag, value name, element, brand, slay or curse, or a number or dice string that
- * does not parse) is thrown as a
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown tval, flag, value name, element, brand, slay or curse, or a number or dice
+ * string that does not parse) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. A
  * colour that does not resolve is not an error; it becomes white, as in C.
  * <p>
@@ -100,7 +98,8 @@ import java.util.List;
  * <p>Class ItemObjectReader coded before 260915, commented in full on 261017, updated on 261105 for
  * the removal of the soft-error path, updated on 261211 to move the name-only record and the zero
  * dice out of the differences from C, re-checked against {@code obj-init.c} on 261211 and
- * {@code cleanup_object} added to the list above.
+ * {@code cleanup_object} added to the list above, and on 261227 once {@code extract} became a
+ * lambda.
  *
  * @author Rowan Crowther
  */
@@ -136,59 +135,23 @@ public class ItemObjectReader implements Reader<ObjectKind> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link ItemObjectParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}, which every handler but {@code parse_object_name}
-     * returns while the parser's private record is still the {@code NULL} that
-     * {@code init_parse_object} sets), an unknown directive, and a directive missing one
-     * of its fields, such as an {@code attack:} with two of its three dice.
-     * <p>
-     * The records stay in file order, which is the order the kinds are returned in. The copy at the
-     * end detaches the result from the parse tree, so the returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full before 260915, provenance stamp
-     * added on 260915, commented in full again on 261017, updated on 261105 for the removal of the
-     * soft-error path and the {@code record-count:} header, updated on 261211 for the cause of the
-     * missing-header error.
-     *
-     * @param parser       the generated {@code ItemObjectGrammar} parser
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link ItemObjectParseRecord}s in file order
-     */
-    private static @NotNull List<ItemObjectParseRecord> extract(
-            @NotNull ItemObjectGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        ItemObjectGrammar.FileContext output = parser.file();
-        List<ItemObjectParseRecord> records = output.itemObjects;
-        
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link ObjectKind} list (in file order) wrapped
      * in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_object} and the {@code parse_object_*}
      * handlers in {@code obj-init.c}: it wires {@code ItemObjectLexer}, {@code ItemObjectGrammar},
-     * {@link #extract} and {@link ItemObjectAssembler} into {@link GrammarDriver#run}. As C stops at
-     * the first error, so does this: a syntax error throws a {@code ParseCancellationException},
-     * and an unresolved tval, flag, value name, element, brand, slay or curse, or a number or dice
-     * string that does not parse, throws a
+     * the {@code file} rule lambda and {@link ItemObjectAssembler} into {@link GrammarDriver#run}.
+     * As C stops at the first error, so does this: a syntax error throws a
+     * {@code ParseCancellationException}, and an unresolved tval, flag, value name, element, brand,
+     * slay or curse, or a number or dice string that does not parse, throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full before 260915, provenance
-     * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal of
-     * the soft-error path, updated on 261211 to list an unknown element.
+     * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
+     * of the soft-error path, updated on 261211 to list an unknown element, and on 261227 once
+     * {@code extract} became a lambda.
      *
      * @param filename the object data file to read
      * @return every object kind in the file, in file order
@@ -198,7 +161,7 @@ public class ItemObjectReader implements Reader<ObjectKind> {
         return GrammarDriver.run(filename,
                 ItemObjectLexer::new,
                 ItemObjectGrammar::new,
-                ItemObjectReader::extract,
+                parser -> parser.file().itemObjects,
                 new ItemObjectAssembler(), logger);
     }
 }

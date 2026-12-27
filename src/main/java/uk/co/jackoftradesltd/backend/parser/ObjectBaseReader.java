@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.objectbase.ObjectBaseGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.objectbase.ObjectBaseLexer;
 import uk.co.jackoftradesltd.backend.parser.objectbase.ObjectBaseAssembler;
-import uk.co.jackoftradesltd.backend.parser.objectbase.ObjectBaseParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ObjectBase;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,7 +60,8 @@ import java.util.List;
  *       either: the list is garbage-collected.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List shape and duplicate tvals.</strong> The list is in file order, followed by one
  * synthetic {@code TV_NONE} base that {@link ObjectBaseAssembler} always appends to stand in for a
@@ -74,7 +72,7 @@ import java.util.List;
  * same base. Order matters nowhere else: a lookup by name also takes the first match.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and an error found by
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and an error found by
  * {@link ObjectBaseAssembler} (an unknown tval or an unknown flag) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. A {@code break:},
  * {@code max-stack:} or {@code default:} value that is not a number is a syntax error, not an
@@ -102,10 +100,11 @@ import java.util.List;
  *       customized copy in the user directory first.</li>
  * </ul>
  *
- * <p>Class ObjectBaseReader coded before 260915, commented in full on 261028, updated on 261105
- * for the removal of the soft-error path, on 261119 for the grammar taking its directives in
- * any order and on 261212 for the end-of-file note on {@code name:} and {@code flags:}, the
- * non-number error channel, the spelling, the {@code TV_MAX} check and {@code cleanup_object_base}.
+ * <p>Class ObjectBaseReader coded before 260915, commented in full on 261028, updated on 261105 for
+ * the removal of the soft-error path, on 261119 for the grammar taking its directives in any order
+ * and on 261212 for the end-of-file note on {@code name:} and {@code flags:}, the non-number error
+ * channel, the spelling, the {@code TV_MAX} check and {@code cleanup_object_base}, and on 261227
+ * once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -146,57 +145,23 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link ObjectBaseParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a {@code graphics:}, {@code break:},
-     * {@code max-stack:} or {@code flags:} line before any {@code name:} (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), a {@code default:} label other than the two C
-     * knows (C's {@code PARSE_ERROR_UNDEFINED_DIRECTIVE}) and a numeric directive with no number.
-     * <p>
-     * The records come back in file order, with the file-wide {@code default:} values already folded
-     * into any record that omitted {@code break:} or {@code max-stack:}; that folding is done by the
-     * grammar's {@code file} rule, not here. The copy at the end detaches the result from the parse
-     * tree, so the returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated ObjectBase parser, positioned at the start of the file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link ObjectBaseParseRecord}s in file order
-     */
-    private static List<ObjectBaseParseRecord> extract(
-            @NotNull ObjectBaseGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        ObjectBaseGrammar.FileContext output = parser.file();
-        List<ObjectBaseParseRecord> result = output.objectBaseList;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(result);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link ObjectBase} list (file order, then the
      * synthetic {@code TV_NONE} base) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_object_base} and the
      * {@code parse_object_base_*} handlers in {@code obj-init.c}: it wires {@code ObjectBaseLexer},
-     * {@code ObjectBaseGrammar}, {@link #extract} and {@link ObjectBaseAssembler} into
+     * {@code ObjectBaseGrammar}, the {@code file} rule lambda and {@link ObjectBaseAssembler} into
      * {@link GrammarDriver#run}. As C stops at the first error, so does this: a syntax error throws
-     * a {@code ParseCancellationException} (a {@code break:}, {@code max-stack:} or {@code default:}
-     * value that is not a number is one), and an unresolved tval or flag throws a
+     * a {@code ParseCancellationException} (a {@code break:}, {@code max-stack:} or
+     * {@code default:} value that is not a number is one), and an unresolved tval or flag throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} from
      * {@link ObjectBaseAssembler}, and no result is returned. An unreadable file is an
      * {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s {@code quit()}. An
      * unknown colour is not an error: it is white, as in C.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261028, updated on
-     * 261105 for the removal of the soft-error path and on 261212 for the non-number error channel.
+     * 261105 for the removal of the soft-error path and on 261212 for the non-number error channel,
+     * and on 261227 once {@code extract} became a lambda.
      *
      * @param filename the object-base data file to read
      * @return every base in the file, in file order, then the synthetic {@code TV_NONE} base
@@ -206,7 +171,7 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
         return GrammarDriver.run(filename,
                 ObjectBaseLexer::new,
                 ObjectBaseGrammar::new,
-                ObjectBaseReader::extract,
+                parser -> parser.file().objectBaseList,
                 new ObjectBaseAssembler(), logger);
     }
 }

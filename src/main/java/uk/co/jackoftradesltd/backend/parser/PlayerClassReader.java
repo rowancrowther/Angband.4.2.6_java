@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerclass.PlayerClassGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerclass.PlayerClassLexer;
 import uk.co.jackoftradesltd.backend.parser.playerclass.PlayerClassAssembler;
-import uk.co.jackoftradesltd.backend.parser.playerclass.PlayerClassParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerClass;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,10 +54,10 @@ import java.util.List;
  * {@code PlayerClass.getClassFromIndex} reads.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and anything the assemblers
- * refuse is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here, and no classes are returned. A file that cannot be opened is an
- * {@link IOException}, where C quits.
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and anything the
+ * assemblers refuse is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
+ * no classes are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>The grammar is stricter than C in the caster block, and each difference is pinned in
  * {@code PlayerClassReaderTest}. C takes every directive in any order, as
@@ -75,7 +72,8 @@ import java.util.List;
  * loads it and replaces the first. Both are in {@code docs/Parked.md}.
  *
  * <p>Class PlayerClassReader coded before 260915, commented in full on 261212 (earlier passes
- * 261018, and 261105 for the removal of the soft-error path and the {@code record-count:} header).
+ * 261018, and 261105 for the removal of the soft-error path and the {@code record-count:} header),
+ * updated on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -106,37 +104,6 @@ public class PlayerClassReader implements Reader<PlayerClass> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: numbers, flag names, tvals and
-     * realm names stay as text for the assemblers, and the grammar has already gathered each
-     * class's titles, start items, flags and magic into its {@link PlayerClassParseRecord}.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a directive before any {@code name:}, a {@code name:} with nothing after it, a
-     * line the lexer does not know) fails closed before any row is used. A file with no
-     * {@code name:} line gives an empty list, as in C. The rows are copied into a new list so the
-     * assembler cannot alter the parser's own.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
-     * the empty-file wording.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code name:} block, in file order
-     */
-    private static List<PlayerClassParseRecord> extract(
-            @NotNull PlayerClassGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        PlayerClassGrammar.FileContext output = parser.file();
-        List<PlayerClassParseRecord> results = output.playerClasses;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerClass}es wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_class} followed by
      * {@code finish_parse_class}, and the entry point {@code PlayerDataLoader.loadPlayerClasses()}
@@ -159,7 +126,7 @@ public class PlayerClassReader implements Reader<PlayerClass> {
         return GrammarDriver.run(filename,
                 PlayerClassLexer::new,
                 PlayerClassGrammar::new,
-                PlayerClassReader::extract,
+                parser -> parser.file().playerClasses,
                 new PlayerClassAssembler(), logger);
     }
 }

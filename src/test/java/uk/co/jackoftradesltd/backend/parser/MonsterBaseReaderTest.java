@@ -479,7 +479,7 @@ class MonsterBaseReaderTest {
      * and {@code parse_mon_base_desc} in {@code mon-init.c} returns
      * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:} line has opened a record yet,
      * and C's load stops. The grammar has no record to put the directive in, so each one is a syntax
-     * error, thrown from {@code MonsterBaseReader.extract} before the assembler runs.
+     * error, thrown from {@code GrammarDriver.run} before the assembler runs.
      *
      * <p>Function aDirectiveBeforeAnyNameIsAHardErrorAsInCsMissingRecordHeader coded on 261211,
      * commented in full on 261211.

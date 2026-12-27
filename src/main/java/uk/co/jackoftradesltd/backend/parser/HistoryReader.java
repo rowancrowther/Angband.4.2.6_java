@@ -25,13 +25,11 @@ import uk.co.jackoftradesltd.backend.parser.grammars.history.HistoryLexer;
 import uk.co.jackoftradesltd.backend.parser.history.HistoryAssembler;
 import uk.co.jackoftradesltd.backend.parser.history.HistoryParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerHistoryChart;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -60,10 +58,10 @@ import java.util.List;
  * order, as in C once reversed, and that order is what the roll depends on.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a record the assembler
- * refuses (a bad chart number, a successor that names no chart or disagrees with an earlier one)
- * is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
- * caught here, and no charts are returned. A file that cannot be opened is an
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the
+ * assembler refuses (a bad chart number, a successor that names no chart or disagrees with an
+ * earlier one) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
+ * Neither is caught here, and no charts are returned. A file that cannot be opened is an
  * {@link IOException}, where C quits. One accepted difference: the whole file is parsed before any
  * record is assembled, so a grammar error below a refused value is the one reported, where C names
  * the earlier line ({@code docs/Accepted_Deviations.md}, "Load order in every data file").
@@ -76,7 +74,8 @@ import java.util.List;
  *
  * <p>Class HistoryReader coded before 260915, commented in full on 261211, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for the
- * newest-first chart order and the zero-or-more {@code phrase:} grammar.
+ * newest-first chart order and the zero-or-more {@code phrase:} grammar, and on 261227 once
+ * {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -107,38 +106,6 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the chart, next and roll text
-     * is parsed to {@code int}s by the assembler, and the phrase is copied through.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a {@code phrase:} line before any {@code chart:}, which C refuses as a missing
-     * record header, or a line the lexer does not know) fails closed before any row is used. The
-     * grammar builds each {@link HistoryParseRecord} itself, so the rows are only copied into a new
-     * list. As in C, a {@code chart:} line with no {@code phrase:} after it is a record, and a file
-     * with no {@code chart:} lines gives an empty list.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261211, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
-     * the zero-or-more {@code phrase:} and record rules.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code chart:} line, in file order
-     */
-    private static @NotNull List<HistoryParseRecord> extract(
-            @NotNull HistoryGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        HistoryGrammar.FileContext output = parser.file();
-        List<HistoryParseRecord> records = output.records;
-        
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerHistoryChart}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_history} followed by
      * {@code finish_parse_history}, and the entry point
@@ -163,7 +130,7 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
         return GrammarDriver.run(filename,
                 HistoryLexer::new,
                 HistoryGrammar::new,
-                HistoryReader::extract,
+                parser -> parser.file().records,
                 new HistoryAssembler(), logger);
     }
 }

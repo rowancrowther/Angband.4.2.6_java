@@ -53,7 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * nothing after it is reached.
  *
  * <p>Test class UIEntryRendererReaderTest coded before 261105, updated on 261105 for the removal of
- * the soft-error path.
+ * the soft-error path, and on 261227 for {@code parse}, a missing file and an empty file.
  *
  * @author Rowan Crowther
  */
@@ -152,14 +152,40 @@ class UIEntryRendererReaderTest {
 
     // ---- grammar errors -----------------------------------------------------------------------
 
+    /**
+     * C leaves the {@code backend} of a record with no {@code code:} unset and
+     * {@code finish_parse_ui_entry_renderer} skips it, so the record loads. The grammar here needs the
+     * line. Parked, in {@code docs/Parked.md}.
+     *
+     * <p>Function aRecordWithNoCodeIsRefusedHereWhereCLoadsIt coded before 261227, renamed from
+     * recordMissingMandatoryCodeFailsClosed and commented in full on 261227.
+     */
     @Test
-    void recordMissingMandatoryCodeFailsClosed() throws IOException {
-        // 'code' is mandatory; a record with only 'name' is a grammar error.
+    void aRecordWithNoCodeIsRefusedHereWhereCLoadsIt() throws IOException {
         String path = tempFile("no-code.txt",
                 "name:x\ncolors:w\n");
 
         assertThrows(ParseCancellationException.class, () -> new UIEntryRendererReader().parseWithResults(path));
+    }
 
+    // ---- reader plumbing ---------------------------------------------------------------------
+
+    @Test
+    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
+        List<String> withResults = new UIEntryRendererReader().parseWithResults(REAL_FILE).items().stream()
+                .map(UIEntryRenderer::getName).toList();
+        List<String> plain = new UIEntryRendererReader().parse(REAL_FILE).stream()
+                .map(UIEntryRenderer::getName).toList();
+
+        assertEquals(5, plain.size());
+        assertEquals(withResults, plain);
+    }
+
+    @Test
+    void missingFileIsAnIOException() {
+        String path = tempDir.resolve("does-not-exist.txt").toString();
+
+        assertThrows(IOException.class, () -> new UIEntryRendererReader().parseWithResults(path));
     }
 
     // ---- several distinct failures at once ---------------------------------------------------
@@ -305,17 +331,27 @@ class UIEntryRendererReaderTest {
         }
     }
 
-    // ---- known divergences from C (see "Things not to drop" in docs/precis/260929.md) --------
-    // Each pins what C does; disabled until the port catches up, so the gap stays visible.
-
     @Test
-    @Disabled("Known divergence: the Java-only NONE sentinel is accepted as a code; C rejects it as an unknown backend")
     void codeNoneIsRejectedAsAnUnknownBackend() throws IOException {
+        // C: NONE is not in list-ui-entry-renderers.h, so lookup_backend_by_name returns 0.
         String path = tempFile("none.txt", "name:x\ncode:NONE\n");
 
         assertThrows(DataFileParseException.class, () -> new UIEntryRendererReader().parseWithResults(path));
-
     }
+
+    /**
+     * C's {@code parse_file} returns 0 for a file with no records and
+     * {@code finish_parse_ui_entry_renderer} loops over none, so the load succeeds.
+     *
+     * <p>Function anEmptyFileLoadsNothingAsInC coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void anEmptyFileLoadsNothingAsInC() throws IOException {
+        assertTrue(new UIEntryRendererReader().parse(tempFile("empty.txt", "")).isEmpty());
+    }
+
+    // ---- known divergences from C, parked (docs/Parked.md) -----------------------------------
+    // Each pins what C does; disabled until the port catches up, so the gap stays visible.
 
     @Test
     @Disabled("Known divergence: the grammar fixes the directive order; C accepts any order")
@@ -341,7 +377,7 @@ class UIEntryRendererReaderTest {
     }
 
     @Test
-    @Disabled("Known divergence: C merges a repeated name into one renderer; Java has no merge and the grammar rejects it")
+    @Disabled("Known divergence: the grammar needs a code: line in the second block; C and the assembler merge without one")
     void aRepeatedNameMergesIntoOneRendererFieldByField() throws IOException {
         // parse_renderer_name reopens the existing renderer, so the second block only overrides sign.
         String path = tempFile("merge.txt", "name:foo\ncode:NUMERIC_RENDERER_WITH_BOOL_AUX\n"
@@ -354,5 +390,35 @@ class UIEntryRendererReaderTest {
         assertEquals(UIEntryRendererEnum.UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX, u.getCode());
         assertEquals(OptionalInt.of(2), u.getnDigit());
         assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, u.getSign());
+    }
+
+    // ---- lines that are not records -----------------------------------------------------------
+
+    /**
+     * C's {@code parser_parse} ({@code parser.c}) passes over blank lines and {@code #} lines, so a
+     * file of nothing else is as clean as an empty one.
+     *
+     * <p>Function aFileOfCommentsAndBlankLinesLoadsNothing coded on 261227, commented in full on
+     * 261227.
+     */
+    @Test
+    void aFileOfCommentsAndBlankLinesLoadsNothing() throws IOException {
+        String path = tempFile("comments.txt", "# a comment\n\n# another\n\n");
+
+        assertTrue(new UIEntryRendererReader().parse(path).isEmpty());
+    }
+
+    /**
+     * A directive with no {@code name:} above it. C's {@code parse_renderer_code} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}, which ends the load.
+     *
+     * <p>Function aDirectiveBeforeAnyNameStopsTheLoad coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void aDirectiveBeforeAnyNameStopsTheLoad() throws IOException {
+        String path = tempFile("headless.txt", "code:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX\n");
+
+        assertThrows(ParseCancellationException.class,
+                () -> new UIEntryRendererReader().parseWithResults(path));
     }
 }

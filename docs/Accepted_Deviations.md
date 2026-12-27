@@ -2293,7 +2293,7 @@ This entry covers every data file reader, not one: it is about when the syntax c
 ### A syntax error later in a file is reported ahead of a refused value earlier in it, where C reports the earlier line
 
 - **Java:** `GrammarDriver.run` (`channel/parser/`), and so every reader that calls it, plus `GameConstantsReader`,
-  which runs the same two steps itself. The grammar reads the whole file first, and the extractor's
+  which runs the same two steps itself. The grammar reads the whole file first, and then
   `ParseErrors.throwIfAny()` throws on any syntax or lexer error; only a clean file reaches the assembler, which then
   checks the values. **C:** `parse_file` (`datafile.c`), which reads one line, hands it to `parser_parse` and the
   directive's handler, and stops at the first line that fails, whether the fault is in the line's shape or its value.
@@ -2318,6 +2318,33 @@ This entry covers every data file reader, not one: it is about when the syntax c
   itself, not through the driver, so it has its own pin: `aGrammarErrorStopsTheLoadBeforeTheAssemblerRuns` in
   `GameConstantsReaderTest` (`nonsense:foo:1` then `LEVEL-MAX:monsters:1`: C reports line 1, Java reports line 2).
 - **Accepted:** 2026-12-11, raised as Finding 1 of the `/onceover BlowEffectReader.java` report.
+
+## Line length in every data file
+
+This entry covers every data file reader, not one: it is about how the file is read, before any grammar rule applies.
+
+### A line over 1023 bytes is read whole, where C cuts it and reads the rest as a new line
+
+- **Java:** `GrammarDriver.run` (`channel/parser/`), and so every reader that calls it, plus `GameConstantsReader`,
+  which opens the file the same way. `CharStreams.fromFileName` reads the whole file, with no limit on a line.
+  **C:** `parse_file` (`datafile.c`), whose `buf` is 1024 bytes, and `file_getl` (`z-file.c`), which returns after 1023
+  bytes and leaves the rest of the line for the next call.
+- **Differs:** C hands the tail to `parser_parse` as a line of its own. It is normally no directive, so the load stops
+  with `PARSE_ERROR_UNDEFINED_DIRECTIVE`; Java loads the line. Worked example, from `hints.txt`:
+  - `H:` and 1020 letters (1022 bytes)    C accepts, Java accepts
+  - `H:` and 1021 letters (1023 bytes)    C accepts, Java accepts, but C reads an empty line after it, so every later
+    line number in the file is one higher in C
+  - `H:` and 1022 letters (1024 bytes)    C refuses, Java accepts
+- **Also differs:** a tail that is blank or starts with `#` is skipped by `parser_parse`, so C loads the line cut to
+  1023 bytes and Java loads all of it.
+- **Reach:** none from shipped data, whose longest line is 145 bytes (`activation.txt`, checked 2026-12-27).
+  Hand-edited files only.
+- **Why:** the limit is the size of C's buffer, not a rule of the file format.
+- **Revisit:** if a data file ever has to be refused by Java wherever C refuses it, for example to check a mod against
+  the original game.
+- **Pinned by:** `aLineOver1023BytesIsReadWholeHereWhereCSplitsIt` in `GrammarDriverTest`; the driver is shared, so the
+  readers are not pinned one by one.
+- **Accepted:** 2026-12-27, raised as Finding 1 of the `/onceover GrammarDriver.java` report.
 
 ## Body
 

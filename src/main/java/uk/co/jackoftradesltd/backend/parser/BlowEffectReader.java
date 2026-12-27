@@ -25,13 +25,11 @@ import uk.co.jackoftradesltd.backend.parser.bloweffect.BlowEffect2ParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.bloweffect2.BlowEffect2Grammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.bloweffect2.BlowEffect2Lexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.BlowEffect;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -53,10 +51,11 @@ import java.util.List;
  *       record in file order.</li>
  * </ul>
  * This class itself only supplies the four pieces {@link GrammarDriver#run} needs - the lexer and
- * parser constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * parser constructors, the lambda that runs the {@code file} rule and returns its parse records,
+ * and the assembler - and owns the logger.
  * <p>
- * As in C, the first error stops the load and nothing is returned: a syntax error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a record the assembler
+ * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
  * refuses is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
  * Neither is caught here.
  * <p>
@@ -75,9 +74,10 @@ import java.util.List;
  *       customised copy in the user directory first.</li>
  * </ul>
  *
- * <p>Class BlowEffectReader coded before 260915, commented in full on 261116, updated on 261116
- * for the move to {@code BlowEffect2Lexer} / {@code BlowEffect2Grammar}, updated on 261211 to
- * point the load-order difference at its accepted-deviation entry.
+ * <p>Class BlowEffectReader coded before 260915, commented in full on 261116, updated on 261116 for
+ * the move to {@code BlowEffect2Lexer} / {@code BlowEffect2Grammar}, updated on 261211 to point the
+ * load-order difference at its accepted-deviation entry, and on 261227 once {@code extract} became
+ * a lambda.
  *
  * @author Rowan Crowther
  */
@@ -112,48 +112,20 @@ public class BlowEffectReader implements Reader<BlowEffect> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: drive the {@code file} rule and hand
-     * back its records as {@link BlowEffect2ParseRecord}s, still holding raw text.
-     * <p>
-     * Syntax errors are fatal: {@link ParseErrors#throwIfAny()} runs straight after the parse and
-     * throws a {@code ParseCancellationException}, which {@link GrammarDriver#run} does not catch,
-     * so a caller never sees a half-read file. Records come back in file order, which is the order
-     * C's {@code finish_parse_eff} files them into {@code blow_effects}.
-     * <p>
-     * The copy at the end detaches the result from the parse tree, so the returned list is the
-     * caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param parser       the parser, positioned at the start of the token stream
-     * @param errorCatcher collector for the lexer/parser syntax errors
-     * @return the parsed records in file order
-     */
-    private static List<BlowEffect2ParseRecord> extract(
-            @NotNull BlowEffect2Grammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        BlowEffect2Grammar.FileContext output = parser.file();
-        List<BlowEffect2ParseRecord> results = output.blowEffects;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Run the parser and return the assembled effects wrapped in a {@link ParseResult}.
      * <p>
-     * This is the Java counterpart of {@code run_parse_eff} and the {@code parse_eff_*} handlers
-     * in {@code mon-init.c}: it wires {@link BlowEffect2Lexer}, {@link BlowEffect2Grammar},
-     * {@link #extract} and {@link BlowEffect2Assembler} into {@link GrammarDriver#run}. As C stops
-     * at the first error, so does this: a syntax error throws a
+     * This is the Java counterpart of {@code run_parse_eff} and the {@code parse_eff_*} handlers in
+     * {@code mon-init.c}: it wires {@link BlowEffect2Lexer}, {@link BlowEffect2Grammar}, the
+     * {@code file} rule lambda and {@link BlowEffect2Assembler} into {@link GrammarDriver#run}. As
+     * C stops at the first error, so does this: a syntax error throws a
      * {@code ParseCancellationException} and a refused record throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261116, updated on
-     * 261116 for the move to {@code BlowEffect2Lexer} / {@code BlowEffect2Grammar}.
+     * 261116 for the move to {@code BlowEffect2Lexer} / {@code BlowEffect2Grammar}, and on 261227
+     * once {@code extract} became a lambda.
      *
      * @param filename the name of the file
      * @return every blow effect in the file, in file order
@@ -163,7 +135,7 @@ public class BlowEffectReader implements Reader<BlowEffect> {
         return GrammarDriver.run(filename,
                 BlowEffect2Lexer::new,
                 BlowEffect2Grammar::new,
-                BlowEffectReader::extract,
+                parser -> parser.file().blowEffects,
                 new BlowEffect2Assembler(),
                 logger);
     }

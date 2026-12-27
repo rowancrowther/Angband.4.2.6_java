@@ -21,17 +21,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.blowmethod.BlowMethodAssembler;
-import uk.co.jackoftradesltd.backend.parser.blowmethod.BlowMethodParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.blowmethod.BlowMethodGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.blowmethod.BlowMethodLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.combat.BlowMethod;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -55,23 +52,26 @@ import java.util.List;
  *       {@code MonsterRegistry}.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
- * <strong>List order.</strong> {@link #extract} returns the parse records in file order, but the
+ * <strong>List order.</strong> The grammar returns the parse records in file order, but the
  * {@link BlowMethod} list that comes back is in <em>reverse</em> file order, because
- * {@link BlowMethodAssembler} puts each method at the front. That is C's order: {@code parse_meth_name}
- * pushes each record on the head of a chain, and {@code finish_parse_meth} fills {@code blow_methods}
- * from slot 1 upward starting at that head, so slot 1 is the last record in the file (MOAN in the
- * shipped data) and HIT comes last. {@code finish_parse_eff} fills downward and so keeps file order,
- * which is why the blow-effect reader does not reverse. It matters when two records share a name,
- * where {@code findmeth} (and so {@code MonsterRegistry.lookupBlowMethod}) finds the later one.
+ * {@link BlowMethodAssembler} puts each method at the front. That is C's order:
+ * {@code parse_meth_name} pushes each record on the head of a chain, and {@code finish_parse_meth}
+ * fills {@code blow_methods} from slot 1 upward starting at that head, so slot 1 is the last record
+ * in the file (MOAN in the shipped data) and HIT comes last. {@code finish_parse_eff} fills
+ * downward and so keeps file order, which is why the blow-effect reader does not reverse. It
+ * matters when two records share a name, where {@code findmeth} (and so
+ * {@code MonsterRegistry.lookupBlowMethod}) finds the later one.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses is
- * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The assembler
- * refuses a {@code msg:} name that resolves to no message type, and a {@code cut:}, {@code stun:},
- * {@code miss:} or {@code phys:} value with a leading {@code -}, with no digit {@code strtoul} can
- * read, or outside the range of an {@code int}. Neither exception is caught here.
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The
+ * assembler refuses a {@code msg:} name that resolves to no message type, and a {@code cut:},
+ * {@code stun:}, {@code miss:} or {@code phys:} value with a leading {@code -}, with no digit
+ * {@code strtoul} can read, or outside the range of an {@code int}. Neither exception is caught
+ * here.
  * <p>
  * <strong>Directive order.</strong> As in C, each record is a {@code name:} followed by any
  * directives in any order. Any of them may be left out, a repeated {@code cut:}, {@code stun:},
@@ -90,7 +90,7 @@ import java.util.List;
  *
  * <p>Class BlowMethodReader coded before 260915, commented in full on 261017, updated on 261105 for
  * the removal of the soft-error path and on 261119 for the free directive order, and on 261211 for
- * the flag values the assembler refuses.
+ * the flag values the assembler refuses, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -126,45 +126,13 @@ public class BlowMethodReader implements Reader<BlowMethod> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link BlowMethodParseRecord}s, still holding unconverted text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: an {@code act:} line before any {@code name:} (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}) and a {@code cut:} line with no number.
-     * <p>
-     * The records stay in file order here. The reversal into C's order is done later, by
-     * {@link BlowMethodAssembler}. The copy at the end detaches the result from the parse tree, so
-     * the returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated parser for this file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link BlowMethodParseRecord}s in file order
-     */
-    private static List<BlowMethodParseRecord> extract(
-            @NotNull BlowMethodGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        BlowMethodGrammar.FileContext output = parser.file();
-        List<BlowMethodParseRecord> results = output.records;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link BlowMethod} list (in C's order, the
      * reverse of the file's) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_meth} and the {@code parse_meth_*} handlers
-     * in {@code mon-init.c}: it wires {@code BlowMethodLexer}, {@code BlowMethodGrammar},
-     * {@link #extract} and {@link BlowMethodAssembler} into {@link GrammarDriver#run}. As C stops
-     * at the first error, so does this: a syntax error throws a
+     * in {@code mon-init.c}: it wires {@code BlowMethodLexer}, {@code BlowMethodGrammar}, the
+     * {@code file} rule lambda and {@link BlowMethodAssembler} into {@link GrammarDriver#run}. As C
+     * stops at the first error, so does this: a syntax error throws a
      * {@code ParseCancellationException}, and an unresolved {@code msg:} name or a refused flag
      * value (a leading {@code -}, no digit, or outside the range of an {@code int}) throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
@@ -172,7 +140,8 @@ public class BlowMethodReader implements Reader<BlowMethod> {
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path and on 261211 for the refused flag values.
+     * 261105 for the removal of the soft-error path and on 261211 for the refused flag values, and
+     * on 261227 once {@code extract} became a lambda.
      *
      * @param filename the data file to parse
      * @return every blow method in the file, in C's order
@@ -182,7 +151,7 @@ public class BlowMethodReader implements Reader<BlowMethod> {
         return GrammarDriver.run(filename,
                 BlowMethodLexer::new,
                 BlowMethodGrammar::new,
-                BlowMethodReader::extract,
+                parser -> parser.file().records,
                 new BlowMethodAssembler(), logger);
     }
 }

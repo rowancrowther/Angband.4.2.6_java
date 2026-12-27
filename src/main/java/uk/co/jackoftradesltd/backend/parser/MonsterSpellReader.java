@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.monsterspell.MonsterSpellGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.monsterspell.MonsterSpellLexer;
 import uk.co.jackoftradesltd.backend.parser.monsterspell.MonsterSpellAssembler;
-import uk.co.jackoftradesltd.backend.parser.monsterspell.MonsterSpellParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.MonsterSpellType;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,7 +60,8 @@ import java.util.List;
  *       collector reclaims the list and its levels and effects.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The spells come back last record first, as C's chain does:
  * {@code parse_mon_spell_name} pushes each new record on the head of the chain and
@@ -74,10 +72,10 @@ import java.util.List;
  * first-match lookup over this list finds the same one.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown spell name or message type, a bad {@code hit:} value, an effect that does not resolve)
- * is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
- * caught here.
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown spell name or message type, a bad {@code hit:} value, an effect that does not
+ * resolve) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
+ * Neither is caught here.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -93,7 +91,8 @@ import java.util.List;
  *
  * <p>Class MonsterSpellReader coded before 260915, commented in full on 261017, updated on 261105
  * for the removal of the soft-error path, and on 261211 for the reversed list order, the closed
- * grammar and assembler differences, the empty-file case and {@code cleanup_mon_spell}.
+ * grammar and assembler differences, the empty-file case and {@code cleanup_mon_spell}, and on
+ * 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -129,54 +128,22 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link MonsterSpellParseRecord}s, still holding unconverted text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too, such as a malformed {@code hit:} or
-     * {@code power-cutoff:} number or a directive before any {@code name:} (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}).
-     * <p>
-     * The records stay in file order. The copy at the end detaches the result from the parse tree,
-     * so the returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and rechecked on
-     * 261211.
-     *
-     * @param parser       the generated parser for this file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link MonsterSpellParseRecord}s in file order
-     */
-    private static List<MonsterSpellParseRecord> extract(
-            @NotNull MonsterSpellGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        MonsterSpellGrammar.FileContext output = parser.file();
-        List<MonsterSpellParseRecord> records = output.monsterSpells;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link MonsterSpellType} list (last record
      * first as in C's chain, see the class block) wrapped in a {@link ParseResult}.
      * <p>
-     * This is the Java counterpart of {@code run_parse_mon_spell} and the
-     * {@code parse_mon_spell_*} handlers in {@code mon-init.c}: it wires {@code MonsterSpellLexer},
-     * {@code MonsterSpellGrammar}, {@link #extract} and {@link MonsterSpellAssembler} into
-     * {@link GrammarDriver#run}, so the reader stays a thin wiring layer. As C stops at the first
-     * error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
+     * This is the Java counterpart of {@code run_parse_mon_spell} and the {@code parse_mon_spell_*}
+     * handlers in {@code mon-init.c}: it wires {@code MonsterSpellLexer},
+     * {@code MonsterSpellGrammar}, the {@code file} rule lambda and {@link MonsterSpellAssembler}
+     * into {@link GrammarDriver#run}, so the reader stays a thin wiring layer. As C stops at the
+     * first error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
      * unknown name or message type, a bad {@code hit:} value or an unresolved effect throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path, and on 261211 for the reversed list order.
+     * 261105 for the removal of the soft-error path, and on 261211 for the reversed list order, and
+     * on 261227 once {@code extract} became a lambda.
      *
      * @param filename the monster-spell data file to read
      * @return every monster spell in the file, last record first
@@ -186,7 +153,7 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
         return GrammarDriver.run(filename,
                 MonsterSpellLexer::new,
                 MonsterSpellGrammar::new,
-                MonsterSpellReader::extract,
+                parser -> parser.file().monsterSpells,
                 new MonsterSpellAssembler(), logger);
     }
 }

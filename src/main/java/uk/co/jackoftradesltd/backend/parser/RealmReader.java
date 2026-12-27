@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.realm.RealmGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.realm.RealmLexer;
 import uk.co.jackoftradesltd.backend.parser.realm.RealmAssembler;
-import uk.co.jackoftradesltd.backend.parser.realm.RealmParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.magic.MagicRealm;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,13 +47,13 @@ import java.util.List;
  * head; the assembler does the reversing, so this reader hands the records over in file order.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a realm whose {@code stat:}
- * line names no stat, or names nothing at all, is thrown by the assembler as a
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a realm whose
+ * {@code stat:} line names no stat, or names nothing at all, is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
- * no realms are returned. A file that cannot be opened is an {@link IOException}, where C quits.
- * A realm with no {@code stat:} line at all is not an error: it loads as strength, as C's
- * zero-filled realm does. A realm with no {@code spell-noun:} line is refused by the assembler with
- * the same {@code DataFileParseException}, where C loads it and crashes in play (see
+ * no realms are returned. A file that cannot be opened is an {@link IOException}, where C quits. A
+ * realm with no {@code stat:} line at all is not an error: it loads as strength, as C's zero-filled
+ * realm does. A realm with no {@code spell-noun:} line is refused by the assembler with the same
+ * {@code DataFileParseException}, where C loads it and crashes in play (see
  * {@code docs/C_Crashes_Java_Throws.md}).
  *
  * <p>C's {@code cleanup_realm}, which frees the list and each realm's four strings, has no
@@ -66,7 +63,8 @@ import java.util.List;
  * <p>Class RealmReader coded before 260915, commented in full on 261018, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261212 to name the
  * two stat failures and the absent-stat case and to record that {@code cleanup_realm} has no
- * counterpart, and on 261222 to add the missing spell-noun.
+ * counterpart, and on 261222 to add the missing spell-noun, and on 261227 once {@code extract}
+ * became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -105,39 +103,6 @@ public class RealmReader implements Reader<MagicRealm> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the {@code stat:} text is
-     * resolved by the assembler, as it is C's in {@code parse_realm_stat}.
-     *
-     * <p>The grammar builds each {@link RealmParseRecord} itself, with {@code ""} for a directive
-     * the record does not have, so the rows are only copied into a new list. The one exception is a
-     * {@code stat:} line with no name, whose {@code null} the grammar leaves in the record for the
-     * assembler to refuse. A directive repeated within a record keeps its last value, as C's
-     * handlers overwrite. The rule takes any number of realms, an empty file included, as C does,
-     * and a directive before the first {@code name:} is a grammar error, where C returns
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 to
-     * correct the sentence about an empty file, to name the {@code null} stat and to record the
-     * directive-before-name case.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parsed realm records, one per record, in file order
-     */
-    private static @NotNull List<RealmParseRecord> extract(
-            @NotNull RealmGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        RealmGrammar.FileContext output = parser.file();
-        List<RealmParseRecord> result = output.realms;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(result);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link MagicRealm}s, in C's order, wrapped
      * in a {@link ParseResult}. This is the Java form of C's {@code run_parse_realm} followed by
      * {@code finish_parse_realm}.
@@ -165,7 +130,7 @@ public class RealmReader implements Reader<MagicRealm> {
         return GrammarDriver.run(filename,
                 RealmLexer::new,
                 RealmGrammar::new,
-                RealmReader::extract,
+                parser -> parser.file().realms,
                 new RealmAssembler(), logger);
     }
 }

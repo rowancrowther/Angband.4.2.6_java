@@ -25,12 +25,16 @@ import org.junit.jupiter.api.io.TempDir;
 
 import uk.co.jackoftradesltd.backend.parser.grammars.activations.ActivationsGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.activations.ActivationsLexer;
+import uk.co.jackoftradesltd.backend.parser.grammars.hint.HintGrammar;
+import uk.co.jackoftradesltd.backend.parser.grammars.hint.HintLexer;
+import uk.co.jackoftradesltd.backend.parser.hint.HintParseRecord;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,22 +44,26 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>{@code run} has no single C original; it stands in for the parse-then-finish sequence of
  * {@code run_parser()} ({@code datafile.c}), which quits on the first error. The tests pin the
  * one rule that follows from that: every failure leaves {@code run} as an exception, and a
- * {@link ParseResult} is only built for a clean file. The extractor and assembler here are
- * test doubles, so the tests are about the driver's plumbing rather than any one grammar:
+ * {@link ParseResult} is only built for a clean file. The records function and the assembler are
+ * test doubles in all but the long-line test, so the tests are about the driver's plumbing rather than
+ * any one grammar:
  * <ul>
- *   <li>a clean run hands the extractor's records to the assembler and wraps its list;</li>
+ *   <li>a clean run hands the parsed records to the assembler and wraps its list;</li>
  *   <li>the assembler runs once, with the file name, even when there are no records;</li>
- *   <li>a grammar error raised through {@link ParseErrors#throwIfAny()} inside the extractor
- *       propagates as a {@link ParseCancellationException}, and the assembler never runs;</li>
+ *   <li>a grammar error makes {@code run} call {@link ParseErrors#throwIfAny()} and throw a
+ *       {@link ParseCancellationException}, and the assembler never runs;</li>
  *   <li>a {@link DataFileParseException} from the assembler propagates unchanged;</li>
- *   <li>a missing file is an {@link IOException}, and neither callback runs.</li>
+ *   <li>a missing file is an {@link IOException}, and neither callback runs;</li>
+ *   <li>a line longer than C's read buffer is read whole, an accepted deviation. This one runs the
+ *       hint grammar, because the file's content has to be read.</li>
  * </ul>
  *
  * @author Rowan Crowther
  *
  * <p>Class GrammarDriverTest coded on 260915, commented in full on 260915, rewritten on 261104
  * for the removal of the soft-error path and of {@code checkRecordCount}, updated on 261227 for the
- * single assembler call.
+ * single assembler call, for the long line, and for the plain function that replaced the
+ * {@code Extractor} interface.
  */
 class GrammarDriverTest {
 
@@ -65,8 +73,8 @@ class GrammarDriverTest {
     Path tempDir;
 
     /**
-     * Writes a throwaway file for {@code run} to open. The test-double extractors never run the
-     * parser, so the content only has to exist.
+     * Writes a throwaway file for {@code run} to open, for the tests whose test-double records
+     * function never runs the parser: the file only has to exist.
      *
      * <p>Function anyFile coded on 261104, commented in full on 261104.
      *
@@ -81,15 +89,12 @@ class GrammarDriverTest {
 
     @Test
     void aCleanRunWrapsTheAssemblersListInFileOrder() throws IOException {
-        GrammarDriver.Extractor<ActivationsGrammar, String> extractor = (parser, errorCatcher) -> {
-            errorCatcher.throwIfAny();
-            return List.of("first", "second");
-        };
+        Function<ActivationsGrammar, List<String>> toRecords = parser -> List.of("first", "second");
         Assembler<String, List<String>> assembler = (records, filename) ->
                 records.stream().map(String::toUpperCase).toList();
 
         ParseResult<String> result = GrammarDriver.run(anyFile(), ActivationsLexer::new,
-                ActivationsGrammar::new, extractor, assembler, logger);
+                ActivationsGrammar::new, toRecords, assembler, logger);
 
         assertEquals(List.of("FIRST", "SECOND"), result.items());
     }
@@ -97,43 +102,45 @@ class GrammarDriverTest {
     @Test
     void aGrammarErrorPropagatesAndTheAssemblerNeverRuns() throws IOException {
         // C: run_parser() quits on the first parser error, before finish_parse_* is called.
-        GrammarDriver.Extractor<ActivationsGrammar, String> extractor = (parser, errorCatcher) -> {
-            errorCatcher.add(1, "a bad line");
-            errorCatcher.throwIfAny();
-            return List.of("unreachable");
+        // toRecords returns normally, so the throw can only come from run's own throwIfAny() call.
+        Function<ActivationsGrammar, List<String>> toRecords = parser -> {
+            parser.file();
+            return List.of("discarded");
         };
         Assembler<String, List<String>> assembler = (records, filename) -> {
             fail("assembler should not run after a grammar error");
             return List.of();
         };
-        String file = anyFile();
+        Path bad = tempDir.resolve("bad.txt");
+        Files.writeString(bad, "this is not a directive\n");
+        String file = bad.toString();
 
         assertThrows(ParseCancellationException.class, () -> GrammarDriver.run(file,
-                ActivationsLexer::new, ActivationsGrammar::new, extractor, assembler, logger));
+                ActivationsLexer::new, ActivationsGrammar::new, toRecords, assembler, logger));
     }
 
     @Test
     void anAssemblerErrorPropagatesUnchanged() throws IOException {
         // C: a non-zero finish_parse_* return makes run_parser() quit; here the assembler throws.
         DataFileParseException thrown = new DataFileParseException("refused");
-        GrammarDriver.Extractor<ActivationsGrammar, String> extractor = (parser, errorCatcher) -> List.of("x");
+        Function<ActivationsGrammar, List<String>> toRecords = parser -> List.of("x");
         Assembler<String, List<String>> assembler = (records, filename) -> {
             throw thrown;
         };
         String file = anyFile();
 
         DataFileParseException caught = assertThrows(DataFileParseException.class, () -> GrammarDriver.run(file,
-                ActivationsLexer::new, ActivationsGrammar::new, extractor, assembler, logger));
+                ActivationsLexer::new, ActivationsGrammar::new, toRecords, assembler, logger));
         assertSame(thrown, caught);
     }
 
     @Test
-    void theAssemblerRunsOnceWithTheExtractorsRecordsAndTheFileName() throws IOException {
+    void theAssemblerRunsOnceWithTheParsedRecordsAndTheFileName() throws IOException {
         // C: run_parser() calls finish once, after the whole file has parsed.
         List<String> extracted = List.of("second", "first", "second");
         List<List<String>> calls = new ArrayList<>();
         List<String> names = new ArrayList<>();
-        GrammarDriver.Extractor<ActivationsGrammar, String> extractor = (parser, errorCatcher) -> extracted;
+        Function<ActivationsGrammar, List<String>> toRecords = parser -> extracted;
         Assembler<String, List<String>> assembler = (records, filename) -> {
             calls.add(records);
             names.add(filename);
@@ -141,7 +148,7 @@ class GrammarDriverTest {
         };
         String file = anyFile();
 
-        GrammarDriver.run(file, ActivationsLexer::new, ActivationsGrammar::new, extractor, assembler, logger);
+        GrammarDriver.run(file, ActivationsLexer::new, ActivationsGrammar::new, toRecords, assembler, logger);
 
         assertEquals(List.of(extracted), calls);
         assertEquals(List.of(file), names);
@@ -151,14 +158,14 @@ class GrammarDriverTest {
     void aFileWithNoRecordsStillReachesTheAssembler() throws IOException {
         // C: run_parser() calls finish whenever run returns 0, however many records there were.
         List<List<Object>> calls = new ArrayList<>();
-        GrammarDriver.Extractor<ActivationsGrammar, Object> extractor = (parser, errorCatcher) -> List.of();
+        Function<ActivationsGrammar, List<Object>> toRecords = parser -> List.of();
         Assembler<Object, List<Object>> assembler = (records, filename) -> {
             calls.add(records);
             return List.of();
         };
 
         ParseResult<Object> result = GrammarDriver.run(anyFile(), ActivationsLexer::new,
-                ActivationsGrammar::new, extractor, assembler, logger);
+                ActivationsGrammar::new, toRecords, assembler, logger);
 
         assertEquals(List.of(List.of()), calls);
         assertTrue(result.items().isEmpty());
@@ -166,8 +173,8 @@ class GrammarDriverTest {
 
     @Test
     void runPropagatesIOExceptionForAMissingFile() {
-        GrammarDriver.Extractor<ActivationsGrammar, Object> extractor = (parser, errorCatcher) -> {
-            fail("extractor should not run when the file cannot be opened");
+        Function<ActivationsGrammar, List<Object>> toRecords = parser -> {
+            fail("toRecords should not run when the file cannot be opened");
             return List.of();
         };
         Assembler<Object, List<Object>> assembler = (records, filename) -> {
@@ -179,8 +186,27 @@ class GrammarDriverTest {
                 tempDir.resolve("no-such-file-should-exist.txt").toString(),
                 ActivationsLexer::new,
                 ActivationsGrammar::new,
-                extractor,
+                toRecords,
                 assembler,
                 logger));
+    }
+
+    @Test
+    void aLineOver1023BytesIsReadWholeHereWhereCSplitsIt() throws IOException {
+        // C: parse_file() (datafile.c) reads into a 1024-byte buffer, so file_getl() (z-file.c)
+        // returns the first 1023 bytes and hands back the rest as the next line, which
+        // parser_parse() refuses as an unknown directive. Accepted: "Line length in every data
+        // file" in docs/Accepted_Deviations.md.
+        String hint = "a".repeat(1022);
+        Path file = tempDir.resolve("long-line.txt");
+        Files.writeString(file, "H:" + hint + "\nH:next\n");
+        Function<HintGrammar, List<HintParseRecord>> toRecords = parser -> parser.file().hints;
+        Assembler<HintParseRecord, List<HintParseRecord>> assembler = (records, filename) -> records;
+
+        ParseResult<HintParseRecord> result = GrammarDriver.run(file.toString(), HintLexer::new,
+                HintGrammar::new, toRecords, assembler, logger);
+
+        // Newest first: C's parse_hint() (init.c) puts each hint at the head of its list.
+        assertEquals(List.of("next", hint), result.items().stream().map(HintParseRecord::hint).toList());
     }
 }

@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.pit.PitGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.pit.PitLexer;
 import uk.co.jackoftradesltd.backend.parser.pit.PitAssembler;
-import uk.co.jackoftradesltd.backend.parser.pit.PitParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.PitProfile;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -58,7 +55,8 @@ import java.util.List;
  *       done here; {@code MonsterDataLoader.loadPitProfiles} hands the list to {@code MonsterRegistry}.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The profiles come back in file order, which is C's {@code pit_info}
  * order: {@code parse_pit_name} pushes each record on the head of a chain, but
@@ -70,11 +68,11 @@ import java.util.List;
  * matches some entry.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown flag, spell or monster base, or an {@code innate-freq:} outside 1 to 100) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
- * unresolved {@code mon-ban:} name is not an error: it is kept as a {@code null} race, as C keeps a
- * {@code NULL} one.
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown flag, spell or monster base, or an {@code innate-freq:} outside 1 to 100) is
+ * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
+ * caught here. An unresolved {@code mon-ban:} name is not an error: it is kept as a {@code null}
+ * race, as C keeps a {@code NULL} one.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -93,7 +91,8 @@ import java.util.List;
  * @author Rowan Crowther
  *
  * <p>Class PitReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path and on 261212 for the list order and the grammar's record rule.
+ * removal of the soft-error path and on 261212 for the list order and the grammar's record rule,
+ * and on 261227 once {@code extract} became a lambda.
  */
 public class PitReader implements Reader<PitProfile> {
     /**
@@ -127,44 +126,13 @@ public class PitReader implements Reader<PitProfile> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link PitParseRecord}s, still holding unconverted text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an {@code alloc:} line with one number and a
-     * lower-case flag code.
-     * <p>
-     * The records stay in file order. The copy at the end detaches the result from the parse tree,
-     * so the returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated parser for this file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link PitParseRecord}s in file order
-     */
-    private static List<PitParseRecord> extract(@NotNull PitGrammar parser,
-                                                @NotNull ParseErrors errorCatcher) {
-        PitGrammar.FileContext output = parser.file();
-        List<PitParseRecord> pits = output.pits;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(pits);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link PitProfile} list (in file order, which
      * is C's {@code pit_info} order) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_pit} and the {@code parse_pit_*} handlers in
-     * {@code mon-init.c}: it wires {@code PitLexer}, {@code PitGrammar}, {@link #extract} and
-     * {@link PitAssembler} into {@link GrammarDriver#run}, so the reader stays a thin wiring layer.
-     * As C stops at the first error, so does this: a syntax error throws a
+     * {@code mon-init.c}: it wires {@code PitLexer}, {@code PitGrammar}, the {@code file} rule
+     * lambda and {@link PitAssembler} into {@link GrammarDriver#run}, so the reader stays a thin
+     * wiring layer. As C stops at the first error, so does this: a syntax error throws a
      * {@code ParseCancellationException}, and an unknown code or monster base throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
@@ -177,7 +145,8 @@ public class PitReader implements Reader<PitProfile> {
      * loaded when this runs; {@code PitAssembler} documents what happens if they are not.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path and on 261212 for the loading-order note.
+     * 261105 for the removal of the soft-error path and on 261212 for the loading-order note, and
+     * on 261227 once {@code extract} became a lambda.
      *
      * @param filename the data file to parse
      * @return every pit profile in the file, in file order
@@ -187,7 +156,7 @@ public class PitReader implements Reader<PitProfile> {
         return GrammarDriver.run(filename,
                 PitLexer::new,
                 PitGrammar::new,
-                PitReader::extract,
+                parser -> parser.file().pits,
                 new PitAssembler(), logger);
     }
 }

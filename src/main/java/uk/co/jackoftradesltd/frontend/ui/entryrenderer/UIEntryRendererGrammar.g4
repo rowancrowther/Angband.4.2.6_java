@@ -30,6 +30,8 @@ options { tokenVocab = UIEntryRendererLexer; }
 
 @header
         {
+            import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererParseRecord;
+
             import java.util.Arrays;
             import java.util.ArrayList;
             import java.util.List;
@@ -128,15 +130,18 @@ sign
  * labelcolours/symbols, then optional ndigit/sign.
  */
 uiEntry
-        returns[List<String> renderer]
+        returns[UIEntryRendererParseRecord renderer]
         @init {
             String[] uiEntryRendererStrings = new String[7];
             Arrays.fill(uiEntryRendererStrings, "");
             int lineNumber = -1;
         }
         @after {
-            $renderer = new ArrayList<>(Arrays.asList(uiEntryRendererStrings));
-            $renderer.add(String.valueOf(lineNumber));
+            $renderer = new UIEntryRendererParseRecord(String.valueOf(lineNumber),
+                            uiEntryRendererStrings[0], uiEntryRendererStrings[1],
+                            uiEntryRendererStrings[2], uiEntryRendererStrings[3],
+                            uiEntryRendererStrings[4], uiEntryRendererStrings[5],
+                            uiEntryRendererStrings[6]);
         }
         :   name
             {   uiEntryRendererStrings[0] = $name.nameStr;
@@ -159,15 +164,15 @@ uiEntry
 /*
  * @author Rowan Crowther
  *
- * Top-level rule: the whole file is one or more renderer records.
+ * Top-level rule: the whole file is zero or more renderer records.
  */
 file
-        returns[List<List<String>> renderers]
+        returns[List<UIEntryRendererParseRecord> renderers]
         @init {
             $renderers = new ArrayList<>();
         }
         :   (uiEntry
             {
                 $renderers.add($uiEntry.renderer);
-            })+ EOF
+            })* EOF
         ;

@@ -131,7 +131,7 @@ entryBase
             }
         ;
 
-// Top-level rule: the whole file is one or more template records.
+// Top-level rule: the whole file is zero or more template records.
 file
         returns[List<UIEntryBaseParseRecord> uiEntryBases]
         @init{
@@ -139,5 +139,5 @@ file
         }
         :   (entryBase {
             $uiEntryBases.add($entryBase.base);
-        })+ EOF
+        })* EOF
         ;

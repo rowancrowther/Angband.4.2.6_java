@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.shape.ShapeGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.shape.ShapeLexer;
 import uk.co.jackoftradesltd.backend.parser.shape.ShapeAssembler;
-import uk.co.jackoftradesltd.backend.parser.shape.ShapeParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerShape;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -58,8 +55,8 @@ import java.util.List;
  * with unique names.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a shape whose flags, values
- * or effects do not resolve is thrown by the assembler as a
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a shape whose flags,
+ * values or effects do not resolve is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no shapes are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
@@ -71,7 +68,7 @@ import java.util.List;
  *
  * <p>Class ShapeReader coded before 260915, commented in full on 261212, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
- * reversed list order.
+ * reversed list order, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -103,44 +100,6 @@ public class ShapeReader implements Reader<PlayerShape> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the numbers, flag names and
-     * {@code values:} tokens are resolved by the assembler, as they are in C's
-     * {@code parse_shape_*} handlers.
-     *
-     * <p>The grammar builds each {@link ShapeParseRecord} itself, so the records are only copied
-     * into a new list. A directive that takes one value ({@code combat}, a {@code skill-*} line)
-     * keeps its last value when repeated, as C's handlers overwrite, and {@code obj-flags},
-     * {@code player-flags}, {@code values}, {@code blow} and each effect block accumulate. The
-     * rule accepts an empty file, as C does, and drops an {@code effect-msg:}, {@code dice:},
-     * {@code effect-yx:} or {@code expr:} line that comes before the first {@code effect:} line, as
-     * C's handlers do when the shape has no effect yet.
-     *
-     * <p>The records come back in file order and are not reversed here; the reversal that matches
-     * C's head-first list is {@link ShapeAssembler}'s. Nothing in this method reads the file, so the
-     * {@code IOException} is only the one {@link GrammarDriver.Extractor#extract} declares.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
-     * the empty-file and early effect-line behaviour.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the records are used
-     * @return the raw shape parse records, one per {@code name:} line, in file order
-     * @throws IOException declared by the extractor contract; never thrown here
-     */
-    private static List<ShapeParseRecord> extract(
-            @NotNull ShapeGrammar parser,
-            @NotNull ParseErrors errorCatcher) throws IOException {
-        ShapeGrammar.FileContext output = parser.file();
-        List<ShapeParseRecord> records = output.shapes;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerShape}s, in reverse file order
      * as C's list is, wrapped in a {@link ParseResult}. This is the Java form of C's
      * {@code run_parse_shape} followed by {@code finish_parse_shape}.
@@ -163,7 +122,7 @@ public class ShapeReader implements Reader<PlayerShape> {
         return GrammarDriver.run(filename,
                 ShapeLexer::new,
                 ShapeGrammar::new,
-                ShapeReader::extract,
+                parser -> parser.file().shapes,
                 new ShapeAssembler(), logger);
     }
 }

@@ -37,9 +37,10 @@ import java.util.List;
  * first line that returns an error; {@code run_parser()} then calls {@code print_error()}, which
  * shows {@code "Parse error in <file> line <n> column <c>: ..."} and quits. Here the grammar has
  * already parsed the whole file by the time anyone looks, so every syntax error the lexer or
- * parser reports, and every semantic error a reader adds through {@link #add(int, String)} or
- * {@link #add(String)}, is kept in order. The reader then calls {@link #throwIfAny()}, which logs
- * each one and throws, so a bad file is still fatal to the load, as it is in C.
+ * parser reports, and every semantic error a caller adds through {@link #add(int, String)} or
+ * {@link #add(String)}, is kept in order. {@link GrammarDriver#run}, or a reader that runs its own
+ * parse ({@code GameConstantsReader}, {@code RandomReader}), then calls {@link #throwIfAny()}, which
+ * logs each one and throws, so a bad file is still fatal to the load, as it is in C.
  *
  * <p>Deliberate differences from C:
  * <ul>
@@ -55,7 +56,8 @@ import java.util.List;
  * </ul>
  *
  * <p>Class ParseErrors coded before 261104, commented in full on 261104, last bullet updated on
- * 261104 for the removal of the soft-error path.
+ * 261104 for the removal of the soft-error path, and the caller of {@code throwIfAny} corrected on
+ * 261227.
  *
  * @author Rowan Crowther
  */
@@ -117,7 +119,7 @@ public final class ParseErrors extends BaseErrorListener {
      * @param lexer    the ANTLR lexer for the file
      * @param parser   the ANTLR parser reading that lexer's tokens
      * @param filename the name of the data file, used as the prefix of every error
-     * @return the installed collector, for the reader to call {@link #add(int, String)} and
+     * @return the installed collector, for the caller to call {@link #add(int, String)} and
      *         {@link #throwIfAny()} on
      */
     public static ParseErrors install(Lexer lexer, Parser parser, String filename) {
@@ -166,7 +168,7 @@ public final class ParseErrors extends BaseErrorListener {
      * function {@code run_parser()}, except that C reports one error and quits rather than
      * throwing.
      *
-     * <p>It doesn't clear the list, so a second call after a throw throws again. Readers call it
+     * <p>It doesn't clear the list, so a second call after a throw throws again. Callers call it
      * straight after the parse, so that grammar errors stop the load before any records are
      * assembled.
      *

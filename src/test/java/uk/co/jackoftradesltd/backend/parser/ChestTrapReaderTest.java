@@ -851,7 +851,7 @@ class ChestTrapReaderTest {
     /**
      * {@code code:BOGUS} loads in C, which stores the string and never reads it, but the assembler
      * here refuses it. The file also ends with an {@code effect-msg:} line, which C refuses at that
-     * line. Both versions therefore stop on the later line: {@code extract} throws the syntax error
+     * line. Both versions therefore stop on the later line: {@code GrammarDriver.run} throws the syntax error
      * as a {@code ParseCancellationException} before the assembler runs, so the earlier bad code is
      * never reported as a {@code DataFileParseException}.
      *

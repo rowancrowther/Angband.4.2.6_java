@@ -21,7 +21,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.egoitem.EgoItemAssembler;
-import uk.co.jackoftradesltd.backend.parser.egoitem.EgoItemParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.egoitems.EgoItemsGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.egoitems.EgoItemsLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
@@ -31,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.EgoItem;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -61,7 +59,8 @@ import java.util.List;
  *       which records the count.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The list is in file order, which is {@code e_info} order:
  * {@code parse_ego_name} pushes each record on the head of a chain, but {@code finish_parse_ego}
@@ -73,9 +72,9 @@ import java.util.List;
  * loaded; the brands, slays, curses and activations likewise.
  * <p>
  * As in C, an error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown tval, sval, flag, value name, element, brand, slay or curse, or a number or dice string
- * that does not parse) is thrown as a
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown tval, sval, flag, value name, element, brand, slay or curse, or a number or
+ * dice string that does not parse) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
  * unknown {@code act:} name leaves the ego with no activation and is not an error, as
  * {@code findact} returning {@code NULL} is not one in C.
@@ -102,7 +101,7 @@ import java.util.List;
  * </ul>
  *
  * <p>Class EgoItemReader coded before 260915, commented in full on 261211, updated on 261105 for
- * the removal of the soft-error path.
+ * the removal of the soft-error path, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -142,55 +141,23 @@ public class EgoItemReader implements Reader<EgoItem> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link EgoItemParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an unknown directive, and a directive missing one
-     * of its fields, such as a {@code combat:} with two of its three dice.
-     * <p>
-     * The records stay in file order, which is the order the egos are returned in. The copy at the
-     * end detaches the result from the parse tree, so the returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated {@code EgoItemsGrammar} parser
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link EgoItemParseRecord}s in file order
-     */
-    private static List<EgoItemParseRecord> extract(
-            @NotNull EgoItemsGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        EgoItemsGrammar.FileContext output = parser.file();
-        List<EgoItemParseRecord> result = output.items;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(result);
-
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link EgoItem} list (in file order) wrapped in
      * a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_ego} and the {@code parse_ego_*} handlers in
-     * {@code obj-init.c}: it wires {@code EgoItemsLexer}, {@code EgoItemsGrammar}, {@link #extract}
-     * and {@link EgoItemAssembler} into {@link GrammarDriver#run}. As in C, an error stops the
-     * load, though a later syntax error is reported ahead of an earlier refused value (see the
-     * class description): a syntax error throws a {@code ParseCancellationException}, and an
-     * unresolved tval, sval, flag, value name, brand, slay or curse, or a number or dice string that
-     * does not parse, throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException},
-     * and no result is returned. An unknown {@code act:} name is not an error, as in C. An unreadable file
-     * is an {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s
-     * {@code quit()}.
+     * {@code obj-init.c}: it wires {@code EgoItemsLexer}, {@code EgoItemsGrammar}, the {@code file}
+     * rule lambda and {@link EgoItemAssembler} into {@link GrammarDriver#run}. As in C, an error
+     * stops the load, though a later syntax error is reported ahead of an earlier refused value
+     * (see the class description): a syntax error throws a {@code ParseCancellationException}, and
+     * an unresolved tval, sval, flag, value name, brand, slay or curse, or a number or dice string
+     * that does not parse, throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
+     * returned. An unknown {@code act:} name is not an error, as in C. An unreadable file is an
+     * {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
+     * lambda.
      *
      * @param filename the ego-item data file to read
      * @return every ego item in the file, in file order
@@ -200,7 +167,7 @@ public class EgoItemReader implements Reader<EgoItem> {
         return GrammarDriver.run(filename,
                 EgoItemsLexer::new,
                 EgoItemsGrammar::new,
-                EgoItemReader::extract,
+                parser -> parser.file().items,
                 new EgoItemAssembler(), logger);
     }
 }

@@ -21,17 +21,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.flavour.FlavourKindAssembler;
-import uk.co.jackoftradesltd.backend.parser.flavour.FlavourKindParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.flavour.FlavourGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.flavour.FlavourLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.FlavourKind;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -72,15 +69,16 @@ import java.util.List;
  * </ul>
  *
  * <p>Every error is fatal, as C quits on the first: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and an unknown tval, a glyph that is
- * not one character or a bad index is thrown by the assemblers as a
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and an unknown tval, a glyph
+ * that is not one character or a bad index is thrown by the assemblers as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
- * nothing is returned. An unknown colour is not an error; it becomes white, as in C. The
- * assembler differences still in force are under "Flavour" in {@code docs/Accepted_Deviations.md}.
+ * nothing is returned. An unknown colour is not an error; it becomes white, as in C. The assembler
+ * differences still in force are under "Flavour" in {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class FlavourReader coded before 260915, commented in full on 261018, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, updated on 261211 for
- * the grammar fixes of 261119 to 261122, updated again on 261211 for the user-directory note.
+ * the grammar fixes of 261119 to 261122, updated again on 261211 for the user-directory note, and
+ * on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -114,31 +112,6 @@ public class FlavourReader implements Reader<FlavourKind> {
     }
 
     /**
-     * Drives the parse and pulls the raw kind blocks off the tree: runs the
-     * {@code file} rule and surfaces any syntax errors.
-     *
-     * <p>{@link ParseErrors#throwIfAny()} runs straight after the parse, so a syntax error throws
-     * a {@code ParseCancellationException} before any block is used. The list returned holds the
-     * {@code kind:} blocks, not the flavours inside them.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the grammar to run
-     * @param errorCatcher collects syntax errors raised during the parse
-     * @return the raw {@link FlavourKindParseRecord}s for the assembler
-     */
-    private static List<FlavourKindParseRecord> extract(
-            @NotNull FlavourGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        FlavourGrammar.FileContext output = parser.file();
-        List<FlavourKindParseRecord> records = output.sections;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parses the file and returns the assembled flavour kinds wrapped in a {@link ParseResult}.
      *
      * <p>This is the port of {@code run_parse_flavor}: a file that cannot be read is an
@@ -159,7 +132,7 @@ public class FlavourReader implements Reader<FlavourKind> {
         return GrammarDriver.run(filename,
                 FlavourLexer::new,
                 FlavourGrammar::new,
-                FlavourReader::extract,
+                parser -> parser.file().sections,
                 new FlavourKindAssembler(), logger);
     }
 }

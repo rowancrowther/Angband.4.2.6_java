@@ -993,7 +993,7 @@ class ObjectBaseReaderTest {
      * {@code parser_getint} gives {@code PARSE_ERROR_NOT_NUMBER} for a {@code break:},
      * {@code max-stack:} or {@code default:} value that is not a number, and for one that is missing,
      * and the load stops. Java's integer token always holds a digit, so each is a syntax error from
-     * {@code extract}, never an assembler error.
+     * {@code GrammarDriver.run}, never an assembler error.
      *
      * <p>Function aValueThatIsNotANumberIsAHardError coded on 261212, commented in full on 261212.
      *
@@ -1024,7 +1024,7 @@ class ObjectBaseReaderTest {
      * C meets the lines in file order, so {@code name:notatval} returns
      * {@code PARSE_ERROR_UNRECOGNISED_TVAL} at line 3 and the load stops there; the {@code break:abc}
      * below it is never read. The grammar parses the whole file before the assembler runs, so here
-     * the later syntax error is thrown from {@code extract} as a {@code ParseCancellationException}
+     * the later syntax error is thrown from {@code GrammarDriver.run} as a {@code ParseCancellationException}
      * and the earlier bad tval is never reported as a {@code DataFileParseException}. The load ends
      * either way (accepted 261211, "Syntax errors reported first").
      *

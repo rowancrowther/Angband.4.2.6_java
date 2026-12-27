@@ -65,8 +65,8 @@ public interface Assembler<R, T> {
      * function {@code run_parser()}, calls after a clean parse. There are three kinds
      * of caller:
      * <ul>
-     *   <li>{@link GrammarDriver#run} calls it once per run, after the extractor has
-     *       returned, and wraps the result in a {@link ParseResult};</li>
+     *   <li>{@link GrammarDriver#run} calls it once per run, after the parse has
+     *       finished with no error, and wraps the result in a {@link ParseResult};</li>
      *   <li>{@code GameConstantsReader} calls it directly, because its result is not a
      *       list;</li>
      *   <li>another assembler calls it on the records nested inside one of its own.</li>
@@ -75,7 +75,7 @@ public interface Assembler<R, T> {
      * never returns a partial result.
      * <p>
      * Method assemble coded on 260911 / commented in full on 261104 / updated on 261227
-     * for the three kinds of caller and the named exception.
+     * for the three kinds of caller, the named exception and the removal of the extractor.
      *
      * @param records  list of parse-records, one per parsed entry, in file order
      * @param filename the file the records were read from, for implementations that name it in

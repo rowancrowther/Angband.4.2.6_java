@@ -339,18 +339,24 @@ class UIEntryGrammarTest {
         assertEquals("5", ctx.entries.get(0).priority());
     }
 
+    /**
+     * An empty file parses to no entries, as C's {@code parse_file} returns 0 for one.
+     *
+     * <p>Function anEmptyFileParsesToNoEntries coded on 261227, commented in full on 261227. It
+     * replaces fileWithNoEntriesIsAParseError, which expected the old one-or-more file rule.
+     */
+    @Test
+    void anEmptyFileParsesToNoEntries() {
+        Errors errors = new Errors();
+        UIEntryGrammar.FileContext ctx = parser("", errors).file();
+
+        assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
+        assertTrue(ctx.entries.isEmpty());
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Failures
     // ---------------------------------------------------------------------------------------------
-
-    @Test
-    void fileWithNoEntriesIsAParseError() {
-        // file is `(uiEntry)+ EOF`: at least one entry is mandatory.
-        Errors errors = new Errors();
-        parser("", errors).file();
-
-        assertFalse(errors.messages.isEmpty(), "a file with no entry must not parse");
-    }
 
     @Test
     void uppercaseNameValueIsAParseError() {

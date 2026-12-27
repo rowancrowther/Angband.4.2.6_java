@@ -39,3 +39,6 @@
 
 ## 2026-12-20
 - **`ObjectBaseAssembler.java` and `ObjectRegistry.getBaseFromTVal`.** In the `/port ClassSpellBookAssembler.java` session, stage 1 reported that Java refuses a `book:` line of tval `none` where C loads it, and the follow-up answered "Java refuses it" and offered it as an accepted deviation. Neither turn read `ObjectBaseAssembler.java`, which appends a zeroed `TV_NONE` base as C's `kb_info[0]`; the claim rested on the assumption that no base exists for tval 0. Rowan accepted the deviation before the pinning test failed and showed it did not exist. Cost: a false stage 1 stop, a wrong `docs/Accepted_Deviations.md` entry and Javadoc bullet written and then withdrawn.
+
+## 2026-12-27
+- **`UIEntryGrammar.g4`, `UIEntryBaseGrammar.g4` and `UIEntryRendererGrammar.g4`.** After Rowan approved the `/onceover` offers for the `frontend/ui/` readers, wrote "Not fixed" for the empty-file difference into `docs/grammar_issues.md`, two Javadoc blocks, a `docs/Parked.md` line and three `@Disabled` tests, from the previous turn's read of the grammars. Rowan had already changed all three `file` rules to `*`. Cost: none reached Rowan, because a check of the grammars before the report caught it; the text was corrected and the tests enabled in the same turn.

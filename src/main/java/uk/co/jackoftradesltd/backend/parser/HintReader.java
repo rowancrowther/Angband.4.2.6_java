@@ -23,7 +23,6 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.hint.HintGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.hint.HintLexer;
 import uk.co.jackoftradesltd.backend.parser.hint.HintAssembler;
-import uk.co.jackoftradesltd.backend.parser.hint.HintParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
 import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
@@ -31,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.game.Hint;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,16 +61,16 @@ import java.util.List;
  *
  * <p>A bad line stops the load, as it does in C, but by a different route. C's {@code parse_file}
  * ({@code datafile.c}) stops reading at the first line {@code parser_parse} rejects. This reader
- * parses the whole file first, and {@link ParseErrors} collects every lexer or grammar error on
- * the way. {@link #extract} then calls {@link ParseErrors#throwIfAny()}, which logs them all and
- * throws a {@code ParseCancellationException}. Nothing here catches it, so no hints are returned.
- * Hints cannot fail assembly, so that is the only error a readable file can give. A file that
- * cannot be opened is an {@link IOException}, where C quits.
+ * parses the whole file first, and {@link ParseErrors} collects every lexer or grammar error on the
+ * way. {@link GrammarDriver#run} then calls {@link ParseErrors#throwIfAny()}, which logs them all
+ * and throws a {@code ParseCancellationException}. Nothing here catches it, so no hints are
+ * returned. Hints cannot fail assembly, so that is the only error a readable file can give. A file
+ * that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>Class HintReader coded before 260915, commented in full on 261211, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, error paragraph reworded and
  * order sentence updated on 261211 once the grammar reversed the hints, tab, empty-text and
- * user-directory notes added on 261211.
+ * user-directory notes added on 261211, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -104,37 +102,6 @@ public class HintReader implements Reader<Hint> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the text is copied into a
-     * {@link Hint} by the assembler.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (an {@code H:} line with no text, a line the lexer does not know) fails closed
-     * before any row is used. The grammar builds each {@link HintParseRecord} itself and puts it at
-     * the front of its list, so the rows are already in C's reverse file order and are only copied
-     * into a new list. The rule takes zero or more hints, as C accepts a file with none.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261211, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, updated on 261211
-     * for C's reverse order.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parsed hint records, one per {@code H:} line, last line first
-     */
-    private static List<HintParseRecord> extract(
-            @NotNull HintGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        HintGrammar.FileContext output = parser.file();
-        List<HintParseRecord> records = output.hints;
-        
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Hint}s, in C's order (the reverse of
      * the file's), wrapped in a {@link ParseResult}. This is the Java form of C's
      * {@code run_parse_hints} followed by {@code finish_parse_hints}, and the entry point
@@ -155,7 +122,7 @@ public class HintReader implements Reader<Hint> {
         return GrammarDriver.run(filename,
                 HintLexer::new,
                 HintGrammar::new,
-                HintReader::extract,
+                parser -> parser.file().hints,
                 new HintAssembler(), logger);
     }
 }

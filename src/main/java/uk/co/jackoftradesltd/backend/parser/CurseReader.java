@@ -21,7 +21,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.curse.CurseAssembler;
-import uk.co.jackoftradesltd.backend.parser.curse.CurseParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.curse.CurseGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.curse.CurseLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
@@ -31,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Curse;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -61,9 +59,10 @@ import java.util.List;
  *   <li>{@code cleanup_curse} has no counterpart, as the garbage collector frees the records.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
- * <strong>List order.</strong> {@link #extract} returns the parse records in file order, but the
+ * <strong>List order.</strong> The grammar returns the parse records in file order, but the
  * {@link Curse} list that comes back is in <em>reverse</em> file order, because
  * {@link CurseAssembler} reverses it before numbering. That is C's order: {@code parse_curse_name}
  * pushes each record on the head of a chain, and {@code finish_parse_curse} fills {@code curses}
@@ -73,9 +72,9 @@ import java.util.List;
  * index is its position in this list.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown type, flag, modifier or element, a weight outside 16 bits, a negative weight on a
- * {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown type, flag, modifier or element, a weight outside 16 bits, a negative weight
+ * on a {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
  * {@code conflict-flags:} name, a {@code time:} value that is not a valid random value, an
  * unmatched {@code conflict:} name, more than 254 curses) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
@@ -103,18 +102,18 @@ import java.util.List;
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} (in
  *       {@code datafile.c}) would look for a customised copy in the user directory first.</li>
  *   <li>Load order. C's {@code parse_file} hands each line to the parser as it is read, so the
- *       first fault in file order stops the load, whether it is a syntax fault or a refused
- *       value. Here {@link GrammarDriver#run} parses the whole file, through {@link #extract},
- *       before {@link CurseAssembler} sees any record, so a syntax error late in the file is the
- *       one reported even when an earlier record holds a refused value. The load fails either
- *       way and nothing is returned; only the error named differs. This is an accepted deviation;
- *       see "Load order in every data file" in {@code docs/Accepted_Deviations.md}.</li>
+ *       first fault in file order stops the load, whether it is a syntax fault or a refused value.
+ *       Here {@link GrammarDriver#run} parses the whole file before {@link CurseAssembler} sees any
+ *       record, so a syntax error late in the file is the one reported even when an earlier record
+ *       holds a refused value. The load fails either way and nothing is returned; only the error
+ *       named differs. This is an accepted deviation; see "Load order in every data file" in
+ *       {@code docs/Accepted_Deviations.md}.</li>
  * </ul>
  *
  * <p>Class CurseReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, and on 261211 to bring the differences from C and the list of
  * refusals up to date and to add the load-order note, re-checked against {@code obj-init.c} and
- * {@code datafile.c} the same day.
+ * {@code datafile.c} the same day, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -154,59 +153,26 @@ public class CurseReader implements Reader<Curse> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link CurseParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code name:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}), an unknown directive
-     * ({@code PARSE_ERROR_UNDEFINED_DIRECTIVE}) and a numeric directive with no number
-     * ({@code PARSE_ERROR_NOT_NUMBER}).
-     * <p>
-     * The records stay in file order here. The reversal into C's order is done later, by
-     * {@link CurseAssembler}. The copy at the end detaches the result from the parse tree, so the
-     * returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated Curse parser, positioned at the start of the file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link CurseParseRecord}s in file order
-     */
-    private static List<CurseParseRecord> extract(
-            @NotNull CurseGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        CurseGrammar.FileContext output = parser.file();
-        List<CurseParseRecord> records = output.records;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Curse} list (in C's order, the reverse
      * of the file's) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_curse} and the {@code parse_curse_*}
-     * handlers in {@code obj-init.c}: it wires {@code CurseLexer}, {@code CurseGrammar},
-     * {@link #extract} and {@link CurseAssembler} into {@link GrammarDriver#run}. As C stops at the
-     * first error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
-     * unknown type, flag, modifier or element, a weight outside 16 bits, a negative weight on a
-     * {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
-     * {@code conflict-flags:} name, a {@code time:} value that is not a valid random value, an
-     * unmatched {@code conflict:} name (which C never checks; see the class block) or a file of
-     * more than 254 curses throws a
+     * handlers in {@code obj-init.c}: it wires {@code CurseLexer}, {@code CurseGrammar}, the
+     * {@code file} rule lambda and {@link CurseAssembler} into {@link GrammarDriver#run}. As C
+     * stops at the first error, so does this: a syntax error throws a
+     * {@code ParseCancellationException}, and an unknown type, flag, modifier or element, a weight
+     * outside 16 bits, a negative weight on a {@code MULTIPLY_WEIGHT} curse, an effect that does
+     * not resolve, an unknown {@code conflict-flags:} name, a {@code time:} value that is not a
+     * valid random value, an unmatched {@code conflict:} name (which C never checks; see the class
+     * block) or a file of more than 254 curses throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for the full list of refusals,
-     * re-checked against {@code run_parse_curse} the same day.
+     * re-checked against {@code run_parse_curse} the same day, and on 261227 once {@code extract}
+     * became a lambda.
      *
      * @param filename the curse data file to read
      * @return every curse in the file, in C's order
@@ -216,7 +182,7 @@ public class CurseReader implements Reader<Curse> {
         return GrammarDriver.run(filename,
                 CurseLexer::new,
                 CurseGrammar::new,
-                CurseReader::extract,
+                parser -> parser.file().records,
                 new CurseAssembler(), logger);
     }
 }

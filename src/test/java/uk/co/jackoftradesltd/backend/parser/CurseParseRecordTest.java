@@ -452,7 +452,7 @@ class CurseParseRecordTest {
     /**
      * A directive before the first {@code name:} never reaches a record: C returns
      * {@code PARSE_ERROR_MISSING_RECORD_HEADER} from each handler when there is no current curse,
-     * and the grammar reports a syntax error, which {@code CurseReader.extract} turns into a
+     * and the grammar reports a syntax error, which {@code GrammarDriver.run} turns into a
      * thrown error before the assembler is reached.
      *
      * <p>Function aDirectiveBeforeAnyNameIsASyntaxError coded on 261215, commented in full on 261215.

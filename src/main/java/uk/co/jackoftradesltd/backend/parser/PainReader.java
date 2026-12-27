@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.pain.PainGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.pain.PainLexer;
 import uk.co.jackoftradesltd.backend.parser.pain.PainAssembler;
-import uk.co.jackoftradesltd.backend.parser.pain.PainParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.MonsterPain;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -56,12 +53,13 @@ import java.util.List;
  *       {@code MonsterRegistry}.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses is
- * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
- * caught here.
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
+ * Neither is caught here.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -82,7 +80,8 @@ import java.util.List;
  *
  * <p>Class PainReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, and on 261212 to drop the exactly-seven-messages claim and to
- * record how C files repeated and skipped serials.
+ * record how C files repeated and skipped serials, and on 261227 once {@code extract} became a
+ * lambda.
  */
 public class PainReader implements Reader<MonsterPain> {
     /**
@@ -117,58 +116,20 @@ public class PainReader implements Reader<MonsterPain> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link PainParseRecord}s, still holding unparsed text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a {@code message:} line before any {@code type:}
-     * (C's {@code PARSE_ERROR_MISSING_RECORD_HEADER}) and a {@code type:} line with no number, as
-     * well as lexer errors such as an empty {@code message:} body. An eighth {@code message:} line
-     * (C's {@code PARSE_ERROR_TOO_MANY_ENTRIES}) is not caught here: the grammar takes any number
-     * of {@code message:} lines, and {@link PainAssembler} refuses the eighth. Records come
-     * back in file order, which is the order C's {@code finish_parse_pain} files them in once it
-     * has indexed them by {@code pain_idx}, for a file whose serials ascend as the header requires.
-     * <p>
-     * The copy at the end detaches the result from the parse tree, so the returned list is the
-     * caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 to say
-     * which layer refuses an eighth message.
-     *
-     * @param parser       the generated parser for this file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link PainParseRecord}s in file order
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or parser reported
-     *         any error
-     */
-    private static List<PainParseRecord> extract(
-            @NotNull PainGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        PainGrammar.FileContext output = parser.file();
-        List<PainParseRecord> results = output.monsterPain;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link MonsterPain} list wrapped in a
      * {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_pain} and the {@code parse_pain_*} handlers
-     * in {@code mon-init.c}: it wires {@code PainLexer}, {@code PainGrammar}, {@link #extract} and
-     * {@link PainAssembler} into {@link GrammarDriver#run}. As C stops at the first error, so does
-     * this: a syntax error throws a {@code ParseCancellationException}, an assembler error throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
-     * returned. An unreadable file is an {@link IOException}, the analogue of
+     * in {@code mon-init.c}: it wires {@code PainLexer}, {@code PainGrammar}, the {@code file} rule
+     * lambda and {@link PainAssembler} into {@link GrammarDriver#run}. As C stops at the first
+     * error, so does this: a syntax error throws a {@code ParseCancellationException}, an assembler
+     * error throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no
+     * result is returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
+     * lambda.
      *
      * @param filename the data file to parse
      * @return every pain set in the file, in file order
@@ -178,7 +139,7 @@ public class PainReader implements Reader<MonsterPain> {
         return GrammarDriver.run(filename,
                 PainLexer::new,
                 PainGrammar::new,
-                PainReader::extract,
+                parser -> parser.file().monsterPain,
                 new PainAssembler(), logger);
     }
 }

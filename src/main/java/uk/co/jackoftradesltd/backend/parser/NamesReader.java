@@ -25,13 +25,11 @@ import uk.co.jackoftradesltd.backend.parser.grammars.names.NamesLexer;
 import uk.co.jackoftradesltd.backend.parser.names.NamesAssembler;
 import uk.co.jackoftradesltd.backend.parser.names.NamesParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.game.Name;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -70,14 +68,14 @@ import java.util.List;
  * empty list.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a section number the
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a section number the
  * assembler refuses (negative, zero or past the last name type) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no names are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>Class NamesReader coded before 260915, commented in full on 261018, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
- * leading-word and word-text notes.
+ * leading-word and word-text notes, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -110,38 +108,6 @@ public class NamesReader implements Reader<Name> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the section text is parsed to
-     * an {@code int} by the assembler, and the words are copied through.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a non-numeric section, a {@code section:} or {@code word:} line with nothing
-     * after the colon, a line the lexer does not know) fails closed before any row is used. A
-     * {@code word:} line before the first {@code section:} is not an error: C files it under
-     * section 0, a slot nothing reads, so the grammar's {@code file} rule takes those words and
-     * discards them. The grammar builds each {@link NamesParseRecord} itself, so the rows are only
-     * copied into a new list. The rule takes zero or more sections, as C accepts a file with none.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for
-     * the leading-word note.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parsed name records, one per {@code section:} block, in file order
-     */
-    private static List<NamesParseRecord> extract(
-            @NotNull NamesGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        NamesGrammar.FileContext output = parser.file();
-        List<NamesParseRecord> records = output.records;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Name}s, in file order, wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_names} followed by the
      * reading half of {@code finish_parse_names}, and the entry point
@@ -164,7 +130,7 @@ public class NamesReader implements Reader<Name> {
         return GrammarDriver.run(filename,
                 NamesLexer::new,
                 NamesGrammar::new,
-                NamesReader::extract,
+                parser -> parser.file().records,
                 new NamesAssembler(), logger);
     }
 }

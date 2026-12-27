@@ -25,13 +25,11 @@ import uk.co.jackoftradesltd.backend.parser.body.BodyParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.body.BodyGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.body.BodyLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerBody;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -59,8 +57,8 @@ import java.util.List;
  * in the file.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a slot type the assembler
- * cannot resolve is thrown as a
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a slot type the
+ * assembler cannot resolve is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no bodies are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
@@ -76,8 +74,9 @@ import java.util.List;
  * {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class BodyReader coded before 260915, commented in full on 261018, updated on 261105 for the
- * removal of the soft-error path, and on 261211 for the newest-first order, the body with no
- * slots, the empty file and the accepted colon in a slot name.
+ * removal of the soft-error path, and on 261211 for the newest-first order, the body with no slots,
+ * the empty file and the accepted colon in a slot name, and on 261227 once {@code extract} became a
+ * lambda.
  *
  * @author Rowan Crowther
  */
@@ -108,36 +107,6 @@ public class BodyReader implements Reader<PlayerBody> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the slot type text is
-     * resolved to an enum by the assembler, and the body and slot names are copied through.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a {@code slot:} line before any {@code body:}, a line the lexer does not know)
-     * fails closed before any row is used. The grammar builds each {@link BodyParseRecord} itself
-     * and puts each new one at the front of the list, as C does, so the rows are only copied into
-     * a new list. A file with no {@code body:} line gives an empty list, as in C.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for
-     * the newest-first order and the empty file.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code body:} block, newest first
-     */
-    private static List<BodyParseRecord> extract(
-            @NotNull BodyGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        BodyGrammar.FileContext output = parser.file();
-        List<BodyParseRecord> records = output.bodies;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerBody}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_body} followed by
      * {@code finish_parse_body}, and the entry point {@code PlayerDataLoader.loadBodies()} uses.
@@ -160,7 +129,7 @@ public class BodyReader implements Reader<PlayerBody> {
         return GrammarDriver.run(filename,
                 BodyLexer::new,
                 BodyGrammar::new,
-                BodyReader::extract,
+                parser -> parser.file().bodies,
                 new BodyAssembler(), logger);
     }
 }

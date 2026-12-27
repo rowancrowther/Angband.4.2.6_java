@@ -20,19 +20,15 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
-
 import uk.co.jackoftradesltd.backend.parser.grammars.terrainfeature.TerrainFeatureGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.terrainfeature.TerrainFeatureLexer;
 import uk.co.jackoftradesltd.backend.parser.terrainfeature.TerrainFeatureAssembler;
-import uk.co.jackoftradesltd.backend.parser.terrainfeature.TerrainFeatureParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.Feature;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -64,8 +60,8 @@ import java.util.List;
  * slot. The two agree for the shipped file, which has all 25 records in that order; for a shorter or
  * shuffled file the Java list has only the records it was given, and the missing code has no entry.
  *
- * <p>C quits on the first bad line, and so does this reader, with one difference in which line
- * that is: a lexer or grammar error is thrown from {@link #extract} as a
+ * <p>C quits on the first bad line, and so does this reader, with one difference in which line that
+ * is: a lexer or grammar error is thrown from {@link GrammarDriver#run} as a
  * {@code ParseCancellationException}, and a value the assembler cannot resolve is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. The whole file is lexed and
  * parsed before any record is assembled, so a syntax error late in the file is reported ahead of an
@@ -88,17 +84,18 @@ import java.util.List;
  * {@code confused-msg:}, {@code look-prefix:} or {@code look-in-preposition:} line is joined to the
  * earlier one, as C's {@code string_append} does. The history is in {@code docs/grammar_issues.md}.
  *
- * <p>The invariant lex, parse and assemble skeleton lives in {@link GrammarDriver}: this class supplies only
- * the lexer and parser constructors, the {@link #extract} step that pulls the parse records off the
+ * <p>The invariant lex, parse and assemble skeleton lives in {@link GrammarDriver}: this class
+ * supplies only the lexer and parser constructors, the lambda that pulls the parse records off the
  * {@code file} rule, and the assembler. Implementing {@link Reader} gives the readers a common
  * {@code parse(String)} entry point. The caller is a loader, here
  * {@code TerrainDataLoader.loadTerrainFeatures()}, the only one: like the other loaders with their
  * readers, it builds a {@code TerrainReader} and calls {@link #parseWithResults} directly.
  *
- * <p>Class TerrainReader coded before 260915, commented in full on 261019, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
+ * <p>Class TerrainReader coded before 260915, commented in full on 261019, updated on 261105 for
+ * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
  * differences from C that have since closed, a repeated code's place in the list, the
- * {@code Reader} sentence, and which line is reported first.
+ * {@code Reader} sentence, and which line is reported first, and on 261227 once {@code extract}
+ * became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -130,38 +127,6 @@ public class TerrainReader implements Reader<Feature> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the code, flags, numbers and
-     * colour stay as text for {@link TerrainFeatureAssembler}.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a line the lexer does not know, or a directive ahead of the first
-     * {@code code:} line) fails closed with a {@code ParseCancellationException} before any row
-     * is used. The driver catches nothing but an {@link IOException}, so that exception reaches the
-     * loader. The {@code file} rule takes any number of records, none included, as C does, and a
-     * record needs only its {@code code:} line. The rows are copied into a new list so the assembler
-     * cannot alter the parser's own.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
-     * records the grammar now accepts and the example of a hard grammar error.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code code:} block, in file order
-     */
-    private static List<TerrainFeatureParseRecord> extract(
-            @NotNull TerrainFeatureGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        TerrainFeatureGrammar.FileContext output = parser.file();
-        List<TerrainFeatureParseRecord> results = output.features;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Feature}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_feat} followed by the
      * list-building half of {@code finish_parse_feat}, and the entry point
@@ -189,7 +154,7 @@ public class TerrainReader implements Reader<Feature> {
         return GrammarDriver.run(filename,
                 TerrainFeatureLexer::new,
                 TerrainFeatureGrammar::new,
-                TerrainReader::extract,
+                parser -> parser.file().features,
                 new TerrainFeatureAssembler(),
                 logger);
     }

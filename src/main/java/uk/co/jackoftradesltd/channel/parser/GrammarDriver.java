@@ -18,7 +18,6 @@
 package uk.co.jackoftradesltd.channel.parser;
 
 import org.antlr.v4.runtime.*;
-import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,8 +45,9 @@ import java.util.function.Function;
  * nothing else: a grammar or assembler error passes straight through to the
  * loader, so a bad file stops the load, as C's {@code run_parser()} quits.
  * <strong>What the caller supplies</strong> (the four knobs): the lexer
- * constructor, the parser constructor, an {@link Extractor} (the one
- * grammar-specific step), and the grammar's {@link Assembler}.
+ * constructor, the parser constructor, a function that runs the grammar's
+ * {@code file} rule and returns its parse-records (the one grammar-specific
+ * step), and the grammar's {@link Assembler}.
  * <p>
  * <strong>Scope:</strong> this drives <em>list-shaped</em> readers only - those
  * whose assembler yields a {@code List<T>} (Projection, UIEntryRenderer, World,
@@ -60,11 +60,10 @@ import java.util.function.Function;
  * @author Rowan Crowther
  *
  * <p>Class GrammarDriver coded on 260911, commented in full on 260915, updated on 261104 for the
- * removal of the soft-error path.
+ * removal of the soft-error path, and on 261227 for the plain function that replaced
+ * the {@code Extractor} interface.
  */
 public final class GrammarDriver {
-    private static final Logger logger = LogManager.getLogger();
-    
     /**
      * Private, no-op constructor. {@code GrammarDriver} is a static-only
      * utility class - every reader drives its file through {@link #run}
@@ -82,9 +81,9 @@ public final class GrammarDriver {
      * <p>
      * The fixed skeleton: open the file, build the lexer/parser from the two
      * constructor references, install the shared {@link ParseErrors} listener,
-     * let the {@code extractor} produce the parse-records, hand those to the
-     * {@code assembler}, and wrap the assembled {@code List<T>} in a
-     * {@link ParseResult}.
+     * let {@code toRecords} run the grammar and return the parse-records, throw
+     * if any error was collected, hand the records to the {@code assembler}, and
+     * wrap the assembled {@code List<T>} in a {@link ParseResult}.
      * <p>
      * <strong>Every error is fatal</strong>, as in C, where {@code run_parser()}
      * ({@code datafile.c}) quits on the first one. There are three ways out
@@ -93,7 +92,8 @@ public final class GrammarDriver {
      *   <li>a grammar or lexer error is collected by {@link ParseErrors} and
      *       thrown as a
      *       {@code org.antlr.v4.runtime.misc.ParseCancellationException} by the
-     *       extractor's call to {@link ParseErrors#throwIfAny()};</li>
+     *       call to {@link ParseErrors#throwIfAny()} that follows
+     *       {@code toRecords};</li>
      *   <li>a record the assembler refuses is thrown as a
      *       {@link DataFileParseException};</li>
      *   <li>an {@link IOException} is logged under the caller's logger and
@@ -110,7 +110,9 @@ public final class GrammarDriver {
      * @param filename  the data file to parse
      * @param newLexer  the generated lexer's constructor, e.g. {@code XLexer::new}
      * @param newParser the generated parser's constructor, e.g. {@code XGrammar::new}
-     * @param extractor the grammar-specific record {@link Extractor}
+     * @param toRecords runs the grammar's {@code file} rule and returns its parse-records,
+     *                  e.g. {@code parser -> parser.file().records}; what it returns is
+     *                  discarded when the parse collected any error
      * @param assembler the grammar's {@link Assembler}, producing a {@code List<T>}
      * @param logger    the calling reader's logger, so an IO failure is logged
      *                  under that reader's name
@@ -122,17 +124,16 @@ public final class GrammarDriver {
      * @throws IOException if the file cannot be read
      *
      * <p>Method run coded on 260911, commented in full on 260915, updated on
-     * 261104 for the removal of the soft-error path.
+     * 261104 for the removal of the soft-error path, and on 261227 for {@code toRecords}
+     * and the {@code throwIfAny} call moving here from the readers.
      */
     public static <L extends Lexer, P extends Parser, R, T> ParseResult<T> run(
             @NotNull String filename,
             @NotNull Function<CharStream, L> newLexer,
             @NotNull Function<CommonTokenStream, P> newParser,
-            @NotNull Extractor<P, R> extractor,
+            @NotNull Function<P, List<R>> toRecords,
             @NotNull Assembler<R, List<T>> assembler,
             @NotNull Logger logger) throws IOException {
-
-        ParseErrors errorCatcher = null;
 
         try {
             CharStream input = CharStreams.fromFileName(filename);
@@ -140,68 +141,16 @@ public final class GrammarDriver {
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             P parser = newParser.apply(tokens);
 
-            errorCatcher = ParseErrors.install(lexer, parser, filename);
+            ParseErrors errorCatcher = ParseErrors.install(lexer, parser, filename);
 
-            List<R> records = extractor.extract(parser, errorCatcher);
+            List<R> records = toRecords.apply(parser);
+            errorCatcher.throwIfAny();
+
             List<T> items = assembler.assemble(records, filename);
             return new ParseResult<>(items);
         } catch (IOException e) {
             logger.error("Error reading file {}", filename, e);
             throw e;
         }
-    }
-
-    /**
-     * The one step {@link #run} cannot perform itself: turn a parsed file into
-     * a list of parse-records. An implementation runs the parser's entry rule
-     * ({@code parser.file()}), fires {@link ParseErrors#throwIfAny()}, and maps each raw
-     * row to a grammar-specific DTO of type {@code R}.
-     * <p>
-     * It receives the live {@link ParseErrors} handle - not just the parser -
-     * for two reasons the driver cannot work around:
-     * <ul>
-     *   <li><strong>Ordering:</strong> {@code throwIfAny()} must fire
-     *       <em>after</em> the parse but <em>before</em> the row-mapping, so the
-     *       fail-closed check has to live inside the extractor, not in
-     *       {@link #run}.</li>
-     *   <li><strong>No common supertype:</strong> each grammar's
-     *       {@code FileContext} names its record-list field differently, so
-     *       only grammar-specific code can reach it.</li>
-     * </ul>
-     * There is no error list to append to: a grammar or lexer problem surfaces
-     * through the {@code errorCatcher}, and anything later is the assembler's
-     * to throw.
-     *
-     * @param <P> the concrete generated parser type (e.g. {@code ProjectionGrammar})
-     * @param <R> the per-grammar parse-record (DTO) type
-     * @author Rowan Crowther
-     *
-     * <p>Interface Extractor coded on 260911, commented in full on 260915,
-     * updated on 261104 for the removal of the soft-error path and the
-     * {@code record-count:} header.
-     */
-    @FunctionalInterface
-    public interface Extractor<P extends Parser, R> {
-        /**
-         * Runs the parser's entry rule, fail-closes on any hard grammar/lexer
-         * error via {@code errorCatcher.throwIfAny()}, then maps each parsed
-         * row into a grammar-specific record of type {@code R}. Nothing is
-         * collected for later: a hard error throws here, and the rows are only
-         * mapped once the parse is clean.
-         *
-         * @param parser       the constructed grammar parser, not yet run
-         * @param errorCatcher the installed {@link ParseErrors} listener; call
-         *                     {@link ParseErrors#throwIfAny()} after parsing
-         *                     and before mapping rows, so hard errors fail
-         *                     closed
-         * @return the parsed records, one per row, in file order
-         * @throws IOException if the underlying read fails
-         *
-         *                     <p>Method extract coded on 260911, commented in full on 260915,
-         *                     updated on 261104 for the removal of the soft-error path.
-         */
-        @NotNull
-        List<R> extract(@NotNull P parser,
-                        @NotNull ParseErrors errorCatcher) throws IOException;
     }
 }

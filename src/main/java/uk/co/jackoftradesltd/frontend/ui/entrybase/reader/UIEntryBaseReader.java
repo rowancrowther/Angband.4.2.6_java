@@ -22,41 +22,58 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.antlr4.uientrybase.UIEntryBaseGrammar;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.antlr4.uientrybase.UIEntryBaseLexer;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.assembler.UIEntryBaseAssembler;
-import uk.co.jackoftradesltd.frontend.ui.entrybase.assembler.UIEntryBaseParseRecord;
 
 import java.io.IOException;
 import java.util.List;
 
 /**
- * Loads {@code ui_entry_base.txt} into {@link UIEntry} objects by driving the
- * matching ANTLR-generated lexer/parser. Each base record becomes a plain {@link UIEntry}
- * flagged {@code ENTRY_FLAG_TEMPLATE_ONLY}, as in C, where bases and ordinary entries share one
- * entry list. The thin hand-written bridge between the generated grammar code and the game,
- * implementing the shared {@link Reader} contract (Java port of the equivalent C data-file
- * parser). The reader does not register what it returns; {@code UIDataLoader.loadUIEntryBases()}
- * does that.
+ * Loads {@code ui_entry_base.txt}, the templates that {@code ui_entry.txt} records name in their
+ * {@code template:} line, into {@link UIEntry} objects. Each one is a plain {@link UIEntry} flagged
+ * {@code ENTRY_FLAG_TEMPLATE_ONLY}, as in C, where bases and ordinary entries share one list.
+ *
+ * <p>This class only supplies the pieces {@link GrammarDriver#run} needs: the {@link UIEntryBaseLexer}
+ * and {@link UIEntryBaseGrammar} constructors, the lambda that reads the records off the
+ * {@code file} rule, and the {@link UIEntryBaseAssembler}. It does not register what it returns;
+ * {@code UIDataLoader.loadUIEntryBases()} does that.
+ *
+ * <p>In C this is the first half of {@code run_parse_ui_entry} ({@code ui-entry.c}), which parses
+ * {@code ui_entry_base.txt}, flags every entry so far as a template, and goes on to
+ * {@code ui_entry.txt} with the same parser. Here the second file has its own reader,
+ * {@code UIEntryReader}, and the assembler sets the flag. The grammar takes a narrower record than C
+ * does; that is parked, in {@code docs/Parked.md}. So is the copy of a data file in the user
+ * directory, which C's {@code parse_file} ({@code datafile.c}) opens in preference to the shipped one.
+ * A file with no records is clean and gives an empty list, as in C.
+ *
+ * <p>Class UIEntryBaseReader coded before 261227, commented in full on 261227.
  *
  * @author Rowan Crowther
  */
 public class UIEntryBaseReader implements Reader<UIEntry> {
     /**
-     * Logger used to report file-loading failures.
+     * Logger handed to {@link GrammarDriver#run}, which logs an {@link IOException} under this
+     * class's name before rethrowing it. Lexer and grammar errors are logged by {@code ParseErrors},
+     * and a refused record by {@link UIEntryBaseAssembler}, each under its own name.
+     *
+     * <p>Field logger coded before 261227, commented in full on 261227.
      */
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Run the parser and generate the ArrayList from the file
+     * Reads {@code filename} and returns the template entries. It is exactly
+     * {@code parseWithResults(filename).items()}, and any lexer, grammar or assembler error is
+     * thrown out of it, as from {@link #parseWithResults}.
      *
-     * @param filename the name of the file
-     * @return an ArrayList of items read from the file
-     * @throws IOException if there is an error loading the file stream
+     * <p>Function parse coded before 261227, commented in full on 261227.
+     *
+     * @param filename the path of the data file, normally {@code lib/gamedata/ui_entry_base.txt}
+     * @return the template entries, one per distinct name in order of first appearance, never null
+     * @throws IOException if the file cannot be read or does not exist
      */
     @NotNull
     @Contract("_ -> !null")
@@ -66,19 +83,21 @@ public class UIEntryBaseReader implements Reader<UIEntry> {
     }
 
     /**
-     * Runs the full lexer &rarr; parser &rarr; extract &rarr; assemble pipeline for
+     * Runs the full lexer &rarr; parser &rarr; assembler pipeline for
      * {@code ui_entry_base.txt} through {@link GrammarDriver#run} and returns the
      * assembled entries. This is the method {@link #parse(String)} delegates to.
      * Every error is fatal and none is caught here: a syntax error is thrown as a
-     * {@code ParseCancellationException} by {@link #extract}, and a record the
+     * {@code ParseCancellationException} by {@link GrammarDriver#run}, and a record the
      * assembler refuses as a {@code DataFileParseException}.
      *
      * <p>Method parseWithResults coded before 261104, commented in full on 261104
-     * for the removal of the soft-error path.
+     * for the removal of the soft-error path, updated on 261227 once {@code extract}
+     * became a lambda and for the merge of a repeated name.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} carrying the assembled {@code TEMPLATE_ONLY}
-     * {@link UIEntry} objects, one per base record
+     * {@link UIEntry} objects, one per distinct name in order of first appearance;
+     * a repeated name edits the earlier entry, as in C
      * @throws IOException if the file cannot be found or its {@code CharStream}
      *                     cannot be created
      */
@@ -86,31 +105,7 @@ public class UIEntryBaseReader implements Reader<UIEntry> {
         return GrammarDriver.run(filename,
                 UIEntryBaseLexer::new,
                 UIEntryBaseGrammar::new,
-                UIEntryBaseReader::extract,
+                parser -> parser.file().uiEntryBases,
                 new UIEntryBaseAssembler(), logger);
-    }
-
-    /**
-     * Bridges the generated parser's typed output back to the plain
-     * {@link UIEntryBaseParseRecord} list the {@link GrammarDriver} expects.
-     * Runs the top-level {@code file} rule and throws, through
-     * {@link ParseErrors#throwIfAny()}, if the parse collected any syntax
-     * errors, so the records are only returned from a clean parse.
-     *
-     * <p>Method extract coded before 261104, commented in full on 261104 for the
-     * removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the ANTLR parser positioned at the start of the file
-     * @param errorCatcher accumulator of syntax errors gathered during the parse
-     * @return the list of raw records parsed from the file
-     */
-    private static List<UIEntryBaseParseRecord> extract(
-            @NotNull UIEntryBaseGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        UIEntryBaseGrammar.FileContext output = parser.file();
-        List<UIEntryBaseParseRecord> results = output.uiEntryBases;
-        errorCatcher.throwIfAny();
-
-        return results;
     }
 }

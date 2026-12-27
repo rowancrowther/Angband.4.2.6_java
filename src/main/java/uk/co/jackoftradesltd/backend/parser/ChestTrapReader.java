@@ -21,17 +21,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.chesttrap.ChestTrapAssembler;
-import uk.co.jackoftradesltd.backend.parser.chesttrap.ChestTrapParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.chesttrap.ChestTrapGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.chesttrap.ChestTrapLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ChestTrap;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,8 +54,8 @@ import java.util.List;
  * {@code MonsterRegistry.lookupSummon}.
  *
  * <p><b>Errors.</b> As in C, the first error stops the load and nothing is returned: a syntax error
- * is thrown from {@link #extract} as a {@code ParseCancellationException}, and a record or file the
- * assembler refuses is thrown as a
+ * is thrown from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record or
+ * file the assembler refuses is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  *
  * <p><b>Where it differs from C.</b> A record with no {@code code:} line parses, but
@@ -69,7 +66,8 @@ import java.util.List;
  * {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class ChestTrapReader coded before 261211, commented in full on 261211, updated on 261105 for
- * the removal of the soft-error path and the {@code record-count:} header.
+ * the removal of the soft-error path and the {@code record-count:} header, and on 261227 once
+ * {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -83,35 +81,6 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      * <p>Field logger coded before 260915, commented in full on 261211.
      */
     private static final Logger logger = LogManager.getLogger();
-
-    /**
-     * {@link GrammarDriver} extraction hook: runs the {@code file} rule and surfaces any hard parse
-     * errors via {@code errorCatcher}, whose {@code throwIfAny} throws a
-     * {@code ParseCancellationException} before any record is used.
-     *
-     * <p>The returned list is a copy, so the assembler cannot disturb the parse tree.
-     *
-     * <p>C has no counterpart: its parser hands each line to the {@code parse_chest_trap_*} handler
-     * as the line is read and stops at the first bad one, where here the whole file is parsed
-     * before {@code throwIfAny} looks at the errors, so a later syntax error is reported ahead of an
-     * earlier value the assembler would refuse.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261211, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the grammar positioned at the start of the file
-     * @param errorCatcher collects hard lexer/parser errors; {@code throwIfAny} aborts on failure
-     * @return the raw parsed chest trap records for the assembler
-     */
-    private static List<ChestTrapParseRecord> extract(
-            @NotNull ChestTrapGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        ChestTrapGrammar.FileContext output = parser.file();
-        List<ChestTrapParseRecord> records = output.chestTraps;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
 
     /**
      * Parses {@code filename} and returns just the assembled chest traps, unwrapped from the
@@ -154,7 +123,7 @@ public class ChestTrapReader implements Reader<ChestTrap> {
         return GrammarDriver.run(filename,
                 ChestTrapLexer::new,
                 ChestTrapGrammar::new,
-                ChestTrapReader::extract,
+                parser -> parser.file().chestTraps,
                 new ChestTrapAssembler(), logger);
     }
 }

@@ -1231,7 +1231,7 @@ class ObjectPropertyReaderTest {
     /**
      * A figure that is not a number and not hex letters ({@code zz}) is {@code NOT_NUMBER} in C. It
      * matches no {@code INTEGER}, so the parser refuses the line and the file ends the load with a
-     * {@link ParseCancellationException} from {@code extract}, before the assembler runs. This is the
+     * {@link ParseCancellationException} from {@code GrammarDriver.run}, before the assembler runs. This is the
      * other half of {@link #hexLettersWithoutAPrefixEndTheLoad()}, where the assembler refuses.
      *
      * <p>Function aFigureThatIsNotANumberIsASyntaxErrorAsInC coded on 261212, commented in full on
@@ -1246,7 +1246,7 @@ class ObjectPropertyReaderTest {
     /**
      * A directive ahead of the first {@code name:} line is {@code PARSE_ERROR_MISSING_RECORD_HEADER}
      * in C, because there is no struct yet. The grammar opens every record with {@code name:}, so the
-     * line is a syntax error and {@code extract} throws a {@link ParseCancellationException}.
+     * line is a syntax error and {@code GrammarDriver.run} throws a {@link ParseCancellationException}.
      *
      * <p>Function aDirectiveBeforeTheFirstNameIsASyntaxErrorAsInC coded on 261212, commented in full
      * on 261212.

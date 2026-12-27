@@ -24,15 +24,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerproperty.PlayerPropertyGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerproperty.PlayerPropertyLexer;
 import uk.co.jackoftradesltd.backend.parser.playerproperty.PlayerPropertyAssembler;
-import uk.co.jackoftradesltd.backend.parser.playerproperty.PlayerPropertyParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerProperty;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,7 +60,7 @@ import java.util.List;
  * only real properties.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a {@code code:} or
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a {@code code:} or
  * {@code bindui:} value the assembler cannot resolve is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no properties are returned. A file that cannot be opened is an {@link IOException}, where C
@@ -85,7 +82,8 @@ import java.util.List;
  * <p>Class PlayerPropertyReader coded before 260915, commented in full on 261018, updated on 261105
  * for the removal of the soft-error path and the {@code record-count:} header, and for the
  * assembler now refusing a sentinel {@code code:} and reading {@code aux} as C does, and on 261119
- * for the grammar taking a record's lines in any order and any number of times.
+ * for the grammar taking a record's lines in any order and any number of times, and on 261227 once
+ * {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -118,38 +116,6 @@ public class PlayerPropertyReader implements Reader<PlayerProperty> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: the type, code, numbers and
-     * {@code bindui} fields stay as text for {@link PlayerPropertyAssembler}, and the grammar has
-     * already joined the {@code desc:} lines of a record as C's {@code string_append} joins them,
-     * with no separator.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a line the lexer does not know, or a line that is not a directive of the
-     * record) fails closed before any row is used. A file with no records gives an empty list, as C
-     * accepts one. The rows are copied into a new list so the assembler cannot alter the parser's
-     * own.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261119 for
-     * the grammar taking an empty file and the directives in any order.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code type:} block, in file order
-     */
-    private static List<PlayerPropertyParseRecord> extract(
-            @NotNull PlayerPropertyGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        PlayerPropertyGrammar.FileContext output = parser.file();
-        List<PlayerPropertyParseRecord> result = output.properties;
-        errorCatcher.throwIfAny();
-        
-        return new ArrayList<>(result);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerProperty}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_player_prop} followed by
      * {@code finish_parse_player_prop}, and the entry point
@@ -175,7 +141,7 @@ public class PlayerPropertyReader implements Reader<PlayerProperty> {
         return GrammarDriver.run(filename,
                 PlayerPropertyLexer::new,
                 PlayerPropertyGrammar::new,
-                PlayerPropertyReader::extract,
+                parser -> parser.file().properties,
                 new PlayerPropertyAssembler(),
                 logger);
     }

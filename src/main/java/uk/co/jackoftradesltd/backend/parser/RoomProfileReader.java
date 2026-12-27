@@ -23,22 +23,19 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.roomprofiler.RoomProfileGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.roomprofiler.RoomProfileLexer;
 import uk.co.jackoftradesltd.backend.parser.roomprofile.RoomProfileAssembler;
-import uk.co.jackoftradesltd.backend.parser.roomprofile.RoomProfileParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.profiles.room.RoomTemplate;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Reads {@code room_template.txt} into a list of {@link RoomTemplate}s. The four
- * {@code room_template}-specific pieces — {@link RoomProfileLexer}, {@link RoomProfileGrammar},
- * {@link #extract} and {@link RoomProfileAssembler} — are handed to {@link GrammarDriver}, which
- * owns the shared lex/parse/assemble ritual that most {@code lib/gamedata} readers follow
+ * {@code room_template}-specific pieces — {@link RoomProfileLexer}, {@link RoomProfileGrammar}, the
+ * {@code file} rule lambda and {@link RoomProfileAssembler} — are handed to {@link GrammarDriver},
+ * which owns the shared lex/parse/assemble ritual that most {@code lib/gamedata} readers follow
  * ({@code GameConstantsReader}, {@code LoreReader} and {@code RandomReader} do not use it).
  *
  * <p>The name is a leftover: this is the room <em>template</em> file, not the room profiles of
@@ -61,7 +58,7 @@ import java.util.List;
  *
  * <p><b>Order of the result:</b> the list is in reverse file order, because
  * {@link RoomProfileAssembler} prepends each template, as {@code parse_room_name} does by pointing
- * the new record's {@code next} at the previous head. {@link #extract} itself keeps file order.
+ * the new record's {@code next} at the previous head. The grammar itself keeps file order.
  *
  * <p><b>Where the Java differs from C</b> (the grammar half is recorded in
  * {@code docs/grammar_issues.md}, the assembler half in {@code docs/Assembler_Issues.md}): C
@@ -85,15 +82,17 @@ import java.util.List;
  * and {@code RoomProfileLexer} does the same, so any run of blanks and bars separates two flags.
  *
  * <p><b>Errors:</b> as in C, where every {@code PARSE_ERROR_*} result stops the load, the first
- * error stops it here and nothing is returned. A syntax error is thrown from {@link #extract} as a
- * {@code ParseCancellationException}, and a record the assembler refuses is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
+ * error stops it here and nothing is returned. A syntax error is thrown from
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
+ * Neither is caught here.
  *
  * <p>Class RoomProfileReader coded before 260915, commented in full on 261019, updated on 261105
  * for the removal of the soft-error path and the {@code record-count:} header, comments updated on
  * 261119 for the optional, repeatable directives, and on 261212 for the {@code flags:} separator,
- * the bare {@code flags:} line and the readers that do not use {@link GrammarDriver}, and on
- * 261212 again for the user-directory file and {@code cleanup_room}.
+ * the bare {@code flags:} line and the readers that do not use {@link GrammarDriver}, and on 261212
+ * again for the user-directory file and {@code cleanup_room}, and on 261227 once {@code extract}
+ * became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -128,35 +127,6 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
     }
 
     /**
-     * The one grammar-specific step {@link GrammarDriver} cannot perform itself: run the parser's
-     * {@code file} rule and pull the raw records out of its result.
-     *
-     * <p>Ordering is deliberate. {@link ParseErrors#throwIfAny()} fires straight after the parse, so
-     * a hard grammar or lexer error fails closed with a {@code ParseCancellationException} before
-     * any record is used. The records come back in file order, and the grammar's own
-     * {@code ArrayList} is copied so the caller owns the result. {@link RoomProfileAssembler} then
-     * type-checks them, and is where the order becomes C's.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the constructed parser, ready to run its entry rule
-     * @param errorCatcher the installed error listener; {@link ParseErrors#throwIfAny()} must run
-     *                     before the records are read out, so a lexer/parser failure aborts here
-     *                     rather than handing back a partially-built list
-     * @return the raw parse records, in file order
-     */
-    private static List<RoomProfileParseRecord> extract(
-            @NotNull RoomProfileGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        RoomProfileGrammar.FileContext output = parser.file();
-        List<RoomProfileParseRecord> result = output.records;
-        errorCatcher.throwIfAny();
-        
-        return new ArrayList<>(result);
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled templates, in reverse file order, wrapped
      * in a {@link ParseResult}.
      *
@@ -181,7 +151,7 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
         return GrammarDriver.run(filename,
                 RoomProfileLexer::new,
                 RoomProfileGrammar::new,
-                RoomProfileReader::extract,
+                parser -> parser.file().records,
                 new RoomProfileAssembler(), logger);
     }
 }

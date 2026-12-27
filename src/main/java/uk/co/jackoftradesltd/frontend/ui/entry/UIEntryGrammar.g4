@@ -206,12 +206,12 @@ uiEntry
             (desc { descInit = descInit + $desc.descStr; })?
         ;
 
-// Top-level rule: the whole file is one or more entry records.
+// Top-level rule: the whole file is zero or more entry records.
 file
         returns[List<UIEntryParseRecord> entries]
         @init {
             $entries = new ArrayList<>();
         }
-        :   (uiEntry { $entries.add($uiEntry.entry); })+
+        :   (uiEntry { $entries.add($uiEntry.entry); })*
             EOF
         ;

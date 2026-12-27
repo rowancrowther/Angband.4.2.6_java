@@ -19,20 +19,16 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.slay.SlayGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.slay.SlayLexer;
 import uk.co.jackoftradesltd.backend.parser.slay.SlayAssembler;
-import uk.co.jackoftradesltd.backend.parser.slay.SlayParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Slay;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -59,23 +55,24 @@ import java.util.List;
  *       the JVM reclaims the {@link Slay} objects.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
- * <strong>List order.</strong> {@link #extract} returns the parse records in file order, but the
- * {@link Slay} list that comes back is in <em>reverse</em> file order, because {@link SlayAssembler}
- * puts each slay at the front. That is C's order: {@code parse_slay_code} pushes each record on the
- * head of a chain, and {@code finish_parse_slay} fills {@code slays} from slot 1 upward starting at
- * that head, so slot 1 is the last record in the file (UNDEAD_5 in the shipped data) and EVIL_2
- * comes last. It matters wherever two slays are equivalent and the first is kept, such as
- * {@code Rune.initRunes}.
+ * <strong>List order.</strong> The grammar returns the parse records in file order, but the
+ * {@link Slay} list that comes back is in <em>reverse</em> file order, because
+ * {@link SlayAssembler} puts each slay at the front. That is C's order: {@code parse_slay_code}
+ * pushes each record on the head of a chain, and {@code finish_parse_slay} fills {@code slays} from
+ * slot 1 upward starting at that head, so slot 1 is the last record in the file (UNDEAD_5 in the
+ * shipped data) and EVIL_2 comes last. It matters wherever two slays are equivalent and the first
+ * is kept, such as {@code Rune.initRunes}.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown race flag or monster base, {@code NONE} as a race flag, a race flag and a base together,
- * a second {@code race-flag:} or a second {@code base:} in one record, a number that starts with
- * {@code -}, or a number with no digits) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. A record with neither a
- * race flag nor a base is not refused, and a number above {@code Integer.MAX_VALUE} is clamped, not
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown race flag or monster base, {@code NONE} as a race flag, a race flag and a
+ * base together, a second {@code race-flag:} or a second {@code base:} in one record, a number that
+ * starts with {@code -}, or a number with no digits) is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. A record with neither a race
+ * flag nor a base is not refused, and a number above {@code Integer.MAX_VALUE} is clamped, not
  * refused. Neither exception is caught here.
  * <p>
  * <strong>Which fault is named.</strong> Whatever the fault, the load stops and nothing is
@@ -109,10 +106,10 @@ import java.util.List;
  * </ul>
  *
  * <p>Class SlayReader coded before 260915, commented in full on 261017, updated on 261105 for the
- * removal of the soft-error path, on 261112 for the differences-from-C list and the list of
- * what stops the load, on 261212 for the repeated race flag or base, now refused as in C, and
- * again on 261212 for which fault is named and the {@code base:} deviation, and a third time on
- * 261212 for the parked directive-style change.
+ * removal of the soft-error path, on 261112 for the differences-from-C list and the list of what
+ * stops the load, on 261212 for the repeated race flag or base, now refused as in C, and again on
+ * 261212 for which fault is named and the {@code base:} deviation, and a third time on 261212 for
+ * the parked directive-style change, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -150,61 +147,25 @@ public class SlayReader implements Reader<Slay> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link SlayParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code code:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}) and a numeric directive with no number.
-     * <p>
-     * The records stay in file order here. The reversal into C's order is done later, by
-     * {@link SlayAssembler}. The copy at the end detaches the result from the parse tree, so the
-     * returned list is the caller's to keep.
-     * <p>
-     * A second {@code race-flag:} or {@code base:} in one record is not a syntax error: the grammar
-     * overwrites the first value with the text {@code ERROR}, and the assembler refuses the record.
-     *
-     * <p>Function extract coded before 261212, commented in full before 260915, provenance stamp added on 260915,
-     * commented in full again on 261017, updated on 261105 for the removal of the soft-error path
-     * and the {@code record-count:} header, and on 261212 for the {@code ERROR} marker.
-     *
-     * @param parser       the generated Slay parser
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link SlayParseRecord}s in file order
-     */
-    @Contract("_, _ -> new")
-    private static @NotNull List<SlayParseRecord> extract(
-            @NotNull SlayGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        SlayGrammar.FileContext output = parser.file();
-        List<SlayParseRecord> results = output.records;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Slay} list (in C's order, the reverse of
      * the file's) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_slay} and the {@code parse_slay_*} handlers
-     * in {@code obj-init.c}: it wires {@code SlayLexer}, {@code SlayGrammar}, {@link #extract} and
-     * {@link SlayAssembler} into {@link GrammarDriver#run}. As C stops at the first error, so does
-     * this: a syntax error throws a {@code ParseCancellationException}, and an unresolved race flag
-     * or monster base, a record naming both, a second race flag or a second base in one record, or a
-     * number the assembler refuses throws a
+     * in {@code obj-init.c}: it wires {@code SlayLexer}, {@code SlayGrammar}, the {@code file} rule
+     * lambda and {@link SlayAssembler} into {@link GrammarDriver#run}. As C stops at the first
+     * error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
+     * unresolved race flag or monster base, a record naming both, a second race flag or a second
+     * base in one record, or a number the assembler refuses throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. A record naming neither a race flag nor a base loads, as in C. An unreadable file
      * is an {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s
      * {@code quit()}.
      *
-     * <p>Function parseWithResults coded before 261212, commented in full before 260915, provenance stamp added on 260915,
-     * commented in full again on 261017, updated on 261105 for the removal of the soft-error path,
-     * on 261112 for the list of what stops the load, and on 261212 for the repeated race flag or
-     * base and for which fault is named (see the class block).
+     * <p>Function parseWithResults coded before 261212, commented in full before 260915, provenance
+     * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
+     * of the soft-error path, on 261112 for the list of what stops the load, and on 261212 for the
+     * repeated race flag or base and for which fault is named (see the class block), and on 261227
+     * once {@code extract} became a lambda.
      *
      * @param filename the slay data file to read
      * @return every slay in the file, in C's order
@@ -214,7 +175,7 @@ public class SlayReader implements Reader<Slay> {
         return GrammarDriver.run(filename,
                 SlayLexer::new,
                 SlayGrammar::new,
-                SlayReader::extract,
+                parser -> parser.file().records,
                 new SlayAssembler(), logger);
     }
 }

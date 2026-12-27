@@ -392,12 +392,12 @@ class PainReaderTest {
                 () -> load("double-sign.txt", "type:+-5\n" + "message:m\n".repeat(7)));
     }
 
-    // ---- Record boundaries and line shapes the reader's extract step has to get right ----
+    // ---- Record boundaries and line shapes the grammar has to get right ----
 
     /**
      * C declares {@code type uint index}, so a {@code type:} line with nothing after the colon is
      * {@code PARSE_ERROR_MISSING_FIELD} from {@code parser_parse} and the load quits. The grammar
-     * wants a serial after {@code TYPE}, so here it is a syntax error thrown from the extract step,
+     * wants a serial after {@code TYPE}, so here it is a syntax error thrown from {@code GrammarDriver.run},
      * whether the empty line comes first or follows a good record.
      *
      * <p>Test aTypeLineWithNoSerialIsAHardError coded on 261212, commented in full on 261212.

@@ -19,7 +19,6 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
@@ -30,6 +29,7 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entry.reader.UIEntryReader;
+import uk.co.jackoftradesltd.frontend.ui.entrybase.reader.UIEntryBaseReader;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader.UIEntryRendererReader;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
@@ -39,8 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * End-to-end tests for the UIEntry pipeline: text file → ANTLR lexer/parser →
@@ -49,16 +48,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  *
  * <p>The happy-path test runs against the real shipped {@code lib/gamedata/ui_entry.txt}; a clean
  * load of all 47 records is itself the assertion that every renderer, template, combiner and flag
- * resolved. It also spot-checks the {@code parameter:}/{@code nameTag} split that this pipeline hinges
- * on (a generic entry gets its stat/element <em>kind</em>; a specialization keeps its full tagged name
- * and gets a concrete element). The remaining tests inject one defect each to exercise the error
- * channels: a grammar error fails closed; an unknown renderer/template or a bad
- * {@code parameter:} kind is fatal, ending the load with a {@link DataFileParseException} as a
- * failed {@code parse_entry_*} callback does in C.
+ * resolved. It also spot-checks the {@code parameter:} expansion. The remaining tests inject one
+ * defect each: a syntax error is thrown as a {@link ParseCancellationException}, and an unknown
+ * renderer or template or a bad {@code parameter:} kind as a {@link DataFileParseException}, as a
+ * failed {@code parse_entry_*} callback ends the load in C.
  *
- * <p>The assembler resolves against the renderer and base registries, so {@link #seedRegistries()}
- * loads the real renderer and base files and injects them into {@code UIRegistry}' private static
- * fields via reflection, independent of full-game init order.
+ * <p>The assembler resolves against the renderer and entry registries, so {@link #seedRegistries()}
+ * loads the real renderer file and leaves the entry registry empty. The happy-path test registers
+ * the base entries itself and clears them again.
+ *
+ * <p>Class UIEntryReaderTest coded before 261227, updated on 261227 for the two rewritten pipeline
+ * tests.
  *
  * @author Rowan Crowther
  */
@@ -98,55 +98,68 @@ class UIEntryReaderTest {
                 .orElseThrow(() -> new AssertionError("no UIEntry named " + name));
     }
 
-    // ---- happy path -------------------------------------------------------------------------
-
-    @Test
-    @Disabled("UIEntryAssembler.assemble() doesn't insert into results yet - embryo dispatch is "
-            + "stubbed out and the stat/element expansion loops only keep their last iteration "
-            + "(260919); re-enable once it actually populates its return value")
-    void cleanLoadOfTheRealFileResolvesAllEntries() throws IOException {
-        ParseResult<UIEntry> result = new UIEntryReader().parseWithResults(REAL_FILE);
-
-        // 47 records in the file, but the single stat_mod_ui_compact_0 + parameter:stat entry is
-        // expanded into one tagged entry per stat (STR..CON), so 47 - 1 + 5 = 51 resolved entries.
-        assertEquals(51, result.items().size());
-
-        // Generic entry: parameter:element sets the ELEMENT kind, no tag so no concrete element.
-        UIEntry generic = byName(result.items(), "resist_ui_compact_0");
-        assertEquals(StatElemType.ELEMENT, generic.getStatOrElement());
-        assertEquals(ElementEnum.ELEM_NONE, generic.getParameter());
-
-        // Specialization: no parameter: line (kind NONE), tag drives the concrete element, and the
-        // name keeps the full tagged form so bindui look-ups by "name<TAG>" match.
-        UIEntry dark = byName(result.items(), "resist_ui_compact_0<DARK>");
-        assertEquals(StatElemType.NONE, dark.getStatOrElement());
-        assertEquals(ElementEnum.ELEM_DARK, dark.getParameter());
-
-        // The stat entry is expanded: the tagless stat_mod_ui_compact_0 no longer exists on its own;
-        // it becomes five tagged entries, each still carrying the STAT kind.
-        UIEntry statStr = byName(result.items(), "stat_mod_ui_compact_0<STR>");
-        assertEquals(StatElemType.STAT, statStr.getStatOrElement());
+    private static boolean hasName(List<UIEntry> items, String name) {
+        return items.stream().anyMatch(u -> name.equals(u.getName()));
     }
 
+    // ---- happy path -------------------------------------------------------------------------
+
+    /**
+     * The shipped file on top of the shipped bases. The count follows C's {@code hatch_embryo}
+     * ({@code ui-entry.c}): 47 records, of which the 13 {@code resist_ui_compact_0<...>} ones edit an
+     * entry that already exists, one expands to the 25 elements of {@code list-elements.h} and one to
+     * the 5 stats of {@code list-stats.h}, so 32 + 25 + 5 = 62, plus the 3 base entries.
+     *
+     * <p>Function cleanLoadOfTheRealFileResolvesAllEntries coded before 261227, rewritten and commented
+     * in full on 261227: it had been disabled since 260919 and expected 51.
+     */
     @Test
-    @Disabled("UIEntryAssembler.assemble() doesn't insert into results yet - embryo dispatch is "
-            + "stubbed out (260919); re-enable once it actually populates its return value")
+    void cleanLoadOfTheRealFileResolvesAllEntries() throws IOException {
+        UIRegistry.setUIEntries(new UIEntryBaseReader().parse("lib/gamedata/ui_entry_base.txt"));
+        try {
+            List<UIEntry> items = new UIEntryReader().parseWithResults(REAL_FILE).items();
+
+            assertEquals(65, items.size());
+
+            // hatch_embryo renames the parameterized entry too, so the bare names are gone.
+            assertFalse(hasName(items, "resist_ui_compact_0"));
+            assertFalse(hasName(items, "stat_mod_ui_compact_0"));
+
+            assertEquals(ElementEnum.ELEM_DARK, byName(items, "resist_ui_compact_0<DARK>").getParameter());
+
+            // C: entry->param_index is the stat's place in list-stats.h.
+            UIEntry con = byName(items, "stat_mod_ui_compact_0<CON>");
+            assertEquals(StatElemType.STAT, con.getStatOrElement());
+            assertEquals(4, con.getStatParameter());
+        } finally {
+            UIRegistry.setUIEntries(List.of());
+        }
+    }
+
+    /**
+     * {@code parameter:element} makes one entry per element, while a tag written in the name is just
+     * part of the name: C gives it a {@code param_index} of -1 like any other plain entry.
+     *
+     * <p>Function parameterAndNameTagSplitSurviveTheWholePipeline coded before 261227, rewritten and
+     * commented in full on 261227: it had been disabled since 260919, and its records had no
+     * {@code combine:}, which C's {@code hatch_embryo} refuses.
+     */
+    @Test
     void parameterAndNameTagSplitSurviveTheWholePipeline() throws IOException {
-        // A generic (parameter:element, no tag) and a specialization (tag, no parameter:) together.
         String path = tempFile("split.txt",
-                "name:generic_thing\nparameter:element\nname:tagged_thing<ACID>\n");
+                "name:generic_thing\nparameter:element\ncombine:ADD\nname:tagged_thing<ACID>\ncombine:ADD\n");
 
-        ParseResult<UIEntry> result = new UIEntryReader().parseWithResults(path);
+        List<UIEntry> items = new UIEntryReader().parseWithResults(path).items();
 
-        assertEquals(2, result.items().size());
+        assertEquals(26, items.size());
 
-        UIEntry generic = byName(result.items(), "generic_thing");
+        UIEntry generic = byName(items, "generic_thing<ACID>");
         assertEquals(StatElemType.ELEMENT, generic.getStatOrElement());
-        assertEquals(ElementEnum.ELEM_NONE, generic.getParameter());
+        assertEquals(ElementEnum.ELEM_ACID, generic.getParameter());
 
-        UIEntry tagged = byName(result.items(), "tagged_thing<ACID>");
+        UIEntry tagged = byName(items, "tagged_thing<ACID>");
         assertEquals(StatElemType.NONE, tagged.getStatOrElement());
-        assertEquals(ElementEnum.ELEM_ACID, tagged.getParameter());
+        assertEquals(ElementEnum.ELEM_NONE, tagged.getParameter());
     }
 
     // ---- fatal errors ------------------------------------------------------------------------
@@ -218,6 +231,46 @@ class UIEntryReaderTest {
         assertThrows(ParseCancellationException.class, () -> new UIEntryReader().parseWithResults(path));
     }
 
-    // ---- hard errors (fail-closed: empty list) ----------------------------------------------
+    // ---- no records --------------------------------------------------------------------------
 
+    /**
+     * C's {@code parse_file} returns 0 for a file with no records and {@code hatch_last_embryo} has
+     * nothing to hatch, so the load succeeds and adds nothing.
+     *
+     * <p>Function anEmptyFileLoadsNothingAsInC coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void anEmptyFileLoadsNothingAsInC() throws IOException {
+        assertTrue(new UIEntryReader().parse(tempFile("empty.txt", "")).isEmpty());
+    }
+
+    // ---- lines that are not records -----------------------------------------------------------
+
+    /**
+     * C's {@code parser_parse} ({@code parser.c}) passes over blank lines and {@code #} lines, so a
+     * file of nothing else is as clean as an empty one.
+     *
+     * <p>Function aFileOfCommentsAndBlankLinesLoadsNothing coded on 261227, commented in full on
+     * 261227.
+     */
+    @Test
+    void aFileOfCommentsAndBlankLinesLoadsNothing() throws IOException {
+        String path = tempFile("comments.txt", "# a comment\n\n# another\n\n");
+
+        assertTrue(new UIEntryReader().parse(path).isEmpty());
+    }
+
+    /**
+     * A directive with no {@code name:} above it. C's {@code parse_entry_renderer} returns
+     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}, which ends the load.
+     *
+     * <p>Function aDirectiveBeforeAnyNameStopsTheLoad coded on 261227, commented in full on 261227.
+     */
+    @Test
+    void aDirectiveBeforeAnyNameStopsTheLoad() throws IOException {
+        String path = tempFile("headless.txt", "renderer:anything\n");
+
+        assertThrows(ParseCancellationException.class,
+                () -> new UIEntryReader().parseWithResults(path));
+    }
 }

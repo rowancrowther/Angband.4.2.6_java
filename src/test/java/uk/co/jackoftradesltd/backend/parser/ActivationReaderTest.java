@@ -145,7 +145,7 @@ class ActivationReaderTest {
     @Test
     void aSyntaxErrorThrowsAndNothingLoads() throws IOException {
         // A record must begin with "name:"; this one starts with "power:" - a syntax error
-        // (checkpoint 1), thrown from extract before the assembler is reached.
+        // (checkpoint 1), thrown from GrammarDriver.run before the assembler is reached.
         String path = tempFile("bad-syntax.txt", "power:5\n");
 
         assertThrows(ParseCancellationException.class, () -> new ActivationReader().parseWithResults(path));

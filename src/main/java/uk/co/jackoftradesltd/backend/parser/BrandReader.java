@@ -21,17 +21,14 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.brand.BrandAssembler;
-import uk.co.jackoftradesltd.backend.parser.brand.BrandParseRecord;
 import uk.co.jackoftradesltd.backend.parser.grammars.brand.BrandGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.brand.BrandLexer;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Brand;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -58,9 +55,10 @@ import java.util.List;
  *       here; {@code ObjectDataLoader.loadBrands} hands the list to {@code ObjectRegistry}.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
- * <strong>List order.</strong> {@link #extract} returns the parse records in file order, but the
+ * <strong>List order.</strong> The grammar returns the parse records in file order, but the
  * {@link Brand} list that comes back is in <em>reverse</em> file order, because
  * {@link BrandAssembler} puts each brand at the front. That is C's order: {@code parse_brand_code}
  * pushes each record on the head of a chain, and {@code finish_parse_brand} fills {@code brands}
@@ -69,9 +67,9 @@ import java.util.List;
  * kept, such as {@code Rune.initRunes}.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and a record the assembler refuses (an
- * unknown, {@code NONE} or {@code MAX} resist or vulnerability flag, a number with a leading
- * {@code -}, a 255th brand) is thrown as a
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
+ * refuses (an unknown, {@code NONE} or {@code MAX} resist or vulnerability flag, a number with a
+ * leading {@code -}, a 255th brand) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  * <p>
  * Directives. As in C, only {@code code:} is required: the other seven may come in any order, be
@@ -100,7 +98,8 @@ import java.util.List;
  * <p>Class BrandReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, on 261119 for the unordered and repeatable directives, and on
  * 261211 to say that the assembler applies the 254-brand limit, and re-checked against
- * {@code obj-init.c} and {@code datafile.c} the same day.
+ * {@code obj-init.c} and {@code datafile.c} the same day, and on 261227 once {@code extract} became
+ * a lambda.
  *
  * @author Rowan Crowther
  */
@@ -136,58 +135,26 @@ public class BrandReader implements Reader<Brand> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link BrandParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C returns a parser error too: a directive before any {@code code:} line (C's
-     * {@code PARSE_ERROR_MISSING_RECORD_HEADER}) and a numeric directive with no number.
-     * <p>
-     * The records stay in file order here. The reversal into C's order is done later, by
-     * {@link BrandAssembler}. The copy at the end detaches the result from the parse tree, so the
-     * returned list is the caller's to keep.
-     *
-     * <p>Function extract coded before 260915, commented in full before 260915, provenance stamp
-     * added on 260915, commented in full again on 261017, updated on 261105 for the removal of the
-     * soft-error path and the {@code record-count:} header, re-checked on 261211.
-     *
-     * @param parser       the generated Brand parser
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link BrandParseRecord}s in file order
-     */
-    private static @NotNull List<BrandParseRecord> extract(
-            @NotNull BrandGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        BrandGrammar.FileContext output = parser.file();
-        List<BrandParseRecord> results = output.records;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(results);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Brand} list (in C's order, the reverse
      * of the file's) wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_brand} and the {@code parse_brand_*}
-     * handlers in {@code obj-init.c}: it wires {@code BrandLexer}, {@code BrandGrammar},
-     * {@link #extract} and {@link BrandAssembler} into {@link GrammarDriver#run}. As C stops at the
-     * first error, so does this: a syntax error throws a {@code ParseCancellationException}; an
-     * unknown, {@code NONE} or {@code MAX} resist or vulnerability flag, a number with a leading
-     * {@code -} or a 255th record throws a
+     * handlers in {@code obj-init.c}: it wires {@code BrandLexer}, {@code BrandGrammar}, the
+     * {@code file} rule lambda and {@link BrandAssembler} into {@link GrammarDriver#run}. As C
+     * stops at the first error, so does this: a syntax error throws a
+     * {@code ParseCancellationException}; an unknown, {@code NONE} or {@code MAX} resist or
+     * vulnerability flag, a number with a leading {@code -} or a 255th record throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}; and no result is
      * returned. A number too large for an int is not an error: it is clamped to
      * {@link Integer#MAX_VALUE} where C wraps it, the accepted deviation recorded in
      * {@code ParseUtils}. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full before 260915,
-     * provenance stamp added on 260915, commented in full again on 261017, updated on 261105 for
-     * the removal of the soft-error path, and on 261211 for the full list of refusals and the
-     * clamp, re-checked against {@code run_parse_brand} the same day.
+     * <p>Function parseWithResults coded before 260915, commented in full before 260915, provenance
+     * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
+     * of the soft-error path, and on 261211 for the full list of refusals and the clamp, re-checked
+     * against {@code run_parse_brand} the same day, and on 261227 once {@code extract} became a
+     * lambda.
      *
      * @param filename the brand data file to read
      * @return every brand in the file, in C's order
@@ -197,7 +164,7 @@ public class BrandReader implements Reader<Brand> {
         return GrammarDriver.run(filename,
                 BrandLexer::new,
                 BrandGrammar::new,
-                BrandReader::extract,
+                parser -> parser.file().records,
                 new BrandAssembler(), logger);
     }
 }

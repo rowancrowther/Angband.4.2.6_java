@@ -2495,3 +2495,31 @@ Found 2026-12-23 during `/port TerrainFeatureParseRecord.java`. [<span style="co
 
 - None on the shipped data: no line in `terrain.txt` has a second colon there. Only a hand-edited file reaches it.
 - `race-flag:` and `uniques:` in `SummonLexer.g4` have the same difference, parked with the `strtok` helper in `Parked.md`.
+
+## `UIEntryRendererGrammar.g4`, `UIEntryBaseGrammar.g4` and `UIEntryGrammar.g4`: a file with no records is a syntax error
+
+Found 2026-12-27 during the `/onceover` of the `frontend/ui/` readers. [<span style="color:#006400">**CLOSED**</span> 26-12-27: rule `file` in all three grammars takes `*`, and the parsers are regenerated. Pinned by `anEmptyFileLoadsNothingAsInC` in `UIEntryRendererReaderTest`, `UIEntryBaseReaderTest` and `UIEntryReaderTest`. The bullets below describe the state before the fix.] The three grammars are under
+`src/main/java/uk/co/jackoftradesltd/frontend/ui/`, in `entryrenderer/`, `entrybase/` and `entry/`.
+
+- C accepts a file that is empty or holds only comments. `parse_file` (`datafile.c`) returns 0, `hatch_last_embryo` (`ui-entry.c`) has
+  no embryo to hatch and returns 0, and `finish_parse_ui_entry_renderer` (`ui-entry-renderers.c`) loops over no renderers.
+- Rule `file` in each grammar was `( ... )+ EOF`, so it needed at least one record. An empty file threw a `ParseCancellationException`
+  and stopped the load.
+- The `backend` grammars had the same difference and were changed to `*` (see the `SlayGrammar.g4` entry above, for example).
+- None on the shipped data, where all three files have records.
+
+## `UIEntryRendererGrammar.g4`: three directives are missing, the order is fixed and `code:` is required
+
+Found 2026-09-29 and recorded in `docs/precis/260929.md`; moved here 2026-12-27. [<span style="color:#006400">**CLOSED**</span> 26-12-27: parked, in `Parked.md`. The bullets below are the detail, and the difference is still live.]
+
+- C's `init_parse_ui_entry_renderer` (`ui-entry-renderers.c`) registers `combine`, `units` and `combined-renderer` as well as the seven
+  directives the grammar has. It takes them in any order, and `finish_parse_ui_entry_renderer` skips a renderer whose `code:` was never
+  given.
+- `parse_renderer_name` reopens an existing renderer when a name is repeated, so the second block needs only the lines it changes.
+- Rule `uiEntry` has no alternative for the three directives, wants `name`, `code`, `colors`, `labelcolors`, `symbols`, `ndigit` and
+  `sign` in that order, and needs `code`. `UIEntryRendererParseRecord` has no fields for the three.
+- `UIEntryRendererAssembler` does merge a repeated name, so only the grammar stands in the way of a second block with no `code:`.
+- C's behaviour is pinned by `directivesAfterNameMayComeInAnyOrder`, `combineUnitsAndCombinedRendererDirectivesAreAccepted` and
+  `aRepeatedNameMergesIntoOneRendererFieldByField`, all `@Disabled`; the Java refusal by
+  `aRecordWithNoCodeIsRefusedHereWhereCLoadsIt`. All four are in `UIEntryRendererReaderTest`.
+- None on the shipped data, which uses none of the three directives and writes the rest in this order.

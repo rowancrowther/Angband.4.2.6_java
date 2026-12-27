@@ -19,9 +19,9 @@ package uk.co.jackoftradesltd.backend.parser.grammars.projection;
 
 import org.antlr.v4.runtime.*;
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.backend.parser.projection.ProjectionParseRecord;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,14 +30,14 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for the generated {@link ProjectionGrammar} parser (grammar-track step 8, parser half;
  * paired with {@link ProjectionLexer}).
  *
- * <p>These drive the {@code file} start rule and assert on the extraction output — the declared
- * {@code records} count string and {@code projections}, a {@code List<List<String>>} where each
- * inner list is the 15 fields (positional, {@code ""} for an absent optional) followed by the
- * record's source line number. All values are verbatim strings; enum resolution and defaulting are
- * the reader's job.
+ * <p>These drive the {@code file} start rule and assert on {@code projections}, the list of
+ * {@link ProjectionParseRecord}s: 15 text fields ({@code null} for one the record leaves out) and
+ * the source line of its {@code code:}. All the text is verbatim; enum resolution and defaulting
+ * are the assembler's job.
  *
  * <p>Class ProjectionGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed,
- * and on 261113 once the record became {@code code:} followed by any directives in any order.
+ * and on 261113 once the record became {@code code:} followed by any directives in any order,
+ * and on 261227 once the grammar built {@code ProjectionParseRecord}s itself.
  *
  * @author Rowan Crowther
  */
@@ -74,9 +74,9 @@ class ProjectionGrammarTest {
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(1, ctx.projections.size());
         // [code,name,type,desc,player,blind,lash,num,den,div,cap,msgt,obvious,wake,colour, lineNo]
-        // code: is on source line 1, so the trailing line-number element is "1".
+        // code: is on source line 1, so the trailing line number is 1.
         assertEquals(
-                Arrays.asList("ACID", null, "element", "acid", null, "acid", null, null, null, null, null, null, "1", null, "Slate", "1"),
+                new ProjectionParseRecord("ACID", null, "element", "acid", null, "acid", null, null, null, null, null, null, "1", null, "Slate", 1),
                 ctx.projections.get(0));
     }
 
@@ -91,8 +91,8 @@ class ProjectionGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(
-                List.of("ACID", "acid", "element", "acid", "acid", "acid", "acid", "1", "8+1d4", "3",
-                        "1600", "BR_ACID", "1", "1", "Slate", "1"),
+                new ProjectionParseRecord("ACID", "acid", "element", "acid", "acid", "acid", "acid", "1", "8+1d4", "3",
+                        "1600", "BR_ACID", "1", "1", "Slate", 1),
                 ctx.projections.get(0));
     }
 
@@ -108,8 +108,8 @@ class ProjectionGrammarTest {
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(2, ctx.projections.size());
         // First code: on line 1; second on line 8 (the comment on line 7 is skipped but still counted).
-        assertEquals("1", ctx.projections.get(0).getLast());
-        assertEquals("8", ctx.projections.get(1).getLast());
+        assertEquals(1, ctx.projections.get(0).lineNumber());
+        assertEquals(8, ctx.projections.get(1).lineNumber());
     }
 
     /**
@@ -127,8 +127,8 @@ class ProjectionGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(
-                Arrays.asList("ACID", null, "element", null, null, null, null, null, null, null, null,
-                        null, null, null, null, "1"),
+                new ProjectionParseRecord("ACID", null, "element", null, null, null, null, null, null, null, null,
+                        null, null, null, null, 1),
                 ctx.projections.get(0));
     }
 
@@ -147,8 +147,8 @@ class ProjectionGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(
-                Arrays.asList("ACID", null, "element", "two", null, null, null, null, null, null, null,
-                        null, null, null, "Blue", "1"),
+                new ProjectionParseRecord("ACID", null, "element", "two", null, null, null, null, null, null, null,
+                        null, null, null, "Blue", 1),
                 ctx.projections.get(0));
     }
 

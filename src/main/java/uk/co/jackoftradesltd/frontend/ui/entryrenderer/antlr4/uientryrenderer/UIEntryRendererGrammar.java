@@ -27,6 +27,7 @@ import org.antlr.v4.runtime.dfa.DFA;
 import org.antlr.v4.runtime.tree.ParseTreeListener;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.antlr.v4.runtime.tree.TerminalNode;
+import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererParseRecord;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -477,7 +478,7 @@ public class UIEntryRendererGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class UiEntryContext extends ParserRuleContext {
-		public List<String> renderer;
+		public UIEntryRendererParseRecord renderer;
 		public NameContext name;
 		public CodeContext code;
 		public ColoursContext colours;
@@ -603,8 +604,11 @@ public class UIEntryRendererGrammar extends Parser {
 			}
 			_ctx.stop = _input.LT(-1);
 
-			            ((UiEntryContext)_localctx).renderer =  new ArrayList<>(Arrays.asList(uiEntryRendererStrings));
-			            _localctx.renderer.add(String.valueOf(lineNumber));
+			            ((UiEntryContext)_localctx).renderer =  new UIEntryRendererParseRecord(String.valueOf(lineNumber),
+			                            uiEntryRendererStrings[0], uiEntryRendererStrings[1],
+			                            uiEntryRendererStrings[2], uiEntryRendererStrings[3],
+			                            uiEntryRendererStrings[4], uiEntryRendererStrings[5],
+			                            uiEntryRendererStrings[6]);
 			        
 		}
 		catch (RecognitionException re) {
@@ -620,7 +624,7 @@ public class UIEntryRendererGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class FileContext extends ParserRuleContext {
-		public List<List<String>> renderers;
+		public List<UIEntryRendererParseRecord> renderers;
 		public UiEntryContext uiEntry;
 		public TerminalNode EOF() { return getToken(UIEntryRendererGrammar.EOF, 0); }
 		public List<UiEntryContext> uiEntry() {
@@ -658,10 +662,10 @@ public class UIEntryRendererGrammar extends Parser {
 		try {
 			enterOuterAlt(_localctx, 1);
 			{
-			setState(78); 
+			setState(80);
 			_errHandler.sync(this);
 			_la = _input.LA(1);
-			do {
+			while (_la==NAME) {
 				{
 				{
 				setState(75);
@@ -671,11 +675,11 @@ public class UIEntryRendererGrammar extends Parser {
 				            
 				}
 				}
-				setState(80); 
+				setState(82);
 				_errHandler.sync(this);
 				_la = _input.LA(1);
-			} while ( _la==NAME );
-			setState(82);
+			}
+			setState(83);
 			match(EOF);
 			}
 		}
@@ -691,7 +695,7 @@ public class UIEntryRendererGrammar extends Parser {
 	}
 
 	public static final String _serializedATN =
-		"\u0004\u0001\u000eU\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
+		"\u0004\u0001\u000eV\u0002\u0000\u0007\u0000\u0002\u0001\u0007\u0001\u0002"+
 		"\u0002\u0007\u0002\u0002\u0003\u0007\u0003\u0002\u0004\u0007\u0004\u0002"+
 		"\u0005\u0007\u0005\u0002\u0006\u0007\u0006\u0002\u0007\u0007\u0007\u0002"+
 		"\b\u0007\b\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0000\u0001\u0001"+
@@ -703,13 +707,13 @@ public class UIEntryRendererGrammar extends Parser {
 		"\u0003\u00076\b\u0007\u0001\u0007\u0001\u0007\u0001\u0007\u0003\u0007"+
 		";\b\u0007\u0001\u0007\u0001\u0007\u0001\u0007\u0003\u0007@\b\u0007\u0001"+
 		"\u0007\u0001\u0007\u0001\u0007\u0003\u0007E\b\u0007\u0001\u0007\u0001"+
-		"\u0007\u0001\u0007\u0003\u0007J\b\u0007\u0001\b\u0001\b\u0001\b\u0004"+
-		"\bO\b\b\u000b\b\f\bP\u0001\b\u0001\b\u0001\b\u0000\u0000\t\u0000\u0002"+
-		"\u0004\u0006\b\n\f\u000e\u0010\u0000\u0000Q\u0000\u0012\u0001\u0000\u0000"+
+		"\u0007\u0001\u0007\u0003\u0007J\b\u0007\u0001\b\u0001\b\u0001\b\u0005"+
+		"\bO\b\b\n\b\f\bR\t\b\u0001\b\u0001\b\u0001\b\u0000\u0000\t\u0000\u0002"+
+		"\u0004\u0006\b\n\f\u000e\u0010\u0000\u0000R\u0000\u0012\u0001\u0000\u0000"+
 		"\u0000\u0002\u0016\u0001\u0000\u0000\u0000\u0004\u001a\u0001\u0000\u0000"+
 		"\u0000\u0006\u001e\u0001\u0000\u0000\u0000\b\"\u0001\u0000\u0000\u0000"+
 		"\n&\u0001\u0000\u0000\u0000\f*\u0001\u0000\u0000\u0000\u000e.\u0001\u0000"+
-		"\u0000\u0000\u0010N\u0001\u0000\u0000\u0000\u0012\u0013\u0005\u0001\u0000"+
+		"\u0000\u0000\u0010P\u0001\u0000\u0000\u0000\u0012\u0013\u0005\u0001\u0000"+
 		"\u0000\u0013\u0014\u0005\u000e\u0000\u0000\u0014\u0015\u0006\u0000\uffff"+
 		"\uffff\u0000\u0015\u0001\u0001\u0000\u0000\u0000\u0016\u0017\u0005\u0002"+
 		"\u0000\u0000\u0017\u0018\u0005\r\u0000\u0000\u0018\u0019\u0006\u0001\uffff"+
@@ -736,9 +740,10 @@ public class UIEntryRendererGrammar extends Parser {
 		"GH\u0006\u0007\uffff\uffff\u0000HJ\u0001\u0000\u0000\u0000IF\u0001\u0000"+
 		"\u0000\u0000IJ\u0001\u0000\u0000\u0000J\u000f\u0001\u0000\u0000\u0000"+
 		"KL\u0003\u000e\u0007\u0000LM\u0006\b\uffff\uffff\u0000MO\u0001\u0000\u0000"+
-		"\u0000NK\u0001\u0000\u0000\u0000OP\u0001\u0000\u0000\u0000PN\u0001\u0000"+
-		"\u0000\u0000PQ\u0001\u0000\u0000\u0000QR\u0001\u0000\u0000\u0000RS\u0005"+
-		"\u0000\u0000\u0001S\u0011\u0001\u0000\u0000\u0000\u00065:?DIP";
+		"\u0000NK\u0001\u0000\u0000\u0000OR\u0001\u0000\u0000\u0000PN\u0001\u0000"+
+		"\u0000\u0000PQ\u0001\u0000\u0000\u0000QS\u0001\u0000\u0000\u0000RP\u0001"+
+		"\u0000\u0000\u0000ST\u0005\u0000\u0000\u0001T\u0011\u0001\u0000\u0000"+
+		"\u0000\u00065:?DIP";
 	public static final ATN _ATN =
 		new ATNDeserializer().deserialize(_serializedATN.toCharArray());
 	static {

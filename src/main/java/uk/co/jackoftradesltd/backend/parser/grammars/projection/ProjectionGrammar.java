@@ -27,9 +27,9 @@ import org.antlr.v4.runtime.dfa.DFA;
 import org.antlr.v4.runtime.tree.ParseTreeListener;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.antlr.v4.runtime.tree.TerminalNode;
+import uk.co.jackoftradesltd.backend.parser.projection.ProjectionParseRecord;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 @SuppressWarnings({"all", "warnings", "unchecked", "unused", "cast", "CheckReturnValue", "this-escape"})
@@ -892,7 +892,7 @@ public class ProjectionGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class ProjectionContext extends ParserRuleContext {
-		public List<String> proj;
+		public ProjectionParseRecord proj;
 		public int lineNo;
 		public CodeContext code;
 		public NameContext name;
@@ -1020,7 +1020,6 @@ public class ProjectionGrammar extends Parser {
 		enterRule(_localctx, 30, RULE_projection);
 
 		            String[] projectionStrings = new String[15];
-		            Arrays.fill(projectionStrings, null);
 		        
 		int _la;
 		try {
@@ -1147,8 +1146,12 @@ public class ProjectionGrammar extends Parser {
 			}
 			_ctx.stop = _input.LT(-1);
 
-			            ((ProjectionContext)_localctx).proj =  new ArrayList<>(Arrays.asList(projectionStrings));
-			            _localctx.proj.add(String.valueOf(_localctx.lineNo));
+			            ((ProjectionContext)_localctx).proj =  new ProjectionParseRecord(projectionStrings[0], projectionStrings[1],
+			                    projectionStrings[2], projectionStrings[3], projectionStrings[4],
+			                    projectionStrings[5], projectionStrings[6], projectionStrings[7],
+			                    projectionStrings[8], projectionStrings[9], projectionStrings[10],
+			                    projectionStrings[11], projectionStrings[12], projectionStrings[13],
+			                    projectionStrings[14], _localctx.lineNo);
 			        
 		}
 		catch (RecognitionException re) {
@@ -1164,7 +1167,7 @@ public class ProjectionGrammar extends Parser {
 
 	@SuppressWarnings("CheckReturnValue")
 	public static class FileContext extends ParserRuleContext {
-		public List<List<String>> projections;
+		public List<ProjectionParseRecord> projections;
 		public ProjectionContext projection;
 		public TerminalNode EOF() { return getToken(ProjectionGrammar.EOF, 0); }
 		public List<ProjectionContext> projection() {

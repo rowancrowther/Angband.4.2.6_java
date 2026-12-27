@@ -23,23 +23,20 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.quest.QuestGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.quest.QuestLexer;
 import uk.co.jackoftradesltd.backend.parser.quest.QuestAssembler;
-import uk.co.jackoftradesltd.backend.parser.quest.QuestParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.Quest;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Reads {@code quest.txt} into a list of {@link Quest}s.
  *
  * <p>Like the other list-shaped readers it is a thin front for {@link GrammarDriver}: it supplies
- * the four grammar-specific knobs ({@link QuestLexer}, {@link QuestGrammar}, the {@link #extract}
- * step, and a {@link QuestAssembler}) and lets the shared driver own the ANTLR plumbing, the
+ * the four grammar-specific knobs ({@link QuestLexer}, {@link QuestGrammar}, the {@code file} rule
+ * lambda, and a {@link QuestAssembler}) and lets the shared driver own the ANTLR plumbing, the
  * error-listener install, and the {@link ParseResult} wrapping.
  *
  * <p><b>C counterpart:</b> {@code quests_parser} in {@code player-quest.c}. Its four
@@ -61,8 +58,8 @@ import java.util.List;
  * 261027; see {@link QuestAssembler}). The shipped {@code quest.txt} satisfies all of that.
  *
  * <p><b>Errors:</b> as in C, the first error stops the load and nothing is returned. A syntax error
- * is thrown from {@link #extract} as a {@code ParseCancellationException}, and an unresolved
- * {@code race:} or a bad integer is thrown by {@link QuestAssembler} as a
+ * is thrown from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and an
+ * unresolved {@code race:} or a bad integer is thrown by {@link QuestAssembler} as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  *
  * <p><b>Load order.</b> C's {@code parse_file} reads one line, runs its hook and stops at the first line
@@ -79,9 +76,10 @@ import java.util.List;
  * The reader holds no state, so one instance can read any number of files.
  *
  * <p>Class QuestReader coded before 260915, commented in full on 261019, updated on 261105 for the
- * removal of the soft-error path and the {@code record-count:} header, grammar paragraph corrected on
- * 261124 for the directive order and base 0, on 261212 for the count of remaining differences, and
- * again on 261212 with the load-order and finish/cleanup paragraphs.
+ * removal of the soft-error path and the {@code record-count:} header, grammar paragraph corrected
+ * on 261124 for the directive order and base 0, on 261212 for the count of remaining differences,
+ * and again on 261212 with the load-order and finish/cleanup paragraphs, and on 261227 once
+ * {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -118,36 +116,6 @@ public class QuestReader implements Reader<Quest> {
     }
 
     /**
-     * The one grammar-specific step {@link GrammarDriver} cannot perform itself: run the parser's
-     * {@code file} rule and pull the raw records out of its result.
-     *
-     * <p>Ordering is deliberate - {@link ParseErrors#throwIfAny()} fires straight after the parse so
-     * that a hard grammar error (e.g. an unknown directive) fails closed with a
-     * {@code ParseCancellationException} before any record is used. The records come back in file
-     * order, which is the order {@code finish_parse_quest} in {@code player-quest.c} gives the
-     * quests (index 0 is the first {@code name:} in the file). The grammar's own {@code ArrayList}
-     * is copied so the caller owns the result.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
-     * example of a hard grammar error.
-     *
-     * @param parser      the parser positioned at the start of the file
-     * @param errorCatcher the shared collector for hard grammar/lexer errors
-     * @return the raw parse records, ready for the assembler; empty for a file with no quests
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a syntax or lexer error
-     */
-    private static List<QuestParseRecord> extract(
-            @NotNull QuestGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        QuestGrammar.FileContext output = parser.file();
-        List<QuestParseRecord> records = output.quests;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parse the file and return the assembled quests, in file order, wrapped in a
      * {@link ParseResult}. This is the entry point {@code WorldDataLoader.loadQuests} uses.
      *
@@ -172,7 +140,7 @@ public class QuestReader implements Reader<Quest> {
         return GrammarDriver.run(filename,
                 QuestLexer::new,
                 QuestGrammar::new,
-                QuestReader::extract,
+                parser -> parser.file().quests,
                 new QuestAssembler(), logger);
     }
 }

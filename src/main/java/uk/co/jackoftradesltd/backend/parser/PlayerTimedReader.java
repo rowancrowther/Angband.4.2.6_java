@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.playertimed.PlayerTimedGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.playertimed.PlayerTimedLexer;
 import uk.co.jackoftradesltd.backend.parser.playertimed.PlayerTimedAssembler;
-import uk.co.jackoftradesltd.backend.parser.playertimed.PlayerTimedParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerTimedEffect;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -58,8 +55,8 @@ import java.util.List;
  * {@code constants.txt} must be loaded too.
  *
  * <p><b>Errors.</b> As C stops on the first bad line, so does this reader: a syntax error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a value that fails to resolve
- * is thrown by the assembler as a
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a value that fails to
+ * resolve is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
  * no effects are returned. A missing file is an {@code IOException}, where C quits.
  *
@@ -68,13 +65,14 @@ import java.util.List;
  * The grammar accepts a narrower set of lines than C's parser (see {@code docs/grammar_issues.md}).
  * The assembler is also more lenient than C in places (see {@code docs/Assembler_Issues.md}).
  *
- * <p><b>Shape.</b> Stateless: every call builds a fresh lexer, parser and assembler, so one instance
- * can read any number of files and nothing is kept between calls. {@link #parse} is the convenience
- * entry, {@link #parseWithResults} the one the loader calls, and {@link #extract} is the single
- * grammar-specific step handed to the driver.
+ * <p><b>Shape.</b> Stateless: every call builds a fresh lexer, parser and assembler, so one
+ * instance can read any number of files and nothing is kept between calls. {@link #parse} is the
+ * convenience entry, {@link #parseWithResults} the one the loader calls, and the lambda it hands to
+ * the driver is the single grammar-specific step.
  *
  * <p>Class PlayerTimedReader coded before 260915, commented in full on 261212, updated on 261105
- * for the removal of the soft-error path and the {@code record-count:} header.
+ * for the removal of the soft-error path and the {@code record-count:} header, and on 261227 once
+ * {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -108,33 +106,6 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
     }
 
     /**
-     * The grammar-specific extraction step handed to {@link GrammarDriver}: runs the {@code file}
-     * rule and fails closed on any hard grammar/lexer error via {@link ParseErrors#throwIfAny()},
-     * which throws a {@code ParseCancellationException} before any record is used.
-     *
-     * <p>The {@code file} rule is {@code (playerTimed)* EOF}, so a file with no {@code name:} line
-     * gives an empty list, as C accepts one. The returned list holds one record per {@code name:}
-     * block in file order; a repeated name is merged later, in {@link PlayerTimedAssembler}, not here.
-     * The list is a copy, so the assembler cannot disturb the parse tree.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the records are used
-     * @return a defensive copy of the parsed player-timed-effect records for the assembler
-     */
-    private static List<PlayerTimedParseRecord> extract(
-            @NotNull PlayerTimedGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        PlayerTimedGrammar.FileContext output = parser.file();
-        List<PlayerTimedParseRecord> records = output.results;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled {@link PlayerTimedEffect}s wrapped in a
      * {@link ParseResult}. {@link #parse} is the items-only convenience over this.
      *
@@ -157,7 +128,7 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
         return GrammarDriver.run(filename,
                 PlayerTimedLexer::new,
                 PlayerTimedGrammar::new,
-                PlayerTimedReader::extract,
+                parser -> parser.file().results,
                 new PlayerTimedAssembler(), logger);
     }
 }

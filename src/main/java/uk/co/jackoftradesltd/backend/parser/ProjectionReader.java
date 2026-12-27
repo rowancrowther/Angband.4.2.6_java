@@ -24,12 +24,13 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.projection.ProjectionGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.projection.ProjectionLexer;
 import uk.co.jackoftradesltd.backend.parser.projection.ProjectionAssembler;
-import uk.co.jackoftradesltd.backend.parser.projection.ProjectionParseRecord;
-import uk.co.jackoftradesltd.channel.parser.*;
+import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
+import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
+import uk.co.jackoftradesltd.channel.parser.ParseResult;
+import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.game.event.projection.Projection;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -56,26 +57,27 @@ import java.util.List;
  * those 25 ({@code PROJ_NONE} takes ordinal 0) and nothing more.
  *
  * <p>C quits on the first bad line, and so does this reader. A lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}. Every fault in a record, and the
- * faults C quits on in {@code parse_projection_code} and {@code finish_parse_projection}, make
- * {@link ProjectionAssembler} throw a {@link DataFileParseException}. {@link GrammarDriver} catches
- * neither, so both come out of {@link #parseWithResults} and {@link #parse} with no
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}. Every fault in a record,
+ * and the faults C quits on in {@code parse_projection_code} and {@code finish_parse_projection},
+ * make {@link ProjectionAssembler} throw a {@link DataFileParseException}. {@link GrammarDriver}
+ * catches neither, so both come out of {@link #parseWithResults} and {@link #parse} with no
  * {@link ParseResult}. A file that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>Class ProjectionReader coded before 260915, commented in full on 261018; the stop-the-load
- * paragraph rewritten on 261021, and again on 261105 for the removal of the soft-error path and
- * the {@code record-count:} header; the list-order paragraph expanded on 261212.
+ * paragraph rewritten on 261021, and again on 261105 for the removal of the soft-error path and the
+ * {@code record-count:} header; the list-order paragraph expanded on 261212, updated on 261227 once
+ * {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
 public class ProjectionReader implements Reader<Projection> {
     /**
      * Logger handed to {@link GrammarDriver#run}, which logs an {@link IOException} under this
-     * reader's name before rethrowing it. The reader itself logs only in {@link #extract}'s
-     * line-number branch, which a data file cannot reach.
+     * reader's name before rethrowing it. The reader itself logs nothing.
      *
      * <p>Field logger coded before 260915, commented in full on 261018, updated on 261105 to
-     * mention the {@link #extract} branch, and on 261212 for that branch logging at fatal.
+     * mention the {@code extract} branch, and on 261212 for that branch logging at fatal, and on
+     * 261227 once {@code extract} became a lambda.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -102,69 +104,6 @@ public class ProjectionReader implements Reader<Projection> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule, fails closed on any hard lexer or grammar error through {@link ParseErrors#throwIfAny()},
-     * and builds one {@link ProjectionParseRecord} per record. No value is interpreted here: that is the
-     * assembler's work, as it is C's in the {@code parse_projection_*} handlers.
-     *
-     * <p>Each row the grammar hands back holds sixteen strings: the fifteen directives in the order
-     * {@code code}, {@code name}, {@code type}, {@code desc}, {@code player-desc},
-     * {@code blind-desc}, {@code lash-desc}, {@code numerator}, {@code denominator},
-     * {@code divisor}, {@code damage-cap}, {@code msgt}, {@code obvious}, {@code wake} and
-     * {@code color}, with {@code null} for a directive the record does not have, then the line the
-     * record starts on. The line is turned into an {@code int} here. The grammar writes it with
-     * {@code String.valueOf}, so the {@code NumberFormatException} branch, which would log at
-     * fatal and throw a {@link DataFileParseException}, cannot be reached from a data file.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, on 261113 for an
-     * absent directive being {@code null}, not {@code ""}, and on 261212 for the line-number branch
-     * throwing, not storing {@code -1}, and for the {@code @throws} tags.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parsed projection records, one per record, in file order
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or the grammar
-     *         reported an error, raised by {@code errorCatcher.throwIfAny()} before any row is mapped
-     * @throws DataFileParseException if a row's line number is not an integer, which the grammar
-     *         never produces
-     */
-    private static List<ProjectionParseRecord> extract(
-            @NotNull ProjectionGrammar parser, @NotNull ParseErrors errorCatcher) {
-
-        List<ProjectionParseRecord> records = new ArrayList<>();
-        ProjectionGrammar.FileContext output = parser.file();
-        List<List<String>> results = output.projections;
-        errorCatcher.throwIfAny();
-
-        for (List<String> result : results) {
-            // Each row is the fifteen directives, indexes 0 to 14 in the grammar's order, with
-            // null for one the record lacks, then the record's line number as the last element.
-            String lineStr = result.getLast();
-            int line;
-            // Defensive only: the grammar writes the line with String.valueOf of an int, so this
-            // catch cannot fire for any data file. It is here so a grammar change that breaks the
-            // contract stops the load, not stores a wrong line.
-            try {
-                line = Integer.parseInt(lineStr);
-            } catch (NumberFormatException e) {
-                String message = "Invalid number format for declared line: " + lineStr +
-                        " Projection code: " + result.getFirst();
-                logger.fatal(message, e);
-                throw new DataFileParseException(message);
-            }
-
-            records.add(new ProjectionParseRecord(result.get(0), result.get(1),
-                    result.get(2), result.get(3), result.get(4), result.get(5),
-                    result.get(6), result.get(7), result.get(8), result.get(9),
-                    result.get(10), result.get(11), result.get(12), result.get(13),
-                    result.get(14), line));
-        }
-
-        return records;
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Projection}s, in file order, wrapped
      * in a {@link ParseResult}. This is the Java form of C's {@code run_parse_projection} followed
      * by {@code finish_parse_projection}.
@@ -178,20 +117,21 @@ public class ProjectionReader implements Reader<Projection> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018; the
      * stop-the-load outcome documented on 261021, and the outcomes rewritten on 261105 for the
-     * removal of the soft-error path; the {@code ParseCancellationException} tag added on 261212.
+     * removal of the soft-error path; the {@code ParseCancellationException} tag added on 261212,
+     * updated on 261227 once {@code extract} became a lambda.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} of type {@link Projection}
      * @throws IOException when the file cannot be found or read
      * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or the grammar
-     *         reported an error, raised in {@link #extract} before any record is assembled
+     *         reported an error, raised in {@link GrammarDriver#run} before any record is assembled
      * @throws DataFileParseException if the assembler refuses a record or the element block, as C
      *         quits in its {@code parse_projection_*} handlers or {@code finish_parse_projection}
      */
     public ParseResult<Projection> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename, ProjectionLexer::new,
                 ProjectionGrammar::new,
-                ProjectionReader::extract,
+                parser -> parser.file().projections,
                 new ProjectionAssembler(), logger);
     }
 }

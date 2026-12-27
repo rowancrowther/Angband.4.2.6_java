@@ -529,7 +529,7 @@ class BrandReaderTest {
      * {@code uint}, which is not optional, so {@code parser_parse} in {@code parser.c} finds no
      * token after the colon and returns {@code PARSE_ERROR_MISSING_FIELD}. Here the grammar meets
      * the next directive, or the end of the file, where it needs a number, and throws a syntax
-     * error from {@code BrandReader.extract}. Each directive is tried ahead of the record's
+     * error from {@code GrammarDriver.run}. Each directive is tried ahead of the record's
      * {@code name:} line, as the last line with a newline, and as the last line without one.
      *
      * <p>Function aNumberDirectiveWithNothingAfterTheColonIsAHardErrorAsInC coded on 261211,

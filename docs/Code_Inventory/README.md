@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7403 items.
-- Checked (every one of the four boxes ticked): 219 of 634 files, 1650 of 7403 items.
+- 634 files, 7357 items.
+- Checked (every one of the four boxes ticked): 220 of 634 files, 1612 of 7357 items.
 
 ## Packages
 
@@ -27,7 +27,7 @@
 - [x] [`backend/io/bespokeexceptions`](backend_io_bespokeexceptions.md) — 1 files, 3 items
 - [x] [`backend/io/enums`](backend_io_enums.md) — 2 files, 4 items
 - [x] [`backend/io/savefiles`](backend_io_savefiles.md) — 3 files, 22 items
-- [x] [`backend/parser`](backend_parser.md) — 41 files, 202 items
+- [x] [`backend/parser`](backend_parser.md) — 41 files, 163 items
 - [x] [`backend/parser/activation`](backend_parser_activation.md) — 2 files, 15 items
 - [x] [`backend/parser/artifact`](backend_parser_artifact.md) — 2 files, 7 items
 - [x] [`backend/parser/bloweffect`](backend_parser_bloweffect.md) — 2 files, 20 items
@@ -76,7 +76,7 @@
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 15 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [x] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
-- [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
+- [ ] [`channel/parser`](channel_parser.md) — 7 files, 65 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
 - [ ] [`channel/utils`](channel_utils.md) — 6 files, 121 items
@@ -99,11 +99,11 @@
 - [ ] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 36 items
 - [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 11 items
 - [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 3 files, 28 items
-- [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 5 items
+- [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 4 items
 - [ ] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
-- [ ] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 5 items
+- [ ] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 4 items
 - [ ] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 6 items
-- [ ] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 6 items
+- [ ] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 4 items
 - [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 22 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 6603 ticked boxes carried over onto matching items.
+- 6451 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

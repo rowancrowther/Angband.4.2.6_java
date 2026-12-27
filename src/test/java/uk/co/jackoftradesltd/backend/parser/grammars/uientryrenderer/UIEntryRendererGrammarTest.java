@@ -21,6 +21,7 @@ import org.antlr.v4.runtime.*;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.antlr4.uientryrenderer.UIEntryRendererGrammar;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.antlr4.uientryrenderer.UIEntryRendererLexer;
+import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererParseRecord;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,13 +32,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for the generated {@link UIEntryRendererGrammar} parser (grammar-track step 8, parser
  * half; paired with {@link UIEntryRendererLexer}).
  *
- * <p>These drive the {@code file} start rule and assert on the extraction output — the declared
- * {@code record} count string and {@code renderers}, a {@code List<List<String>>} where each inner
- * list is the 7 fields ({@code name,code,colours,labelcolours,symbols,ndigit,sign}, {@code ""} for an
- * absent optional) followed by the record's source line number. All values are verbatim strings;
- * enum resolution and defaulting are the reader's job.
+@@
  *
- * <p>Class UIEntryRendererGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed.
+ * <p>Class UIEntryRendererGrammarTest coded before 261104, updated on 261104 once the
+ * {@code record-count:} header was removed, and on 261227 once the grammar built
+ * {@code UIEntryRendererParseRecord}s itself.
  *
  * @author Rowan Crowther
  */
@@ -74,9 +73,9 @@ class UIEntryRendererGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(1, ctx.renderers.size());
-        // [name, code, colours, labelcolours, symbols, ndigit, sign, lineNo]; name: is on source line 1.
+        // lineNumber, name, code, colours, labelColours, symbols, nDigits, sign; name: is on source line 1.
         assertEquals(
-                List.of("foo", "BAR", "wG", "sr", "?.+", "1", "NO_SIGN", "1"),
+                new UIEntryRendererParseRecord("1", "foo", "BAR", "wG", "sr", "?.+", "1", "NO_SIGN"),
                 ctx.renderers.get(0));
     }
 
@@ -89,7 +88,7 @@ class UIEntryRendererGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(
-                List.of("foo", "BAR", "wG", "sr", "?.+", "", "", "1"),
+                new UIEntryRendererParseRecord("1", "foo", "BAR", "wG", "sr", "?.+", "", ""),
                 ctx.renderers.get(0));
     }
 
@@ -101,7 +100,7 @@ class UIEntryRendererGrammarTest {
                 errors).file();
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
-        assertEquals("FOO_2", ctx.renderers.get(0).get(1));
+        assertEquals("FOO_2", ctx.renderers.get(0).code());
     }
 
     @Test
@@ -115,14 +114,14 @@ class UIEntryRendererGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         // First name: on line 1; second on line 7 (the comment on line 6 is skipped but still counted).
-        assertEquals("1", ctx.renderers.get(0).getLast());
-        assertEquals("7", ctx.renderers.get(1).getLast());
+        assertEquals("1", ctx.renderers.get(0).lineNumber());
+        assertEquals("7", ctx.renderers.get(1).lineNumber());
     }
 
     @Test
     void recordWithOnlyNameAndCodeParsesWithEveryOptionalFieldEmpty() {
         // colors/labelcolors/symbols/ndigit/sign are all optional (grammar decision (b)):
-        // the reader defaults each absent field from the resolved code, so a record that
+        // the assembler defaults each absent field from the resolved code, so a record that
         // supplies only the two mandatory fields (name, code) parses cleanly, with all five
         // optionals surfaced as empty strings.
         Errors errors = new Errors();
@@ -131,9 +130,9 @@ class UIEntryRendererGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(1, ctx.renderers.size());
-        // [name, code, colours, labelcolours, symbols, ndigit, sign, lineNo]; name: is on source line 2.
+        // lineNumber, name, code, colours, labelColours, symbols, nDigits, sign; name: is on source line 1.
         assertEquals(
-                List.of("foo", "BAR", "", "", "", "", "", "1"),
+                new UIEntryRendererParseRecord("1", "foo", "BAR", "", "", "", "", ""),
                 ctx.renderers.get(0));
     }
 
@@ -164,10 +163,10 @@ class UIEntryRendererGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         assertEquals(2, ctx.renderers.size());
-        assertEquals("a", ctx.renderers.get(0).get(0));
-        assertEquals("b", ctx.renderers.get(1).get(0));
+        assertEquals("a", ctx.renderers.get(0).name());
+        assertEquals("b", ctx.renderers.get(1).name());
         // First name: on line 1, second on line 6 (five directives per record).
-        assertEquals("1", ctx.renderers.get(0).getLast());
-        assertEquals("6", ctx.renderers.get(1).getLast());
+        assertEquals("1", ctx.renderers.get(0).lineNumber());
+        assertEquals("6", ctx.renderers.get(1).lineNumber());
     }
 }

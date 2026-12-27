@@ -30,7 +30,8 @@ parser grammar ProjectionGrammar;
 options { tokenVocab = ProjectionLexer; }
 
 @header {
-            import java.util.Arrays;
+            import uk.co.jackoftradesltd.backend.parser.projection.ProjectionParseRecord;
+
             import java.util.ArrayList;
             import java.util.List;
         }
@@ -221,14 +222,17 @@ colour  returns[String projectionColour]
  * mandatory.
  */
 projection
-        returns[List<String> proj, int lineNo]
+        returns[ProjectionParseRecord proj, int lineNo]
         @init {
             String[] projectionStrings = new String[15];
-            Arrays.fill(projectionStrings, null);
         }
         @after {
-            $proj = new ArrayList<>(Arrays.asList(projectionStrings));
-            $proj.add(String.valueOf($lineNo));
+            $proj = new ProjectionParseRecord(projectionStrings[0], projectionStrings[1],
+                    projectionStrings[2], projectionStrings[3], projectionStrings[4],
+                    projectionStrings[5], projectionStrings[6], projectionStrings[7],
+                    projectionStrings[8], projectionStrings[9], projectionStrings[10],
+                    projectionStrings[11], projectionStrings[12], projectionStrings[13],
+                    projectionStrings[14], $lineNo);
         }
         :   code { projectionStrings[0] = $code.projectionCode;
                    $lineNo = $start.getLine(); }
@@ -254,7 +258,7 @@ projection
  * Top-level rule: the whole file is zero or more projection records. An empty
  * file parses; the assembler then stops the load on the element count.
  */
-file    returns[List<List<String>> projections]
+file    returns[List<ProjectionParseRecord> projections]
         @init {
             $projections = new ArrayList<>();
         }

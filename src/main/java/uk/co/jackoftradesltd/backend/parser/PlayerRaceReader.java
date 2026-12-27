@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerrace.PlayerRaceGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerrace.PlayerRaceLexer;
 import uk.co.jackoftradesltd.backend.parser.playerrace.PlayerRaceAssembler;
-import uk.co.jackoftradesltd.backend.parser.playerrace.PlayerRaceParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerRace;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -60,10 +57,10 @@ import java.util.List;
  * field the same number, counting from 0 in file order, as {@code finish_parse_p_race} does.
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
- * from {@link #extract} as a {@code ParseCancellationException}, and a value the assembler cannot
- * resolve is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here, and no races are returned. A file that cannot be opened is an
- * {@link IOException}, where C quits.
+ * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a value the assembler
+ * cannot resolve is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
+ * no races are returned. A file that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>A race with only a {@code name:} line, flags or values separated by spaces alone, indented
  * lines and a file with no races all load as in C. The grammar is still stricter than C in two
@@ -75,7 +72,8 @@ import java.util.List;
  *
  * <p>Class PlayerRaceReader coded before 260915, commented in full on 261018, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
- * race index, the grammar differences that have closed and the directive and name counts.
+ * race index, the grammar differences that have closed and the directive and name counts, and on
+ * 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -106,36 +104,6 @@ public class PlayerRaceReader implements Reader<PlayerRace> {
     }
 
     /**
-     * The grammar-specific step handed to {@link GrammarDriver}: runs the grammar's {@code file}
-     * rule and fails closed on any hard lexer or grammar error through
-     * {@link ParseErrors#throwIfAny()}. No value is interpreted here: numbers, flag names and the
-     * history chart index stay as text for the assembler, and the name is copied through.
-     *
-     * <p>The ordering is deliberate: {@code throwIfAny} fires straight after the parse, so a hard
-     * grammar error (a directive line before any {@code name:}, a {@code name:} with nothing after
-     * it, a line the lexer does not know) fails closed before any row is used. The grammar builds
-     * each {@link PlayerRaceParseRecord} itself, so the rows are only copied into a new list. The
-     * rule takes any number of races, so a file with none gives an empty list, as C loads it.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
-     * empty file.
-     *
-     * @param parser       the generated parser, positioned at the start of the file
-     * @param errorCatcher the hard-error channel; {@code throwIfAny} aborts before the rows are used
-     * @return the parse records, one per {@code name:} block, in file order
-     */
-    private static List<PlayerRaceParseRecord> extract(
-            @NotNull PlayerRaceGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        PlayerRaceGrammar.FileContext output = parser.file();
-        List<PlayerRaceParseRecord> result = output.races;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(result);
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerRace}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_p_race} followed by
      * {@code finish_parse_p_race}, and the entry point {@code PlayerDataLoader.loadPlayerRaces()}
@@ -163,7 +131,7 @@ public class PlayerRaceReader implements Reader<PlayerRace> {
         return GrammarDriver.run(filename,
                 PlayerRaceLexer::new,
                 PlayerRaceGrammar::new,
-                PlayerRaceReader::extract,
+                parser -> parser.file().races,
                 new PlayerRaceAssembler(), logger);
     }
 }

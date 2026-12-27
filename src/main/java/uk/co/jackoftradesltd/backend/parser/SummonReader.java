@@ -23,15 +23,12 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.summon.SummonGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.summon.SummonLexer;
 import uk.co.jackoftradesltd.backend.parser.summon.SummonAssembler;
-import uk.co.jackoftradesltd.backend.parser.summon.SummonParseRecord;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
-import uk.co.jackoftradesltd.channel.parser.ParseErrors;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.Summon;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -62,7 +59,8 @@ import java.util.List;
  *   <li>{@code cleanup_summon} has no counterpart, since the garbage collector frees the list.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
- * constructors, the {@link #extract} step and the assembler - and owns the logger.
+ * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
+ * assembler - and owns the logger.
  * <p>
  * <strong>List order.</strong> The list that comes back is in file order, and so is C's
  * {@code summons} array. C's chain is built head-first, so it holds the records in reverse, but
@@ -74,8 +72,8 @@ import java.util.List;
  * {@code summon_name_to_idx}.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
- * {@link #extract} as a {@code ParseCancellationException}, and an unresolved {@code msgt:},
- * {@code base:} or {@code race-flag:} is thrown by the assembler as a
+ * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and an unresolved
+ * {@code msgt:}, {@code base:} or {@code race-flag:} is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
  * unresolved {@code fallback:} name is no error here, though it is not "no error" in C either: see
  * the first bullet below.
@@ -106,7 +104,7 @@ import java.util.List;
  * <p>Class SummonReader coded before 260915, commented in full on 261212, updated on 261105 for the
  * removal of the soft-error path, on 261119 for the grammar taking its directives in any order, and
  * on 261212 for the wording of the lexer differences and for the unresolved {@code fallback:}
- * account, which had said C stores -1.
+ * account, which had said C stores -1, and on 261227 once {@code extract} became a lambda.
  *
  * @author Rowan Crowther
  */
@@ -142,56 +140,24 @@ public class SummonReader implements Reader<Summon> {
     }
 
     /**
-     * The {@link GrammarDriver.Extractor} for this grammar: run the parser's {@code file} entry
-     * rule, fail closed on any hard lexer/parser error, and hand back the raw
-     * {@link SummonParseRecord}s, still holding unresolved text.
-     * <p>
-     * Ordering matters: {@link ParseErrors#throwIfAny()} must fire <em>after</em> the parse but
-     * <em>before</em> the records are used, so a malformed file aborts with a
-     * {@code ParseCancellationException} here rather than reaching the assembler. That covers the
-     * cases where C fails too: a {@code msgt:} line before any {@code name:} (an {@code assert} in
-     * {@code parse_summon_message_type}, as in every handler but {@code parse_summon_name}) and a
-     * {@code uniques:} line with no number ({@code PARSE_ERROR_MISSING_FIELD}).
-     * <p>
-     * The records stay in file order, and so does the result: nothing later reverses them. The copy
-     * at the end detaches the result from the parse tree, so the returned list is the caller's to
-     * keep.
-     *
-     * <p>Function extract coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path and the {@code record-count:} header.
-     *
-     * @param parser       the generated parser for this file
-     * @param errorCatcher the live hard-error collector installed by the driver
-     * @return the parsed {@link SummonParseRecord}s in file order
-     */
-    private static List<SummonParseRecord> extract(
-            @NotNull SummonGrammar parser,
-            @NotNull ParseErrors errorCatcher) {
-        SummonGrammar.FileContext output = parser.file();
-        List<SummonParseRecord> records = output.summons;
-        errorCatcher.throwIfAny();
-
-        return new ArrayList<>(records);
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Summon} list (in file order) wrapped in
      * a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_summon} and the {@code parse_summon_*}
-     * handlers in {@code mon-summon.c}: it wires {@code SummonLexer}, {@code SummonGrammar},
-     * {@link #extract} and {@link SummonAssembler} into {@link GrammarDriver#run}. As C stops at
-     * the first error, so does this: a syntax error throws a {@code ParseCancellationException},
-     * and an unresolved {@code msgt:}, {@code base:} or {@code race-flag:} name throws a
+     * handlers in {@code mon-summon.c}: it wires {@code SummonLexer}, {@code SummonGrammar}, the
+     * {@code file} rule lambda and {@link SummonAssembler} into {@link GrammarDriver#run}. As C
+     * stops at the first error, so does this: a syntax error throws a
+     * {@code ParseCancellationException}, and an unresolved {@code msgt:}, {@code base:} or
+     * {@code race-flag:} name throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
-     * returned. An unresolved {@code fallback:} name is not an error here: the summon is kept with a
-     * {@code null} fallback, where C would fail in {@code strcmp(name, NULL)} (see the class block).
-     * An unreadable file is an {@link IOException}, the analogue of
+     * returned. An unresolved {@code fallback:} name is not an error here: the summon is kept with
+     * a {@code null} fallback, where C would fail in {@code strcmp(name, NULL)} (see the class
+     * block). An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
      * 261105 for the removal of the soft-error path and on 261212 for the unresolved
-     * {@code fallback:} wording.
+     * {@code fallback:} wording, and on 261227 once {@code extract} became a lambda.
      *
      * @param filename the data file to parse
      * @return every summon in the file, in file order
@@ -201,7 +167,7 @@ public class SummonReader implements Reader<Summon> {
         return GrammarDriver.run(filename,
                 SummonLexer::new,
                 SummonGrammar::new,
-                SummonReader::extract,
+                parser -> parser.file().summons,
                 new SummonAssembler(),
                 logger);
     }

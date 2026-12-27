@@ -31,7 +31,7 @@
   - [ ] Class javadoc created and checked
 ### **`RedrawRouter.setTitle(GameEventData)`** → `void` — *public static method*
   - Outline: Unpacks an `EVENT_PLAYERTITLE` payload and writes its four parts into `SidebarModel`, C's `prt_title` (`[C] ui-display.c`, function `prt_title`) reading `player->wizard`, `player->total_winner`, `player->shape->name` and the class title table directly by comparison.
-  - Coded: before 260926 · Commented: in full 260927
+  - Coded: before 260926 · Commented: in full 260927 · Later edits: 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
@@ -45,7 +45,7 @@
   - [ ] Class javadoc created and checked
 ### **`RedrawRouter.setRaceClass(GameEventData)`** → `void` — *public static method*
   - Outline: Unpacks an `EVENT_RACE_CLASS` payload and writes its three parts into `SidebarModel`, C's `prt_race`/`prt_class` (`[C] ui-display.c`, functions `prt_race` and `prt_class`) reading `player->race->name`, `class->name` and `player_is_shapechanged(player)` …
-  - Coded: before 260926 · Commented: in full 260927
+  - Coded: before 260926 · Commented: in full 260927 · Later edits: 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

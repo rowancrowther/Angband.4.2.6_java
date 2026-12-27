@@ -189,13 +189,16 @@ public class RedrawHandlers {
 
     /**
      * A redraw has raised {@code PR_MISC}, and {@code PlayerCalcs.redrawStuff} has signalled
-     * {@code EVENT_RACE_CLASS} with the player's race and class names already attached as an
-     * {@link EventDataStrings}. This forwards that record unchanged onto the core channel, exactly
+     * {@code EVENT_RACE_CLASS} with three strings already attached as an {@link EventDataStrings}:
+     * the race name, the class name and the shapechanged flag, the flag as {@code "true"} or
+     * {@code "false"}. This forwards that record unchanged onto the core channel, exactly
      * as {@link #eventHP} does for {@code EVENT_HP}.
      *
      * <p>Guarded on the payload the same way {@link #eventHP} is: a signal for
      * {@code EVENT_RACE_CLASS} carrying anything other than an {@link EventDataStrings} is dropped
-     * rather than forwarded.
+     * rather than forwarded. The number of strings is not checked here.
+     *
+     * <p>Method eventRaceClass coded before 261227, commented in full on 261227.
      *
      * @param eventType the event being handled, always {@code EVENT_RACE_CLASS}; forwarded as the
      *                  message's type

@@ -18,16 +18,33 @@
 package uk.co.jackoftradesltd.channel.messages.data;
 
 /**
- * {@link GameEventData} payload carrying several pieces of text at once — the multi-value sibling
- * of {@link EventDataString}, used where an event needs more than one label in the same signal, such
- * as a race name paired with a class name.
+ * {@link GameEventData} payload carrying several strings for one event, each identified by its
+ * position — the multi-value sibling of {@link EventDataString}.
  *
- * <p>Has no C counterpart: C's {@code game_event_data} union ({@code src/game-event.h}) has no
- * "several strings" arm, because C's {@code redraw_events} table ({@code player-calcs.c}) fires
- * {@code EVENT_RACE_CLASS} as a bare {@code event_signal()} with no payload at all — {@code prt_race}
- * and {@code prt_class} ({@code ui-display.c}) each read {@code player->race->name}/
- * {@code class->name} straight off the shared global instead. The front end here has no such global,
- * so the values have to travel with the signal, and both belong to the one event rather than two.
+ * <p>The port sends it under two events, both from {@code PlayerCalcs.redrawStuff}:
+ * <ul>
+ *   <li>{@code EVENT_RACE_CLASS} — three strings: the race name, the class name, and whether the
+ *       player is shapechanged;</li>
+ *   <li>{@code EVENT_PLAYERTITLE} — four strings: the class title, whether the player is a wizard,
+ *       whether they are a winner, and the name of their shape. An unchanged player's shape is
+ *       named {@code "normal"}; the text is empty only if there is no shape or name to read.</li>
+ * </ul>
+ * The yes-or-no values travel as the text {@code "true"} or {@code "false"}.
+ *
+ * <p>C's {@code fmt_title} also tests the player's level and whether they are shapechanged. Neither
+ * is in the {@code EVENT_PLAYERTITLE} strings: the front end gets the level from
+ * {@code EVENT_PLAYERLEVEL} and the shapechanged flag from {@code EVENT_RACE_CLASS}.
+ *
+ * <p>Ports no arm of C's {@code game_event_data} union ({@code [C] game-event.h}). The only arm
+ * there with lists of strings is {@code birthstage}, which nothing in C uses. C's
+ * {@code redraw_stuff} ({@code [C] player-calcs.c}) sends both events with no data, and the display
+ * code ({@code prt_race}, {@code prt_class} and {@code fmt_title}, {@code [C] ui-display.c}) reads
+ * the shared {@code player} as it draws. The front end here has no such global, so the values have
+ * to travel with the signal.
+ *
+ * <p>The record checks neither the number of strings nor their contents, so the sender and the
+ * reader have to agree on both. Nor does it copy the array: {@link #strings()} returns the one the
+ * record was built with, so a change to its elements shows through.
  *
  * <p><b>Two instances built from equal-content arrays are not {@code equals()}.</b> A record's
  * generated {@code equals()} compares each component with {@link Object#equals}, and a
@@ -37,7 +54,9 @@ package uk.co.jackoftradesltd.channel.messages.data;
  * {@link #strings()} back and compare it with {@link java.util.Arrays#equals(Object[], Object[])},
  * not with this record's own {@code equals}.
  *
- * @param strings the pieces of text this event is reporting, in a fixed, caller-defined order
+ * <p>Class EventDataStrings coded before 261227, commented in full on 261227.
+ *
+ * @param strings the strings this event is reporting, in the order its event type fixes
  * @author Rowan Crowther
  */
 public record EventDataStrings(String... strings) implements GameEventData {

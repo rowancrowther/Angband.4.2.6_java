@@ -326,14 +326,15 @@ public interface EventsHandler {
      *
      * <p>There is no {@code event_signal_*} counterpart for this shape in C, for the same reason
      * {@link #eventSignalStat} has none: C's {@code redraw_events} table ({@code player-calcs.c})
-     * fires {@code EVENT_RACE_CLASS} as a bare signal, and its handlers ({@code prt_race},
-     * {@code prt_class} - {@code src/ui-display.c}) read {@code player->race->name}/
-     * {@code class->name} straight off the shared global rather than from a payload. A handler on
+     * fires {@code EVENT_RACE_CLASS} and {@code EVENT_PLAYERTITLE}, the two events sent this way, as
+     * bare signals, and the display code ({@code prt_race}, {@code prt_class} and {@code prt_title} -
+     * {@code src/ui-display.c}) reads the shared {@code player} rather than a payload. A handler on
      * the far side of the core-to-front-end boundary has no such global to read, so the values have
-     * to travel with the signal instead. See {@link EventDataStrings}'s Javadoc for the full
-     * rationale.
+     * to travel with the signal instead. See {@link EventDataStrings}'s Javadoc for the strings each
+     * event carries.
      *
-     * <p>Function eventSignalStrings coded before 260926, commented in full on 260926.
+     * <p>Function eventSignalStrings coded before 260926, commented in full on 260926, updated on 261227
+     * to name both events.
      *
      * @param eventType The event type we are signalling
      * @param strings   the pieces of text to carry, in a fixed, caller-defined order; becomes

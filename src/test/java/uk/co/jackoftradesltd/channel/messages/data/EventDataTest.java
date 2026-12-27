@@ -373,9 +373,13 @@ class EventDataTest {
     }
 
     /**
-     * Tests for {@link EventDataStrings}, reused for {@code EVENT_RACE_CLASS} ({@code race->name}/
-     * {@code class->name}) — a C global pair read directly by {@code prt_race}/{@code prt_class}
-     * ({@code src/ui-display.c:571,595}), no struct behind either of them.
+     * Tests for {@link EventDataStrings}, sent under {@code EVENT_RACE_CLASS} and
+     * {@code EVENT_PLAYERTITLE}. C sends both with no data: {@code prt_race}, {@code prt_class} and
+     * {@code fmt_title} ({@code [C] ui-display.c}) read the shared {@code player} instead. The record
+     * does not fix how many strings it holds, so these tests use whatever number suits them; what each
+     * event carries is pinned in {@code PlayerRedrawStuffTest}.
+     *
+     * <p>Class Strings coded before 261227, commented in full on 261227.
      *
      * @author Rowan Crowther
      */
@@ -412,6 +416,35 @@ class EventDataTest {
         @Test
         void aSingleStringIsAValidPayload() {
             assertArrayEquals(new String[]{"solo"}, new EventDataStrings("solo").strings());
+        }
+
+        /**
+         * Empty text and {@code null} are both carried as given, each in its own position, so the
+         * later strings do not move up.
+         */
+        @Test
+        void emptyAndNullElementsKeepTheirPositions() {
+            EventDataStrings strings = new EventDataStrings(null, "false", "false", "");
+
+            assertArrayEquals(new String[]{null, "false", "false", ""}, strings.strings());
+        }
+
+        /**
+         * No strings at all gives an empty array, not {@code null}.
+         */
+        @Test
+        void noStringsGivesAnEmptyArray() {
+            assertArrayEquals(new String[0], new EventDataStrings().strings());
+        }
+
+        /**
+         * The array is held, not copied, as the record's Javadoc says.
+         */
+        @Test
+        void theArrayIsNotCopied() {
+            String[] text = {"Elf", "Ranger"};
+
+            assertSame(text, new EventDataStrings(text).strings());
         }
     }
 

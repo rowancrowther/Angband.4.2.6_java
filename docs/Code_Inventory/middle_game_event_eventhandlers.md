@@ -145,8 +145,8 @@
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`RedrawHandlers.eventRaceClass(GameEventType, GameEventData)`** → `void` — *private method*
-  - Outline: A redraw has raised `PR_MISC`, and `PlayerCalcs.redrawStuff` has signalled `EVENT_RACE_CLASS` with the player's race and class names already attached as an `EventDataStrings`.
-  - Coded: unstamped · Commented: unstamped
+  - Outline: A redraw has raised `PR_MISC`, and `PlayerCalcs.redrawStuff` has signalled `EVENT_RACE_CLASS` with three strings already attached as an `EventDataStrings`: the race name, the class name and the shapechanged flag, the flag as `"true"` or `"false"`.
+  - Coded: before 261227 · Commented: in full 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

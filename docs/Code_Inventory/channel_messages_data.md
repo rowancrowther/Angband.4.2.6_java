@@ -300,35 +300,35 @@
 
 ### **`EventDataString`** — *public record (top-level)*
   - Outline: `GameEventData` payload carrying a single piece of text — the port of the `string` arm of C's `game_event_data` union (`src/game-event.h`), signalled by `event_signal_string`.
-  - Coded: unstamped · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataString components`** — *record components (1)*
   - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `String string`.
   - Coded and commented dates: see the record item above.
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataStrings.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataStrings.java)
 
 ### **`EventDataStrings`** — *public record (top-level)*
-  - Outline: `GameEventData` payload carrying several pieces of text at once — the multi-value sibling of `EventDataString`, used where an event needs more than one label in the same signal, such as a race name paired with a class name.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: `GameEventData` payload carrying several strings for one event, each identified by its position — the multi-value sibling of `EventDataString`.
+  - Coded: before 261227 · Commented: in full 261227
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`EventDataStrings components`** — *record components (1)*
-  - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `String strings`.
+  - Outline: 1 of 1 have an `@param` in the record's Javadoc. Components: `String... strings`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`EventDataTunnel.java`](../../src/main/java/uk/co/jackoftradesltd/channel/messages/data/EventDataTunnel.java)
 

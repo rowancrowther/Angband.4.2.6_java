@@ -229,7 +229,7 @@
   - [ ] Class javadoc created and checked
 ### **`EventsHandler.eventSignalStrings(GameEventType, String...)`** → `void` — *default method*
   - Outline: Send a signal to dispatch all events of a given type with several pieces of text at once - the multi-value sibling of `#eventSignalString`, used where a redraw needs more than one label in the same signal.
-  - Coded: before 260926 · Commented: in full 260926
+  - Coded: before 260926 · Commented: in full 260926 · Later edits: 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

@@ -111,16 +111,18 @@ public class RedrawRouter {
      * {@link SidebarModel}, C's {@code prt_title} ({@code [C] ui-display.c}, function
      * {@code prt_title}) reading {@code player->wizard}, {@code player->total_winner},
      * {@code player->shape->name} and the class title table directly by comparison. Guarded on the
-     * payload shape: a signal for {@code EVENT_PLAYERTITLE} carrying anything other than an
-     * {@link EventDataStrings} of exactly four strings is dropped rather than written -
+     * payload type: a signal for {@code EVENT_PLAYERTITLE} carrying anything other than an
+     * {@link EventDataStrings} is dropped rather than written. The number of strings is not
+     * checked, so fewer than four throws {@link ArrayIndexOutOfBoundsException} -
      * {@code strings[0]} is always taken as the title text, {@code strings[1]} as the wizard flag,
      * {@code strings[2]} as the total-winner flag and {@code strings[3]} as the shape name, matching
      * the order {@code PlayerCalcs.redrawStuff}'s {@code PR_TITLE} arm sends them in.
      *
-     * <p>Method setTitle coded before 260926, commented in full on 260927.
+     * <p>Method setTitle coded before 260926, commented in full on 260927, guard description corrected
+     * on 261227.
      *
-     * @param gameEventData the routed payload; must be an {@link EventDataStrings} of (title,
-     *                      wizard flag, total-winner flag, shape name) or nothing is written
+     * @param gameEventData the routed payload; an {@link EventDataStrings} of (title, wizard flag,
+     *                      total-winner flag, shape name). Nothing is written for any other type
      */
     public static void setTitle(GameEventData gameEventData) {
         if (gameEventData instanceof EventDataStrings(String[] strings)) {
@@ -154,16 +156,18 @@ public class RedrawRouter {
      * {@link SidebarModel}, C's {@code prt_race}/{@code prt_class} ({@code [C] ui-display.c},
      * functions {@code prt_race} and {@code prt_class}) reading {@code player->race->name},
      * {@code class->name} and {@code player_is_shapechanged(player)} directly by comparison.
-     * Guarded on the payload shape: a signal for {@code EVENT_RACE_CLASS} carrying anything other
-     * than an {@link EventDataStrings} of exactly a race name, a class name and a shapechanged flag
-     * is dropped rather than written - {@code raceClass[0]} is always taken as the race,
+     * Guarded on the payload type: a signal for {@code EVENT_RACE_CLASS} carrying anything other
+     * than an {@link EventDataStrings} is dropped rather than written. The number of strings is not
+     * checked, so fewer than three throws {@link ArrayIndexOutOfBoundsException} -
+     * {@code raceClass[0]} is always taken as the race,
      * {@code raceClass[1]} as the class and {@code raceClass[2]} as the shapechanged flag, matching
      * the order {@code PlayerCalcs.redrawStuff}'s {@code PR_MISC} arm sends them in.
      *
-     * <p>Method setRaceClass coded before 260926, commented in full on 260927.
+     * <p>Method setRaceClass coded before 260926, commented in full on 260927, guard description
+     * corrected on 261227.
      *
-     * @param gameEventData the routed payload; must be an {@link EventDataStrings} of (race name,
-     *                      class name, shapechanged flag) or nothing is written
+     * @param gameEventData the routed payload; an {@link EventDataStrings} of (race name, class
+     *                      name, shapechanged flag). Nothing is written for any other type
      */
     public static void setRaceClass(GameEventData gameEventData) {
         if (gameEventData instanceof EventDataStrings(String[] raceClass)) {

@@ -904,6 +904,83 @@ class PlayerRedrawStuffTest {
         }
 
         /**
+         * {@code PR_TITLE} carries the title, the wizard flag, the winner flag and the shape name, in
+         * that order. They are what C's {@code fmt_title} ({@code ui-display.c}) reads, and the title is
+         * the one at {@code (lev - 1) / 5}, so level 6 takes the second. The two flags differ, so
+         * swapping them would fail.
+         *
+         * <p>Function titleArmCarriesAllFourStringsInOrder coded on 261227, commented in full on 261227.
+         *
+         * @throws ReflectiveOperationException if the wizard flag, which has no setter, cannot be reached
+         */
+        @Test
+        @DisplayName("the title event carries title, wizard, winner and shape name, in that order")
+        void titleArmCarriesAllFourStringsInOrder() throws ReflectiveOperationException {
+            player.setClass(new PlayerClass("Rogue", List.of("Vagabond", "Cutpurse"), Map.of(), Map.of(),
+                    Map.of(), 0, 0, new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),
+                    5, 30, 5, List.of(), ClassMagic.NONE));
+            player.setLevel(6);
+            player.setShape(new PlayerShape("bat", 0, 0, 0, Map.of(),
+                    new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),
+                    Map.of(), Map.of(), List.of(), 1, List.of()));
+            Field wizard = Player.class.getDeclaredField("isWizard");
+            wizard.setAccessible(true);
+            wizard.set(player, true);
+            raise(PlayerRedraw.PR_TITLE);
+
+            PlayerCalcs.redrawStuff(player);
+
+            int title = bus.events.indexOf(GameEventType.EVENT_PLAYERTITLE);
+            EventDataStrings payload = (EventDataStrings) bus.data.get(title);
+            assertArrayEquals(new String[]{"Cutpurse", "true", "false", "bat"}, payload.strings());
+        }
+
+        /**
+         * {@code PR_MISC} carries the race name, the class name and whether the player is shapechanged,
+         * in that order. C's {@code prt_race} draws the first and {@code prt_class} the second
+         * ({@code ui-display.c}), and both draw a blank when {@code player_is_shapechanged} is true.
+         *
+         * <p>Function raceClassArmCarriesRaceClassAndShapechangedInOrder coded on 261227, commented in
+         * full on 261227.
+         */
+        @Test
+        @DisplayName("the race and class event carries race, class and shapechanged, in that order")
+        void raceClassArmCarriesRaceClassAndShapechangedInOrder() {
+            player.setShape(new PlayerShape("bat", 0, 0, 0, Map.of(),
+                    new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),
+                    Map.of(), Map.of(), List.of(), 1, List.of()));
+            raise(PlayerRedraw.PR_MISC);
+
+            PlayerCalcs.redrawStuff(player);
+
+            int raceClass = bus.events.indexOf(GameEventType.EVENT_RACE_CLASS);
+            EventDataStrings payload = (EventDataStrings) bus.data.get(raceClass);
+            assertArrayEquals(new String[]{"Test Race", "Test Class", "true"}, payload.strings());
+        }
+
+        /**
+         * A player in their own form sends {@code "false"} as the third string, as C's
+         * {@code player_is_shapechanged} ({@code player-util.c}) returns false for the shape
+         * {@code normal}.
+         *
+         * <p>Function raceClassArmSendsFalseInNormalShape coded on 261227, commented in full on 261227.
+         */
+        @Test
+        @DisplayName("the race and class event sends false for shapechanged in the normal shape")
+        void raceClassArmSendsFalseInNormalShape() {
+            player.setShape(new PlayerShape("normal", 0, 0, 0, Map.of(),
+                    new Flag<>(ObjectFlag.class), new Flag<>(PlayerFlag.class),
+                    Map.of(), Map.of(), List.of(), 1, List.of()));
+            raise(PlayerRedraw.PR_MISC);
+
+            PlayerCalcs.redrawStuff(player);
+
+            int raceClass = bus.events.indexOf(GameEventType.EVENT_RACE_CLASS);
+            EventDataStrings payload = (EventDataStrings) bus.data.get(raceClass);
+            assertEquals("false", payload.strings()[2]);
+        }
+
+        /**
          * C clears exactly the flags it acted on ({@code p->upkeep->redraw &= ~redraw}).
          */
         @Test

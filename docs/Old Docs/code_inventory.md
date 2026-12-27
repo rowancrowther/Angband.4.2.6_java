@@ -2526,7 +2526,7 @@
 
 **record `PlayerCharSheetView`** — class Javadoc: ✔ · type stamp: on 260925
 
-- Record components (via `@param`) (9/33 documented): ✔ `bodyCount`, `playerIsPlaying`, `playerRaceStatBonuses`, `playerClassStatBonuses`, `playerEquipStatBonuses`, `playerTotalStatBonuses`, `playerCurrModStat`, `totalWeight`, `weightLimit` — ✘ `expToLevel`, `expFactor`, `height`, `weight`, `age`, `toA`, `toD`, `toH`, `meleeSkill`, `shootSkill`, `bthPlusAdj`, `meleeDice`, `meleeSides`, `numBlows`, `numShots`, `saveSkill`, `stealthSkill`, `disarmPhysSkill`, `disarmMagicSkill`, `deviceSkill`, `searchSkill`, `infra`, `calcSpeed`, `optionEffectiveSpeed`
+- Record components (via `@param`) (9/33 documented): ✔ `bodyCount`, `playerIsPlaying`, `playerRaceStatBonuses`, `playerClassStatBonuses`, `playerEquipStatBonuses`, `playerStatTop`, `playerStatUse`, `totalWeight`, `weightLimit` — ✘ `expToLevel`, `expFactor`, `height`, `weight`, `age`, `toA`, `toD`, `toH`, `meleeSkill`, `shootSkill`, `bthPlusAdj`, `meleeDice`, `meleeSides`, `numBlows`, `numShots`, `saveSkill`, `stealthSkill`, `disarmPhysSkill`, `disarmMagicSkill`, `deviceSkill`, `searchSkill`, `infra`, `calcSpeed`, `optionEffectiveSpeed`
 
 
 ##### `PlayerEventStatusUpdate.java`

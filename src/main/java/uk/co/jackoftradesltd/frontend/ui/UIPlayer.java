@@ -548,17 +548,18 @@ public class UIPlayer {
      * {@code armourClass()} and {@link PlayerEventStatusUpdate#getPlayerCharSheetView()}'s
      * {@code toA()}, standing in for C's {@code player->known_state.ac}/{@code to_a}; a blank
      * spacer row (via {@link Panel#space()}); Melee a {@code "%dd%d,%+d"} of {@code meleeDice()},
-     * {@code meleeSides()} and {@code toD()}; To-hit a {@code "%d,%+d"} of a locally computed
-     * {@code bth} ({@code meleeSkill() * 10 / bthPlusAdj()}, matching C's
+     * {@code meleeSides()} and {@code meleeToD()}; To-hit a {@code "%d,%+d"} of a locally computed
+     * {@code bth} ({@code meleeSkill() * 10 / BTH_PLUS_ADJ}, matching C's
      * {@code (player->state.skills[SKILL_TO_HIT_MELEE] * 10) / BTH_PLUS_ADJ}) divided by ten, and
-     * {@code toH()}; Blows a {@code "%d.%d/turn"} of {@code numBlows()} split into whole and tenths
-     * ({@code numBlows() / 100} and {@code numBlows() / 10 % 10}); another blank spacer row; Shoot
-     * to-dam a {@code "%+d"} of a fixed zero, standing in for C's {@code dam = 0} default before its
-     * own conditional weapon addition; To-hit again, of a freshly recomputed {@code bth} for the bow
-     * ({@code shootSkill() * 10 / bthPlusAdj()}, matching C's own repeated {@code * 10} for
-     * {@code SKILL_TO_HIT_BOW}) and the same {@code toH()} reused verbatim, matching C's own
-     * {@code hit = player->known_state.to_h;} reassignment before the ranged section; and Shots a
-     * {@code "%d.%d/turn"} of {@code numShots()} split into whole and tenths.
+     * {@code meleeToH()}; Blows a {@code "%d.%d/turn"} of {@code numBlows()} split into whole and
+     * tenths ({@code numBlows() / 100} and {@code numBlows() / 10 % 10}); another blank spacer row;
+     * Shoot to-dam a {@code "%+d"} of {@code rangedToD()}; To-hit again, of a freshly recomputed
+     * {@code bth} for the bow ({@code shootSkill() * 10 / BTH_PLUS_ADJ}, matching C's own repeated
+     * {@code * 10} for {@code SKILL_TO_HIT_BOW}) and {@code rangedToH()}; and Shots a
+     * {@code "%d.%d/turn"} of {@code numShots()} split into whole and tenths. The melee and ranged
+     * bonuses are separate components because C works them out separately: melee from the player's own
+     * bonuses and the weapon's, ranged from the player's to-hit and the launcher's, leaving the
+     * player's own to-dam out.
      *
      * <p>Unlike {@link #getPanelTopLeft()}, {@link #getPanelMisc()} and {@link #getPanelMidLeft()},
      * C's own {@code get_panel_combat} does not read flat {@code player} fields alone: it looks up
@@ -568,8 +569,8 @@ public class UIPlayer {
      * {@code dam}/{@code hit}, plus a further {@code +2} to melee {@code hit} when
      * {@code known_state.bless_wield} holds ({@code [C] ui-player.c}, function
      * {@code get_panel_combat}). This port keeps that lookup out of the method entirely: the
-     * {@code meleeDice}/{@code meleeSides}/{@code toD}/{@code toH}/{@code meleeSkill}/
-     * {@code shootSkill} fields this method reads off
+     * {@code meleeDice}/{@code meleeSides}/{@code meleeToD}/{@code meleeToH}/{@code rangedToD}/
+     * {@code rangedToH} fields this method reads off
      * {@link PlayerEventStatusUpdate#getPlayerCharSheetView()} are meant to already carry that same
      * computation by the time they are pushed into the view from the middle side, keeping this
      * method — like its four siblings — a pure formatter over whatever the view hands it, and
@@ -588,7 +589,8 @@ public class UIPlayer {
      * yet drawn, since the {@code display_panel} renderer ({@code [C] ui-player.c}, function
      * {@code display_panel}) that would read it is not ported yet.
      *
-     * <p>Method getPanelCombat coded on 260926, commented in full on 260929.
+     * <p>Method getPanelCombat coded on 260926, commented in full on 260929, updated on 261227 to read
+     * separate melee and ranged bonuses.
      *
      * @return a freshly built, fully populated nine-row {@link Panel} for the armour/melee/ranged
      * combat block
@@ -603,9 +605,9 @@ public class UIPlayer {
 
         // Melee
         int bth = PlayerEventStatusUpdate.getPlayerCharSheetView().meleeSkill() * 10
-                / PlayerEventStatusUpdate.getPlayerCharSheetView().bthPlusAdj();
-        int dam = PlayerEventStatusUpdate.getPlayerCharSheetView().toD();
-        int hit = PlayerEventStatusUpdate.getPlayerCharSheetView().toH();
+                / ChannelRegistry.BTH_PLUS_ADJ;
+        int dam = PlayerEventStatusUpdate.getPlayerCharSheetView().meleeToD();
+        int hit = PlayerEventStatusUpdate.getPlayerCharSheetView().meleeToH();
         int meleeDice = PlayerEventStatusUpdate.getPlayerCharSheetView().meleeDice();
         int meleeSides = PlayerEventStatusUpdate.getPlayerCharSheetView().meleeSides();
         int blows = PlayerEventStatusUpdate.getPlayerCharSheetView().numBlows();
@@ -619,9 +621,9 @@ public class UIPlayer {
 
         // Ranged
         bth = (PlayerEventStatusUpdate.getPlayerCharSheetView().shootSkill() * 10)
-                / PlayerEventStatusUpdate.getPlayerCharSheetView().bthPlusAdj();
-        dam = 0;
-        hit = PlayerEventStatusUpdate.getPlayerCharSheetView().toH();
+                / ChannelRegistry.BTH_PLUS_ADJ;
+        dam = PlayerEventStatusUpdate.getPlayerCharSheetView().rangedToD();
+        hit = PlayerEventStatusUpdate.getPlayerCharSheetView().rangedToH();
 
         combat.space();
         combat.panelLine(ColourEnum.COLOUR_LIGHT_BLUE, "Shoot to-dam", "%+d", dam);
@@ -977,8 +979,8 @@ public class UIPlayer {
      * {@code playerRaceStatBonuses()} ({@code player->race->r_adj}),
      * {@code playerClassStatBonuses()} ({@code player->class->c_adj}),
      * {@code playerEquipStatBonuses()} ({@code player->state.stat_add}),
-     * {@code playerTotalStatBonuses()} ({@code player->state.stat_top}) and
-     * {@code playerCurrModStat()} ({@code player->state.stat_use}). Both {@link #cnvStat(int, int)}
+     * {@code playerStatTop()} ({@code player->state.stat_top}) and
+     * {@code playerStatUse()} ({@code player->state.stat_use}). Both {@link #cnvStat(int, int)}
      * calls pass a {@code len} of 32, as C passes {@code sizeof(buf)}. Drawing itself goes through
      * {@link #termData}'s {@link Term}, standing in for C's implicit draw onto the active terminal.
      *
@@ -994,8 +996,8 @@ public class UIPlayer {
         int[] raceStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerRaceStatBonuses();
         int[] classStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerClassStatBonuses();
         int[] equipStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerEquipStatBonuses();
-        int[] modifiedMaxStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerTotalStatBonuses();
-        int[] statUse = PlayerEventStatusUpdate.getPlayerCharSheetView().playerCurrModStat();
+        int[] modifiedMaxStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerStatTop();
+        int[] statUse = PlayerEventStatusUpdate.getPlayerCharSheetView().playerStatUse();
 
         Term term = termData.getTerm();
 

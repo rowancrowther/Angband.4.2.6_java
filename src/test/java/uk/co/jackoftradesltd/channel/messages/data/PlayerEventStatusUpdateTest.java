@@ -57,7 +57,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code uk.co.jackoftradesltd.middle.game.GameWorldSetCharacterDungeonTest} does for
  * {@code characterDungeon}.
  *
- * <p>Class PlayerEventStatusUpdateTest coded on 260912, commented in full on 260925.
+ * <p>Class PlayerEventStatusUpdateTest coded on 260912, commented in full on 260925, updated on 261227
+ * for the split melee and ranged bonuses.
  *
  * @author Rowan Crowther
  */
@@ -77,13 +78,13 @@ class PlayerEventStatusUpdateTest {
      * The nine skills-panel fields ({@code saveSkill} through {@code optionEffectiveSpeed}) that
      * every {@code updatePlayerCharSheet*} setter currently resets to its type's zero value —
      * {@code 0} or {@code false} — instead of carrying forward from
-     * {@link PlayerEventStatusUpdate#cachedPlayerCharSheetView}, unlike the other 24 fields. Added
+     * {@link PlayerEventStatusUpdate#cachedPlayerCharSheetView}, unlike the other 25 fields. Added
      * with the fields themselves ahead of the record shape {@code getPanelSkills()} is really meant
      * to arrive through, a placeholder Rowan chose deliberately over building throw-away plumbing
      * for a shape about to change again. {@link #assertOnlyFieldChanged} treats every name in this
      * set as "resets to default" rather than "must equal the baseline", so
      * {@link #updatingOneCharSheetFieldLeavesEveryOtherFieldUntouched} documents today's real
-     * behaviour instead of asserting the untouched-field invariant the other 24 fields keep. When
+     * behaviour instead of asserting the untouched-field invariant the other 25 fields keep. When
      * the setters start carrying these nine forward, this set — and the branch in
      * {@link #assertOnlyFieldChanged} that reads it — should be deleted, not extended.
      */
@@ -145,7 +146,7 @@ class PlayerEventStatusUpdateTest {
 
     /**
      * A {@link PlayerCharSheetView} with a distinct, recognisable value in every one of its
-     * thirty-three fields, so a field landing in the wrong slot after a rebuild shows up
+     * thirty-four fields, so a field landing in the wrong slot after a rebuild shows up
      * immediately.
      *
      * @return the baseline view
@@ -184,6 +185,7 @@ class PlayerEventStatusUpdateTest {
                 796,
                 797,
                 798,
+                799,
                 true);
     }
 
@@ -341,11 +343,12 @@ class PlayerEventStatusUpdateTest {
                         new int[]{-2, -1, 0, 1, 2}, "playerClassStatBonuses"),
                 Arguments.of("updatePlayerCharSheetEquipStatBonuses", int[].class,
                         new int[]{5, -5, 10, -10, 0}, "playerEquipStatBonuses"),
-                Arguments.of("updatePlayerCharSheetTotalStatBonuses", int[].class,
-                        new int[]{18, 19, 20, 21, 22}, "playerTotalStatBonuses"),
-                Arguments.of("updatePlayerCharSheetCurrentStatBonuses", int[].class,
-                        new int[]{17, 18, 19, 20, 21}, "playerCurrModStat"),
+                Arguments.of("updatePlayerCharSheetStatTop", int[].class,
+                        new int[]{18, 19, 20, 21, 22}, "playerStatTop"),
+                Arguments.of("updatePlayerCharSheetStatUse", int[].class,
+                        new int[]{17, 18, 19, 20, 21}, "playerStatUse"),
                 Arguments.of("updatePlayerCharSheetTotalWeight", int.class, 315, "totalWeight"),
+                Arguments.of("updatePlayerCharSheetWeightLimit", int.class, 30, "weightLimit"),
                 Arguments.of("updatePlayerCharSheetExpToLevel", long[].class,
                         new long[]{10L, 25L, 45L}, "expToLevel"),
                 Arguments.of("updatePlayerCharSheetExpFactor", int.class, 275, "expFactor"),
@@ -353,11 +356,10 @@ class PlayerEventStatusUpdateTest {
                 Arguments.of("updatePlayerCharSheetWeight", int.class, 165, "weight"),
                 Arguments.of("updatePlayerCharSheetAge", int.class, 45, "age"),
                 Arguments.of("updatePlayerCharSheetToA", int.class, 91, "toA"),
-                Arguments.of("updatePlayerCharSheetToD", int.class, 92, "toD"),
-                Arguments.of("updatePlayerCharSheetToH", int.class, 93, "toH"),
+                Arguments.of("updatePlayerCharSheetMeleeToD", int.class, 92, "meleeToD"),
+                Arguments.of("updatePlayerCharSheetMeleeToH", int.class, 93, "meleeToH"),
                 Arguments.of("updatePlayerCharSheetMeleeSkill", int.class, 94, "meleeSkill"),
                 Arguments.of("updatePlayerCharSheetShootSkill", int.class, 95, "shootSkill"),
-                Arguments.of("updatePlayerCharSheetBthPlusAdj", int.class, 96, "bthPlusAdj"),
                 Arguments.of("updatePlayerCharSheetMeleeDice", int.class, 97, "meleeDice"),
                 Arguments.of("updatePlayerCharSheetMeleeSides", int.class, 98, "meleeSides"),
                 Arguments.of("updatePlayerCharSheetnumBlows", int.class, 99, "numBlows"),
@@ -405,7 +407,7 @@ class PlayerEventStatusUpdateTest {
     /**
      * The ordinary path for every character-sheet field setter, all twenty-three in one sweep:
      * calling it changes exactly the {@link PlayerCharSheetView} component it is named for, leaves
-     * the other twenty-three exactly as {@link #charSheetBaseline()} held them, and resets the nine
+     * the other twenty-four exactly as {@link #charSheetBaseline()} held them, and resets the nine
      * {@link #CHAR_SHEET_PLACEHOLDER_RESET_FIELDS} to their zero value regardless of what the
      * baseline held — the {@link PlayerCharSheetView} counterpart to
      * {@link #updatingOneFieldLeavesEveryOtherFieldUntouched}, except for that last part, which
@@ -507,7 +509,7 @@ class PlayerEventStatusUpdateTest {
                 0, false,
                 new int[]{0, 0, 0, 0, 0}, new int[]{0, 0, 0, 0, 0}, new int[]{0, 0, 0, 0, 0},
                 new int[]{0, 0, 0, 0, 0}, new int[]{0, 0, 0, 0, 0}, 0, 0, new long[]{}, 0, 0, 0, 0,
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0, false);
 
         PlayerEventStatusUpdate.updatePlayerCharSheetView(first);

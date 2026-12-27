@@ -20,17 +20,19 @@ package uk.co.jackoftradesltd.channel.globals;
 import uk.co.jackoftradesltd.middle.enums.Stats;
 
 /**
- * Game constants that both the core and the front end read: the number of player stats, the energy a
- * creature gains at each speed, and the highest character level.
+ * Game constants for both the core and the front end: the number of player stats, the skill each point
+ * of to-hit is worth, the energy a creature gains at each speed, and the highest character level.
  *
- * <p>C keeps these where any file can include them: {@code STAT_MAX} and {@code PY_MAX_LEVEL} in
- * {@code player.h}, and {@code extract_energy} in {@code game-world.c}. They sit in the channel
- * package here so that neither half has to reach into the other for them.
+ * <p>C keeps these where any file can include them: {@code STAT_MAX}, {@code BTH_PLUS_ADJ} and
+ * {@code PY_MAX_LEVEL} in {@code player.h}, and {@code extract_energy} in {@code game-world.c}. They
+ * sit in the channel package here so that neither half has to reach into the other for them.
  *
- * <p>{@link #STAT_MAX} and the energy table are fixed when the class loads. The level cap is not: it
- * is handed over by {@code GameConstants.init(Core)}, and is {@code 0} until then.
+ * <p>{@link #STAT_MAX}, {@link #BTH_PLUS_ADJ} and the energy table are fixed when the class loads.
+ * The level cap is not: it is handed over by {@code GameConstants.init(Core)}, and is {@code 0} until
+ * then.
  *
- * <p>Class ChannelRegistry coded before 261224, commented in full on 261224.
+ * <p>Class ChannelRegistry coded before 261224, commented in full on 261224, updated on 261227 to
+ * include {@link #BTH_PLUS_ADJ}.
  *
  * @author Rowan Crowther
  */
@@ -47,6 +49,19 @@ public class ChannelRegistry {
      * {@link Stats} instead of the cached player view.
      */
     public static final int STAT_MAX = Stats.STAT_MAX.getValue();
+
+    /**
+     * How many points of to-hit skill each point of to-hit bonus is worth, 3. The port of C's
+     * {@code BTH_PLUS_ADJ} ({@code player.h}).
+     *
+     * <p>C multiplies a bonus by it to get a chance to hit ({@code player-attack.c}), and divides the
+     * melee and shooting skills by it to show them on the character sheet ({@code get_panel_combat},
+     * {@code ui-player.c}).
+     *
+     * <p>Field BTH_PLUS_ADJ coded on 261227, commented in full on 261227.
+     */
+    public static final int BTH_PLUS_ADJ = 3;
+
     /**
      * The energy gained per game turn at normal speed, 110, before the world's move-energy scaling.
      * C has no name for it: it reads {@code extract_energy[110]} ({@code game-world.c}) wherever it

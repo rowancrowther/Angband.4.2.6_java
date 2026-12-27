@@ -49,7 +49,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * the static initializer's Javadoc in {@code PlayerEventStatusUpdate.java}) that this block
  * reproduces that all-zero starting state one field at a time.
  *
- * <p>Class PlayerEventStatusUpdateDefaultTest coded on 260912, commented in full on 260925.
+ * <p>Class PlayerEventStatusUpdateDefaultTest coded on 260912, commented in full on 260925, updated on
+ * 261227 for the split combat bonuses and the false {@code playerIsPlaying} seed.
  *
  * @author Rowan Crowther
  */
@@ -125,11 +126,6 @@ class PlayerEventStatusUpdateDefaultTest {
      * arrays, and the fixed stat-name labels for {@code statString} — that field is schema data
      * (mirroring {@link uk.co.jackoftradesltd.middle.enums.Stats#getStatString()}), the same for
      * every player, not a per-character value, so it is seeded with real names rather than blanks.
-     * {@code playerIsPlaying} is the one field the static initializer does not seed at its
-     * zero-equivalent: it starts {@code true}, since nothing has ended the session at class load.
-     * The four stat-bonus arrays and {@code playerCurrModStat} are each seeded as a five-element
-     * all-zero array, the same shape as {@code currentStats}/{@code maxStats}, rather than
-     * {@code null}.
      */
     @Test
     @DisplayName("the static initializer seeds an all-default snapshot before any player exists")
@@ -160,22 +156,23 @@ class PlayerEventStatusUpdateDefaultTest {
 
     /**
      * Every field the static initializer seeds on {@code cachedPlayerCharSheetView} is at its
-     * zero-equivalent default: a five-element all-zero array (matching C's {@code STAT_MAX}) for
-     * each of the four stat-bonus arrays and {@code playerCurrModStat}, {@code 0} for
-     * {@code bodyCount}, {@code totalWeight}, {@code weightLimit}, {@code expFactor}, the ten
-     * combat fields ({@code toA}, {@code toD}, {@code toH}, {@code meleeSkill},
-     * {@code shootSkill}, {@code bthPlusAdj}, {@code meleeDice}, {@code meleeSides},
-     * {@code numBlows} and {@code numShots}) {@link uk.co.jackoftradesltd.frontend.ui.UIPlayer
+     * zero-equivalent default, except {@code meleeDice} and {@code meleeSides}, which are {@code 1}
+     * because C's {@code get_panel_combat} ({@code ui-player.c}) shows 1d1 with no known weapon. The
+     * rest are a five-element all-zero array (matching C's {@code STAT_MAX}) for
+     * each of the three stat-bonus arrays, {@code playerStatTop} and {@code playerStatUse},
+     * {@code 0} for {@code bodyCount}, {@code totalWeight}, {@code weightLimit},
+     * {@code expFactor}, {@code height}, {@code weight}, {@code age}, the nine other combat fields
+     * ({@code toA}, {@code meleeToD}, {@code meleeToH}, {@code rangedToD}, {@code rangedToH},
+     * {@code meleeSkill}, {@code shootSkill}, {@code numBlows} and {@code numShots}) {@link uk.co.jackoftradesltd.frontend.ui.UIPlayer
      * #getPanelCombat()} reads, and the eight further skill/derived fields ({@code saveSkill},
      * {@code stealthSkill}, {@code disarmPhysSkill}, {@code disarmMagicSkill}, {@code deviceSkill},
      * {@code searchSkill}, {@code infra} and {@code calcSpeed}), an empty array for
      * {@code expToLevel} (not yet filled by
      * {@link uk.co.jackoftradesltd.middle.game.globals.loaders.PlayerDataLoader#initializeExpLevel}
-     * at class load), and {@code true} for {@code playerIsPlaying} — the one numeric/boolean field
-     * here that does not start at its zero-equivalent, since nothing has ended the session at class
-     * load, mirroring the same choice {@link PlayerStatusView}'s own {@code playerIsPlaying} field
-     * made before the character-sheet fields moved out to this record. {@code optionEffectiveSpeed}
-     * seeds {@code false}, its own zero-equivalent, so it needs no such exception.
+     * at class load), and {@code false} for {@code playerIsPlaying} and
+     * {@code optionEffectiveSpeed}. For {@code playerIsPlaying} that is C's starting state too:
+     * {@code init_player} ({@code player.c}) zeroes {@code player->upkeep}, and {@code playing}
+     * stays false until a character is born or loaded.
      */
     @Test
     @DisplayName("the static initializer seeds an all-default char-sheet snapshot before any player exists")
@@ -187,15 +184,15 @@ class PlayerEventStatusUpdateDefaultTest {
             Object value = component.getAccessor().invoke(freshView);
             switch (component.getName()) {
                 case "playerRaceStatBonuses", "playerClassStatBonuses", "playerEquipStatBonuses",
-                     "playerTotalStatBonuses", "playerCurrModStat" ->
+                     "playerStatTop", "playerStatUse" ->
                         assertArrayEquals(new int[]{0, 0, 0, 0, 0}, (int[]) value, component.getName());
                 case "bodyCount", "totalWeight", "weightLimit", "expFactor", "height", "weight", "age",
-                     "toA", "toD", "toH", "meleeSkill", "shootSkill", "bthPlusAdj", "meleeDice",
-                     "meleeSides", "numBlows", "numShots", "saveSkill", "stealthSkill",
+                     "toA", "meleeToD", "meleeToH", "rangedToD", "rangedToH", "meleeSkill",
+                     "shootSkill", "numBlows", "numShots", "saveSkill", "stealthSkill",
                      "disarmPhysSkill", "disarmMagicSkill", "deviceSkill", "searchSkill", "infra",
                      "calcSpeed" -> assertEquals(0, value, component.getName());
-                case "playerIsPlaying" -> assertEquals(true, value, component.getName());
-                case "optionEffectiveSpeed" -> assertEquals(false, value, component.getName());
+                case "meleeDice", "meleeSides" -> assertEquals(1, value, component.getName());
+                case "playerIsPlaying", "optionEffectiveSpeed" -> assertEquals(false, value, component.getName());
                 case "expToLevel" -> assertArrayEquals(new long[]{}, (long[]) value, component.getName());
                 default -> throw new AssertionError("Unexpected component: " + component.getName());
             }

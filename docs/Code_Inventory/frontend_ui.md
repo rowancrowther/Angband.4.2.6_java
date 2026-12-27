@@ -1188,7 +1188,7 @@
   - [ ] Class javadoc created and checked
 ### **`UIPlayer.getPanelCombat()`** → `Panel` — *private method*
   - Outline: Builds the combat character-sheet panel — armour class, melee and ranged figures — the port of C's `get_panel_combat` (`[C] ui-player.c`, function `get_panel_combat`).
-  - Coded: on 260926 · Commented: in full 260929
+  - Coded: on 260926 · Commented: in full 260929 · Later edits: 261227
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

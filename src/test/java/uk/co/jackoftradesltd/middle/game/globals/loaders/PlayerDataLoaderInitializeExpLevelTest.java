@@ -45,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@code uk.co.jackoftradesltd.middle.game.globals.registry.PlayerRegistryFoodThresholdsTest} does
  * for the {@code PY_FOOD_*} thresholds.
  *
- * <p>Class PlayerDataLoaderInitializeExpLevelTest coded on 260925, commented in full on 260925.
+ * <p>Class PlayerDataLoaderInitializeExpLevelTest coded on 260925, commented in full on 260925, updated
+ * on 261227 for the split melee and ranged bonuses.
  *
  * @author Rowan Crowther
  */
@@ -190,8 +191,8 @@ class PlayerDataLoaderInitializeExpLevelTest {
         PlayerCharSheetView distinct = new PlayerCharSheetView(7, false,
                 new int[]{1, 2, 3, 4, 5}, new int[]{6, 7, 8, 9, 10}, new int[]{11, 12, 13, 14, 15},
                 new int[]{16, 17, 18, 19, 20}, new int[]{21, 22, 23, 24, 25}, 26, 27, new long[]{}, 28,
-                29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
-                42, 43, 44, 45, 46, 47, 48, 49, true);
+                29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42,
+                43, 44, 45, 46, 47, 48, 49, 50, true);
         PlayerEventStatusUpdate.updatePlayerCharSheetView(distinct);
 
         PlayerDataLoader.initializeExpLevel();
@@ -202,8 +203,8 @@ class PlayerDataLoaderInitializeExpLevelTest {
         assertArrayEquals(new int[]{1, 2, 3, 4, 5}, result.playerRaceStatBonuses(), "playerRaceStatBonuses");
         assertArrayEquals(new int[]{6, 7, 8, 9, 10}, result.playerClassStatBonuses(), "playerClassStatBonuses");
         assertArrayEquals(new int[]{11, 12, 13, 14, 15}, result.playerEquipStatBonuses(), "playerEquipStatBonuses");
-        assertArrayEquals(new int[]{16, 17, 18, 19, 20}, result.playerTotalStatBonuses(), "playerTotalStatBonuses");
-        assertArrayEquals(new int[]{21, 22, 23, 24, 25}, result.playerCurrModStat(), "playerCurrModStat");
+        assertArrayEquals(new int[]{16, 17, 18, 19, 20}, result.playerStatTop(), "playerStatTop");
+        assertArrayEquals(new int[]{21, 22, 23, 24, 25}, result.playerStatUse(), "playerStatUse");
         assertEquals(26, result.totalWeight(), "totalWeight");
         assertEquals(27, result.weightLimit(), "weightLimit");
         assertEquals(28, result.expFactor(), "expFactor");
@@ -211,15 +212,16 @@ class PlayerDataLoaderInitializeExpLevelTest {
         assertEquals(30, result.weight(), "weight");
         assertEquals(31, result.age(), "age");
         assertEquals(32, result.toA(), "toA");
-        assertEquals(33, result.toD(), "toD");
-        assertEquals(34, result.toH(), "toH");
-        assertEquals(35, result.meleeSkill(), "meleeSkill");
-        assertEquals(36, result.shootSkill(), "shootSkill");
-        assertEquals(37, result.bthPlusAdj(), "bthPlusAdj");
-        assertEquals(38, result.meleeDice(), "meleeDice");
-        assertEquals(39, result.meleeSides(), "meleeSides");
-        assertEquals(40, result.numBlows(), "numBlows");
-        assertEquals(41, result.numShots(), "numShots");
+        assertEquals(33, result.meleeToD(), "meleeToD");
+        assertEquals(34, result.meleeToH(), "meleeToH");
+        assertEquals(35, result.rangedToD(), "rangedToD");
+        assertEquals(36, result.rangedToH(), "rangedToH");
+        assertEquals(37, result.meleeSkill(), "meleeSkill");
+        assertEquals(38, result.shootSkill(), "shootSkill");
+        assertEquals(39, result.meleeDice(), "meleeDice");
+        assertEquals(40, result.meleeSides(), "meleeSides");
+        assertEquals(41, result.numBlows(), "numBlows");
+        assertEquals(42, result.numShots(), "numShots");
         // The nine skills-panel fields are placeholders every char-sheet setter currently resets
         // to its type's zero value rather than carrying forward — see this method's Javadoc.
         assertEquals(0, result.saveSkill(), "saveSkill");

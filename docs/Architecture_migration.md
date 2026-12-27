@@ -694,6 +694,12 @@ line — because they now describe the same program.
   so the player reads them one at a time, and a pause is a *read* — so it needs the input boundary above, and the two
   markers are really one piece of work. Also settle the wrap divergence then (`SplashScreen`'s Javadoc records it: C
   wraps at 24 and reuses row 23, the port wraps at 23 and loses a row).
+- [ ] **Replace the shared snapshot with messages** *(added 2026-12-27; the design was written on 2026-09-26)*.
+  `PlayerStatusView`, `PlayerCharSheetView` and `PlayerEventStatusUpdate` are the one place where the core and the UI
+  share memory instead of sending a message. All three are marked `@Deprecated` and go once nothing reads them. The core
+  sends the values when it redraws, and the UI holds them in models that only it writes and reads. `SidebarModel` is
+  the first of these; the character sheet has no model or message yet, and how it gets its values is undecided
+  (`Parked.md`, under "Design"). Detail: `implementation/260926_change_in_architecture_from_cache_to_messages.md`.
 
 **Done when:** the boundary test is green and would have been red at every stage before 4.
 

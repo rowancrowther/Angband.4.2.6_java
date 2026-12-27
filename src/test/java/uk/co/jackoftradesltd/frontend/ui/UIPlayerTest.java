@@ -940,7 +940,7 @@ class UIPlayerTest {
                     new int[]{0, -3, 0, 99, 2},
                     new int[]{19, 137, 10, 258, 1},
                     new int[]{0, 20, 5, 0, 0}, 0, 0, new long[]{}, 0, 0, 0, 0,
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
@@ -1788,9 +1788,8 @@ class UIPlayerTest {
          * Saves the current global player-view state and {@code PY_MAX_LEVEL}, then installs a
          * minimal, valid fixture — a level of 10 against a fifty-entry {@code expToLevel} table —
          * so invoking each builder in {@link #panels()} (in particular
-         * {@link UIPlayer#getPanelMidLeft()}, which reaches {@link UIPlayer#showAdvanceExperience()},
-         * and {@link UIPlayer#getPanelCombat()}, which divides by {@code bthPlusAdj}) has real
-         * player state to read rather than whatever a previously run test class happened to leave
+         * {@link UIPlayer#getPanelMidLeft()}, which reaches {@link UIPlayer#showAdvanceExperience()}
+         * and so indexes {@code expToLevel}) has real player state to read rather than whatever a previously run test class happened to leave
          * behind in these process-wide caches.
          */
         @BeforeEach
@@ -1810,7 +1809,7 @@ class UIPlayerTest {
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
                     new long[50], 100, 0, 0, 0,
-                    5, 3, 2, 40, 30, 3, 2, 6, 150, 20,
+                    5, 3, 2, 3, 2, 40, 30, 2, 6, 150, 20,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
@@ -2032,7 +2031,7 @@ class UIPlayerTest {
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[]{0, 0, 0, 0, 0}, new int[]{0, 0, 0, 0, 0}, new int[]{0, 0, 0, 0, 0},
                     new int[]{0, 0, 0, 0, 0}, new int[]{0, 0, 0, 0, 0}, totalWeight, weightLimit,
-                    new long[]{}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    new long[]{}, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
@@ -2492,7 +2491,7 @@ class UIPlayerTest {
                     0, 12345, 2550, 7));
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
-                    new long[0], 0, 71, 203, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    new long[0], 0, 71, 203, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
@@ -2684,7 +2683,7 @@ class UIPlayerTest {
         private PlayerCharSheetView charSheetViewWith(long[] expToLevel, int expFactor) {
             return new PlayerCharSheetView(0, true, new int[0], new int[0], new int[0],
                     new int[0], new int[0], 0, 0, expToLevel, expFactor, 0, 0, 0,
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, 0, false);
         }
 
@@ -2843,7 +2842,7 @@ class UIPlayerTest {
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0],
                     1000, 5, expToLevel, 150, 0, 0, 0,
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
@@ -2984,7 +2983,7 @@ class UIPlayerTest {
      * (bar the spacers) in {@code COLOUR_L_BLUE}. This installs a {@link PlayerCharSheetView}/
      * {@link PlayerStatusView} fixture carrying known, distinct values for every field the method
      * reads and checks that the returned {@code Panel}'s rows match in order, colour, label and
-     * formatted value — deliberately choosing values ({@code meleeSkill=55, bthPlusAdj=3}) whose
+     * formatted value — deliberately choosing a {@code meleeSkill} of 55 and C's {@code BTH_PLUS_ADJ} of 3, whose
      * {@code bth} does not divide evenly by ten, so a stray truncation or a dropped {@code * 10}
      * (stage 1's original ranged-{@code bth} finding) would show up as a wrong "To-hit" figure,
      * and choosing {@code numBlows}/{@code numShots} values whose formatted rows would read
@@ -2993,7 +2992,8 @@ class UIPlayerTest {
      * be caught. {@code Panel} and {@code PanelLine} are both private non-static nested classes, so
      * every test reaches them, and the fields of the rows they produce, by reflection.
      *
-     * <p>Class GetPanelCombat coded on 260926, commented in full on 260926.
+     * <p>Class GetPanelCombat coded on 260926, commented in full on 260926, updated on 261227 for the
+     * split melee and ranged bonuses.
      *
      * @author Rowan Crowther
      */
@@ -3007,9 +3007,10 @@ class UIPlayerTest {
         /**
          * Saves both view caches so this test's fixture cannot leak into another test, then
          * installs ones carrying known values for the fields this method reads: {@code armourClass}
-         * on the status view, and {@code toA}/{@code toD}/{@code toH}/{@code meleeSkill}/
-         * {@code shootSkill}/{@code bthPlusAdj}/{@code meleeDice}/{@code meleeSides}/
-         * {@code numBlows}/{@code numShots} on the char-sheet view.
+         * on the status view, and {@code toA}/{@code meleeToD}/{@code meleeToH}/
+         * {@code rangedToD}/{@code rangedToH}/{@code meleeSkill}/{@code shootSkill}/
+         * {@code meleeDice}/{@code meleeSides}/{@code numBlows}/{@code numShots} on the char-sheet
+         * view. The four bonuses all differ, so a row reading its neighbour's shows up.
          */
         @BeforeEach
         void installFixture() {
@@ -3026,7 +3027,7 @@ class UIPlayerTest {
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
                     new long[0], 0, 0, 0, 0,
-                    12, 7, -2, 55, 27, 3, 3, 8, 234, 47,
+                    12, 7, -2, 4, 9, 55, 27, 3, 8, 234, 47,
                     0, 0, 0, 0, 0, 0, 0, 0, false));
         }
 
@@ -3107,11 +3108,11 @@ class UIPlayerTest {
          * Nine rows in C's exact order, each carrying the label, colour and formatted value C's
          * own {@code panel_line}/{@code panel_space} calls would produce from the installed
          * fixture: Armour {@code "[45,+12]"}, a blank spacer, Melee {@code "3d8,+7"}, To-hit
-         * {@code (55 * 10 / 3) / 10 == 18} paired with {@code toH == -2} as {@code "18,-2"}, Blows
+         * {@code (55 * 10 / 3) / 10 == 18} paired with {@code meleeToH == -2} as {@code "18,-2"}, Blows
          * {@code 234 / 100 == 2} and {@code 234 / 10 % 10 == 3} as {@code "2.3/turn"}, another blank
-         * spacer, Shoot to-dam {@code "+0"} (C's fixed zero default), To-hit
-         * {@code (27 * 10 / 3) / 10 == 9} paired with the same {@code toH == -2} reused as
-         * {@code "9,-2"}, and Shots {@code 47 / 10 == 4} and {@code 47 % 10 == 7} as
+         * spacer, Shoot to-dam {@code "+4"} from {@code rangedToD}, To-hit
+         * {@code (27 * 10 / 3) / 10 == 9} paired with {@code rangedToH == 9} as
+         * {@code "9,+9"}, and Shots {@code 47 / 10 == 4} and {@code 47 % 10 == 7} as
          * {@code "4.7/turn"}.
          *
          * @throws Exception if the method cannot be reached or throws
@@ -3131,7 +3132,7 @@ class UIPlayerTest {
             String[] expectedLabels = {"Armour", "", "Melee", "To-hit", "Blows", "",
                     "Shoot to-dam", "To-hit", "Shots"};
             String[] expectedValues = {"[45,+12]", "", "3d8,+7", "18,-2", "2.3/turn", "",
-                    "+0", "9,-2", "4.7/turn"};
+                    "+4", "9,+9", "4.7/turn"};
 
             for (int i = 0; i < 9; i++) {
                 Object line = lines.get(i);
@@ -3139,6 +3140,34 @@ class UIPlayerTest {
                 assertEquals(expectedLabels[i], readLabel(line), "index " + i + " label");
                 assertEquals(expectedValues[i], readValue(line), "index " + i + " value");
             }
+        }
+
+        /**
+         * A 1d4 dagger (+1,+2) and a sling (+7,+6) in hand together, on a player whose known bonuses
+         * are +1 to-hit and +2 to-dam. C's {@code get_panel_combat} adds the player's bonuses to the
+         * dagger's for the melee rows ({@code 1 + 1} and {@code 2 + 2}). For the ranged rows it adds
+         * the player's to-hit to the sling's ({@code 1 + 7}) but shows the sling's to-dam alone
+         * ({@code 6}).
+         *
+         * <p>Method keepsMeleeAndRangedBonusesApart coded on 261227, commented in full on 261227.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("shows a dagger's bonuses in the melee rows and a sling's in the ranged rows")
+        void keepsMeleeAndRangedBonusesApart() throws Exception {
+            PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
+                    new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
+                    new long[0], 0, 0, 0, 0,
+                    0, 2 + 2, 1 + 1, 6, 1 + 7, 55, 27, 1, 4, 110, 10,
+                    0, 0, 0, 0, 0, 0, 0, 0, false));
+
+            List<?> lines = readLines(invoke());
+
+            assertEquals("1d4,+4", readValue(lines.get(2)), "Melee");
+            assertEquals("18,+2", readValue(lines.get(3)), "melee To-hit");
+            assertEquals("+6", readValue(lines.get(6)), "Shoot to-dam");
+            assertEquals("9,+8", readValue(lines.get(7)), "ranged To-hit");
         }
 
         /**
@@ -3228,7 +3257,7 @@ class UIPlayerTest {
                     0, 0, 0, 0));
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
-                    new long[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    new long[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     saveSkill, stealthSkill, disarmPhysSkill, disarmMagicSkill, deviceSkill,
                     searchSkill, infra, calcSpeed, optionEffectiveSpeed));
         }
@@ -3493,7 +3522,7 @@ class UIPlayerTest {
         private void installView(int calcSpeed, boolean optionEffectiveSpeed) {
             PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
                     new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
-                    new long[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    new long[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                     0, 0, 0, 0, 0, 0, 0, calcSpeed, optionEffectiveSpeed));
         }
 

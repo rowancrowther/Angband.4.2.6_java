@@ -47,8 +47,11 @@ package uk.co.jackoftradesltd.channel.messages.data;
  * time only by building a whole new {@code PlayerStatusView} from the current one, unlike C's
  * direct mutation of the live {@code player} struct.
  *
- * <p>Record PlayerStatusView coded before 260912, commented in full on 260925.
+ * <p>Record PlayerStatusView coded before 260912, commented in full on 260925, updated on 261227
+ * for the deprecation.
  *
+ * @deprecated to be removed once every value here reaches the UI in a message from the core, held in
+ * a model the UI owns, as {@code SidebarModel} already does for some of them. Add no new uses.
  * @param name                  the player's name; C's {@code player->full_name} has no dedicated
  *                              sidebar line — it is shown on the character screen, not the
  *                              sidebar this record otherwise mirrors
@@ -182,6 +185,7 @@ package uk.co.jackoftradesltd.channel.messages.data;
  *                              per slot
  * @author Rowan Crowther
  */
+@Deprecated
 public record PlayerStatusView(// Player details
                                String name,
                                String title,

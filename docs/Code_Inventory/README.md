@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7400 items.
-- Checked (every one of the four boxes ticked): 215 of 634 files, 1570 of 7400 items.
+- Checked (every one of the four boxes ticked): 216 of 634 files, 1572 of 7400 items.
 
 ## Packages
 
@@ -73,9 +73,9 @@
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
 - [x] [`channel/enums`](channel_enums.md) — 9 files, 47 items
-- [x] [`channel/globals`](channel_globals.md) — 2 files, 14 items
+- [x] [`channel/globals`](channel_globals.md) — 2 files, 15 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
-- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 120 items
+- [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
 - [ ] [`channel/parser`](channel_parser.md) — 7 files, 68 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
@@ -149,10 +149,12 @@
 
 ## Last merge
 
-- 6283 ticked boxes carried over onto matching items.
+- 6291 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_messages_data.md → GameEventData.java → GameEventData
+- channel_globals.md → ChannelRegistry.java → ChannelRegistry
+- channel_messages_data.md → PlayerCharSheetView.java → PlayerCharSheetView
+- channel_messages_data.md → PlayerCharSheetView.java → PlayerCharSheetView components

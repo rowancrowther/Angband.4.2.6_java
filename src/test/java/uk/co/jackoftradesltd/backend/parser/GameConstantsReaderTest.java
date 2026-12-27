@@ -510,34 +510,35 @@ class GameConstantsReaderTest {
     }
 
     /**
-     * A message name is matched without regard to case, as C's {@code message_lookup_by_name()}
-     * compares with {@code my_stricmp()}: {@code hit_good} and {@code HIT_good} both resolve to
-     * {@code HIT_GOOD}.
+     * A message name must be in capitals. C's {@code message_lookup_by_name()} compares with
+     * {@code my_stricmp()}, so C loads {@code hit_good} and {@code HIT_good} as {@code HIT_GOOD};
+     * here only {@code HIT_GOOD} loads. This is the accepted deviation of 2026-12-27 in
+     * {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Function aMessageNameOfAnyCaseLoadsAsInC coded on 261122, commented in full on 261122. It
-     * replaces aLowerCaseMessageNameIsRefusedHereWhereCIsCaseBlind.
+     * <p>Function aMessageNameNotInCapitalsIsRefusedHereWhereCAcceptsIt coded on 261122, commented in
+     * full on 261227, when the lookup became strict. It replaces aMessageNameOfAnyCaseLoadsAsInC.
      */
     @Test
-    void aMessageNameOfAnyCaseLoadsAsInC() throws IOException {
-        for (String name : List.of("hit_good", "HIT_good", "HIT_GOOD")) {
-            GameConstantsData data = load("melee-critical-level:10:2:5:" + name + "\n");
+    void aMessageNameNotInCapitalsIsRefusedHereWhereCAcceptsIt() throws IOException {
+        assertEquals(MessageType.MSG_HIT_GOOD,
+                load("melee-critical-level:10:2:5:HIT_GOOD\n").meleeCriticalLevel().get(0).messageType());
+        for (String name : List.of("hit_good", "HIT_good")) {
+            String message = refusal("melee-critical-level:10:2:5:" + name + "\n");
 
-            assertEquals(MessageType.MSG_HIT_GOOD, data.meleeCriticalLevel().get(0).messageType(), name);
+            assertTrue(message.contains("illegal message type"), name + ": " + message);
         }
     }
 
     /**
-     * A message name with a digit loads: {@code STORE3} and {@code store3} are one name, not a name
-     * and a number.
+     * A message name with a digit loads: {@code STORE3} is one name, not a name and a number.
      *
-     * <p>Function aMessageNameWithADigitLoadsAsInC coded on 261122, commented in full on 261122.
+     * <p>Function aMessageNameWithADigitLoadsAsInC coded on 261122, commented in full on 261227, when
+     * the lower-case {@code store3} was dropped.
      */
     @Test
     void aMessageNameWithADigitLoadsAsInC() throws IOException {
         assertEquals(MessageType.MSG_STORE3,
                 load("melee-critical-level:10:2:5:STORE3\n").meleeCriticalLevel().get(0).messageType());
-        assertEquals(MessageType.MSG_STORE3,
-                load("melee-critical-level:10:2:5:store3\n").meleeCriticalLevel().get(0).messageType());
     }
 
     /**
@@ -914,24 +915,29 @@ class GameConstantsReaderTest {
     }
 
     /**
-     * A name is matched without regard to case, as C's {@code my_stricmp()} does, so {@code hit}
-     * finds {@code MSG_HIT}, and {@code MAX} and {@code max} find the end marker as C's table does.
-     * The same on all four level lines. Names with an underscore or a digit, in any case, are
-     * pinned by {@link #aMessageNameOfAnyCaseLoadsAsInC} and {@link #aMessageNameWithADigitLoadsAsInC}.
+     * All four level lines take a message name in capitals only: {@code HIT} finds {@code MSG_HIT}
+     * and {@code MAX} finds the end marker, as in C's table. C's {@code my_stricmp()} finds
+     * {@code hit} and {@code max} too, which are refused here. Names with an underscore or a digit
+     * are pinned by {@link #aMessageNameNotInCapitalsIsRefusedHereWhereCAcceptsIt} and
+     * {@link #aMessageNameWithADigitLoadsAsInC}.
      *
-     * <p>Function aMessageNameIsMatchedWithoutRegardToCase coded on 261025, commented in full on
-     * 261025, updated on 261211 once the stale note on underscores and its dead link were removed.
+     * <p>Function everyLevelLineTakesAMessageNameInCapitalsOnlyWhereCIgnoresCase coded on 261025,
+     * commented in full on 261227, when the lookup became strict. It replaces
+     * aMessageNameIsMatchedWithoutRegardToCase.
      */
     @ParameterizedTest
     @ValueSource(strings = {"melee-critical-level:10:2:5", "ranged-critical-level:10:2:5",
             "o-melee-critical-level:1:1", "o-ranged-critical-level:1:1"})
-    void aMessageNameIsMatchedWithoutRegardToCase(String prefix) throws IOException {
+    void everyLevelLineTakesAMessageNameInCapitalsOnlyWhereCIgnoresCase(String prefix) throws IOException {
         String category = prefix.substring(0, prefix.indexOf(":"));
 
-        assertEquals(MessageType.MSG_HIT, messageOf(category, load(prefix + ":hit\n")));
         assertEquals(MessageType.MSG_HIT, messageOf(category, load(prefix + ":HIT\n")));
-        assertEquals(MessageType.MSG_MAX, messageOf(category, load(prefix + ":max\n")));
         assertEquals(MessageType.MSG_MAX, messageOf(category, load(prefix + ":MAX\n")));
+        for (String name : List.of("hit", "max")) {
+            String message = refusal(prefix + ":" + name + "\n");
+
+            assertTrue(message.contains("illegal message type"), name + ": " + message);
+        }
     }
 
     /**

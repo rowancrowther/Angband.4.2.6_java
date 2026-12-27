@@ -141,9 +141,11 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
      * a timed effect. {@code lower-bound:} must be from 0 to 32767, and {@code flags:} may only give
      * {@code NONSTACKING}.
      *
-     * <p>The {@code resist:} element and the {@code msgt:} name are matched without regard to case, as
-     * C's {@code proj_name_to_idx} and {@code message_lookup_by_name} do (the second also takes a
-     * message number, which {@link MessageType#lookupByName} follows). The names of {@code name:},
+     * <p>The {@code resist:} element is matched without regard to case, as C's
+     * {@code proj_name_to_idx} does. A {@code msgt:} value goes through
+     * {@link MessageType#lookupByName}, which takes a message number, as C's
+     * {@code message_lookup_by_name} does, or a name in capitals. C ignores case there, so
+     * {@code msgt:hit} loads in C and is refused here, an accepted deviation. The names of {@code name:},
      * {@code fail:2} to {@code fail:5} also ignore case and take the constant's prefix as optional,
      * because their enum lookups do (the accepted enum-lookup deviation in
      * {@code docs/Accepted_Deviations.md}), where C's {@code grab_name} and {@code streq} are exact.
@@ -177,7 +179,8 @@ public class PlayerTimedAssembler implements Assembler<PlayerTimedParseRecord, L
      * <p>See the class comment for how a repeated name, the fail order and the defaults behave.
      *
      * <p>Function assemble coded before 260915, commented in full on 261107 (updated on 261221 for the
-     * case rules, the {@code MAX} refusals and the absent down message).
+     * case rules, the {@code MAX} refusals and the absent down message, and on 261227 for the strict
+     * message names).
      *
      * @param records  the parsed timed-effect records, in file order
      * @param filename the data file's name, for the error messages

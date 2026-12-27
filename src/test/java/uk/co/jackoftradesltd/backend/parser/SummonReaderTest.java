@@ -735,12 +735,18 @@ class SummonReaderTest {
     }
 
     @Test
-    void lowerCaseOrNumericMessageTypesLoadAsInC() throws IOException {
-        // message_lookup_by_name compares with my_stricmp and takes a number below MSG_MAX (list-message.h
-        // counts from GENERIC at 0, so 20 is STORE3 and 152 is SCRAMBLE). The number may carry a sign, and
-        // blanks either side of the digits. The value is read in MSGT_FREE_TEXT, not FLAG_MODE.
-        assertEquals(MessageType.MSG_SUM_MONSTER, msgtOf("sum_monster"));
-        assertEquals(MessageType.MSG_SUM_MONSTER, msgtOf("Sum_MoNsTeR"));
+    void aMessageTypeNotInCapitalsIsRefusedHereWhereCAcceptsIt() {
+        // message_lookup_by_name compares with my_stricmp, so C loads both. Names are strict here
+        // (docs/Accepted_Deviations.md, "Enum lookups").
+        assertMsgtRefused("sum_monster");
+        assertMsgtRefused("Sum_MoNsTeR");
+    }
+
+    @Test
+    void numericMessageTypesLoadAsInC() throws IOException {
+        // message_lookup_by_name takes a number below MSG_MAX (list-message.h counts from GENERIC at 0, so
+        // 20 is STORE3 and 152 is SCRAMBLE). The number may carry a sign, and blanks either side of the
+        // digits. The value is read in MSGT_FREE_TEXT, not FLAG_MODE.
         assertEquals(MessageType.MSG_STORE3, msgtOf("20"));
         assertEquals(MessageType.MSG_STORE3, msgtOf("20 "));
         assertEquals(MessageType.MSG_STORE3, msgtOf(" 20"));
@@ -753,7 +759,7 @@ class SummonReaderTest {
     @Test
     void aMessageTypeAsTheLastLineWithNoFinalNewlineLoadsAsInC() throws IOException {
         // The value is the last token in the file, so the lexer never sees a line ending after it.
-        ParseResult<Summon> result = load("msgt-last.txt", "name:A\nuniques:0\ndesc:a\nmsgt:sum_monster");
+        ParseResult<Summon> result = load("msgt-last.txt", "name:A\nuniques:0\ndesc:a\nmsgt:SUM_MONSTER");
         assertEquals(MessageType.MSG_SUM_MONSTER, result.items().getFirst().getMessageType());
         ParseResult<Summon> colon = load("msgt-last-colon.txt", "name:A\nuniques:0\ndesc:a\nmsgt:20:x");
         assertEquals(MessageType.MSG_STORE3, colon.items().getFirst().getMessageType());

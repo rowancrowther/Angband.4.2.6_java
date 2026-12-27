@@ -179,10 +179,18 @@ class SummonAssemblerTest {
     // ---- msgt: -------------------------------------------------------------
 
     @Test
-    void aMessageTypeNameIsMatchedWithoutRegardToCase() {
-        // message_lookup_by_name uses my_stricmp.
+    void aMessageTypeNameIsFoundInCapitals() {
         assertEquals(MessageType.MSG_SUM_MONSTER,
-                one(record("A", "sum_monster", "0", List.of(), "", "")).getMessageType());
+                one(record("A", "SUM_MONSTER", "0", List.of(), "", "")).getMessageType());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sum_monster", "Sum_Monster"})
+    void aMessageTypeNotInCapitalsStopsTheLoadHereWhereCAcceptsIt(String msgt) {
+        // message_lookup_by_name uses my_stricmp, so C loads both. Names are strict here
+        // (docs/Accepted_Deviations.md, "Enum lookups").
+        String text = refused(record("A", msgt, "0", List.of(), "", "")).getMessage();
+        assertTrue(text.contains("message type value: " + msgt), text);
     }
 
     @Test

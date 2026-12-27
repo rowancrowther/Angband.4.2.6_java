@@ -1234,10 +1234,16 @@ public class ParseUtils {
      * call this one method, so they cannot disagree about which text is a number.
      * {@code ParseUtilsTextNumberTest} pins the readings above.
      *
-     * <p>Function isTextNumber coded on 261121, commented in full on 261121 (leading whitespace
-     * widened to C's set 261211, body comments added 261211).
+     * <p>{@code MessageType.lookupByName} calls it too, for a message type rather than an sval. C's
+     * {@code message_lookup_by_name} ({@code message.c}) reads a number the same way, but stops at
+     * {@code MSG_MAX} rather than {@code INT_MAX}; {@code MessageType} applies that lower limit
+     * itself, and matches a non-number against the message names.
      *
-     * @param text the sval as it appears in the data file
+     * <p>Function isTextNumber coded on 261121, commented in full on 261121 (leading whitespace
+     * widened to C's set 261211, body comments added 261211, {@code MessageType} added to the callers
+     * 261227).
+     *
+     * @param text the sval or message type as it appears in the data file
      * @return the number, from 0 to {@code INT_MAX - 1}, or -1 if C does not read the text as one
      */
     public static int isTextNumber(String text) {

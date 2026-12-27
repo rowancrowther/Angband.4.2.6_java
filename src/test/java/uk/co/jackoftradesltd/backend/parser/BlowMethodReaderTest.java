@@ -435,15 +435,21 @@ class BlowMethodReaderTest {
     }
 
     @Test
-    void lowerCaseAndNumericMsgResolveAsMessageLookupByNameDoes() throws IOException {
-        // [C] message_lookup_by_name matches names with my_stricmp and also takes an index:
-        // 34 is MON_HIT's position in list-message.h.
-        String body = entry("LOWER", 0, 0, 1, 1, "mon_hit", "lower")
-                + entry("INDEX", 0, 0, 1, 1, "34", "index");
-        ParseResult<BlowMethod> result = load("msg-forms.txt", body);
+    void aNumericMsgResolvesAsMessageLookupByNameDoes() throws IOException {
+        // [C] message_lookup_by_name also takes an index: 34 is MON_HIT's position in list-message.h.
+        ParseResult<BlowMethod> result = load("msg-index.txt", entry("INDEX", 0, 0, 1, 1, "34", "index"));
 
-        assertEquals(MessageType.MSG_MON_HIT, byName(result.items(), "LOWER").getMesgT());
         assertEquals(MessageType.MSG_MON_HIT, byName(result.items(), "INDEX").getMesgT());
+    }
+
+    @Test
+    void aLowerCaseMsgEndsTheLoadHereWhereCAcceptsIt() {
+        // [C] message_lookup_by_name matches names with my_stricmp, so mon_hit loads there. Names are
+        // strict here (docs/Accepted_Deviations.md, "Enum lookups").
+        DataFileParseException e = assertThrows(DataFileParseException.class,
+                () -> load("msg-lower.txt", entry("LOWER", 0, 0, 1, 1, "mon_hit", "lower")));
+
+        assertTrue(e.getMessage().contains("unrecognized MessageType: mon_hit"), e::getMessage);
     }
 
     // ---- C truthiness of the four boolean directives ---------------------

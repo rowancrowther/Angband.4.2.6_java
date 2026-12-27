@@ -556,13 +556,19 @@ class ProjectionReaderTest {
     }
 
     @Test
-    void aLowerCaseOrNumericMsgtLoadsAsInC() throws Exception {
-        // message_lookup_by_name matches names with my_stricmp, and takes a number below MSG_MAX
-        // (list-message.h counts from GENERIC at 0, so 20 is STORE3 and 152 is SCRAMBLE). The number
-        // may carry a sign, and blanks on either side of the digits (strtoul skips leading blanks;
-        // contains_only_spaces covers trailing ones). The value is read in MSGT_FREE_TEXT, not FLAG_MODE.
-        assertEquals(MessageType.MSG_BR_ACID, firstRecordMsgt("br_acid"));
-        assertEquals(MessageType.MSG_BR_ACID, firstRecordMsgt("Br_AcId"));
+    void aMsgtNotInCapitalsIsRefusedHereWhereCAcceptsIt() throws IOException {
+        // message_lookup_by_name matches names with my_stricmp, so C loads both. Names are strict here
+        // (docs/Accepted_Deviations.md, "Enum lookups").
+        assertMsgtRefused("br_acid");
+        assertMsgtRefused("Br_AcId");
+    }
+
+    @Test
+    void aNumericMsgtLoadsAsInC() throws Exception {
+        // message_lookup_by_name takes a number below MSG_MAX (list-message.h counts from GENERIC at 0,
+        // so 20 is STORE3 and 152 is SCRAMBLE). The number may carry a sign, and blanks on either side of
+        // the digits (strtoul skips leading blanks; contains_only_spaces covers trailing ones). The value
+        // is read in MSGT_FREE_TEXT, not FLAG_MODE.
         assertEquals(MessageType.MSG_STORE3, firstRecordMsgt("20"));
         assertEquals(MessageType.MSG_STORE3, firstRecordMsgt("20 "));
         assertEquals(MessageType.MSG_STORE3, firstRecordMsgt(" 20"));

@@ -1060,10 +1060,20 @@ class MonsterSpellReaderTest {
     }
 
     @Test
-    void msgtIsCaseBlindAndMayBeANumberAsInC() throws Exception {
-        // C: message_lookup_by_name() uses my_stricmp and accepts a number below MSG_MAX. In
-        // list-message.h GENERIC is 0, BIRTH 1, HIT 2, MISS 3, FLEE 4, DROP 5 and KILL 6.
-        String[][] cases = {{"teleport", "MSG_TELEPORT"}, {"6", "MSG_KILL"}, {"0", "MSG_GENERIC"}};
+    void msgtNotInCapitalsStopsTheLoadHereWhereCAcceptsIt() {
+        // C: message_lookup_by_name() uses my_stricmp, so teleport loads there. Names are strict here
+        // (docs/Accepted_Deviations.md, "Enum lookups").
+        String file = "name:BLINK\nmsgt:teleport\nhit:100\nlore:x\n";
+        DataFileParseException e = assertThrows(DataFileParseException.class, () -> load("msgt-lower.txt", file));
+
+        assertTrue(e.getMessage().contains("illegal message type value: teleport"), e::getMessage);
+    }
+
+    @Test
+    void msgtMayBeANameOrANumberAsInC() throws Exception {
+        // C: message_lookup_by_name() accepts a number below MSG_MAX. In list-message.h GENERIC is 0,
+        // BIRTH 1, HIT 2, MISS 3, FLEE 4, DROP 5 and KILL 6.
+        String[][] cases = {{"TELEPORT", "MSG_TELEPORT"}, {"6", "MSG_KILL"}, {"0", "MSG_GENERIC"}};
         for (String[] c : cases) {
             ParseResult<MonsterSpellType> result = load("msgt-" + c[0] + ".txt",
                     "name:BLINK\nmsgt:" + c[0] + "\nhit:100\nlore:x\n");

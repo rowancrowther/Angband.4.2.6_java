@@ -15,11 +15,12 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.middle.enums;
+package uk.co.jackoftradesltd.channel.enums;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import uk.co.jackoftradesltd.channel.enums.MessageType;
+
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * below is the C list transcribed in C order (id, sound), so the expected values come from C
  * and not from the Java enum.
  *
- * <p>Class MessageTypeTest coded on 261001, commented in full on 261001.
+ * <p>Class MessageTypeTest coded on 261001, commented in full on 261001, moved from
+ * {@code middle.enums} on 261227, when the tests of the four name lookups were added.
  */
 class MessageTypeTest {
 
@@ -208,7 +210,7 @@ class MessageTypeTest {
     @DisplayName("MSG_NONE is ordinal 0 with an empty sound key")
     void noneIsFirstAndEmpty() {
         assertEquals(0, MessageType.MSG_NONE.ordinal());
-        assertEquals("", MessageType.MSG_NONE.getMessageString());
+        assertEquals("", MessageType.MSG_NONE.getMessageSoundKey());
     }
 
     /**
@@ -220,7 +222,7 @@ class MessageTypeTest {
         for (int i = 0; i < C_LIST.length; i++) {
             MessageType t = MessageType.valueOf(C_LIST[i][0]);
             assertEquals(i + 1, t.ordinal(), C_LIST[i][0] + " ordinal");
-            assertEquals(C_LIST[i][1], t.getMessageString(), C_LIST[i][0] + " sound");
+            assertEquals(C_LIST[i][1], t.getMessageSoundKey(), C_LIST[i][0] + " sound");
         }
     }
 
@@ -232,7 +234,7 @@ class MessageTypeTest {
     void maxIsLastAndNull() {
         MessageType[] all = MessageType.values();
         assertSame(MessageType.MSG_MAX, all[all.length - 1]);
-        assertNull(MessageType.MSG_MAX.getMessageString());
+        assertNull(MessageType.MSG_MAX.getMessageSoundKey());
     }
 
     /**
@@ -241,11 +243,11 @@ class MessageTypeTest {
     @Test
     @DisplayName("keys that differ from the constant name")
     void renamedKeys() {
-        assertEquals("identify_bad", MessageType.MSG_IDENT_BAD.getMessageString());
-        assertEquals("summon_gr_undead", MessageType.MSG_SUM_HI_UNDEAD.getMessageString());
-        assertEquals("cast_spell", MessageType.MSG_SPELL.getMessageString());
-        assertEquals("pray_prayer", MessageType.MSG_PRAYER.getMessageString());
-        assertEquals("mon_create_trap", MessageType.MSG_CREATE_TRAP.getMessageString());
+        assertEquals("identify_bad", MessageType.MSG_IDENT_BAD.getMessageSoundKey());
+        assertEquals("summon_gr_undead", MessageType.MSG_SUM_HI_UNDEAD.getMessageSoundKey());
+        assertEquals("cast_spell", MessageType.MSG_SPELL.getMessageSoundKey());
+        assertEquals("pray_prayer", MessageType.MSG_PRAYER.getMessageSoundKey());
+        assertEquals("mon_create_trap", MessageType.MSG_CREATE_TRAP.getMessageSoundKey());
     }
 
     /**
@@ -257,19 +259,33 @@ class MessageTypeTest {
     }
 
     /**
-     * Every C id, with its {@code MSG_} prefix dropped, maps back to itself, in upper and lower
-     * case; C's {@code my_stricmp} ignores ASCII case. This includes {@code MAX}, which is in C's
-     * name table.
+     * Every C id, with its {@code MSG_} prefix dropped, maps back to itself. This includes
+     * {@code MAX}, which is in C's name table.
      */
     @Test
-    @DisplayName("lookupByName: every C name, either case")
+    @DisplayName("lookupByName: every C name")
     void lookupEveryName() {
         for (int i = 0; i < C_LIST.length; i++) {
             String bare = C_LIST[i][0].substring(4);
             assertSame(cIndex(i), MessageType.lookupByName(bare), bare);
-            assertSame(cIndex(i), MessageType.lookupByName(bare.toLowerCase()), bare);
         }
-        assertSame(MessageType.MSG_HIT, MessageType.lookupByName("hIt"));
+    }
+
+    /**
+     * A name must be in capitals. C's {@code my_stricmp} ignores ASCII case, so C finds every one of
+     * these except {@code "hıt"} (dotless i), which C refuses too. This is the accepted deviation in
+     * {@code docs/Accepted_Deviations.md}.
+     */
+    @Test
+    @DisplayName("lookupByName: a name not in capitals is refused here where C accepts it")
+    void lookupNameNotInCapitalsIsRefusedHereWhereCAcceptsIt() {
+        for (String[] row : C_LIST) {
+            String lower = row[0].substring(4).toLowerCase(Locale.ROOT);
+            assertNull(MessageType.lookupByName(lower), lower);
+        }
+        assertNull(MessageType.lookupByName("hIt"));
+        assertNull(MessageType.lookupByName("Hit"));
+        assertNull(MessageType.lookupByName("h\u0131t"));
     }
 
     /**
@@ -290,8 +306,9 @@ class MessageTypeTest {
     }
 
     /**
-     * strtoul's sign handling: '+' is accepted, '-' wraps to a huge unsigned value except
-     * for zero, and only one sign is allowed.
+     * strtoul's sign handling: '+' is accepted, '-' negates in unsigned 64-bit arithmetic, and only
+     * one sign is allowed. "-5" wraps to a huge value and is refused, while 2^64 - 5 with a minus
+     * wraps round to 5 and is accepted. 2^64 itself is out of range, so strtoul gives ULONG_MAX.
      */
     @Test
     @DisplayName("lookupByName: signs as strtoul treats them")
@@ -301,6 +318,8 @@ class MessageTypeTest {
         assertSame(cIndex(0), MessageType.lookupByName("-00"));
         assertNull(MessageType.lookupByName("-5"));
         assertNull(MessageType.lookupByName("-1"));
+        assertSame(cIndex(5), MessageType.lookupByName("-18446744073709551611"));
+        assertNull(MessageType.lookupByName("-18446744073709551616"));
         assertNull(MessageType.lookupByName("+-5"));
         assertNull(MessageType.lookupByName("--5"));
         assertNull(MessageType.lookupByName("+"));
@@ -357,5 +376,74 @@ class MessageTypeTest {
         assertNull(MessageType.lookupByName("HIT "));
         assertNull(MessageType.lookupByName("hit_good_x"));
         assertNull(MessageType.lookupByName("bogus"));
+    }
+
+    /**
+     * {@code lookup} finds every C name in either case, with or without the {@code MSG_} prefix. C's
+     * names have no prefix; taking one is the accepted rule for every enum {@code lookup(String)}.
+     */
+    @Test
+    @DisplayName("lookup and lookupNoSentinel: every C name, any case, prefix optional")
+    void lenientLookupsFindEveryName() {
+        for (int i = 0; i < C_LIST.length; i++) {
+            String full = C_LIST[i][0];
+            String bare = full.substring(4);
+            for (String name : new String[]{bare, full, bare.toLowerCase(Locale.ROOT), full.toLowerCase(Locale.ROOT)}) {
+                assertSame(cIndex(i), MessageType.lookup(name), name);
+                assertSame(cIndex(i), MessageType.lookupNoSentinel(name), name);
+            }
+        }
+        assertSame(MessageType.MSG_HIT, MessageType.lookup("mSg_hIt"));
+        assertSame(MessageType.MSG_HIT, MessageType.lookup("h\u0131t"));
+    }
+
+    /**
+     * {@code lookupStrict} finds every C name as {@code list-message.h} writes it, and nothing with
+     * a prefix or a lower-case letter.
+     */
+    @Test
+    @DisplayName("lookupStrict and lookupStrictNoSentinel: bare names in capitals only")
+    void strictLookupsFindOnlyTheBareNameInCapitals() {
+        for (int i = 0; i < C_LIST.length; i++) {
+            String full = C_LIST[i][0];
+            String bare = full.substring(4);
+            assertSame(cIndex(i), MessageType.lookupStrict(bare), bare);
+            assertSame(cIndex(i), MessageType.lookupStrictNoSentinel(bare), bare);
+            for (String name : new String[]{full, bare.toLowerCase(Locale.ROOT), full.toLowerCase(Locale.ROOT)}) {
+                assertNull(MessageType.lookupStrict(name), name);
+                assertNull(MessageType.lookupStrictNoSentinel(name), name);
+            }
+        }
+        assertNull(MessageType.lookupStrict("Hit"));
+    }
+
+    /**
+     * {@code NONE} is not in C's list. The plain forms find the Java-only {@code MSG_NONE} and the
+     * {@code NoSentinel} forms refuse it.
+     */
+    @Test
+    @DisplayName("NONE is found by lookup and lookupStrict, and refused by the NoSentinel forms")
+    void onlyTheNoSentinelFormsRefuseNone() {
+        for (String name : new String[]{"NONE", "none", "MSG_NONE", "msg_none"}) {
+            assertSame(MessageType.MSG_NONE, MessageType.lookup(name), name);
+            assertNull(MessageType.lookupNoSentinel(name), name);
+        }
+        assertSame(MessageType.MSG_NONE, MessageType.lookupStrict("NONE"));
+        assertNull(MessageType.lookupStrictNoSentinel("NONE"));
+    }
+
+    /**
+     * No form trims, reads a C message number, or accepts part of a name or a doubled prefix, and all
+     * four give null for null.
+     */
+    @Test
+    @DisplayName("all four lookups: null, blank, number, spaced, partial and unknown names give null")
+    void theFourLookupsRefuseEverythingElse() {
+        for (String name : new String[]{null, "", " ", "5", " HIT", "HIT ", "HI", "MSG_", "MSG_MSG_HIT", "BOGUS"}) {
+            assertNull(MessageType.lookup(name), "lookup: " + name);
+            assertNull(MessageType.lookupNoSentinel(name), "lookupNoSentinel: " + name);
+            assertNull(MessageType.lookupStrict(name), "lookupStrict: " + name);
+            assertNull(MessageType.lookupStrictNoSentinel(name), "lookupStrictNoSentinel: " + name);
+        }
     }
 }

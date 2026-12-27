@@ -517,8 +517,8 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * matches nothing and is refused, as C refuses a field with no token. Blanks are kept, so
      * {@code "BR_ACID "} is refused as in C. The rest is handed to
      * {@link MessageType#lookupByName(String)}, which holds the rules: a number selects a message
-     * type by position and a name is matched case-insensitively, and the accepted non-ASCII
-     * case-folding deviation is recorded there.
+     * type by position, and a name must be in capitals. C ignores case, so {@code br_acid} loads in
+     * C and is refused here; that accepted deviation is recorded there.
      *
      * <p>The caller supplies {@code MSG_GENERIC} for an absent {@code msgt:} line, so it never
      * reaches this method. The method reports nothing itself: a {@code null} return is turned
@@ -526,7 +526,7 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * returns {@code PARSE_ERROR_INVALID_MESSAGE} at the {@code msgt:} line.
      *
      * <p>Function resolveMsgt coded before 260915, commented in full on 261029, updated on 261120
-     * for the colon handling.
+     * for the colon handling and on 261227 for the strict message names.
      *
      * @param msgt     the rest of the {@code msgt:} line, unchanged; a name without {@code MSG_}
      *                 or a number once the colons are dealt with

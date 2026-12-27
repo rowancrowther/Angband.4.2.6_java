@@ -17,7 +17,8 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Java:** the `lookup` methods that turn a name into an enum constant, and their variants (`lookupByName`,
   `lookup`). Found on 2026-12-09: `Earthquake`, `TimedEffect`, `MonTimed`, `EffectNourish`, `GlyphType`,
   `Stats`, `EffectBaseType`, `EffectEnum`, `ProjectionEnum`, `ElementEnum`, `ObjectModifier`, `ObjectFlag`,
-  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType`, `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case), and, added 2026-12-23, `TerrainFlags`, `TerrainFeatureFlags` and `TrapEnum`. The rule covers any enum
+  `ObjectKindFlag`, `ObjPropertyType`, `RoomFlags`, `MessageType` (`lookup` and `lookupNoSentinel` only, since
+  2026-12-27; `lookupByName` is strict, see the next entry), `ObjectFlagType` and, added 2026-12-14, `EquipmentSlotsEnum` and `MonsterRaceFlag`, and, added 2026-12-21, `PlayerFlag` (`PlayerFlag.lookup` ignores case and takes `PF_` as optional; `ObjectFlag.lookup`, already listed, takes `OF_` as optional but is exact on case), and, added 2026-12-23, `TerrainFlags`, `TerrainFeatureFlags` and `TrapEnum`. The rule covers any enum
   `lookup` added later, whether or not it is on this list. **C:** the matching `*_name_to_idx`, `lookup_*` and
   `grab_name` functions, which compare the whole name with `streq` (exact) in some places and `my_stricmp` (case
   ignored) in others, and never with a prefix.
@@ -34,8 +35,8 @@ recorded here as the summary states them; fill in the detail when you next touch
   that is stricter than this entry is not a defect: the decision is that leniency is allowed everywhere, not that
   every method must be lenient. The sentinel finds (`X_NONE`, `X_MAX`) are a separate decision, 2026-12-06, and the
   per-enum entries below and elsewhere (`Earthquake.lookup`, the effect name, `ObjectModifier.lookup`,
-  `ObjectFlag.lookup`, `ElementEnum.lookup`, the `PROJ_` prefix) stay as the worked examples. `MessageType`'s ASCII-only
-  case folding is also separate.
+  `ObjectFlag.lookup`, `ElementEnum.lookup`, the `PROJ_` prefix) stay as the worked examples. `MessageType.lookupByName`
+  is strict, and has the next entry to itself.
 - **Why:** the lookups serve port-side callers that hold a constant's name as well as the data-file parsers, and one
   rule is easier to hold than seventeen. The data files write the bare upper-case name everywhere.
 - **Reach:** none from shipped data (checked for the effect names, 2026-12-09: none has a lower-case letter in the
@@ -81,6 +82,31 @@ recorded here as the summary states them; fill in the detail when you next touch
   tests predate this record; recorded 2026-12-21). `aCodeIsFoundOnlyInTheListForItsType` in
   `PlayerPropertyAssemblerTest` shows what the `code:` of a player property lets through (`rock` and `PF_ROCK`
   load) but is not the pin. The other lookups on the list above have no pin recorded here yet.
+
+### `MessageType.lookupByName` takes a message name in capitals only, where C ignores case
+
+- **Java:** `MessageType.lookupByName`, through `lookupStrictNoSentinel`. **C:** `message_lookup_by_name`
+  (`message.c`), which compares each name with `my_stricmp`.
+- **Differs:** C finds a message name in any case. Java finds it only as `list-message.h` spells it, in capitals. Both
+  refuse the `MSG_` prefix and `NONE`, both find `MAX`, and both read a message number the same way.
+  - `msgt:SUM_MONSTER`    C accepts, Java accepts
+  - `msgt:sum_monster`    C accepts, Java refuses
+  - `msgt:Sum_Monster`    C accepts, Java refuses
+  - `msgt:MSG_SUM_MONSTER`    C refuses, Java refuses
+  - `msgt:20`    C accepts, Java accepts
+- **Why:** a message name in a data file is held to the strict form: no prefix, correct capitals.
+- **Reach:** none from shipped data. No message name in the shipped files has a lower-case letter. Hand-edited and
+  modded files only: a lower-case name ends the load with an error that names the line. It applies wherever a file names
+  a message: `msgt:` in `summon.txt`, `projection.txt`, `monster_spell.txt` and `player_timed.txt`, `msg:` in
+  `blow_methods.txt`, and the critical-level lines of `constants.txt`.
+- **Revisit:** if a modded file that loads in C has to load here unchanged.
+- **Accepted:** 2026-12-27. It replaces the note that `MessageType` folded some non-ASCII letters (`hıt`), which
+  `lookupByName` no longer does.
+- **Pinned by:** `lookupNameNotInCapitalsIsRefusedHereWhereCAcceptsIt` in `MessageTypeTest`, for every name, and through
+  each reader or assembler by the tests whose names end in `HereWhereCAcceptsIt` or `WhereCIgnoresCase` in
+  `GameConstantsReaderTest`, `BlowMethodAssemblerTest`, `BlowMethodReaderTest`, `SummonAssemblerTest`,
+  `SummonReaderTest`, `MonsterSpellAssemblerTest`, `MonsterSpellReaderTest`, `PlayerTimedAssemblerTest`,
+  `ProjectionAssemblerTest` and `ProjectionReaderTest`.
 
 ## ItemObject
 

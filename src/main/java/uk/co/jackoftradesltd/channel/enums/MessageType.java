@@ -17,7 +17,10 @@
 
 package uk.co.jackoftradesltd.channel.enums;
 
+import uk.co.jackoftradesltd.channel.parser.ParseUtils;
+
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * Every kind of in-game message/sound event, each paired with the short string
@@ -28,15 +31,15 @@ import java.util.Locale;
  *
  * <p>Two deliberate differences from C:
  * <ul>
- *   <li>{@code MSG_NONE} is Java-only. It is a "no message type" default (used, for
- *       example, by {@code SummonAssembler} before parsing) and has no C counterpart. Because
- *       it is declared first, every ordinal is one higher than the C enum value, so do not
+ *   <li>{@code MSG_NONE} is Java-only. It means "no message type" and has no C counterpart. A
+ *       data-file record that names no message takes {@code MSG_GENERIC}, C's zero, and not this.
+ *       Because it is declared first, every ordinal is one higher than the C enum value, so do not
  *       use {@code ordinal()} as if it were the C {@code MSG_*} number.</li>
  *   <li>{@code MSG_MAX} is the end sentinel, as in C, and its sound key is {@code null},
  *       matching the C {@code NULL}.</li>
  * </ul>
  *
- * <p>Class MessageType coded before 260815, commented in full on 261001.
+ * <p>Class MessageType coded before 260815, commented in full on 261227.
  *
  * @author Rowan Crowther
  */
@@ -49,8 +52,10 @@ public enum MessageType {
     /** A generic message with no particular sound; C value 0.
      * <p>Constant MSG_GENERIC coded before 260815, commented in full on 261001. */
     MSG_GENERIC(""),
-    /** A character-creation (birth) message; has no sound.
-     * <p>Constant MSG_BIRTH coded before 260815, commented in full on 261001. */
+    /** A note about loading a savefile, such as a corrupted block; has no sound. C's {@code note()}
+     * ({@code savefile.c}) sends it to the splash screen. Despite the name, C does not use it for
+     * character creation.
+     * <p>Constant MSG_BIRTH coded before 260815, commented in full on 261227. */
     MSG_BIRTH(""),
     /** The player hits a monster.
      * <p>Constant MSG_HIT coded before 260815, commented in full on 261001. */
@@ -76,8 +81,9 @@ public enum MessageType {
     /** The player learns a new spell.
      * <p>Constant MSG_STUDY coded before 260815, commented in full on 261001. */
     MSG_STUDY("study"),
-    /** The player is teleported.
-     * <p>Constant MSG_TELEPORT coded before 260815, commented in full on 261001. */
+    /** The player teleports, or anyone is moved to a target; also a monster's "teleport to" and
+     * "teleport away" spells. A monster teleported by the plain effect is {@code MSG_TPOTHER}.
+     * <p>Constant MSG_TELEPORT coded before 260815, commented in full on 261227. */
     MSG_TELEPORT("teleport"),
     /** The player fires a missile.
      * <p>Constant MSG_SHOOT coded before 260815, commented in full on 261001. */
@@ -139,8 +145,8 @@ public enum MessageType {
     /** The player's hitpoints have dropped below the warning level.
      * <p>Constant MSG_HITPOINT_WARN coded before 260815, commented in full on 261001. */
     MSG_HITPOINT_WARN("hitpoint_warn"),
-    /** An artifact is activated.
-     * <p>Constant MSG_ACT_ARTIFACT coded before 260815, commented in full on 261001. */
+    /** The player activates a worn item, whether or not it is an artifact.
+     * <p>Constant MSG_ACT_ARTIFACT coded before 260815, commented in full on 261227. */
     MSG_ACT_ARTIFACT("act_artifact"),
     /** The player uses a staff.
      * <p>Constant MSG_USE_STAFF coded before 260815, commented in full on 261001. */
@@ -322,104 +328,104 @@ public enum MessageType {
     /** An object is identified as an artifact.
      * <p>Constant MSG_IDENT_ART coded before 260815, commented in full on 261001. */
     MSG_IDENT_ART("identify_art"),
-    /** A monster breathes the elements.
-     * <p>Constant MSG_BR_ELEMENTS coded before 260815, commented in full on 261001. */
+    /** The player breathes raw mana, the {@code MANA} projection; no monster spell uses it.
+     * <p>Constant MSG_BR_ELEMENTS coded before 260815, commented in full on 261227. */
     MSG_BR_ELEMENTS("breathe_elements"),
-    /** A monster breathes frost.
-     * <p>Constant MSG_BR_FROST coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes frost.
+     * <p>Constant MSG_BR_FROST coded before 260815, commented in full on 261227. */
     MSG_BR_FROST("breathe_frost"),
-    /** A monster breathes lightning.
-     * <p>Constant MSG_BR_ELEC coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes lightning.
+     * <p>Constant MSG_BR_ELEC coded before 260815, commented in full on 261227. */
     MSG_BR_ELEC("breathe_elec"),
-    /** A monster breathes acid.
-     * <p>Constant MSG_BR_ACID coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes acid.
+     * <p>Constant MSG_BR_ACID coded before 260815, commented in full on 261227. */
     MSG_BR_ACID("breathe_acid"),
-    /** A monster breathes poison gas.
-     * <p>Constant MSG_BR_GAS coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes poison gas.
+     * <p>Constant MSG_BR_GAS coded before 260815, commented in full on 261227. */
     MSG_BR_GAS("breathe_gas"),
-    /** A monster breathes fire.
-     * <p>Constant MSG_BR_FIRE coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes fire.
+     * <p>Constant MSG_BR_FIRE coded before 260815, commented in full on 261227. */
     MSG_BR_FIRE("breathe_fire"),
-    /** A monster breathes disenchantment.
-     * <p>Constant MSG_BR_DISEN coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes disenchantment.
+     * <p>Constant MSG_BR_DISEN coded before 260815, commented in full on 261227. */
     MSG_BR_DISEN("breathe_disenchant"),
-    /** A monster breathes chaos.
-     * <p>Constant MSG_BR_CHAOS coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes chaos.
+     * <p>Constant MSG_BR_CHAOS coded before 260815, commented in full on 261227. */
     MSG_BR_CHAOS("breathe_chaos"),
-    /** A monster breathes shards.
-     * <p>Constant MSG_BR_SHARDS coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes shards.
+     * <p>Constant MSG_BR_SHARDS coded before 260815, commented in full on 261227. */
     MSG_BR_SHARDS("breathe_shards"),
-    /** A monster breathes sound.
-     * <p>Constant MSG_BR_SOUND coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes sound.
+     * <p>Constant MSG_BR_SOUND coded before 260815, commented in full on 261227. */
     MSG_BR_SOUND("breathe_sound"),
-    /** A monster breathes light.
-     * <p>Constant MSG_BR_LIGHT coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes light.
+     * <p>Constant MSG_BR_LIGHT coded before 260815, commented in full on 261227. */
     MSG_BR_LIGHT("breathe_light"),
-    /** A monster breathes darkness.
-     * <p>Constant MSG_BR_DARK coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes darkness.
+     * <p>Constant MSG_BR_DARK coded before 260815, commented in full on 261227. */
     MSG_BR_DARK("breathe_dark"),
-    /** A monster breathes nether.
-     * <p>Constant MSG_BR_NETHER coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes nether.
+     * <p>Constant MSG_BR_NETHER coded before 260815, commented in full on 261227. */
     MSG_BR_NETHER("breathe_nether"),
-    /** A monster breathes nexus.
-     * <p>Constant MSG_BR_NEXUS coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes nexus.
+     * <p>Constant MSG_BR_NEXUS coded before 260815, commented in full on 261227. */
     MSG_BR_NEXUS("breathe_nexus"),
-    /** A monster breathes time.
-     * <p>Constant MSG_BR_TIME coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes time.
+     * <p>Constant MSG_BR_TIME coded before 260815, commented in full on 261227. */
     MSG_BR_TIME("breathe_time"),
-    /** A monster breathes inertia.
-     * <p>Constant MSG_BR_INERTIA coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes inertia.
+     * <p>Constant MSG_BR_INERTIA coded before 260815, commented in full on 261227. */
     MSG_BR_INERTIA("breathe_inertia"),
-    /** A monster breathes gravity.
-     * <p>Constant MSG_BR_GRAVITY coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes gravity.
+     * <p>Constant MSG_BR_GRAVITY coded before 260815, commented in full on 261227. */
     MSG_BR_GRAVITY("breathe_gravity"),
-    /** A monster breathes plasma.
-     * <p>Constant MSG_BR_PLASMA coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes plasma.
+     * <p>Constant MSG_BR_PLASMA coded before 260815, commented in full on 261227. */
     MSG_BR_PLASMA("breathe_plasma"),
-    /** A monster breathes force.
-     * <p>Constant MSG_BR_FORCE coded before 260815, commented in full on 261001. */
+    /** A monster or the player breathes force.
+     * <p>Constant MSG_BR_FORCE coded before 260815, commented in full on 261227. */
     MSG_BR_FORCE("breathe_force"),
-    /** A monster summons a monster.
-     * <p>Constant MSG_SUM_MONSTER coded before 260815, commented in full on 261001. */
+    /** A monster of no particular type is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_MONSTER coded before 260815, commented in full on 261227. */
     MSG_SUM_MONSTER("summon_monster"),
-    /** A monster summons an Ainu.
-     * <p>Constant MSG_SUM_AINU coded before 260815, commented in full on 261001. */
+    /** An Ainu is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_AINU coded before 260815, commented in full on 261227. */
     MSG_SUM_AINU("summon_ainu"),
-    /** A monster summons an undead.
-     * <p>Constant MSG_SUM_UNDEAD coded before 260815, commented in full on 261001. */
+    /** An undead is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_UNDEAD coded before 260815, commented in full on 261227. */
     MSG_SUM_UNDEAD("summon_undead"),
-    /** A monster summons an animal.
-     * <p>Constant MSG_SUM_ANIMAL coded before 260815, commented in full on 261001. */
+    /** An animal is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_ANIMAL coded before 260815, commented in full on 261227. */
     MSG_SUM_ANIMAL("summon_animal"),
-    /** A monster summons a spider.
-     * <p>Constant MSG_SUM_SPIDER coded before 260815, commented in full on 261001. */
+    /** A spider is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_SPIDER coded before 260815, commented in full on 261227. */
     MSG_SUM_SPIDER("summon_spider"),
-    /** A monster summons a hound.
-     * <p>Constant MSG_SUM_HOUND coded before 260815, commented in full on 261001. */
+    /** A hound is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_HOUND coded before 260815, commented in full on 261227. */
     MSG_SUM_HOUND("summon_hound"),
-    /** A monster summons a hydra.
-     * <p>Constant MSG_SUM_HYDRA coded before 260815, commented in full on 261001. */
+    /** A hydra is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_HYDRA coded before 260815, commented in full on 261227. */
     MSG_SUM_HYDRA("summon_hydra"),
-    /** A monster summons a demon.
-     * <p>Constant MSG_SUM_DEMON coded before 260815, commented in full on 261001. */
+    /** A demon is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_DEMON coded before 260815, commented in full on 261227. */
     MSG_SUM_DEMON("summon_demon"),
-    /** A monster summons a dragon.
-     * <p>Constant MSG_SUM_DRAGON coded before 260815, commented in full on 261001. */
+    /** A dragon is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_DRAGON coded before 260815, commented in full on 261227. */
     MSG_SUM_DRAGON("summon_dragon"),
-    /** A monster summons a greater undead.
-     * <p>Constant MSG_SUM_HI_UNDEAD coded before 260815, commented in full on 261001. */
+    /** A greater undead is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_HI_UNDEAD coded before 260815, commented in full on 261227. */
     MSG_SUM_HI_UNDEAD("summon_gr_undead"),
-    /** A monster summons a greater dragon.
-     * <p>Constant MSG_SUM_HI_DRAGON coded before 260815, commented in full on 261001. */
+    /** A greater dragon is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_HI_DRAGON coded before 260815, commented in full on 261227. */
     MSG_SUM_HI_DRAGON("summon_gr_dragon"),
-    /** A monster summons a greater demon.
-     * <p>Constant MSG_SUM_HI_DEMON coded before 260815, commented in full on 261001. */
+    /** A greater demon is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_HI_DEMON coded before 260815, commented in full on 261227. */
     MSG_SUM_HI_DEMON("summon_gr_demon"),
-    /** A monster summons a ringwraith.
-     * <p>Constant MSG_SUM_WRAITH coded before 260815, commented in full on 261001. */
+    /** A ringwraith is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_WRAITH coded before 260815, commented in full on 261227. */
     MSG_SUM_WRAITH("summon_ringwraith"),
-    /** A monster summons a unique.
-     * <p>Constant MSG_SUM_UNIQUE coded before 260815, commented in full on 261001. */
+    /** A unique is summoned, by a monster's spell or any other effect.
+     * <p>Constant MSG_SUM_UNIQUE coded before 260815, commented in full on 261227. */
     MSG_SUM_UNIQUE("summon_unique"),
     /** The player wields an object.
      * <p>Constant MSG_WIELD coded before 260815, commented in full on 261001. */
@@ -502,8 +508,8 @@ public enum MessageType {
     /** A monster multiplies.
      * <p>Constant MSG_MULTIPLY coded before 260815, commented in full on 261001. */
     MSG_MULTIPLY("multiply"),
-    /** A scramble message; the C list gives it the sound key "scramble".
-     * <p>Constant MSG_SCRAMBLE coded before 260815, commented in full on 261001. */
+    /** The player's stats are scrambled, the {@code SCRAMBLE} timed effect that nexus can cause.
+     * <p>Constant MSG_SCRAMBLE coded before 260815, commented in full on 261227. */
     MSG_SCRAMBLE("scramble"),
     /**
      * End-of-list sentinel and count marker; the sound key is {@code null}, as in C.
@@ -517,9 +523,9 @@ public enum MessageType {
      * empty for {@code MSG_NONE}, {@code MSG_GENERIC} and {@code MSG_BIRTH}, and
      * {@code null} for {@code MSG_MAX}.
      *
-     * <p>Field messageString coded before 260815, commented in full on 261001.
+     * <p>Field messageSoundKey coded before 260815, commented in full on 261001.
      */
-    private String messageString;
+    private final String messageSoundKey;
 
     /**
      * Bind a message type to its sound key.
@@ -529,30 +535,32 @@ public enum MessageType {
      * @param messageString the sound-lookup key; {@code null} only for {@code MSG_MAX}
      */
     MessageType(String messageString) {
-        this.messageString = messageString;
+        this.messageSoundKey = messageString;
     }
 
     /**
-     * Read back this message type's sound key. There is no C equivalent; C reads the
-     * string straight from the {@code MSG()} table entry.
+     * Read back this message type's sound key. This is the port of {@code message_sound_name()} in
+     * {@code message.c}, which returns {@code NULL} for {@code MSG_MAX} and for any number outside the
+     * list. {@code MSG_NONE} is Java-only, so C has no answer for it.
      *
-     * <p>Function getMessageString coded before 260815, commented in full on 261001.
+     * <p>Function getMessageSoundKey coded before 260815, renamed from getMessageString on 261226,
+     * commented in full on 261227.
      *
      * @return the sound-lookup key: empty for {@code MSG_NONE}, {@code MSG_GENERIC} and
      * {@code MSG_BIRTH}, {@code null} for {@code MSG_MAX}
      */
-    public String getMessageString() {
-        return messageString;
+    public String getMessageSoundKey() {
+        return messageSoundKey;
     }
 
     /**
      * Find the message type named by a data-file token, which may be either a C
      * {@code MSG_*} number or a name without its {@code MSG_} prefix. This is the port of
      * {@code message_lookup_by_name()} in {@code message.c}, with {@code null} standing in
-     * for C's {@code -1}.
+     * for C's {@code -1}. It differs from C in one way: a name must be in capitals.
      *
-     * <p>The numeric path follows C's {@code strtoul(name, &pe, 10)} followed by
-     * {@code contains_only_spaces(pe)}:
+     * <p>{@link ParseUtils#isTextNumber(String)} reads the number, following C's
+     * {@code strtoul(name, &pe, 10)} and {@code contains_only_spaces(pe)}:
      * <ul>
      *   <li>Leading whitespace ({@code ' '}, {@code '\t'}, {@code '\n'}, {@code '\v'},
      *       {@code '\f'}, {@code '\r'}, the C {@code isspace} set) is skipped, then one
@@ -560,80 +568,145 @@ public enum MessageType {
      *       stops the conversion, as in C.</li>
      *   <li>After the digits only {@code ' '} and {@code '\t'} may follow; anything else
      *       gives no match.</li>
-     *   <li>A minus sign on a non-zero number gives no match, because {@code strtoul}
-     *       wraps it to a huge unsigned value that fails {@code number < MSG_MAX}.
-     *       {@code "-0"} is still 0, {@code MSG_GENERIC}.</li>
+     *   <li>A minus sign wraps the number in unsigned 64-bit arithmetic, as {@code strtoul} does.
+     *       {@code "-0"} is still 0, {@code MSG_GENERIC}, and {@code "-5"} is far too big to be a
+     *       message number. Only a figure close to 2^64 wraps back into range:
+     *       {@code "-18446744073709551611"} is 5, {@code MSG_DROP}, in C and here.</li>
      *   <li>The accepted range is 0 to 152, the C {@code MSG_GENERIC} to {@code MSG_SCRAMBLE};
-     *       {@code MSG_MAX} itself is not reachable by number. The bound is written as the
-     *       literal {@code 153}, the C value of {@code MSG_MAX}, so it must be updated by hand
-     *       if the list ever changes.</li>
+     *       {@code MSG_MAX} itself is not reachable by number. C's {@code MSG_MAX} is one less than
+     *       the Java ordinal, so the bound follows the list if it changes.</li>
      *   <li>The C number is mapped to the constant at {@code ordinal + 1}, stepping over
      *       the Java-only {@code MSG_NONE}.</li>
      * </ul>
      *
-     * <p>If no digits were converted, the token is matched case-insensitively against the
-     * C names ({@code "HIT"}, {@code "max"}). {@code MSG_MAX} is reachable by name, as in
-     * C, but {@code "none"} gives no match because {@code MSG_NONE} has no C counterpart.
-     * Leading or trailing spaces are not stripped on the name path.
+     * <p>Any other token is looked up as a name by {@link #lookupStrictNoSentinel(String)}. C does
+     * not try a token with digits in front, such as {@code "5x"}, as a name; no name starts that
+     * way, so the answer is the same. {@code "MAX"} gives {@code MSG_MAX}, as in C, but
+     * {@code "NONE"} gives no match because {@code MSG_NONE} has no C counterpart. Leading or
+     * trailing spaces are not stripped from a name.
      *
-     * <p>Accepted deviation (decided 261023): C's {@code my_stricmp} folds ASCII letters
-     * only, while {@code toUpperCase(Locale.ROOT)} also folds some non-ASCII letters
-     * ({@code 'ı'} to {@code 'I'}, {@code 'ſ'} to {@code 'S'}), so a name such as
-     * {@code "hıt"} matches {@code MSG_HIT} here but nothing in C. The data files are ASCII.
+     * <p>Accepted deviation (decided 261227): C compares names with {@code my_stricmp}, which ignores
+     * case, so C finds {@code "hit"} and this method does not. The shipped data files write every
+     * message name in capitals. The entry is in {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Function lookupByName coded on 261001, leading-whitespace fix 261023, commented in
-     * full on 261023.
+     * <p>Function lookupByName coded on 261001, leading-whitespace fix 261023, moved to
+     * {@code ParseUtils.isTextNumber} and the strict name lookup on 261226, commented in full on
+     * 261227.
      *
      * @param name the token to look up; must not be {@code null}
      * @return the matching message type, or {@code null} where C returns {@code -1}
      */
     public static MessageType lookupByName(String name) {
-        StringBuilder number = new StringBuilder();
-        boolean foundNumber = false;
-        boolean foundSpace = false;
-        boolean foundElse = false;
-        boolean signFound = false;
-        int sign = 0;
-        for (char c : name.toCharArray()) {
-            if ((c == '+' || c == '-') && !signFound && !foundNumber && !foundSpace) {
-                signFound = true;
-                if (c == '+')
-                    sign = 1;
-                if (c == '-')
-                    sign = -1;
-            } else if ((c == '\t' || c == '\f' || c == '\013' || c == ' ' || c == '\r' || c == '\n')
-                    && !foundNumber && !signFound) {
-                // Ignore leading spaces
-            } else if (c >= '0' && c <= '9' && !foundSpace) {
-                foundNumber = true;
-                number.append(c);
-            } else if (c == ' ' || c == '\t') {
-                foundSpace = true;
-            } else {
-                foundElse = true;
-                break;
-            }
-        }
-        
-        try {
-            if (foundNumber && !foundElse) {
-                int ordinal = Integer.parseInt(number.toString());
-                
-                if (signFound) {
-                    if (sign == -1 && ordinal != 0)
-                        return null;
-                }
-                
-                if (ordinal < 0 || ordinal >= 153)
-                    return null;
-                return MessageType.values()[ordinal + 1];
-            }
-            if (name.equalsIgnoreCase("none"))
-                return null;
-            String value = "MSG_" + name.toUpperCase(Locale.ROOT);
-            return MessageType.valueOf(value);
-        } catch (Exception e) {
+        int index = ParseUtils.isTextNumber(name);
+        // MSG_NONE is Java-only and comes first, so a C number is one less than the Java ordinal.
+        if (index >= MSG_MAX.ordinal() - 1)
             return null;
-        }
+        if (index >= 0)
+            return MessageType.values()[index + 1];
+
+        // Strict by choice: C ignores case here, the port does not. No sentinel, as C has no NONE.
+        return lookupStrictNoSentinel(name);
+    }
+
+    /**
+     * Find a message type by name, ignoring case and with the {@code MSG_} prefix optional:
+     * {@code "HIT"}, {@code "hit"}, {@code "MSG_HIT"} and {@code "msg_hit"} all give
+     * {@code MSG_HIT}. Nothing is trimmed, so {@code " hit"} gives {@code null}. This follows the
+     * rule for every enum {@code lookup(String)} in {@code docs/Accepted_Deviations.md}.
+     *
+     * <p>It takes names only, not C message numbers, and it finds the Java-only {@code MSG_NONE};
+     * {@link #lookupNoSentinel(String)} refuses that one. For a token from a data file, use
+     * {@link #lookupByName(String)}.
+     *
+     * <p>The name is folded with {@code toUpperCase(Locale.ROOT)}, which also folds a few non-ASCII
+     * letters, so {@code "hıt"} (dotless i) gives {@code MSG_HIT}.
+     *
+     * <p>Function lookup coded on 261226, commented in full on 261227.
+     *
+     * @param name the message name, with or without the {@code MSG_} prefix; may be {@code null}
+     * @return the matching message type, {@code MSG_NONE} included, or {@code null} for an unknown
+     * name or {@code null}
+     */
+    public static MessageType lookup(String name) {
+        if (name == null) return null;
+
+        if (!name.toUpperCase(Locale.ROOT).startsWith("MSG_"))
+            name = "MSG_" + name;
+
+        String search = name.toUpperCase(Locale.ROOT);
+
+        return Stream.of(values()).filter(p -> p.name().equalsIgnoreCase(search))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Find a C message type by name, ignoring case and with the {@code MSG_} prefix optional. This is
+     * {@link #lookup(String)} with the Java-only {@code MSG_NONE} answered as "not found", so
+     * {@code "none"} and {@code "MSG_NONE"} give {@code null}.
+     *
+     * <p>{@code "max"} still gives {@code MSG_MAX}, because C's own name table has a {@code MAX} row.
+     *
+     * <p>Function lookupNoSentinel coded on 261226, commented in full on 261227.
+     *
+     * @param name the message name, with or without the {@code MSG_} prefix; may be {@code null}
+     * @return the matching message type, or {@code null} for {@code MSG_NONE}, an unknown name or
+     * {@code null}
+     */
+    public static MessageType lookupNoSentinel(String name) {
+        MessageType result = lookup(name);
+
+        if (result == MSG_NONE)
+            return null;
+
+        return result;
+    }
+
+    /**
+     * Find a message type by its bare name: no {@code MSG_} prefix, and capitals exactly as in
+     * {@code list-message.h}. {@code "HIT"} gives {@code MSG_HIT}, while {@code "hit"} and
+     * {@code "MSG_HIT"} give {@code null}. Nothing is trimmed, so {@code "HIT "} gives {@code null}
+     * too. {@link #lookup(String)} is the form that ignores case and takes the prefix as optional.
+     *
+     * <p>Both {@code "NONE"} and {@code "MAX"} are found, as {@code MSG_NONE} and {@code MSG_MAX}. C
+     * has no {@code NONE}; {@link #lookupStrictNoSentinel(String)} refuses it, and is the one to use
+     * for a name from a data file.
+     *
+     * <p>Function lookupStrict coded on 261226, commented in full on 261227.
+     *
+     * @param name the bare message name, without the {@code MSG_} prefix; may be {@code null}
+     * @return the matching message type, {@code MSG_NONE} included, or {@code null} for a prefixed
+     * name, a name in the wrong case, an unknown name or {@code null}
+     */
+    public static MessageType lookupStrict(String name) {
+        if (name == null) return null;
+
+        String search = "MSG_" + name;
+
+        return Stream.of(values()).filter(m -> m.name().equals(search))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Find a C message type by its bare name, written exactly as {@code list-message.h} writes it.
+     * This is {@link #lookupStrict(String)} with the Java-only {@code MSG_NONE} answered as "not
+     * found", so {@code "HIT"} gives {@code MSG_HIT}, while {@code "hit"}, {@code "MSG_HIT"} and
+     * {@code "NONE"} all give {@code null}.
+     *
+     * <p>{@code "MAX"} still gives {@code MSG_MAX}, because C's own name table has a {@code MAX} row.
+     *
+     * <p>{@link #lookupByName(String)} calls this for a token that is not a number.
+     *
+     * <p>Function lookupStrictNoSentinel coded on 261226, commented in full on 261227.
+     *
+     * @param name the bare message name, without the {@code MSG_} prefix; may be {@code null}
+     * @return the matching message type, or {@code null} for {@code "NONE"}, a prefixed name, a name
+     * in the wrong case, an unknown name or {@code null}
+     */
+    public static MessageType lookupStrictNoSentinel(String name) {
+        MessageType result = lookupStrict(name);
+
+        if (result == MSG_NONE) return null;
+
+        return result;
     }
 }

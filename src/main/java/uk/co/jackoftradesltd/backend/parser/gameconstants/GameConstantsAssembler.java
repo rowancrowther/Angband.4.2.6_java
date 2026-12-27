@@ -56,11 +56,12 @@ import java.util.List;
  *   <li>The {@code chance} and {@code dice} of the O-combat level lines are {@code uint} in C, so a
  *   leading {@code -} is refused even on {@code -0}, and a {@code chance} of 0 is refused.</li>
  *   <li>The message of a level line goes through {@code message_lookup_by_name()}, here
- *   {@link MessageType#lookupByName}. It accepts a name (case-insensitive, without the {@code MSG_}
+ *   {@link MessageType#lookupByName}. It accepts a name (in capitals, without the {@code MSG_}
  *   prefix) or a number from 0 to 152, and returns {@code null} for anything else: an unknown name,
  *   {@code NONE}, which C has no message for, a number of 153 or more, or a negative number other than
  *   {@code -0}. C returns {@code -1} for each of these and the handler returns
- *   {@code INVALID_MESSAGE}; here a {@code null} throws a {@link DataFileParseException}.</li>
+ *   {@code INVALID_MESSAGE}; here a {@code null} throws a {@link DataFileParseException}. A name
+ *   not in capitals is refused too, which is listed with the differences below.</li>
  *   <li>A label set twice keeps the later value, as in C.</li>
  * </ul>
  *
@@ -77,6 +78,8 @@ import java.util.List;
  *   C's {@code *tok == '-'} test, and C loads the wrapped unsigned number. Java wraps by
  *   {@link Integer#MAX_VALUE} in {@code wrapUint} instead (accepted 261218), so the value differs
  *   and two edges end in a builder refusal. A bare {@code -5} is refused in both.</li>
+ *   <li>A message name must be in capitals. C ignores case, so {@code hit_good} loads in C and is
+ *   refused here (accepted 261227, see {@link MessageType#lookupByName}).</li>
  *   <li>The builder also refuses a {@code -1} cutoff in the middle of the melee or ranged list, a
  *   Java-only rule confirmed on 261002 (see {@link GameConstantsData}).</li>
  *   <li>The file name for the messages is kept in an instance field, so one assembler must not be
@@ -84,7 +87,8 @@ import java.util.List;
  * </ul>
  *
  * <p>Class GameConstantsAssembler coded before 260915, commented in full on 261025, updated on
- * 261105 for the removal of the soft-error path and on 261218 for the O-combat wrap.
+ * 261105 for the removal of the soft-error path, on 261218 for the O-combat wrap and on 261227 for
+ * the strict message names.
  *
  * @author Rowan Crowther
  */

@@ -119,9 +119,10 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      *       so {@code isEmpty()} is never called on a null.</li>
      *   <li><strong>A present {@code msg:}</strong> is resolved by
      *       {@link MessageType#lookupByName}, the port of [C] {@code message.c}'s
-     *       {@code message_lookup_by_name}. That takes a name, matched ignoring case, or a
-     *       number below C's {@code MSG_MAX}, so {@code msg:mon_hit} and {@code msg:34} both
-     *       give {@code MSG_MON_HIT}. A value it cannot resolve ends the load, as
+     *       {@code message_lookup_by_name}. That takes a name in capitals or a number below
+     *       C's {@code MSG_MAX}, so {@code msg:MON_HIT} and {@code msg:34} both give
+     *       {@code MSG_MON_HIT}. C ignores case, so {@code msg:mon_hit} loads in C and is
+     *       refused here, an accepted deviation. A value it cannot resolve ends the load, as
      *       {@code parse_meth_message_type} returns
      *       {@code PARSE_ERROR_INVALID_MESSAGE}.</li>
      *   <li><strong>{@code act:}</strong> strings are reversed, as C holds them. The grammar
@@ -148,7 +149,8 @@ public class BlowMethodAssembler implements Assembler<BlowMethodParseRecord, Lis
      * the leading {@code -} check, out-of-range refusal and the {@code act:} reversal on 261107, error order noted 261107,
      * token name corrected from {@code INTEGER} to {@code UINT} on 261112, and from {@code UINT}
      * to {@code BOOL_INT}, with the text after the number noted, on 261211, re-checked clause by
-     * clause against {@code mon-init.c} and {@code message.c} on 261214.
+     * clause against {@code mon-init.c} and {@code message.c} on 261214, and updated on 261227 for the
+     * strict message names.
      *
      * @param records  the raw parse records, in file order
      * @param filename the name of the data file, used in the error messages

@@ -54,8 +54,9 @@ import java.util.List;
  *   <li>the <em>optional</em> {@code msgt:} directive - 49 of the 91 shipped records omit it,
  *       and C's {@code parse_mon_spell_message_type} simply never runs for an absent line. When
  *       it is present it goes through {@link MessageType#lookupByName}, the port of
- *       {@code message_lookup_by_name}, so it is case-blind, may be a number, and cannot be
- *       {@code NONE};</li>
+ *       {@code message_lookup_by_name}, so it may be a name or a number, and cannot be
+ *       {@code NONE}. A name must be in capitals, where C ignores case: an accepted
+ *       deviation;</li>
  *   <li>the <em>unsigned</em> {@code hit:}, which C reads with {@code parser_getuint} and refuses
  *       if the text starts with {@code -}; an absent {@code hit:} is 0, the {@code mem_zalloc}
  *       value;</li>
@@ -85,7 +86,7 @@ import java.util.List;
  *
  * <p>Class MonsterSpellAssembler coded before 260915, commented in full on 261027, name bullet
  * updated on 261219 for the move to {@code MonsterSpell.lookup}; failure and level paragraphs
- * corrected on 261219.
+ * corrected on 261219, and the {@code msgt:} bullet on 261227 for the strict message names.
  *
  * @author Rowan Crowther
  */

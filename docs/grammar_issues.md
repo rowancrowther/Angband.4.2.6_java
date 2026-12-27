@@ -30,6 +30,10 @@ Found 2026-10-17 during `/port backend/parser/SummonReader.java`. Partly fixed.
   `aColonEndsTheMessageTypeAndTheRestOfTheLineIsIgnoredAsInC`, `leadingColonsBeforeAMessageTypeAreSkippedAsInC` and
   `aMessageTypeWithNoTokenBetweenItsColonsIsRefusedAsInC` in `SummonReaderTest`. The `race-flag:` and `uniques:` bullets below
   are unchanged and still open. The bullet above describes the state before the fix.]
+  **Update 26-12-27:** `MessageType.lookupByName` now takes a name in capitals only, by choice, so `sum_monster` is refused again where C
+  accepts it ("Enum lookups" in `docs/Accepted_Deviations.md`). Numbers load as before.
+  `lowerCaseOrNumericMessageTypesLoadAsInC` is split into `aMessageTypeNotInCapitalsIsRefusedHereWhereCAcceptsIt` and
+  `numericMessageTypesLoadAsInC`.
 - C reads `uniques:` as `int`, with `strtol` in base 0. `SummonLexer.g4:89-90` `INTEGER` is `'-'? ('0'..'9')+`, so
   `uniques:0x1` is a lexer error, and a trailing field (`uniques:1:x`, which C ignores) is too. The meaning of the
   values the lexer does accept is in `docs/Assembler_Issues.md`.
@@ -1788,6 +1792,10 @@ Found 2026-10-18 during `/port backend/parser/ProjectionReader.java`. [<span sty
 
 Found 2026-10-18 during `/port backend/parser/ProjectionReader.java`. [<span style="color:#006400">**CLOSED**</span> 26-11-20: `msgt:` now pushes `MSGT_FREE_TEXT`, whose one token `STRING_TO_COLON` (renamed `MSGT_STRING` the same day) takes the rest of the line and pops, so a bad value no longer leaves the lexer in a mode that never pops (the 34 and 29 errors below are gone). `ProjectionAssembler.resolveMsgt` drops leading colons and cuts the value at the next colon before `MessageType.lookupByName`, as `strtok(cline, ":")` does for a `sym`, so the number and any-case handling is reachable from a data file. Checked on 38 values in the first and the last record: `br_acid`, `20`, `+20`, `-0`, `152`, `MAX`, `BR_ACID:x`, `::BR_ACID` and `20:x` load; `153`, `-1`, `20x`, `0x14`, `NONE`, `BR_ACID ` (blank kept), `:` and `:x` are refused. `aLowerCaseOrNumericMsgtIsAHardErrorWhereCAcceptsBoth` is rewritten as `aLowerCaseOrNumericMsgtLoadsAsInC`, with `aNumberOutsideTheMessageRangeOrWithTrailingTextIsRefusedAsInC`, `aColonEndsTheMsgtValueAndTheRestOfTheLineIsIgnoredAsInC`, `leadingColonsBeforeAMsgtValueAreSkippedAsInC` and `aMsgtWithNoTokenBetweenItsColonsIsRefusedAsInC` in `ProjectionReaderTest`. The bullets below describe the state before the fix.]
 
+**Update 26-12-27:** `MessageType.lookupByName` now takes a name in capitals only, by choice, so `br_acid` is refused again where C accepts
+it ("Enum lookups" in `docs/Accepted_Deviations.md`). Numbers load as before. `aLowerCaseOrNumericMsgtLoadsAsInC` is split
+into `aMsgtNotInCapitalsIsRefusedHereWhereCAcceptsIt` and `aNumericMsgtLoadsAsInC`.
+
 - C reads `msgt:` as a `sym` and `message_lookup_by_name` in `message.c` matches it case-insensitively against the names in
   `list-message.h`, or takes a number below `MSG_MAX`.
 - `msgt:` pushes `FLAG_MODE`, whose only token is `FLAG`, `('A'..'Z') ('A'..'Z' | '_' | '0'..'9')*` from `imports/Flags.g4`. So
@@ -2126,6 +2134,9 @@ Found 2026-10-19 during `/port GameConstantsReader.java`; rewritten 2026-11-22 a
 - [<span style="color:#006400">**CLOSED**</span> 26-11-22] Message names. `hit_good`, `HIT_good`, `STORE3` and the number `12` load as `message_lookup_by_name` reads them, and `153`, `-1`, `12x`
   and a name with a trailing blank are refused. Pinned by `aMessageNameOfAnyCaseLoadsAsInC`, `aMessageNameWithADigitLoadsAsInC` and
   `aNumericMessageLoadsBelowMsgMaxAsInC`.
+  **Update 26-12-27:** `MessageType.lookupByName` now takes a name in capitals only, by choice, so `hit_good` and `HIT_good` are refused
+  where C accepts them ("Enum lookups" in `docs/Accepted_Deviations.md`). `aMessageNameOfAnyCaseLoadsAsInC` is replaced by
+  `aMessageNameNotInCapitalsIsRefusedHereWhereCAcceptsIt`.
 - `GC_NAME` is lower-case letters and hyphens only, so an upper-case category is a syntax error where C reports an undefined directive;
   both refuse the file.
 - [<span style="color:#006400">**CLOSED**</span> 26-11-25] Was open, a regression from the `GC_MSG` change. An indented line is a syntax error. The imported `INDENT` rule skips blanks at column 0, but

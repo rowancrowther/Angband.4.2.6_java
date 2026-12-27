@@ -1015,12 +1015,28 @@ class ProjectionAssemblerTest {
     }
 
     /**
-     * Names are matched case-insensitively after a {@code MSG_} prefix, as {@code my_stricmp} does.
+     * A name must be in capitals. {@code message_lookup_by_name} compares with {@code my_stricmp},
+     * so C loads {@code br_acid} and {@code Br_Acid}; here they stop the load, the accepted deviation
+     * in {@code docs/Accepted_Deviations.md}.
      */
     @Test
-    void msgtNamesAreCaseInsensitive() {
-        Object[][] cases = {{"BR_ACID", MessageType.MSG_BR_ACID}, {"br_acid", MessageType.MSG_BR_ACID},
-                {"Br_Acid", MessageType.MSG_BR_ACID}, {"GENERIC", MessageType.MSG_GENERIC}};
+    void aMsgtNameNotInCapitalsStopsTheLoadHereWhereCAcceptsIt() {
+        for (String value : new String[]{"br_acid", "Br_Acid"}) {
+            List<ProjectionParseRecord> records = validFile();
+            records.set(MAKE_DOOR, withMsgt(records.get(MAKE_DOOR), value));
+
+            DataFileParseException e = assembleAndStop(records);
+
+            assertTrue(e.getMessage().contains("an illegal message value: " + value), value + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * A name is looked up without its {@code MSG_} prefix, as C's table holds it.
+     */
+    @Test
+    void msgtNamesInCapitalsResolve() {
+        Object[][] cases = {{"BR_ACID", MessageType.MSG_BR_ACID}, {"GENERIC", MessageType.MSG_GENERIC}};
         for (Object[] c : cases) {
             Projection proj = assembleWith(MAKE_DOOR, withMsgt(validFile().get(MAKE_DOOR), (String) c[0]));
 

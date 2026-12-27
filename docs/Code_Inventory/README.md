@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-26
+**Date:** 2026-12-27
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7395 items.
-- Checked (every one of the four boxes ticked): 206 of 634 files, 1543 of 7395 items.
+- 634 files, 7399 items.
+- Checked (every one of the four boxes ticked): 207 of 634 files, 1553 of 7399 items.
 
 ## Packages
 
@@ -72,7 +72,7 @@
 - [x] [`channel/colour`](channel_colour.md) — 2 files, 17 items
 - [x] [`channel/corechannel`](channel_corechannel.md) — 2 files, 8 items
 - [x] [`channel/directories`](channel_directories.md) — 1 files, 29 items
-- [x] [`channel/enums`](channel_enums.md) — 9 files, 43 items
+- [x] [`channel/enums`](channel_enums.md) — 9 files, 47 items
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 13 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [ ] [`channel/messages/data`](channel_messages_data.md) — 22 files, 120 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 6175 ticked boxes carried over onto matching items.
+- 6215 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

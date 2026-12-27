@@ -124,10 +124,12 @@ class MonsterSpellAssemblerTest {
     }
 
     @Test
-    void msgtIsCaseBlind() throws Exception {
+    void msgtNotInCapitalsStopsTheLoadHereWhereCAcceptsIt() throws Exception {
+        // message_lookup_by_name() uses my_stricmp, so C loads all three. Names are strict here
+        // (docs/Accepted_Deviations.md, "Enum lookups").
         assertEquals("MSG_BR_ACID", msgtOf("BR_ACID"));
-        assertEquals("MSG_BR_ACID", msgtOf("br_acid"));
-        assertEquals("MSG_BR_ACID", msgtOf("Br_Acid"));
+        assertThrows(DataFileParseException.class, () -> msgtOf("br_acid"));
+        assertThrows(DataFileParseException.class, () -> msgtOf("Br_Acid"));
     }
 
     @Test

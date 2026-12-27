@@ -241,12 +241,17 @@ class PlayerTimedAssemblerTest {
     // ---- msgt -------------------------------------------------------------
 
     @Test
-    @DisplayName("msgt: resolves a message name, without regard to case")
-    void msgtResolvesWithoutRegardToCase() {
+    @DisplayName("msgt: resolves a message name in capitals")
+    void msgtResolvesAMessageName() {
         assertEquals(MessageType.MSG_HIT, assembleOne(fields("", "", "", "", "HIT", "", "", "", "", "", "",
                 List.of())).getMsgT());
-        assertEquals(MessageType.MSG_HIT, assembleOne(fields("", "", "", "", "hit", "", "", "", "", "", "",
-                List.of())).getMsgT());
+    }
+
+    @Test
+    @DisplayName("a msgt: name not in capitals is refused here where C, which ignores case, accepts it")
+    void aMsgtNotInCapitalsIsRefusedHereWhereCAcceptsIt() {
+        assertStopsTheLoad(fields("", "", "", "", "hit", "", "", "", "", "", "", List.of()),
+                "has an illegal message type value: hit");
     }
 
     @Test

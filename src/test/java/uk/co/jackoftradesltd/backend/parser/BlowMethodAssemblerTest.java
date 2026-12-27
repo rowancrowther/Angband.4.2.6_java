@@ -285,8 +285,6 @@ class BlowMethodAssemblerTest {
     static Stream<Arguments> msgValuesC() {
         return Stream.of(
                 Arguments.of("MON_HIT", MessageType.MSG_MON_HIT),
-                Arguments.of("mon_hit", MessageType.MSG_MON_HIT),
-                Arguments.of("Mon_Hit", MessageType.MSG_MON_HIT),
                 Arguments.of("MAX", MessageType.MSG_MAX),
                 Arguments.of("34", MessageType.MSG_MON_HIT),
                 Arguments.of("0", MessageType.MSG_GENERIC),
@@ -320,6 +318,14 @@ class BlowMethodAssemblerTest {
     void msgThatCRefusesEndsTheLoad(String msg) {
         // message_lookup_by_name returns -1, so parse_meth_message_type returns
         // PARSE_ERROR_INVALID_MESSAGE. NONE is Java-only and 153 is C's MSG_MAX.
+        assertThrows(DataFileParseException.class, () -> withMsg(msg));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mon_hit", "Mon_Hit", "max"})
+    void aMsgNotInCapitalsIsRefusedHereWhereCAcceptsIt(String msg) {
+        // message_lookup_by_name compares with my_stricmp, so C loads all three. Names are strict
+        // here (docs/Accepted_Deviations.md, "Enum lookups").
         assertThrows(DataFileParseException.class, () -> withMsg(msg));
     }
 

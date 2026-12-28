@@ -10,67 +10,67 @@
 
 ### **`Combiner`** — *public interface (top-level)*
   - Outline: The contract every "combining algorithm" implements: the rule Angband uses to fold several equipment slots' contributions to one displayed property (a resistance, a stat bonus, a sustain flag) down to the single figure shown on the character sheet.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.UI_ENTRY_UNKNOWN_VALUE`** → `int` — *field*
   - Outline: Sentinel meaning the true value is not yet known to the player.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.UI_ENTRY_VALUE_NOT_PRESENT`** → `int` — *field*
   - Outline: Sentinel meaning there is no contribution to combine at all, for instance because the corresponding equipment slot is empty.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.UI_ENTRY_RESIST0_RES_VUL`** → `int` — *field*
   - Outline: Sentinel used only by the `RESIST_0` row, meaning a source provides both a resistance and a vulnerability to the same element without providing an immunity to it.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.init(int, int)`** → `void` — *method*
   - Outline: Begins a fresh streaming fold, seeding it with the first contribution.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.accum(int, int)`** → `void` — *method*
   - Outline: Folds one further contribution into the running state started by `#init(int, int) init`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.finish()`** → `UIEntryCombinerState` — *method*
   - Outline: Completes the streaming fold and returns the combined result.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *method*
   - Outline: Combines a whole run of contributions in one call, without going through `#init(int, int) init`/`#accum(int, int) accum`/`#finish() finish`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Combiner.clone()`** → `Combiner` — *method*
   - Outline: Returns an independent copy of this combiner.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`Flag.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/Flag.java)
 

@@ -33,7 +33,7 @@ import java.util.List;
  * <p>Every contribution is a pair - a "value" and an "auxiliary" value, whose meaning varies by
  * algorithm (a permanent effect paired with a time-dependent one, or a stat modifier paired with its
  * sustain flag) - and there are two ways to combine a run of them, matching the C doc comment on
- * {@code struct ui_entry_combiner_state}:
+ * {@code struct ui_entry_combiner_funcs}:
  *
  * <ul>
  *   <li>streaming: {@link #init(int, int) init} the fold with the first pair, {@link #accum(int, int)
@@ -55,16 +55,16 @@ import java.util.List;
  * copy of an un-initialized prototype is how a caller gets a fresh, isolated fold without sharing
  * mutable state the way the C's stateless functions can.
  *
- * @author Rowan Crowther
+ * <p>Class Combiner coded on 260830, commented in full on 260915, C struct name corrected on 261228.
  *
- * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+ * @author Rowan Crowther
  */
 public interface Combiner extends Cloneable {
     /**
      * Sentinel meaning the true value is not yet known to the player. Mirrors the C's
      * {@code UI_ENTRY_UNKNOWN_VALUE}, defined as {@code (INT_MAX)} in {@code ui-entry-combiner.h}.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Field UI_ENTRY_UNKNOWN_VALUE coded on 260830, commented in full on 260915.
      */
     int UI_ENTRY_UNKNOWN_VALUE = Integer.MAX_VALUE;
 
@@ -73,7 +73,7 @@ public interface Combiner extends Cloneable {
      * corresponding equipment slot is empty. Mirrors the C's {@code UI_ENTRY_VALUE_NOT_PRESENT},
      * defined as {@code (INT_MAX - 1)} in {@code ui-entry-combiner.h}.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Field UI_ENTRY_VALUE_NOT_PRESENT coded on 260830, commented in full on 260915.
      */
     int UI_ENTRY_VALUE_NOT_PRESENT = Integer.MAX_VALUE - 1;
 
@@ -83,7 +83,12 @@ public interface Combiner extends Cloneable {
      * {@code UI_ENTRY_RESIST0_RES_VUL}, defined as {@code (INT_MAX - 2)} in
      * {@code ui-entry-combiner.h}.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>The {@code ADD} row caps a sum at this same number, as {@code add_combine_accum_help} in
+     * {@code ui-entry-combiner.c} does, so a capped {@code ADD} total cannot be told apart from this
+     * sentinel by its value alone.
+     *
+     * <p>Field UI_ENTRY_RESIST0_RES_VUL coded on 260830, commented in full on 260915, ADD cap noted
+     * on 261228.
      */
     int UI_ENTRY_RESIST0_RES_VUL = Integer.MAX_VALUE - 2;
 
@@ -94,10 +99,10 @@ public interface Combiner extends Cloneable {
      * state, to be extended by {@link #accum(int, int) accum} and read off by {@link #finish()
      * finish}.
      *
+     * <p>Function init coded on 260830, commented in full on 260915.
+     *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
-     *
-     *          <p>coded on 2026-08-30 / commented in full on 2026-09-15
      */
     void init(int v, int a);
 
@@ -105,10 +110,10 @@ public interface Combiner extends Cloneable {
      * Folds one further contribution into the running state started by {@link #init(int, int)
      * init}. Mirrors the C's {@code accum_func(int v, int a, struct ui_entry_combiner_state *st)}.
      *
+     * <p>Function accum coded on 260830, commented in full on 260915.
+     *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
-     *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
      */
     void accum(int v, int a);
 
@@ -117,12 +122,15 @@ public interface Combiner extends Cloneable {
      * {@code finish_func(struct ui_entry_combiner_state *st)}, which leaves the answer in the state
      * struct's {@code accum}/{@code accum_aux} fields in place; here it is returned as a fresh
      * {@link UIEntryCombinerState} instead. For most rows this is a formality that reports the
-     * running totals unchanged, but a row like {@code RESIST_0} does real work here to resolve
-     * two independent running accumulators into the one figure actually reported.
+     * running totals unchanged, the C's {@code dummy_combine_finish}. Two rows do real work here:
+     * {@code RESIST_0} resolves its separate resistance and vulnerability accumulators into the one
+     * figure reported for each channel, and {@code LOGICAL_OR_WITH_CANCEL} reduces the bits it has
+     * gathered to the figure reported, turning any total which saw a negative contribution into
+     * {@code -1}.
+     *
+     * <p>Function finish coded on 260830, commented in full on 261228.
      *
      * @return the combined value and auxiliary channels
-     *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
      */
     UIEntryCombinerState finish();
 
@@ -132,25 +140,33 @@ public interface Combiner extends Cloneable {
      * the C's {@code vec_func(int n, const int *vals, const int *auxs, int *accum, int *accum_aux)};
      * the two C out-parameters become the fields of the returned {@link UIEntryCombinerState}.
      *
+     * <p>With nothing to combine ({@code n} of 0) both channels come back as
+     * {@link #UI_ENTRY_VALUE_NOT_PRESENT}, as in C. A list shorter than {@code n} gives {@code null};
+     * C has no such check, since its pointers carry no length, and would read past the end of the
+     * array.
+     *
+     * <p>Function vec coded on 260830, commented in full on 260915, empty and short-list results
+     * added on 261228.
+     *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)
      * @param auxs   the auxiliary channel of each contribution (at least {@code n} long)
-     * @return the combined value and auxiliary channels
-     *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * @return the combined value and auxiliary channels, or {@code null} if either list is shorter
+     * than {@code n}
      */
     UIEntryCombinerState vec(int n, List<Integer> values, List<Integer> auxs);
 
     /**
      * Returns an independent copy of this combiner. The C original has no counterpart, since its
-     * combiner functions are stateless and share one caller-owned {@link UIEntryCombinerState}
-     * across any number of folds; this port keeps the fold state inside the combiner instance
-     * instead, so cloning a prototype - typically before it has been {@link #init(int, int)
-     * init}-ed - is how a caller gets a fresh, independent fold.
+     * combiner functions are stateless: any number of folds share the functions, and each fold
+     * passes in its own caller-owned {@code struct ui_entry_combiner_state}. This port keeps the fold
+     * state inside the combiner instance instead, so cloning a prototype - typically before it has
+     * been {@link #init(int, int) init}-ed - is how a caller gets a fresh, independent fold.
+     *
+     * <p>Function clone coded on 260830, commented in full on 260915, account of C corrected on
+     * 261228.
      *
      * @return an independent copy of this combiner
-     *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
      */
     Combiner clone();
 }

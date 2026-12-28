@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7295 items.
-- Checked (every one of the four boxes ticked): 230 of 633 files, 1650 of 7295 items.
+- Checked (every one of the four boxes ticked): 231 of 633 files, 1659 of 7295 items.
 
 ## Packages
 
@@ -149,11 +149,18 @@
 
 ## Last merge
 
-- 6603 ticked boxes carried over onto matching items.
+- 6639 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_uichannel.md → UISender.java → UISender
-- channel_uichannel.md → UISender.java → UISender.queue
+- channel_utils.md → Combiner.java → Combiner
+- channel_utils.md → Combiner.java → Combiner.UI_ENTRY_UNKNOWN_VALUE
+- channel_utils.md → Combiner.java → Combiner.UI_ENTRY_VALUE_NOT_PRESENT
+- channel_utils.md → Combiner.java → Combiner.UI_ENTRY_RESIST0_RES_VUL
+- channel_utils.md → Combiner.java → Combiner.init(int, int)
+- channel_utils.md → Combiner.java → Combiner.accum(int, int)
+- channel_utils.md → Combiner.java → Combiner.finish()
+- channel_utils.md → Combiner.java → Combiner.vec(int, List\<Integer\>, List\<Integer\>)
+- channel_utils.md → Combiner.java → Combiner.clone()

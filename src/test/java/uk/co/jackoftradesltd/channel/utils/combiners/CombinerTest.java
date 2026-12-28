@@ -27,9 +27,7 @@ import uk.co.jackoftradesltd.channel.utils.UIEntryCombinerState;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for the {@link Combiner} family, the port of the C source's character-sheet
@@ -140,8 +138,8 @@ class CombinerTest {
 
         @Test
         void theThreeSentinelsAreDistinctAndSitAtTheTopOfTheRange() {
-            // Ordinary values must never collide with them, which is only true because they
-            // are the three largest ints - the reason the accumulators saturate at MAX - 2.
+            // They are the three largest ints, well above any level the game deals in. ADD
+            // stops at MAX - 2, which keeps a total off the top two but not off RES_VUL.
             assertEquals(Integer.MAX_VALUE, UNKNOWN);
             assertEquals(Integer.MAX_VALUE - 1, NOT_PRESENT);
             assertEquals(Integer.MAX_VALUE - 2, RES_VUL);
@@ -170,7 +168,7 @@ class CombinerTest {
         @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
         void vecOfASingleValueIsThatValue(Combiner combiner) {
             // Whatever the strategy, folding one contribution cannot change it - except for
-            // the two that normalise ("is it non-zero?"), so a plain 1 is used here.
+            // the two that normalize ("is it non-zero?"), so a plain 1 is used here.
             UIEntryCombinerState result = combiner.vec(1, List.of(1), List.of(1));
 
             assertEquals(1, result.getAccum(), combiner.getClass().getSimpleName());
@@ -179,7 +177,7 @@ class CombinerTest {
 
         @ParameterizedTest
         @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
-        void cloningAnUninitialisedCombinerGivesAFreshOneOfTheSameKind(Combiner combiner) {
+        void cloningAnUninitializedCombinerGivesAFreshOneOfTheSameKind(Combiner combiner) {
             Combiner copy = combiner.clone();
 
             assertNotSame(combiner, copy);
@@ -189,14 +187,33 @@ class CombinerTest {
         @ParameterizedTest
         @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
         void aCloneCarriesTheStateButAccumulatesIndependently(Combiner combiner) {
+            String name = combiner.getClass().getSimpleName();
+
+            // The copy starts from where the original had got to.
             combiner.init(1, 1);
+            UIEntryCombinerState carried = combiner.clone().finish();
+            assertEquals(1, carried.getAccum(), name);
+            assertEquals(1, carried.getAccumAux(), name);
 
+            // Folding 5 and then -2 onto 0 moves every strategy except FIRST, whose accum does
+            // nothing in C either. Without that movement the check on the original would pass
+            // even if the two shared one state.
+            combiner.init(0, 0);
             Combiner copy = combiner.clone();
-            copy.accum(1, 1);
+            copy.accum(5, 5);
+            copy.accum(-2, -2);
+            if (!(combiner instanceof FirstCombiner)) {
+                assertNotEquals(0, copy.finish().getAccum(), name);
+                assertNotEquals(0, copy.finish().getAccumAux(), name);
+            }
+            assertEquals(0, combiner.finish().getAccum(), name);
+            assertEquals(0, combiner.finish().getAccumAux(), name);
 
-            // The original must be unaffected by work done on the copy - this is what lets
-            // a partially folded combiner be reused across several character-sheet rows.
-            assertEquals(1, combiner.finish().getAccum());
+            // Starting a new fold on the copy must not restart the original. This is the only
+            // way to disturb a FIRST fold, so it is the check that covers it.
+            copy.init(7, 7);
+            assertEquals(0, combiner.finish().getAccum(), name);
+            assertEquals(0, combiner.finish().getAccumAux(), name);
         }
 
         @ParameterizedTest
@@ -213,8 +230,9 @@ class CombinerTest {
         @ParameterizedTest
         @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
         void anAbsentContributionIsSkippedEntirely(Combiner combiner) {
-            // NOT_PRESENT is the "no opinion" sentinel: folding it in must give the same
-            // answer as not folding it at all, for every strategy.
+            // NOT_PRESENT is the "no opinion" sentinel: between two real values, folding it in
+            // must give the same answer as leaving it out. The gap has to be in the middle,
+            // because FIRST and LAST take whatever sits at their own end, sentinel or not.
             UIEntryCombinerState withGap =
                     combiner.clone().vec(3, List.of(1, NOT_PRESENT, 1), List.of(1, NOT_PRESENT, 1));
             UIEntryCombinerState withoutGap =
@@ -222,6 +240,44 @@ class CombinerTest {
 
             assertEquals(withoutGap.getAccum(), withGap.getAccum(),
                     combiner.getClass().getSimpleName());
+        }
+
+        @ParameterizedTest
+        @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
+        void vecReadsOnlyTheFirstNContributions(Combiner combiner) {
+            // Every vec_func in ui-entry-combiner.c stops at n. The trailing 8 and -5 would move
+            // every strategy except FIRST if they were read.
+            List<Integer> run = List.of(1, 1, 8, -5);
+            int expected = combiner instanceof AddCombiner ? 2 : 1;
+
+            UIEntryCombinerState result = combiner.vec(2, run, run);
+
+            assertEquals(expected, result.getAccum(), combiner.getClass().getSimpleName());
+            assertEquals(expected, result.getAccumAux(), combiner.getClass().getSimpleName());
+        }
+
+        @ParameterizedTest
+        @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
+        void vecOfANegativeCountIsNotPresent(Combiner combiner) {
+            // The C tests n > 0, or loops while i < n, so a negative count reads nothing.
+            UIEntryCombinerState result = combiner.vec(-1, List.of(1), List.of(1));
+
+            assertEquals(NOT_PRESENT, result.getAccum(), combiner.getClass().getSimpleName());
+            assertEquals(NOT_PRESENT, result.getAccumAux(), combiner.getClass().getSimpleName());
+        }
+
+        @ParameterizedTest
+        @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
+        void initDiscardsTheEarlierFold(Combiner combiner) {
+            // Every init_func overwrites both channels, and RESIST_0's zeroes its scratch ints, so
+            // nothing from the first fold - the vulnerability included - reaches the second.
+            combiner.init(-5, -5);
+            combiner.init(1, 1);
+
+            UIEntryCombinerState result = combiner.finish();
+
+            assertEquals(1, result.getAccum(), combiner.getClass().getSimpleName());
+            assertEquals(1, result.getAccumAux(), combiner.getClass().getSimpleName());
         }
     }
 
@@ -255,9 +311,9 @@ class CombinerTest {
         }
 
         @Test
-        void additionSaturatesJustBelowTheSentinelRange() {
+        void additionSaturatesJustBelowUnknownAndNotPresent() {
             // The cap is MAX - 2 rather than MAX so a saturated total can never be mistaken
-            // for one of the three sentinels.
+            // for UNKNOWN or NOT_PRESENT. It is the same number as RES_VUL, in C as here.
             AddCombiner combiner = new AddCombiner();
             combiner.init(10, 0);
             combiner.accum(Integer.MAX_VALUE - 3, 0);
@@ -409,7 +465,7 @@ class CombinerTest {
     class LogicalOr {
 
         @Test
-        void anyNonZeroContributionNormalisesTheResultToOne() {
+        void anyNonZeroContributionNormalizesTheResultToOne() {
             assertBothPathsGive(new LogicalOrCombiner(), List.of(0, 7), List.of(0, 0), 1, 0);
             assertBothPathsGive(new LogicalOrCombiner(), List.of(5, 5), List.of(0, 0), 1, 0);
         }

@@ -199,11 +199,13 @@ public class AddCombiner implements Combiner, Cloneable {
      * <p>The rules, in order: a NOT_PRESENT contribution changes nothing; an
      * UNKNOWN contribution turns an absent accumulator UNKNOWN but otherwise
      * leaves it alone; a real contribution onto an absent-or-unknown accumulator
-     * simply becomes the accumulator; otherwise the two are summed, clamped away
-     * from the sentinel band ({@code INT_MAX - 2}) at the top and {@code INT_MIN}
-     * at the bottom so a genuine total can never masquerade as a sentinel.
+     * simply becomes the accumulator; otherwise the two are summed, clamped to
+     * {@code INT_MAX - 2} at the top and {@code INT_MIN} at the bottom. The top
+     * clamp keeps a genuine total from being read as UNKNOWN or NOT_PRESENT; it is
+     * the same number as {@link Combiner#UI_ENTRY_RESIST0_RES_VUL}, as it is in C.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Function addCombineAccumHelp coded on 260830, commented in full on 260915,
+     * clamp note corrected on 261228.
      *
      * @param x          the incoming contribution (possibly a sentinel)
      * @param accumValue the current accumulator (possibly a sentinel)

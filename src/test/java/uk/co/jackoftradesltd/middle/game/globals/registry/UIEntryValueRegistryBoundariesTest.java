@@ -53,12 +53,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@code get_timed_modifier_effect} and {@code modifier_to_skill}.
  *
  * <p>Expected values come from {@code ui-entry.c} and {@code ui-entry-combiner.c}, not from running the
- * port. Every test uses {@link CombinerName#ADD} except the one that checks curse order, which uses
- * {@link CombinerName#LAST} because only an order-sensitive combiner can show it. C's ADD combiner
+ * port. The tests use {@link CombinerName#ADD} unless the case needs another combiner:
+ * {@link CombinerName#LAST} where the order of contributions has to show, and
+ * {@link CombinerName#RESIST_0} for the resistance-and-vulnerability sentinel. C's ADD combiner
  * ignores {@code UI_ENTRY_UNKNOWN_VALUE} added to a real number and takes a real number over
  * {@code UI_ENTRY_VALUE_NOT_PRESENT}; the expected totals below follow that.
  *
- * <p>Class UIEntryValueRegistryBoundariesTest coded on 261006, commented in full on 261006.
+ * <p>Class UIEntryValueRegistryBoundariesTest coded on 261006, commented in full on 261006, updated
+ * on 261228 with the {@code RESIST_0} case.
  *
  * @author Rowan Crowther
  */
@@ -411,6 +413,32 @@ class UIEntryValueRegistryBoundariesTest {
             carry(item, curse(1, curseObject), 1);
 
             assertEquals(0, forObject(item, null).val(), "1 from the item plus -1 from the curse");
+        }
+
+        /**
+         * C's {@code resist_0_combine_finish} ({@code ui-entry-combiner.c}) reports a resistance and a
+         * vulnerability to one element, with no immunity, as {@code UI_ENTRY_RESIST0_RES_VUL}, and
+         * {@code compute_ui_entry_values_for_object} hands that on unchanged. The auxiliary value is 0
+         * because nothing auxiliary is bound.
+         *
+         * <p>Function resistAndVulnerabilityReachTheValueAsTheirOwnSentinel coded on 261228, commented in
+         * full on 261228.
+         */
+        @Test
+        @DisplayName("under RESIST_0 a resistance and a curse's vulnerability come out as UI_ENTRY_RESIST0_RES_VUL")
+        void resistAndVulnerabilityReachTheValueAsTheirOwnSentinel() {
+            bindObject(CombinerName.RESIST_0, noEntryFlags(),
+                    elementProperty(ObjPropertyType.OBJ_PROPERTY_RESIST, ElementEnum.ELEM_FIRE, null, false));
+            ItemObject curseObject = new ItemObject();
+            ElementInfo info = new ElementInfo();
+            info.setResLevel(-1);
+            curseObject.putElInfo(ElementEnum.ELEM_FIRE, info);
+            ItemObject item = itemWithElement(ElementEnum.ELEM_FIRE, 1, false);
+            carry(item, curse(1, curseObject), 1);
+
+            UIEntryValue result = forObject(item, null);
+            assertEquals(Combiner.UI_ENTRY_RESIST0_RES_VUL, result.val());
+            assertEquals(0, result.auxVal());
         }
 
         @Test

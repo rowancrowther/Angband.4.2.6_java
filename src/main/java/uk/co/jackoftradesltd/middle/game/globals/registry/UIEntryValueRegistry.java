@@ -237,13 +237,13 @@ public class UIEntryValueRegistry {
     public static UIEntryValue computeForObject(String entryName, ItemObject item, Player player, ObjectValueCache cache) {
         EntryBinding props = bindingByEntry.getOrDefault(entryName, null);
         if (props == null) return new UIEntryValue(Combiner.UI_ENTRY_VALUE_NOT_PRESENT,
-                Combiner.UI_ENTRY_VALUE_NOT_PRESENT, false);
+                Combiner.UI_ENTRY_VALUE_NOT_PRESENT);
 
         List<ObjectProperty> bound = props.objectProperties();
 
         if (item == null || bound == null || bound.isEmpty()) {
             return new UIEntryValue(Combiner.UI_ENTRY_VALUE_NOT_PRESENT,
-                    Combiner.UI_ENTRY_VALUE_NOT_PRESENT, false);
+                    Combiner.UI_ENTRY_VALUE_NOT_PRESENT);
         }
 
         cache.populateFlags(item, player);
@@ -434,7 +434,7 @@ public class UIEntryValueRegistry {
         }
 
         return new UIEntryValue(allAux ? 0 : accum,
-                anyAux ? accumAux : 0, false);
+                anyAux ? accumAux : 0);
     }
 
     /**
@@ -502,7 +502,7 @@ public class UIEntryValueRegistry {
         int auxVal;
         EntryBinding props = bindingByEntry.getOrDefault(entryName, null);
         if (props == null) return new UIEntryValue(Combiner.UI_ENTRY_VALUE_NOT_PRESENT,
-                Combiner.UI_ENTRY_VALUE_NOT_PRESENT, false);
+                Combiner.UI_ENTRY_VALUE_NOT_PRESENT);
 
         List<PlayerProperty> bound = props.playerProperties();
         UIEntryCombinerState combinerState = new UIEntryCombinerState(0, 0, 0, 0);
@@ -512,7 +512,7 @@ public class UIEntryValueRegistry {
         if (player == null) {
             val = Combiner.UI_ENTRY_VALUE_NOT_PRESENT;
             auxVal = Combiner.UI_ENTRY_VALUE_NOT_PRESENT;
-            return new UIEntryValue(val, auxVal, false);
+            return new UIEntryValue(val, auxVal);
         }
 
         if (cachedPlayerData == null)
@@ -765,7 +765,7 @@ public class UIEntryValueRegistry {
             auxVal = cst.getAccumAux();
         }
 
-        return new UIEntryValue(val, auxVal, false);
+        return new UIEntryValue(val, auxVal);
     }
 
     /**

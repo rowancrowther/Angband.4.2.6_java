@@ -26,7 +26,12 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * The single shared skeleton every list-shaped data-file reader delegates to.
+ * The single shared skeleton every list-shaped data-file reader delegates to, except the parked
+ * {@code LoreReader}.
+ * <p>
+ * {@code LoreReader} is a stub that reads nothing yet. It could not use {@link #run} as it stands
+ * either: every error here is fatal, where C's {@code run_parse_lore()} ({@code mon-init.c})
+ * carries on after a missing or malformed {@code lore.txt}.
  * <p>
  * Each {@code lib/gamedata} reader used to hand-copy the same ~9-step ritual:
  * open a {@link CharStream}, wire a lexer to a {@link CommonTokenStream} to a
@@ -57,11 +62,12 @@ import java.util.function.Function;
  * result type. The {@code Assembler<R, List<T>>} bound on {@link #run} enforces
  * this at compile time.
  *
- * @author Rowan Crowther
- *
  * <p>Class GrammarDriver coded on 260911, commented in full on 260915, updated on 261104 for the
- * removal of the soft-error path, and on 261227 for the plain function that replaced
- * the {@code Extractor} interface.
+ * removal of the soft-error path, on 261227 for the plain function that replaced
+ * the {@code Extractor} interface, and on 261228 for
+ * {@code LoreReader}.
+ *
+ * @author Rowan Crowther
  */
 public final class GrammarDriver {
     /**
@@ -86,7 +92,7 @@ public final class GrammarDriver {
      * wrap the assembled {@code List<T>} in a {@link ParseResult}.
      * <p>
      * <strong>Every error is fatal</strong>, as in C, where {@code run_parser()}
-     * ({@code datafile.c}) quits on the first one. There are three ways out
+     * ({@code datafile.c}) quits on the first one. There are four ways out
      * other than a clean return:
      * <ul>
      *   <li>a grammar or lexer error is collected by {@link ParseErrors} and
@@ -97,7 +103,11 @@ public final class GrammarDriver {
      *   <li>a record the assembler refuses is thrown as a
      *       {@link DataFileParseException};</li>
      *   <li>an {@link IOException} is logged under the caller's logger and
-     *       rethrown.</li>
+     *       rethrown;</li>
+     *   <li>an assembler that looks a name up in a registry that has not been loaded
+     *       yet gets that registry's own unchecked exception, usually an
+     *       {@link IllegalStateException}. That is a fault in the load order, not in
+     *       the file.</li>
      * </ul>
      * The first two are unchecked and are neither caught nor logged here:
      * {@link ParseErrors} logs each syntax error, and the assembler logs its own
@@ -105,9 +115,18 @@ public final class GrammarDriver {
      * {@link ParseResult} is built for a file that fails, so a caller never sees
      * a partial list.
      * <p>
+     * <strong>The file is read as UTF-8.</strong> A byte that is not valid UTF-8 is
+     * not an error: it becomes {@code U+FFFD}, where C's {@code parse_file()}
+     * ({@code datafile.c}) keeps the byte as it is.
+     * <p>
      * The {@code Assembler<R, List<T>>} bound is what restricts this to
      * list-shaped readers and keeps the assembler's {@code List<T>} result in
      * step with the returned {@code ParseResult<T>}.
+     *
+     * <p>Method run coded on 260911, commented in full on 260915, updated on
+     * 261104 for the removal of the soft-error path, on 261227 for {@code toRecords}
+     * and the {@code throwIfAny} call moving here from the readers, and on 261228 for who logs the
+     * first two failures, for the unloaded registry and for the file's encoding.
      *
      * @param filename  the data file to parse
      * @param newLexer  the generated lexer's constructor, e.g. {@code XLexer::new}
@@ -124,11 +143,6 @@ public final class GrammarDriver {
      * @param <T>       the assembled element type held by the {@link ParseResult}
      * @return a {@link ParseResult} of every item assembled from the file
      * @throws IOException if the file cannot be read
-     *
-     * <p>Method run coded on 260911, commented in full on 260915, updated on
-     * 261104 for the removal of the soft-error path, and on 261227 for {@code toRecords}
-     * and the {@code throwIfAny} call moving here from the readers, and on 261228 for who logs the
-     * first two failures.
      */
     public static <L extends Lexer, P extends Parser, R, T> ParseResult<T> run(
             @NotNull String filename,
@@ -139,6 +153,11 @@ public final class GrammarDriver {
             @NotNull Logger logger) throws IOException {
 
         try {
+            // Reads the whole file, with no limit on a line, where C's parse_file() (datafile.c) cuts
+            // a line at 1023 bytes: accepted, "Line length in every data file" in
+            // docs/Accepted_Deviations.md. Decodes as UTF-8, so an invalid byte becomes U+FFFD, where
+            // C keeps it: accepted, "Encoding of every data file" in the same document. Only this
+            // path is opened, where C tries the user directory first: parked, docs/Parked.md.
             CharStream input = CharStreams.fromFileName(filename);
             L lexer = newLexer.apply(input);
             CommonTokenStream tokens = new CommonTokenStream(lexer);
@@ -147,6 +166,9 @@ public final class GrammarDriver {
             ParseErrors errorCatcher = ParseErrors.install(lexer, parser, filename);
 
             List<R> records = toRecords.apply(parser);
+            // Must stay ahead of assemble(): after a syntax error the records may be incomplete. So a
+            // syntax error is reported before a refused value on an earlier line, where C names the
+            // earlier line: accepted, "Load order in every data file" in docs/Accepted_Deviations.md.
             errorCatcher.throwIfAny();
 
             List<T> items = assembler.assemble(records, filename);

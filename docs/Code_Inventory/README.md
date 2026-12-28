@@ -17,7 +17,7 @@
 ## Totals
 
 - 634 files, 7357 items.
-- Checked (every one of the four boxes ticked): 220 of 634 files, 1612 of 7357 items.
+- Checked (every one of the four boxes ticked): 221 of 634 files, 1615 of 7357 items.
 
 ## Packages
 
@@ -149,94 +149,6 @@
 
 ## Last merge
 
-- 6451 ticked boxes carried over onto matching items.
+- 6463 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 85 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser.md → ActivationReader.java → ActivationReader
-- backend_parser.md → ActivationReader.java → ActivationReader.parseWithResults(String)
-- backend_parser.md → ArtifactReader.java → ArtifactReader
-- backend_parser.md → ArtifactReader.java → ArtifactReader.logger
-- backend_parser.md → ArtifactReader.java → ArtifactReader.parseWithResults(String)
-- backend_parser.md → BlowEffectReader.java → BlowEffectReader
-- backend_parser.md → BlowEffectReader.java → BlowEffectReader.logger
-- backend_parser.md → BlowEffectReader.java → BlowEffectReader.parseWithResults(String)
-- backend_parser.md → BlowMethodReader.java → BlowMethodReader
-- backend_parser.md → BlowMethodReader.java → BlowMethodReader.logger
-- backend_parser.md → BlowMethodReader.java → BlowMethodReader.parseWithResults(String)
-- backend_parser.md → BodyReader.java → BodyReader.parseWithResults(String)
-- backend_parser.md → BrandReader.java → BrandReader
-- backend_parser.md → BrandReader.java → BrandReader.logger
-- backend_parser.md → BrandReader.java → BrandReader.parseWithResults(String)
-- backend_parser.md → ChestTrapReader.java → ChestTrapReader
-- backend_parser.md → ChestTrapReader.java → ChestTrapReader.logger
-- backend_parser.md → CurseReader.java → CurseReader
-- backend_parser.md → CurseReader.java → CurseReader.parseWithResults(String)
-- backend_parser.md → DungeonProfileReader.java → DungeonProfileReader
-- backend_parser.md → DungeonProfileReader.java → DungeonProfileReader.logger
-- backend_parser.md → EgoItemReader.java → EgoItemReader
-- backend_parser.md → EgoItemReader.java → EgoItemReader.parseWithResults(String)
-- backend_parser.md → FlavourReader.java → FlavourReader
-- backend_parser.md → GameConstantsReader.java → GameConstantsReader
-- backend_parser.md → GameConstantsReader.java → GameConstantsReader.parse(String)
-- backend_parser.md → GameConstantsReader.java → GameConstantsReader.parseWithResults(String)
-- backend_parser.md → HintReader.java → HintReader
-- backend_parser.md → HintReader.java → HintReader.parseWithResults(String)
-- backend_parser.md → HistoryReader.java → HistoryReader
-- backend_parser.md → HistoryReader.java → HistoryReader.parseWithResults(String)
-- backend_parser.md → ItemObjectReader.java → ItemObjectReader
-- backend_parser.md → ItemObjectReader.java → ItemObjectReader.logger
-- backend_parser.md → ItemObjectReader.java → ItemObjectReader.parseWithResults(String)
-- backend_parser.md → LoreReader.java → LoreReader.parse(String)
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader.logger
-- backend_parser.md → MonsterBaseReader.java → MonsterBaseReader.parseWithResults(String)
-- backend_parser.md → MonsterReader.java → MonsterReader
-- backend_parser.md → MonsterReader.java → MonsterReader.logger
-- backend_parser.md → MonsterReader.java → MonsterReader.parseWithResults(String)
-- backend_parser.md → MonsterSpellReader.java → MonsterSpellReader
-- backend_parser.md → MonsterSpellReader.java → MonsterSpellReader.logger
-- backend_parser.md → MonsterSpellReader.java → MonsterSpellReader.parseWithResults(String)
-- backend_parser.md → NamesReader.java → NamesReader
-- backend_parser.md → NamesReader.java → NamesReader.parseWithResults(String)
-- backend_parser.md → ObjectBaseReader.java → ObjectBaseReader.logger
-- backend_parser.md → ObjectPropertyReader.java → ObjectPropertyReader.logger
-- backend_parser.md → PainReader.java → PainReader
-- backend_parser.md → PainReader.java → PainReader.logger
-- backend_parser.md → PainReader.java → PainReader.parseWithResults(String)
-- backend_parser.md → PitReader.java → PitReader
-- backend_parser.md → PitReader.java → PitReader.logger
-- backend_parser.md → PitReader.java → PitReader.parseWithResults(String)
-- backend_parser.md → PlayerClassReader.java → PlayerClassReader.parseWithResults(String)
-- backend_parser.md → PlayerPropertyReader.java → PlayerPropertyReader
-- backend_parser.md → PlayerPropertyReader.java → PlayerPropertyReader.parse(String)
-- backend_parser.md → PlayerPropertyReader.java → PlayerPropertyReader.parseWithResults(String)
-- backend_parser.md → PlayerRaceReader.java → PlayerRaceReader
-- backend_parser.md → PlayerRaceReader.java → PlayerRaceReader.parseWithResults(String)
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader
-- backend_parser.md → PlayerTimedReader.java → PlayerTimedReader.parseWithResults(String)
-- backend_parser.md → ProjectionReader.java → ProjectionReader.parseWithResults(String)
-- backend_parser.md → QuestReader.java → QuestReader
-- backend_parser.md → RealmReader.java → RealmReader.logger
-- backend_parser.md → RealmReader.java → RealmReader.parseWithResults(String)
-- backend_parser.md → RoomProfileReader.java → RoomProfileReader
-- backend_parser.md → RoomProfileReader.java → RoomProfileReader.logger
-- backend_parser.md → RoomProfileReader.java → RoomProfileReader.parseWithResults(String)
-- backend_parser.md → ShapeReader.java → ShapeReader
-- backend_parser.md → ShapeReader.java → ShapeReader.parseWithResults(String)
-- backend_parser.md → SlayReader.java → SlayReader
-- backend_parser.md → SlayReader.java → SlayReader.parseWithResults(String)
-- backend_parser.md → SummonReader.java → SummonReader
-- backend_parser.md → SummonReader.java → SummonReader.logger
-- backend_parser.md → SummonReader.java → SummonReader.parseWithResults(String)
-- backend_parser.md → TerrainReader.java → TerrainReader
-- backend_parser.md → TerrainReader.java → TerrainReader.parseWithResults(String)
-- backend_parser.md → TrapReader.java → TrapReader
-- backend_parser.md → TrapReader.java → TrapReader.parseWithResults(String)
-- backend_parser.md → VaultReader.java → VaultReader
-- backend_parser.md → VaultReader.java → VaultReader.logger
-- backend_parser.md → VaultReader.java → VaultReader.parseWithResults(String)
-- backend_parser.md → VisualsReader.java → VisualsReader
-- backend_parser.md → WorldReader.java → WorldReader.parseWithResults(String)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

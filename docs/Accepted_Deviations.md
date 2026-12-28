@@ -2361,6 +2361,28 @@ This entry covers every data file reader, not one: it is about how the file is r
   readers are not pinned one by one.
 - **Accepted:** 2026-12-27, raised as Finding 1 of the `/onceover GrammarDriver.java` report.
 
+## Encoding of every data file
+
+This entry covers every data file reader, not one: it is about how the file is read, before any grammar rule applies.
+
+### A byte that is not valid UTF-8 is read as `U+FFFD`, where C keeps the byte
+
+- **Java:** `GrammarDriver.run` (`channel/parser/`), and so every reader that calls it, plus `GameConstantsReader`,
+  which opens the file the same way. `CharStreams.fromFileName` decodes the file as UTF-8 and puts `U+FFFD` in place of
+  anything that does not decode. **C:** `parse_file` (`datafile.c`) and `file_getl` (`z-file.c`), which copy each byte
+  into the line unchanged.
+- **Differs:** only for a file that is not saved as UTF-8. Worked example, from `hints.txt`:
+  - `H:café` saved as UTF-8    C keeps `café`, Java keeps `café`
+  - `H:café` saved as Latin-1    C keeps the byte `E9` after `caf`, Java keeps `caf` and `U+FFFD`
+- **Reach:** none from shipped data, which is all valid UTF-8 (checked 2026-12-28). Hand-edited files only.
+- **Why:** data files are read as UTF-8. A Java `String` cannot carry a byte of unknown encoding, and reading every file
+  as Latin-1 to keep it would garble the UTF-8 files.
+- **Revisit:** if mods saved in another encoding ever have to load.
+- **Pinned by:** `aByteThatIsNotUtf8BecomesTheReplacementCharacterHereWhereCKeepsIt` and
+  `aUtf8FileKeepsItsAccentedLetters` in `GrammarDriverTest`; the driver is shared, so the readers are not pinned one by
+  one, and `GameConstantsReader`, which does not use the driver, is not pinned.
+- **Accepted:** 2026-12-28, raised by the `/port GrammarDriver.java` report.
+
 ## Body
 
 ### A colon in a slot name is kept with the text after it, where C cuts the name at the colon

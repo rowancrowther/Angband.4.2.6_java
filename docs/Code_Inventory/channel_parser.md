@@ -43,26 +43,26 @@
 ## [`GrammarDriver.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/GrammarDriver.java)
 
 ### **`GrammarDriver`** — *public final class (top-level)*
-  - Outline: The single shared skeleton every list-shaped data-file reader delegates to.
-  - Coded: on 260911 · Commented: in full 260915 · Later edits: 261104, 261227
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The single shared skeleton every list-shaped data-file reader delegates to, except the parked `LoreReader`.
+  - Coded: on 260911 · Commented: in full 260915 · Later edits: 261104, 261227, 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GrammarDriver.GrammarDriver()`** — *private constructor*
   - Outline: Private, no-op constructor.
   - Coded: on 260911 · Commented: in full 260915
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GrammarDriver.run(String, Function<CharStream,L>, Function<CommonTokenStream,P>, Function<P,List<R>>, Assembler<R,List<T>>, Logger)`** → `ParseResult<T>` — *public static method*
   - Outline: Drive one data file through the full parse-and-assemble pipeline and return the assembled items.
   - Coded: on 260911 · Commented: in full 260915 · Later edits: 261104, 261227, 261228
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ParseErrors.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/ParseErrors.java)
 

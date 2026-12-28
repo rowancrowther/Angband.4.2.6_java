@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7296 items.
-- Checked (every one of the four boxes ticked): 232 of 633 files, 1704 of 7296 items.
+- 633 files, 7295 items.
+- Checked (every one of the four boxes ticked): 233 of 633 files, 1714 of 7295 items.
 
 ## Packages
 
@@ -79,7 +79,7 @@
 - [x] [`channel/parser`](channel_parser.md) — 7 files, 55 items
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
-- [ ] [`channel/utils`](channel_utils.md) — 5 files, 116 items
+- [ ] [`channel/utils`](channel_utils.md) — 5 files, 115 items
 - [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 78 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
@@ -149,15 +149,17 @@
 
 ## Last merge
 
-- 6819 ticked boxes carried over onto matching items.
+- 6859 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_utils.md → Flag.java → Flag.isFull()
-- channel_utils.md → Flag.java → Flag.off(E)
-- channel_utils.md → Flag.java → Flag.set(E...)
-- channel_utils.md → Flag.java → Flag.set(List\<E\>)
-- channel_utils.md → Flag.java → Flag.onDbg(E)
-- channel_utils.md → Flag.java → Flag.hasOtherThan(E)
+- channel_utils.md → FlagView.java → FlagView.has(E)
+- channel_utils.md → FlagView.java → FlagView.count()
+- channel_utils.md → FlagView.java → FlagView.isEmpty()
+- channel_utils.md → FlagView.java → FlagView.isInter(FlagView\<E\>)
+- channel_utils.md → FlagView.java → FlagView.isSubset(FlagView\<E\>)
+- channel_utils.md → FlagView.java → FlagView.isEqual(FlagView\<E\>)
+- channel_utils.md → FlagView.java → FlagView.test(List\<E\>)
+- channel_utils.md → FlagView.java → FlagView.testAll(List\<E\>)

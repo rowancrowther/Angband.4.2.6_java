@@ -343,7 +343,7 @@ class MonsterReaderTest {
 
         AngbandDisplayCharacter adc = field(cat, "adc");
         assertNotNull(adc, "glyph must be seeded from the base, not left null");
-        assertEquals('f', adc.getNarrowCharacter(), "inherited from feline base glyph:f");
+        assertEquals('f', adc.getCharacter(), "inherited from feline base glyph:f");
     }
 
     @Test
@@ -354,7 +354,7 @@ class MonsterReaderTest {
 
         AngbandDisplayCharacter adc = field(mimic, "adc");
         assertNotNull(adc);
-        assertEquals('!', adc.getNarrowCharacter(), "explicit glyph:! overrides the base glyph");
+        assertEquals('!', adc.getCharacter(), "explicit glyph:! overrides the base glyph");
     }
 
     @Test
@@ -819,7 +819,7 @@ class MonsterReaderTest {
             ParseResult<MonsterRace> r = load("glyph-colon.txt",
                     "name:Colon\nbase:townsfolk\ncolor:w\nglyph:" + c[0] + "\n");
             AngbandDisplayCharacter adc = field(byName(r, "Colon"), "adc");
-            assertEquals(c[1].charAt(0), adc.getNarrowCharacter(), "glyph:" + c[0]);
+            assertEquals(c[1].charAt(0), adc.getCharacter(), "glyph:" + c[0]);
         }
     }
 
@@ -830,8 +830,7 @@ class MonsterReaderTest {
         ParseResult<MonsterRace> r = load("astral-glyph-colon.txt",
                 "name:Dragonfly\nbase:townsfolk\ncolor:w\nglyph:🐉:z\n");
         AngbandDisplayCharacter adc = field(byName(r, "Dragonfly"), "adc");
-        assertEquals(0x1F409, adc.getWideCharacter());
-        assertEquals('\0', adc.getNarrowCharacter());
+        assertEquals(0x1F409, adc.getCharacter());
     }
 
     @Test
@@ -1504,20 +1503,19 @@ class MonsterReaderTest {
         ParseResult<MonsterRace> r = load("no-colour.txt", "name:Grey\nbase:townsfolk\nglyph:t\n");
         AngbandDisplayCharacter adc = field(byName(r, "Grey"), "adc");
         assertEquals(ColourEnum.COLOUR_DARK, adc.getAttributeColour());
-        assertEquals('t', adc.getNarrowCharacter());
+        assertEquals('t', adc.getCharacter());
     }
 
     @Test
     void anExplicitGlyphOutsideTheBasicMultilingualPlaneIsKeptWhole() throws Exception {
-        // parse_monster_glyph stores parser_getchar in a wchar_t, so U+1F409 loads. The port keeps it in
-        // the wide half of the display character and leaves the narrow half at NUL.
+        // parse_monster_glyph stores parser_getchar in a wchar_t, so U+1F409 loads. The port keeps it
+        // whole in the display character's one int.
         ParseResult<MonsterRace> r = load("astral-glyph.txt",
                 "name:Dragonfly\nbase:townsfolk\ncolor:w\nglyph:🐉\n");
 
         AngbandDisplayCharacter adc = field(byName(r, "Dragonfly"), "adc");
-        assertEquals(0x1F409, adc.getWideCharacter());
-        assertEquals('\0', adc.getNarrowCharacter());
-        assertEquals(0x1F409, adc.getCharacter().codePointAt(0));
+        assertEquals(0x1F409, adc.getCharacter());
+        assertEquals("🐉", adc.toString());
         assertEquals(ColourEnum.COLOUR_WHITE, adc.getAttributeColour());
     }
 
@@ -1536,8 +1534,8 @@ class MonsterReaderTest {
             ParseResult<MonsterRace> r = load("astral-base.txt", "name:Heir\nbase:wide-test-base\ncolor:w\n");
 
             AngbandDisplayCharacter adc = field(byName(r, "Heir"), "adc");
-            assertEquals(0x1F409, adc.getWideCharacter(), "the base's wide glyph is inherited");
-            assertEquals(0x1F409, adc.getCharacter().codePointAt(0));
+            assertEquals(0x1F409, adc.getCharacter(), "the base's wide glyph is inherited");
+            assertEquals("🐉", adc.toString());
         } finally {
             MonsterRegistry.setMonsterBases(original);
         }
@@ -1819,7 +1817,7 @@ class MonsterReaderTest {
         // C: parse_monster_base sets d_char from the base ('t' for townsfolk) when base: is read.
         ParseResult<MonsterRace> r = load("glyph-first.txt", "name:Solo\nglyph:x\nbase:townsfolk\ncolor:w\n");
         AngbandDisplayCharacter adc = field(byName(r, "Solo"), "adc");
-        assertEquals('x', adc.getNarrowCharacter());
+        assertEquals('x', adc.getCharacter());
     }
 
     @Test
@@ -1853,7 +1851,7 @@ class MonsterReaderTest {
         assertFalse(solo.hasMonsterRaceFlag(MonsterRaceFlag.RF_SPIRIT), "townsfolk's flag, which C keeps");
         assertFalse(solo.hasMonsterRaceFlag(MonsterRaceFlag.RF_CLEAR_WEB), "townsfolk's flag, which C keeps");
         AngbandDisplayCharacter adc = field(solo, "adc");
-        assertEquals('m', adc.getNarrowCharacter(), "the last base's glyph, as in C");
+        assertEquals('m', adc.getCharacter(), "the last base's glyph, as in C");
     }
 
     /**
@@ -1951,7 +1949,7 @@ class MonsterReaderTest {
         MonsterRace solo = byName(r, "Solo");
         assertNull(field(solo, "base"));
         AngbandDisplayCharacter adc = field(solo, "adc");
-        assertEquals('t', adc.getNarrowCharacter());
+        assertEquals('t', adc.getCharacter());
         assertEquals(ColourEnum.COLOUR_WHITE, adc.getAttributeColour());
     }
 

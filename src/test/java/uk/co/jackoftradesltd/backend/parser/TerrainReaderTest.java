@@ -885,7 +885,7 @@ class TerrainReaderTest {
         ParseResult<Feature> result = load("bad-colour.txt", "code:FLOOR\nname:x\ngraphics:.:nonsense\n");
 
         AngbandDisplayCharacter cell = result.items().getFirst().getDisplayCharacter();
-        assertEquals('.', cell.getNarrowCharacter());
+        assertEquals('.', cell.getCharacter());
         assertEquals(ColourEnum.COLOUR_WHITE, cell.getAttributeColour());
     }
 

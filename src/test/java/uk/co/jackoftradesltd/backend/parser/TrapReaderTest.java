@@ -321,7 +321,7 @@ class TrapReaderTest {
         }
         return String.join("|",
                 String.valueOf(t.getTrapKindIndex()), t.getTrapKindName(), t.getDescription(),
-                String.valueOf(adc.getNarrowCharacter()), ColourEnum.attributeToString(adc.getAttributeColour()),
+                adc.toString(), ColourEnum.attributeToString(adc.getAttributeColour()),
                 String.valueOf((int) field(t, "rarity")), String.valueOf((int) field(t, "minDepth")),
                 String.valueOf((int) field(t, "maxNum")),
                 power.getBase() + "," + power.getDice() + ","
@@ -490,7 +490,7 @@ class TrapReaderTest {
 
         TrapKind t = r.items().getFirst();
         AngbandDisplayCharacter adc = field(t, "angbandDisplayCharacter");
-        assertEquals('%', adc.getNarrowCharacter());
+        assertEquals('%', adc.getCharacter());
         assertEquals("Red", ColourEnum.attributeToString(adc.getAttributeColour()));
         assertEquals(4, (int) field(t, "rarity"));
         assertEquals(5, (int) field(t, "minDepth"));
@@ -1224,7 +1224,7 @@ class TrapReaderTest {
         ParseResult<TrapKind> r = load("colour-name.txt", "name:a:b\ngraphics:^:nonsense\n");
 
         AngbandDisplayCharacter adc = field(r.items().getFirst(), "angbandDisplayCharacter");
-        assertEquals('^', adc.getNarrowCharacter());
+        assertEquals('^', adc.getCharacter());
         assertEquals(ColourEnum.COLOUR_WHITE, adc.getAttributeColour());
     }
 
@@ -1248,7 +1248,7 @@ class TrapReaderTest {
             ParseResult<TrapKind> r = load("colour-colon.txt", "name:a:b\ngraphics:^:" + value + "\n");
 
             AngbandDisplayCharacter adc = field(r.items().getFirst(), "angbandDisplayCharacter");
-            assertEquals('^', adc.getNarrowCharacter(), value);
+            assertEquals('^', adc.getCharacter(), value);
             assertEquals(ColourEnum.COLOUR_WHITE, adc.getAttributeColour(), value);
         }
     }
@@ -1299,8 +1299,7 @@ class TrapReaderTest {
         TrapKind t = load("no-graphics.txt", "name:a:b\ndesc:x\n").items().getFirst();
 
         AngbandDisplayCharacter adc = field(t, "angbandDisplayCharacter");
-        assertEquals('\0', adc.getNarrowCharacter());
-        assertEquals(0, adc.getWideCharacter());
+        assertEquals('\0', adc.getCharacter());
         assertEquals(ColourEnum.COLOUR_DARK, adc.getAttributeColour());
     }
 

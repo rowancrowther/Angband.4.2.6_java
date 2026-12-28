@@ -680,7 +680,7 @@
 
 ### **`MonsterBase`** — *public class (top-level)*
   - Outline: A monster "base" template (as loaded from `monster_base.txt`) — a family of monsters (e.g. "dragon", "orc") sharing default flags, display glyph, pain messages and description, which individual `MonsterRace`s inherit from.
-  - Coded: before 261010 · Commented: in full 261026
+  - Coded: before 261010 · Commented: in full 261026 · Later edits: 261228
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

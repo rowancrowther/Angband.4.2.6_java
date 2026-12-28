@@ -53,7 +53,7 @@ class ScreenTest {
 
         screen.root().put(1, 2, 'X', ColourEnum.COLOUR_WHITE);
 
-        assertEquals('X', live.get(1, 2).getNarrowCharacter());
+        assertEquals('X', live.get(1, 2).getCharacter());
     }
 
     @Test
@@ -127,7 +127,7 @@ class ScreenTest {
         StringBuilder text = new StringBuilder();
         for (int col = 0; col < grid.cols(); col++) {
             AngbandDisplayCharacter cell = grid.get(row, col);
-            text.append(cell == null ? ' ' : cell.getNarrowCharacter());
+            text.appendCodePoint(cell == null ? ' ' : cell.getCharacter());
         }
         return text.toString();
     }
@@ -187,7 +187,7 @@ class ScreenTest {
 
         // Column 5 falls outside "[Initializing]"'s centred span (columns 33-46), so surviving
         // there would mean the erase - Term_erase(0, y, 255) in C - never happened.
-        assertEquals(' ', live.get(23, 5).getNarrowCharacter());
+        assertEquals(' ', live.get(23, 5).getCharacter());
     }
 
     @Test
@@ -199,7 +199,7 @@ class ScreenTest {
 
         screen.splashScreenNote("Initializing");
 
-        assertEquals('Y', live.get(2, 0).getNarrowCharacter());
+        assertEquals('Y', live.get(2, 0).getCharacter());
         assertNull(live.get(22, 33));
     }
 

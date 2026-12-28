@@ -1285,7 +1285,7 @@ class PlayerClassReaderTest {
         assertEquals(1, (int) field(book, MagicBook.class, "min"));
         assertEquals(100, (int) field(book, MagicBook.class, "max"));
         Object display = field(book, MagicBook.class, "character");
-        assertEquals('?', (char) field(display, display.getClass(), "character"));
+        assertEquals('?', (int) field(display, display.getClass(), "character"));
         assertEquals(1, book.getNumOfSpells());
     }
 
@@ -1380,7 +1380,7 @@ class PlayerClassReaderTest {
 
         MagicBook book = firstBook(r);
         Object display = field(book, MagicBook.class, "character");
-        assertEquals('?', (char) field(display, display.getClass(), "character"));
+        assertEquals('?', (int) field(display, display.getClass(), "character"));
         assertEquals(1, book.getNumOfSpells());
     }
 
@@ -1397,7 +1397,7 @@ class PlayerClassReaderTest {
                         + "spell:S:1:1:1:1\neffect:BOLT:MISSILE\ndice:1\n");
 
         Object display = field(firstBook(r), MagicBook.class, "character");
-        assertEquals('!', (char) field(display, display.getClass(), "character"));
+        assertEquals('!', (int) field(display, display.getClass(), "character"));
     }
 
     /** C: {@code dice:} with no effect before it is ignored ("assume that this is human"). */

@@ -1404,12 +1404,7 @@ public class ObjectKind {
             CurseData cd = new CurseData(this.curses.get(c));
             copy.curses.put(c, cd);
         }
-        char tempChar = character.getNarrowCharacter();
-        if (tempChar == '\0') {
-            copy.character = new AngbandDisplayCharacter(character.getWideCharacter(), character.getAttributeColour());
-        } else {
-            copy.character = new AngbandDisplayCharacter(character.getNarrowCharacter(), character.getAttributeColour());
-        }
+        copy.character = new AngbandDisplayCharacter(character.getCharacter(), character.getAttributeColour());
         copy.alloc_prob = this.alloc_prob;
         copy.alloc_min = this.alloc_min;
         copy.alloc_max = this.alloc_max;

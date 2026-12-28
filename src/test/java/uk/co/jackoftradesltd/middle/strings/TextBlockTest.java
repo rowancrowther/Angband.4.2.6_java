@@ -206,6 +206,24 @@ class TextBlockTest {
         }
 
         /**
+         * {@code textblock_text()} hands back the {@code wchar_t}s it was given, so a glyph above
+         * {@code 0xFFFF} must come back whole, as one cell, and as a character rather than its number.
+         *
+         * <p>Function aGlyphAboveTheBasicPlaneReadsBackWhole coded on 261228, commented in full on
+         * 261228.
+         */
+        @Test
+        void aGlyphAboveTheBasicPlaneReadsBackWhole() {
+            TextBlock tb = new TextBlock();
+            tb.append('H', ColourEnum.COLOUR_WHITE);
+            tb.append(new AngbandDisplayCharacter(0x1F5E1, ColourEnum.COLOUR_RED));
+
+            assertEquals("H\uD83D\uDDE1", tb.toString());
+            assertEquals(2, tb.length());
+            assertEquals(List.of(ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_RED), colours(tb));
+        }
+
+        /**
          * The per-character colour form pairs character {@code i} with colour {@code i}.
          */
         @Test

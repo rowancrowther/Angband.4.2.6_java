@@ -707,7 +707,7 @@ public class HandlersHolder {
 
         for (int index = 0; index < equipString.length; index++) {
             term.cPutStr(equipString[index].getAttributeColour(),
-                    equipString[index].getCharacter(),
+                    equipString[index].toString(),
                     row, col + index);
         }
     }

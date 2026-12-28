@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 
+import java.lang.reflect.Field;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -30,141 +31,139 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link AngbandDisplayCharacter}, the glyph-plus-colour pair the terminal
  * draws - the port of the C source's {@code attr}/{@code char} couple.
  *
- * <p>The type is immutable and carries no logic beyond its five constructors, but those
- * constructors are where the game's data files meet the code: a monster or terrain entry
- * gives its colour as a single letter, or occasionally as a full name, and the string
- * overload has to route to the right one. The colour lookup it delegates to returns null
- * for anything it does not recognise, and this constructor does not intervene - so a
- * mistyped colour in a data file produces a glyph with a null colour rather than a parse
- * error. That is pinned below as current behaviour, since it is the kind of thing a caller
- * has to know to guard against.
+ * <p>C holds the glyph in one {@code wchar_t} ({@code d_char} in {@code object.h}), and the port
+ * holds it in one {@code int}. The expected values here are what a single number gives: the same
+ * number is the same glyph however it was written, and different numbers are different glyphs. The
+ * one place the port is stricter than C is the range: a number that is not a code point is refused.
+ *
+ * <p>Turning a data-file colour into a {@link ColourEnum} is not this class's job, so it is tested
+ * in {@code ColourEnumTest}.
+ *
+ * <p>Class AngbandDisplayCharacterTest coded before 261228, commented in full on 261228, updated on
+ * 261228 when the glyph became one {@code int}.
  *
  * @author Rowan Crowther
  */
 class AngbandDisplayCharacterTest {
 
+    private static final ColourEnum RED = ColourEnum.COLOUR_RED;
+
     /**
-     * The three ways a glyph can be built.
+     * Code points at the edges of the ranges Java treats differently: NUL, a letter, a lone
+     * surrogate, the last value a {@code char} holds, the first it does not, and the last there is.
+     */
+    private static final int[] CODE_POINTS =
+            {0, ' ', 'a', 0x2591, 0xD800, 0xFFFF, 0x10000, 0x1F600, 0x10FFFF};
+
+    /**
+     * What the constructor stores and what it refuses.
      */
     @Nested
     class Construction {
 
         @Test
-        void theColourEnumConstructorStoresBothHalves() {
+        void theGlyphAndTheColourAreStoredAsGiven() {
             AngbandDisplayCharacter glyph =
                     new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE);
 
-            assertEquals('@', glyph.getNarrowCharacter());
+            assertEquals('@', glyph.getCharacter());
             assertSame(ColourEnum.COLOUR_WHITE, glyph.getAttributeColour());
         }
 
         @Test
-        void theCharConstructorResolvesTheColourCode() {
-            AngbandDisplayCharacter glyph = new AngbandDisplayCharacter('k', 'r');
-
-            assertEquals('k', glyph.getNarrowCharacter());
-            assertSame(ColourEnum.COLOUR_RED, glyph.getAttributeColour());
+        void everyCodePointIsStoredWhole() {
+            for (int cp : CODE_POINTS) {
+                assertEquals(cp, new AngbandDisplayCharacter(cp, RED).getCharacter());
+            }
         }
 
         @Test
-        void theStringConstructorTakesASingleCharacterAsACode() {
-            AngbandDisplayCharacter glyph = new AngbandDisplayCharacter('k', "r");
-
-            assertSame(ColourEnum.COLOUR_RED, glyph.getAttributeColour());
+        void aValueOutsideTheCodePointRangeIsRefused() {
+            for (int cp : new int[]{-1, Integer.MIN_VALUE, 0x110000, Integer.MAX_VALUE}) {
+                assertThrows(IllegalArgumentException.class,
+                        () -> new AngbandDisplayCharacter(cp, RED), "code point " + cp);
+            }
         }
 
         @Test
-        void theStringConstructorTakesALongerStringAsADisplayName() {
-            AngbandDisplayCharacter glyph = new AngbandDisplayCharacter('k', "Light Blue");
-
-            assertSame(ColourEnum.COLOUR_LIGHT_BLUE, glyph.getAttributeColour());
-        }
-
-        @Test
-        void anUnrecognisedColourLeavesTheGlyphWithNoColourAtAll() {
-            // No exception: the null propagates to whatever tries to draw it, so callers
-            // parsing data files have to check rather than assume.
-            assertNull(new AngbandDisplayCharacter('k', 'q').getAttributeColour());
-            assertNull(new AngbandDisplayCharacter('k', "Chartreuse").getAttributeColour());
-        }
-
-        @Test
-        void theGlyphItselfIsStoredVerbatimIncludingUnusualCharacters() {
-            assertEquals(' ', new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_SLATE)
-                    .getNarrowCharacter());
-            assertEquals('\0', new AngbandDisplayCharacter('\0', ColourEnum.COLOUR_DARK)
-                    .getNarrowCharacter());
+        void theBlankCellIsASpaceInDark() {
+            assertEquals(new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_DARK),
+                    AngbandDisplayCharacter.blank);
         }
     }
 
     /**
-     * Value semantics - both halves take part in equality.
+     * {@code toString()} is what the screen and the text blocks draw from, so it has to give the
+     * character and never its number.
+     */
+    @Nested
+    class Text {
+
+        @Test
+        void theTextIsTheCharacterAndNotItsNumber() {
+            assertEquals("H", new AngbandDisplayCharacter('H', RED).toString());
+            assertEquals("H", new AngbandDisplayCharacter(72, RED).toString());
+            assertEquals(" ", AngbandDisplayCharacter.blank.toString());
+        }
+
+        @Test
+        void everyGlyphReadsBackAsOneCodePoint() {
+            for (int cp : CODE_POINTS) {
+                String text = new AngbandDisplayCharacter(cp, RED).toString();
+
+                assertEquals(cp, text.codePointAt(0), "code point " + cp);
+                assertEquals(1, text.codePointCount(0, text.length()), "length for " + cp);
+            }
+        }
+
+        @Test
+        void aNulGlyphIsOneCharacterAndNotEmptyText() {
+            assertEquals("\0", new AngbandDisplayCharacter('\0', RED).toString());
+        }
+    }
+
+    /**
+     * Value semantics - both halves of the pair take part in equality.
      */
     @Nested
     class Equality {
 
         @Test
-        void glyphsWithTheSameCharacterAndColourAreEqual() {
-            assertEquals(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE),
-                    new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE));
+        void theSameNumberIsTheSameGlyphHoweverItIsWritten() {
+            // C: 'a' and 97 are one wchar_t value, so the cells must be one value too.
+            AngbandDisplayCharacter fromChar = new AngbandDisplayCharacter('a', RED);
+            AngbandDisplayCharacter fromInt = new AngbandDisplayCharacter(97, RED);
+
+            assertEquals(fromChar, fromInt);
+            assertEquals(fromChar.hashCode(), fromInt.hashCode());
         }
 
         @Test
-        void theSameCharacterInADifferentColourIsADifferentGlyph() {
-            assertNotEquals(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE),
-                    new AngbandDisplayCharacter('@', ColourEnum.COLOUR_RED));
+        void equalGlyphsHashAlikeAcrossTheWholeRange() {
+            for (int cp : CODE_POINTS) {
+                AngbandDisplayCharacter one = new AngbandDisplayCharacter(cp, RED);
+                AngbandDisplayCharacter two = new AngbandDisplayCharacter(cp, RED);
+
+                assertEquals(one, two, "code point " + cp);
+                assertEquals(one.hashCode(), two.hashCode(), "hash for " + cp);
+            }
         }
 
         @Test
-        void aDifferentCharacterInTheSameColourIsADifferentGlyph() {
-            assertNotEquals(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE),
-                    new AngbandDisplayCharacter('k', ColourEnum.COLOUR_WHITE));
+        void differentGlyphsInTheSameColourAreDifferentValues() {
+            Set<AngbandDisplayCharacter> glyphs = new HashSet<>();
+            for (int cp : CODE_POINTS) {
+                glyphs.add(new AngbandDisplayCharacter(cp, RED));
+            }
+
+            assertEquals(CODE_POINTS.length, glyphs.size());
         }
 
         @Test
-        void theTwoConstructorRoutesProduceEqualGlyphs() {
-            // A glyph built from a data-file colour code must compare equal to the same
-            // glyph built from the enum directly, or lookups keyed on it would miss.
-            assertEquals(new AngbandDisplayCharacter('k', ColourEnum.COLOUR_RED),
-                    new AngbandDisplayCharacter('k', 'r'));
-            assertEquals(new AngbandDisplayCharacter('k', ColourEnum.COLOUR_RED),
-                    new AngbandDisplayCharacter('k', "Red"));
-        }
-
-        @Test
-        void nullAndForeignTypesAreNotEqual() {
-            AngbandDisplayCharacter glyph =
-                    new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE);
-
-            assertNotEquals(null, glyph);
-            assertFalse(glyph.equals("@"));
-        }
-
-        @Test
-        void equalGlyphsHashAlike() {
-            assertEquals(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE).hashCode(),
-                    new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE).hashCode());
-        }
-
-        @Test
-        void glyphsWorkAsSetMembers() {
-            Set<AngbandDisplayCharacter> seen = new HashSet<>();
-            seen.add(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE));
-
-            assertTrue(seen.contains(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE)));
-            assertFalse(seen.contains(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_RED)));
-        }
-
-        @Test
-        void anUnrecognisedColourHashesAndComparesConsistently() {
-            // equals() treats a null attributeColour as an ordinary value via ==, and
-            // hashCode() must agree rather than throwing, or such a glyph could never be
-            // used as a set/map key despite comparing equal to its twin.
-            AngbandDisplayCharacter glyph = new AngbandDisplayCharacter('k', 'q');
-            AngbandDisplayCharacter sameGlyph = new AngbandDisplayCharacter('k', 'q');
-
-            assertEquals(glyph, sameGlyph);
-            assertEquals(glyph.hashCode(), sameGlyph.hashCode());
+        void aGlyphIsNotEqualToTheOneItsLowSixteenBitsWouldGive() {
+            // 0x1F600 cut to a char is 0xF600, the mistake a (char) cast would make.
+            assertNotEquals(new AngbandDisplayCharacter(0x1F600, RED),
+                    new AngbandDisplayCharacter(0xF600, RED));
         }
 
         @Test
@@ -178,127 +177,50 @@ class AngbandDisplayCharacterTest {
 
             assertEquals(ColourEnum.values().length, glyphs.size());
         }
-    }
 
-    /**
-     * Glyphs given as an {@code int} code point. C holds a glyph in one {@code wchar_t}
-     * ({@code d_char} in {@code object.h}), so the expected values here are what a single number
-     * would give: the same number is the same glyph however it was written, and different numbers
-     * are different glyphs. Java has to split the number across a {@code char} and an {@code int},
-     * which is where the two could part company.
-     */
-    @Nested
-    class CodePoints {
-
-        private static final ColourEnum RED = ColourEnum.COLOUR_RED;
-
+        /**
+         * A cell with no colour breaks the constructor's contract, but {@code hashCode} allows for
+         * it, so it has to agree with {@code equals}. The field is cleared by reflection, because an
+         * IDE build refuses a {@code null} argument at the constructor.
+         *
+         * <p>Function cellsWithNoColourStillAgreeOnEqualityAndHash coded on 261228, commented in
+         * full on 261228.
+         */
         @Test
-        void aCodePointThatFitsInACharIsStoredNarrowWithNoWidePart() {
-            for (int cp : new int[]{0, 'a', 0x2591, 0xD800, 0xFFFF}) {
-                AngbandDisplayCharacter glyph = new AngbandDisplayCharacter(cp, RED);
+        void cellsWithNoColourStillAgreeOnEqualityAndHash() throws ReflectiveOperationException {
+            AngbandDisplayCharacter one = new AngbandDisplayCharacter('k', RED);
+            AngbandDisplayCharacter two = new AngbandDisplayCharacter('k', RED);
+            Field colour = AngbandDisplayCharacter.class.getDeclaredField("attributeColour");
+            colour.setAccessible(true);
+            colour.set(one, null);
 
-                assertEquals((char) cp, glyph.getNarrowCharacter(), "narrow for " + cp);
-                assertEquals(0, glyph.getWideCharacter(), "wide for " + cp);
-                assertEquals(cp, glyph.getCharacter().codePointAt(0), "whole glyph for " + cp);
-            }
+            assertNotEquals(one, two);
+
+            colour.set(two, null);
+
+            assertEquals(one, two);
+            assertEquals(one.hashCode(), two.hashCode());
         }
 
         @Test
-        void aSupplementaryCodePointIsStoredWideAndTheNarrowPartIsNul() {
-            for (int cp : new int[]{0x10000, 0x1F600, 0x10FFFF}) {
-                AngbandDisplayCharacter glyph = new AngbandDisplayCharacter(cp, RED);
+        void nullAndForeignTypesAreNotEqual() {
+            AngbandDisplayCharacter glyph =
+                    new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE);
 
-                assertEquals('\0', glyph.getNarrowCharacter(), "narrow for " + cp);
-                assertEquals(cp, glyph.getWideCharacter(), "wide for " + cp);
-                assertEquals(cp, glyph.getCharacter().codePointAt(0), "whole glyph for " + cp);
-                assertEquals(1, glyph.getCharacter().codePointCount(0, glyph.getCharacter().length()),
-                        "one code point for " + cp);
-            }
+            assertNotEquals(null, glyph);
+            assertFalse(glyph.equals("@"));
         }
 
         @Test
-        void theLastCharSizedValueAndTheFirstSupplementaryOneSitOnOppositeSides() {
-            assertEquals(0, new AngbandDisplayCharacter(0xFFFF, RED).getWideCharacter());
-            assertEquals(0x10000, new AngbandDisplayCharacter(0x10000, RED).getWideCharacter());
-        }
-
-        @Test
-        void aValueOutsideTheCodePointRangeIsRefused() {
-            for (int cp : new int[]{-1, Integer.MIN_VALUE, 0x110000, Integer.MAX_VALUE}) {
-                assertThrows(IllegalArgumentException.class,
-                        () -> new AngbandDisplayCharacter(cp, RED), "enum colour, " + cp);
-                assertThrows(IllegalArgumentException.class,
-                        () -> new AngbandDisplayCharacter(cp, "Red"), "string colour, " + cp);
-            }
-        }
-
-        @Test
-        void theSameNumberIsTheSameGlyphWhicheverConstructorBuiltIt() {
-            // C: 'a' and 97 are one wchar_t value, so the cells must be one value too.
-            AngbandDisplayCharacter fromChar = new AngbandDisplayCharacter('a', RED);
-            AngbandDisplayCharacter fromInt = new AngbandDisplayCharacter(97, RED);
-
-            assertEquals(fromChar, fromInt);
-            assertEquals(fromChar.hashCode(), fromInt.hashCode());
-            assertEquals(new AngbandDisplayCharacter('a', "r"), new AngbandDisplayCharacter(97, "r"));
-        }
-
-        @Test
-        void aNulGlyphIsTheSameWhicheverWayItIsWritten() {
-            AngbandDisplayCharacter fromChar = new AngbandDisplayCharacter('\0', RED);
-            AngbandDisplayCharacter fromInt = new AngbandDisplayCharacter(0, RED);
-
-            assertEquals(fromChar, fromInt);
-            assertEquals("\0", fromInt.getCharacter());
-        }
-
-        @Test
-        void twoDifferentWideGlyphsAreDifferentValues() {
-            AngbandDisplayCharacter a = new AngbandDisplayCharacter(0x1F600, RED);
-            AngbandDisplayCharacter b = new AngbandDisplayCharacter(0x1F601, RED);
-
-            assertNotEquals(a, b);
-            assertNotEquals(a.hashCode(), b.hashCode());
-        }
-
-        @Test
-        void aWideGlyphIsNotEqualToAnyNarrowOneInTheSameColour() {
-            assertNotEquals(new AngbandDisplayCharacter(0x1F600, RED),
-                    new AngbandDisplayCharacter('\0', RED));
-        }
-
-        @Test
-        void twoDifferentWideGlyphsStillHashApartWhenTheColourIsUnrecognised() {
-            AngbandDisplayCharacter a = new AngbandDisplayCharacter(0x1F600, "Chartreuse");
-            AngbandDisplayCharacter b = new AngbandDisplayCharacter(0x1F601, "Chartreuse");
-
-            assertNull(a.getAttributeColour());
-            assertNotEquals(a, b);
-            assertNotEquals(a.hashCode(), b.hashCode());
-        }
-
-        @Test
-        void aWideGlyphBuiltFromAColourNameEqualsOneBuiltFromTheEnum() {
-            AngbandDisplayCharacter fromEnum = new AngbandDisplayCharacter(0x1F600, RED);
-            AngbandDisplayCharacter fromName = new AngbandDisplayCharacter(0x1F600, "Red");
-
-            assertEquals(fromEnum, fromName);
-            assertEquals(fromEnum.hashCode(), fromName.hashCode());
-        }
-
-        @Test
-        void wideGlyphsWorkAsSetMembers() {
+        void glyphsWorkAsSetMembers() {
             Set<AngbandDisplayCharacter> seen = new HashSet<>();
+            seen.add(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE));
             seen.add(new AngbandDisplayCharacter(0x1F600, RED));
 
-            assertTrue(seen.contains(new AngbandDisplayCharacter(0x1F600, "r")));
+            assertTrue(seen.contains(new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE)));
+            assertTrue(seen.contains(new AngbandDisplayCharacter(0x1F600, RED)));
+            assertFalse(seen.contains(new AngbandDisplayCharacter('@', RED)));
             assertFalse(seen.contains(new AngbandDisplayCharacter(0x1F601, RED)));
-        }
-
-        @Test
-        void theCharConstructorsReadBackWholeAsText() {
-            assertEquals("@", new AngbandDisplayCharacter('@', RED).getCharacter());
-            assertEquals(" ", AngbandDisplayCharacter.blank.getCharacter());
         }
     }
 }

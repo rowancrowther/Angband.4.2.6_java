@@ -128,8 +128,8 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
      *       {@code color_text_to_attr} do.</li>
      *   <li>the glyph is the {@code glyph:} line, else the base's, else none. The lexer hands over
      *       exactly one code point, so the check for one code point here cannot fail on a file the
-     *       grammar has accepted. A glyph outside the Basic Multilingual Plane goes in the wide half of
-     *       the display character, as C keeps it whole in a {@code wchar_t}.</li>
+     *       grammar has accepted. A glyph outside the Basic Multilingual Plane is kept whole in the
+     *       display character's {@code int}, as C keeps it whole in a {@code wchar_t}.</li>
      *   <li>{@code message-vis:}, {@code message-invis:} and {@code message-miss:} name a spell as C's
      *       {@code r_info_spell_flags} table writes it, without the {@code RSF_} prefix and in the same
      *       case ({@code BLINK}, not {@code blink} or {@code RSF_BLINK}), because C's {@code grab_name}
@@ -149,7 +149,8 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
      * {@link DataFileParseException}.
      *
      * <p>Function assemble coded before 260915, commented in full on 261218, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261228 for the display character's single
+     * {@code int} glyph.
      *
      * @param records  the parsed monster records, in file order
      * @param filename the file the records were read from, named in every failure message

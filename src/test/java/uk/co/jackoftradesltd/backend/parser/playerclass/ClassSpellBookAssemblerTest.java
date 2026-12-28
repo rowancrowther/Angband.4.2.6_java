@@ -250,7 +250,7 @@ class ClassSpellBookAssemblerTest {
         one(town());
         ObjectKind kind = kindNamed("[First Spells]");
 
-        assertEquals('?', kind.getCharacter().getNarrowCharacter());
+        assertEquals('?', kind.getCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_LIGHT_RED, kind.getCharacter().getAttributeColour());
     }
 
@@ -323,7 +323,7 @@ class ClassSpellBookAssemblerTest {
         one(bare("town", "[Plain]"));
         ObjectKind kind = kindNamed("[Plain]");
 
-        assertEquals('*', kind.getCharacter().getNarrowCharacter());
+        assertEquals('*', kind.getCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_RED, kind.getCharacter().getAttributeColour());
     }
 
@@ -347,12 +347,12 @@ class ClassSpellBookAssemblerTest {
         one(record("magic book", "town", "[P]", "1", "arcane", "", "", "9", "8", "7", "6", 1));
 
         ObjectKind g = kindNamed("[G]");
-        assertEquals('#', g.getCharacter().getNarrowCharacter());
+        assertEquals('#', g.getCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_RED, g.getCharacter().getAttributeColour(), "no colour given: red");
         assertEquals(0, g.getCost());
 
         ObjectKind p = kindNamed("[P]");
-        assertEquals('*', p.getCharacter().getNarrowCharacter());
+        assertEquals('*', p.getCharacter().getCharacter());
         assertEquals(9, p.getCost());
         assertEquals(8, (int) read(p, "alloc_prob"));
     }
@@ -403,7 +403,7 @@ class ClassSpellBookAssemblerTest {
         one(record("magic book", "town", "[W]", "1", "arcane", "📖", "R", "1", "1", "1", "5", 1));
         ObjectKind kind = kindNamed("[W]");
 
-        assertEquals(0x1F4D6, kind.getCharacter().getWideCharacter());
+        assertEquals(0x1F4D6, kind.getCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_LIGHT_RED, kind.getCharacter().getAttributeColour());
     }
 
@@ -412,7 +412,7 @@ class ClassSpellBookAssemblerTest {
     void nonAsciiGlyph() {
         one(record("magic book", "town", "[E]", "1", "arcane", "é", "R", "1", "1", "1", "5", 1));
 
-        assertEquals('é', kindNamed("[E]").getCharacter().getNarrowCharacter());
+        assertEquals('é', kindNamed("[E]").getCharacter().getCharacter());
     }
 
     @ParameterizedTest(name = "glyph \"{0}\" is more than one character")
@@ -576,7 +576,7 @@ class ClassSpellBookAssemblerTest {
         assertEquals(1, kind.getBase().getNumSvals(), "the base's count moves once");
         assertSame(kind, kindNamed("[First Spells]"));
         assertEquals(25, kind.getCost(), "the first listing's figures stand");
-        assertEquals('?', kind.getCharacter().getNarrowCharacter());
+        assertEquals('?', kind.getCharacter().getCharacter());
     }
 
     @Test
@@ -601,7 +601,7 @@ class ClassSpellBookAssemblerTest {
         ObjectKind kind = kindNamed("[First Spells]");
 
         assertEquals(25, kind.getCost());
-        assertEquals('?', kind.getCharacter().getNarrowCharacter());
+        assertEquals('?', kind.getCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_LIGHT_RED, kind.getCharacter().getAttributeColour());
     }
 
@@ -817,7 +817,7 @@ class ClassSpellBookAssemblerTest {
         assertEquals(1, (int) read(first, "min"));
         assertEquals(100, (int) read(first, "max"));
         AngbandDisplayCharacter firstGlyph = read(first, "character");
-        assertEquals('?', firstGlyph.getNarrowCharacter());
+        assertEquals('?', firstGlyph.getCharacter());
         assertEquals(ColourEnum.COLOUR_LIGHT_RED, firstGlyph.getAttributeColour());
 
         assertEquals(0, (int) read(second, "cost"));
@@ -825,7 +825,7 @@ class ClassSpellBookAssemblerTest {
         assertEquals(0, (int) read(second, "min"));
         assertEquals(0, (int) read(second, "max"));
         AngbandDisplayCharacter secondGlyph = read(second, "character");
-        assertEquals('*', secondGlyph.getNarrowCharacter());
+        assertEquals('*', secondGlyph.getCharacter());
         assertEquals(ColourEnum.COLOUR_RED, secondGlyph.getAttributeColour());
 
         assertEquals(25, kindNamed("[First Spells]").getCost(), "the shared kind keeps the first listing's figures");

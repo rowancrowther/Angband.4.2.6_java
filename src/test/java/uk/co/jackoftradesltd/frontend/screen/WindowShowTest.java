@@ -103,7 +103,7 @@ class WindowShowTest {
         flushEventQueue();
 
         AngbandDisplayCharacter cell = display(window.getArea())[5][10];
-        assertEquals('k', cell.getNarrowCharacter());
+        assertEquals('k', cell.getCharacter());
         assertEquals(ColourEnum.COLOUR_RED, cell.getAttributeColour());
     }
 

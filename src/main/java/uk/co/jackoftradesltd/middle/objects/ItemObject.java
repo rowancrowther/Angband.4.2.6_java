@@ -6903,15 +6903,8 @@ public class ItemObject {
      * @return the glyph this item is drawn as
      */
     public int objectKindChar() {
-        char ch = kind.getCharacter().getNarrowCharacter();
-        
-        if (ch == '\0') {
-            return useFlavourGlyph() ? kind.getFlavour().getFlavourKind().getGlyph() 
-                    : kind.getCharacter().getWideCharacter(); 
-        } else {
-            return useFlavourGlyph() ? kind.getFlavour().getFlavourKind().getGlyph()
-                    : (int) kind.getCharacter().getNarrowCharacter();
-        }
+        return useFlavourGlyph() ? kind.getFlavour().getFlavourKind().getGlyph()
+                    : kind.getCharacter().getCharacter();
     }
 
     /**

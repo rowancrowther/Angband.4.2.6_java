@@ -81,7 +81,7 @@ class SplashScreenTest {
         StringBuilder text = new StringBuilder();
         for (int col = 0; col < grid.cols(); col++) {
             AngbandDisplayCharacter cell = grid.get(row, col);
-            text.append(cell == null ? ' ' : cell.getNarrowCharacter());
+            text.appendCodePoint(cell == null ? ' ' : cell.getCharacter());
         }
         return text.toString();
     }
@@ -101,7 +101,7 @@ class SplashScreenTest {
     private static String stringFrom(AngbandDisplayCharacter[][] display, int row, int length) {
         StringBuilder text = new StringBuilder();
         for (int col = 0; col < length; col++) {
-            text.append(display[row][col].getNarrowCharacter());
+            text.appendCodePoint(display[row][col].getCharacter());
         }
         return text.toString();
     }
@@ -252,7 +252,7 @@ class SplashScreenTest {
 
         // Column 5 falls outside "[Initializing]"'s centred span (columns 33-46), so surviving
         // there would mean the erase - Term_erase(0, y, 255) in C - never happened.
-        assertEquals(' ', live.get(23, 5).getNarrowCharacter());
+        assertEquals(' ', live.get(23, 5).getCharacter());
     }
 
     @Test
@@ -264,7 +264,7 @@ class SplashScreenTest {
 
         newSplashScreen().splashScreenNote("Initializing", screen);
 
-        assertEquals('Y', live.get(2, 0).getNarrowCharacter());
+        assertEquals('Y', live.get(2, 0).getCharacter());
         assertNull(live.get(22, 33));
     }
 

@@ -48,14 +48,15 @@ import java.util.Objects;
  *
  * <p>C holds the default glyph in one {@code wchar_t} ({@code d_char}), which takes any code
  * point. A Java {@code char} is one UTF-16 unit and cannot hold a code point above
- * {@code 0xFFFF}, so the port splits the glyph in two fields, the same way
- * {@code AngbandDisplayCharacter} does: {@link #defaultMonsterChar} holds a code point up to
- * {@code 0xFFFF}, and {@link #wideMonsterChar} holds a supplementary one ({@code 0x10000} to
- * {@code 0x10FFFF}) with {@link #defaultMonsterChar} left at {@code '\0'}. C has no member or
- * function matching {@link #wideMonsterChar}, {@link #getWideMonsterChar()} or
+ * {@code 0xFFFF}, so this class splits the glyph in two fields, where
+ * {@code AngbandDisplayCharacter} holds it in one {@code int}: {@link #defaultMonsterChar} holds a
+ * code point up to {@code 0xFFFF}, and {@link #wideMonsterChar} holds a supplementary one
+ * ({@code 0x10000} to {@code 0x10FFFF}) with {@link #defaultMonsterChar} left at {@code '\0'}. C has
+ * no member or function matching {@link #wideMonsterChar}, {@link #getWideMonsterChar()} or
  * {@link #isWideChar()}; they exist only to carry what a {@code char} cannot.
  *
- * <p>Class MonsterBase coded before 261010, commented in full on 261026.
+ * <p>Class MonsterBase coded before 261010, commented in full on 261026, updated on 261228 for the
+ * single {@code int} glyph of {@code AngbandDisplayCharacter}.
  *
  * @author Rowan Crowther
  */

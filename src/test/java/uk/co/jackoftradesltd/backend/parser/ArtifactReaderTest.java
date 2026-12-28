@@ -429,7 +429,7 @@ class ArtifactReaderTest {
 
         // graphics:~:y -- gates on kf_has(KF_INSTA_ART) (obj-init.c, parse_artifact_graphics), overriding '*'/red.
         AngbandDisplayCharacter glyph = kindField(phial, "character");
-        assertEquals('~', glyph.getNarrowCharacter());
+        assertEquals('~', glyph.getCharacter());
     }
 
     /**
@@ -679,7 +679,7 @@ class ArtifactReaderTest {
             int length = Integer.parseInt(c[22]) - (SHIPPED_COPY_DROPS_A_COLON.contains(c[0]) ? 1 : 0);
             assertEquals(length, a.getText().length(), who + "description length");
             if (!c[23].isEmpty()) {
-                assertEquals(c[23].charAt(0), kind.getCharacter().getNarrowCharacter(), who + "glyph");
+                assertEquals(c[23].charAt(0), kind.getCharacter().getCharacter(), who + "glyph");
                 assertEquals(colours.get(c[24]), kind.getCharacter().getAttributeColour().name(), who + "colour");
             }
         }
@@ -1433,13 +1433,13 @@ class ArtifactReaderTest {
         // parse_artifact_graphics returns PARSE_ERROR_NOT_SPECIAL_ARTIFACT unless the kind is
         // INSTA_ART, and otherwise writes d_char and d_attr.
         ObjectKind dagger = ObjectRegistry.lookupObjectKind(TValue.TV_SWORD, "Dagger");
-        char glyph = dagger.getCharacter().getNarrowCharacter();
+        int glyph = dagger.getCharacter().getCharacter();
         Object colour = dagger.getCharacter().getAttributeColour();
 
         assertStops("graphics-ordinary.txt", "name:X\n" + BASE + "graphics:#:r\n",
                 "glyph value: #");
 
-        assertEquals(glyph, dagger.getCharacter().getNarrowCharacter());
+        assertEquals(glyph, dagger.getCharacter().getCharacter());
         assertEquals(colour, dagger.getCharacter().getAttributeColour());
     }
 
@@ -1581,13 +1581,13 @@ class ArtifactReaderTest {
             for (String[] c : cases) {
                 load("phial-colour.txt", "name:X\nbase-object:light:Phial\ngraphics:~:" + c[0] + "\n");
                 AngbandDisplayCharacter glyph = kindField(phial, "character");
-                assertEquals('~', glyph.getNarrowCharacter(), c[0]);
+                assertEquals('~', glyph.getCharacter(), c[0]);
                 assertEquals(c[1], glyph.getAttributeColour().name(), "graphics colour " + c[0]);
             }
             // C's color_text_to_attr answers white for a name it does not know; the lexer takes any text.
             load("phial-bad-colour.txt", "name:X\nbase-object:light:Phial\ngraphics:~:Nosuchcolour\n");
             AngbandDisplayCharacter bad = kindField(phial, "character");
-            assertEquals('~', bad.getNarrowCharacter());
+            assertEquals('~', bad.getCharacter());
             assertEquals("COLOUR_WHITE", bad.getAttributeColour().name(), "unknown graphics colour");
         } finally {
             phial.setCharacter(original);

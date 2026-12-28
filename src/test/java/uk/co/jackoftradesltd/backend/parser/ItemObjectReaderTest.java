@@ -989,7 +989,7 @@ class ItemObjectReaderTest {
         assertEquals(1, torch.getDamageSides());
         assertEquals("0+0d0m0", dice(torch.getToH()));
         assertEquals("0+0d0m0", dice(torch.getToD()));
-        assertEquals('~', torch.getCharacter().getNarrowCharacter());
+        assertEquals('~', torch.getCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_UMBER, torch.getCharacter().getAttributeColour());
         assertTrue(torch.getFlags().has(ObjectFlag.OF_BURNS_OUT));
         assertTrue(torch.getFlags().has(ObjectFlag.OF_LIGHT_2));
@@ -1472,7 +1472,7 @@ class ItemObjectReaderTest {
             ParseResult<ObjectKind> result = load("bad-colour.txt", obj("dim", "type:sword\ngraphics:|:" + colour + "\n"));
 
             AngbandDisplayCharacter cell = result.items().get(0).getCharacter();
-            assertEquals('|', cell.getNarrowCharacter(), "colour " + colour);
+            assertEquals('|', cell.getCharacter(), "colour " + colour);
             assertEquals(ColourEnum.COLOUR_WHITE, cell.getAttributeColour(), "colour " + colour);
         }
     }
@@ -1498,33 +1498,31 @@ class ItemObjectReaderTest {
     }
 
     /**
-     * {@code parser_getchar} keeps one wide character. A glyph that fits in a UTF-16 unit is stored
-     * narrow, so the cell equals the one the {@code char} constructor builds for it, as C's single
-     * {@code wchar_t} makes {@code '|'} and 124 the same glyph.
+     * {@code parser_getchar} keeps one wide character. The cell a basic glyph gives equals the
+     * one built from the {@code char}, as C's single {@code wchar_t} makes {@code '|'} and 124 the
+     * same glyph.
      */
     @Test
-    void aBasicGlyphIsStoredNarrowAndEqualsTheCharBuiltCell() {
+    void aBasicGlyphEqualsTheCharBuiltCell() {
         ObjectKind kind = assembleOne(rec("|", "w", "", "", "", "", "", ""));
 
         AngbandDisplayCharacter cell = kind.getCharacter();
         assertEquals(new AngbandDisplayCharacter('|', ColourEnum.COLOUR_WHITE), cell);
-        assertEquals('|', cell.getNarrowCharacter());
-        assertEquals(0, cell.getWideCharacter());
+        assertEquals('|', cell.getCharacter());
     }
 
     /**
-     * U+1F600 does not fit in a {@code char}. It must arrive whole, in the wide half, with the
-     * narrow half left at NUL, and not as the first surrogate of its pair.
+     * U+1F600 does not fit in a {@code char}. It must arrive whole, as C's {@code wchar_t}
+     * holds it, and not as the first surrogate of its pair.
      */
     @Test
-    void aSupplementaryGlyphIsStoredWholeInTheWideHalf() {
+    void aSupplementaryGlyphIsStoredWhole() {
         String smile = new String(Character.toChars(0x1F600));
         ObjectKind kind = assembleOne(rec(smile, "w", "", "", "", "", "", ""));
 
         AngbandDisplayCharacter cell = kind.getCharacter();
-        assertEquals(0x1F600, cell.getWideCharacter());
-        assertEquals('\0', cell.getNarrowCharacter());
-        assertEquals(smile, cell.getCharacter());
+        assertEquals(0x1F600, cell.getCharacter());
+        assertEquals(smile, cell.toString());
         assertEquals(new AngbandDisplayCharacter(0x1F600, ColourEnum.COLOUR_WHITE), cell);
     }
 
@@ -1537,11 +1535,11 @@ class ItemObjectReaderTest {
      */
     @Test
     void onlyTheFirstCodePointOfTheGlyphTokenIsKept() {
-        assertEquals('a', assembleOne(rec("abc", "w", "", "", "", "", "", "")).getCharacter().getNarrowCharacter());
+        assertEquals('a', assembleOne(rec("abc", "w", "", "", "", "", "", "")).getCharacter().getCharacter());
 
         String smile = new String(Character.toChars(0x1F600));
         assertEquals(0x1F600,
-                assembleOne(rec(smile + "x", "w", "", "", "", "", "", "")).getCharacter().getWideCharacter());
+                assembleOne(rec(smile + "x", "w", "", "", "", "", "", "")).getCharacter().getCharacter());
     }
 
     /**

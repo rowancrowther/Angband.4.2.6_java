@@ -160,7 +160,7 @@ class TrapAssemblerTest {
     @Test
     void singleCharacterColourIsAnIndexCharacter() {
         AngbandDisplayCharacter adc = field(one(withColour("^", "r")), "angbandDisplayCharacter");
-        assertEquals('^', adc.getNarrowCharacter());
+        assertEquals('^', adc.getCharacter());
         assertEquals(ColourEnum.COLOUR_RED, adc.getAttributeColour());
     }
 
@@ -191,15 +191,14 @@ class TrapAssemblerTest {
     void supplementaryGlyphIsKeptWhole() {
         String glyph = new String(Character.toChars(0x1F600));
         AngbandDisplayCharacter adc = field(one(withColour(glyph, "r")), "angbandDisplayCharacter");
-        assertEquals(0x1F600, adc.getWideCharacter());
+        assertEquals(0x1F600, adc.getCharacter());
     }
 
     @Test
     void absentGraphicsIsNulInDarkAsInC() {
         // mem_zalloc leaves d_char 0 and d_attr 0, COLOUR_DARK
         AngbandDisplayCharacter adc = field(one(withColour("", "")), "angbandDisplayCharacter");
-        assertEquals('\0', adc.getNarrowCharacter());
-        assertEquals(0, adc.getWideCharacter());
+        assertEquals('\0', adc.getCharacter());
         assertEquals(ColourEnum.COLOUR_DARK, adc.getAttributeColour());
     }
 

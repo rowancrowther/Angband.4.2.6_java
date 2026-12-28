@@ -669,7 +669,7 @@ public class SwingUI {
                         int drawTop = (row * charHeight) + charAscent;
                         int drawLeft = col * charWidth;
                         g.setColor(Colour.getColour(character.getAttributeColour()));
-                        BasicGraphicsUtils.drawString(g, String.valueOf(character.getNarrowCharacter()), -1,
+                        BasicGraphicsUtils.drawString(g, character.toString(), -1,
                                 drawLeft, drawTop);
                     }
                 }

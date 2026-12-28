@@ -304,7 +304,7 @@ class ArtifactNumericSvalTest {
         assertNotNull(dummy);
         assertEquals(50, dummy.getWeight());
         assertEquals(10, dummy.getCost());
-        assertEquals('~', dummy.getCharacter().getNarrowCharacter());
+        assertEquals('~', dummy.getCharacter().getCharacter());
         assertEquals(1, dummy.getActivations().size(), "a special light keeps the activation on its kind");
     }
 

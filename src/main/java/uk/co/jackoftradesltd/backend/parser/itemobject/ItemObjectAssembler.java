@@ -50,8 +50,8 @@ import java.util.*;
  *       {@code type:} keeps C's zero tval, {@code TV_NONE}, and a {@code null} base, as C leaves
  *       {@code k->base} {@code NULL} when {@code parse_object_type} never runs;</li>
  *   <li>{@code graphics:} reads the glyph token as a single code point and builds the
- *       {@link AngbandDisplayCharacter} through its {@code int} constructor when the code point is
- *       supplementary and its {@code char} one otherwise. C's parser refuses a {@code char} field of
+ *       {@link AngbandDisplayCharacter} from it, which keeps it whole in one {@code int} as C does in
+ *       a {@code wchar_t}. C's parser refuses a {@code char} field of
  *       more than one character ({@code PARSE_ERROR_FIELD_TOO_LONG}); here that refusal is the
  *       lexer's, since the glyph token matches exactly one code point and anything longer never
  *       reaches the assembler, so {@code codePointAt(0)} is the whole token. The colour goes through
@@ -132,7 +132,8 @@ import java.util.*;
  * <p>Class ItemObjectAssembler coded before 260915, commented in full on 261218 (glyph, flag,
  * ordering and sentinel notes rewritten against {@code parse_object_*} and
  * {@code finish_parse_object} on 261107; the soft-error path was removed on 261105; the
- * {@code values:} dice-length limit added on 261218).
+ * {@code values:} dice-length limit added on 261218; the {@code graphics:} note updated on 261228
+ * for the single {@code int} glyph).
  *
  * @author Rowan Crowther
  */

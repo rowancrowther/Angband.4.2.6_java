@@ -217,8 +217,8 @@ public class ClassSpellBookAssembler implements Assembler<ClassSpellBookParseRec
                     logger.fatal(msg);
                     throw new DataFileParseException(msg);
                 }
-                // '\0' marks a glyph outside the basic plane, which a single char cannot hold: the
-                // code point constructor is used for it below
+                // '\0' marks a glyph outside the basic plane, which a single char cannot hold: its
+                // code point is passed to the constructor below instead of glyphChar
                 firstCP = glyph.codePointAt(0);
                 if (!Character.isSupplementaryCodePoint(firstCP)) {
                     glyphChar = glyph.charAt(0);

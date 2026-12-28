@@ -339,7 +339,7 @@ class TerrainFeatureAssemblerTest {
 
         Feature floor = one2(first, second);
 
-        assertEquals('#', floor.getDisplayCharacter().getNarrowCharacter());
+        assertEquals('#', floor.getDisplayCharacter().getCharacter());
         assertEquals(ColourEnum.COLOUR_RED, floor.getDisplayCharacter().getAttributeColour());
     }
 
@@ -701,7 +701,7 @@ class TerrainFeatureAssemblerTest {
     void glyphIsTakenFromTheRecord() {
         Rec r = rec("PASS_RUBBLE");
         r.glyph = ":";
-        assertEquals(':', one(r).getDisplayCharacter().getNarrowCharacter());
+        assertEquals(':', one(r).getDisplayCharacter().getCharacter());
     }
 
     /** {@code parser_getchar()} reads one wide character, so a glyph outside the BMP is kept whole. */
@@ -709,7 +709,7 @@ class TerrainFeatureAssemblerTest {
     void supplementaryGlyphIsKeptWhole() {
         Rec r = rec("FLOOR");
         r.glyph = new String(Character.toChars(0x1F600));
-        assertEquals(0x1F600, one(r).getDisplayCharacter().getWideCharacter());
+        assertEquals(0x1F600, one(r).getDisplayCharacter().getCharacter());
     }
 
     /**

@@ -11,17 +11,17 @@
 ### **`UIEntrySpec`** — *public record (top-level)*
   - Outline: The slice of a `uk.co.jackoftradesltd.frontend.entries.UIEntry` the core needs once loading finishes, carried across the channel inside `UIMessage.UIEntriesLoaded`.
   - Coded: before 260924 · Commented: in full 260924
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIEntrySpec components`** — *record components (3)*
   - Outline: 3 of 3 have an `@param` in the record's Javadoc. Components: `String entryName, CombinerName combinerName, FlagView<ChannelEntryFlag> entryFlags`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`UIEntryValue.java`](../../src/main/java/uk/co/jackoftradesltd/channel/uichannel/UIEntryValue.java)
 

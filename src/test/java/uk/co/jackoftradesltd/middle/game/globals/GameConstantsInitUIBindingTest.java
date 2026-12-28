@@ -23,8 +23,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.Channels;
 import uk.co.jackoftradesltd.channel.StartupOptions;
+import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import uk.co.jackoftradesltd.channel.uichannel.UIEntrySpec;
+import uk.co.jackoftradesltd.channel.utils.FlagView;
+import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIDataLoader;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
@@ -42,10 +45,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the {@code bindui:} wiring phase of {@link GameConstants#init(Core)} — the block that
@@ -175,6 +175,52 @@ class GameConstantsInitUIBindingTest {
         List<ObjectProperty> objProps = component(entryBinding, "objectProperties");
         assertNotNull(objProps);
         assertFalse(objProps.isEmpty());
+    }
+
+    /**
+     * Each {@link UIEntrySpec}'s combiner and flags reach the registered binding. The expected values
+     * are the {@code combine:} and {@code flags:} lines of the generic records in
+     * {@code ui_entry.txt}, which C's {@code hatch_embryo} ({@code ui-entry.c}) copies onto every
+     * entry it makes from them: {@code resist_ui_compact_0} has {@code RESIST_0} and
+     * {@code TIMED_AS_AUX}, and {@code stat_mod_ui_compact_0} has {@code ADD} and no flags.
+     *
+     * <p>{@code <WATER>} is bound only from {@code player_property.txt}, so it pins the
+     * player-property pass. {@code <DARK>} and {@code <STR>} are bound from both files, and the
+     * object-property pass runs second and replaces both values, so they pin that one.
+     *
+     * <p>Method theSpecsCombinerAndFlagsReachTheBinding coded on 261228, commented in full on 261228.
+     */
+    @Test
+    @DisplayName("an entry's combiner and flags reach its binding, from either property file")
+    void theSpecsCombinerAndFlagsReachTheBinding() throws Exception {
+        Object water = binding("resist_ui_compact_0<WATER>");
+        assertNotNull(water, "no binding registered for resist_ui_compact_0<WATER>");
+        assertNull(component(water, "objectProperties"), "<WATER> should be bound by player properties only");
+        assertCombinerAndFlags(water, CombinerName.RESIST_0, List.of(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX));
+
+        assertCombinerAndFlags(binding("resist_ui_compact_0<DARK>"), CombinerName.RESIST_0,
+                List.of(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX));
+        assertCombinerAndFlags(binding("stat_mod_ui_compact_0<STR>"), CombinerName.ADD, List.of());
+    }
+
+    /**
+     * Asserts that a binding holds this combiner and exactly these flags.
+     *
+     * <p>Method assertCombinerAndFlags coded on 261228, commented in full on 261228.
+     *
+     * @param entryBinding the {@code EntryBinding} to check
+     * @param combiner     the combiner it should hold
+     * @param flags        every flag it should hold, in declaration order
+     */
+    private static void assertCombinerAndFlags(Object entryBinding, CombinerName combiner,
+                                               List<ChannelEntryFlag> flags) throws Exception {
+        assertNotNull(entryBinding);
+        assertEquals(combiner, GameConstantsInitUIBindingTest.<CombinerName>component(entryBinding, "combinerName"));
+
+        FlagView<ChannelEntryFlag> actual = component(entryBinding, "entryFlags");
+        List<ChannelEntryFlag> actualFlags = new ArrayList<>();
+        actual.forEach(actualFlags::add);
+        assertEquals(flags, actualFlags);
     }
 
     @Test

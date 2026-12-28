@@ -29,37 +29,46 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Shared ANTLR error listener that collects every error raised while one game data file is
- * lexed, parsed and checked, and turns them into a single fatal failure at the end.
+ * Shared ANTLR error listener that collects every error raised while one game data file, or one
+ * dice string, is lexed and parsed, and turns them into a single exception at the end.
  *
  * <p>This is the Java side of the error path in {@code datafile.c}: function
  * {@code parse_file()} feeds the file to {@code parser_parse()} a line at a time and stops at the
  * first line that returns an error; {@code run_parser()} then calls {@code print_error()}, which
  * shows {@code "Parse error in <file> line <n> column <c>: ..."} and quits. Here the grammar has
  * already parsed the whole file by the time anyone looks, so every syntax error the lexer or
- * parser reports, and every semantic error a caller adds through {@link #add(int, String)} or
- * {@link #add(String)}, is kept in order. {@link GrammarDriver#run}, or a reader that runs its own
+ * parser reports is kept in order. {@link GrammarDriver#run}, or a reader that runs its own
  * parse ({@code GameConstantsReader}, {@code RandomReader}), then calls {@link #throwIfAny()}, which
  * logs each one and throws, so a bad file is still fatal to the load, as it is in C.
+ *
+ * <p>Only syntax errors come here. A value the grammar accepts and an assembler refuses is thrown
+ * by that assembler as a {@link DataFileParseException}.
  *
  * <p>Deliberate differences from C:
  * <ul>
  *   <li>C reports only the first error in a file; this class reports all of them;</li>
  *   <li>C's "column" is the colon-separated field number the parser had reached
- *       ({@code parser.c}, {@code colno}, counting from 1); a syntax error here carries ANTLR's
- *       character offset within the line, counting from 0, and an {@code add} error carries no
- *       column at all;</li>
+ *       ({@code parser.c}, {@code colno}, counting from 1); an error here carries ANTLR's
+ *       character offset within the line, counting from 0;</li>
  *   <li>C quits the program from inside {@code print_error()}; this class throws a
- *       {@link ParseCancellationException}, which no data-file reader catches before it reaches
- *       {@code GameConstants.init()}, so the load still stops. Neither {@link GrammarDriver} nor
+ *       {@link ParseCancellationException}, which no data-file reader catches. It travels up through
+ *       the loaders to {@code UILoop} for {@code ui_entry_renderer.txt}, {@code ui_entry_base.txt}
+ *       and {@code ui_entry.txt}, and to {@code GameConstants.init()} for the other files. Both
+ *       rethrow it inside a {@link RuntimeException}, so the load still stops. Neither
+ *       {@link GrammarDriver} nor
  *       the loaders turn it into an empty result. {@code RandomReader}, which parses one dice
  *       string, is the exception: it catches this and returns {@code null}, leaving its caller to
  *       refuse the value.</li>
+ *   <li>C's {@code print_error()} shows the player the detail of the error, through {@code msg()};
+ *       this class writes the detail only to the error log, and the exception message just points
+ *       there.</li>
  * </ul>
  *
  * <p>Class ParseErrors coded before 261104, commented in full on 261104, last bullet updated on
  * 261104 for the removal of the soft-error path, and the caller of {@code throwIfAny} corrected on
- * 261227, and on 261228 for {@code RandomReader} catching the exception.
+ * 261227, and on 261228 for {@code RandomReader} catching the exception, for the {@code ui_entry}
+ * files' route through {@code UILoop}, for the removal of the two {@code add} methods and for
+ * where the error detail is shown.
  *
  * @author Rowan Crowther
  */
@@ -76,33 +85,36 @@ public final class ParseErrors extends BaseErrorListener {
 
     /**
      * The formatted error lines collected so far, in the order they were reported. Each one
-     * starts with {@code "file: "} and {@link #sourceName}. {@link #syntaxError},
-     * {@link #add(int, String)} and {@link #add(String)} write to it;
+     * starts with {@code "file: "} and {@link #sourceName}. {@link #syntaxError} writes to it;
      * {@link #throwIfAny()}, {@link #hasErrors()} and {@link #getErrors()} read it. It is never
-     * cleared, so one instance serves one file.
+     * cleared, so one instance serves one parse.
      *
-     * <p>Field errors coded on 261104, commented in full on 261104.
+     * <p>Field errors coded on 261104, commented in full on 261104, updated on 261228 for the removal
+     * of the {@code add} methods.
      */
     private final List<String> errors = new ArrayList<>();
 
     /**
-     * The name of the data file being parsed, as given to {@link #install}. Every collected error
-     * starts with it, as {@code fp->name} starts every message in C's {@code print_error()}
-     * ({@code datafile.c}).
+     * What is being parsed, as given to {@link #install}: the name of the data file or, from
+     * {@code RandomReader}, the dice string itself. Every collected error names it straight after
+     * the opening {@code "file: "}, as C's {@code print_error()} ({@code datafile.c}) names
+     * {@code fp->name} straight after {@code "Parse error in "}.
      *
-     * <p>Field sourceName coded before 261104, commented in full on 261104.
+     * <p>Field sourceName coded before 261104, commented in full on 261104, updated on 261228 for the
+     * dice string and the comparison with C.
      */
     private final String sourceName;
 
     /**
-     * Creates an empty collector for one file. It is private so that every instance comes
+     * Creates an empty collector for one parse. It is private so that every instance comes
      * through {@link #install}, which also wires it onto the lexer and parser; a collector that
      * was never installed would never hear a syntax error.
      *
-     * <p>Constructor ParseErrors coded before 261104, commented in full on 261104.
+     * <p>Constructor ParseErrors coded before 261104, commented in full on 261104, updated on 261228
+     * for the dice string.
      *
-     * @param sourceName the name of the data file being parsed, used as the prefix of every
-     *                   error
+     * @param sourceName the name of the data file, or the dice string, being parsed; every error
+     *                   names it
      */
     private ParseErrors(String sourceName) {
         this.sourceName = sourceName;
@@ -112,17 +124,19 @@ public final class ParseErrors extends BaseErrorListener {
      * Creates a collector for {@code filename} and makes it the only error listener on both
      * {@code lexer} and {@code parser}. Removing the existing listeners first takes off ANTLR's
      * default {@code ConsoleErrorListener}, so errors are no longer printed to stderr and go only
-     * here. Lexer and parser share the one collector, so all errors for the file end up in one
+     * here. Lexer and parser share the one collector, so all errors from the parse end up in one
      * list, in the order they were raised. The parser's error strategy is left alone, so the
      * parser still recovers and goes on to find further errors.
      *
-     * <p>Function install coded before 261104, commented in full on 261104.
+     * <p>Function install coded before 261104, commented in full on 261104, updated on 261228 for the
+     * dice string and the removal of the {@code add} methods.
      *
-     * @param lexer    the ANTLR lexer for the file
+     * @param lexer    the ANTLR lexer for the file or dice string
      * @param parser   the ANTLR parser reading that lexer's tokens
-     * @param filename the name of the data file, used as the prefix of every error
-     * @return the installed collector, for the caller to call {@link #add(int, String)} and
-     *         {@link #throwIfAny()} on
+     * @param filename the name of the data file or, from {@code RandomReader}, the dice string
+     *                 itself; every error names it
+     * @return the installed collector, for the caller to call {@link #throwIfAny()} on once the
+     *         parse has run
      */
     public static ParseErrors install(Lexer lexer, Parser parser, String filename) {
         ParseErrors collector = new ParseErrors(filename);
@@ -190,41 +204,11 @@ public final class ParseErrors extends BaseErrorListener {
     }
 
     /**
-     * Records an error found after the parse, such as a reader's semantic check, against a line
-     * of the file, as {@code "file: <sourceName> line <line> <msg>"}. Unlike
-     * {@link #syntaxError}, the entry has no column. Nothing is thrown until
-     * {@link #throwIfAny()}.
+     * Reports whether {@link #syntaxError} has collected any error. It lets a caller check without
+     * the throw that {@link #throwIfAny()} would cause.
      *
-     * <p>Function add coded on 261104, commented in full on 261104.
-     *
-     * @param line the line of the file where the error was found, counting from 1
-     * @param msg  the error message
-     */
-    public void add(int line, String msg) {
-        errors.add("file: " + sourceName + " line " + line + " " + msg);
-    }
-
-    /**
-     * Records an error that belongs to the file as a whole rather than to one line, as
-     * {@code "file: <sourceName> <msg>"}. Nothing is thrown until {@link #throwIfAny()}. Its one
-     * planned caller, the {@code record-count:} check, was removed on 261104, so nothing calls it
-     * at present.
-     *
-     * <p>Function add coded on 261104, commented in full on 261104, example replaced on 261104 once
-     * the {@code record-count:} header was removed.
-     *
-     * @param msg the error message
-     */
-    public void add(String msg) {
-        errors.add("file: " + sourceName + " " + msg);
-    }
-
-    /**
-     * Reports whether any error has been collected, either from {@link #syntaxError} or from
-     * {@code add}. It lets a caller check without the throw that {@link #throwIfAny()} would
-     * cause.
-     *
-     * <p>Function hasErrors coded on 261104, commented in full on 261104.
+     * <p>Function hasErrors coded on 261104, commented in full on 261104, updated on 261228 for the
+     * removal of the {@code add} methods.
      *
      * @return {@code true} if at least one error has been collected, {@code false} otherwise
      */

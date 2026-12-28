@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 634 files, 7357 items.
-- Checked (every one of the four boxes ticked): 221 of 634 files, 1615 of 7357 items.
+- 634 files, 7355 items.
+- Checked (every one of the four boxes ticked): 222 of 634 files, 1625 of 7355 items.
 
 ## Packages
 
@@ -76,7 +76,7 @@
 - [x] [`channel/globals`](channel_globals.md) — 2 files, 15 items
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [x] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
-- [ ] [`channel/parser`](channel_parser.md) — 7 files, 65 items
+- [ ] [`channel/parser`](channel_parser.md) — 7 files, 63 items
 - [ ] [`channel/strings`](channel_strings.md) — 1 files, 17 items
 - [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 14 items
 - [ ] [`channel/utils`](channel_utils.md) — 6 files, 121 items
@@ -149,6 +149,20 @@
 
 ## Last merge
 
-- 6463 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6503 ticked boxes carried over onto matching items.
+- 2 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- channel_parser.md → ParseErrors.java → ParseErrors.add(int, String)#1
+- channel_parser.md → ParseErrors.java → ParseErrors.add(String)#1
+
+### Ticked but changed since
+
+- channel_parser.md → ParseErrors.java → ParseErrors
+- channel_parser.md → ParseErrors.java → ParseErrors.errors
+- channel_parser.md → ParseErrors.java → ParseErrors.sourceName
+- channel_parser.md → ParseErrors.java → ParseErrors.ParseErrors(String)
+- channel_parser.md → ParseErrors.java → ParseErrors.install(Lexer, Parser, String)
+- channel_parser.md → ParseErrors.java → ParseErrors.hasErrors()

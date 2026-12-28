@@ -99,8 +99,12 @@ public interface FlagView<E extends Enum<E>> extends Iterable<E> {
      *
      * <p>See {@link Flag#isFull} for the deliberate divergence here: C also requires the
      * padding bits above the last named flag to be set, which this port has no equivalent of.
+     * An enum's {@code NONE} constant, which stands for C's flag 0, is not counted as a flag: it
+     * need not be on, and having it on does not make up for a flag that is off.
      *
-     * @return {@code true} if every flag is on
+     * <p>Method isFull coded on 260818, commented in full on 261228.
+     *
+     * @return {@code true} if every flag except {@code NONE} is on
      */
     boolean isFull();
 

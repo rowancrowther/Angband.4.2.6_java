@@ -26,7 +26,7 @@ import java.util.function.Function;
 
 /**
  * A type-safe wrapper around an {@link EnumSet} that emulates Angband's C
- * "flag set" bit-arrays (the {@code flag_*} family of macros in
+ * "flag set" bit-arrays (the {@code flag_*} and {@code flags_*} functions in
  * {@code src/z-bitflag.c}). The C game stores collections of boolean traits —
  * monster flags, object flags, etc. — as packed bit arrays and manipulates them
  * with set/clear/test/union/intersection operations; this class provides the
@@ -41,10 +41,15 @@ import java.util.function.Function;
  * bit array is whole bytes, so it carries padding bits above the last named flag, and an
  * {@link EnumSet} has none. {@link #isFull}, {@link #count}, {@link #isEmpty} and
  * {@link #isEqual} each say what that means for them. The other departures are the
- * {@code FLAG_END} sentinel ({@link #has}, {@link #next}, and the varargs methods), which a
- * typed enum cannot express, and the "did anything change" return of {@link #inter}.
- * {@link #iterator}, {@link #toList}, {@link #andNot}, {@link #equals(Object)} and
+ * {@code FLAG_END} sentinel, below, and the "did anything change" return of {@link #inter}.
+ * {@link #iterator}, {@link #toList}, {@link #hasOtherThan}, {@link #equals(Object)} and
  * {@link #hashCode()} are Java-side additions with no function in {@code z-bitflag.c}.
+ *
+ * <p><b>The {@code NONE} constant.</b> C keeps flag 0 back as {@code FLAG_END}, so it is never a
+ * flag in any set. Many of the enums used here have a {@code NONE} as their first constant, which
+ * stands for that 0. {@link #setAll}, {@link #negate} and {@link #isFull} leave it out, as C does.
+ * No other method treats it specially: {@link #on} will switch it on if asked, after which
+ * {@link #has} finds it, and it does not end a varargs list early as {@code FLAG_END} does in C.
  *
  * <p>{@link #grab} and {@link #drop} are not from {@code z-bitflag.c} either: they port
  * {@code grab_flag} and {@code remove_flag} in {@code datafile.c}, which turn a flag name from a
@@ -52,7 +57,9 @@ import java.util.function.Function;
  * {@code true}, the reverse of the {@code errr} those C functions return.
  *
  * <p>Class Flag coded before 260815, commented in full on 261007, updated on 261127 to list
- * {@code equals} and {@code hashCode}, updated on 261215 to list {@code grab} and {@code drop}.
+ * {@code equals} and {@code hashCode}, updated on 261215 to list {@code grab} and {@code drop},
+ * updated on 261228 to describe {@code NONE},
+ * commented in full on 261228.
  *
  * @param <E> the enum type whose constants are the individual flags
  * @author Rowan Crowther
@@ -68,9 +75,12 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     private final EnumSet<E> flagSet;
 
     /**
-     * The full set of every possible flag, cached for full/negate/mask operations.
+     * Every flag that can be on: all the enum's constants except its {@code NONE}, if it has one
+     * (see {@link #getNone}). Built once by each constructor and read by {@link #isFull},
+     * {@link #setAll}, {@link #negate} and {@link #next}.
      *
-     * <p>Field all coded before 260815, commented in full on 260915.
+     * <p>Field all coded before 260815, commented in full on 261228, updated on 261228 to leave
+     * {@code NONE} out.
      */
     private final EnumSet<E> all;
     /**
@@ -87,7 +97,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * {@code memset}-ing it to zero (what {@link #wipe} does explicitly) rather than to
      * {@code flag_setall}'s 255.
      *
-     * <p>Function Flag(Class) coded before 260815, commented in full on 260915.
+     * <p>Function Flag(Class) coded before 260815, commented in full on 260915, updated on 261228
+     * to leave {@code NONE} out of {@link #all}.
      *
      * @param eClass The class of the enum
      */
@@ -96,6 +107,11 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
         this.eClass = eClass;
         flagSet = EnumSet.noneOf(this.eClass);
         all = EnumSet.allOf(this.eClass);
+
+        E none = getNone();
+        if (none != null) {
+            all.remove(none);
+        }
     }
 
     /**
@@ -105,7 +121,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * alongside the empty and varargs constructors as a convenience for the common case of a
      * set that begins with exactly one flag.
      *
-     * <p>Function Flag(Class, Enum) coded before 260815, commented in full on 260915.
+     * <p>Function Flag(Class, Enum) coded before 260815, commented in full on 260915, updated on 261228
+     * to leave {@code NONE} out of {@link #all}.
      *
      * @param eClass The class of the enum
      * @param flag   The single flag the set should start with switched on
@@ -114,6 +131,10 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
         this.eClass = eClass;
         flagSet = EnumSet.of(flag);
         all = EnumSet.allOf(this.eClass);
+
+        E none = getNone();
+        if (none != null)
+            all.remove(none);
     }
 
     /**
@@ -132,7 +153,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * {@link EnumSet#copyOf(Collection)} throws on a {@code null} element.
      *
      * <p>Function Flag(Class, Enum...) coded before 260815, updated on 261127 with
-     * {@code @SafeVarargs}, commented in full on 261127.
+     * {@code @SafeVarargs}, commented in full on 261127, updated on 261228 to leave {@code NONE}
+     * out of {@link #all}.
      *
      * @param eClass The class of the enum
      * @param flags  The flags the set should start with switched on; must not be empty
@@ -142,20 +164,26 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
         this.eClass = eClass;
         flagSet = EnumSet.copyOf(Arrays.asList(flags));
         all = EnumSet.allOf(this.eClass);
+
+        E none = getNone();
+        if (none != null)
+            all.remove(none);
     }
 
     /**
      * Returns true if the incoming parameter is part of the flag set, and false otherwise.
      * Ports {@code flag_has} ({@code z-bitflag.c}). C also special-cases {@code flag == FLAG_END},
-     * returning false without touching the array; that sentinel has no Java equivalent since
-     * {@code flag} is typed {@code E}, so no such case can be constructed here.
+     * which is flag 0, returning false without touching the array. The nearest thing here is an
+     * enum's {@code NONE} constant, which gets no special case: this answers true for it if it has
+     * been switched on by name. {@link #setAll} and {@link #negate} never switch it on.
      *
      * <p>C also has {@code flag_has_dbg}, the form the {@code _has} wrapper macros expand to in a
      * debug build; it adds only a {@code quit_fmt} bounds check on the flag's byte offset, which
      * an enum-typed argument cannot violate, so it has no separate Java method and this one
      * stands for both.
      *
-     * <p>Function has coded before 260815, commented in full on 261007.
+     * <p>Function has coded before 260815, commented in full on 261007, updated on 261228 to correct
+     * the note on {@code FLAG_END}.
      *
      * @param flag The flag we are testing
      * @return true if flag is in set, false otherwise
@@ -186,8 +214,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * cannot faithfully reproduce {@code flag_next} ({@code z-bitflag.c}) and should not be
      * relied on. C's version starts <em>at</em> the given flag rather than after it, and
      * signals exhaustion by returning the {@code FLAG_END} sentinel — a value that is not a
-     * real flag. A Java enum has no such sentinel, so this returns the last declared constant
-     * instead, which is a perfectly ordinary flag and so cannot be told apart from a genuine
+     * real flag. Not every enum here has a constant for that, so this returns the last declared
+     * constant instead, which is a perfectly ordinary flag and so cannot be told apart from a genuine
      * hit. The C idiom this existed to support, {@code for (f = flag_next(fs, sz, FLAG_START);
      * f != FLAG_END; f = flag_next(fs, sz, f + 1))} ({@code datafile.c}), is expressed in this
      * port by iterating the set directly.
@@ -253,8 +281,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
 
     /**
      * Returns true if the set is empty, i.e. no flags are set to on, and false if one or more flags are set to be on.
-     * Note, we do not set FLAG_MAX on all flag sets. Ports {@code flag_is_empty}
-     * ({@code z-bitflag.c}), which checks every byte of the array for a nonzero value;
+     * Ports {@code flag_is_empty} ({@code z-bitflag.c}), which checks every byte of the array for a nonzero value;
      * {@link EnumSet#isEmpty()} answers the same question directly.
      *
      * <p>Padding divergence: C's byte test can read "not empty" while every named flag is off, if
@@ -278,11 +305,12 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * <p><b>Deliberate divergence from the C original.</b> {@code flag_is_full}
      * ({@code z-bitflag.c}) compares each byte of the bit array against {@code -1}, so it
      * also requires the <em>padding</em> bits above the last named flag to be set. When the
-     * number of flags is not a multiple of eight, C therefore answers false for a set in
-     * which every named flag is on, and answers true only after {@code flag_setall} has
-     * written {@code 255} across the whole array. This port has no padding — the enum's
-     * constants are exactly the flags — so it answers on the named flags alone, which is
-     * what a caller would actually mean.
+     * number of flags is not a multiple of eight, C therefore answers false for a set whose
+     * named flags were switched on one at a time, and true only once the padding is on too, as
+     * after {@code flag_setall}, or {@code flag_negate} on an empty set. This port has no padding,
+     * so it answers on the named flags alone, which is what a caller would actually mean.
+     * {@code NONE} is not one of them: it need not be on, and having it on does not make up for a
+     * flag that is off.
      *
      * <p>Nothing rests on the choice: {@code flag_is_full} is dead code in the C original.
      * It is called neither directly nor through any of the nine per-subsystem macros that
@@ -290,14 +318,15 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * themselves never invoked. It is carried here only so that the family is complete, and
      * so that a future caller has the sane semantics rather than the byte-padding one.
      *
-     * <p>Function isFull coded before 260815, commented in full on 260915.
+     * <p>Function isFull coded before 260815, commented in full on 261228, updated on 261228 to
+     * leave {@code NONE} out.
      *
      * @return true if all the flags in set are on, false otherwise
      */
     @Contract(pure = true)
     @CheckReturnValue
     public boolean isFull() {
-        return flagSet.size() == all.size();
+        return flagSet.containsAll(all);
     }
 
     /**
@@ -323,7 +352,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     }
 
     /**
-     * Compares to sets and returns true if the other is a subset of this. Ports
+     * Compares two sets and returns true if the other is a subset of this. Ports
      * {@code flag_is_subset(flags1, flags2, size)} ({@code z-bitflag.c}) with this set standing
      * in for {@code flags1} and {@code other} for {@code flags2}: C answers false as soon as a
      * bit of {@code flags2} is set where the corresponding bit of {@code flags1} is clear
@@ -346,8 +375,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     }
 
     /**
-     * Returns true if this and other have exactly the same flags set, and all flags which are not set in one is set in
-     * the other and vice versa. I.e. the sets are equal.
+     * Returns true if this and other have exactly the same flags set: every flag on in one is on in the other, and
+     * every flag off in one is off in the other.
      *
      * <p>Ports {@code flag_is_equal} ({@code z-bitflag.c}), which is a raw {@code memcmp} of the
      * two backing byte arrays, so it also compares any padding bits above the last named flag.
@@ -355,7 +384,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * is exactly the same check restricted to the named flags — the two agree on every state
      * this port can actually represent.
      *
-     * <p>Function isEqual coded before 260815, commented in full on 260915.
+     * <p>Function isEqual coded before 260815, commented in full on 260915, updated on 261228 to
+     * correct the first sentence.
      *
      * @param other the set we are comparing
      * @return True if both this and other have exactly the same pattern of flags set.
@@ -388,10 +418,9 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
 
     /**
      * Removes a flag (switches it off) from this set. Ports {@code flag_off}
-     * ({@code z-bitflag.c}), which carries its own stage-5 "ported to Java" stamp dated
-     * 2026-08-30.
+     * ({@code z-bitflag.c}), which clears the flag's bit and answers whether it was set.
      *
-     * <p>Function off coded on 260830, commented in full on 260915.
+     * <p>Function off coded on 260830, commented in full on 261228.
      *
      * @param flag the flag to remove
      * @return true if the flag was there before the remove, false otherwise
@@ -418,25 +447,63 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     }
 
     /**
+     * Finds the enum's {@code NONE} constant, the one that stands for C's flag 0
+     * ({@code FLAG_END}, {@code z-bitflag.h}), which is never a flag in a set. Has no C
+     * counterpart, since C's flags simply start at {@code FLAG_START}, which is 1.
+     *
+     * <p>Only the first constant is looked at, and it counts if its name is {@code NONE} or ends in
+     * {@code _NONE}, in any case. Both halves are needed: some enums have a real flag first, such
+     * as {@code PR_MISC} in {@code PlayerRedraw}, and a later constant that happened to end in
+     * {@code _NONE} would be a real flag. The enum must have at least one constant.
+     *
+     * <p>Worked examples: {@code ObjectFlag} gives {@code OF_NONE}, {@code RoomFlags} gives
+     * {@code NONE}, {@code PlayerOptionEnum} gives {@code OP_none}, and {@code PlayerRedraw} gives
+     * {@code null}.
+     *
+     * <p>Function getNone coded on 261228, commented in full on 261228.
+     *
+     * @return the {@code NONE} constant, or {@code null} if the enum's first constant is a real flag
+     */
+    private E getNone() {
+        E first = eClass.getEnumConstants()[0];
+        if (first.name().equalsIgnoreCase("NONE") ||
+            first.name().toUpperCase(Locale.ROOT).endsWith("_NONE"))
+            return first;
+
+        return null;
+    }
+
+    /**
      * Set all the flags in this set to on. Ports {@code flag_setall} ({@code z-bitflag.c}), a
      * {@code memset(flags, 255, ...)} that also sets any padding bits above the last named
-     * flag; this port has none, so adding every member of {@link #all} covers exactly the
-     * named flags C's 255-fill covers plus that padding.
+     * flag. This port has no padding, so adding every member of {@link #all} switches on exactly
+     * the named flags that C's fill does.
      *
-     * <p>Function setAll coded before 260815, commented in full on 260915.
+     * <p>{@code NONE} is always off afterwards, even if it was on before the call: C's fill has no
+     * bit for flag 0, and {@code flag_has} answers false for it.
+     *
+     * <p>Function setAll coded before 260815, commented in full on 261228, updated on 261228 to
+     * leave {@code NONE} off.
      */
     @Contract(mutates = "this")
     public void setAll() {
         flagSet.addAll(all);
+
+        E first = getNone();
+        if (first != null)
+            flagSet.remove(first);
     }
 
     /**
      * Toggle the state of all the flags in the set. Ports {@code flag_negate}
      * ({@code z-bitflag.c}), which complements every byte of the array ({@code flags[i] = ~flags[i]});
      * this walks {@link #all} instead of a byte array, flipping membership flag by flag, which
-     * reaches the same named flags without a padding byte to complement.
+     * reaches the same named flags without any padding bits to complement.
      *
-     * <p>Function negate coded before 260815, commented in full on 260915.
+     * <p>As with {@link #setAll}, {@code NONE} is always off afterwards.
+     *
+     * <p>Function negate coded before 260815, commented in full on 260915, updated on 261228 to
+     * leave {@code NONE} off.
      */
     @Contract(mutates = "this")
     public void negate() {
@@ -446,6 +513,10 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
             else
                 flagSet.add(flag);
         }
+
+        E none = getNone();
+        if (none != null)
+            flagSet.remove(none);
     }
 
     /**
@@ -453,11 +524,10 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * exactly the flags that {@code flag} has. This is the port of {@code flag_copy}
      * ({@code z-bitflag.c}), which is a {@code memcpy} over the destination array — and it
      * is the direction of that copy which decides the shape of this method. C writes into
-     * its first argument, so the call sites of the wrapper macros
-     * ({@code rsf_copy}, {@code of_copy}, {@code pf_copy}, ...) copy into a flag set that
-     * lives inside some longer-lived struct. This port holds those in {@code final} fields,
-     * so a method returning a new object — a {@code copy()} in the C mould — has nothing the
-     * caller can do with its result. Hence the copy happens in place.
+     * its first argument, which through the wrapper macros ({@code rsf_copy}, {@code of_copy},
+     * ...) is sometimes a local array and sometimes a flag set inside a longer-lived struct.
+     * Where the port holds the second kind in a {@code final} field, a method returning a new
+     * object would give the caller nothing it could assign. Hence the copy happens in place.
      *
      * <p>Note that this <em>replaces</em> rather than merges: any flag set here but not in
      * {@code flag} is switched off, which is what distinguishes this from {@link #union}.
@@ -486,12 +556,14 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * The snapshot is harmless when the source is a different set, which is the only case
      * C's callers actually produce.
      *
-     * <p>Function copyFrom commented in full on 260816, parameter widened to {@link FlagView} on
-     * 260818, snapshot-before-wipe self-copy documented on 261007.
+     * <p>Function copyFrom coded on or before 260816, commented in full on 260816, parameter
+     * widened to {@link FlagView} on 260818, snapshot-before-wipe self-copy documented on 261007,
+     * updated on 261228 to correct the note on C's call sites.
      *
      * @param flag the flag set to copy from, left unmodified
      */
     public void copyFrom(FlagView<E> flag) {
+        // Snapshot before wiping: when flag is this same set, wiping first would empty the source too.
         Flag<E> flagCopy = new Flag<>(eClass);
         flagCopy.union(flag);
         wipe();
@@ -509,8 +581,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * makes that possible, and is the same approach {@link #isSubset} takes. Passing this set as
      * its own argument adds nothing and answers {@code false}.
      *
-     * <p>Function union commented in full on 261007, parameter widened to {@link FlagView} on
-     * 260818.
+     * <p>Function union coded on or before 260818, commented in full on 261007, parameter widened
+     * to {@link FlagView} on 260818.
      *
      * @param other the set to make this set the union of, left unmodified
      * @return true if any changes were made, false otherwise
@@ -542,8 +614,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * what the C comment promises rather than what the C code does. Nothing depends on the
      * difference — every call site of {@code flag_inter} and of its wrapper macros
      * ({@code rf_inter}, {@code rsf_inter}, {@code of_inter}, ...) discards the result, and
-     * the only other consumer is {@code flags_mask}, ported as {@link #mask}, whose own
-     * callers discard it in turn.
+     * the only other consumer is {@code flags_mask}, ported as {@link #mask}, which nothing in the
+     * C source calls.
      *
      * <p>The {@link FlagView} parameter is why the body is a {@code removeIf} rather than the
      * {@code retainAll} it once was: a view is an {@link Iterable}, not a {@link java.util.Collection},
@@ -556,8 +628,9 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * because it is the one call where the set being read and the set being written are the same
      * object.
      *
-     * <p>Function inter commented on 260815, parameter widened to {@link FlagView} and the body
-     * moved from {@code retainAll} to {@code removeIf} on 260818.
+     * <p>Function inter coded on or before 260815, commented on 260815, parameter
+     * widened to {@link FlagView} and the body moved from {@code retainAll} to {@code removeIf} on
+     * 260818, updated on 261228 to correct the note on {@code flags_mask}.
      *
      * @param other the set to make this an intersection of, left unmodified
      * @return true if any changes were made, false otherwise
@@ -579,8 +652,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * answers true if it was not already empty, as in C; iterating an {@link EnumSet} while
      * removing from it does not throw.
      *
-     * <p>Function diff commented in full on 261007, parameter widened to {@link FlagView} on
-     * 260818.
+     * <p>Function diff coded on or before 260818, commented in full on 261007, parameter widened
+     * to {@link FlagView} on 260818.
      *
      * @param other the other flag set to compare to this, left unmodified
      * @return true if any changes were made, false otherwise
@@ -602,9 +675,10 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * Tests to see if any of the flags in a variable number of flags is set. Ports
      * {@code flags_test} ({@code z-bitflag.c}), whose {@code ...} argument list is
      * {@code FLAG_END}-terminated in C; the Java varargs array carries its own length, so no
-     * sentinel is needed here.
+     * sentinel is needed here. Hands the array to {@link #test(List)}, which does the work.
      *
-     * <p>Function test(Enum...) coded before 260815, commented in full on 260915.
+     * <p>Function test(Enum...) coded before 260815, commented in full on 260915, updated on
+     * 261228 to call the {@link List} form.
      *
      * @param flags the list of flags to test this against
      * @return true if any one of the flags in the list is set in this, false otherwise
@@ -613,12 +687,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     @Contract(pure = true)
     @SafeVarargs
     public final boolean test(@NotNull E... flags) {
-        for (E flag : flags) {
-            if (flagSet.contains(flag))
-                return true;
-        }
-
-        return false;
+        return test(Arrays.asList(flags));
     }
 
     /**
@@ -646,9 +715,11 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * Test all the flags in a given variable argument list to see if they are set. Ports
      * {@code flags_test_all} ({@code z-bitflag.c}); an empty {@code flags} array short-circuits
      * to true here exactly as C's loop does when its {@code FLAG_END}-terminated {@code ...}
-     * list is empty, since {@code delta} starts true and nothing runs to falsify it.
+     * list is empty, since {@code delta} starts true and nothing runs to falsify it. Hands the
+     * array to {@link #testAll(List)}, which does the work.
      *
-     * <p>Function testAll(Enum...) coded before 260815, commented in full on 260915.
+     * <p>Function testAll(Enum...) coded before 260815, commented in full on 260915, updated on
+     * 261228 to call the {@link List} form.
      *
      * @param flags The flags to test the value of
      * @return true if ALL the flags are set, false otherwise
@@ -657,12 +728,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     @SafeVarargs
     @Contract(pure = true)
     public final boolean testAll(@NotNull E... flags) {
-        for (E flag : flags) {
-            if (!flagSet.contains(flag))
-                return false;
-        }
-
-        return true;
+        return testAll(Arrays.asList(flags));
     }
 
     /**
@@ -689,10 +755,11 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     /**
      * Clears a number of flags from the set, and returns true if any changes were made. Ports
      * {@code flags_clear} ({@code z-bitflag.c}), which unconditionally clears each flag in its
-     * {@code ...} list and separately tracks whether it was set beforehand; this walks the
-     * varargs array the same way.
+     * {@code ...} list and separately tracks whether it was set beforehand; this hands
+     * the varargs array to {@link #clear(List)}, which does the same.
      *
-     * <p>Function clear(Enum...) coded before 260815, commented in full on 260915.
+     * <p>Function clear(Enum...) coded before 260815, commented in full on 260915, updated on
+     * 261228 to call the {@link List} form.
      *
      * @param flags the flags to clear from the set
      * @return true if any of the flags were set before this was called, false otherwise
@@ -700,16 +767,7 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     @Contract(mutates = "this")
     @SafeVarargs
     public final boolean clear(@NotNull E... flags) {
-        boolean changesMade = false;
-
-        for (E flag : flags) {
-            if (flagSet.contains(flag))
-                changesMade = true;
-
-            flagSet.remove(flag);
-        }
-
-        return changesMade;
+        return clear(Arrays.asList(flags));
     }
 
     /**
@@ -739,26 +797,19 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     /**
      * Sets a number of different flags from a variable argument list. Ports {@code flags_set}
      * ({@code z-bitflag.c}), which unconditionally sets each flag in its {@code ...} list and
-     * separately tracks whether it was already set; this walks the varargs array the same way.
+     * separately tracks whether it was already set; this hands the varargs array to
+     * {@link #set(List)}, which does the same.
      *
-     * <p>Function set(Enum...) coded before 260815, commented in full on 260915.
+     * <p>Function set(Enum...) coded before 260815, commented in full on 261228, updated on
+     * 261228 to call the {@link List} form.
      *
      * @param flags the flags to add
-     * @return true if changes were made, i.e. at least one of the flags was set to be off, false otherwise
+     * @return true if at least one of the flags was off before the call, false otherwise
      */
     @Contract(mutates = "this")
     @SafeVarargs
     public final boolean set(@NotNull E... flags) {
-        boolean changesMade = false;
-
-        for (E flag : flags) {
-            if (!flagSet.contains(flag))
-                changesMade = true;
-
-            flagSet.add(flag);
-        }
-
-        return changesMade;
+        return set(Arrays.asList(flags));
     }
 
     /**
@@ -766,13 +817,14 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * ({@code z-bitflag.c}) for callers already holding a {@link List}; see
      * {@link #set(Enum[])} for the varargs form.
      *
-     * <p>Function set(List) coded before 260815, commented in full on 260915.
+     * <p>Function set(List) coded before 260815, commented in full on 261228, made
+     * {@code final} on 261228.
      *
      * @param flags the flags to add
-     * @return true if changes were made, i.e. at least one of the flags was set to be off, false otherwise
+     * @return true if at least one of the flags was off before the call, false otherwise
      */
     @Contract(mutates = "this")
-    public boolean set(@NotNull List<E> flags) {
+    public final boolean set(@NotNull List<E> flags) {
         boolean changesMade = false;
 
         for (E flag : flags) {
@@ -788,19 +840,18 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
     /**
      * Clear this set and then set a number of flags in a variable argument list to be on. Ports
      * {@code flags_init} ({@code z-bitflag.c}), which calls {@code flag_wipe} and then
-     * {@code flag_on} for each flag in its {@code ...} list; wiping {@link #flagSet} and adding
-     * the varargs array in one call does the same.
+     * {@code flag_on} for each flag in its {@code ...} list; this hands the varargs
+     * array to {@link #init(List)}, which clears {@link #flagSet} and adds the flags in one call.
      *
-     * <p>Function init(Enum...) coded before 260815, commented in full on 260915.
+     * <p>Function init(Enum...) coded before 260815, commented in full on 260915, updated on
+     * 261228 to call the {@link List} form.
      *
      * @param flags The set of flags to initialize the cleared Flag to
      */
     @SafeVarargs
     @Contract(mutates = "this")
     public final void init(@NotNull E... flags) {
-        flagSet.clear();
-
-        flagSet.addAll(Arrays.stream(flags).toList());
+        init(Arrays.asList(flags));
     }
 
     /**
@@ -808,12 +859,13 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * {@code flags_init} ({@code z-bitflag.c}) for callers already holding a {@link List}; see
      * {@link #init(Enum[])} for the varargs form.
      *
-     * <p>Function init(List) coded before 260815, commented in full on 260915.
+     * <p>Function init(List) coded before 260815, commented in full on 260915, made
+     * {@code final} on 261228.
      *
      * @param flags The set of flags to initialize the cleared Flag to
      */
     @Contract(mutates = "this")
-    public void init(@NotNull List<E> flags) {
+    public final void init(@NotNull List<E> flags) {
         flagSet.clear();
 
         flagSet.addAll(flags);
@@ -825,24 +877,21 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      *
      * <p>Ports {@code flags_mask} ({@code z-bitflag.c}), which builds a zeroed scratch array,
      * sets each of its {@code ...} flags on in it, then calls {@code flag_inter} between the
-     * scratch array and {@code flags}. This builds the scratch set with {@link #init} instead
-     * of a fresh byte array, then delegates to {@link #inter} — which already documents that it
+     * scratch array and {@code flags}. This hands the varargs array to {@link #mask(List)},
+     * which builds the scratch set with {@link #init(List)} and then calls {@link #inter} — which already documents that it
      * reports the tight "did this actually change" delta rather than {@code flag_inter}'s
      * looser "did the two arrays differ" one, so that same divergence applies here too.
      *
-     * <p>Function mask(Enum...) coded before 260815, commented in full on 260915.
+     * <p>Function mask(Enum...) coded before 260815, commented in full on 260915, updated on
+     * 261228 to call the {@link List} form.
      *
-     * @param flags A set of flags where the compliment of them is checked against this to remove those which occur in
-     *              the compliment and this
+     * @param flags the flags to keep; any other flag that is on is switched off
      * @return true if any changes were made, false otherwise.
      */
     @Contract(mutates = "this")
     @SafeVarargs
     public final boolean mask(@NotNull E... flags) {
-        Flag<E> mask = new Flag<>(eClass);
-        mask.init(flags);
-
-        return inter(mask);
+        return mask(Arrays.asList(flags));
     }
 
     /**
@@ -853,14 +902,14 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * {@link List}; see {@link #mask(Enum[])} for the varargs form and its notes on the
      * {@link #inter} delta divergence this inherits.
      *
-     * <p>Function mask(List) coded before 260815, commented in full on 260915.
+     * <p>Function mask(List) coded before 260815, commented in full on 260915, made
+     * {@code final} on 261228.
      *
-     * @param flags A set of flags where the compliment of them is checked against this to remove those which occur in
-     *              the compliment and this
+     * @param flags the flags to keep; any other flag that is on is switched off
      * @return true if any changes were made, false otherwise.
      */
     @Contract(mutates = "this")
-    public boolean mask(@NotNull List<E> flags) {
+    public final boolean mask(@NotNull List<E> flags) {
         Flag<E> mask = new Flag<>(eClass);
         mask.init(flags);
 
@@ -880,21 +929,17 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * actually takes, not the debug-only sideline the name suggests.
      *
      * <p>The bounds check has nothing to check here: {@code flag} is typed {@code E}, so an
-     * out-of-range flag id cannot be constructed, and this method is therefore identical to
-     * {@link #on}. That is a deliberate simplification, not a gap — the same shape of divergence
-     * as {@link #isFull}.
+     * out-of-range flag id cannot be constructed, and this method therefore just
+     * calls {@link #on}. That is a deliberate simplification, not a gap.
      *
-     * <p>Function onDbg coded on 260904, commented in full on 260904.
+     * <p>Function onDbg coded on 260904, commented in full on 261228, updated on 261228 to call
+     * {@link #on}.
      *
      * @param flag the flag to set
      * @return false if the flag was already set, true otherwise
      */
     public boolean onDbg(E flag) {
-        if (flagSet.contains(flag))
-            return false;
-
-        flagSet.add(flag);
-        return true;
+        return on(flag);
     }
 
     /**
@@ -906,15 +951,12 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * flags in the same order; use whichever shape the caller needs. The returned list is a
      * fresh copy, so mutating it has no effect on this set.
      *
-     * <p>Function toList coded on 260904, commented in full on 260904.
+     * <p>Function toList coded on 260904, commented in full on 260904, shortened on 261228.
      *
      * @return a new list of the flags that are on, in enum declaration order
      */
     public List<E> toList() {
-        List<E> flags = new ArrayList<>();
-        flags.addAll(flagSet);
-
-        return flags;
+        return new ArrayList<>(flagSet);
     }
 
     /**
@@ -929,16 +971,20 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * true, the empty set gives false. A flag that is not on makes the call a plain
      * {@link #isEmpty} negation.
      *
-     * <p>Function andNot coded on 261007, commented in full on 261007.
+     * <p>C's {@code OSTACK_NONE} is the number 0, so it adds nothing to a mask. Here it is a
+     * constant like any other, and a set holding it would give true. No caller switches it on.
+     *
+     * <p>Function hasOtherThan coded on 261007, commented in full on 261228, renamed from
+     * {@code andNot} on 261228.
      *
      * @param flag the flag to ignore
      * @return true if at least one flag other than {@code flag} is on
      */
-    public boolean andNot(E flag) {
-        Flag<E> flagList = new Flag<>(eClass);
-        flagList.copyFrom(this);
-        flagList.off(flag);
-        return !flagList.isEmpty();
+    public boolean hasOtherThan(E flag) {
+        Flag<E> that = new Flag<>(eClass);
+        that.copyFrom(this);
+        that.off(flag);
+        return !that.isEmpty();
     }
 
     /**
@@ -946,8 +992,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * the {@code flags:} lines of the monster, trap, terrain, class and similar files. C looks the
      * name up in a table of flag names with {@code lookup_flag}, returns
      * {@code PARSE_ERROR_INVALID_FLAG} if there is no such row, and otherwise calls {@code flag_on}.
-     * Here the table is replaced by the {@code lookup} function, which is normally the
-     * {@code lookup} (or {@code lookupNoSentinel}) method of the enum.
+     * Here the table is replaced by the {@code lookup} function, which should be a
+     * lookup on the enum that refuses {@code NONE}, such as {@code lookupNoSentinel}.
      *
      * <p>The return value has the opposite sense to C's. C returns {@code errr}, where 0 is
      * success and non-zero is the refusal, so a C caller writes {@code if (grab_flag(...))} to
@@ -972,7 +1018,8 @@ public class Flag<E extends Enum<E>> implements FlagView<E> {
      * A {@code null} {@code flagName} goes straight to {@code lookup}; a {@code null}
      * {@code lookup} throws {@link NullPointerException}.
      *
-     * <p>Function grab coded before 261215, commented in full on 261215.
+     * <p>Function grab coded before 261215, commented in full on 261215, updated on 261228 to correct
+     * the note on {@code lookup}.
      *
      * @param flagName the flag name as written in the data file
      * @param lookup   maps a name to its flag, or to {@code null} if no row has that name

@@ -362,7 +362,7 @@ public class ObjectUtils {
      *
      * <p>C tests the second bullet with {@code mode2 & ~OSTACK_QUIVER}, which is true for any mode
      * that has a bit other than quiver set. The port asks the same question through
-     * {@link Flag#andNot}, which answers whether {@code stackMode2} still has a flag left once
+     * {@link Flag#hasOtherThan}, which answers whether {@code stackMode2} still has a flag left once
      * {@code OSTACK_QUIVER} is taken away, so the two agree for every mode set, the empty one
      * (false in both) and quiver together with another bit (true in both) included.
      *
@@ -371,7 +371,7 @@ public class ObjectUtils {
      *
      * <p>Function invenCanStackPartial coded on 260822, commented in full on 261007, moved here
      * from {@link Player} and made static on 260901, mode test rewritten to follow
-     * {@link Flag#andNot} on 261007.
+     * {@link Flag#hasOtherThan} on 261007.
      *
      * @param player     the player whose pack and quiver capacity the numbers are checked against
      * @param item1      the leading stack, the one that is to grow
@@ -406,7 +406,7 @@ public class ObjectUtils {
                 // items to the quiver, also check the overall
                 // quiver limits to avoid combining and then
                 // splitting in calcInventory()
-                if (stackMode2.andNot(ObjectStackEnum.OSTACK_QUIVER)) {
+                if (stackMode2.hasOtherThan(ObjectStackEnum.OSTACK_QUIVER)) {
                     int numFreeSlots = GameConstants.getCarryCapPackSize() -
                             packSlotsUsed(player);
                     int numToQuiver = 0;

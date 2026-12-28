@@ -374,6 +374,54 @@ recorded here as the summary states them; fill in the detail when you next touch
   `99999999999999999999`) is pinned by `aDestroyOrMagicTooBigForAnIntEndsTheLoadWhereCWraps` in
   `ChestTrapAssemblerTest` (`backend/parser/`), listed 2026-12-15.
 
+## Flag
+
+### `isFull` looks at the named flags only, where C also needs the padding bits on
+
+- **Java:** `Flag.isFull`. **C:** `flag_is_full` (`z-bitflag.c`).
+- **Differs:** C stores flags in whole bytes and answers true only when every byte is `0xFF`, which includes the spare
+  bits above the last flag. With three flags in one byte, switching all three on one at a time leaves five bits off, so
+  C answers false; it answers true only once `flag_setall` or `flag_negate` has filled the byte. Java has no spare
+  bits, so it answers true as soon as every flag is on. The enum's `NONE` constant, C's flag 0, does not count in
+  either.
+- **Reach:** none. Nothing in C calls `flag_is_full` or the nine macros that wrap it, and nothing in `src/main` calls
+  `isFull`.
+- **Revisit:** if a port ever needs to tell a set filled flag by flag from one filled by `flag_setall`.
+- **Accepted:** 2026-12-28, found during the `Flag.java` onceover. Marked in the `isFull` Javadoc. Pinned by
+  `FlagViewTest.aFullViewReportsItself`.
+
+### `count`, `isEmpty` and `isEqual` look at the named flags only, where C also reads the padding bits
+
+- **Java:** `Flag.count`, `Flag.isEmpty` and `Flag.isEqual`. **C:** `flag_count`, `flag_is_empty` and `flag_is_equal`
+  (`z-bitflag.c`).
+- **Differs:** `flag_setall` and `flag_negate` also change the spare bits above the last flag, and these three functions
+  read whole bytes. Java has no spare bits. With four flags in one byte, after `flag_setall`:
+  - the count    C gives 8, Java gives 4
+  - switch all four flags off, then ask if it is empty    C answers false, Java answers true
+  - compare with a set that had the four switched on one at a time    C answers not equal, Java answers equal
+- **Reach:** none. C fills or negates a set in three places: `rf_setall` on a monster lore's flags (`mon-lore.c` and
+  `mon-init.c`) and `of_negate` in `equip_learn_after_time` (`obj-knowledge.c`). None of those sets is counted, compared
+  or tested for emptiness before an intersection with a set that has no spare bits on.
+- **Revisit:** if a port ever counts, compares or tests a set straight after `setAll` or `negate`.
+- **Accepted:** 2026-12-28, found during the `Flag.java` port check. Marked in the Javadoc of all three. Pinned in
+  `FlagTest.Population`: `count` by `setAllFillsTheSetAndWipeEmptiesIt`, `isEmpty` by
+  `aFilledSetWithEveryFlagSwitchedOffIsEmptyWhereCKeepsThePadding` and `isEqual` by
+  `aFilledSetEqualsOneSwitchedOnFlagByFlagWhereCComparesThePadding`.
+
+### `inter` answers true only when a flag was switched off, where C answers true whenever the two sets differ
+
+- **Java:** `Flag.inter`, and `Flag.mask`, which returns its answer. **C:** `flag_inter` and `flags_mask`
+  (`z-bitflag.c`).
+- **Differs:** C's comment promises "true is returned when changes were made", but the code raises the answer whenever
+  the two arrays are not equal. Intersecting {A} with {A, B} leaves {A} as it was: C answers true, Java answers false.
+  The set left behind is the same in both.
+- **Reach:** none. Every C call of `flag_inter`, direct or through a macro, throws the answer away, and nothing calls
+  `flags_mask`.
+- **Revisit:** if a ported caller ever reads the answer.
+- **Accepted:** 2026-12-28, found during the `Flag.java` onceover. Marked in the `inter` Javadoc. Pinned by
+  `FlagTest.SetOperations.interWithASupersetChangesNothing`; `maskThatClearsNothingReportsNoChangeInBothForms` in the
+  same class pins it for `mask`.
+
 ## FileHandler
 
 ### `getLine` does not cut a line inside a multi-byte UTF-8 character

@@ -154,6 +154,30 @@ class FlagTest {
             assertTrue(flags.isEmpty());
             assertEquals(0, flags.count());
         }
+
+        /**
+         * C's {@code flag_setall} also sets the four padding bits of the byte, and they stay on when
+         * the four flags are switched off, so {@code flag_is_empty} answers false.
+         */
+        @Test
+        void aFilledSetWithEveryFlagSwitchedOffIsEmptyWhereCKeepsThePadding() {
+            flags.setAll();
+
+            flags.clear(TestFlag.values());
+
+            assertTrue(flags.isEmpty());
+        }
+
+        /**
+         * C's {@code flag_is_equal} compares whole bytes, so the padding bits that
+         * {@code flag_setall} sets make the two sets differ.
+         */
+        @Test
+        void aFilledSetEqualsOneSwitchedOnFlagByFlagWhereCComparesThePadding() {
+            flags.setAll();
+
+            assertTrue(flags.isEqual(flagsOf(TestFlag.values())));
+        }
     }
 
     /**
@@ -231,6 +255,28 @@ class FlagTest {
             assertEquals(2, flags.count());
 
             assertFalse(flags.set(TestFlag.ALPHA, TestFlag.BETA));
+        }
+
+        /**
+         * C's {@code flags_set} raises {@code delta} only for a flag that was off.
+         */
+        @Test
+        void theListOverloadOfSetReportsNoChangeWhenEveryFlagIsAlreadyOn() {
+            flags.set(TestFlag.ALPHA, TestFlag.BETA);
+
+            assertFalse(flags.set(List.of(TestFlag.ALPHA, TestFlag.BETA)));
+            assertEquals(List.of(TestFlag.ALPHA, TestFlag.BETA), contentsOf(flags));
+        }
+
+        /**
+         * C's {@code flags_clear} raises {@code delta} only for a flag that was on.
+         */
+        @Test
+        void theListOverloadOfClearReportsNoChangeWhenEveryFlagIsAlreadyOff() {
+            flags.set(TestFlag.GAMMA);
+
+            assertFalse(flags.clear(List.of(TestFlag.ALPHA, TestFlag.BETA)));
+            assertEquals(List.of(TestFlag.GAMMA), contentsOf(flags));
         }
 
         @Test
@@ -369,6 +415,19 @@ class FlagTest {
             assertTrue(flags.isEqual(flagsOf(TestFlag.ALPHA)));
         }
 
+        /**
+         * {@code flags_mask} hands back the answer of {@code flag_inter}, so {@link Flag#mask}
+         * inherits the narrow answer of {@link Flag#inter}: false when no flag was cleared.
+         */
+        @Test
+        void maskThatClearsNothingReportsNoChangeInBothForms() {
+            flags.set(TestFlag.ALPHA);
+
+            assertFalse(flags.mask(TestFlag.ALPHA, TestFlag.BETA));
+            assertFalse(flags.mask(List.of(TestFlag.ALPHA, TestFlag.BETA)));
+            assertEquals(List.of(TestFlag.ALPHA), contentsOf(flags));
+        }
+
         @Test
         void copyFromReplacesTheContentsWithTheOtherSets() {
             flags.set(TestFlag.ALPHA, TestFlag.GAMMA);
@@ -402,9 +461,11 @@ class FlagTest {
      * that could not simply be re-typed, because its {@code retainAll} needed a
      * {@link java.util.Collection} and a view is only an {@link Iterable}. Its replacement must
      * still answer the narrow "was a flag actually cleared" question that its Javadoc promises and
-     * that C's {@code flag_inter} does not.
+     * that C's {@code flag_inter} does not; {@code interWithASupersetChangesNothing} in
+     * {@link SetOperations} is the pin for that difference.
      *
-     * <p>Class ReadOnlyArguments coded on 260818, commented in full on 260818.
+     * <p>Class ReadOnlyArguments coded on 260818, commented in full on 260818, updated on 261228 to
+     * drop a second copy of that pin.
      */
     @Nested
     class ReadOnlyArguments {
@@ -458,14 +519,6 @@ class FlagTest {
             flags.copyFrom(view);
 
             assertTrue(source.isEqual(flagsOf(TestFlag.BETA)));
-        }
-
-        @Test
-        void interReportsFalseWhenTheIntersectionClearsNothing() {
-            flags.set(TestFlag.ALPHA);
-
-            assertFalse(flags.inter(flagsOf(TestFlag.ALPHA, TestFlag.BETA)));
-            assertTrue(flags.isEqual(flagsOf(TestFlag.ALPHA)));
         }
 
         @Test
@@ -548,7 +601,7 @@ class FlagTest {
     }
 
     /**
-     * {@link Flag#andNot}, the Java-side stand-in for the C test {@code mode2 & ~OSTACK_QUIVER}
+     * {@link Flag#hasOtherThan}, the Java-side stand-in for the C test {@code mode2 & ~OSTACK_QUIVER}
      * in {@code obj-gear.c}: true when any flag other than the named one is on.
      *
      * <p>Class AndNot coded on 261007, commented in full on 261007.
@@ -560,33 +613,33 @@ class FlagTest {
         void aSetHoldingOnlyTheNamedFlagGivesFalse() {
             flags.set(TestFlag.BETA);
 
-            assertFalse(flags.andNot(TestFlag.BETA));
+            assertFalse(flags.hasOtherThan(TestFlag.BETA));
         }
 
         @Test
         void aSetHoldingTheNamedFlagAndAnotherGivesTrue() {
             flags.set(TestFlag.BETA, TestFlag.DELTA);
 
-            assertTrue(flags.andNot(TestFlag.BETA));
+            assertTrue(flags.hasOtherThan(TestFlag.BETA));
         }
 
         @Test
         void aSetHoldingOnlyOtherFlagsGivesTrue() {
             flags.set(TestFlag.ALPHA);
 
-            assertTrue(flags.andNot(TestFlag.BETA));
+            assertTrue(flags.hasOtherThan(TestFlag.BETA));
         }
 
         @Test
         void anEmptySetGivesFalse() {
-            assertFalse(flags.andNot(TestFlag.BETA));
+            assertFalse(flags.hasOtherThan(TestFlag.BETA));
         }
 
         @Test
         void theReceiverIsLeftUnchanged() {
             flags.set(TestFlag.BETA, TestFlag.DELTA);
 
-            assertTrue(flags.andNot(TestFlag.BETA));
+            assertTrue(flags.hasOtherThan(TestFlag.BETA));
 
             assertEquals(List.of(TestFlag.BETA, TestFlag.DELTA), contentsOf(flags));
         }
@@ -722,6 +775,15 @@ class FlagTest {
         }
 
         @Test
+        void grabAndDropWithoutALookupThrowAndLeaveTheSetAlone() {
+            flags.set(TestFlag.GAMMA);
+
+            assertThrows(NullPointerException.class, () -> flags.grab("ALPHA", null));
+            assertThrows(NullPointerException.class, () -> flags.drop("GAMMA", null));
+            assertEquals(List.of(TestFlag.GAMMA), contentsOf(flags));
+        }
+
+        @Test
         void grabThenDropOfTheSameNameLeavesTheSetEmpty() {
             assertTrue(flags.grab("GAMMA", this::lookup));
             assertTrue(flags.drop("GAMMA", this::lookup));
@@ -804,8 +866,17 @@ class FlagTest {
         }
 
         @Test
+        void theVarargsOverloadOfTestAllBehavesLikeTheListOne() {
+            flags.set(TestFlag.ALPHA, TestFlag.BETA);
+
+            assertTrue(flags.testAll(TestFlag.ALPHA, TestFlag.BETA));
+            assertFalse(flags.testAll(TestFlag.ALPHA, TestFlag.GAMMA));
+        }
+
+        @Test
         void testAllOfNothingIsVacuouslyTrue() {
             assertTrue(flags.testAll(List.of()));
+            assertTrue(flags.testAll());
         }
 
         @Test
@@ -966,6 +1037,246 @@ class FlagTest {
 
             assertThrows(UnsupportedOperationException.class, iterator::remove);
             assertTrue(flags.has(TestFlag.ALPHA));
+        }
+    }
+
+    /**
+     * Every start set against every argument set over the four flags, with the expected answer and
+     * resulting set worked out by the bit arithmetic of {@code z-bitflag.c} on an {@code int}:
+     * bit n of the number is the n'th flag. {@code flag_inter}'s answer is left out, as
+     * {@link Flag#inter} differs from it on purpose; only the set it leaves is checked.
+     *
+     * <p>Class AgainstCBitArithmetic coded on 261228, commented in full on 261228.
+     */
+    @Nested
+    class AgainstCBitArithmetic {
+
+        private List<TestFlag> listOf(int mask) {
+            List<TestFlag> result = new ArrayList<>();
+            for (TestFlag flag : TestFlag.values()) {
+                if ((mask & (1 << flag.ordinal())) != 0) {
+                    result.add(flag);
+                }
+            }
+            return result;
+        }
+
+        private Flag<TestFlag> setFrom(int mask) {
+            Flag<TestFlag> result = new Flag<>(TestFlag.class);
+            listOf(mask).forEach(result::on);
+            return result;
+        }
+
+        private int maskOf(Flag<TestFlag> set) {
+            int mask = 0;
+            for (TestFlag flag : set) {
+                mask |= 1 << flag.ordinal();
+            }
+            return mask;
+        }
+
+        @Test
+        void theTwoSetQuestionsAnswerAsCDoes() {
+            for (int a = 0; a < 16; a++) {
+                for (int b = 0; b < 16; b++) {
+                    String at = a + " " + b;
+                    assertEquals((a & b) != 0, setFrom(a).isInter(setFrom(b)), at);
+                    assertEquals((~a & b) == 0, setFrom(a).isSubset(setFrom(b)), at);
+                    assertEquals(a == b, setFrom(a).isEqual(setFrom(b)), at);
+                }
+            }
+        }
+
+        @Test
+        void theTwoSetOperationsLeaveWhatCLeaves() {
+            for (int a = 0; a < 16; a++) {
+                for (int b = 0; b < 16; b++) {
+                    String at = a + " " + b;
+                    Flag<TestFlag> set = setFrom(a);
+                    assertEquals((~a & b) != 0, set.union(setFrom(b)), at);
+                    assertEquals(a | b, maskOf(set), at);
+
+                    set = setFrom(a);
+                    assertEquals((a & b) != 0, set.diff(setFrom(b)), at);
+                    assertEquals(a & ~b, maskOf(set), at);
+
+                    set = setFrom(a);
+                    set.inter(setFrom(b));
+                    assertEquals(a & b, maskOf(set), at);
+
+                    set = setFrom(a);
+                    set.copyFrom(setFrom(b));
+                    assertEquals(b, maskOf(set), at);
+                }
+            }
+        }
+
+        @Test
+        void theListedFlagOperationsAnswerAsCDoes() {
+            for (int a = 0; a < 16; a++) {
+                for (int b = 0; b < 16; b++) {
+                    String at = a + " " + b;
+                    assertEquals((a & b) != 0, setFrom(a).test(listOf(b)), at);
+                    assertEquals((~a & b) == 0, setFrom(a).testAll(listOf(b)), at);
+
+                    Flag<TestFlag> set = setFrom(a);
+                    assertEquals((~a & b) != 0, set.set(listOf(b)), at);
+                    assertEquals(a | b, maskOf(set), at);
+
+                    set = setFrom(a);
+                    assertEquals((a & b) != 0, set.clear(listOf(b)), at);
+                    assertEquals(a & ~b, maskOf(set), at);
+
+                    set = setFrom(a);
+                    set.init(listOf(b));
+                    assertEquals(b, maskOf(set), at);
+
+                    set = setFrom(a);
+                    set.mask(listOf(b));
+                    assertEquals(a & b, maskOf(set), at);
+                }
+            }
+        }
+
+        /**
+         * The C test is {@code mode2 & ~OSTACK_QUIVER} in {@code obj-gear.c}.
+         */
+        @Test
+        void hasOtherThanAnswersAsTheCMaskTestDoes() {
+            for (int a = 0; a < 16; a++) {
+                for (TestFlag flag : TestFlag.values()) {
+                    assertEquals((a & ~(1 << flag.ordinal())) != 0, setFrom(a).hasOtherThan(flag), a + " " + flag);
+                }
+            }
+        }
+    }
+
+    /**
+     * A flag domain whose first constant stands for C's flag 0, as in most of the game's enums.
+     * The last constant ends in {@code _NONE} too, but is a real flag because it is not first.
+     */
+    private enum PrefixedNone {
+        PN_NONE, PN_ONE, PN_TWO, PN_OTHER_NONE
+    }
+
+    /**
+     * A flag domain with a bare {@code NONE}, as in {@code RoomFlags}.
+     */
+    private enum BareNone {
+        NONE, ONE, TWO
+    }
+
+    /**
+     * A flag domain with a lower-case {@code NONE}, as in {@code PlayerOptionEnum}.
+     */
+    private enum LowerCaseNone {
+        LC_none, LC_one, LC_two
+    }
+
+    /**
+     * The enum's {@code NONE} constant, which stands for C's flag 0 ({@code FLAG_END},
+     * {@code z-bitflag.h}). In C, after {@code flag_setall} or a {@code flag_negate} of an empty set,
+     * {@code flag_has} still answers false for flag 0, {@code flag_next} never returns it, and
+     * {@code flag_is_full} is true. The expected values here were checked against the compiled
+     * {@code z-bitflag.c}.
+     *
+     * <p>Each check runs on a set from each of the three constructors, because each constructor
+     * works out for itself which flags there are.
+     *
+     * <p>Class NoneConstant coded on 261228, commented in full on 261228.
+     */
+    @Nested
+    class NoneConstant {
+
+        /**
+         * One empty set from each constructor. The two that start with a flag on are wiped.
+         */
+        private <E extends Enum<E>> List<Flag<E>> emptySets(Class<E> type, E first, E second) {
+            List<Flag<E>> sets = List.of(new Flag<>(type), new Flag<>(type, first), new Flag<>(type, first, second));
+            sets.forEach(Flag::wipe);
+            return sets;
+        }
+
+        private List<Flag<PrefixedNone>> emptySets() {
+            return emptySets(PrefixedNone.class, PrefixedNone.PN_ONE, PrefixedNone.PN_TWO);
+        }
+
+        @Test
+        void setAllSwitchesOnEveryFlagButNone() {
+            for (Flag<PrefixedNone> set : emptySets()) {
+                set.setAll();
+
+                assertEquals(List.of(PrefixedNone.PN_ONE, PrefixedNone.PN_TWO, PrefixedNone.PN_OTHER_NONE), set.toList());
+                assertTrue(set.isFull());
+            }
+        }
+
+        @Test
+        void negateOfAnEmptySetSwitchesOnEveryFlagButNone() {
+            for (Flag<PrefixedNone> set : emptySets()) {
+                set.negate();
+
+                assertEquals(List.of(PrefixedNone.PN_ONE, PrefixedNone.PN_TWO, PrefixedNone.PN_OTHER_NONE), set.toList());
+                assertTrue(set.isFull());
+            }
+        }
+
+        @Test
+        void negateOfAFullSetEmptiesIt() {
+            for (Flag<PrefixedNone> set : emptySets()) {
+                set.setAll();
+
+                set.negate();
+
+                assertTrue(set.isEmpty());
+            }
+        }
+
+        /**
+         * Java-only: C has no bit for flag 0, so its set can never start out holding it.
+         */
+        @Test
+        void setAllAndNegateSwitchNoneOffIfItWasOn() {
+            for (Flag<PrefixedNone> set : emptySets()) {
+                set.on(PrefixedNone.PN_NONE);
+                set.setAll();
+                assertFalse(set.has(PrefixedNone.PN_NONE));
+
+                set.on(PrefixedNone.PN_NONE);
+                set.negate();
+                assertTrue(set.isEmpty());
+            }
+        }
+
+        @Test
+        void noneDoesNotMakeUpForAFlagThatIsOff() {
+            for (Flag<PrefixedNone> set : emptySets()) {
+                set.setAll();
+                set.off(PrefixedNone.PN_ONE);
+                assertFalse(set.isFull());
+
+                set.on(PrefixedNone.PN_NONE);
+
+                assertFalse(set.isFull());
+            }
+        }
+
+        @Test
+        void aBareNoneIsLeftOut() {
+            for (Flag<BareNone> set : emptySets(BareNone.class, BareNone.ONE, BareNone.TWO)) {
+                set.setAll();
+
+                assertEquals(List.of(BareNone.ONE, BareNone.TWO), set.toList());
+            }
+        }
+
+        @Test
+        void aLowerCaseNoneIsLeftOut() {
+            for (Flag<LowerCaseNone> set : emptySets(LowerCaseNone.class, LowerCaseNone.LC_one, LowerCaseNone.LC_two)) {
+                set.setAll();
+
+                assertEquals(List.of(LowerCaseNone.LC_one, LowerCaseNone.LC_two), set.toList());
+            }
         }
     }
 

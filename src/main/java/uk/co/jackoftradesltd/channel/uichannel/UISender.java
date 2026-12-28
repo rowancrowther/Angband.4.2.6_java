@@ -34,21 +34,33 @@ import java.util.concurrent.LinkedBlockingQueue;
  * uk.co.jackoftradesltd.channel.corechannel.CoreSender}, because only the UI half writes to this
  * queue, so it needs no narrowing.
  * <p>
- * Class UISender coded before 260915, commented in full on 261223.
+ * No C function corresponds to this class. C's core and front end share one thread, so the front
+ * end reaches the core by calling it, and player commands wait in a queue inside the core that
+ * {@code cmd-core.c}, function {@code cmdq_push_copy()}, writes to. That queue is the nearest
+ * thing C has to this one, but it holds game commands, where this one carries any
+ * {@link UIMessage}.
+ * <p>
+ * Class UISender coded before 260915, commented in full on 261228.
  *
  * @see uk.co.jackoftradesltd.channel.corechannel.CoreReceiver the other end of this queue
  */
 public class UISender implements Sender<UIMessage> {
 
     /**
-     * The core's inbox. Shared with the {@code CoreReceiver} that reads it.
+     * The core's inbox. Shared with the {@code CoreReceiver} that reads it. It is unbounded, and
+     * messages come off it in the order they went on; between the two sending threads, that is the
+     * order in which their sends reached the queue.
      * <p>
-     * Field queue commented in full before 260915, provenance stamp added on 260915.
+     * Field queue coded before 260915, commented in full on 261228.
      */
     private final LinkedBlockingQueue<UIMessage> queue;
 
     /**
-     * Constructor UISender commented in full before 260915, provenance stamp added on 260915.
+     * Wraps the queue it is given, without copying it: the {@code CoreReceiver} must hold the same
+     * object, or nothing sent here is ever delivered.
+     * {@link uk.co.jackoftradesltd.channel.Channels#create()} sees to that.
+     * <p>
+     * Constructor UISender coded before 260915, commented in full on 261228.
      *
      * @param queue the core's inbox, obtained from {@link uk.co.jackoftradesltd.channel.Channels}
      */
@@ -59,10 +71,11 @@ public class UISender implements Sender<UIMessage> {
     /**
      * {@inheritDoc}
      * <p>
-     * {@code offer} on an unbounded queue cannot fail, so the discarded {@code boolean} return
-     * loses nothing.
+     * {@code offer} on an unbounded queue always accepts a non-null message, so the discarded
+     * {@code boolean} return loses nothing. A null message is refused by the queue with a
+     * {@link NullPointerException}, and nothing is added.
      * <p>
-     * Function send commented in full before 260915, provenance stamp added on 260915.
+     * Function send coded before 260915, commented in full on 261228.
      */
     @Override
     public void send(UIMessage message) {

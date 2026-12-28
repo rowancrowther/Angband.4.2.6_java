@@ -27,8 +27,7 @@ import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link UISender} in isolation, constructed directly against a raw queue rather
@@ -52,9 +51,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class UISenderTest {
 
     /**
-     * The ordinary path: a sent message is the one waiting on the queue.
+     * The ordinary path: the message waiting on the queue is the very object that was sent. Two
+     * records with the same contents are equal, so only identity shows that no copy was made.
      *
-     * <p>Function sendPutsTheMessageOnTheQueue coded on 260915, commented in full on 260915.
+     * <p>Function sendPutsTheMessageOnTheQueue coded on 260915, commented in full on 261228,
+     * updated on 261228 to compare by identity.
      */
     @Test
     void sendPutsTheMessageOnTheQueue() {
@@ -65,7 +66,7 @@ class UISenderTest {
         sender.send(message);
 
         assertEquals(1, queue.size());
-        assertEquals(message, queue.peek());
+        assertSame(message, queue.peek());
     }
 
     /**
@@ -96,22 +97,39 @@ class UISenderTest {
     }
 
     /**
-     * Sending never blocks, however many messages pile up unread — the boundary case an unbounded
-     * queue exists to remove. A bounded queue would eventually make this call block or throw; this
-     * pins that {@code UISender} does neither.
+     * Sending never waits for room. The queue here holds one message and is already full, which the
+     * real channel's never is: on an unbounded queue {@code put} would not wait either, so only a
+     * full one tells it from {@code offer}. The second message is dropped, which is why the real
+     * queue has to be unbounded. A {@code send} that waited would be ended by the class timeout.
      *
-     * <p>Function sendingNeverBlocksEvenUnread coded on 260915, commented in full on 260915.
+     * <p>Function sendingNeverBlocksEvenUnread coded on 260915, commented in full on 261228,
+     * updated on 261228 to send to a full queue.
      */
     @Test
     void sendingNeverBlocksEvenUnread() {
+        LinkedBlockingQueue<UIMessage> queue = new LinkedBlockingQueue<>(1);
+        UISender sender = new UISender(queue);
+        UIMessage waiting = new UIMessage.LifecycleUIMessage(UILifecycleEvent.START);
+
+        sender.send(waiting);
+        sender.send(new UIMessage.WindowCloseRequested());
+
+        assertEquals(1, queue.size());
+        assertSame(waiting, queue.peek());
+    }
+
+    /**
+     * A null message is refused by the queue, and nothing is left on the core's inbox.
+     *
+     * <p>Function refusesNull coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void refusesNull() {
         LinkedBlockingQueue<UIMessage> queue = new LinkedBlockingQueue<>();
         UISender sender = new UISender(queue);
 
-        for (int i = 0; i < 10_000; i++) {
-            sender.send(new UIMessage.WindowCloseRequested());
-        }
-
-        assertEquals(10_000, queue.size());
+        assertThrows(NullPointerException.class, () -> sender.send(null));
+        assertTrue(queue.isEmpty());
     }
 
     /**
@@ -130,5 +148,48 @@ class UISenderTest {
         sender.send(new UIMessage.WindowCloseRequested());
 
         assertTrue(queue.contains(new UIMessage.WindowCloseRequested()));
+    }
+
+    /**
+     * Two threads share one sender in the running game, the EDT and the UI thread. Every message
+     * from both arrives, and each thread's own messages stay in the order it sent them.
+     *
+     * <p>Function twoThreadsShareOneSender coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void twoThreadsShareOneSender() throws InterruptedException {
+        LinkedBlockingQueue<UIMessage> queue = new LinkedBlockingQueue<>();
+        UISender sender = new UISender(queue);
+        List<UIMessage> first = new ArrayList<>();
+        List<UIMessage> second = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) {
+            first.add(new UIMessage.LifecycleUIMessage(UILifecycleEvent.START));
+            second.add(new UIMessage.WindowCloseRequested());
+        }
+
+        Thread one = new Thread(() -> first.forEach(sender::send));
+        Thread two = new Thread(() -> second.forEach(sender::send));
+        one.start();
+        two.start();
+        one.join();
+        two.join();
+
+        assertEquals(first.size() + second.size(), queue.size());
+        assertInOrder(first, queue, UIMessage.LifecycleUIMessage.class);
+        assertInOrder(second, queue, UIMessage.WindowCloseRequested.class);
+    }
+
+    /**
+     * Asserts that the queued messages of one type are exactly the expected objects, in order.
+     *
+     * <p>Function assertInOrder coded on 261228, commented in full on 261228.
+     */
+    private static void assertInOrder(List<UIMessage> expected, LinkedBlockingQueue<UIMessage> queue,
+                                      Class<? extends UIMessage> type) {
+        List<UIMessage> actual = queue.stream().filter(type::isInstance).toList();
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); i++) {
+            assertSame(expected.get(i), actual.get(i));
+        }
     }
 }

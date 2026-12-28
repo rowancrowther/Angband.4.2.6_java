@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7295 items.
-- Checked (every one of the four boxes ticked): 228 of 633 files, 1642 of 7295 items.
+- Checked (every one of the four boxes ticked): 230 of 633 files, 1650 of 7295 items.
 
 ## Packages
 
@@ -78,7 +78,7 @@
 - [x] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
 - [x] [`channel/parser`](channel_parser.md) — 7 files, 55 items
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
-- [ ] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
+- [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
 - [ ] [`channel/utils`](channel_utils.md) — 5 files, 115 items
 - [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 78 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
@@ -149,6 +149,11 @@
 
 ## Last merge
 
-- 6571 ticked boxes carried over onto matching items.
+- 6603 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel_uichannel.md → UISender.java → UISender
+- channel_uichannel.md → UISender.java → UISender.queue

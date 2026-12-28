@@ -68,32 +68,32 @@
 
 ### **`UIReceiver`** — *public class (top-level)*
   - Outline: The UI thread's reading end of its own inbox, and the queue it spends most of its life blocked on.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261228
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIReceiver.queue`** → `LinkedBlockingQueue<ChannelMessage>` — *private final field*
   - Outline: The UI thread's inbox.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261228
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIReceiver.UIReceiver(LinkedBlockingQueue<ChannelMessage>)`** — *public constructor*
-  - Outline: Constructor UIReceiver commented in full before 260915, provenance stamp added on 260915.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Wraps the queue it is given, without copying it: the `CoreSender` and the `EDTSender` must hold the same object, or nothing they send ever arrives here.
+  - Coded: before 260915 · Commented: in full 261228
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIReceiver.receive()`** → `ChannelMessage` — *public method*
   - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260915 · Commented: in full 261228
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`UISender.java`](../../src/main/java/uk/co/jackoftradesltd/channel/uichannel/UISender.java)
 

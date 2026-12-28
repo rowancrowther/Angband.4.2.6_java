@@ -64,7 +64,7 @@ import java.util.List;
  *   <li>{@code parse_file} in {@code datafile.c} opens {@code flavor.txt} from the user directory
  *       first and falls back to the game-data directory. {@link GrammarDriver#run} opens exactly the
  *       path it is given, and {@code MiscDataLoader.loadFlavours} gives it the game-data path, so a
- *       customised copy in the user directory is never read. This is parked, for every reader, in
+ *       customized copy in the user directory is never read. This is parked, for every reader, in
  *       {@code docs/Parked.md}.</li>
  * </ul>
  *
@@ -78,7 +78,7 @@ import java.util.List;
  * <p>Class FlavourReader coded before 260915, commented in full on 261018, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, updated on 261211 for
  * the grammar fixes of 261119 to 261122, updated again on 261211 for the user-directory note, and
- * on 261227 once {@code extract} became a lambda.
+ * on 261227 once {@code extract} became a lambda, and on 261228 for spelling.
  *
  * @author Rowan Crowther
  */

@@ -74,7 +74,8 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
- * refuses (an unknown tval, flag, value name, element, brand, slay or curse, or a number or dice
+ * refuses (an unknown tval, flag, value name, element, brand, slay or curse, an effect that does
+ * not resolve, an {@code alloc:} depth at or beyond the {@code int} limits, or a number or dice
  * string that does not parse) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. A
  * colour that does not resolve is not an error; it becomes white, as in C.
@@ -99,7 +100,7 @@ import java.util.List;
  * the removal of the soft-error path, updated on 261211 to move the name-only record and the zero
  * dice out of the differences from C, re-checked against {@code obj-init.c} on 261211 and
  * {@code cleanup_object} added to the list above, and on 261227 once {@code extract} became a
- * lambda.
+ * lambda, and on 261228 for the full list of refusals.
  *
  * @author Rowan Crowther
  */
@@ -107,10 +108,13 @@ public class ItemObjectReader implements Reader<ObjectKind> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code object.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -143,7 +147,8 @@ public class ItemObjectReader implements Reader<ObjectKind> {
      * the {@code file} rule lambda and {@link ItemObjectAssembler} into {@link GrammarDriver#run}.
      * As C stops at the first error, so does this: a syntax error throws a
      * {@code ParseCancellationException}, and an unresolved tval, flag, value name, element, brand,
-     * slay or curse, or a number or dice string that does not parse, throws a
+     * slay or curse, an effect that does not resolve, an {@code alloc:} depth at or beyond the
+     * {@code int} limits, or a number or dice string that does not parse, throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
@@ -151,13 +156,14 @@ public class ItemObjectReader implements Reader<ObjectKind> {
      * <p>Function parseWithResults coded before 260915, commented in full before 260915, provenance
      * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
      * of the soft-error path, updated on 261211 to list an unknown element, and on 261227 once
-     * {@code extract} became a lambda.
+     * {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return and the full
+     * list of refusals.
      *
      * @param filename the object data file to read
      * @return every object kind in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<ObjectKind> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<ObjectKind> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ItemObjectLexer::new,
                 ItemObjectGrammar::new,

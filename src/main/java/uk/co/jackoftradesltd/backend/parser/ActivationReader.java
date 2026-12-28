@@ -94,8 +94,8 @@ import java.util.List;
  *       deviation recorded in the registry's class block, so {@code act_max} is the plain record
  *       count, one lower than C's.</li>
  *   <li>Parked: the file is opened at exactly the path given. C's {@code parse_file} would look for
- *       a customised copy in the user directory first, and the port does not yet. See
- *       {@code docs/Parked.md}, "A customised copy of a data file in the user directory".</li>
+ *       a customized copy in the user directory first, and the port does not yet. See
+ *       {@code docs/Parked.md}, "A customized copy of a data file in the user directory".</li>
  * </ul>
  *
  * <p>Class ActivationReader coded before 260915, commented in full on 261017, updated on 261105 for
@@ -103,7 +103,7 @@ import java.util.List;
  * wording of what stops the load, and on 261208 for the {@code aim:} clamp, the line named in a
  * message and the effect hand-off to {@code Effect2Assembler}, and again on 261208 for where each
  * "Differences from C" bullet is recorded and the parked user-directory lookup, and on 261227 once
- * {@code extract} became a lambda.
+ * {@code extract} became a lambda, and on 261228 for spelling.
  *
  * @author Rowan Crowther
  */
@@ -155,13 +155,13 @@ public class ActivationReader implements Reader<Activation> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261205 for what stops the load, and on
-     * 261227 once {@code extract} became a lambda.
+     * 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the activation data file to read
      * @return every activation in the file, in C's order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<Activation> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Activation> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ActivationsLexer::new,
                 ActivationsGrammar::new,

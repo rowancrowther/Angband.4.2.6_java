@@ -137,10 +137,13 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code object_property.txt} is logged under this reader's name before it is rethrown. Syntax
-     * and assembler errors do not go through it; they are thrown unlogged to the caller.
+     * and assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261212, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private static final Logger logger = LogManager.getLogger();
 

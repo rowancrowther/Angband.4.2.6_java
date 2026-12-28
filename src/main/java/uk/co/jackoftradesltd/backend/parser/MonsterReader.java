@@ -84,10 +84,10 @@ import java.util.List;
  * Differences from C worth knowing about:
  * <ul>
  *   <li>C takes the directives in any order and leaves any but {@code name:} out, and so does the
- *       grammar: a record with only a {@code name:} line, or a file with no records, loads as in
- *       C. The shapes the grammar accepts for numbers, flag lists, colours and messages are
- *       narrower than C's; see {@code docs/grammar_issues.md}. The assembler's reading of several
- *       directives differs as well; see {@code docs/Assembler_Issues.md}.</li>
+ *       grammar: a record with only a {@code name:} line, or a file with no records, loads as in C.
+ *       The shapes the grammar accepts for numbers, flag lists, colours and messages are narrower
+ *       than C's; see {@code docs/grammar_issues.md}. The assembler's remaining differences are in
+ *       {@code docs/Accepted_Deviations.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot at the end. This is the
  *       accepted deviation recorded in the registry's class block, so C's {@code r_max}, one higher
  *       than the record count, has no counterpart: {@code MonsterRegistry.monsterRaceMax} is the
@@ -98,7 +98,8 @@ import java.util.List;
  *
  * <p>Class MonsterReader coded before 260915, commented in full on 261211, updated on 261105 for
  * the removal of the soft-error path, and on 261211 now that a name-only record and an empty file
- * load, and on 261227 once {@code extract} became a lambda.
+ * load, and on 261227 once {@code extract} became a lambda, and on 261228 for where the differences
+ * are recorded.
  *
  * @author Rowan Crowther
  */
@@ -106,10 +107,13 @@ public class MonsterReader implements Reader<MonsterRace> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code monster.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -151,13 +155,13 @@ public class MonsterReader implements Reader<MonsterRace> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
-     * lambda.
+     * lambda, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the monster data file to read
      * @return every monster race in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<MonsterRace> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<MonsterRace> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 MonsterLexer::new,
                 MonsterGrammar::new,

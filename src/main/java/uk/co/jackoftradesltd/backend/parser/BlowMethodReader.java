@@ -75,9 +75,12 @@ import java.util.List;
  * <p>
  * <strong>Directive order.</strong> As in C, each record is a {@code name:} followed by any
  * directives in any order. Any of them may be left out, a repeated {@code cut:}, {@code stun:},
- * {@code miss:}, {@code phys:} or {@code msg:} line overwrites the earlier one, and repeated
- * {@code act:} and {@code desc:} lines accumulate. A directive before the first {@code name:} is a
- * syntax error, where C asserts or returns {@code PARSE_ERROR_MISSING_RECORD_HEADER}.
+ * {@code miss:} or {@code phys:} line overwrites the earlier one, as does a repeated {@code msg:}
+ * line that names a message type, and repeated {@code act:} and {@code desc:} lines accumulate. A
+ * bare {@code msg:} after a named one is a difference from C, parked in {@code docs/Parked.md}: C
+ * keeps the earlier name, and here the method is left with {@code MSG_GENERIC}. A directive before
+ * the first {@code name:} is a syntax error, where C asserts or returns
+ * {@code PARSE_ERROR_MISSING_RECORD_HEADER}.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -85,12 +88,13 @@ import java.util.List;
  *       deviation recorded in the registry's class block, so {@code blow_methods_max} is the plain
  *       record count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class BlowMethodReader coded before 260915, commented in full on 261017, updated on 261105 for
  * the removal of the soft-error path and on 261119 for the free directive order, and on 261211 for
- * the flag values the assembler refuses, and on 261227 once {@code extract} became a lambda.
+ * the flag values the assembler refuses, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for the bare {@code msg:} line and spelling.
  *
  * @author Rowan Crowther
  */
@@ -98,10 +102,13 @@ public class BlowMethodReader implements Reader<BlowMethod> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code blow_methods.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -141,13 +148,14 @@ public class BlowMethodReader implements Reader<BlowMethod> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path and on 261211 for the refused flag values, and
-     * on 261227 once {@code extract} became a lambda.
+     * on 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull}
+     * return.
      *
      * @param filename the data file to parse
      * @return every blow method in the file, in C's order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<BlowMethod> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<BlowMethod> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 BlowMethodLexer::new,
                 BlowMethodGrammar::new,

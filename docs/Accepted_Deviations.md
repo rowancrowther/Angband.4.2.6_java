@@ -1448,6 +1448,21 @@ recorded here as the summary states them; fill in the detail when you next touch
   and parser (lexer errors count as refusals) and parses the shipped file. Gradle does not compile `src/main/gen`, so
   the suite cannot see this half, and `ObjectProperty2AssemblerTest` covers only the assembler.
 - **Accepted:** 2026-11-14, decided with you, while checking item 8 of `Old Docs/IssuesWithObjectProperty2.md`.
+- **Also accepted for `player_property.txt`, 2026-12-28**, from the `/onceover` of the player readers (finding 19).
+  - **Java:** `FIRST_STRING`, `TAG_START`, `BINDUI_TAG` and `TAG_END` in `PlayerPropertyLexer.g4`, and the
+    `binduiEntry` rule of `PlayerPropertyGrammar.g4`. **C:** `parse_player_prop_bindui` (`init.c`) and `parser_parse`
+    (`parser.c`).
+  - C registers `bindui` as `sym ui`, `int aux`, `sym uival`, so the name is again any text up to the next `:`. The name
+    goes to `bind_player_ability_to_ui_entry_by_name`, and a name that matches no entry is dropped without an error.
+    Java refuses each of these as a syntax error:
+    - `bindui:foo<X>y:0:3`    C loads, Java refuses
+    - `bindui:<X>foo:0:3`    C loads, Java refuses
+    - `bindui:foo<X:0:3`    C loads, Java refuses
+    - `bindui:foo<A><B>:0:3`    C loads, Java refuses
+    - `bindui:foo<>:0:3`    C loads, Java refuses (here the empty tag is refused, not dropped as in `object_property.txt`)
+  - **Reach:** none from shipped data; the shipped `player_property.txt` loads with no errors.
+  - **Pinned by:** `aBindingNameWithAStrayBracketOrAnEmptyTagIsAHardErrorHereWhereCTakesTheWholeName` in
+    `PlayerPropertyReaderTest`.
 
 ## Projection
 
@@ -2247,18 +2262,18 @@ C reads with `strtol` or `strtoul` and the lexers read with a token rule, and ab
   `level:` line in `world.txt`), is not part of this entry: both are fixed to read as C reads them.
 - **Accepted:** 2026-11-12, raised while checking the `UINT` and `PIT_INTEGER` rules of `PitLexer.g4`.
 
-### An empty `:` field on an effect line, trailing or doubled, is an error, where C skips it
+### An empty `:` field on an effect line, before the sub-type, is an error, where C skips it
 
-- **Java:** the `effect` rule of `EffectBlock.g4`, which expects a `UCASE` or `EFFECT_INTEGER` after every `:`. **C:**
-  `parser_parse` (`parser.c`). It cuts each `sym`, `int` and `uint` field with `strtok(sp, ":")`, and `strtok` skips
-  empty tokens, so a `:` that ends the line, or two in a row, produces no field. A field marked optional
-  (`effect sym eff ?sym type ?int radius ?int other`) is then simply absent.
-- **Differs:** in C `effect:BOLT:ARROW:5:` is radius 5 with no other, `effect:BOLT:ARROW:` and `effect:BOLT:` are an
-  effect with no radius or no sub-type, `effect:BOLT:ARROW:5::3` is radius 5 and other 3, `effect:BOLT:ARROW::3` is
-  radius 3, and `effect:BOLT::ARROW:5` is sub-type ARROW and radius 5. In Java each of the six is a syntax error and the
-  file loads as nothing. A field that is not optional is refused by both (`effect-yx:1:` is a missing field in C).
-- **Why:** an empty field is a typing slip in a hand-edited file, and reading `::3` as "radius 3" would move a value
-  into a different field from the one the author's colon count says.
+- **Java:** the `effect` rule of `EffectBlock.g4`, which takes the effect's name and then an optional `SUBTYPE`, radius
+  and other number. **C:** `parser_parse` (`parser.c`). It cuts each `sym`, `int` and `uint` field with
+  `strtok(sp, ":")`, and `strtok` skips empty tokens, so two `:` in a row produce no field between them.
+- **Differs:** in C `effect:BOLT::ARROW:5` is sub-type ARROW and radius 5. In Java it is a syntax error and the load
+  stops. A field that is not optional is refused by both (`effect-yx:1:` is a missing field in C).
+- **Not part of this entry since 2026-11-19:** the other five empty fields this entry used to list now load with C's
+  values: `effect:BOLT:ARROW:5:` (radius 5), `effect:BOLT:ARROW:` and `effect:BOLT:` (nothing after the colon),
+  `effect:BOLT:ARROW:5::3` (radius 5, other 3) and `effect:BOLT:ARROW::3` (radius 3). Pinned by
+  `anEmptyColonFieldOnAnEffectLineLoadsAsInC` in `MonsterSpellReaderTest`. Entry corrected 2026-12-28.
+- **Why:** an empty field is a typing slip in a hand-edited file.
 - **Reach:** none from shipped data. A search of `lib/gamedata` on 2026-11-12 found no `effect:` line with a trailing or
   doubled `:`. Checked through the monster spell reader only; the other files that use `EffectBlock.g4` share the rule
   but were not run.

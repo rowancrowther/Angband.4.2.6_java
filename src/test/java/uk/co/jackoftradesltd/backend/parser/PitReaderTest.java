@@ -491,15 +491,21 @@ class PitReaderTest {
     }
 
     /**
-     * {@link PitReader#parse} is {@link PitReader#parseWithResults} with the messages dropped: same
-     * items, no way to see what went wrong.
+     * {@link PitReader#parse} is {@link PitReader#parseWithResults} unwrapped: the same pits, in the
+     * same order.
+     *
+     * <p>Test parseReturnsTheSameItemsAsParseWithResults coded before 261228, reworded and made to
+     * compare the names in order on 261228.
      */
     @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
+    void parseReturnsTheSameItemsAsParseWithResults() throws Exception {
         PitReader reader = new PitReader();
 
-        assertEquals(reader.parseWithResults(REAL_FILE).items().size(),
-                reader.parse(REAL_FILE).size());
+        List<String> viaResults = names(reader.parseWithResults(REAL_FILE));
+        List<String> viaParse = reader.parse(REAL_FILE).stream().map(PitProfile::getName).toList();
+
+        assertFalse(viaResults.isEmpty());
+        assertEquals(viaResults, viaParse);
     }
 
     @Test

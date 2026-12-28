@@ -69,8 +69,8 @@ import java.util.List;
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
  * refuses (an unknown, {@code NONE} or {@code MAX} resist or vulnerability flag, a number with a
- * leading {@code -}, a 255th brand) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
+ * leading {@code -} or with no digits to read, such as {@code power:ff}, a 255th brand) is thrown
+ * as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  * <p>
  * Directives. As in C, only {@code code:} is required: the other seven may come in any order, be
  * left out, or be repeated. The grammar reads them as independent optional lines after
@@ -92,14 +92,14 @@ import java.util.List;
  *       deviation recorded in the registry's class block, so {@code brand_max} is the plain record
  *       count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class BrandReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, on 261119 for the unordered and repeatable directives, and on
  * 261211 to say that the assembler applies the 254-brand limit, and re-checked against
  * {@code obj-init.c} and {@code datafile.c} the same day, and on 261227 once {@code extract} became
- * a lambda.
+ * a lambda, and on 261228 for spelling, and on 261228 for the full list of refusals.
  *
  * @author Rowan Crowther
  */
@@ -107,10 +107,13 @@ public class BrandReader implements Reader<Brand> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code brand.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path, re-checked on 261211.
+     * removal of the soft-error path, re-checked on 261211, and on 261228 for where syntax and
+     * assembler errors are logged.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -143,7 +146,8 @@ public class BrandReader implements Reader<Brand> {
      * {@code file} rule lambda and {@link BrandAssembler} into {@link GrammarDriver#run}. As C
      * stops at the first error, so does this: a syntax error throws a
      * {@code ParseCancellationException}; an unknown, {@code NONE} or {@code MAX} resist or
-     * vulnerability flag, a number with a leading {@code -} or a 255th record throws a
+     * vulnerability flag, a number with a leading {@code -} or with no digits to read, or a
+     * 255th record throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}; and no result is
      * returned. A number too large for an int is not an error: it is clamped to
      * {@link Integer#MAX_VALUE} where C wraps it, the accepted deviation recorded in
@@ -154,7 +158,7 @@ public class BrandReader implements Reader<Brand> {
      * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
      * of the soft-error path, and on 261211 for the full list of refusals and the clamp, re-checked
      * against {@code run_parse_brand} the same day, and on 261227 once {@code extract} became a
-     * lambda.
+     * lambda, and on 261228 for the full list of refusals.
      *
      * @param filename the brand data file to read
      * @return every brand in the file, in C's order

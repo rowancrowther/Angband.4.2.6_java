@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
@@ -679,6 +680,45 @@ class SlayReaderTest {
             assertThrows(ParseCancellationException.class,
                     () -> load("headerless.txt", line + "\ncode:EVIL_2\n"), line);
         }
+    }
+
+    // ---- The 254-slay limit ----
+
+    /**
+     * {@code finish_parse_slay} ({@code obj-init.c}) counts up to 254 slays without error, so a file
+     * of exactly that many loads.
+     *
+     * <p>Function twoHundredFiftyFourSlaysLoadAsInC coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void twoHundredFiftyFourSlaysLoadAsInC() throws IOException {
+        assertEquals(254, load("max.txt", slays(254)).items().size());
+    }
+
+    /**
+     * {@code finish_parse_slay} breaks off when {@code slay_max} is already 254 and returns
+     * {@code PARSE_ERROR_TOO_MANY_ENTRIES}, so the 255th slay ends the load.
+     *
+     * <p>Function theTwoHundredFiftyFifthSlayStopsTheLoadAsInC coded on 261228, commented in full on
+     * 261228.
+     */
+    @Test
+    @Disabled("Parked 261228 in docs/Parked.md: SlayAssembler has no 254-slay limit, so all 255 load")
+    void theTwoHundredFiftyFifthSlayStopsTheLoadAsInC() {
+        assertThrows(DataFileParseException.class, () -> load("many.txt", slays(255)));
+    }
+
+    /**
+     * {@code count} valid slay records with different codes.
+     *
+     * <p>Function slays coded on 261228, commented in full on 261228.
+     */
+    private static String slays(int count) {
+        StringBuilder body = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            body.append(raceFlagSlay("S_" + i, "EVIL"));
+        }
+        return body.toString();
     }
 
     /**

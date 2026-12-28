@@ -108,15 +108,15 @@ public class LoreReader implements Reader<MonsterLore> {
      *       carries on past a line that fails to parse, keeping the records read before it.</li>
      * </ul>
      *
-     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261211 for
-     * C's handling of a malformed lore file.
+     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261211 for C's
+     * handling of a malformed lore file, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the name of the file (never read - see above)
      * @return always a new empty list, never {@code null}, until the grammar is wired up
      * @throws IOException never, while the stub is in place
      */
     @Override
-    public List<MonsterLore> parse(@NotNull String filename) throws IOException {
+    public @NotNull List<MonsterLore> parse(@NotNull String filename) throws IOException {
 //        try {
 //            CharStream stream = CharStreams.fromFileName(filename);
 //            LoreLexer lexer = new LoreLexer(stream);

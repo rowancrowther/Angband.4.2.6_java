@@ -43,11 +43,11 @@ import java.util.List;
  *
  * <p>The rest of C's work is done elsewhere. The {@code parse_p_race_*} handlers are
  * {@link PlayerRaceAssembler}: it reads each number, resolves the flag and resist names to their
- * enums, files the stat and skill numbers under their enums, and looks up the {@code history:} chart
- * and the body through {@code PlayerRegistry}
- * where C uses {@code findchart} and a body index of 0. {@code cleanup_p_race} has no counterpart, as
- * the garbage collector frees the races. The caller is {@code PlayerDataLoader.loadPlayerRaces()},
- * which runs after the bodies and history charts the races refer to.
+ * enums, files the stat and skill numbers under their enums, and looks up the {@code history:}
+ * chart and the body through {@code PlayerRegistry} where C uses {@code findchart} and a body index
+ * of 0. {@code cleanup_p_race} has no counterpart, as the garbage collector frees the races. The
+ * caller is {@code PlayerDataLoader.loadPlayerRaces()}, which runs after the bodies and history
+ * charts the races refer to.
  *
  * <p>The races come back in file order. C's list is newest first, because {@code parse_p_race_name}
  * pushes each new race on the front, and {@code finish_parse_p_race} then numbers {@code ridx} down
@@ -67,13 +67,14 @@ import java.util.List;
  * places: text after a number ({@code hitdie:10abc}) and a hexadecimal number ({@code hitdie:0x10})
  * are hard errors where C ignores the text and reads base sixteen. A bare {@code values:} goes the
  * other way, loading with no entries where C refuses it, and is parked. They are written up in
- * {@code docs/grammar_issues.md} and {@code docs/Parked.md}. The assembler's own differences are in
- * {@code docs/Assembler_Issues.md}.
+ * {@code docs/grammar_issues.md} and {@code docs/Parked.md}. Differences that every reader shares,
+ * such as number ranges, are in {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class PlayerRaceReader coded before 260915, commented in full on 261018, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
  * race index, the grammar differences that have closed and the directive and name counts, and on
- * 261227 once {@code extract} became a lambda.
+ * 261227 once {@code extract} became a lambda, and on 261228 for where the differences are
+ * recorded.
  *
  * @author Rowan Crowther
  */
@@ -109,19 +110,19 @@ public class PlayerRaceReader implements Reader<PlayerRace> {
      * {@code finish_parse_p_race}, and the entry point {@code PlayerDataLoader.loadPlayerRaces()}
      * uses. {@link GrammarDriver#run} does the lex, parse, extract and assemble.
      *
-     * <p>As C fails the load on a flag or resist name it cannot resolve, and on a
-     * negative {@code history:} number, the assembler throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} there, and a grammar error
-     * throws a {@code ParseCancellationException}; no result is returned for a file that fails. A
-     * {@code history:} number that names no chart is not an error: C's {@code findchart} gives NULL
-     * and the race loads with a null history, as it does here. The assembler needs the body and history
-     * registries loaded first, and throws {@link IllegalStateException} from {@code PlayerRegistry} if
-     * they are not. A file that cannot be opened is an {@link IOException}, where C's
-     * {@code parse_file_quit_not_found} quits.
+     * <p>As C fails the load on a flag or resist name it cannot resolve, on a resist figure of
+     * {@code 2147483647} or more, and on a negative {@code history:} number, the assembler throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} there, and a grammar
+     * error throws a {@code ParseCancellationException}; no result is returned for a file that
+     * fails. A {@code history:} number that names no chart is not an error: C's {@code findchart}
+     * gives NULL and the race loads with a null history, as it does here. The assembler needs the
+     * body and history registries loaded first, and throws {@link IllegalStateException} from
+     * {@code PlayerRegistry} if they are not. A file that cannot be opened is an
+     * {@link IOException}, where C's {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path, and on 261212 for the history chart wording and
-     * the names C resolves.
+     * 261105 for the removal of the soft-error path, and on 261212 for the history chart wording
+     * and the names C resolves, and on 261228 for the resist figure.
      *
      * @param filename the player-race data file to load
      * @return every race in the file, in file order

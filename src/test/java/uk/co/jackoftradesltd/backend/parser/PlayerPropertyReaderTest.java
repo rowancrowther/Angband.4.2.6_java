@@ -928,6 +928,22 @@ class PlayerPropertyReaderTest {
         assertEquals("a_b<dark>", onlyBinding("bindui:a_b<dark>:0:1\n").uiEntry());
     }
 
+    /**
+     * A {@code bindui:} name with a stray {@code <} or {@code >}, or with an empty tag, is a syntax
+     * error, where C's {@code sym ui} takes any text up to the next colon. Accepted on 261228 in
+     * {@code docs/Accepted_Deviations.md}, under "Object property".
+     *
+     * <p>Function aBindingNameWithAStrayBracketOrAnEmptyTagIsAHardErrorHereWhereCTakesTheWholeName
+     * coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void aBindingNameWithAStrayBracketOrAnEmptyTagIsAHardErrorHereWhereCTakesTheWholeName() {
+        for (String name : List.of("foo<X>y", "<X>foo", "foo<X", "foo<A><B>", "foo<>")) {
+            assertThrows(ParseCancellationException.class,
+                    () -> load("type:player\ncode:ROCK\nbindui:" + name + ":0:3\nname:A\n"), name);
+        }
+    }
+
     @Test
     void aBindingWithNoTagKeepsItsNameWithoutBrackets() throws IOException {
         assertEquals("a_b", onlyBinding("bindui:a_b:0:1\n").uiEntry());

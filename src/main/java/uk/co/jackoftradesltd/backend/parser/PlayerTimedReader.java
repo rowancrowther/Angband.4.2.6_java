@@ -43,11 +43,11 @@ import java.util.List;
  * <p><b>What it stands in for.</b> C's {@code player_timed_parser} in {@code player-timed.c}:
  * {@code init_parse_player_timed} is the grammar and {@code run_parse_player_timed} is
  * {@link GrammarDriver#run}. The twenty {@code parse_player_timed_*} handlers are split between the
- * grammar (which directive is legal where) and {@link PlayerTimedAssembler} (what each value means).
- * {@code finish_parse_player_timed} only destroys the parser, and {@code cleanup_player_timed} resets
- * a static array this port does not have, so neither needs a port. The {@code PY_FOOD_*} globals that
- * C fills in {@code parse_player_timed_grade} are filled by {@code PlayerRegistry.setPlayerTimedEffects}
- * instead.
+ * grammar (which directive is legal where) and {@link PlayerTimedAssembler} (what each value
+ * means). {@code finish_parse_player_timed} only destroys the parser, and
+ * {@code cleanup_player_timed} resets a static array this port does not have, so neither needs a
+ * port. The {@code PY_FOOD_*} globals that C fills in {@code parse_player_timed_grade} are filled
+ * by {@code PlayerRegistry.setPlayerTimedEffects} instead.
  *
  * <p><b>Load order.</b> A {@code brand:} or {@code slay:} line resolves its code through the object
  * registry, so {@code brand.txt} and {@code slay.txt} must already be loaded when this runs, as in
@@ -61,9 +61,10 @@ import java.util.List;
  * no effects are returned. A missing file is an {@code IOException}, where C quits.
  *
  * <p><b>Where it differs from C.</b> An empty file loads an empty list, as C accepts a file with no
- * {@code name:} line. The list follows the file's order, where C's follows {@code list-player-timed.h}.
- * The grammar accepts a narrower set of lines than C's parser (see {@code docs/grammar_issues.md}).
- * The assembler is also more lenient than C in places (see {@code docs/Assembler_Issues.md}).
+ * {@code name:} line. The list follows the file's order, where C's follows
+ * {@code list-player-timed.h}. The grammar accepts a narrower set of lines than C's parser (see
+ * {@code docs/grammar_issues.md}). The assembler's remaining differences are in
+ * {@code docs/Accepted_Deviations.md} and {@code docs/Parked.md}.
  *
  * <p><b>Shape.</b> Stateless: every call builds a fresh lexer, parser and assembler, so one
  * instance can read any number of files and nothing is kept between calls. {@link #parse} is the
@@ -72,7 +73,7 @@ import java.util.List;
  *
  * <p>Class PlayerTimedReader coded before 260915, commented in full on 261212, updated on 261105
  * for the removal of the soft-error path and the {@code record-count:} header, and on 261227 once
- * {@code extract} became a lambda.
+ * {@code extract} became a lambda, and on 261228 for where the differences are recorded.
  *
  * @author Rowan Crowther
  */
@@ -118,13 +119,13 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
      * to port, as the class description says.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the player-timed-effect data file to read
      * @return every player timed effect in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<PlayerTimedEffect> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<PlayerTimedEffect> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PlayerTimedLexer::new,
                 PlayerTimedGrammar::new,

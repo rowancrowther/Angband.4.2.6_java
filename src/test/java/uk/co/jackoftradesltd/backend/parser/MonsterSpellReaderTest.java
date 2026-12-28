@@ -529,17 +529,30 @@ class MonsterSpellReaderTest {
         }
     }
 
+    /**
+     * The {@code Reader} contract: {@code parse} is {@code parseWithResults().items()}, so a clean
+     * file gives the same spells through either, last record first as in C.
+     *
+     * <p>Function parseReturnsTheSameSpellsAsParseWithResults coded before 261228, renamed and made
+     * to compare the spells in order on 261228.
+     */
     @Test
-    void parseReturnsTheItemsAndDropsTheErrors() throws IOException {
-        // The Reader contract: parse() is parseWithResults().items(), so a clean file gives the
-        // same records through either.
+    void parseReturnsTheSameSpellsAsParseWithResults() throws Exception {
         String body = entry("BLINK", "TELEPORT", null) + entry("TPORT", null, null);
         Path file = tempDir.resolve("parse-only.txt");
         Files.writeString(file, body);
 
-        List<MonsterSpellType> items = new MonsterSpellReader().parse(file.toString());
+        List<Object> viaParse = new ArrayList<>();
+        for (MonsterSpellType spell : new MonsterSpellReader().parse(file.toString())) {
+            viaParse.add(field(spell, "index").toString());
+        }
+        List<Object> viaResults = new ArrayList<>();
+        for (MonsterSpellType spell : new MonsterSpellReader().parseWithResults(file.toString()).items()) {
+            viaResults.add(field(spell, "index").toString());
+        }
 
-        assertEquals(2, items.size());
+        assertEquals(List.of("RSF_TPORT", "RSF_BLINK"), viaParse);
+        assertEquals(viaResults, viaParse);
     }
 
     @Test
@@ -998,11 +1011,11 @@ class MonsterSpellReaderTest {
     /**
      * Accepted deviation (docs/Accepted_Deviations.md, "An empty ':' field on an effect line"): C
      * cuts the effect's fields with {@code strtok(sp, ":")}, which skips an empty token, so a
-     * trailing or doubled {@code :} just leaves an optional field absent. The grammar expects a
-     * name or a number after every {@code :} and refuses each of these.
+     * doubled {@code :} before the sub-type is no field at all. The grammar expects the sub-type
+     * straight after the first {@code :} and refuses the line.
      *
      * <p>Function anEmptyColonFieldOnAnEffectLineIsRefusedWhereCSkipsIt coded on 261112,
-     * commented in full on 261112.
+     * commented in full on 261112, and on 261228 now that this is the only case refused.
      */
     @Test
     void anEmptyColonFieldOnAnEffectLineIsRefusedWhereCSkipsIt() {

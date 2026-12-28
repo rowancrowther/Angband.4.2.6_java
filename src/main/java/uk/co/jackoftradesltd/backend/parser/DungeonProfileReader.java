@@ -35,8 +35,9 @@ import java.util.List;
  * Reads {@code lib/gamedata/dungeon_profile.txt} into {@link CaveProfile}s. The four
  * {@code dungeon_profile}-specific pieces — {@link DungeonProfileLexer},
  * {@link DungeonProfileGrammar}, the {@code file} rule lambda and {@link DungeonProfileAssembler} —
- * are handed to {@link GrammarDriver}, which owns the shared lex/parse/assemble ritual every
- * {@code lib/gamedata} reader follows.
+ * are handed to {@link GrammarDriver}, which owns the shared lex/parse/assemble ritual that most
+ * {@code lib/gamedata} readers follow ({@code GameConstantsReader}, {@code LoreReader} and
+ * {@code RandomReader} do not use it).
  *
  * <p><b>C counterpart:</b> {@code profile_parser} in {@code generate.c}, run as the first of the
  * three parsers in {@code run_template_parser}. Its seven
@@ -90,18 +91,19 @@ import java.util.List;
  * header, and 261211 for the grammar now taking an empty file, a bare {@code name:} and an indented
  * line, for the directive-before-{@code name:} paragraph, {@code cleanup_profile} and the blank
  * before a value, and for the lexer now taking a leading {@code +}, a hexadecimal value and text
- * after the digits), updated on 261227 once {@code extract} became a lambda.
+ * after the digits), updated on 261227 once {@code extract} became a lambda, and on 261228 for the
+ * readers that do not use {@link GrammarDriver}.
  *
  * @author Rowan Crowther
  */
 public class DungeonProfileReader implements Reader<CaveProfile> {
     /**
-     * Logger handed to {@link GrammarDriver#run}, explicitly scoped to
-     * {@code DungeonProfileReader.class} rather than inferred, so an I/O failure opening the data
-     * file is reported under this reader's name. C has no counterpart: it reports a missing file
-     * through {@code quit()}.
+     * Logger handed to {@link GrammarDriver#run}, named after this class by
+     * {@link LogManager#getLogger()}, so an I/O failure opening the data file is reported under
+     * this reader's name. C has no counterpart: it reports a missing file through {@code quit()}.
      *
-     * <p>Field logger coded before 260915, commented in full on 261211 (first written 261019).
+     * <p>Field logger coded before 260915, commented in full on 261211 (first written 261019),
+     * updated on 261228 for how the logger gets its name.
      */
     private static final Logger logger = LogManager.getLogger();
 

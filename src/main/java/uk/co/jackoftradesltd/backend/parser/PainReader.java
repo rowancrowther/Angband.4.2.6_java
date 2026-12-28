@@ -67,7 +67,7 @@ import java.util.List;
  *       index the file skips. This is the accepted deviation recorded in the registry's class
  *       block, so {@code mp_max} is the plain record count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  *   <li>Serials are not checked for order or uniqueness here, and every record comes back in file
  *       order. C builds its list newest-first ({@code parse_pain_type} links each new set in front
  *       of the last) and {@code finish_parse_pain} copies each set into
@@ -76,21 +76,24 @@ import java.util.List;
  *       no record here.</li>
  * </ul>
  *
- * @author Rowan Crowther
- *
  * <p>Class PainReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, and on 261212 to drop the exactly-seven-messages claim and to
  * record how C files repeated and skipped serials, and on 261227 once {@code extract} became a
- * lambda.
+ * lambda, and on 261228 for spelling.
+ *
+ * @author Rowan Crowther
  */
 public class PainReader implements Reader<MonsterPain> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code pain.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -129,13 +132,13 @@ public class PainReader implements Reader<MonsterPain> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
-     * lambda.
+     * lambda, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the data file to parse
      * @return every pain set in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<MonsterPain> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<MonsterPain> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PainLexer::new,
                 PainGrammar::new,

@@ -73,7 +73,8 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and an unresolved
- * {@code msgt:}, {@code base:} or {@code race-flag:} is thrown by the assembler as a
+ * {@code msgt:}, {@code base:} or {@code race-flag:}, or a {@code uniques:} number the assembler
+ * cannot read as an {@code int}, is thrown by the assembler as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
  * unresolved {@code fallback:} name is no error here, though it is not "no error" in C either: see
  * the first bullet below.
@@ -104,7 +105,8 @@ import java.util.List;
  * <p>Class SummonReader coded before 260915, commented in full on 261212, updated on 261105 for the
  * removal of the soft-error path, on 261119 for the grammar taking its directives in any order, and
  * on 261212 for the wording of the lexer differences and for the unresolved {@code fallback:}
- * account, which had said C stores -1, and on 261227 once {@code extract} became a lambda.
+ * account, which had said C stores -1, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for the full list of refusals.
  *
  * @author Rowan Crowther
  */
@@ -112,10 +114,13 @@ public class SummonReader implements Reader<Summon> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code summon.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -148,7 +153,7 @@ public class SummonReader implements Reader<Summon> {
      * {@code file} rule lambda and {@link SummonAssembler} into {@link GrammarDriver#run}. As C
      * stops at the first error, so does this: a syntax error throws a
      * {@code ParseCancellationException}, and an unresolved {@code msgt:}, {@code base:} or
-     * {@code race-flag:} name throws a
+     * {@code race-flag:} name, or a refused {@code uniques:} number, throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unresolved {@code fallback:} name is not an error here: the summon is kept with
      * a {@code null} fallback, where C would fail in {@code strcmp(name, NULL)} (see the class
@@ -157,7 +162,8 @@ public class SummonReader implements Reader<Summon> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
      * 261105 for the removal of the soft-error path and on 261212 for the unresolved
-     * {@code fallback:} wording, and on 261227 once {@code extract} became a lambda.
+     * {@code fallback:} wording, and on 261227 once {@code extract} became a lambda, and on 261228
+     * for the full list of refusals.
      *
      * @param filename the data file to parse
      * @return every summon in the file, in file order

@@ -113,14 +113,15 @@ public class WorldReader implements Reader<World> {
      * 261105 for the removal of the soft-error path, and on 261212 for the file name reaching
      * {@code extract} through a lambda, where it was read from a static field, and on 261223 for
      * the level number check moving to {@code WorldAssembler} and the lambda becoming a method
-     * reference, and on 261227 once {@code extract} became a lambda.
+     * reference, and on 261227 once {@code extract} became a lambda, and on 261228 for the
+     * {@code @NotNull} return.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} of type {@link World}
      * @throws IOException when there is a problem finding or reading
      *                     the file
      */
-    public ParseResult<World> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<World> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 WorldLexer::new,
                 WorldGrammar::new,

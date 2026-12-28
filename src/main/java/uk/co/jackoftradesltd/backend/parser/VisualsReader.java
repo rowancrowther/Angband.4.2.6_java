@@ -54,7 +54,8 @@ import java.io.IOException;
  * each value means). {@code visuals_file_parser_finish}, which turns the parse context into the
  * cycler, is {@link VisualsCycleAssembler}; the flicker half has no finish step, because C writes
  * each {@code flicker-color:} straight into the module's flicker table as it reads it. C runs the
- * parser from {@code ui_visuals_module_init}, which {@code init.c} orders ahead of monsters and objects.
+ * parser from {@code ui_visuals_module_init}, which {@code init.c} orders ahead of monsters and
+ * objects.
  * <p>
  * <strong>Two parses.</strong> The grammar's {@code file} rule yields both halves at once, but the
  * cycler and flicker paths currently each run their own full parse and keep only their half. That is
@@ -76,20 +77,22 @@ import java.io.IOException;
  * say), where C stops at the earlier line. Both outcomes fail the load; only the exception type and
  * message differ. Accepted deviation, decided 261211, shared by every reader.
  * <p>
- * <strong>File location.</strong> C's {@code parse_file} ({@code datafile.c}) looks for a customised
- * {@code visuals.txt} in the user directory first and falls back to the gamedata one. This reader
- * opens exactly the path it is given and does no search of its own;
+ * <strong>File location.</strong> C's {@code parse_file} ({@code datafile.c}) looks for a
+ * customized {@code visuals.txt} in the user directory first and falls back to the gamedata one.
+ * This reader opens exactly the path it is given and does no search of its own;
  * {@code MonsterDataLoader.loadVisualTables()} passes the gamedata path only.
  * <p>
- * <strong>Where it differs from C.</strong> The grammar still differs in three places, written up in
- * {@code docs/grammar_issues.md}: C attaches a {@code flicker-color:} line to the last
- * {@code flicker:} header however many {@code cycle:} lines came between, and writes a leading
- * {@code flicker-color:} line, before any header, to cycle zero, where the grammar refuses both; and C ignores a field
- * after the cycle name, where the name here takes the rest of the line. A leading colon on a
- * {@code cycle-color:} value, which C skips and the grammar refuses, is parked in
- * {@code docs/Parked.md}. Text after a colour value ({@code cycle-color:r:junk}), which C ignores and the
- * grammar refuses, is an accepted deviation (261212, {@code docs/Accepted_Deviations.md}). A colour read as its first letter, an unlisted letter read as white and
- * indented lines now load as in C.
+ * <strong>Where it differs from C.</strong> The grammar still differs in four places. Two are
+ * written up in {@code docs/grammar_issues.md}: C attaches a {@code flicker-color:} line to the
+ * last {@code flicker:} header however many {@code cycle:} lines came between, and writes a leading
+ * {@code flicker-color:} line, before any header, to cycle zero, where the grammar refuses both.
+ * Two are parked in {@code docs/Parked.md}: C ignores a field after the cycle name, where the name
+ * here takes the rest of the line; and C accepts a {@code flicker:} header with no
+ * {@code flicker-color:} line after it, leaving its steps dark, where the grammar refuses it. A
+ * leading colon on a {@code cycle-color:} value, which C skips and the grammar refuses, is parked
+ * there too. Text after a colour value ({@code cycle-color:r:junk}), which C ignores and the
+ * grammar refuses, is an accepted deviation (261212, {@code docs/Accepted_Deviations.md}). A colour
+ * read as its first letter, an unlisted letter read as white and indented lines now load as in C.
  * <p>
  * The assemblers enforce every cap C does. A 33rd {@code cycle-color:} step or a 513th
  * {@code cycle:} line stops the load, and a ninth group or a 65th new name in a group is dropped
@@ -99,7 +102,8 @@ import java.io.IOException;
  * the removal of the soft-error path and the cycle caps the assembler now enforces, updated on
  * 261212 for the closed grammar differences and the caps and flicker width the assemblers now
  * enforce, re-checked clause by clause against {@code ui-visuals.c} on 261212 (file location note
- * added, load order note added), and on 261227 once {@code extract} became a lambda.
+ * added, load order note added), and on 261227 once {@code extract} became a lambda, and on 261228
+ * for spelling and the parked {@code flicker:} header.
  *
  * @author Rowan Crowther
  */

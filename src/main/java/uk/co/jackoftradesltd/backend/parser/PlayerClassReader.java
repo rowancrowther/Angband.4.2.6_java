@@ -109,20 +109,22 @@ public class PlayerClassReader implements Reader<PlayerClass> {
      * {@code finish_parse_class}, and the entry point {@code PlayerDataLoader.loadPlayerClasses()}
      * uses. {@link GrammarDriver#run} does the lex, parse, extract and assemble.
      *
-     * <p>As C quits on a stat, flag, tval, option or realm it cannot resolve, the assemblers throw a
+     * <p>As C quits on a stat, flag, tval, option or realm it cannot resolve, and on a negative
+     * number on a {@code magic:} line, the assemblers throw a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} on the first such value,
      * and a grammar error throws a {@code ParseCancellationException}; no result is returned for a
      * file that fails. A file that cannot be opened is an {@link IOException}, where C's
      * {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return
+     * and the negative {@code magic:} number.
      *
      * @param filename the class data file to read
      * @return every class in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<PlayerClass> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<PlayerClass> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PlayerClassLexer::new,
                 PlayerClassGrammar::new,

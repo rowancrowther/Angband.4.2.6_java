@@ -69,10 +69,12 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
- * refuses (an unknown flag, spell or monster base, or an {@code innate-freq:} outside 1 to 100) is
- * thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is
- * caught here. An unresolved {@code mon-ban:} name is not an error: it is kept as a {@code null}
- * race, as C keeps a {@code NULL} one.
+ * refuses (an unknown flag, spell or monster base, a {@code room:}, {@code alloc:} or
+ * {@code obj-rarity:} number that is negative or has no digit to read, or an {@code innate-freq:}
+ * that is not a number from 1 to 100) is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
+ * unresolved {@code mon-ban:} name is not an error: it is kept as a {@code null} race, as C keeps a
+ * {@code NULL} one.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -85,23 +87,27 @@ import java.util.List;
  *       accepted deviation recorded in the registry's class block, so {@code pit_max} is the plain
  *       record count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
- *
- * @author Rowan Crowther
  *
  * <p>Class PitReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path and on 261212 for the list order and the grammar's record rule,
- * and on 261227 once {@code extract} became a lambda.
+ * and on 261227 once {@code extract} became a lambda, and on 261228 for the full list of refusals
+ * and spelling.
+ *
+ * @author Rowan Crowther
  */
 public class PitReader implements Reader<PitProfile> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code pit.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -133,7 +139,8 @@ public class PitReader implements Reader<PitProfile> {
      * {@code mon-init.c}: it wires {@code PitLexer}, {@code PitGrammar}, the {@code file} rule
      * lambda and {@link PitAssembler} into {@link GrammarDriver#run}, so the reader stays a thin
      * wiring layer. As C stops at the first error, so does this: a syntax error throws a
-     * {@code ParseCancellationException}, and an unknown code or monster base throws a
+     * {@code ParseCancellationException}, and an unknown code, an unknown monster base or a refused
+     * number (see the class block) throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
@@ -146,7 +153,7 @@ public class PitReader implements Reader<PitProfile> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path and on 261212 for the loading-order note, and
-     * on 261227 once {@code extract} became a lambda.
+     * on 261227 once {@code extract} became a lambda, and on 261228 for the full list of refusals.
      *
      * @param filename the data file to parse
      * @return every pit profile in the file, in file order

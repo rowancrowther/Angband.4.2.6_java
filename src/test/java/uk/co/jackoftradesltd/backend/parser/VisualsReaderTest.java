@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.backend.parser;
 
 import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -90,7 +91,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * character only in both assemblers),
  * updated on 261108 for the `FlickerTable.getAttr` read path (Coverage ceiling note replaced),
  * updated on 261223 for the 512-block test's name and comment, for the two high-bit flicker pins,
- * for the cycle header line-number pin, and for why the flicker tests read the table by reflection.
+ * for the cycle header line-number pin, and for why the flicker tests read the table by reflection,
+ * updated on 261228 for the parked {@code flicker:} header with no colour lines.
  *
  * @author Rowan Crowther
  */
@@ -262,13 +264,25 @@ class VisualsReaderTest {
 
         // ---- Parse errors: the load throws ---------------------------------
 
+        /**
+         * {@code visuals_parse_flicker} only sets the base colour the next {@code flicker-color:}
+         * lines write to, so a header with none after it is legal and its three steps stay dark. The
+         * {@code cycle:} block is there because C refuses a file with no cycles.
+         *
+         * <p>Function aFlickerHeaderWithNoColourLinesLoadsAsInC coded on 261228, commented in full on
+         * 261228. It replaces flickerBlockWithNoColourLinesIsAHardError.
+         */
         @Test
-        void flickerBlockWithNoColourLinesIsAHardError() throws IOException {
-            // flickerBlock requires (flickerColour)+ ; a bare header then EOF is a syntax error.
-            Path file = write("no-flick-colour.txt", "flicker:d:dark\n");
+        @Disabled("Parked 261228 in docs/Parked.md: VisualsGrammar's flickerBlock wants a flicker-color: line")
+        void aFlickerHeaderWithNoColourLinesLoadsAsInC() throws IOException {
+            Path file = write("no-flick-colour.txt",
+                    "flicker:r:red\ncycle:fancy:mine\ncycle-color:r\n");
 
-            assertThrows(ParseCancellationException.class, () -> new VisualsReader().parseFlickerWithResults(file.toString()));
+            FlickerTable table = new VisualsReader().parseFlicker(file.toString());
 
+            for (int frame = 0; frame < 3; frame++) {
+                assertEquals(ColourEnum.COLOUR_DARK, table.getAttr(ColourEnum.COLOUR_RED, frame));
+            }
         }
 
         @Test

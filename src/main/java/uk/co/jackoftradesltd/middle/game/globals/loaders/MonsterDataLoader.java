@@ -345,17 +345,20 @@ public class MonsterDataLoader {
      * classes), which resolve it through {@link MonsterRegistry#lookupSummon}.
      * <p>
      * C's finish function also back-patches each summon's fallback index from its {@code fallback:}
-     * name, with -1 for a name that matches nothing. Here the assembler's second pass links the
-     * {@code Summon} references instead, and an unresolvable fallback name is not a fault: the
-     * summon is kept with a {@code null} fallback, without a report, as C stores -1. C's {@code summon_max} is one higher than the
-     * record count and the registry keeps no count.
+     * name, with -1 for a summon that has no {@code fallback:} line. A name that matches nothing
+     * makes its search run into the blank last slot and fail in {@code strcmp}. Here the
+     * assembler's second pass links the {@code Summon} references instead, and an unresolvable
+     * fallback name is not a fault: the summon is kept with a {@code null} fallback, without a
+     * report (an accepted deviation). C's {@code summon_max} is one higher than the record count
+     * and the registry keeps no count.
      * <p>
      * Any error in the file is fatal and nothing is registered (see the class block):
      * {@code lookupSummon} throws {@link IllegalStateException} while the summons are unloaded, so
      * continuing past a failure here would only relocate the crash.
      *
      * <p>Function loadSummons coded before 261011, commented in full on 261013, updated on 261104 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for what C does with a fallback name that
+     * matches nothing.
      *
      * @throws RuntimeException if {@code summon.txt} cannot be read; or, unwrapped, if it holds a
      *                          grammar or assembler error

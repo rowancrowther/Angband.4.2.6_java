@@ -71,11 +71,14 @@ import java.util.List;
  * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a section number the
  * assembler refuses (negative, zero or past the last name type) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
- * no names are returned. A file that cannot be opened is an {@link IOException}, where C quits.
+ * no names are returned. A file that cannot be opened is an {@link IOException}, where C quits. One
+ * of those refusals is not C's: C loads {@code section:0} into the slot nothing reads, and refusing
+ * it here is an accepted deviation ({@code docs/Accepted_Deviations.md}, "Names").
  *
  * <p>Class NamesReader coded before 260915, commented in full on 261018, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
- * leading-word and word-text notes, and on 261227 once {@code extract} became a lambda.
+ * leading-word and word-text notes, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for the refusal of section 0.
  *
  * @author Rowan Crowther
  */
@@ -120,13 +123,13 @@ public class NamesReader implements Reader<Name> {
      * result. A file that cannot be opened is an {@link IOException}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the names data file to read
      * @return every name section in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<Name> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Name> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 NamesLexer::new,
                 NamesGrammar::new,

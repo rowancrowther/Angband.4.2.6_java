@@ -56,9 +56,10 @@ import java.util.List;
  *
  * <p>C quits on the first bad line, and so does this reader: a lexer or grammar error is thrown
  * from {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a shape whose flags,
- * values or effects do not resolve is thrown by the assembler as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here, and
- * no shapes are returned. A file that cannot be opened is an {@link IOException}, where C quits.
+ * values or effects do not resolve, or with a number C cannot read ({@code skill-save:ff}), is
+ * thrown by the assembler as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
+ * Neither is caught here, and no shapes are returned. A file that cannot be opened is an
+ * {@link IOException}, where C quits.
  *
  * <p>Nothing carries over between calls. C's {@code init_parse_shape} zeroes
  * {@code z_info->shape_max} and starts the parser's private list at {@code NULL}, so every load
@@ -68,7 +69,8 @@ import java.util.List;
  *
  * <p>Class ShapeReader coded before 260915, commented in full on 261212, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
- * reversed list order, and on 261227 once {@code extract} became a lambda.
+ * reversed list order, and on 261227 once {@code extract} became a lambda, and on 261228 for the
+ * unreadable number.
  *
  * @author Rowan Crowther
  */
@@ -105,20 +107,22 @@ public class ShapeReader implements Reader<PlayerShape> {
      * {@code run_parse_shape} followed by {@code finish_parse_shape}.
      *
      * <p>A clean file gives nine shapes for the shipped data. A lexer or grammar error throws a
-     * {@code ParseCancellationException}. A shape whose flags, values or effects do not resolve
-     * throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, as C raises a
-     * parse error and quits. A file that cannot be opened is an {@link IOException}. No result is
+     * {@code ParseCancellationException}. A shape whose flags, values or effects do not resolve, or
+     * with a number C cannot read ({@code skill-save:ff}), throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, as C raises a parse
+     * error and quits. A file that cannot be opened is an {@link IOException}. No result is
      * returned for a file that fails.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
-     * 261105 for the removal of the soft-error path, and on 261212 for the reversed list order.
+     * 261105 for the removal of the soft-error path, and on 261212 for the reversed list order, and
+     * on 261228 for the {@code @NotNull} parameter and the unreadable number.
      *
      * @param filename the shape data file to read
      * @return every player shape in the file, in reverse file order, each holding its place in the
      *         file as its {@code sidx}
      * @throws IOException if the file cannot be opened or read
      */
-    public @NotNull ParseResult<PlayerShape> parseWithResults(String filename) throws IOException {
+    public @NotNull ParseResult<PlayerShape> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ShapeLexer::new,
                 ShapeGrammar::new,

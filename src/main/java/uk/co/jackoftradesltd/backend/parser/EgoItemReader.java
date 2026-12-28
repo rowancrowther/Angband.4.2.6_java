@@ -73,8 +73,9 @@ import java.util.List;
  * <p>
  * As in C, an error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
- * refuses (an unknown tval, sval, flag, value name, element, brand, slay or curse, or a number or
- * dice string that does not parse) is thrown as a
+ * refuses (an unknown tval, sval, flag, value name, element, brand, slay or curse, a {@code type:}
+ * tval that no object kind has, an {@code alloc:} depth outside 0 to 255, or a number or dice
+ * string that does not parse) is thrown as a
  * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here. An
  * unknown {@code act:} name leaves the ego with no activation and is not an error, as
  * {@code findact} returning {@code NULL} is not one in C.
@@ -89,10 +90,10 @@ import java.util.List;
  *   <li>C takes the directives in any order and lets a repeated scalar one overwrite while
  *       {@code type:}, {@code item:}, {@code flags:}, {@code flags-off:}, {@code values:},
  *       {@code min-values:}, {@code slay:}, {@code brand:}, {@code curse:} and {@code desc:}
- *       accumulate (the description lines are joined with no separator). The grammar does the
- *       same, and a record of only a {@code name:} line loads, as {@code parse_ego_name} builds a
+ *       accumulate (the description lines are joined with no separator). The grammar does the same,
+ *       and a record of only a {@code name:} line loads, as {@code parse_ego_name} builds a
  *       complete record from the name alone. The grammar and assembler differ from C in several
- *       smaller ways; see {@code docs/grammar_issues.md} and {@code docs/Assembler_Issues.md}.</li>
+ *       smaller ways; see {@code docs/Accepted_Deviations.md} and {@code docs/Parked.md}.</li>
  *   <li>The list is base 0 and holds only real records: no blank slot at the end, which is where
  *       C keeps it. This is the accepted deviation recorded in the registry's class block, so the
  *       count is the plain record count, one lower than C's {@code e_max}.</li>
@@ -101,7 +102,8 @@ import java.util.List;
  * </ul>
  *
  * <p>Class EgoItemReader coded before 260915, commented in full on 261211, updated on 261105 for
- * the removal of the soft-error path, and on 261227 once {@code extract} became a lambda.
+ * the removal of the soft-error path, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for the full list of refusals and where the differences are recorded.
  *
  * @author Rowan Crowther
  */
@@ -149,21 +151,22 @@ public class EgoItemReader implements Reader<EgoItem> {
      * rule lambda and {@link EgoItemAssembler} into {@link GrammarDriver#run}. As in C, an error
      * stops the load, though a later syntax error is reported ahead of an earlier refused value
      * (see the class description): a syntax error throws a {@code ParseCancellationException}, and
-     * an unresolved tval, sval, flag, value name, brand, slay or curse, or a number or dice string
-     * that does not parse, throws a
+     * an unresolved tval, sval, flag, value name, element, brand, slay or curse, a {@code type:}
+     * tval that no object kind has, an {@code alloc:} depth outside 0 to 255, or a number or dice
+     * string that does not parse, throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unknown {@code act:} name is not an error, as in C. An unreadable file is an
      * {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
      * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
-     * lambda.
+     * lambda, and on 261228 for the {@code @NotNull} return and the full list of refusals.
      *
      * @param filename the ego-item data file to read
      * @return every ego item in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<EgoItem> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<EgoItem> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 EgoItemsLexer::new,
                 EgoItemsGrammar::new,

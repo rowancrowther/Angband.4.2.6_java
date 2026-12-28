@@ -73,16 +73,17 @@ import java.util.List;
  *
  * <p>The grammar is stricter than C in three places, each a hard error where C loads the file, and
  * each part of the accepted "Numbers in every data file" deviation in
- * {@code docs/Accepted_Deviations.md}: a blank between the colon and the number of {@code priority:}
- * or {@code digging:}, text after the {@code priority:} number ({@code priority:3x}), and a second
- * field after the {@code digging:} number ({@code digging:2:junk}). Everything else that used to
- * differ now loads as C does: a record in any order or with no {@code name:} or {@code graphics:}
- * line, a repeated {@code graphics:} line (the last wins), any run of blanks and bars between flags,
- * an empty {@code flags:} line, a file with no records, a hexadecimal or octal number, a second field
- * after {@code resist-flag:} (ignored), an unknown colour name (white) and an indented line. A
- * repeated {@code walk-msg:}, {@code run-msg:}, {@code hurt-msg:}, {@code die-msg:},
- * {@code confused-msg:}, {@code look-prefix:} or {@code look-in-preposition:} line is joined to the
- * earlier one, as C's {@code string_append} does. The history is in {@code docs/grammar_issues.md}.
+ * {@code docs/Accepted_Deviations.md}: a blank between the colon and the number of
+ * {@code priority:} or {@code digging:}, text after either number ({@code priority:3x},
+ * {@code digging:2x}), and a second field after either ({@code priority:3:x},
+ * {@code digging:2:junk}). Everything else that used to differ now loads as C does: a record in any
+ * order or with no {@code name:} or {@code graphics:} line, a repeated {@code graphics:} line (the
+ * last wins), any run of blanks and bars between flags, an empty {@code flags:} line, a file with
+ * no records, a hexadecimal or octal number, a second field after {@code resist-flag:} (ignored),
+ * an unknown colour name (white) and an indented line. A repeated {@code walk-msg:},
+ * {@code run-msg:}, {@code hurt-msg:}, {@code die-msg:}, {@code confused-msg:},
+ * {@code look-prefix:} or {@code look-in-preposition:} line is joined to the earlier one, as C's
+ * {@code string_append} does. The history is in {@code docs/grammar_issues.md}.
  *
  * <p>The invariant lex, parse and assemble skeleton lives in {@link GrammarDriver}: this class
  * supplies only the lexer and parser constructors, the lambda that pulls the parse records off the
@@ -95,7 +96,7 @@ import java.util.List;
  * the removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
  * differences from C that have since closed, a repeated code's place in the list, the
  * {@code Reader} sentence, and which line is reported first, and on 261227 once {@code extract}
- * became a lambda.
+ * became a lambda, and on 261228 for the number shapes both directives refuse.
  *
  * @author Rowan Crowther
  */
@@ -144,13 +145,13 @@ public class TerrainReader implements Reader<Feature> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for repeated codes, unknown
-     * colours and the order of the list.
+     * colours and the order of the list, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the terrain data file to read
      * @return one feature per distinct code, in the order each code first appears
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<Feature> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Feature> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 TerrainFeatureLexer::new,
                 TerrainFeatureGrammar::new,

@@ -50,7 +50,7 @@ import java.util.List;
  * into a fatal error. This class itself only wires the grammar to the driver, so it has no C logic
  * of its own to mismatch.
  *
- * <p><b>Not ported here:</b> C's {@code parse_file} looks for a customised
+ * <p><b>Not ported here:</b> C's {@code parse_file} looks for a customized
  * {@code room_template.txt} in the user directory before the game-data one; this reader opens
  * exactly the path it is given, so choosing between the two is the caller's job. C's
  * {@code cleanup_room}, which frees the list, has no counterpart because the garbage collector does
@@ -60,23 +60,24 @@ import java.util.List;
  * {@link RoomProfileAssembler} prepends each template, as {@code parse_room_name} does by pointing
  * the new record's {@code next} at the previous head. The grammar itself keeps file order.
  *
- * <p><b>Where the Java differs from C</b> (the grammar half is recorded in
- * {@code docs/grammar_issues.md}, the assembler half in {@code docs/Assembler_Issues.md}): C
- * registers nine independent one-line directives, so after {@code name:} the other eight come in
- * any order, each optional and repeatable. {@code RoomProfileGrammar} does the same: a record is a
- * {@code name:} followed by any mix of the other eight, and a file is any number of records,
- * including none. A directive left out is C's zero, a repeated {@code flags:} line adds to the
- * earlier ones, {@code D:} lines append in file order whatever lies between them, and a repeated
- * number or {@code tval:} keeps its last text.
+ * <p><b>Where the Java differs from C</b> (recorded in {@code docs/Accepted_Deviations.md} and
+ * {@code docs/Parked.md}): C registers nine independent one-line directives, so after {@code name:}
+ * the other eight come in any order, each optional and repeatable. {@code RoomProfileGrammar} does
+ * the same: a record is a {@code name:} followed by any mix of the other eight, and a file is any
+ * number of records, including none. A directive left out is C's zero, a repeated {@code flags:}
+ * line adds to the earlier ones, {@code D:} lines append in file order whatever lies between them,
+ * and a repeated number or {@code tval:} keeps its last text.
  *
  * <p>The differences that remain are these. C checks {@code type:}, {@code rows:},
  * {@code columns:}, {@code doors:} and {@code tval:} as each line is read, so a bad value stops the
  * load even when a good one follows; the grammar hands the assembler only the last text of each, so
  * that case loads (parked in {@code docs/Parked.md}, pinned by
- * {@code aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt}). A hexadecimal row count
- * and a field after a value are refused here where C reads or ignores them. A bare {@code flags:}
- * line loads here with no flags, where C refuses it as a missing required {@code str} (parked in
- * {@code docs/Parked.md}, pinned by {@code aBareFlagsLineLoadsWithNoFlagsHereWhereCRefusesIt}).
+ * {@code aBadFirstValueOfARepeatedDirectiveIsLostHereWhereCRefusesIt}). A hexadecimal row count, a
+ * blank before a number ({@code rows: 3}), text after one ({@code rating:3x}) and a field after a
+ * value are refused here where C reads or ignores them. A template with no {@code D:} line is
+ * refused here where C loads it. A bare {@code flags:} line loads here with no flags, where C
+ * refuses it as a missing required {@code str} (parked in {@code docs/Parked.md}, pinned by
+ * {@code aBareFlagsLineLoadsWithNoFlagsHereWhereCRefusesIt}).
  *
  * <p>A {@code flags:} line is not one of the differences: C splits it with {@code strtok(" |")},
  * and {@code RoomProfileLexer} does the same, so any run of blanks and bars separates two flags.
@@ -92,18 +93,18 @@ import java.util.List;
  * 261119 for the optional, repeatable directives, and on 261212 for the {@code flags:} separator,
  * the bare {@code flags:} line and the readers that do not use {@link GrammarDriver}, and on 261212
  * again for the user-directory file and {@code cleanup_room}, and on 261227 once {@code extract}
- * became a lambda.
+ * became a lambda, and on 261228 for spelling and the full list of differences.
  *
  * @author Rowan Crowther
  */
 public class RoomProfileReader implements Reader<RoomTemplate> {
     /**
-     * Logger handed to {@link GrammarDriver#run}, explicitly scoped to
-     * {@code RoomProfileReader.class} rather than inferred, so an I/O failure opening the data file
-     * is reported under this reader's name. C has no counterpart: it reports a missing file through
-     * {@code quit()}.
+     * Logger handed to {@link GrammarDriver#run}, named after this class by
+     * {@link LogManager#getLogger()}, so an I/O failure opening the data file is reported under
+     * this reader's name. C has no counterpart: it reports a missing file through {@code quit()}.
      *
-     * <p>Field logger coded before 260915, commented in full on 261019.
+     * <p>Field logger coded before 260915, commented in full on 261019, updated on 261228 for how
+     * the logger gets its name.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -141,13 +142,14 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
      * that fails.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
-     * 261105 for the removal of the soft-error path, comments updated on 261212 for the layout.
+     * 261105 for the removal of the soft-error path, comments updated on 261212 for the layout, and
+     * on 261228 for the {@code @NotNull} return.
      *
      * @param filename the data file to parse
      * @return every room template in the file, in reverse file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<RoomTemplate> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<RoomTemplate> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 RoomProfileLexer::new,
                 RoomProfileGrammar::new,

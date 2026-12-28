@@ -112,15 +112,16 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code object_base.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it: a syntax error is thrown to the caller without being
-     * logged, and every assembler error is logged at fatal level by the class that throws it before
-     * the exception leaves: {@link ObjectBaseAssembler} for a tval or flag it cannot resolve,
-     * {@code ParseUtils} for a break chance or maximum stack it cannot read (a case the lexer's
-     * integer token keeps from arising in practice).
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error before
+     * it throws, and every assembler error is logged at fatal level by the class that throws it
+     * before the exception leaves: {@link ObjectBaseAssembler} for a tval or flag it cannot
+     * resolve, {@code ParseUtils} for a break chance or maximum stack it cannot read (a case the
+     * lexer's integer token keeps from arising in practice).
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
      * removal of the soft-error path and on 261212 for the assembler's logging, the field
-     * becoming {@code private} and the number errors being logged by {@code ParseUtils}.
+     * becoming {@code private} and the number errors being logged by {@code ParseUtils}, and on
+     * 261228 for where syntax and assembler errors are logged.
      */
     private static final Logger logger = LogManager.getLogger();
 

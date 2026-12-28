@@ -35,8 +35,8 @@ import java.util.List;
  * Reader for {@code lib/gamedata/chest_trap.txt}, producing one {@link ChestTrap} per record (the
  * "locked" no-trap entry, gas traps, poison needles, summoning runes, the explosion device). Wires
  * the generated {@code ChestTrapLexer}/{@code ChestTrapGrammar} to {@link ChestTrapAssembler}
- * through the shared {@link GrammarDriver}. This is the reader {@code ObjectDataLoader.loadChestTraps()}
- * drives.
+ * through the shared {@link GrammarDriver}. This is the reader
+ * {@code ObjectDataLoader.loadChestTraps()} drives.
  *
  * <p><b>What it stands in for.</b> The whole of C's {@code chest_trap_parser} in {@code obj-chest.c}:
  * {@code init_parse_chest_trap} is the grammar, {@code run_parse_chest_trap} is
@@ -63,22 +63,27 @@ import java.util.List;
  * assembler also checks the structural rules {@code chest_trap.txt} states in prose and ends the
  * load if one fails, which C cannot do. An effect takes {@code effect-yx:}, which C does not
  * register for chest traps. All of these are recorded under "Chest trap" in
- * {@code docs/Accepted_Deviations.md}.
+ * {@code docs/Accepted_Deviations.md}. A repeated {@code destroy:} or {@code magic:} keeps its last
+ * line, so {@code destroy:1} then {@code destroy:0} clears the flag, where C leaves it set (parked
+ * in {@code docs/Parked.md}).
  *
  * <p>Class ChestTrapReader coded before 261211, commented in full on 261211, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, and on 261227 once
- * {@code extract} became a lambda.
+ * {@code extract} became a lambda, and on 261228 for the repeated {@code destroy:} and
+ * {@code magic:} lines.
  *
  * @author Rowan Crowther
  */
 public class ChestTrapReader implements Reader<ChestTrap> {
     /**
-     * Logger handed to {@link GrammarDriver#run}, explicitly scoped to {@code ChestTrapReader.class}
-     * rather than inferred, so an I/O failure opening the data file is reported under this reader's
-     * name. C has no counterpart: {@code run_parse_chest_trap} calls {@code parse_file_quit_not_found},
-     * which quits on a missing file, where this reader logs and throws an {@code IOException}.
+     * Logger handed to {@link GrammarDriver#run}, named after this class by
+     * {@link LogManager#getLogger()}, so an I/O failure opening the data file is reported under
+     * this reader's name. C has no counterpart: {@code run_parse_chest_trap} calls
+     * {@code parse_file_quit_not_found}, which quits on a missing file, where this reader logs and
+     * throws an {@code IOException}.
      *
-     * <p>Field logger coded before 260915, commented in full on 261211.
+     * <p>Field logger coded before 260915, commented in full on 261211, updated on 261228 for how
+     * the logger gets its name.
      */
     private static final Logger logger = LogManager.getLogger();
 

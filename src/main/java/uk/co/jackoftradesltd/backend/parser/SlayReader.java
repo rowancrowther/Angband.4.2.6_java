@@ -102,14 +102,15 @@ import java.util.List;
  *       deviation recorded in the registry's class block, so {@code slay_max} is the plain record
  *       count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class SlayReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, on 261112 for the differences-from-C list and the list of what
  * stops the load, on 261212 for the repeated race flag or base, now refused as in C, and again on
  * 261212 for which fault is named and the {@code base:} deviation, and a third time on 261212 for
- * the parked directive-style change, and on 261227 once {@code extract} became a lambda.
+ * the parked directive-style change, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for spelling.
  *
  * @author Rowan Crowther
  */
@@ -161,7 +162,7 @@ public class SlayReader implements Reader<Slay> {
      * is an {@link IOException}, the analogue of {@code parse_file_quit_not_found}'s
      * {@code quit()}.
      *
-     * <p>Function parseWithResults coded before 261212, commented in full before 260915, provenance
+     * <p>Function parseWithResults coded before 260915, commented in full before 260915, provenance
      * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
      * of the soft-error path, on 261112 for the list of what stops the load, and on 261212 for the
      * repeated race flag or base and for which fault is named (see the class block), and on 261227

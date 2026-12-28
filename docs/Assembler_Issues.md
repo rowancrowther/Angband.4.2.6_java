@@ -62,6 +62,18 @@ Projection entry of its own, and what `parseIntString` does on overflow was not 
 
 # Open: everything else
 
+## `slay/SlayAssembler.java`: no 254-slay limit
+
+Found 2026-12-28 during the `/onceover` of the object readers. Not fixed: parked the same day, see `docs/Parked.md`.
+
+- `finish_parse_slay` in `obj-init.c` counts the slays, stops at 254 and returns `PARSE_ERROR_TOO_MANY_ENTRIES` for a file
+  with more, which ends the load.
+- `SlayAssembler.java` has no limit, and `ObjectDataLoader.loadSlays` documents that it applies none, so files of 255 and
+  300 slays both load in full (run through `SlayReader` on 2026-12-28).
+- `SlayReaderTest.twoHundredFiftyFourSlaysLoadAsInC` pins the last count C takes, and the `@Disabled`
+  `theTwoHundredFiftyFifthSlayStopsTheLoadAsInC` is to be enabled with the fix.
+- None on the shipped data, which has 11. The same limit is in place in `BrandAssembler.java` and `CurseAssembler.java`.
+
 ## `itemobject/ItemObjectAssembler.java` and `ArtifactAssembler.java`: a tval with no `object_base.txt` record has a `null` base, C has a zeroed one
 
 Found 2026-11-07 during `/port` of the open assemblers. Not fixed. Line numbers refreshed 2026-11-24.

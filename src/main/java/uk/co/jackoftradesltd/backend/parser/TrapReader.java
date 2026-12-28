@@ -63,27 +63,31 @@ import java.util.List;
  * parses the whole file before assembling, so a syntax error anywhere in the file is the one
  * reported even when an earlier line holds a refused value (accepted,
  * {@code docs/Accepted_Deviations.md}, "Load order in every data file"). And {@code parse_file}
- * tries a customised {@code trap.txt} in the user directory before the gamedata one, where this
+ * tries a customized {@code trap.txt} in the user directory before the gamedata one, where this
  * reader opens only the path it is given, which {@code TerrainDataLoader.loadTraps()} builds from
  * the gamedata directory.
  *
- * <p>The reader takes and refuses the same lines as C in almost every case: a record with only
- * a {@code name:} line, a colon in the description, flags separated by a space, an empty
+ * <p>The reader takes and refuses the same lines as C in almost every case: a record with only a
+ * {@code name:} line, a colon in the description, flags separated by a space, an empty
  * {@code flags:} line, {@code effect-yx-xtra:}, a {@code dice:}, {@code dice-xtra:} or
  * {@code expr:} with no effect before it, a file with no record, and {@code effect-msg:} (which C
- * has no directive for) all behave as C does. Five differences remain, each pinned in
+ * has no directive for) all behave as C does. Five differences are pinned in
  * {@code TrapReaderTest}: a space inside the {@code visibility:} dice is refused where C skips it
  * ({@code docs/grammar_issues.md}); {@code dice:garbage} before any effect is refused where C drops
- * it ({@code docs/Accepted_Deviations.md}); a colon after the {@code graphics:} colour makes it white
- * where C cuts the value there, and a bare {@code save:} loads where C refuses it
+ * it ({@code docs/Accepted_Deviations.md}); a colon after the {@code graphics:} colour makes it
+ * white where C cuts the value there, and a bare {@code save:} loads where C refuses it
  * ({@code docs/Parked.md}); and an {@code expr:} on a dice string with no variable loads where C
- * refuses it, because that check waits for the roll engine.
+ * refuses it, because that check waits for the roll engine. The {@code appear:} numbers differ too:
+ * a hexadecimal one ({@code appear:0x1:2:3}, {@code docs/Parked.md}), a blank before one and text
+ * after one ({@code appear:1x:2:3}, {@code docs/Accepted_Deviations.md}, "Numbers in every data
+ * file") are refused where C reads the number.
  *
  * <p>Class TrapReader coded before 260915, commented in full on 261018, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and for the assembler now
  * refusing negative {@code appear:} values and sentinel flags, and on 261212 for the paragraph on
  * the differences from C, and again on 261212 for the load order and the user-directory copy, and
- * on 261227 once {@code extract} became a lambda.
+ * on 261227 once {@code extract} became a lambda, and on 261228 for spelling and the
+ * {@code appear:} numbers.
  *
  * @author Rowan Crowther
  */
@@ -119,21 +123,23 @@ public class TrapReader implements Reader<TrapKind> {
      * {@code finish_parse_trap}, and the entry point {@code TerrainDataLoader.loadTraps()} uses.
      * {@link GrammarDriver#run} does the lex, parse, extract and assemble.
      *
-     * <p>As C quits on a flag or save flag it cannot resolve, or on a bad {@code appear:} number,
-     * the assembler throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}
-     * there; a non-numeric number and a malformed {@code visibility:} are rejected by the lexer and
-     * thrown as a {@code ParseCancellationException}. No result is returned for a file that fails.
-     * A file that cannot be opened is an {@link IOException}, where C's
-     * {@code parse_file_quit_not_found} quits.
+     * <p>As C quits on a flag, save flag or effect it cannot resolve, or on a bad {@code appear:}
+     * number, the assembler throws a
+     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} there; a non-numeric
+     * number and a malformed {@code visibility:} are rejected by the lexer and thrown as a
+     * {@code ParseCancellationException}. No result is returned for a file that fails. A file that
+     * cannot be opened is an {@link IOException}, where C's {@code parse_file_quit_not_found}
+     * quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return
+     * and the unknown effect.
      *
      * @param filename the trap data file to read
      * @return every trap kind in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<TrapKind> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<TrapKind> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 TrapLexer::new,
                 TrapGrammar::new,

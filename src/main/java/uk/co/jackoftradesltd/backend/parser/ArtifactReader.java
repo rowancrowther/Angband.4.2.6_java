@@ -56,8 +56,10 @@ import java.util.List;
  *       {@code ObjectRegistry.setArtifacts}, which records the count, and each {@link Artifact}
  *       creates its own {@code ArtifactUpkeep}. The rest of that C function is not in this class:
  *       the curse-kind pass ({@code write_curse_kinds}) is {@code ObjectDataLoader.parseCurseKinds},
- *       and the lookup of the sentinel kinds is made earlier, by
- *       {@code ObjectRegistry.loadUnknownKinds}.</li>
+ *       which also looks up {@code <curse object>}. The {@code <unknown item>} and
+ *       {@code <unknown treasure>} kinds are looked up earlier, by
+ *       {@code ObjectRegistry.loadUnknownKinds}, and C's {@code pile_kind} has no counterpart
+ *       yet.</li>
  * </ul>
  * This class itself only supplies the pieces {@link GrammarDriver#run} needs - the lexer and parser
  * constructors, the lambda that runs the {@code file} rule and returns its parse records, and the
@@ -106,13 +108,14 @@ import java.util.List;
  *       C keeps it. This is the accepted deviation recorded in the registry's class block, so the
  *       count is the plain record count, one lower than C's {@code a_max}.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class ArtifactReader coded before 260915, commented in full on 261017, updated on 261105 for
  * the removal of the soft-error path, and on 261211 for the name-only record, the full list of
  * refused records and the move from the raw {@code Reader} type to {@code Reader<Artifact>}, and on
- * 261227 once {@code extract} became a lambda.
+ * 261227 once {@code extract} became a lambda, and on 261228 for spelling and for which sentinel
+ * kinds are looked up where.
  *
  * @author Rowan Crowther
  */
@@ -120,10 +123,13 @@ public class ArtifactReader implements Reader<Artifact> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code artifact.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -167,13 +173,14 @@ public class ArtifactReader implements Reader<Artifact> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 to point to the full list of
-     * refused records, and on 261227 once {@code extract} became a lambda.
+     * refused records, and on 261227 once {@code extract} became a lambda, and on 261228 for the
+     * {@code @NotNull} return.
      *
      * @param filename the artifact data file to read
      * @return every artifact in the file, in file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<Artifact> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Artifact> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ArtifactLexer::new,
                 ArtifactGrammar::new,

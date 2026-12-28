@@ -50,14 +50,16 @@ import java.util.List;
  *       character offset within the line, counting from 0, and an {@code add} error carries no
  *       column at all;</li>
  *   <li>C quits the program from inside {@code print_error()}; this class throws a
- *       {@link ParseCancellationException}, which nothing on the load path catches until
- *       {@code GameConstants.init()}, so the load still stops. Neither {@link GrammarDriver}
- *       nor the loaders turn it into an empty result.</li>
+ *       {@link ParseCancellationException}, which no data-file reader catches before it reaches
+ *       {@code GameConstants.init()}, so the load still stops. Neither {@link GrammarDriver} nor
+ *       the loaders turn it into an empty result. {@code RandomReader}, which parses one dice
+ *       string, is the exception: it catches this and returns {@code null}, leaving its caller to
+ *       refuse the value.</li>
  * </ul>
  *
  * <p>Class ParseErrors coded before 261104, commented in full on 261104, last bullet updated on
  * 261104 for the removal of the soft-error path, and the caller of {@code throwIfAny} corrected on
- * 261227.
+ * 261227, and on 261228 for {@code RandomReader} catching the exception.
  *
  * @author Rowan Crowther
  */

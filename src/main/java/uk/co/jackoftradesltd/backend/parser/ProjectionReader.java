@@ -52,9 +52,9 @@ import java.util.List;
  * front of a linked list, so the list ends up in reverse file order, and
  * {@code finish_parse_projection} copies it into the array from the last slot to the first, which
  * restores file order. C's array has no blank slot, so the accepted base-0 deviation for
- * blank-slot lists does not arise here. Only the element block is positional: C checks the first 25 records against
- * {@code element_names} and nothing after that, so a list index is the enum ordinal minus one for
- * those 25 ({@code PROJ_NONE} takes ordinal 0) and nothing more.
+ * blank-slot lists does not arise here. Only the element block is positional: C checks the first 25
+ * records against {@code element_names} and nothing after that, so a list index is the enum ordinal
+ * minus one for those 25 ({@code PROJ_NONE} takes ordinal 0) and nothing more.
  *
  * <p>C quits on the first bad line, and so does this reader. A lexer or grammar error is thrown
  * from {@link GrammarDriver#run} as a {@code ParseCancellationException}. Every fault in a record,
@@ -118,7 +118,8 @@ public class ProjectionReader implements Reader<Projection> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261018; the
      * stop-the-load outcome documented on 261021, and the outcomes rewritten on 261105 for the
      * removal of the soft-error path; the {@code ParseCancellationException} tag added on 261212,
-     * updated on 261227 once {@code extract} became a lambda.
+     * updated on 261227 once {@code extract} became a lambda, and on 261228 for the
+     * {@code @NotNull} return.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} of type {@link Projection}
@@ -128,7 +129,7 @@ public class ProjectionReader implements Reader<Projection> {
      * @throws DataFileParseException if the assembler refuses a record or the element block, as C
      *         quits in its {@code parse_projection_*} handlers or {@code finish_parse_projection}
      */
-    public ParseResult<Projection> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Projection> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename, ProjectionLexer::new,
                 ProjectionGrammar::new,
                 parser -> parser.file().projections,

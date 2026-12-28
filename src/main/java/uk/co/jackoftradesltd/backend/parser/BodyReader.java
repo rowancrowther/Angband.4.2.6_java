@@ -119,13 +119,14 @@ public class BodyReader implements Reader<PlayerBody> {
      * {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path, and on 261211 for the newest-first order.
+     * 261105 for the removal of the soft-error path, and on 261211 for the newest-first order, and
+     * on 261228 for the {@code @NotNull} return.
      *
      * @param filename the body data file to load
      * @return every body in the file, newest first
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<PlayerBody> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<PlayerBody> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 BodyLexer::new,
                 BodyGrammar::new,

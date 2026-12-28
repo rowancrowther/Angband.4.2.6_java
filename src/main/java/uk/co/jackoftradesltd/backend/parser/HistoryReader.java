@@ -67,15 +67,15 @@ import java.util.List;
  * the earlier line ({@code docs/Accepted_Deviations.md}, "Load order in every data file").
  *
  * <p>The grammar is stricter than C in two places: anything after the roll on a {@code chart:} line
- * ({@code :extra}, {@code abc}), which C drops, and a hexadecimal number such as {@code 0x10}, which
- * C reads in base sixteen, are both hard errors here. They are written up in
- * {@code docs/grammar_issues.md}. The assembler's own differences are in
- * {@code docs/Assembler_Issues.md}.
+ * ({@code :extra}, {@code abc}), which C drops, and a hexadecimal number such as {@code 0x10},
+ * which C reads in base sixteen, are both hard errors here. They are written up in
+ * {@code docs/grammar_issues.md}. The refusal of a chart repeated with a different successor is
+ * accepted, in {@code docs/Accepted_Deviations.md}.
  *
  * <p>Class HistoryReader coded before 260915, commented in full on 261211, updated on 261105 for
  * the removal of the soft-error path and the {@code record-count:} header, and on 261211 for the
  * newest-first chart order and the zero-or-more {@code phrase:} grammar, and on 261227 once
- * {@code extract} became a lambda.
+ * {@code extract} became a lambda, and on 261228 for where the differences are recorded.
  *
  * @author Rowan Crowther
  */
@@ -120,13 +120,14 @@ public class HistoryReader implements Reader<PlayerHistoryChart> {
      * C's {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
-     * 261105 for the removal of the soft-error path, and on 261211 for the newest-first chart order.
+     * 261105 for the removal of the soft-error path, and on 261211 for the newest-first chart
+     * order, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the history data file to load
      * @return every chart in the file, newest first
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<PlayerHistoryChart> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<PlayerHistoryChart> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 HistoryLexer::new,
                 HistoryGrammar::new,

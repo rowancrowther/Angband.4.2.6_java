@@ -99,9 +99,11 @@ public final class GrammarDriver {
      *   <li>an {@link IOException} is logged under the caller's logger and
      *       rethrown.</li>
      * </ul>
-     * The first two are unchecked and are not caught here, so they reach the
-     * loader unlogged and unwrapped. No {@link ParseResult} is built for a file
-     * that fails, so a caller never sees a partial list.
+     * The first two are unchecked and are neither caught nor logged here:
+     * {@link ParseErrors} logs each syntax error, and the assembler logs its own
+     * refusal, before the throw, so they reach the loader unwrapped. No
+     * {@link ParseResult} is built for a file that fails, so a caller never sees
+     * a partial list.
      * <p>
      * The {@code Assembler<R, List<T>>} bound is what restricts this to
      * list-shaped readers and keeps the assembler's {@code List<T>} result in
@@ -125,7 +127,8 @@ public final class GrammarDriver {
      *
      * <p>Method run coded on 260911, commented in full on 260915, updated on
      * 261104 for the removal of the soft-error path, and on 261227 for {@code toRecords}
-     * and the {@code throwIfAny} call moving here from the readers.
+     * and the {@code throwIfAny} call moving here from the readers, and on 261228 for who logs the
+     * first two failures.
      */
     public static <L extends Lexer, P extends Parser, R, T> ParseResult<T> run(
             @NotNull String filename,

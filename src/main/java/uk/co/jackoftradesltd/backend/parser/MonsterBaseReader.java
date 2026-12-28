@@ -73,7 +73,6 @@ import java.util.List;
  * {@link MonsterBaseAssembler} builds the list the same way, putting each base at the front; the
  * grammar itself keeps file order. So with a name used twice, C's {@code lookup_monster_base} and
  * the first-match search in {@code MonsterRegistry.lookupMonsterBase} both find the later record.
- * See {@code docs/Assembler_Issues.md}.
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
@@ -97,24 +96,28 @@ import java.util.List;
  *       error. C accepts any serial below {@code mp_max}, including the blank slot 0; that blank
  *       slot is the accepted deviation recorded in the registry's class block.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
- *
- * @author Rowan Crowther
  *
  * <p>Class MonsterBaseReader coded before 260915, commented in full on 261017, updated on 261105
  * for the removal of the soft-error path, and on 261211 for C's chain order, the unordered
  * directives, the blank-and-bar flag separators and the one-code-point glyph, and on 261227 once
- * {@code extract} became a lambda.
+ * {@code extract} became a lambda, and on 261228 for spelling and a
+ * pointer to a closed issue.
+ *
+ * @author Rowan Crowther
  */
 public class MonsterBaseReader implements Reader<MonsterBase> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code monster_base.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path, and on 261228 for where syntax and assembler errors are
+     * logged.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -157,13 +160,14 @@ public class MonsterBaseReader implements Reader<MonsterBase> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for C's chain order and the
-     * one-code-point glyph, and on 261227 once {@code extract} became a lambda.
+     * one-code-point glyph, and on 261227 once {@code extract} became a lambda, and on 261228 for
+     * the {@code @NotNull} return.
      *
      * @param filename the monster-base data file to read
      * @return every monster base in the file, last record first
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<MonsterBase> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<MonsterBase> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 MonsterBaseLexer::new,
                 MonsterBaseGrammar::new,

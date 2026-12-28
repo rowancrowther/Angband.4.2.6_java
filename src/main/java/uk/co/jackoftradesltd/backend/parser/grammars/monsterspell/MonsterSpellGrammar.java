@@ -749,7 +749,7 @@ public class MonsterSpellGrammar extends Parser {
 		public String messageInvisStr;
 		public String messageMissStr;
 		public String messageSaveStr;
-		public Integer line;
+		public int line;
 		public LoreContext lore;
 		public LoreColourBaseContext loreColourBase;
 		public LoreColourResistContext loreColourResist;
@@ -935,7 +935,7 @@ public class MonsterSpellGrammar extends Parser {
 	@SuppressWarnings("CheckReturnValue")
 	public static class PowerCutoffBlockContext extends ParserRuleContext {
 		public String powerCutOffVal;
-		public Integer line;
+		public int line;
 		public String loreStr;
 		public String loreColourBaseStr;
 		public String loreColourResistStr;

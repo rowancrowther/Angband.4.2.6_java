@@ -62,11 +62,14 @@ import java.util.List;
  * a {@code type:} before them, and each {@code D:} line is measured against the
  * {@code columns:} seen so far.
  *
- * <p><b>Where the Java differs from C</b> (the grammar half is recorded in
- * {@code docs/grammar_issues.md}, the assembler half in {@code docs/Assembler_Issues.md}): C
- * accepts a directive ahead of the first {@code name:} only to refuse it with
- * {@code PARSE_ERROR_MISSING_RECORD_HEADER}; {@code VaultGrammar} refuses it as a syntax error,
- * so it surfaces as a {@code ParseCancellationException}.
+ * <p><b>Where the Java differs from C</b> (the last two are recorded in
+ * {@code docs/Accepted_Deviations.md} and {@code docs/Parked.md}): C accepts a directive ahead of
+ * the first {@code name:} only to refuse it with {@code PARSE_ERROR_MISSING_RECORD_HEADER};
+ * {@code VaultGrammar} refuses it as a syntax error, so it surfaces as a
+ * {@code ParseCancellationException}. A blank before a number ({@code rating: 3}), text after one
+ * ({@code rating:3x}) and a field after one ({@code rating:3:x}) are syntax errors here, where C
+ * skips or ignores them. A bare {@code flags:} loads here with no flags, where C refuses it as a
+ * missing field.
  *
  * <p><b>Errors:</b> as in C, where every {@code PARSE_ERROR_*} result stops the load, the first
  * error stops it here and nothing is returned. A syntax error is thrown from
@@ -80,17 +83,19 @@ import java.util.List;
  *
  * <p>Class VaultReader coded before 260915, commented in full on 261019, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, and on 261212 for the
- * clean-up note, and on 261227 once {@code extract} became a lambda.
+ * clean-up note, and on 261227 once {@code extract} became a lambda, and on 261228 for the full
+ * list of differences.
  *
  * @author Rowan Crowther
  */
 public class VaultReader implements Reader<Vault> {
     /**
-     * Logger handed to {@link GrammarDriver#run}, explicitly scoped to {@code VaultReader.class}
-     * rather than inferred, so an I/O failure opening the data file is reported under this reader's
-     * name. C has no counterpart: it reports a missing file through {@code quit()}.
+     * Logger handed to {@link GrammarDriver#run}, named after this class by
+     * {@link LogManager#getLogger()}, so an I/O failure opening the data file is reported under
+     * this reader's name. C has no counterpart: it reports a missing file through {@code quit()}.
      *
-     * <p>Field logger coded before 260915, commented in full on 261019.
+     * <p>Field logger coded before 260915, commented in full on 261019, updated on 261228 for how
+     * the logger gets its name.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -117,21 +122,23 @@ public class VaultReader implements Reader<Vault> {
      * Parses {@code filename} and returns the assembled vaults, in reverse file order, wrapped in a
      * {@link ParseResult}. This is the entry point {@code DungeonLoader.loadVaultTemplates} uses.
      *
-     * <p>A missing or unreadable file is an {@link IOException} (C: {@code parse_file_quit_not_found}
-     * quits). A hard grammar or lexer error throws a {@code ParseCancellationException}. Every
-     * problem {@link VaultAssembler} finds (an unknown {@code type:}, a size over the room builder's
-     * cap, a ragged layout, a bad flag) throws a
+     * <p>A missing or unreadable file is an {@link IOException} (C:
+     * {@code parse_file_quit_not_found} quits). A hard grammar or lexer error throws a
+     * {@code ParseCancellationException}. Every problem {@link VaultAssembler} finds (a
+     * {@code rows:} or {@code columns:} line whose {@code type:} names no room builder, a size over
+     * the room builder's cap, a ragged layout, a bad flag) throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, as C stops on a
      * {@code PARSE_ERROR_*}. No result is returned for a file that fails.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return
+     * and the unknown {@code type:}.
      *
      * @param filename the data file to parse
      * @return every vault in the file, in reverse file order
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<Vault> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Vault> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 VaultLexer::new,
                 VaultGrammar::new,

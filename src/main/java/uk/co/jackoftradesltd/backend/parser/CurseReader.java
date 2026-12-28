@@ -73,11 +73,12 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
- * refuses (an unknown type, flag, modifier or element, a weight outside 16 bits, a negative weight
- * on a {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
- * {@code conflict-flags:} name, a {@code time:} value that is not a valid random value, an
- * unmatched {@code conflict:} name, more than 254 curses) is thrown as a
- * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
+ * refuses (an unknown type, flag, modifier or element, a number with no digits to read, such as
+ * {@code weight:ff}, a weight outside 16 bits, a negative weight on a {@code MULTIPLY_WEIGHT}
+ * curse, an effect that does not resolve, an unknown {@code conflict-flags:} name, a {@code time:}
+ * value that is not a valid random value, an unmatched {@code conflict:} name, more than 254
+ * curses) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
+ * Neither is caught here.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -100,7 +101,7 @@ import java.util.List;
  *       deviation recorded in the registry's class block, so {@code curse_max} is the plain record
  *       count, one lower than C's.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} (in
- *       {@code datafile.c}) would look for a customised copy in the user directory first.</li>
+ *       {@code datafile.c}) would look for a customized copy in the user directory first.</li>
  *   <li>Load order. C's {@code parse_file} hands each line to the parser as it is read, so the
  *       first fault in file order stops the load, whether it is a syntax fault or a refused value.
  *       Here {@link GrammarDriver#run} parses the whole file before {@link CurseAssembler} sees any
@@ -113,7 +114,8 @@ import java.util.List;
  * <p>Class CurseReader coded before 260915, commented in full on 261017, updated on 261105 for the
  * removal of the soft-error path, and on 261211 to bring the differences from C and the list of
  * refusals up to date and to add the load-order note, re-checked against {@code obj-init.c} and
- * {@code datafile.c} the same day, and on 261227 once {@code extract} became a lambda.
+ * {@code datafile.c} the same day, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for spelling, and on 261228 for the full list of refusals.
  *
  * @author Rowan Crowther
  */
@@ -160,11 +162,12 @@ public class CurseReader implements Reader<Curse> {
      * handlers in {@code obj-init.c}: it wires {@code CurseLexer}, {@code CurseGrammar}, the
      * {@code file} rule lambda and {@link CurseAssembler} into {@link GrammarDriver#run}. As C
      * stops at the first error, so does this: a syntax error throws a
-     * {@code ParseCancellationException}, and an unknown type, flag, modifier or element, a weight
-     * outside 16 bits, a negative weight on a {@code MULTIPLY_WEIGHT} curse, an effect that does
-     * not resolve, an unknown {@code conflict-flags:} name, a {@code time:} value that is not a
-     * valid random value, an unmatched {@code conflict:} name (which C never checks; see the class
-     * block) or a file of more than 254 curses throws a
+     * {@code ParseCancellationException}, and an unknown type, flag, modifier or element, a number
+     * with no digits to read, a weight outside 16 bits, a negative weight on a
+     * {@code MULTIPLY_WEIGHT} curse, an effect that does not resolve, an unknown
+     * {@code conflict-flags:} name, a {@code time:} value that is not a valid random value, an
+     * unmatched {@code conflict:} name (which C never checks; see the class block) or a file of
+     * more than 254 curses throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
@@ -172,7 +175,7 @@ public class CurseReader implements Reader<Curse> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for the full list of refusals,
      * re-checked against {@code run_parse_curse} the same day, and on 261227 once {@code extract}
-     * became a lambda.
+     * became a lambda, and on 261228 for the full list of refusals.
      *
      * @param filename the curse data file to read
      * @return every curse in the file, in C's order

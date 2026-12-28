@@ -55,7 +55,7 @@ import java.util.List;
  * {@code parser_parse} ({@code parser.c}) reports a missing {@code text} field.
  *
  * <p>The reader opens exactly the path it is given. C's {@code parse_file} ({@code datafile.c})
- * tries a customised {@code hints.txt} in the user directory before the {@code gamedata} one; that
+ * tries a customized {@code hints.txt} in the user directory before the {@code gamedata} one; that
  * is parked for every reader (see {@code docs/Parked.md}), and {@code MiscDataLoader.loadHints()}
  * passes only the {@code gamedata} path.
  *
@@ -70,7 +70,8 @@ import java.util.List;
  * <p>Class HintReader coded before 260915, commented in full on 261211, updated on 261105 for the
  * removal of the soft-error path and the {@code record-count:} header, error paragraph reworded and
  * order sentence updated on 261211 once the grammar reversed the hints, tab, empty-text and
- * user-directory notes added on 261211, and on 261227 once {@code extract} became a lambda.
+ * user-directory notes added on 261211, and on 261227 once {@code extract} became a lambda, and on
+ * 261228 for spelling.
  *
  * @author Rowan Crowther
  */
@@ -112,13 +113,14 @@ public class HintReader implements Reader<Hint> {
      * cannot be opened is an {@link IOException}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
-     * 261105 for the removal of the soft-error path, updated on 261211 for C's reverse order.
+     * 261105 for the removal of the soft-error path, updated on 261211 for C's reverse order, and
+     * on 261228 for the {@code @NotNull} return.
      *
      * @param filename the hint data file to read
      * @return every hint in the file, last line first
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<Hint> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<Hint> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 HintLexer::new,
                 HintGrammar::new,

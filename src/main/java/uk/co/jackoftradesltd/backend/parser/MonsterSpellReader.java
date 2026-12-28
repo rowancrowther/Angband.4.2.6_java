@@ -73,9 +73,9 @@ import java.util.List;
  * <p>
  * As in C, the first error stops the load and nothing is returned: a syntax error is thrown from
  * {@link GrammarDriver#run} as a {@code ParseCancellationException}, and a record the assembler
- * refuses (an unknown spell name or message type, a bad {@code hit:} value, an effect that does not
- * resolve) is thrown as a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}.
- * Neither is caught here.
+ * refuses (an unknown spell name or message type, a bad {@code hit:} or {@code power-cutoff:}
+ * value, an effect that does not resolve) is thrown as a
+ * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}. Neither is caught here.
  * <p>
  * Differences from C worth knowing about:
  * <ul>
@@ -86,13 +86,14 @@ import java.util.List;
  *       deviations, listed under "Numbers in every data file" in
  *       {@code docs/Accepted_Deviations.md}.</li>
  *   <li>The file is opened at exactly the path given. C's {@code parse_file} would look for a
- *       customised copy in the user directory first.</li>
+ *       customized copy in the user directory first.</li>
  * </ul>
  *
  * <p>Class MonsterSpellReader coded before 260915, commented in full on 261017, updated on 261105
  * for the removal of the soft-error path, and on 261211 for the reversed list order, the closed
  * grammar and assembler differences, the empty-file case and {@code cleanup_mon_spell}, and on
- * 261227 once {@code extract} became a lambda.
+ * 261227 once {@code extract} became a lambda, and on 261228 for the full list of refusals and
+ * spelling.
  *
  * @author Rowan Crowther
  */
@@ -100,10 +101,13 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
     /**
      * Logger handed to {@link GrammarDriver#run} so that an {@link IOException} while reading
      * {@code monster_spell.txt} is logged under this reader's name before it is rethrown. Syntax and
-     * assembler errors do not go through it; they are thrown unlogged to the caller.
+     * assembler errors do not go through it: {@code ParseErrors} logs each syntax error,
+     * and the assembler, or a helper it calls, logs each refused record, before throwing to the
+     * caller.
      *
      * <p>Field logger coded before 260915, commented in full on 261017, updated on 261105 for the
-     * removal of the soft-error path, and rechecked on 261211.
+     * removal of the soft-error path, and rechecked on 261211, and on 261228 for where syntax and
+     * assembler errors are logged.
      */
     private final static Logger logger = LogManager.getLogger();
 
@@ -136,20 +140,22 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
      * {@code MonsterSpellGrammar}, the {@code file} rule lambda and {@link MonsterSpellAssembler}
      * into {@link GrammarDriver#run}, so the reader stays a thin wiring layer. As C stops at the
      * first error, so does this: a syntax error throws a {@code ParseCancellationException}, and an
-     * unknown name or message type, a bad {@code hit:} value or an unresolved effect throws a
+     * unknown name or message type, a bad {@code hit:} or {@code power-cutoff:} value or an
+     * unresolved effect throws a
      * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException}, and no result is
      * returned. An unreadable file is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found}'s {@code quit()}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for the reversed list order, and
-     * on 261227 once {@code extract} became a lambda.
+     * on 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return
+     * and the full list of refusals.
      *
      * @param filename the monster-spell data file to read
      * @return every monster spell in the file, last record first
      * @throws IOException if the file cannot be read
      */
-    public ParseResult<MonsterSpellType> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<MonsterSpellType> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 MonsterSpellLexer::new,
                 MonsterSpellGrammar::new,

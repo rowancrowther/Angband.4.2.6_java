@@ -54,28 +54,30 @@ import java.util.List;
  * <ul>
  *   <li>There is no {@code record-count:} header, as in C, so there is no count check.</li>
  *   <li>Any error means no constants, and the load stops, as C's {@code quit_fmt} does. A grammar
- *   or lexer error is thrown by {@link ParseErrors#throwIfAny()}, after every such error in the file
- *   has been logged; C stops at the first. Only a file with no such error reaches the assembler,
- *   which throws at the first bad line. The builder throws too: from inside the assembler's loop at
- *   an O-combat level row whose {@code chance} is 0, and after the last line at the first melee or
- *   ranged cutoff list that does not strictly increase.</li>
+ *   or lexer error is thrown by {@link ParseErrors#throwIfAny()}, after every such error in the
+ *   file has been logged; C stops at the first. Only a file with no such error reaches the
+ *   assembler, which throws at the first bad line. The builder throws too: from inside the
+ *   assembler's loop at an O-combat level row whose {@code chance} is 0, and after the last line at
+ *   the first melee or ranged cutoff list that does not strictly increase. As in C, the last cutoff
+ *   in a list is unused and is not compared, so two rows with cutoffs of 5 and 5 load.</li>
  *   <li>Because the grammar reads the whole file first, a syntax error later in the file is
  *   reported ahead of a refused line earlier in it. C's {@code parse_file} stops at whichever
  *   comes first. With {@code nonsense:foo:1} on line 1 and {@code LEVEL-MAX:monsters:1} on line 2,
  *   C names line 1 (no {@code nonsense} directive) and Java names line 2 (no upper-case category).
  *   Accepted: see "Load order in every data file" in {@code docs/Accepted_Deviations.md}.</li>
- *   <li>The grammar is stricter than C's line parser about the shape of a line. See
- *   {@code docs/grammar_issues.md}.</li>
+ *   <li>A message name must be in capitals, where C ignores case. See "Enum lookups" in
+ *   {@code docs/Accepted_Deviations.md}.</li>
  *   <li>A file that cannot be read throws, where C quits.</li>
  *   <li>The reader opens exactly the path it is given. C's {@code parse_file} ({@code datafile.c})
- *   tries a customised {@code constants.txt} in the user directory first and falls back to the
+ *   tries a customized {@code constants.txt} in the user directory first and falls back to the
  *   game-data one, so a user-directory copy is never read here. Parked: see {@code docs/Parked.md},
- *   "A customised copy of a data file in the user directory".</li>
+ *   "A customized copy of a data file in the user directory".</li>
  * </ul>
  *
  * <p>Class GameConstantsReader coded before 260915, commented in full on 261019, updated on 261104
  * for the removal of the soft-error path, and on 261211 for the load-order deviation, the wording
- * about the other list readers, the builder's two throws and the parked user-directory copy.
+ * about the other list readers, the builder's two throws and the parked user-directory copy, and on
+ * 261228 for spelling, the last cutoff and the message names.
  *
  * @author Rowan Crowther
  */
@@ -87,15 +89,15 @@ public class GameConstantsReader {
      * wrapper, so there is nothing to unwrap. This method exists only so the class keeps the
      * {@code parse} entry point that every list reader has.
      *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261104 once the
-     * {@code GameConstantsParseResult} wrapper was deleted, and on 261211 once the sentence about the
-     * other readers was corrected.
+     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261104 once
+     * the {@code GameConstantsParseResult} wrapper was deleted, and on 261211 once the sentence
+     * about the other readers was corrected, and on 261228 for the {@code @NotNull} return.
      *
      * @param filename the name of the file to parse
      * @return the assembled game constants, never {@code null}
      * @throws IOException if the file cannot be read
      */
-    public GameConstantsData parse(@NotNull String filename) throws IOException {
+    public @NotNull GameConstantsData parse(@NotNull String filename) throws IOException {
         return parseWithResults(filename);
     }
 
@@ -111,10 +113,12 @@ public class GameConstantsReader {
      *   <li>a lexer or grammar error is collected by {@link ParseErrors} and thrown by its
      *   {@code throwIfAny}, before anything is assembled;</li>
      *   <li>an unknown category or label, a wrong number of fields, a value that is not an
-     *   {@code int}, or an unknown message name is thrown by {@code GameConstantsAssembler} as a
-     *   {@code DataFileParseException};</li>
-     *   <li>critical-level cutoffs that do not strictly increase (C's {@code finish_parse_constants})
-     *   are thrown by {@code GameConstantsData.GameConstantsBuilder}, also as a
+     *   {@code int}, a negative value in a category that takes none
+     *   ({@code level-max:monsters:-1}), or an unknown message name is thrown by
+     *   {@code GameConstantsAssembler} as a {@code DataFileParseException};</li>
+     *   <li>critical-level cutoffs that do not strictly increase, the last one aside (C's
+     *   {@code finish_parse_constants}), are thrown by
+     *   {@code GameConstantsData.GameConstantsBuilder}, also as a
      *   {@code DataFileParseException}.</li>
      * </ul>
      * A clean file gives the data. An empty file, or one of only comments, is clean and gives every
@@ -129,16 +133,17 @@ public class GameConstantsReader {
      * straight to the caller, and {@code GameConstants.loadGameConstants} logs it once before
      * rethrowing. {@link #parse} is an alias for this.
      *
-     * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on 261104
-     * for the removal of the soft-error path, and on 261211 once the second {@code throwIfAny}, the
-     * {@code IOException} logging and the {@code logger} field were removed.
+     * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
+     * 261104 for the removal of the soft-error path, and on 261211 once the second
+     * {@code throwIfAny}, the {@code IOException} logging and the {@code logger} field were
+     * removed, and on 261228 for the {@code @NotNull} return and the negative value.
      *
      * @param filename the name of the file to parse
      * @return the assembled game constants, never {@code null}
      * @throws IOException if the file cannot be read
      */
     @CheckReturnValue
-    public GameConstantsData parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull GameConstantsData parseWithResults(@NotNull String filename) throws IOException {
         CharStream input = CharStreams.fromFileName(filename);
         GameConstantsLexer lexer = new GameConstantsLexer(input);
         CommonTokenStream tokens = new CommonTokenStream(lexer);

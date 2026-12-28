@@ -204,14 +204,14 @@ public class ObjectDataLoader {
      * Load the ego items from {@code ego_item.txt} into {@link ObjectRegistry} — the port of C's
      * {@code ego_parser} ({@code obj-init.c}), whose {@code finish_parse_ego} builds {@code e_info}.
      * Must run after activations, brands, slays and curses, and after the object kinds its
-     * {@code poss-items:} lines resolve against.
+     * {@code type:} and {@code item:} lines resolve against.
      * <p>
      * Every error stops the load. An IO failure is logged and <em>rethrown</em> as a
      * {@link RuntimeException}; a grammar or assembler error passes through unwrapped (see the class
      * description).
      *
      * <p>Function loadEgoItems coded before 261005, commented in full on 261013, updated on 261104
-     * for the removal of the soft-error path.
+     * for the removal of the soft-error path, and on 261228 for the directive names.
      */
     public static void loadEgoItems() {
         EgoItemReader reader = new EgoItemReader();

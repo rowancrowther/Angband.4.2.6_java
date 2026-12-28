@@ -19,7 +19,6 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerproperty.PlayerPropertyGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.playerproperty.PlayerPropertyLexer;
@@ -69,21 +68,22 @@ import java.util.List;
  * <p>The grammar takes the lines of a record as C does. After its {@code type:}, a record may carry
  * any mix of {@code code}, {@code bindui}, {@code name}, {@code desc} and {@code value}, in any
  * order and any number of times, or none of them. A repeated {@code code:}, {@code name:} or
- * {@code value:} keeps the last, the {@code desc:} lines are joined end to end wherever they sit, and
- * every {@code bindui:} is kept, in file order. A file with no records loads nothing. The grammar is
- * still stricter than C on a {@code type:} other than {@code player}, {@code object} or
- * {@code element}, on a {@code bindui:} symbol or tag outside the shapes the lexer knows, and on a
- * {@code value:} written in hex or followed by text; each is a hard error where C reads it.
- * The assembler is looser in one: a {@code value:} on a {@code player} or {@code object} record is
- * kept where C drops it. A record with no {@code name:} or {@code desc:} gets the empty string where C
- * has {@code NULL}. These are written up in {@code docs/grammar_issues.md} and
- * {@code docs/Assembler_Issues.md}.
+ * {@code value:} keeps the last, the {@code desc:} lines are joined end to end wherever they sit,
+ * and every {@code bindui:} is kept, in file order. A file with no records loads nothing. The
+ * grammar is still stricter than C on a {@code type:} other than {@code player}, {@code object} or
+ * {@code element}, on a {@code bindui:} name with a stray {@code <} or {@code >} or an empty tag,
+ * and on a {@code value:} written in hex or followed by text; each is a hard error where C reads
+ * it. The {@code bindui:} one is accepted, in {@code docs/Accepted_Deviations.md}, and the other
+ * two are in {@code docs/grammar_issues.md}. A {@code value:} on a {@code player} or {@code object}
+ * record is read and then dropped, as in C. A record with no {@code name:} or {@code desc:} gets
+ * the empty string where C has {@code NULL}.
  *
  * <p>Class PlayerPropertyReader coded before 260915, commented in full on 261018, updated on 261105
  * for the removal of the soft-error path and the {@code record-count:} header, and for the
  * assembler now refusing a sentinel {@code code:} and reading {@code aux} as C does, and on 261119
  * for the grammar taking a record's lines in any order and any number of times, and on 261227 once
- * {@code extract} became a lambda.
+ * {@code extract} became a lambda, and on 261228 for the dropped {@code value:} and the accepted
+ * {@code bindui:} names.
  *
  * @author Rowan Crowther
  */
@@ -102,7 +102,7 @@ public class PlayerPropertyReader implements Reader<PlayerProperty> {
      * there.
      *
      * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path, and on 261228 when its empty {@code @Contract} went.
      *
      * @param filename the {@code player_property.txt} file to read
      * @return every player property in the file, in file order
@@ -110,7 +110,6 @@ public class PlayerPropertyReader implements Reader<PlayerProperty> {
      */
     @NotNull
     @Override
-    @Contract("_ -> _")
     public List<PlayerProperty> parse(@NotNull String filename) throws IOException {
         return parseWithResults(filename).items();
     }
@@ -122,22 +121,23 @@ public class PlayerPropertyReader implements Reader<PlayerProperty> {
      * {@code PlayerDataLoader.loadPlayerProperties()} uses. {@link GrammarDriver#run} does the lex,
      * parse, extract and assemble.
      *
-     * <p>As C quits on a {@code code:} it cannot find, or on a {@code bindui} value that is not a
-     * number, the assembler throws a
-     * {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} on either, and no result
-     * is returned. A {@code type:} other than {@code player}, {@code object} or {@code element}
-     * never gets that far: the lexer rejects it, and it is thrown as a
+     * <p>As C quits on a {@code code:} it cannot find or one on an {@code element} record, and on a
+     * {@code bindui} value that is not a number or is {@code 2147483647} or more, the assembler
+     * throws a {@link uk.co.jackoftradesltd.channel.parser.DataFileParseException} on each, and no
+     * result is returned. A {@code type:} other than {@code player}, {@code object} or
+     * {@code element} never gets that far: the lexer rejects it, and it is thrown as a
      * {@code ParseCancellationException}. A file that cannot be opened is an {@link IOException},
      * where C's {@code parse_file_quit_not_found} quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return
+     * and the full list of refusals.
      *
      * @param filename the {@code player_property.txt} file to read
      * @return every player property in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
-    public ParseResult<PlayerProperty> parseWithResults(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<PlayerProperty> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PlayerPropertyLexer::new,
                 PlayerPropertyGrammar::new,

@@ -90,7 +90,7 @@ public class DungeonProfileAssembler implements Assembler<DungeonProfileParseRec
      * <p>The name must match a {@link BuilderType} exactly, case and spaces included
      * ({@code "hard centre"}), as C's {@code streq} against {@code cave_builders[]} does. The
      * {@code params:}, {@code min-level:} and {@code alloc:} numbers are read by
-     * {@link ParseUtils#parseIntString(String, String, int, String, String, int)} in base 0, as
+     * {@link ParseUtils#parseIntString(String, String, int, String, String)} in base 0, as
      * {@code parser_getint} reads them, so {@code 010} is 8 and {@code 08} is 0.
      *
      * <p>A line the file leaves out reads as 0, which is what C's {@code mem_zalloc} in
@@ -147,10 +147,10 @@ public class DungeonProfileAssembler implements Assembler<DungeonProfileParseRec
             } else {
                 // The trailing 0 is the value for empty text, not a radix: text that is there is read
                 // in base 0 (strtol), so 010 is 8, and text with no leading digits stops the load.
-                blockSize = ParseUtils.parseIntString("Dungeon profile", record.params().blockSize(), line, filename, "block size", 0);
-                rooms = ParseUtils.parseIntString("Dungeon profile", record.params().rooms(), line, filename, "rooms", 0);
-                unusual = ParseUtils.parseIntString("Dungeon profile", record.params().unusual(), line, filename, "unusual", 0);
-                rarity = ParseUtils.parseIntString("Dungeon profile", record.params().rarity(), line, filename, "rarity", 0);
+                blockSize = ParseUtils.parseIntString("Dungeon profile", record.params().blockSize(), line, filename, "block size");
+                rooms = ParseUtils.parseIntString("Dungeon profile", record.params().rooms(), line, filename, "rooms");
+                unusual = ParseUtils.parseIntString("Dungeon profile", record.params().unusual(), line, filename, "unusual");
+                rarity = ParseUtils.parseIntString("Dungeon profile", record.params().rarity(), line, filename, "rarity");
             }
             // C embeds tun and str in the profile by value, so a missing tunnel: or streamer: line
             // leaves them zeroed rather than absent. Both therefore get an all-zero profile, never null.
@@ -171,8 +171,8 @@ public class DungeonProfileAssembler implements Assembler<DungeonProfileParseRec
                 streamerProfile = new StreamerProfile(0, 0, 0, 0, 0, 0);
             }
             List<RoomProfile> roomProfiles = new RoomAssembler().assemble(record.rooms(), filename);
-            int minLevel = record.minLevel() == null ? 0 : ParseUtils.parseIntString("Dungeon profile", record.minLevel(), line, filename, "min level", 0);
-            int alloc = record.alloc() == null ? 0 : ParseUtils.parseIntString("Dungeon profile", record.alloc(), line, filename, "allocation", 0);
+            int minLevel = record.minLevel() == null ? 0 : ParseUtils.parseIntString("Dungeon profile", record.minLevel(), line, filename, "min level");
+            int alloc = record.alloc() == null ? 0 : ParseUtils.parseIntString("Dungeon profile", record.alloc(), line, filename, "allocation");
             
             caveProfiles.add(new CaveProfile(builderType, blockSize, rooms, unusual,
                     rarity, tunnelProfile, streamerProfile, roomProfiles, minLevel,

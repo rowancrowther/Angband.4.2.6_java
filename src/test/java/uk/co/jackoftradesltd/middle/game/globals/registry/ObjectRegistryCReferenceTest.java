@@ -396,6 +396,29 @@ class ObjectRegistryCReferenceTest {
     }
 
     /**
+     * {@code strtoul} negates in unsigned 64-bit arithmetic, so a minus on a figure close to 2^64
+     * wraps back to a small number, which {@code lookup_sval} accepts: 2^64 - 1 negated is 1 and
+     * 2^64 - 2 negated is 2 (checked against a compiled {@code strtoul}). Such a figure does not fit
+     * in an {@code int} as written, so the registry must use the number {@code isTextNumber} gives
+     * back and not read the text a second time.
+     *
+     * <p>Function aMinusThatWrapsToASmallNumberFindsThatKindAsInC coded on 261228, commented in full
+     * on 261228.
+     */
+    @Test
+    void aMinusThatWrapsToASmallNumberFindsThatKindAsInC() throws Exception {
+        ObjectBase sword = base(TValue.TV_SWORD, "sword");
+        ObjectRegistry.setObjectBases(new ArrayList<>(List.of(sword)));
+        ObjectKind dagger = kind("Dagger", sword, "Dagger");
+        ObjectKind rapier = kind("Rapier", sword, "Rapier");
+        ObjectRegistry.addObjectKind(dagger);
+        ObjectRegistry.addObjectKind(rapier);
+
+        assertSame(dagger, ObjectRegistry.lookupObjectKind(TValue.TV_SWORD, "-18446744073709551615"));
+        assertSame(rapier, ObjectRegistry.lookupObjectKind(TValue.TV_SWORD, "-18446744073709551614"));
+    }
+
+    /**
      * Numbers C refuses (negative, which {@code strtoul} wraps past {@code INT_MAX}; beyond
      * {@code INT_MAX}; or followed by something other than blanks) all end at "no kind" in C, and do
      * here.

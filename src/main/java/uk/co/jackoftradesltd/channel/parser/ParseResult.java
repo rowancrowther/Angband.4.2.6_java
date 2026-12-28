@@ -24,23 +24,40 @@ import java.util.List;
  * assembled from it, in the order the assembler returned them.
  * <p>
  * There is no single C original for this record to be checked against. C's
- * {@code run_parser()} ({@code datafile.c}) quits on the first error, so a file either loads
- * whole or stops the game. This record follows the same rule: every error in a file is
- * thrown before a {@code ParseResult} is built ({@link ParseErrors#throwIfAny()} for a grammar
- * or lexer error, {@link DataFileParseException} for a record the assembler refuses), so an
- * instance only ever holds a complete, clean file. There is no error list and no partial
- * result.
+ * {@code run_parser()} ({@code datafile.c}) quits on the first error it is given, so a file
+ * either loads whole or stops the game. The exception is {@code lore.txt}, where
+ * {@code run_parse_lore()} ({@code mon-init.c}) ignores a parse error and carries on; its Java
+ * reader is a stub that does not use this record.
  * <p>
- * Its one component could be returned as a bare {@code List<T>}; the record is kept so each
- * reader's {@code parseWithResults} signature and each loader's {@code result.items()} stay as
- * they are. Whether to fold it away is a separate decision.
- *
- * @param items  the items assembled from the file, of type T (the template class)
- * @param <T>    the object type which this parser is holding
- * @author Rowan Crowther
+ * This record follows the {@code run_parser()} rule. A grammar or lexer error
+ * ({@link ParseErrors#throwIfAny()}) and a record the assembler refuses
+ * ({@link DataFileParseException}) are both thrown before a {@code ParseResult} is built, so
+ * there is no error list and no partial result. An instance has passed the grammar and the
+ * assembler, but its file can still be refused: some checks need the whole list, and a loader or
+ * registry makes them afterwards. One is the check in {@code WorldDataLoader} that every level
+ * named in {@code world.txt} exists.
+ * <p>
+ * Every instance in {@code src/main} is built in one place, {@link GrammarDriver#run}. It is read
+ * through {@code items()}, both by the loaders and by the readers that offer a {@code parse} method
+ * returning the bare list.
+ * <p>
+ * {@code VisualsReader} parses {@code visuals.txt} twice and gives two results, each with a
+ * single item: one holds the cycler table and the other the flicker table.
+ * <p>
+ * The one component could be returned as a bare {@code List<T>}; the record is kept so that the
+ * readers' {@code parseWithResults} signatures ({@code parseCyclerWithResults} and
+ * {@code parseFlickerWithResults} in {@code VisualsReader}) and the loaders' calls to
+ * {@code items()} stay as they are. Whether to fold it away is a separate decision.
  *
  * <p>Record ParseResult coded on 260911, commented in full on 260915, errors component removed
- * and description rewritten on 261104 for the removal of the soft-error path.
+ * and description rewritten on 261104 for the removal of the soft-error path, updated on 261228
+ * for the checks made after assembly, {@code lore.txt}, the two {@code visuals.txt} results and
+ * the shared list, and again on 261228 for where instances are built and read.
+ *
+ * @param items the items assembled from the file; this is the list the assembler returned, not a
+ *              copy, so a change to either is seen in both
+ * @param <T>   the type of each assembled item
+ * @author Rowan Crowther
  */
 public record ParseResult<T>(List<T> items) {
 }

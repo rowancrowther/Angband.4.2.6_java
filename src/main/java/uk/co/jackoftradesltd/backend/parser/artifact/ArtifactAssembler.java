@@ -409,7 +409,7 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
             // The alloc: minimum. C reads the two figures of the range in base 10 (grab_int_range),
             // so the final false asks parseIntString for base 10 and not base 0. C then refuses a
             // figure outside 0 to 255, as parse_artifact_alloc does.
-            int min = ParseUtils.parseIntString("Artifact", record.min(), line, filename, "Min", false);
+            int min = ParseUtils.parseIntString("Artifact", record.min(), line, filename, "Min", ParseUtils.Radix.DECIMAL);
             if (0 > min || min > 255) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
                         + " has an unknown error with token min value: " + record.min();
@@ -419,7 +419,7 @@ public class ArtifactAssembler implements Assembler<ArtifactParseRecord, List<Ar
             
             // The alloc: maximum, read in base 10 and refused outside 0 to 255 in the same way. The
             // order of the two figures is not checked, as in C.
-            int max = ParseUtils.parseIntString("Artifact", record.max(), line, filename, "Max", false);
+            int max = ParseUtils.parseIntString("Artifact", record.max(), line, filename, "Max", ParseUtils.Radix.DECIMAL);
             if (0 > max || max > 255) {
                 String message = "Artifact beginning at line: " + line + " of file: " + filename
                         + " has an unknown error with token max value: " + record.max();

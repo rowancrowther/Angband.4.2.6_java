@@ -1215,8 +1215,10 @@ public class ObjectRegistry {
      *
      * <p>The numeric test follows C's, which runs {@code strtoul}: blanks and tabs are skipped before
      * the digits, one sign is allowed, only blanks and tabs may follow the digits, and the value must
-     * be below {@code INT_MAX}. A minus sign passes only on zero, because {@code strtoul} wraps it past
-     * {@code INT_MAX}. So {@code 99}, {@code +99}, {@code -0} and {@code " 99 "} are numbers, and
+     * be below {@code INT_MAX}. A minus sign makes {@code strtoul} negate in unsigned 64-bit
+     * arithmetic, which takes an ordinary figure past {@code INT_MAX}, so it passes only on zero and
+     * on a figure close enough to 2^64 to wrap back below it ({@code -18446744073709551615} is 1).
+     * So {@code 99}, {@code +99}, {@code -0} and {@code " 99 "} are numbers, and
      * {@code -1}, {@code 2147483647}, {@code 12abc}, {@code 0x10} and {@code +-5} are names. The
      * {@code ArtifactAssembler} decides whether a {@code base-object:} sval needs a dummy kind with
      * the same test. Both call {@link ParseUtils#isTextNumber(String)}, so they agree by
@@ -1232,7 +1234,7 @@ public class ObjectRegistry {
      *
      * <p>Function lookupObjectKind coded before 261008, commented in full on 261107, numeric test
      * changed to follow C's on 261121, accepted deviation noted on 261121, numeric test moved to
-     * {@code ParseUtils.isTextNumber} on 261121.
+     * {@code ParseUtils.isTextNumber} on 261121, minus sign rule corrected on 261228.
      *
      * @param tval the object type value
      * @param ref  the sval reference — either a decimal sval or a sub-type name
@@ -1252,7 +1254,7 @@ public class ObjectRegistry {
         int num = ParseUtils.isTextNumber(ref);
 
         if (num != -1) {
-            return lookupObjectKind(tval, Integer.parseInt(ref.trim()));
+            return lookupObjectKind(tval, num);
         }
         
         return objectKinds.stream()

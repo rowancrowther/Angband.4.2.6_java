@@ -26,15 +26,19 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Direct unit tests for {@link ParseResult}, the generic result holder every list-shaped
- * {@code lib/gamedata} reader wraps its output in.
+ * Direct unit tests for {@link ParseResult}, the generic result holder that
+ * {@link GrammarDriver#run} wraps every assembled list in.
  *
  * <p>There is no single C original for this record. C's {@code parse_file()} in
- * {@code datafile.c} stops at the first parser error and never returns a partial list; the
- * records reach the game only through each {@code finish} hook. With soft errors now fatal,
- * the Java holder matches that: it carries the items and nothing else. These tests pin that
- * contract - the record has exactly one component, hands back the very list it was given
+ * {@code datafile.c} stops at the first parser error and returns only an error code. The records
+ * usually reach the game through the file's {@code finish} hook, though some handlers write
+ * straight into the game's own tables, as {@code visuals_parse_flicker_color()}
+ * ({@code ui-visuals.c}) does. The Java holder carries the items and nothing else. These tests pin
+ * that contract - the record has exactly one component, hands back the very list it was given
  * (no defensive copy, no reordering), and imposes no null check of its own.
+ *
+ * <p>Class ParseResultTest coded before 261228, description corrected on 261228 for which readers
+ * use the record and how C's records reach the game.
  *
  * @author Rowan Crowther
  */

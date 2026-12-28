@@ -263,6 +263,80 @@ class EgoItemReaderTest {
                 "no object for the type tValue: light and sValue: 3");
     }
 
+    /** A test body that may throw, for {@link #withNumberedKinds}. */
+    private interface Body {
+        void run() throws Exception;
+    }
+
+    /**
+     * Runs {@code body} with the object kinds numbered as {@code ObjectDataLoader} numbers them in a
+     * running game, so that a numeric sval can find its kind, then puts the registry back. The bases
+     * are read afresh too, because numbering a kind moves its base's sval counter on.
+     *
+     * <p>Function withNumberedKinds coded on 261228, commented in full on 261228.
+     */
+    private static void withNumberedKinds(Body body) throws Exception {
+        Object bases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
+        Object kinds = setStatic("objectKinds", new ArrayList<ObjectKind>());
+        Object index = setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
+        try {
+            for (ObjectKind kind : new ItemObjectReader().parse(OBJECT_FILE)) {
+                ObjectRegistry.addObjectKind(kind);
+            }
+            body.run();
+        } finally {
+            setStatic("objectBases", bases);
+            setStatic("objectKinds", kinds);
+            setStatic("kindsByTvalSval", index);
+        }
+    }
+
+    /**
+     * C's {@code lookup_sval} ({@code obj-util.c}) reads a numeric sval with {@code strtoul} in base
+     * 10, so a leading zero does not make it octal: {@code 010} is ten and {@code 08} is eight. In
+     * upstream's {@code object.txt} the eighth sword is the Long Sword and the tenth the Bastard
+     * Sword, and svals count from 1 in file order.
+     *
+     * <p>Function aNumericItemSvalIsReadInBaseTenAsInC coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void aNumericItemSvalIsReadInBaseTenAsInC() throws Exception {
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put("8", "Long Sword");
+        expected.put("08", "Long Sword");
+        expected.put("10", "Bastard Sword");
+        expected.put("010", "Bastard Sword");
+        expected.put("0010", "Bastard Sword");
+        expected.put("+010", "Bastard Sword");
+
+        withNumberedKinds(() -> {
+            for (Map.Entry<String, String> row : expected.entrySet()) {
+                List<ObjectKind> poss = field(
+                        loadOne("base-ten-sval.txt", "item:sword:" + row.getKey() + "\n"), "possItems");
+                assertEquals(1, poss.size(), row.getKey());
+                assertEquals(row.getValue(), poss.getFirst().getsValueName(), row.getKey());
+            }
+        });
+    }
+
+    /**
+     * {@code lookup_sval} answers -1 for a figure with other text after it, a negative one, and one
+     * at or above {@code INT_MAX}, and {@code parse_ego_item} then returns
+     * {@code PARSE_ERROR_UNRECOGNISED_SVAL}. The kinds are numbered here, so none of these is refused
+     * merely because the index is empty.
+     *
+     * <p>Function aNumericItemSvalCRefusesStopsTheLoad coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void aNumericItemSvalCRefusesStopsTheLoad() throws Exception {
+        withNumberedKinds(() -> {
+            for (String sval : List.of("010x", "0x10", "-1", "2147483647", "4294967297")) {
+                assertStopsTheLoad("refused-sval.txt", "item:sword:" + sval + "\n",
+                        "no object for the type tValue: sword and sValue: " + sval);
+            }
+        });
+    }
+
     /**
      * C's {@code tval_find_idx} ({@code obj-tval.c}) reads a number as the tval itself when it is
      * below {@code TV_MAX}. The order of {@code list-tvals.h} puts {@code TV_SWORD} at 9 and

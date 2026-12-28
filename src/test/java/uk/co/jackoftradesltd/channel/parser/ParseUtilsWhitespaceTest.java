@@ -25,9 +25,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for the whitespace side of {@link ParseUtils}: {@code onlyCSpace}, the {@code cTrim}
- * family, the {@code trimOnlySpaceAndTab} family, and the leading-whitespace skip of the
- * fixed-base {@code parseIntString}.
+ * Unit tests for the whitespace side of {@link ParseUtils}: {@code cTrimFront}, and the
+ * leading-whitespace skip of the fixed-base and base 0 forms of {@code parseIntString}.
  *
  * <p>The whitespace set is C's {@code isspace} in the C locale: space, {@code \t}, {@code \n},
  * vertical tab ({@code \u000B}), {@code \f} and {@code \r}. {@code strtol} skips exactly that set
@@ -37,108 +36,48 @@ import static org.junit.jupiter.api.Assertions.*;
  * The trimmer rows come from the definition of the set, as C has no function that returns a trimmed
  * copy.
  *
+ * <p>Class ParseUtilsWhitespaceTest coded before 261228 (tests of the removed trimmers and
+ * {@code onlyCSpace} dropped, and their whitespace rows moved to {@code cTrimFront}, 261228).
+ *
  * @author Rowan Crowther
  */
 class ParseUtilsWhitespaceTest {
 
     private static int base10(String text) {
-        return ParseUtils.parseIntString("Artifact", text, 7, "artifact.txt", "Min", false);
+        return ParseUtils.parseIntString("Artifact", text, 7, "artifact.txt", "Min", ParseUtils.Radix.DECIMAL);
     }
 
     private static int base0(String text) {
         return ParseUtils.parseIntString("Artifact", text, 7, "artifact.txt", "level");
     }
 
-    @ParameterizedTest(name = "[{index}] \"{0}\" is only C whitespace")
+    @ParameterizedTest(name = "[{index}] whitespace {0} is skipped")
     @ValueSource(strings = {"", " ", "\t", "\n", "\u000B", "\f", "\r", " \t\n\u000B\f\r", "\r\n", "          "})
-    void emptyAndRunsOfCWhitespaceAreOnlyCSpace(String text) {
-        assertTrue(ParseUtils.onlyCSpace(text));
+    void cTrimFrontSkipsEveryCWhitespaceCharacter(String space) {
+        assertEquals("", ParseUtils.cTrimFront(space));
+        assertEquals("x", ParseUtils.cTrimFront(space + "x"));
     }
 
-    @ParameterizedTest(name = "[{index}] \"{0}\" holds something else")
-    @ValueSource(strings = {"a", "0", "-", " a", "a ", "\na\n", "  ", " ", "\u0000"})
-    void anyOtherCharacterAnywhereIsNotOnlyCSpace(String text) {
-        assertFalse(ParseUtils.onlyCSpace(text));
-    }
-
-    @Test
-    void onlyCSpaceOfNullThrows() {
-        assertThrows(NullPointerException.class, () -> ParseUtils.onlyCSpace(null));
-    }
-
-    @ParameterizedTest(name = "[{index}] cTrim of {0} is {1}")
-    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
-            "`x`|`x`",
-            "`  x  `|`x`",
-            "`\t x \n`|`x`",
-            "`\u000B\f\r x \r\f\u000B`|`x`",
-            "`a b`|`a b`",
-            "`  a b  `|`a b`",
-            "`  \n  `|``",
-            "``|``"
-    })
-    void cTrimRemovesCWhitespaceFromBothEnds(String text, String expected) {
-        assertEquals(expected, ParseUtils.cTrim(text));
+    @ParameterizedTest(name = "[{index}] \"{0}\" has nothing to skip")
+    @ValueSource(strings = {"a", "0", "-", "a ", "a\n", "a b", "\u0000"})
+    void cTrimFrontLeavesTextWithNoLeadingWhitespaceAlone(String text) {
+        assertEquals(text, ParseUtils.cTrimFront(text));
     }
 
     @Test
-    void cTrimFrontLeavesTheRearAndCTrimRearLeavesTheFront() {
+    void cTrimFrontLeavesTheRear() {
         assertEquals("x \t", ParseUtils.cTrimFront(" \t\n x \t"));
-        assertEquals(" \t\n x", ParseUtils.cTrimRear(" \t\n x \t"));
     }
 
     @Test
-    void cTrimOfOnlyWhitespaceIsEmptyFromEitherEnd() {
-        assertEquals("", ParseUtils.cTrimFront(" \t\n"));
-        assertEquals("", ParseUtils.cTrimRear(" \t\n"));
-    }
-
-    @Test
-    void cTrimsOfNullAreNull() {
-        assertNull(ParseUtils.cTrim(null));
+    void cTrimFrontOfNullIsNull() {
         assertNull(ParseUtils.cTrimFront(null));
-        assertNull(ParseUtils.cTrimRear(null));
     }
 
     @ParameterizedTest(name = "[{index}] a character beyond ASCII {0} is not trimmed")
     @ValueSource(strings = {" x ", " x ", "　x　"})
-    void cTrimLeavesNonAsciiSpacesAlone(String text) {
-        assertEquals(text, ParseUtils.cTrim(text));
-    }
-
-    @ParameterizedTest(name = "[{index}] trimOnlySpaceAndTab of {0} is {1}")
-    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
-            "`x`|`x`",
-            "`  x  `|`x`",
-            "`\t x \t`|`x`",
-            "`a b`|`a b`",
-            "` \t `|``",
-            "``|``"
-    })
-    void trimOnlySpaceAndTabRemovesSpacesAndTabsFromBothEnds(String text, String expected) {
-        assertEquals(expected, ParseUtils.trimOnlySpaceAndTab(text));
-    }
-
-    @Test
-    void trimOnlySpaceAndTabStopsAtOtherWhitespace() {
-        // A newline is not in the space-and-tab set, so it stays and shields what is behind it.
-        assertEquals("\n x", ParseUtils.trimOnlySpaceAndTab(" \n x"));
-        assertEquals("x \n", ParseUtils.trimOnlySpaceAndTab("x \n "));
-    }
-
-    @Test
-    void trimFrontAndRearOnlySpaceAndTabTakeOneEndEach() {
-        assertEquals("x \t", ParseUtils.trimFrontOnlySpaceAndTab(" \t x \t"));
-        assertEquals(" \t x", ParseUtils.trimRearOnlySpaceAndTab(" \t x \t"));
-        assertEquals("", ParseUtils.trimFrontOnlySpaceAndTab(" \t"));
-        assertEquals("", ParseUtils.trimRearOnlySpaceAndTab(" \t"));
-    }
-
-    @Test
-    void theSpaceAndTabTrimsOfNullAreNull() {
-        assertNull(ParseUtils.trimOnlySpaceAndTab(null));
-        assertNull(ParseUtils.trimFrontOnlySpaceAndTab(null));
-        assertNull(ParseUtils.trimRearOnlySpaceAndTab(null));
+    void cTrimFrontLeavesNonAsciiSpacesAlone(String text) {
+        assertEquals(text, ParseUtils.cTrimFront(text));
     }
 
     @ParameterizedTest(name = "[{index}] fixed base 10 reads \"{0}\" as {1}")
@@ -162,9 +101,9 @@ class ParseUtilsWhitespaceTest {
     }
 
     @Test
-    void fixedBaseNamesAnEmptyValueForWhitespaceOnlyText() {
+    void fixedBaseNamesTheDirectiveForWhitespaceOnlyText() {
         DataFileParseException e = assertThrows(DataFileParseException.class, () -> base10("  \t"));
-        assertTrue(e.getMessage().contains("empty Min value"), e.getMessage());
+        assertTrue(e.getMessage().contains("Min value"), e.getMessage());
     }
 
     @ParameterizedTest(name = "[{index}] base 0 reads \"{0}\" as {1}")

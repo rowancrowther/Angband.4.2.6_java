@@ -30,36 +30,30 @@ import java.util.Optional;
 /**
  * Shared number and text reading for the assemblers: every assembler whose data file holds an
  * integer figure goes through it, the backend ones and the UI entry and UI entry renderer
- * assemblers alike, with two exceptions that read a figure with {@link Integer#parseInt(String)}
- * themselves: {@code ArtifactAssembler} for the {@code values:} figures and
- * {@code FlavourKindAssembler} for a {@code fixed:} sval that is a number. The assemblers for the
- * body, hint, realm, visuals and UI entry base files have no integer figure to read and do not use
- * the class. The grammar
+ * assemblers alike, with one exception: {@code ArtifactAssembler} reads its {@code values:}
+ * figures with {@link Integer#parseInt(String)}. The assemblers for the body, hint, realm, visuals
+ * and UI entry base files have no integer figure to read and do not use the class. The grammar
  * hands over an integer as text, and these functions turn it into an {@code int} the way
  * {@code parser.c}, function {@code parser_parse()}, does for the {@code int} and {@code uint}
  * fields of a data-file line: it reads an {@code int} with {@code strtol} and a {@code uint} with
  * {@code strtoul}, both in base 0 ({@code parser_getint} and {@code parser_getuint} only hand the
  * stored result back), so a leading {@code 0} means octal and anything else decimal.
  *
- * <p>There are four ways in. The five-argument {@code parseIntString} is the base 0 reading
- * above. The six-argument one ending in {@code boolean octal} takes the base from its caller
- * instead of from the text, for the figures C reads in a fixed base: the two numbers of an
- * {@code alloc:} range are read by {@code grab_int_range} in {@code datafile.c} with
- * {@code strtol} in base 10, so {@code alloc:1:010 to 020} is ten to twenty there, where base 0
- * would make it eight to sixteen. It skips leading whitespace as {@code strtol} does, and text of
- * nothing but whitespace ends the load. The six-argument one ending in {@code int def} is the
- * base 0 reading with a caller-chosen value for empty text. The six-argument one ending in
- * {@link Radix} reads the digits after a prefix the caller has already looked at, which suits
- * the base 10 reading of {@link Radix#DECIMAL} and the two prefixed bases alike. All four end in
- * the same digit-by-digit reader.
+ * <p>There are two ways in. The five-argument {@code parseIntString} is the base 0 reading
+ * above. The six-argument one ending in {@link Radix} takes the base from its caller instead of from
+ * the text, for the figures C reads in a fixed base: the two numbers of an {@code alloc:} range are
+ * read by {@code grab_int_range} in {@code datafile.c} with {@code strtol} in base 10, so
+ * {@code alloc:1:010 to 020} is ten to twenty there, where base 0 would make it eight to sixteen.
+ * Both skip leading whitespace as {@code strtol} does, refuse text of nothing but whitespace, and
+ * end in the same digit-by-digit reader.
  *
- * <p>A lone {@code -} or {@code +} has no digit, so every form refuses it as C does
- * ({@code PARSE_ERROR_NOT_NUMBER}); only empty text gives 0 (or the default form's {@code def}).
+ * <p>A lone {@code -} or {@code +} has no digit, so both forms refuse it as C does
+ * ({@code PARSE_ERROR_NOT_NUMBER}); only empty text gives 0.
  * One further difference from C: {@code grab_int_range} in {@code datafile.c} rejects a number at
- * or beyond {@code INT_MIN} or {@code INT_MAX} outright, where this clamps it. For an ego-item or
- * artifact {@code alloc:} the caller's 0 to 255 range check then refuses it all the same, but an
- * object kind's {@code alloc:} has no such check, so {@code alloc:1:5 to 2147483647} loads here
- * where C refuses it. That is an open item in {@code docs/Assembler_Issues.md}.
+ * or beyond {@code INT_MIN} or {@code INT_MAX} outright, where this clamps it, so the caller has to
+ * make the refusal. For an ego-item or artifact {@code alloc:} the 0 to 255 range check does it;
+ * {@code ItemObjectAssembler} and {@code ClassSpellBookAssembler}, which have no such check, refuse
+ * a figure that comes back as {@link Integer#MIN_VALUE} or {@link Integer#MAX_VALUE}.
  *
  * <p>Accepted deviation (2026-10-22 for the activation fields, extended 2026-10-23 to every data
  * file; "An integer too big for its C type is clamped, where C wraps it" in
@@ -85,29 +79,35 @@ import java.util.Optional;
  * <p>The number readers never refuse a sign. For the {@code uint} fields, where C does, the
  * caller asks {@link #minusFound(String)} about the raw text and ends the load itself.
  *
- * <p>The remaining public functions are small tests on the raw text, with no single C function
- * behind them: {@link #signFound(String)} reports the leading sign, {@link #signOnly(String)}
- * whether the text is nothing but a sign, {@link #onlyDigits(String)} whether it is nothing but
- * digits, and {@link #nonDigitFound(String, Radix)} whether anything after an optional sign is not a
- * digit. {@code nonDigitFound} stands in for the {@code *tc != ']'} test in {@code datafile.c},
- * function {@code find_value_arg()}, which the bracketed figures of the ego-item {@code values:}
- * and {@code min-values:} lines and of the object-kind {@code values:} line go through, so
- * trailing text in a bracketed figure ends the load where {@link #parseIntString} on its own
- * would read up to it.
+ * <p>{@link #isTextNumber(String)} is the number half of {@code lookup_sval} in {@code
+ * obj-util.c}: it reads a figure with {@code strtoul} base 10 rules and answers -1 where C does not
+ * take the text as a number. Beside {@code grabElementFlag}, {@link #isElementNoSentinel(String)}
+ * asks whether a word would be accepted without setting anything, and {@link
+ * #dropElementFlag(Map, String)} turns the same flag off; neither is a C function of its own.
+ *
+ * <p>Three further public functions are small tests on the raw text, with no single C function
+ * behind them: {@link #signFound(String)} reports the leading sign, {@link #onlyDigits(String)}
+ * whether the text is nothing but digits, and {@link #nonDigitFound(String)} whether anything after
+ * an optional sign is not a digit. {@code nonDigitFound} stands in for the {@code *tc != ']'} test
+ * in {@code datafile.c}, function {@code find_value_arg()}, which the bracketed figures of the
+ * ego-item {@code values:} and {@code min-values:} lines and of the object-kind {@code values:}
+ * line go through, so trailing text in a bracketed figure ends the load where
+ * {@link #parseIntString} on its own would read up to it.
  *
  * <p>The text helpers at the foot of the class work on strings and not on numbers.
  * {@link #onlySpaceAndTab(String)} is the port of {@code contains_only_spaces} in {@code
- * z-util.c}, which counts only space and tab. {@link #onlyCSpace(String)} and the {@code cTrim}
- * family ({@link #cTrim(String)}, {@link #cTrimFront(String)}, {@link #cTrimRear(String)}) use
- * the wider set that C's {@code isspace} accepts in the C locale (space, tab, newline, vertical
- * tab, form feed, carriage return), which is what {@code parser_parse()} in {@code parser.c}
- * skips in front of a line and {@code strtol} skips in front of a number. The {@code
- * trimOnlySpaceAndTab} family does the same job for the narrower space and tab set. None of the
- * trimmers has a single C function behind it: C trims by moving a pointer, and these return the
- * shorter string. The wider set is written once, in the private {@code isCWhiteSpace}, which
- * {@code onlyCSpace}, {@code cTrimRear}, {@code cTrimFront} and the whitespace skip in the private
- * {@code getRadix} all ask. {@code getRadix} is the front half of the base 0 reading (whitespace,
- * sign and prefix), shared by the five-argument {@code parseIntString} and {@link #isTrue(String)}.
+ * z-util.c}, which counts only space and tab. {@link #cTrimFront(String)} uses the wider set that
+ * C's {@code isspace} accepts in the C locale (space, tab, newline, vertical tab, form feed,
+ * carriage return), which is what {@code parser_parse()} in {@code parser.c} skips in front of a
+ * line and {@code strtol} skips in front of a number. It has no single C function behind it: C
+ * trims by moving a pointer, and this returns the shorter string. The wider set is written once, in
+ * the private {@code isCWhiteSpace}.
+ *
+ * <p>Three private helpers are shared by the number readers. {@code getRadix} is the front half of the
+ * base 0 reading (whitespace, sign and prefix), for the five-argument {@code parseIntString} and
+ * {@link #isTrue(String)}. {@code isDigit} is the one place that says which characters are digits of
+ * a base, so the readers and the digit tests cannot disagree about it. {@code refuse} logs a fatal
+ * message and makes the exception that carries it.
  *
  * <p>{@link #grabElementFlag(Map, String)} is the one function here that reads a flag word and not
  * a number or a trim: it ports {@code grab_element_flag} in {@code obj-init.c}, which turns an
@@ -134,15 +134,19 @@ import java.util.Optional;
  * and the caller lists corrected and the glyph reader described 261107; {@code isTrue}
  * described 261107; the two assemblers that do not use the class named, the {@code isTrue}
  * exception to the clamp noted and the shared whitespace test described 261211; caller list,
- * object-kind {@code alloc:} reach and {@code getRadix} described 261211).
+ * object-kind {@code alloc:} reach and {@code getRadix} described 261211; {@code FlavourKindAssembler}
+ * dropped from the exceptions and the object-kind {@code alloc:} note corrected 261228; the unused
+ * trimmers and {@code onlyCSpace} removed and {@code isDigit} described 261228; the four ways in
+ * cut to two, {@code signOnly} removed and {@code refuse} described 261228; {@code isTextNumber}
+ * and the other two element-flag functions added to the overview 261228).
  */
 public class ParseUtils {
     /**
      * Receives the fatal message before each {@link DataFileParseException} is thrown, so a bad
-     * data-file figure is in the log as well as in the exception. Shared by every reader in the
-     * class; the text helpers and the glyph reader never log.
+     * data-file figure is in the log as well as in the exception. Only {@code refuse}
+     * writes to it, on behalf of the {@code parseIntString} forms and {@code getRadix}.
      *
-     * <p>Field logger coded before 261105, commented in full on 261107.
+     * <p>Field logger coded before 261105, commented in full on 261107 (writer named 261228).
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -200,17 +204,18 @@ public class ParseUtils {
 
         // getRadix throws for text with no digit to read (only whitespace, a lone sign, a non-digit
         // first), so with toThrow true it never answers empty and the orElse(0) is not reached.
-        // Text of nothing but whitespace ends at its "invalid value" message, where the fixed-base
-        // form says "empty value".
+        // Text of nothing but whitespace ends at its "invalid value" message, where the Radix
+        // form in base 10 says "illegal decimal token".
         Optional<MinusAndRadix> radix = getRadix(type, string, line, filename, token, true);
 
-        return radix.map(minusAndRadix -> parseString(minusAndRadix.result(), minusAndRadix.foundMinus(), minusAndRadix.radix())).orElse(0);
+        return radix.map(minusAndRadix -> parseString(minusAndRadix.result(), minusAndRadix.foundMinus(),
+                minusAndRadix.radix())).orElse(0);
     }
 
     /**
      * The front half of {@code strtol} in base 0, shared by the five-argument
      * {@link #parseIntString(String, String, int, String, String)} and {@link #isTrue(String)}: skip
-     * C whitespace ({@code isCWhiteSpace}), take one optional {@code -} or {@code +}
+     * C whitespace ({@link #cTrimFront(String)}), take one optional {@code -} or {@code +}
      * ({@link #signFound(String)}), then choose the base from what follows. {@code 0x} or
      * {@code 0X} is {@link Radix#HEX} and is stripped; any other leading {@code 0} is
      * {@link Radix#OCTAL} and is kept, because it is itself a digit; anything else must start with a
@@ -226,11 +231,12 @@ public class ParseUtils {
      * {@code x10}). With {@code toThrow} true each of these ends the load; with it false each gives
      * {@code Optional.empty()}, which {@code isTrue} reports as not a number.
      *
-     * <p>The whitespace-only message says "invalid value", where the fixed-base form says "empty
-     * value". A {@code null} {@code number} throws a {@link NullPointerException}, which
-     * {@code isTrue} catches and answers empty.
+     * <p>The whitespace-only message says "invalid value", where the {@link Radix} form in base 10
+     * says "illegal decimal token". A {@code null} {@code number} throws a
+     * {@link NullPointerException}, which {@code isTrue} catches and answers empty.
      *
-     * <p>Function getRadix coded on 261211, commented in full on 261211.
+     * <p>Function getRadix coded on 261211, commented in full on 261211 (whitespace skip moved to
+     * {@code cTrimFront} and the message note corrected 261228).
      *
      * @param type     the kind of record being read, for the message; unused when {@code toThrow}
      *                 is false
@@ -247,17 +253,13 @@ public class ParseUtils {
     private static Optional<MinusAndRadix> getRadix(String type, String number, int line, String filename, String token, boolean toThrow) {
         String holder = number;
         boolean minus;
-        
-        while (!number.isEmpty() && isCWhiteSpace(number.charAt(0))) {
-            number = number.substring(1);
-        }
+
+        number = cTrimFront(number);
 
         if (number.isEmpty()) {
             if (!toThrow) return Optional.empty();
-            String message = type + " beginning at line: " + line + " of file: " + filename
-                    + " has an invalid " + token + " value: " + holder;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
+            throw refuse(type + " beginning at line: " + line + " of file: " + filename
+                    + " has an invalid " + token + " value: " + holder);
         }
 
         int sign = signFound(number);
@@ -267,13 +269,11 @@ public class ParseUtils {
             number = number.substring(1);
             if (number.isEmpty()) {
                 if (!toThrow) return Optional.empty();
-                String message = type + " beginning at line: " + line + " of file: " + filename
-                        + " the " + token + " value consists solely of a sign: " + holder;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw refuse(type + " beginning at line: " + line + " of file: " + filename
+                        + " the " + token + " value consists solely of a sign: " + holder);
             }
         }
-        
+
         // A consumed 0x or 0 prefix is itself the digit strtol reads, so nothing readable after it
         // is the value 0, not an error. Only the prefixless branch below can find "no digit".
         if (number.startsWith("0x") || number.startsWith("0X")) {
@@ -283,113 +283,36 @@ public class ParseUtils {
             return Optional.of(new MinusAndRadix(minus, Radix.OCTAL, number));
         } else {
             char ch = number.charAt(0);
-            if (ch < '0' || ch > '9') {
+            if (!isDigit(ch, Radix.DECIMAL)) {
                 if (!toThrow) return Optional.empty();
-                String message = type + " beginning at line: " + line + " of file: " + filename + " has"
-                        + " an invalid " + token + " value: " + holder;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw refuse(type + " beginning at line: " + line + " of file: " + filename + " has"
+                        + " an invalid " + token + " value: " + holder);
             }
             
             return Optional.of(new MinusAndRadix(minus, Radix.DECIMAL, number));
         }
     }
-    
+
     /**
      * Read the text of an {@code int} figure in a base the caller chooses, where the five-argument
-     * form chooses from the text. With {@code octal} false the digits are read in base 10 whatever
-     * they start with, as C's {@code strtol(range, &pe, 10)} reads the two numbers of an
-     * {@code alloc:} range in {@code grab_int_range}: {@code 010} is ten and {@code 08} is eight.
-     * With {@code octal} true they are read in base 8 whatever they start with, which C never does
-     * and nothing calls for yet.
-     *
-     * <p>The sign (a leading {@code -} or {@code +}), the empty text, the lone sign, the digit limit
-     * and the clamp are as in the five-argument form, and so is the leading whitespace, skipped with
-     * {@link #cTrimFront(String)}. Text of nothing but whitespace stops the load with an "empty"
-     * message, where {@code strtol} reads no digits ({@code pe == range} in
-     * {@code grab_int_range}). The caller still has to check the range: C refuses a figure outside
-     * 0 to 255 for an ego-item or artifact {@code alloc:} ({@code PARSE_ERROR_OUT_OF_BOUNDS} in
-     * {@code obj-init.c}), where an object kind's {@code alloc:} has no such check, and this does
-     * not. {@code EgoItemAssembler} reads its {@code alloc:} range through this form with
-     * {@code octal} false, and so does {@code ArtifactAssembler} for the artifact's, each followed
-     * by its own 0 to 255 test. {@code EgoItemAssembler} also uses it for the figures C reads in
-     * {@code find_value_arg()} ({@code strtol} in base 10), after
-     * {@link #nonDigitFound(String, Radix)} has refused trailing text.
-     *
-     * <p>No prefix is stripped: a fixed base 10 reading of {@code 0x10} gives 0 (the {@code x}
-     * stops it), as {@code strtol(..., 10)} does, and a fixed base 8 reading of {@code 08} gives 0.
-     * Text with no digit of the base ({@code abc}, {@code 8} in octal) throws.
-     *
-     * <p>Function parseIntString (fixed base) coded on 261022, commented in full on 261107
-     * (whitespace skipping noted 261028; range note and callers corrected 261107).
-     *
-     * @param type     the kind of record being read, for the message ({@code "Activation"},
-     *                 {@code "Artifact"})
-     * @param string   the raw text from the parse record
-     * @param line     the line the record starts on, for the message
-     * @param filename the file being read, for the message
-     * @param token    the directive name, for the message
-     * @param octal    {@code true} to read in base 8, {@code false} to read in base 10
-     * @return the value, clamped to the range of an {@code int}
-     * @throws DataFileParseException if the text has no leading digits in that base
-     */
-    public static int parseIntString(String type, String string, int line, String filename, String token, boolean octal) {
-        String holder = string;
-        if (string.isEmpty())
-            return 0;
-        
-        string = cTrimFront(string);
-        if (onlyCSpace(string)) {
-            String message = type + " beginning at line: " + line + " of file: " + filename
-                    + " has an empty " + token + " value";
-            logger.fatal(message);
-            throw new DataFileParseException(message);
-        }
-
-        int sign = signFound(string);
-        if (sign != 0) {
-            string = string.substring(1);
-        }
-
-        if (string.isEmpty()) {
-            String message = type + " beginning at line: " + line + " of file: " + filename
-                    + " the " + token + " value consists solely of a sign: " + holder;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
-        }
-       
-        String stripped;
-        if (octal)
-            stripped = stripStart(string, Radix.OCTAL);
-        else
-            stripped = stripStart(string, Radix.DECIMAL);
-        
-        if (stripped.isEmpty()) {
-            String message = type + " beginning at line: " + line + " of file: " + filename
-                    + " has an invalid " + token + " value: " + holder;
-            logger.fatal(message);
-            throw new DataFileParseException(message);
-        }
-
-        if (octal)
-            return parseString(stripped, sign < 0, Radix.OCTAL);
-        else
-            return parseString(stripped, sign < 0, Radix.DECIMAL);
-    }
-
-    /**
-     * Read the digits of an {@code int} figure after a prefix the caller has already looked at,
-     * which is the base 0 reading of {@code strtol} split in two: the caller chooses the
-     * {@link Radix} from the prefix it sees and this strips the prefix and reads the digits. It
-     * was written for {@code FlavourAssembler}, whose {@code index} is a {@code uint} that
-     * {@code parser_parse()} in {@code parser.c} reads with {@code strtoul} in base 0, but that
-     * assembler now uses the five-argument form. Every caller in {@code src/main} passes
-     * {@link Radix#DECIMAL}: {@code ItemObjectAssembler} for the two figures of an object kind's
-     * {@code alloc:} range, the base 10 reading of {@code grab_int_range} in {@code datafile.c},
-     * and for a resistance figure, {@code ShapeAssembler} for a resist element and an object
-     * modifier, {@code ProjectionAssembler} for {@code denominator:}, {@code PlayerPropertyAssembler}
-     * for {@code bindui}, {@code UIEntryAssembler} for {@code priority:} and {@code CurseAssembler}
-     * for the figure of a resist element or an object modifier in {@code values:}. No caller chooses
+     * form chooses it from the text. {@link Radix#DECIMAL} is C's {@code strtol} in base 10, so
+     * {@code 010} is ten and {@code 08} is eight. {@link Radix#HEX} and {@link Radix#OCTAL} are the
+     * base 0 reading of {@code strtol} split in two: the caller chooses the base from the prefix it
+     * sees, and this strips the prefix and reads the digits. It was written for
+     * {@code FlavourAssembler}, whose {@code index} is a {@code uint} that {@code parser_parse()}
+     * in {@code parser.c} reads with {@code strtoul} in base 0, but that assembler now uses the
+     * five-argument form. Every caller in {@code src/main} passes {@link Radix#DECIMAL}:
+     * {@code ArtifactAssembler} for the two figures of its {@code alloc:} range,
+     * {@code ItemObjectAssembler} for the two figures of an object kind's {@code alloc:} range, the
+     * base 10 reading of {@code grab_int_range} in {@code datafile.c}, and for a resistance figure,
+     * {@code ShapeAssembler} for a resist element and an object modifier,
+     * {@code ProjectionAssembler} for {@code denominator:}, {@code PlayerPropertyAssembler} for
+     * {@code bindui}, {@code UIEntryAssembler} for {@code priority:}, {@code CurseAssembler} for
+     * the figure of a resist element or an object modifier in {@code values:},
+     * {@code EgoItemAssembler} for its {@code alloc:} range, the bracketed figures of
+     * {@code values:} and {@code min-values:} and a numeric {@code item:} sval,
+     * {@code ClassSpellBookAssembler} for its {@code alloc:} range, {@code PlayerRaceAssembler} for
+     * a resist figure and {@code Effect2Assembler} for a numeric effect sub-type. No caller chooses
      * {@link Radix#HEX} or {@link Radix#OCTAL}, so those two arms are reached only from tests.
      *
      * <p>One leading {@code -} or {@code +} is stripped here ({@link #signFound(String)}) before
@@ -416,24 +339,29 @@ public class ParseUtils {
      * caller chooses HEX or OCTAL only after seeing the prefix, so the text without one is a
      * programming error and not data.
      *
-     * <p>Unlike the other forms, this one does not skip leading whitespace: {@code strtol} would,
-     * but the caller is documented to have removed it already, so {@code " 5"} in
-     * {@link Radix#DECIMAL} finds no digit and throws, and a sign followed by a space throws too.
-     * The lexer never produces whitespace, so this is not reachable from a data file. In
-     * {@link Radix#BINARY}, which is not a base C reads, text such as {@code 2} passes the decimal
+     * <p>Leading whitespace is skipped before the sign ({@link #cTrimFront(String)}), as
+     * {@code strtol} skips it, so {@code " 5"} is 5. A sign followed by a space throws, and so does
+     * text of nothing but whitespace, since neither has a digit to read.
+     *
+     * <p>The range is left to the caller: C refuses a figure outside 0 to 255 for an ego-item or
+     * artifact {@code alloc:} ({@code PARSE_ERROR_OUT_OF_BOUNDS} in {@code obj-init.c}), and this
+     * does not.
+     *
+     * <p>In {@link Radix#BINARY}, which is not a base C reads, text such as {@code 2} passes the decimal
      * check and then has no binary digit, so it gives 0 and does not throw.
      *
      * <p>Function parseIntString (with radix) coded before 261025, commented in full on 261107
      * (callers corrected 261107, whitespace and binary behaviour noted 261107, {@code CurseAssembler}
-     * added to the callers 261211).
+     * added to the callers 261211, four more callers added 261228; whitespace now skipped,
+     * {@code ArtifactAssembler} added and the range note moved here from the removed fixed-base form
+     * 261228).
      *
-     * @param type     the kind of record being read, for the message ({@code "Flavour"})
-     * @param string   the raw text from the parse record, with any leading whitespace already
-     *                 removed by the caller
+     * @param type     the kind of record being read, for the message ({@code "Artifact"})
+     * @param string   the raw text from the parse record, not {@code null}
      * @param line     the line the record starts on, for the message
      * @param filename the file being read, for the message
      * @param token    the directive name, for the message
-     * @param radix    the base the caller chose from the prefix
+     * @param radix    the base to read in
      * @return the value, clamped to the range of an {@code int}
      * @throws DataFileParseException if the text has no prefix that {@code radix} needs, or has no
      *                                digit in decimal
@@ -444,14 +372,14 @@ public class ParseUtils {
         if (string.isEmpty())
             return 0;
 
+        string = cTrimFront(string);
+
         int sign = signFound(string);
         if (sign != 0) {
             string = string.substring(1);
             if (string.isEmpty()) {
-                String message = type + " beginning at line: " + line + " of file: " + filename
-                        + " the " + token + " value consists solely of a sign: " + holder;
-                logger.fatal(message);
-                throw new DataFileParseException(message);
+                throw refuse(type + " beginning at line: " + line + " of file: " + filename
+                        + " the " + token + " value consists solely of a sign: " + holder);
             }
         }
         
@@ -462,10 +390,8 @@ public class ParseUtils {
                 if (string.startsWith("0x") || string.startsWith("0X"))
                     string = string.substring(2);
                 else {
-                    String message = type + " beginning at line: " + line + " of file: " + filename
-                            + " has an illegal hex token " + token + " value: " + holder;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);                    
+                    throw refuse(type + " beginning at line: " + line + " of file: " + filename
+                            + " has an illegal hex token " + token + " value: " + holder);
                 }
                 stripped = stripStart(string, Radix.HEX);
                 if (stripped.isEmpty())
@@ -475,10 +401,8 @@ public class ParseUtils {
                 if (string.startsWith("0"))
                     string = string.substring(1);
                 else {
-                    String message = type + " beginning at line: " + line + " of file: " + filename
-                            + " has an illegal octal token " + token + " value: " + holder;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw refuse(type + " beginning at line: " + line + " of file: " + filename
+                            + " has an illegal octal token " + token + " value: " + holder);
                 }
                 stripped = stripStart(string, Radix.OCTAL);
                 if (stripped.isEmpty())
@@ -489,10 +413,8 @@ public class ParseUtils {
             default:
                 stripped = stripStart(string, Radix.DECIMAL);
                 if (stripped.isEmpty()) {
-                    String message = type + " beginning at line: " + line + " of file: " + filename
-                            + " has an illegal decimal token " + token + " value: " + holder;
-                    logger.fatal(message);
-                    throw new DataFileParseException(message);
+                    throw refuse(type + " beginning at line: " + line + " of file: " + filename
+                            + " has an illegal decimal token " + token + " value: " + holder);
                 }
         }
 
@@ -563,68 +485,25 @@ public class ParseUtils {
 
         return signFound(string) < 0;
     }
-
-    /**
-     * Read the text of an {@code int} field as C's {@code parser_getint} does ({@code strtol} in
-     * base 0, from {@code parser_parse} in {@code parser.c}), but give {@code def} for empty text
-     * instead of the five-argument form's 0. Anything else goes to the five-argument form
-     * unchanged, so {@code 15} is 15, {@code -1} is -1, {@code 010} is 8 and {@code 08} is 0, a
-     * lone {@code -} ends the load (it is not {@code def}), and so does text with no leading digits.
-     *
-     * <p>C has no empty {@code int} field: a missing one fails the line before the callback runs.
-     * Here empty text is how a grammar can hand over a directive the record does not have, and
-     * {@code def} stands for the value C's record already holds without it.
-     * {@code EgoItemAssembler} passes 255 for the three figures of {@code min-combat:}, the value
-     * C's {@code parse_ego_name} in {@code obj-init.c} gives them ({@code NO_MINIMUM} in
-     * {@code obj-make.h}). That default does not fire for the ego-item grammar: the {@code INTEGER}
-     * rule of {@code EgoItemsLexer.g4} needs at least one digit, so a {@code min-combat:} figure is
-     * never empty, and an ego with no {@code min-combat:} line keeps the 255 that
-     * {@code EgoItem}'s constructor holds. {@code DungeonProfileAssembler} passes 0, the value {@code mem_zalloc} leaves in C's field.
-     * Some grammars give an absent optional directive as {@code null}, not empty, and the caller
-     * has to deal with that before calling, as {@code DungeonProfileAssembler} does for
-     * {@code min-level:} and {@code alloc:}.
-     *
-     * <p>Only text of length zero gives {@code def}: text of nothing but whitespace is passed on and
-     * throws, as the five-argument form does, because {@code strtol} reads no digits from it.
-     *
-     * <p>Function parseIntString (with default) coded on 261023, commented in full on 261107
-     * (whitespace-only text noted 261107, {@code EgoItemAssembler}'s 255 described 261211 and
-     * corrected on 261217: the ego-item grammar never hands over empty text).
-     *
-     * @param type     the kind of record being read, for the message ({@code "Dungeon profile"})
-     * @param string   the raw text from the parse record, not {@code null}
-     * @param line     the line the record starts on, for the message
-     * @param filename the file being read, for the message
-     * @param token    the directive name, for the message
-     * @param def      the value to give for empty text
-     * @return {@code def} for empty text, otherwise the value, clamped to the range of an
-     *         {@code int}
-     * @throws DataFileParseException if the text is not empty and has no leading digits
-     */
-    public static int parseIntString(String type, String string, int line, String filename, String token, int def) {
-        if (string.isEmpty())
-            return def;
-
-        return parseIntString(type, string, line, filename, token); 
-    }
     
     /**
      * The sign at the front of the raw text, looking at the first character only. C's {@code strtol}
      * and {@code strtoul} take one optional {@code -} or {@code +} before the digits, and
      * {@code parser_parse()} in {@code parser.c} tests {@code *tok == '-'} on the {@code uint}
      * fields; this is the same first-character look, shared by {@code getRadix} (for the
-     * five-argument {@link #parseIntString} and {@link #isTrue(String)}), the fixed-base and
-     * {@link Radix} forms of {@link #parseIntString} (each to strip the sign),
-     * {@link #minusFound(String)}, {@link #nonDigitFound(String, Radix)}, {@link #signOnly(String)}
-     * and {@link #isTextNumber(String)}. {@code ClassEquipAssembler}, {@code PlayerPropertyAssembler},
-     * {@code ProjectionAssembler} and {@code UIEntryAssembler} call it directly as well.
+     * five-argument {@link #parseIntString} and {@link #isTrue(String)}), the
+     * {@link Radix} form of {@link #parseIntString}, {@link #minusFound(String)},
+     * {@link #nonDigitFound(String)} and {@link #isTextNumber(String)}.
+     * {@code PlayerPropertyAssembler}, {@code ProjectionAssembler} and {@code UIEntryAssembler}
+     * call it directly as well.
      *
      * <p>Empty text gives 0, as does any first character that is not a sign. Nothing past the first
      * character is looked at, so {@code --5} is -1 and {@code +-5} is 1; the second sign is left for
      * the digit reader to refuse, as {@code strtol} refuses it.
      *
      * <p>Function signFound coded on 261024, commented in full on 261024 (callers listed 261211,
-     * {@code getRadix} named in place of {@code isTrue} 261211).
+     * {@code getRadix} named in place of {@code isTrue} 261211, {@code ClassEquipAssembler} and
+     * the removed functions dropped 261228).
      *
      * @param string the raw text from the parse record, not {@code null}
      * @return -1 if the first character is {@code -}, 1 if it is {@code +}, otherwise 0
@@ -652,7 +531,7 @@ public class ParseUtils {
      *
      * <p>Empty text gives {@code false}: C's {@code strtol} reads nothing from {@code []}, stops on
      * the {@code ]} and accepts it as 0, and {@link #parseIntString} gives 0 for empty text. A lone
-     * sign gives {@code true} ({@link #signOnly(String)}), since C stops on the sign and refuses.
+     * sign gives {@code true}, since C stops on the sign and refuses.
      * One leading {@code -} or {@code +} is skipped before the digits are checked, so {@code +-5}
      * is {@code true}. Whitespace anywhere gives {@code true}, where C's {@code strtol} would skip
      * leading whitespace; the lexer never produces any.
@@ -660,68 +539,40 @@ public class ParseUtils {
      * <p>Range is not checked here: C also refuses a figure at {@code INT_MIN} or {@code INT_MAX},
      * which the caller tests on the value {@link #parseIntString} gives back.
      *
-     * <p>{@code radix} says which characters count as digits: {@link Radix#DECIMAL} is the C test
-     * and the only one a caller uses ({@code EgoItemAssembler}, {@code ItemObjectAssembler} and
-     * {@code ObjectProperty2Assembler} pass it). {@code ObjectProperty2Assembler} does not use it
-     * for a bracketed figure: it asks whether the first value of a {@code type-mult:} line is a
-     * number or a name, which is not a {@code find_value_arg()} test. {@link Radix#OCTAL},
-     * {@link Radix#BINARY} and {@link Radix#HEX} apply the same test to that base's digits, with no
-     * {@code 0x} prefix allowed, which is a Java extension and not a C test.
+     * <p>What follows the sign is judged by {@link #onlyDigits(String)}, so only the base 10 digits
+     * count. {@code EgoItemAssembler} and {@code ItemObjectAssembler} call it, each for a bracketed
+     * figure.
      *
      * <p>Function nonDigitFound coded on 261024, commented in full on 261107 (callers corrected
-     * 261107, third caller added 261211).
+     * 261107, third caller added 261211 and dropped 261228, as it no longer calls this;
+     * base 10 only 261228).
      *
      * @param string the text between the brackets, not {@code null}
-     * @param radix  the base whose digits are allowed after the optional sign
      * @return {@code true} if the entry would be refused for what follows the optional sign
      */
-    public static boolean nonDigitFound(String string, Radix radix) {
+    public static boolean nonDigitFound(String string) {
         if (string.isEmpty())
             return false;
         
-        if (signOnly(string))
-            return true;
-        
-        // radChar is the highest digit character of the base; HEX is tested separately below.
-        char radChar = '0';
-
-        switch (radix) {
-            case BINARY -> radChar = '1';
-            case DECIMAL -> radChar = '9';
-            case OCTAL -> radChar = '7';
-        }
-        
         if (signFound(string) != 0) string = string.substring(1);
 
-        if (radix == Radix.HEX) {
-            for (char c : string.toCharArray()) {
-                if (!((c <= '9' && c >= '0') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
-                    return true;
-            }            
-        } else {
-            for (char c : string.toCharArray()) {
-                if (c > radChar || c < '0')
-                    return true;
-            }
-        }
-        
-        return false;
+        return !onlyDigits(string);
     }
     
     /**
      * Whether the text is one or more decimal digits and nothing else, with no sign. There is no C
      * function behind it: it is a plain test for a caller that wants to refuse a sign as well as
-     * trailing text, where {@link #nonDigitFound(String, Radix)} allows one sign. Empty text gives
+     * trailing text, where {@link #nonDigitFound(String)} allows one sign. Empty text gives
      * {@code false}.
      *
      * <p>{@code EffectAssembler} and {@code Effect2Assembler} use it to tell a number from a name
-     * in an effect sub-type, and {@code ClassEquipAssembler} to tell a numeric {@code sval} from a
-     * name. {@code PlayerPropertyAssembler} (the {@code bindui} figure),
-     * {@code ProjectionAssembler} (the {@code denominator:} figure), {@code RoomProfileAssembler}
-     * (a tval) and {@code UIEntryAssembler} (the {@code priority:} figure) call it as well.
+     * in an effect sub-type, and {@code EgoItemAssembler} to tell a numeric {@code item:} sval from
+     * a name. {@code PlayerPropertyAssembler} (the {@code bindui} figure),
+     * {@code ProjectionAssembler} (the {@code denominator:} figure) and {@code UIEntryAssembler} (the
+     * {@code priority:} figure) call it as well.
      *
      * <p>Function onlyDigits coded on 261024, commented in full on 261107 (callers listed 261107,
-     * {@code Effect2Assembler} added 261211).
+     * {@code Effect2Assembler} added 261211, callers corrected 261228).
      *
      * @param string the raw text from the parse record, not {@code null}
      * @return {@code true} if every character is {@code 0} to {@code 9} and there is at least one
@@ -731,7 +582,7 @@ public class ParseUtils {
             return false;
         
         for (char c : string.toCharArray()) {
-            if (c > '9' || c < '0')
+            if (!isDigit(c, Radix.DECIMAL))
                 return false;
         }
         
@@ -739,125 +590,27 @@ public class ParseUtils {
     }
     
     /**
-     * Whether the text is a single {@code -} or {@code +} and nothing else. C's {@code strtol} reads
-     * no digits from it, so the figure is refused ({@code PARSE_ERROR_NOT_NUMBER} in
-     * {@code parser.c}, or the {@code *tc != ']'} test in {@code find_value_arg()}); every form of
-     * {@link #parseIntString} refuses it now too, so this is a test a caller could make before
-     * reading and not a guard that reading needs. Empty text gives {@code false}.
-     *
-     * <p>Outstanding: nothing outside {@code ParseUtils} calls it in {@code src/main};
-     * {@link #nonDigitFound(String, Radix)} is its one caller.
-     *
-     * <p>Function signOnly coded on 261024, commented in full on 261107 (caller noted 261107,
-     * callers corrected 261211).
-     *
-     * @param string the raw text from the parse record, not {@code null}
-     * @return {@code true} if the text is exactly one sign character
-     */
-    public static boolean signOnly(String string) {
-        if (string.isEmpty())
-            return false;
-        
-        return string.length() == 1 && signFound(string) != 0;
-    }
-    
-    /**
      * The leading digits of {@code string} in {@code radix}, up to the first character that is not
-     * one: the run {@code strtol} would read. Empty if the text does not start with a digit.
+     * one ({@code isDigit}): the run {@code strtol} would read. Empty if the text does not start
+     * with a digit. So {@code 08} gives {@code 0} in octal and {@code 08} in decimal, and {@code 8}
+     * in octal gives the empty string.
      *
-     * <p>Function stripStart coded before 261025, commented in full on 261025.
+     * <p>Function stripStart coded before 261025, commented in full on 261025 (one loop for every
+     * base in place of a method for each, examples added 261228).
      *
      * @param string the text with any sign and prefix already removed
      * @param radix  the base whose digits are kept
      * @return the leading digits, possibly empty
      */
     private static String stripStart(String string, Radix radix) {
-        return switch (radix) {
-            case BINARY -> stripBinary(string);
-            case OCTAL -> stripOctal(string);
-            case DECIMAL -> stripDecimal(string);
-            case HEX -> stripHex(string);
-        };
-    }
-    
-    /**
-     * The leading run of {@code 0}-{@code 9}, {@code a}-{@code f} and {@code A}-{@code F}.
-     *
-     * <p>Function stripHex coded before 261025, commented in full on 261025.
-     *
-     * @param string the text to read from
-     * @return the leading hexadecimal digits, possibly empty
-     */
-    private static String stripHex(String string) {
         StringBuilder builder = new StringBuilder();
-        for (char c : string.toCharArray()) {
-            if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f'))
-                builder.append(c);
-            else 
-                break;
-        }
-        
-        return builder.toString();
-    }
-    
-    /**
-     * The leading run of {@code 0}-{@code 9}.
-     *
-     * <p>Function stripDecimal coded before 261025, commented in full on 261025.
-     *
-     * @param string the text to read from
-     * @return the leading decimal digits, possibly empty
-     */
-    private static String stripDecimal(String string) {
-        StringBuilder builder = new StringBuilder();
-        for (char c : string.toCharArray()) {
-            if (c >= '0' && c <= '9')
-                builder.append(c);
+        for (char ch : string.toCharArray()) {
+            if (isDigit(ch, radix))
+                builder.append(ch);
             else
                 break;
         }
-        
-        return builder.toString();
-    }
-    
-    /**
-     * The leading run of {@code 0}-{@code 7}, so {@code 08} gives {@code 0} and {@code 8} gives
-     * the empty string.
-     *
-     * <p>Function stripOctal coded before 261025, commented in full on 261025.
-     *
-     * @param string the text to read from
-     * @return the leading octal digits, possibly empty
-     */
-    private static String stripOctal(String string) {
-        StringBuilder builder = new StringBuilder();
-        for (char c : string.toCharArray()) {
-            if (c >= '0' && c <= '7')
-                builder.append(c);
-            else
-                break;
-        }
-        
-        return builder.toString();
-    }
-    
-    /**
-     * The leading run of {@code 0} and {@code 1}, for {@link Radix#BINARY}, which no caller uses.
-     *
-     * <p>Function stripBinary coded before 261025, commented in full on 261025.
-     *
-     * @param string the text to read from
-     * @return the leading binary digits, possibly empty
-     */
-    private static String stripBinary(String string) {
-        StringBuilder builder = new StringBuilder();
-        for (char c : string.toCharArray()) {
-            if (c == '0' || c == '1')
-                builder.append(c);
-            else 
-                break;
-        }
-        
+
         return builder.toString();
     }
 
@@ -891,168 +644,24 @@ public class ParseUtils {
     }
 
     /**
-     * The text with the spaces and tabs removed from both ends, the narrow set that
-     * {@link #onlySpaceAndTab(String)} tests. Newlines, carriage returns, vertical tabs and form
-     * feeds are not removed, so {@code " \n x"} loses only its leading space. Text of nothing but
-     * spaces and tabs, and empty text, gives {@code ""}. There is no C function behind it.
+     * The text with its leading C whitespace ({@code isCWhiteSpace}) removed and the rear left
+     * alone, which is the skip {@code strtol} makes before the sign. Text of nothing but C
+     * whitespace, and empty text, gives {@code ""}. The {@link Radix} form of {@code parseIntString},
+     * {@link #isTextNumber(String)} and {@code UIEntryAssembler} (on the {@code priority:} figure)
+     * use it, and so does {@code getRadix}, for the five-argument {@code parseIntString} and
+     * {@link #isTrue(String)}.
      *
-     * <p>Outstanding: nothing under {@code src/main} calls it, and only {@code ParseUtilsWhitespaceTest}
-     * does under {@code src/test}; the wider {@link #cTrim(String)} is the one in use.
-     *
-     * <p>Function trimOnlySpaceAndTab coded before 261028, commented in full on 261028.
-     *
-     * @param string the text to trim, or {@code null}
-     * @return the trimmed text, or {@code null} if {@code string} is {@code null}
-     */
-    public static String trimOnlySpaceAndTab(String string) {
-        if (string == null) return null;
-        if (onlySpaceAndTab(string)) return "";
-
-        return trimFrontOnlySpaceAndTab(trimRearOnlySpaceAndTab(string));
-    }
-
-    /**
-     * The text with the trailing spaces and tabs removed and the front left alone. Text of
-     * nothing but spaces and tabs, and empty text, gives {@code ""}.
-     *
-     * <p>{@code ClassEquipAssembler} calls it, after {@link #cTrimFront(String)}, to clear the
-     * padding off the end of an {@code sval}; {@link #trimOnlySpaceAndTab(String)} and
-     * {@link #isTextNumber(String)} call it too.
-     *
-     * <p>Function trimRearOnlySpaceAndTab coded before 261028, commented in full on 261107
-     * (caller corrected 261107, callers listed 261211).
-     *
-     * @param string the text to trim, or {@code null}
-     * @return the trimmed text, or {@code null} if {@code string} is {@code null}
-     */
-    public static String trimRearOnlySpaceAndTab(String string) {
-        if (string == null) return null;
-        if (onlySpaceAndTab(string)) return "";
-
-        int trimTo = string.length() - 1;
-
-        for (int i = string.length() - 1; i >= 0; i--) {
-            if (string.charAt(i) != ' ' && string.charAt(i) != '\t') {
-                trimTo = i;
-                break;
-            }
-        }
-
-        return string.substring(0, trimTo + 1);
-    }
-
-    /**
-     * The text with the leading spaces and tabs removed and the rear left alone. Text of nothing
-     * but spaces and tabs, and empty text, gives {@code ""}.
-     *
-     * <p>Callers in {@code src/main}: {@link #trimOnlySpaceAndTab(String)}, and
-     * {@code GameConstantsAssembler}, which trims the category of a constant line with it.
-     *
-     * <p>Function trimFrontOnlySpaceAndTab coded before 261028, commented in full on 261028
-     * (callers corrected 261211).
-     *
-     * @param string the text to trim, or {@code null}
-     * @return the trimmed text, or {@code null} if {@code string} is {@code null}
-     */
-    public static String trimFrontOnlySpaceAndTab(String string) {
-        if (string == null) return null;
-        if (onlySpaceAndTab(string)) return "";
-
-        while (!string.isEmpty()) {
-            if (string.charAt(0) == ' ' || string.charAt(0) == '\t')
-                string = string.substring(1);
-            else
-                break;
-        }
-
-        return string;
-    }
-    
-    /**
-     * Whether the text holds nothing but the characters C's {@code isspace} accepts in the C
-     * locale: space, tab, newline, vertical tab, form feed and carriage return. Unlike
-     * {@link #onlySpaceAndTab(String)}, which stands for {@code contains_only_spaces} in
-     * {@code z-util.c}, this is the set {@code strtol} skips and {@code parser_parse()} in
-     * {@code parser.c} skips in front of a line. The empty text counts. A {@code null} argument
-     * throws a {@link NullPointerException}.
-     *
-     * <p>Function onlyCSpace coded before 261028, commented in full on 261028.
-     *
-     * @param string the text to test, not {@code null}
-     * @return {@code true} if every character is C whitespace, or the text is empty
-     */
-    public static boolean onlyCSpace(String string) {
-        for (char c : string.toCharArray()) {
-            if (!isCWhiteSpace(c))
-                return false;
-        }
-        return true;
-    }
-
-    /**
-     * The text with the C whitespace of {@link #onlyCSpace(String)} removed from both ends. Text
-     * of nothing but C whitespace, and empty text, gives {@code ""}.
-     *
-     * <p>Outstanding: nothing under {@code src/main} calls it. {@code ClassEquipAssembler}, which
-     * clears the padding off an {@code sval} before looking at its sign and digits, calls
-     * {@link #cTrimFront(String)} and {@link #trimRearOnlySpaceAndTab(String)} instead.
-     *
-     * <p>Function cTrim coded before 261028, commented in full on 261107 (caller claim corrected
-     * 261107).
-     *
-     * @param string the text to trim, or {@code null}
-     * @return the trimmed text, or {@code null} if {@code string} is {@code null}
-     */
-    public static String cTrim(String string) {
-        return cTrimFront(cTrimRear(string));
-    }
-
-    /**
-     * The text with the trailing C whitespace of {@link #onlyCSpace(String)} removed and the
-     * front left alone. Text of nothing but C whitespace, and empty text, gives {@code ""}.
-     *
-     * <p>Outstanding: only {@link #cTrim(String)} calls it, and nothing under {@code src/main}
-     * calls that.
-     *
-     * <p>Function cTrimRear coded before 261028, commented in full on 261107 (callers noted 261107).
-     *
-     * @param string the text to trim, or {@code null}
-     * @return the trimmed text, or {@code null} if {@code string} is {@code null}
-     */
-    public static String cTrimRear(String string) {
-        if (string == null) return null;
-        if (onlyCSpace(string)) return "";
-
-        int trimTo = string.length() - 1;
-
-        for (int i = string.length() - 1; i >= 0; i--) {
-            if (!isCWhiteSpace(string.charAt(i))) {
-                trimTo = i;
-                break;
-            }
-        }
-
-        return string.substring(0, trimTo + 1);
-    }
-
-    /**
-     * The text with the leading C whitespace of {@link #onlyCSpace(String)} removed and the rear
-     * left alone, which is the skip {@code strtol} makes before the sign. Text of nothing but C
-     * whitespace, and empty text, gives {@code ""}. The fixed-base {@code parseIntString} uses it,
-     * and so do {@link #isTextNumber(String)}, {@link #cTrim(String)}, {@code ClassEquipAssembler}
-     * (on an {@code sval}) and {@code UIEntryAssembler} (on the {@code priority:} figure). The
-     * five-argument {@code parseIntString} and {@link #isTrue(String)} make the same skip in
-     * {@code getRadix}, with {@code isCWhiteSpace}.
+     * <p>{@code null} is passed through and not refused. {@code getRadix} relies on that: it then
+     * throws the {@link NullPointerException} that {@code isTrue} answers as not a number.
      *
      * <p>Function cTrimFront coded before 261028, commented in full on 261107 (callers listed 261107,
-     * callers corrected 261211).
+     * callers corrected 261211 and 261228, {@code null} described 261228).
      *
      * @param string the text to trim, or {@code null}
      * @return the trimmed text, or {@code null} if {@code string} is {@code null}
      */
     public static String cTrimFront(String string) {
         if (string == null) return null;
-        if (onlyCSpace(string)) return "";
 
         while (!string.isEmpty()) {
             if (isCWhiteSpace(string.charAt(0)))
@@ -1067,13 +676,10 @@ public class ParseUtils {
     /**
      * Whether one character is C whitespace: the six that {@code isspace} accepts in the C locale
      * (space, tab, form feed, newline, carriage return and vertical tab, written {@code '\013'}).
-     * It is the one place the set is written, so that {@link #onlyCSpace(String)},
-     * {@link #cTrimRear(String)}, {@link #cTrimFront(String)} and the whitespace skip in
-     * {@code getRadix} (for the five-argument {@code parseIntString} and {@link #isTrue(String)})
-     * cannot disagree about it. It answers {@code true} for
-     * whitespace, so the callers that look for the text's content ask for its negation.
+     * It is the one place the set is written, and {@link #cTrimFront(String)} is its one caller.
      *
-     * <p>Function isCWhiteSpace coded on 261211, commented in full on 261211.
+     * <p>Function isCWhiteSpace coded on 261211, commented in full on 261211 (callers corrected
+     * 261228).
      *
      * @param ch the character to test
      * @return {@code true} if {@code ch} is C whitespace
@@ -1230,8 +836,9 @@ public class ParseUtils {
      *
      * <p>The result is never negative when the text is a number, so -1 is free to mean "not a
      * number". The caller then decides what a non-number means: {@code ObjectRegistry} matches it
-     * against kind names, and {@code ArtifactAssembler} makes a dummy kind if none matches. Both
-     * call this one method, so they cannot disagree about which text is a number.
+     * against kind names, {@code ArtifactAssembler} makes a dummy kind if none matches, and
+     * {@code FlavourKindAssembler} gives a {@code fixed:} flavour the sval 255. All three call this
+     * one method, so they cannot disagree about which text is a number.
      * {@code ParseUtilsTextNumberTest} pins the readings above.
      *
      * <p>{@code MessageType.lookupByName} calls it too, for a message type rather than an sval. C's
@@ -1241,7 +848,7 @@ public class ParseUtils {
      *
      * <p>Function isTextNumber coded on 261121, commented in full on 261121 (leading whitespace
      * widened to C's set 261211, body comments added 261211, {@code MessageType} added to the callers
-     * 261227).
+     * 261227, {@code FlavourKindAssembler} added 261228).
      *
      * @param text the sval or message type as it appears in the data file
      * @return the number, from 0 to {@code INT_MAX - 1}, or -1 if C does not read the text as one
@@ -1257,11 +864,10 @@ public class ParseUtils {
         if (ParseUtils.signFound(sValCheck) != 0)
             isNumber = false;
         StringBuilder numberString = new StringBuilder();
-        while (!sValCheck.isEmpty() && sValCheck.charAt(0) >= '0' && sValCheck.charAt(0) <= '9') {
+        while (!sValCheck.isEmpty() && isDigit(sValCheck.charAt(0), Radix.DECIMAL)) {
             numberString.append(sValCheck.charAt(0));
             sValCheck = sValCheck.substring(1);
         }
-        sValCheck = ParseUtils.trimRearOnlySpaceAndTab(sValCheck);
         BigInteger r = null;
         try {
             BigInteger number = new BigInteger(numberString.toString());
@@ -1274,7 +880,7 @@ public class ParseUtils {
                 r = number;
 
             // contains_only_spaces(pe) && r < INT_MAX
-            if (!sValCheck.isEmpty() || r.compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) >= 0)
+            if (!onlySpaceAndTab(sValCheck) || r.compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) >= 0)
                 isNumber = false;
         } catch (NumberFormatException e) {
             isNumber = false;
@@ -1302,16 +908,9 @@ public class ParseUtils {
      *         {@code HATES} prefix
      */
     public static boolean isElementNoSentinel(String flag) {
-        if (!flag.contains("_")) return false;
+        ElementBreakdown elementBreakdown = getElementBreakdown(flag);
 
-        int underscorePosition = flag.indexOf("_");
-        String token = flag.substring(0, underscorePosition);
-        String name = flag.substring(underscorePosition + 1);
-
-        if (ElementEnum.lookupStrictNoSentinel(name) == null)
-            return false;
-
-        return "IGNORE".startsWith(token) || "HATES".startsWith(token);
+        return elementBreakdown.flag() != null;
     }
 
     /**
@@ -1347,17 +946,12 @@ public class ParseUtils {
      *         prefix, and the flag is now on; {@code false} if it was not such a word
      */
     public static boolean grabElementFlag(Map<ElementEnum, ElementInfo> eInfo, String flag) {
-        if (!flag.contains("_")) return false;
+        ElementBreakdown elementBreakdown = getElementBreakdown(flag);
 
-        int underscorePosition = flag.indexOf("_");
-        String token = flag.substring(0, underscorePosition);
-        String name = flag.substring(underscorePosition + 1);
+        ElementEnum element = elementBreakdown.element();
 
-        ElementEnum element = ElementEnum.lookupStrictNoSentinel(name);
-        if (element == null) return false;
-
-        boolean ignore = "IGNORE".startsWith(token);
-        boolean hates = "HATES".startsWith(token);
+        boolean ignore = elementBreakdown.flag() == ElementInfoEnum.EL_INFO_IGNORE;
+        boolean hates = elementBreakdown.flag() == ElementInfoEnum.EL_INFO_HATES;
 
         if (ignore || hates) {
             if (ignore) {
@@ -1391,28 +985,20 @@ public class ParseUtils {
      *         flag is now off; {@code false} otherwise
      */
     public static boolean dropElementFlag(Map<ElementEnum, ElementInfo> eInfo, String flag) {
-        if (!flag.contains("_")) return false;
+        ElementBreakdown elementBreakdown = getElementBreakdown(flag);
 
-        int underscorePosition = flag.indexOf("_");
-        String token = flag.substring(0, underscorePosition);
-        String name = flag.substring(underscorePosition + 1);
-
-        ElementEnum element = ElementEnum.lookupStrictNoSentinel(name);
-        if (element == null) return false;
-        
-        boolean ignore = "IGNORE".startsWith(token);
-        boolean hates  = "HATES".startsWith(token);
-
-        if (ignore || hates) {
-            if (!eInfo.containsKey(element))
+        if (elementBreakdown.flag() != null) {
+            if (!eInfo.containsKey(elementBreakdown.element()))
                 return false;
 
-            if (ignore) {
-                eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_IGNORE);
-                return true;
+            if (elementBreakdown.flag() == ElementInfoEnum.EL_INFO_IGNORE) {
+                eInfo.get(elementBreakdown.element()).getFlags().off(ElementInfoEnum.EL_INFO_IGNORE);
             }
-            
-            eInfo.get(element).getFlags().off(ElementInfoEnum.EL_INFO_HATES);
+
+            if (elementBreakdown.flag() == ElementInfoEnum.EL_INFO_HATES) {
+                eInfo.get(elementBreakdown.element()).getFlags().off(ElementInfoEnum.EL_INFO_HATES);
+            }
+
             return true;
         }
 
@@ -1420,10 +1006,113 @@ public class ParseUtils {
     }
 
     /**
+     * Whether one character is a digit of {@code radix}: {@code 0} and {@code 1} for
+     * {@link Radix#BINARY}, {@code 0} to {@code 7} for {@link Radix#OCTAL}, {@code 0} to {@code 9}
+     * for {@link Radix#DECIMAL}, and those with {@code a} to {@code f} in either case for
+     * {@link Radix#HEX}. It is the one place the digits are written, for {@code getRadix},
+     * {@code stripStart}, {@link #onlyDigits(String)} and
+     * {@link #isTextNumber(String)}.
+     *
+     * <p>Only ASCII digits count, as in C's {@code strtol} and {@code strtoul}.
+     * {@link Character#digit(char, int)} would not do in its place, because it also accepts the
+     * digits of other scripts, such as the Arabic-Indic five ({@code U+0665}).
+     *
+     * <p>Function isDigit coded on 261228, commented in full on 261228.
+     *
+     * @param ch    the character to test
+     * @param radix the base whose digits count
+     * @return {@code true} if {@code ch} is a digit of that base
+     */
+    private static boolean isDigit(char ch, Radix radix) {
+        switch (radix) {
+            case DECIMAL -> {
+                return ch >= '0' && ch <= '9';
+            }
+            case OCTAL -> {
+                return ch >= '0' && ch <= '7';
+            }
+            case HEX -> {
+                return (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'F') || (ch >= 'a' && ch <= 'f');
+            }
+            case BINARY -> {
+                return (ch == '0' || ch == '1');
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Logs a fatal message and hands back the exception that carries it, for the caller to throw. It
+     * returns the exception and does not throw it, so that {@code throw refuse(...)} shows the
+     * compiler that the method ends there.
+     *
+     * <p>It stands where C returns {@code PARSE_ERROR_NOT_NUMBER} from {@code parser_parse()} in
+     * {@code parser.c}, which ends the load. The caller builds the whole message, which names the kind
+     * of record, the line, the file and the directive.
+     *
+     * <p>Function refuse coded on 261228, commented in full on 261228.
+     *
+     * @param message what was wrong with the figure and where
+     * @return the exception to throw
+     */
+    private static DataFileParseException refuse(String message) {
+        logger.fatal(message);
+        return new DataFileParseException(message);
+    }
+
+    /**
+     * Takes a flag word such as {@code IGNORE_ACID} apart into the element it names and the flag it
+     * asks for, without setting anything. It is the reading half of {@code grab_element_flag} in
+     * {@code obj-init.c}, shared by {@link #isElementNoSentinel(String)},
+     * {@link #grabElementFlag(Map, String)} and {@link #dropElementFlag(Map, String)}, so the three
+     * cannot disagree about which words count.
+     *
+     * <p>The word is cut at its first underscore. The text after it must be a real element name exactly
+     * as C spells it, and the text before it a leading part of {@code IGNORE} or {@code HATES}, tried
+     * in that order. {@code HATES_HOLY_ORB} gives the holy orb and hates, {@code IGN_FIRE} gives fire
+     * and ignore, and {@code _FIRE}, whose empty front begins both words, gives ignore as in C.
+     *
+     * <p>A word that is not an element flag comes back with a {@code null} flag, which is the one thing
+     * the callers test. That covers a word with no underscore, an unknown element
+     * ({@code IGNORE_FOO}) and an unknown front ({@code RESIST_FIRE}).
+     *
+     * <p>Function getElementBreakdown coded on 261228, commented in full on 261228.
+     *
+     * @param flag the flag word, not {@code null}
+     * @return the element and flag the word names, with a {@code null} flag if it is not an element
+     *         flag
+     */
+    private static ElementBreakdown getElementBreakdown(String flag) {
+        if (!flag.contains("_")) return new ElementBreakdown(null, ElementEnum.ELEM_NONE);
+
+        int underscorePosition = flag.indexOf("_");
+        String token = flag.substring(0, underscorePosition);
+        String name = flag.substring(underscorePosition + 1);
+
+        ElementEnum ele = ElementEnum.lookupStrictNoSentinel(name);
+        if (ele == null) {
+            return new ElementBreakdown(null, ElementEnum.ELEM_NONE);
+        }
+
+        ElementInfoEnum hatesIgnores = null;
+
+        // Not back to front: C's strncmp compares only as many characters as the file's text has, so
+        // the token need only be a leading part of the word, and IGN_FIRE is accepted. IGNORE is
+        // tried first below, as in C, which decides _FIRE, whose empty token begins both words.
+        if ("IGNORE".startsWith(token)) {
+            hatesIgnores = ElementInfoEnum.EL_INFO_IGNORE;
+        } else if ("HATES".startsWith(token)) {
+            hatesIgnores = ElementInfoEnum.EL_INFO_HATES;
+        }
+
+        return new ElementBreakdown(hatesIgnores, ele);
+    }
+
+    /**
      * The bases the readers work in. {@code strtol} base 0 chooses between {@link #HEX},
      * {@link #OCTAL} and {@link #DECIMAL}; {@link #BINARY} is not a base C reads and is here for
-     * {@link #nonDigitFound(String, Radix)} and the readers that take a {@code Radix}, which give
-     * it the decimal checks and then read binary digits. Nothing in {@code src/main} passes it.
+     * the {@code parseIntString} that takes a {@code Radix}, which gives it the decimal checks and then
+     * reads binary digits. Nothing in {@code src/main} passes it.
      *
      * <p>Each constant carries its base as a number ({@link #base()}), so the mapping from a
      * {@code Radix} to 2, 8, 10 or 16 is written once, here, for {@code parseString} and
@@ -1431,28 +1120,31 @@ public class ParseUtils {
      * {@link Integer#parseInt(String, int)}.
      *
      * <p>Enum Radix coded before 261025, commented in full on 261107 (BINARY's reach corrected
-     * 261107, the base carried by each constant 261211).
+     * 261107 and 261228, the base carried by each constant 261211).
      */
     public enum Radix {
         /**
          * Base 2. Not a base C reads; the readers give it the decimal checks and then read binary
-         * digits ({@code stripBinary}), and nothing in {@code src/main} passes it.
+         * digits ({@code stripStart}), and nothing in {@code src/main} passes it.
          *
-         * <p>Enum constant BINARY coded before 261025, commented in full on 261211.
+         * <p>Enum constant BINARY coded before 261025, commented in full on 261211 (digit reader
+         * renamed 261228).
          */
         BINARY (2),
         /**
-         * Base 8: what {@code strtol} base 0 chooses for text with a leading {@code 0}, and the base
-         * the fixed-base {@code parseIntString} reads when its {@code octal} argument is true.
+         * Base 8: what {@code strtol} base 0 chooses for text with a leading {@code 0}. Only
+         * tests pass it to the {@link Radix} overload.
          *
-         * <p>Enum constant OCTAL coded before 261025, commented in full on 261211.
+         * <p>Enum constant OCTAL coded before 261025, commented in full on 261211 (removed fixed-base
+         * form dropped 261228).
          */
         OCTAL (8),
         /**
-         * Base 10: what {@code strtol} base 0 chooses for anything else, and the base of the
-         * fixed-base reading and of every caller that passes a {@link Radix} in {@code src/main}.
+         * Base 10: what {@code strtol} base 0 chooses for anything else, and the base of
+         * every caller that passes a {@link Radix} in {@code src/main}.
          *
-         * <p>Enum constant DECIMAL coded before 261025, commented in full on 261211.
+         * <p>Enum constant DECIMAL coded before 261025, commented in full on 261211 (removed fixed-base
+         * form dropped 261228).
          */
         DECIMAL (10),
         /**
@@ -1527,4 +1219,19 @@ public class ParseUtils {
     private record MinusAndRadix (boolean foundMinus,
                                  Radix radix,
                                  String result) {}
+
+    /**
+     * What {@code getElementBreakdown} found in a flag word: which flag it asks for, and on which
+     * element. C has no such type, as {@code grab_element_flag} in {@code obj-init.c} sets the flag
+     * on the spot.
+     *
+     * <p>Record ElementBreakdown coded on 261228, commented in full on 261228.
+     *
+     * @param flag    {@link ElementInfoEnum#EL_INFO_IGNORE} or {@link ElementInfoEnum#EL_INFO_HATES},
+     *                or {@code null} if the word is not an element flag
+     * @param element the element named, or {@link ElementEnum#ELEM_NONE} if the word has no underscore
+     *                or names no real element
+     */
+    private record ElementBreakdown (ElementInfoEnum flag,
+                                     ElementEnum element) {}
 }

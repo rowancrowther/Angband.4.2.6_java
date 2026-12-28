@@ -43,6 +43,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * underscore, that text need only be a prefix of the word; an empty one compares nothing and matches
  * {@code IGNORE}; and one longer than the word reaches the word's terminating NUL and mismatches.
  *
+ * <p>{@link ParseUtils#isElementNoSentinel} asks the same question without setting a flag, so its
+ * expected answers are what {@code grab_element_flag} returns for each word.
+ *
+ * <p>Class ParseUtilsGrabElementFlagTest coded before 261228, {@code isElementNoSentinel} tests added
+ * 261228, further {@code dropElementFlag} tests added 261228.
+ *
  * @author Rowan Crowther
  */
 class ParseUtilsGrabElementFlagTest {
@@ -217,6 +223,50 @@ class ParseUtilsGrabElementFlagTest {
         assertFalse(map.get(ElementEnum.ELEM_DARK).has(ElementInfoEnum.EL_INFO_HATES));
     }
 
+    // ---- isElementNoSentinel: the same question, with no flag set ------------------------
+
+    /**
+     * Each of C's 25 element names is accepted after either word, and the Java-only {@code NONE} and
+     * {@code MAX}, which {@code element_names} does not hold, after neither.
+     *
+     * <p>Function everyRealElementIsAnElementFlagAndNoneAndMaxAreNot coded on 261228, commented in
+     * full on 261228.
+     */
+    @ParameterizedTest(name = "[{index}] {0}")
+    @EnumSource(ElementEnum.class)
+    void everyRealElementIsAnElementFlagAndNoneAndMaxAreNot(ElementEnum e) {
+        assertEquals(real(e), ParseUtils.isElementNoSentinel("IGNORE_" + bare(e)));
+        assertEquals(real(e), ParseUtils.isElementNoSentinel("HATES_" + bare(e)));
+    }
+
+    /**
+     * {@code strncmp} runs for the length of the text before the first underscore, so any leading
+     * part of either word is accepted, the empty one included.
+     *
+     * <p>Function aLeadingPartOfEitherWordIsAnElementFlag coded on 261228, commented in full on
+     * 261228.
+     */
+    @ParameterizedTest(name = "[{index}] {0}")
+    @ValueSource(strings = {"I_FIRE", "IGN_FIRE", "IGNOR_FIRE", "H_COLD", "HATE_COLD", "_FIRE", "_HOLY_ORB",
+            "IGN_HOLY_ORB"})
+    void aLeadingPartOfEitherWordIsAnElementFlag(String word) {
+        assertTrue(ParseUtils.isElementNoSentinel(word));
+    }
+
+    /**
+     * What {@code grab_element_flag} answers false to: no underscore, text after it that is not an
+     * element name byte for byte, or text before it that begins neither word.
+     *
+     * <p>Function aWordCRefusesIsNotAnElementFlag coded on 261228, commented in full on 261228.
+     */
+    @ParameterizedTest(name = "[{index}] \"{0}\"")
+    @ValueSource(strings = {"", "IGNORE", "IGNOREACID", "ACID", "IGNORE_", "_", "IGNORE_FOO", "IGNORE_fire",
+            "IGNORE_ELEM_FIRE", "IGNORE__FIRE", "IGNORE_FIRE ", "HATES_HOLY", "HOLY_ORB", "RESIST_FIRE",
+            "IGNORED_FIRE", "HATESX_FIRE", "HI_FIRE", "ignore_FIRE", " IGNORE_FIRE"})
+    void aWordCRefusesIsNotAnElementFlag(String word) {
+        assertFalse(ParseUtils.isElementNoSentinel(word));
+    }
+
     /**
      * {@link ElementEnum#lookup} finds a constant by its whole name, in any case, the two placeholders
      * included. {@code grabElementFlag} does not use it: since 261224 it hands the bare text after the
@@ -247,5 +297,99 @@ class ParseUtilsGrabElementFlagTest {
     @ValueSource(strings = {"", "ELEM_HOLY", "ELEM_ACID "})
     void lookupIsExactApartFromCase(String name) {
         assertNull(ElementEnum.lookup(name));
+    }
+
+    /**
+     * {@code _FIRE} has an empty prefix, which begins both words. {@code grab_element_flag} tries
+     * {@code IGNORE} first and stops, so the drop of the same word clears ignore and leaves hates.
+     *
+     * <p>Function droppingAnEmptyPrefixClearsIgnoreAndLeavesHates coded on 261228, commented in full
+     * on 261228.
+     */
+    @Test
+    void droppingAnEmptyPrefixClearsIgnoreAndLeavesHates() {
+        Map<ElementEnum, ElementInfo> eInfo = newMap();
+        ParseUtils.grabElementFlag(eInfo, "IGNORE_FIRE");
+        ParseUtils.grabElementFlag(eInfo, "HATES_FIRE");
+
+        assertTrue(ParseUtils.dropElementFlag(eInfo, "_FIRE"));
+
+        assertFalse(eInfo.get(ElementEnum.ELEM_FIRE).getFlags().has(ElementInfoEnum.EL_INFO_IGNORE));
+        assertTrue(eInfo.get(ElementEnum.ELEM_FIRE).getFlags().has(ElementInfoEnum.EL_INFO_HATES));
+    }
+
+    /**
+     * A drop takes off only the flag its word names, on only the element it names, and takes the same
+     * leading parts of {@code IGNORE} and {@code HATES} that {@code grab_element_flag}'s
+     * {@code strncmp} accepts.
+     *
+     * <p>Function aDropClearsOnlyTheNamedFlagOnTheNamedElement coded on 261228, commented in full on
+     * 261228.
+     */
+    @ParameterizedTest(name = "[{index}] drop {0}")
+    @CsvSource({"IGNORE_FIRE, false, true", "IGN_FIRE, false, true", "HATES_FIRE, true, false",
+            "H_FIRE, true, false"})
+    void aDropClearsOnlyTheNamedFlagOnTheNamedElement(String word, boolean ignoreLeft, boolean hatesLeft) {
+        Map<ElementEnum, ElementInfo> eInfo = newMap();
+        ParseUtils.grabElementFlag(eInfo, "IGNORE_FIRE");
+        ParseUtils.grabElementFlag(eInfo, "HATES_FIRE");
+        ParseUtils.grabElementFlag(eInfo, "IGNORE_COLD");
+
+        assertTrue(ParseUtils.dropElementFlag(eInfo, word));
+
+        assertEquals(ignoreLeft, eInfo.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_IGNORE));
+        assertEquals(hatesLeft, eInfo.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_HATES));
+        assertTrue(eInfo.get(ElementEnum.ELEM_COLD).has(ElementInfoEnum.EL_INFO_IGNORE));
+    }
+
+    /**
+     * An element with no slot has nothing to take off, and no slot is made for it.
+     *
+     * <p>Function aDropOnAnElementWithNoSlotMakesNone coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void aDropOnAnElementWithNoSlotMakesNone() {
+        Map<ElementEnum, ElementInfo> eInfo = newMap();
+
+        assertFalse(ParseUtils.dropElementFlag(eInfo, "IGNORE_FIRE"));
+
+        assertTrue(eInfo.isEmpty());
+    }
+
+    /**
+     * A slot whose flag is already off still answers {@code true}, and the slot stays.
+     *
+     * <p>Function aDropOfAFlagThatIsOffStillAnswersTrue coded on 261228, commented in full on 261228.
+     */
+    @Test
+    void aDropOfAFlagThatIsOffStillAnswersTrue() {
+        Map<ElementEnum, ElementInfo> eInfo = newMap();
+        ParseUtils.grabElementFlag(eInfo, "HATES_FIRE");
+
+        assertTrue(ParseUtils.dropElementFlag(eInfo, "IGNORE_FIRE"));
+        assertTrue(ParseUtils.dropElementFlag(eInfo, "HATES_FIRE"));
+        assertTrue(ParseUtils.dropElementFlag(eInfo, "HATES_FIRE"));
+
+        assertEquals(1, eInfo.size());
+        assertFalse(eInfo.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_HATES));
+    }
+
+    /**
+     * A word {@code grab_element_flag} would refuse changes nothing.
+     *
+     * <p>Function aDropOfARefusedWordChangesNothing coded on 261228, commented in full on 261228.
+     */
+    @ParameterizedTest(name = "[{index}] \"{0}\"")
+    @ValueSource(strings = {"", "FIRE", "RESIST_FIRE", "IGNORED_FIRE", "IGNORE_fire", "IGNORE_NONE",
+            "HATES_MAX"})
+    void aDropOfARefusedWordChangesNothing(String word) {
+        Map<ElementEnum, ElementInfo> eInfo = newMap();
+        ParseUtils.grabElementFlag(eInfo, "IGNORE_FIRE");
+        ParseUtils.grabElementFlag(eInfo, "HATES_FIRE");
+
+        assertFalse(ParseUtils.dropElementFlag(eInfo, word));
+
+        assertTrue(eInfo.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_IGNORE));
+        assertTrue(eInfo.get(ElementEnum.ELEM_FIRE).has(ElementInfoEnum.EL_INFO_HATES));
     }
 }

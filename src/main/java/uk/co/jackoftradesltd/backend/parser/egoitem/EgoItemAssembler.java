@@ -61,31 +61,16 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      * <p>Field logger coded before 260915, commented in full on 261024.
      */
     private static final Logger logger = LogManager.getLogger();
-    
-    /**
-     * The value of a {@code min-combat:} floor that means "no minimum", C's {@code NO_MINIMUM} in
-     * {@code obj-make.h}. {@code parse_ego_name} in {@code obj-init.c} sets all three floors to it
-     * when it starts a record. Here {@link EgoItem}'s own constructor holds the same 255 for a
-     * record with no {@code min-combat:} line, and {@link #parseMinCombat} passes this copy to
-     * {@link ParseUtils#parseIntString} as the figure for empty text. That default never fires:
-     * the {@code INTEGER} rule of {@code EgoItemsLexer.g4} needs at least one digit, so the
-     * grammar cannot hand over an empty figure, and C cannot either, since {@code parser_parse} in
-     * {@code parser.c} cuts the line with {@code strtok} and ends the load with
-     * {@code PARSE_ERROR_MISSING_FIELD} when a field is missing. It is a marker and not a bonus: an
-     * ego whose floor is 255 has no floor.
-     *
-     * <p>Field NO_MINIMUM coded before 261216, commented in full on 261217 (empty-text default
-     * described as unreachable on 261217; earlier update on 261216).
-     */
-    private static final int NO_MINIMUM = 255;
 
     /**
      * The largest depth an {@code alloc:} line may name, 255. {@code parse_ego_alloc} in
      * {@code obj-init.c} ends the load with {@code PARSE_ERROR_OUT_OF_BOUNDS} when either figure of
-     * the range is above it or below 0. This is the same number as {@link #NO_MINIMUM} but a
-     * different thing: that one marks an absent floor, this one limits a depth.
+     * the range is above it or below 0. This is the same number as the
+     * {@code NO_MINIMUM} that {@link EgoItem} holds but a different thing: that one marks an absent
+     * floor, this one limits a depth.
      *
-     * <p>Field ALLOC_BOUND coded before 261216, commented in full on 261216.
+     * <p>Field ALLOC_BOUND coded before 261216, commented in full on 261216 (home of
+     * {@code NO_MINIMUM} corrected 261228).
      */
     private static final int ALLOC_BOUND = 255;
     
@@ -464,7 +449,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
             }
             
             if (valStr.isEmpty()) valStr = "0";
-            if (ParseUtils.nonDigitFound(valStr, ParseUtils.Radix.DECIMAL)) {
+            if (ParseUtils.nonDigitFound(valStr)) {
                 throw createError("a non-digit found in an integer value: ", directive.line(), filename, valStr);
             }
             int valInt = ParseUtils.parseIntString(EGO_ITEM_NAME, valStr, directive.line(), filename, "min-modifier", ParseUtils.Radix.DECIMAL);
@@ -529,7 +514,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
                     throw createError("an illegal element name: ", directive.line(), filename, keyStr);
                 }
                 
-                if (ParseUtils.nonDigitFound(valStr, ParseUtils.Radix.DECIMAL)) {
+                if (ParseUtils.nonDigitFound(valStr)) {
                     throw createError("a non-digit found in what should be an integer: ", directive.line(),
                             filename, valStr);
                 }
@@ -684,7 +669,7 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
         // -1 means the svalue is a name, not a number; a real svalue is never negative.
         int sValInt = -1;
         if (ParseUtils.onlyDigits(sValStr)) {
-            sValInt = ParseUtils.parseIntString(EGO_ITEM_NAME, sValStr, directive.line(), filename, "sVal");
+            sValInt = ParseUtils.parseIntString(EGO_ITEM_NAME, sValStr, directive.line(), filename, "sVal", ParseUtils.Radix.DECIMAL);
         }
         
         ObjectKind kind;
@@ -750,13 +735,13 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
      * Handles one {@code min-combat:} line, the port of {@code parse_ego_min} in
      * {@code obj-init.c}. The three figures are the floors on the to-hit, to-damage and to-AC
      * bonuses, read with {@code parser_getint}, which is {@code strtol} in base 0. A floor of 255
-     * ({@link #NO_MINIMUM}) means no floor. A repeated line replaces the earlier one, and an ego
-     * with no line keeps the 255 {@link EgoItem}'s constructor gives. Each call passes 255 as the
-     * figure for empty text, but the grammar never hands over an empty figure and C refuses a
-     * missing one, so that default does not fire (see {@link #NO_MINIMUM}).
+     * ({@code NO_MINIMUM} in {@code obj-make.h}) means no floor. A repeated line replaces the earlier
+     * one, and an ego with no line keeps the 255 {@link EgoItem}'s constructor gives. An empty figure
+     * cannot arrive here: the {@code INTEGER} rule of {@code EgoItemsLexer.g4} needs at least one
+     * digit, and C refuses a missing field.
      *
      * <p>Function parseMinCombat coded before 261217, commented in full on 261217 (empty-text
-     * claim corrected on 261217).
+     * claim corrected on 261217 and, with the default value gone, 261228).
      *
      * @param directive the {@code min-combat} directive: the to-hit, to-damage and to-AC floors
      * @param filename  the file being read, named in a failure message
@@ -767,9 +752,9 @@ public class EgoItemAssembler implements Assembler<EgoItemParseRecord, List<EgoI
     private void parseMinCombat(Directive directive, String filename, EgoItem egoItem) {
         checkStart(directive, filename, 3, "minimum combat");
         
-        int toH = ParseUtils.parseIntString(EGO_ITEM_NAME, directive.values().getFirst(), directive.line(), filename, "minimum to hit", NO_MINIMUM);
-        int toD = ParseUtils.parseIntString(EGO_ITEM_NAME, directive.values().get(1), directive.line(), filename, "minimum to damage", NO_MINIMUM);
-        int toA = ParseUtils.parseIntString(EGO_ITEM_NAME, directive.values().getLast(), directive.line(), filename, "minimum to AC", NO_MINIMUM);
+        int toH = ParseUtils.parseIntString(EGO_ITEM_NAME, directive.values().getFirst(), directive.line(), filename, "minimum to hit");
+        int toD = ParseUtils.parseIntString(EGO_ITEM_NAME, directive.values().get(1), directive.line(), filename, "minimum to damage");
+        int toA = ParseUtils.parseIntString(EGO_ITEM_NAME, directive.values().getLast(), directive.line(), filename, "minimum to AC");
         
         egoItem.setMinToHit(toH);
         egoItem.setMinToDam(toD);

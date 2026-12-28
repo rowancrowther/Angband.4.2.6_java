@@ -334,7 +334,7 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      *
      * <p>Enum HatesIgnores coded before 261219, commented in full on 261219.
      */
-    private enum HatesIgnores {
+    public enum HatesIgnores {
         /** The tag is a prefix of {@code HATES}: the base's kinds are damaged by the element. */
         HATES,
         /** The tag is a prefix of {@code IGNORE}: the base's kinds are not damaged by it. */

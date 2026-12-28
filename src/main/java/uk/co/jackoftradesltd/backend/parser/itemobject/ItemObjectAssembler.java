@@ -337,7 +337,7 @@ public class ItemObjectAssembler implements Assembler<ItemObjectParseRecord, Lis
                     }
                     // These two checks are find_value_arg's (datafile.c): strtol in base 10 must
                     // stop on the closing bracket, and a value at INT_MIN or INT_MAX is refused.
-                    if (ParseUtils.nonDigitFound(value, ParseUtils.Radix.DECIMAL)) {
+                    if (ParseUtils.nonDigitFound(value)) {
                         throw createError(line, filename, "a non-digit found in the element value: ", value);
                     }
                     int resistance = ParseUtils.parseIntString("Object kind", value, line, filename, "resistance", ParseUtils.Radix.DECIMAL);

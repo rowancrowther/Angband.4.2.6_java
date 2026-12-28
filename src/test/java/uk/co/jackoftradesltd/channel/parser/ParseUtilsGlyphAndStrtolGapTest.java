@@ -57,7 +57,7 @@ class ParseUtilsGlyphAndStrtolGapTest {
     }
 
     private static int base10(String text) {
-        return ParseUtils.parseIntString("Test", text, 1, "test.txt", "token", false);
+        return ParseUtils.parseIntString("Test", text, 1, "test.txt", "token", ParseUtils.Radix.DECIMAL);
     }
 
     @ParameterizedTest(name = "[{index}] \"{0}\" reads as {1} in base 0 and {2} in base 10")

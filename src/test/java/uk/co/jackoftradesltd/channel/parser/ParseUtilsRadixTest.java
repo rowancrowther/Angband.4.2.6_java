@@ -89,7 +89,7 @@ class ParseUtilsRadixTest {
 
     /** strtol finds no digit in any of these, so PARSE_ERROR_NOT_NUMBER stops the load. */
     @ParameterizedTest
-    @ValueSource(strings = {"abc", "x10", "+-5", "--5", "+x", " 5"})
+    @ValueSource(strings = {"abc", "x10", "+-5", "--5", "+x", " x"})
     void decimalWithNoDigitStopsTheLoad(String text) {
         assertThrows(DataFileParseException.class, () -> read(text, Radix.DECIMAL));
     }

@@ -48,7 +48,7 @@ class ParseUtilsStrtolTest {
     private static int read(int base, String text) {
         if (base == 0)
             return ParseUtils.parseIntString("Test", text, 1, "test.txt", "token");
-        return ParseUtils.parseIntString("Test", text, 1, "test.txt", "token", false);
+        return ParseUtils.parseIntString("Test", text, 1, "test.txt", "token", ParseUtils.Radix.DECIMAL);
     }
 
     private static Stream<Arguments> inRange() {

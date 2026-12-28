@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Artifact;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/artifact.txt} into {@link Artifact} objects - the table of named
@@ -134,29 +133,8 @@ public class ArtifactReader implements Reader<Artifact> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parses {@code filename} and returns just the assembled artifacts, in file order, unwrapped
-     * from the {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the
-     * {@code Reader<Artifact>} contract, so the list is typed and a caller holding the reader as a
-     * {@link Reader} needs no cast.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path, and on 261211 for the {@code Reader<Artifact>} type.
-     *
-     * @param filename the data file to read
-     * @return every artifact in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<Artifact> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled {@link Artifact} list (in file order)
-     * wrapped in a {@link ParseResult}. {@link #parse} is the items-only convenience over this.
+     * wrapped in a {@link ParseResult}.
      * <p>
      * This is the Java counterpart of {@code run_parse_artifact} and the {@code parse_artifact_*}
      * handlers in {@code obj-init.c}: it wires {@code ArtifactLexer}, {@code ArtifactGrammar}, the
@@ -174,12 +152,13 @@ public class ArtifactReader implements Reader<Artifact> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 to point to the full list of
      * refused records, and on 261227 once {@code extract} became a lambda, and on 261228 for the
-     * {@code @NotNull} return.
+     * {@code @NotNull} return, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the artifact data file to read
      * @return every artifact in the file, in file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<Artifact> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ArtifactLexer::new,

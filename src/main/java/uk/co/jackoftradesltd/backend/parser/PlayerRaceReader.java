@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerRace;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code p_race.txt} into {@link PlayerRace}s by driving {@code PlayerRaceLexer} and
@@ -88,23 +87,6 @@ public class PlayerRaceReader implements Reader<PlayerRace> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled races in file order, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it does
-     * there.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the player-race data file to read
-     * @return every race in the file, in file order
-     * @throws IOException if the file cannot be opened or read
-     */
-    @Override
-    public @NotNull List<PlayerRace> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerRace}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_p_race} followed by
      * {@code finish_parse_p_race}, and the entry point {@code PlayerDataLoader.loadPlayerRaces()}
@@ -122,12 +104,14 @@ public class PlayerRaceReader implements Reader<PlayerRace> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for the history chart wording
-     * and the names C resolves, and on 261228 for the resist figure.
+     * and the names C resolves, and on 261228 for the resist figure, and on 261228 when it replaced
+     * {@code parse} in {@link Reader}.
      *
      * @param filename the player-race data file to load
      * @return every race in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
+    @Override
     public @NotNull ParseResult<PlayerRace> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PlayerRaceLexer::new,

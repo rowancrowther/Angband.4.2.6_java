@@ -950,45 +950,32 @@ class MonsterReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameRacesAsParseWithResults() throws IOException {
-        List<String> viaParse = new MonsterReader().parse(MONSTER_FILE).stream().map(MonsterRace::getName).toList();
-        List<String> viaResults = real.items().stream().map(MonsterRace::getName).toList();
-
-        assertEquals(viaResults, viaParse);
-    }
-
-    @Test
-    void aMissingFileThrowsFromBothEntryPoints() {
+    void aMissingFileThrows() {
         String absent = tempDir.resolve("absent.txt").toString();
 
         assertThrows(IOException.class, () -> new MonsterReader().parseWithResults(absent));
-        assertThrows(IOException.class, () -> new MonsterReader().parse(absent));
     }
 
     @Test
-    void aSyntaxErrorEndsTheLoadThroughBothEntryPoints() throws IOException {
+    void aSyntaxErrorEndsTheLoad() throws IOException {
         Path file = tempDir.resolve("syntax.txt");
         Files.writeString(file, "name:Nope\nbase:townsfolk\nspeed:fast\n");
 
-        assertThrows(ParseCancellationException.class, () -> new MonsterReader().parse(file.toString()));
         assertThrows(ParseCancellationException.class, () -> new MonsterReader().parseWithResults(file.toString()));
     }
 
     /**
-     * A record the assembler refuses ends the load through {@code parse} as well as through
-     * {@code parseWithResults}, as C ends it on the first parser error. {@code parse} unwraps the
-     * result and so must not swallow the throw, and the good record before the bad one is lost with
-     * it. An unresolved {@code base:} is refused by {@code parse_monster_base}.
+     * A record the assembler refuses ends the load, as C ends it on the first parser error, and the
+     * good record before the bad one is lost with it. An unresolved {@code base:} is refused by {@code parse_monster_base}.
      *
-     * <p>Function aRefusedRecordEndsTheLoadThroughBothEntryPoints coded on 261211, commented in full
+     * <p>Function aRefusedRecordEndsTheLoad coded on 261211, commented in full
      * on 261211.
      */
     @Test
-    void aRefusedRecordEndsTheLoadThroughBothEntryPoints() throws IOException {
+    void aRefusedRecordEndsTheLoad() throws IOException {
         Path file = tempDir.resolve("refused.txt");
         Files.writeString(file, rec("Good") + "name:Bad\nbase:notabase\ncolor:w\nglyph:t\n");
 
-        assertThrows(DataFileParseException.class, () -> new MonsterReader().parse(file.toString()));
         assertThrows(DataFileParseException.class, () -> new MonsterReader().parseWithResults(file.toString()));
     }
 

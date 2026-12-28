@@ -437,17 +437,6 @@ class PlayerTimedReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameEffectsAsParseWithResults() throws IOException {
-        List<PlayerTimedEffect> viaParse = new PlayerTimedReader().parse(REAL_FILE);
-        List<PlayerTimedEffect> viaResults = new PlayerTimedReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        for (int i = 0; i < viaParse.size(); i++) {
-            assertEquals(viaResults.get(i).getName(), viaParse.get(i).getName());
-        }
-    }
-
-    @Test
     void aMissingFileIsAnIOExceptionWhereCQuits() {
         assertThrows(IOException.class,
                 () -> new PlayerTimedReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
@@ -470,7 +459,7 @@ class PlayerTimedReaderTest {
     /**
      * A file of nothing but comments and blank lines has no {@code name:} line, so C's
      * {@code run_parse_player_timed} reads it without error and leaves every effect as it was; here
-     * it loads an empty list, and {@link PlayerTimedReader#parse} gives the same.
+     * it loads an empty list.
      *
      * <p>Function aFileOfOnlyCommentsLoadsAnEmptyListAsInC coded on 261212, commented in full on 261212.
      */
@@ -480,20 +469,6 @@ class PlayerTimedReaderTest {
         Files.writeString(file, "# File: player_timed.txt\n\n# nothing else\n\n");
 
         assertTrue(new PlayerTimedReader().parseWithResults(file.toString()).items().isEmpty());
-        assertTrue(new PlayerTimedReader().parse(file.toString()).isEmpty());
-    }
-
-    /**
-     * {@link PlayerTimedReader#parse} on a missing file is an {@code IOException} too, as C's
-     * {@code parse_file_quit_not_found} quits for either entry.
-     *
-     * <p>Function parseOnAMissingFileIsAnIOExceptionWhereCQuits coded on 261212, commented in full on
-     * 261212.
-     */
-    @Test
-    void parseOnAMissingFileIsAnIOExceptionWhereCQuits() {
-        assertThrows(IOException.class,
-                () -> new PlayerTimedReader().parse(tempDir.resolve("absent-too.txt").toString()));
     }
 
     /**
@@ -512,8 +487,8 @@ class PlayerTimedReaderTest {
         Files.writeString(second, "name:BLIND\n");
         PlayerTimedReader reader = new PlayerTimedReader();
 
-        assertEquals(2, reader.parse(first.toString()).size());
-        List<PlayerTimedEffect> again = reader.parse(second.toString());
+        assertEquals(2, reader.parseWithResults(first.toString()).items().size());
+        List<PlayerTimedEffect> again = reader.parseWithResults(second.toString()).items();
 
         assertEquals(1, again.size());
         assertEquals(TimedEffect.TMD_BLIND, again.get(0).getName());

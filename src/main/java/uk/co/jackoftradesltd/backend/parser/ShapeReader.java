@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerShape;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code shape.txt} into {@link PlayerShape}s by driving {@code ShapeLexer} and
@@ -84,24 +83,6 @@ public class ShapeReader implements Reader<PlayerShape> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled shapes in reverse file order, as C's list
-     * is, unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any error
-     * throws exactly as it does there.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path, and on 261212 for the reversed list order.
-     *
-     * @param filename the data file to read
-     * @return every player shape in the file, in reverse file order, each holding its place in the
-     *         file as its {@code sidx}
-     * @throws IOException if the file cannot be opened or read
-     */
-    @Override
-    public @NotNull List<PlayerShape> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerShape}s, in reverse file order
      * as C's list is, wrapped in a {@link ParseResult}. This is the Java form of C's
      * {@code run_parse_shape} followed by {@code finish_parse_shape}.
@@ -115,13 +96,15 @@ public class ShapeReader implements Reader<PlayerShape> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for the reversed list order, and
-     * on 261228 for the {@code @NotNull} parameter and the unreadable number.
+     * on 261228 for the {@code @NotNull} parameter and the unreadable number, and on 261228 when it
+     * replaced {@code parse} in {@link Reader}.
      *
      * @param filename the shape data file to read
      * @return every player shape in the file, in reverse file order, each holding its place in the
      *         file as its {@code sidx}
      * @throws IOException if the file cannot be opened or read
      */
+    @Override
     public @NotNull ParseResult<PlayerShape> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ShapeLexer::new,

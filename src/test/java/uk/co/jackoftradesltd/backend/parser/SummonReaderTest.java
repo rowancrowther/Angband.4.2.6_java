@@ -406,21 +406,12 @@ class SummonReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameSummonsAsParseWithResultsForTheRealFile() throws IOException {
-        List<Summon> viaParse = new SummonReader().parse(REAL_FILE);
-        List<Summon> viaResults = new SummonReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.stream().map(Summon::getName).toList(),
-                viaParse.stream().map(Summon::getName).toList());
-    }
-
-    @Test
     void parseThrowsOnAnAssemblerFaultToo() throws IOException {
         String body = plainSummon("GOOD") + summon("BAD", "NOTREAL", "0", "", "bad msgt");
         Path file = tempDir.resolve("parse-fault.txt");
         Files.writeString(file, body);
 
-        assertThrows(DataFileParseException.class, () -> new SummonReader().parse(file.toString()));
+        assertThrows(DataFileParseException.class, () -> new SummonReader().parseWithResults(file.toString()));
     }
 
     @Test
@@ -428,7 +419,7 @@ class SummonReaderTest {
         Path file = tempDir.resolve("parse-hard.txt");
         Files.writeString(file, "msgt:SUM_MONSTER\nuniques:0\ndesc:orphan\n");
 
-        assertThrows(ParseCancellationException.class, () -> new SummonReader().parse(file.toString()));
+        assertThrows(ParseCancellationException.class, () -> new SummonReader().parseWithResults(file.toString()));
     }
 
     @Test
@@ -437,7 +428,6 @@ class SummonReaderTest {
         Path missing = tempDir.resolve("no-such-file.txt");
 
         assertThrows(IOException.class, () -> new SummonReader().parseWithResults(missing.toString()));
-        assertThrows(IOException.class, () -> new SummonReader().parse(missing.toString()));
     }
 
     @Test

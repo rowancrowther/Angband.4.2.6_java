@@ -215,23 +215,11 @@ class PainReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameSetsAsParseWithResults() throws IOException {
-        PainReader reader = new PainReader();
-
-        List<Integer> viaParse = reader.parse(REAL_FILE).stream().map(MonsterPain::getPainIndex).toList();
-        List<Integer> viaResults = reader.parseWithResults(REAL_FILE).items().stream()
-                .map(MonsterPain::getPainIndex).toList();
-
-        assertEquals(viaResults, viaParse);
-        assertEquals(12, viaParse.size());
-    }
-
-    @Test
     void parseThrowsOnASyntaxErrorRatherThanReturningAnEmptyList() throws IOException {
         Path file = tempDir.resolve("broken.txt");
         Files.writeString(file, "message:orphan\n");
 
-        assertThrows(ParseCancellationException.class, () -> new PainReader().parse(file.toString()));
+        assertThrows(ParseCancellationException.class, () -> new PainReader().parseWithResults(file.toString()));
     }
 
     @Test
@@ -240,7 +228,6 @@ class PainReaderTest {
         String missing = tempDir.resolve("no_such_file.txt").toString();
 
         assertThrows(IOException.class, () -> new PainReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new PainReader().parse(missing));
     }
 
     /**
@@ -257,7 +244,7 @@ class PainReaderTest {
         ParseResult<MonsterPain> result = load("no-records.txt", text);
 
         assertTrue(result.items().isEmpty());
-        assertTrue(new PainReader().parse(tempDir.resolve("no-records.txt").toString()).isEmpty());
+        assertTrue(new PainReader().parseWithResults(tempDir.resolve("no-records.txt").toString()).items().isEmpty());
     }
 
     @Test

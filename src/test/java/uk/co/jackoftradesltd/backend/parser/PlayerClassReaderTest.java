@@ -71,8 +71,7 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li><b>Two different errors on one path</b> — two distinct bad lines in one block, proving
  *       the first stops the load and the second is never reached, as C quits on the first.</li>
  *   <li><b>The reader contract</b> — what {@link PlayerClassReader} itself promises: classes in
- *       file order, {@code parse} agreeing with {@code parseWithResults}, a missing file as an
- *       {@link IOException}, and a hard grammar error returning no classes.</li>
+ *       file order, a missing file as an {@link IOException}, and a hard grammar error returning no classes.</li>
  *   <li><b>Where the grammar or assembler meets {@code init.c}</b> — inputs C accepts, refuses or
  *       treats in a particular way (flag-list separators, repeated {@code magic:}, spell caps,
  *       effect lines), each pinned as C behaves or as a recorded deviation.</li>
@@ -124,9 +123,9 @@ class PlayerClassReaderTest {
      */
     @BeforeAll
     static void seed() throws Exception {
-        savedRealms = setStatic("realms", new RealmReader().parse(REALM_FILE));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
-        savedShapes = setStatic("playerShapes", new ShapeReader().parse(SHAPE_FILE));
+        savedRealms = setStatic("realms", new RealmReader().parseWithResults(REALM_FILE).items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
+        savedShapes = setStatic("playerShapes", new ShapeReader().parseWithResults(SHAPE_FILE).items());
         savedObjectKinds = setStatic("objectKinds", equipKinds());
 
         result = new PlayerClassReader().parseWithResults(CLASS_FILE);
@@ -859,13 +858,6 @@ class PlayerClassReaderTest {
         } finally {
             setStatic("playerClasses", saved);
         }
-    }
-
-    @Test
-    void parseReturnsTheSameClassesAsParseWithResults() throws Exception {
-        List<PlayerClass> items = new PlayerClassReader().parse(CLASS_FILE);
-
-        assertEquals(namesOf(result.items()), namesOf(items));
     }
 
     /** C's {@code parse_file_quit_not_found} quits; the port throws so the loader can stop. */

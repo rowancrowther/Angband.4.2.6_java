@@ -562,20 +562,12 @@ class CurseReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameCursesAsParseWithResults() throws IOException {
-        CurseReader reader = new CurseReader();
-
-        assertEquals(reader.parseWithResults(REAL_FILE).items().stream().map(Curse::getName).toList(),
-                reader.parse(REAL_FILE).stream().map(Curse::getName).toList());
-    }
-
-    @Test
     void parseAlsoEndsTheLoadOnABadRecord() throws IOException {
         Path file = tempDir.resolve("parse-bad.txt");
         Files.writeString(file, curse("good", "type:cloak\ndesc:fine\n")
                 + curse("bad", "type:no such base\ndesc:bad\n"));
 
-        assertThrows(DataFileParseException.class, () -> new CurseReader().parse(file.toString()));
+        assertThrows(DataFileParseException.class, () -> new CurseReader().parseWithResults(file.toString()));
     }
 
     @Test

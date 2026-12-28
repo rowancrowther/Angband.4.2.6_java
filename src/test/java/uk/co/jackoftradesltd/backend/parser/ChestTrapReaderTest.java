@@ -817,15 +817,6 @@ class ChestTrapReaderTest {
     // ---- Reader surface -------------------------------------------------------
 
     @Test
-    void parseReturnsTheSameTrapsAsParseWithResults() throws IOException {
-        List<ChestTrap> viaParse = new ChestTrapReader().parse(REAL_FILE);
-
-        assertEquals(7, viaParse.size());
-        assertEquals(loadReal().stream().map(ChestTrap::getCode).toList(),
-                viaParse.stream().map(ChestTrap::getCode).toList());
-    }
-
-    @Test
     void aMissingFileIsAnIOExceptionWhereCQuits() {
         // run_parse_chest_trap uses parse_file_quit_not_found.
         assertThrows(IOException.class, () ->
@@ -865,17 +856,16 @@ class ChestTrapReaderTest {
     }
 
     /**
-     * {@code parse} only unwraps {@code parseWithResults}, so a syntax error must come out of it
-     * the same way, not as an empty list.
+     * A syntax error is thrown, not returned as an empty list.
      *
-     * <p>Function parseThrowsTheSameSyntaxErrorAsParseWithResults coded on 261211, commented in
-     * full on 261211.
+     * <p>Function aSyntaxErrorThrowsRatherThanGivingAnEmptyList coded on 261211, commented in full
+     * on 261211, renamed on 261228 when {@code parse} was removed from the readers.
      */
     @Test
-    void parseThrowsTheSameSyntaxErrorAsParseWithResults() throws IOException {
+    void aSyntaxErrorThrowsRatherThanGivingAnEmptyList() throws IOException {
         String file = tempFile("parse-syntax.txt", FULL_FILE + "effect-msg:hi\n");
 
-        assertThrows(ParseCancellationException.class, () -> new ChestTrapReader().parse(file));
+        assertThrows(ParseCancellationException.class, () -> new ChestTrapReader().parseWithResults(file));
     }
 
     @Test

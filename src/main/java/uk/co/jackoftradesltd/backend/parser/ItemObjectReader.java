@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ObjectKind;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/object.txt} into {@link ObjectKind} objects - the table of item
@@ -119,26 +118,6 @@ public class ItemObjectReader implements Reader<ObjectKind> {
     private final static Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled kinds, in file order, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the {@link Reader}
-     * contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the object data file to read
-     * @return every {@link ObjectKind} in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<ObjectKind> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link ObjectKind} list (in file order) wrapped
      * in a {@link ParseResult}.
      * <p>
@@ -157,12 +136,13 @@ public class ItemObjectReader implements Reader<ObjectKind> {
      * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
      * of the soft-error path, updated on 261211 to list an unknown element, and on 261227 once
      * {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return and the full
-     * list of refusals.
+     * list of refusals, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the object data file to read
      * @return every object kind in the file, in file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<ObjectKind> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ItemObjectLexer::new,

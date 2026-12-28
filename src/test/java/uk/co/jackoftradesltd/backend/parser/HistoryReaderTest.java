@@ -298,18 +298,12 @@ class HistoryReaderTest {
     }
 
     @Test
-    void parseReturnsTheChartsOfParseWithResultsInTheSameOrder() throws IOException {
-        // parse() is the Reader contract and parseWithResults() the loader's entry point; both read
-        // the same file, so they must give the same charts, newest first as C's list does.
-        Path file = tempDir.resolve("both.txt");
+    void chartsComeBackNewestFirstAsCsListDoes() throws IOException {
+        Path file = tempDir.resolve("order.txt");
         Files.writeString(file, record(7, 0, 100, "a") + record(3, 0, 100, "b") + record(5, 0, 100, "c"));
 
-        List<PlayerHistoryChart> viaParse = new HistoryReader().parse(file.toString());
-
-        assertEquals(List.of(5, 3, 7), viaParse.stream().map(PlayerHistoryChart::getChartNumber).toList());
-        assertEquals(new HistoryReader().parseWithResults(file.toString()).items()
-                        .stream().map(PlayerHistoryChart::getChartNumber).toList(),
-                viaParse.stream().map(PlayerHistoryChart::getChartNumber).toList());
+        assertEquals(List.of(5, 3, 7), new HistoryReader().parseWithResults(file.toString()).items()
+                .stream().map(PlayerHistoryChart::getChartNumber).toList());
     }
 
     // ---- Against the upstream file and C's parser ------------------------

@@ -30,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.game.Hint;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code hints.txt} into {@link Hint}s by driving {@code HintLexer} and {@code HintGrammar},
@@ -85,24 +84,6 @@ public class HintReader implements Reader<Hint> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled hints in C's order, the reverse of the
-     * file's, unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. A
-     * grammar error throws exactly as it does there, so an empty list only ever means a file with
-     * no hints.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261105 for
-     * the removal of the soft-error path, updated on 261211 for C's reverse order.
-     *
-     * @param filename the hint data file to read
-     * @return every hint in the file, last line first
-     * @throws IOException if the file cannot be opened or read
-     */
-    @Override
-    public @NotNull List<Hint> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Hint}s, in C's order (the reverse of
      * the file's), wrapped in a {@link ParseResult}. This is the Java form of C's
      * {@code run_parse_hints} followed by {@code finish_parse_hints}, and the entry point
@@ -114,12 +95,14 @@ public class HintReader implements Reader<Hint> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
      * 261105 for the removal of the soft-error path, updated on 261211 for C's reverse order, and
-     * on 261228 for the {@code @NotNull} return.
+     * on 261228 for the {@code @NotNull} return, and on 261228 when it replaced {@code parse} in
+     * {@link Reader}.
      *
      * @param filename the hint data file to read
      * @return every hint in the file, last line first
      * @throws IOException if the file cannot be opened or read
      */
+    @Override
     public @NotNull ParseResult<Hint> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 HintLexer::new,

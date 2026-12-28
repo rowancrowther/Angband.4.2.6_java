@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.MonsterSpellType;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/monster_spell.txt} into {@link MonsterSpellType} objects - what each
@@ -112,26 +111,6 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
     private final static Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled monster spells, last record first as in
-     * C's chain (see the class block), unwrapped from the {@link ParseResult} that
-     * {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path, and on 261211 for the reversed list order.
-     *
-     * @param filename the data file to read
-     * @return every {@link MonsterSpellType} in the file, last record first
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<MonsterSpellType> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link MonsterSpellType} list (last record
      * first as in C's chain, see the class block) wrapped in a {@link ParseResult}.
      * <p>
@@ -149,12 +128,14 @@ public class MonsterSpellReader implements Reader<MonsterSpellType> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for the reversed list order, and
      * on 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return
-     * and the full list of refusals.
+     * and the full list of refusals, and on 261228 when it replaced {@code parse} in
+     * {@link Reader}.
      *
      * @param filename the monster-spell data file to read
      * @return every monster spell in the file, last record first
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<MonsterSpellType> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 MonsterSpellLexer::new,

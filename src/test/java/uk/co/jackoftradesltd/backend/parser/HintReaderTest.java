@@ -138,7 +138,7 @@ class HintReaderTest {
                 expected.addFirst(line.substring(2));
             }
         }
-        List<Hint> hints = new HintReader().parse(REAL_FILE);
+        List<Hint> hints = new HintReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(EXPECTED_HINTS, expected.size());
         assertEquals(expected.size(), hints.size());
@@ -159,7 +159,7 @@ class HintReaderTest {
      */
     @Test
     void spotValuesAgreeWithTheUpstreamFile() throws IOException {
-        List<Hint> hints = new HintReader().parse(REAL_FILE);
+        List<Hint> hints = new HintReader().parseWithResults(REAL_FILE).items();
 
         assertEquals("Cure Critical Wounds potions will cure blindness and confusion; carry lots.",
                 hints.get(98).getHint());
@@ -378,17 +378,5 @@ class HintReaderTest {
         String missing = tempDir.resolve("nope.txt").toString();
 
         assertThrows(IOException.class, () -> new HintReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new HintReader().parse(missing));
-    }
-
-    @Test
-    void parseReturnsTheSameHintsAsParseWithResults() throws IOException {
-        List<Hint> plain = new HintReader().parse(REAL_FILE);
-        List<Hint> full = new HintReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(full.size(), plain.size());
-        for (int i = 0; i < full.size(); i++) {
-            assertEquals(full.get(i).getHint(), plain.get(i).getHint());
-        }
     }
 }

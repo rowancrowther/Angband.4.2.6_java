@@ -303,20 +303,11 @@ class SlayReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameSlaysAsParseWithResults() throws IOException {
-        List<Slay> viaParse = new SlayReader().parse(REAL_FILE);
-        List<Slay> viaResults = new SlayReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults, viaParse);
-        assertEquals(11, viaParse.size());
-    }
-
-    @Test
     void parseThrowsOnASyntaxErrorRatherThanReturningAnEmptyList() throws IOException {
         Path file = tempDir.resolve("bad-syntax.txt");
         Files.writeString(file, "name:orphan\n");
 
-        assertThrows(ParseCancellationException.class, () -> new SlayReader().parse(file.toString()));
+        assertThrows(ParseCancellationException.class, () -> new SlayReader().parseWithResults(file.toString()));
     }
 
     @Test
@@ -326,7 +317,6 @@ class SlayReaderTest {
         String missing = tempDir.resolve("no-such-file.txt").toString();
 
         assertThrows(IOException.class, () -> new SlayReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new SlayReader().parse(missing));
     }
 
     @Test

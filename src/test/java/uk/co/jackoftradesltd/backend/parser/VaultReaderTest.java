@@ -164,7 +164,7 @@ class VaultReaderTest {
 
     @Test
     void readsTheFirstVaultsFields() throws Exception {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         // C prepends each record (parse_vault_name), so the file's first vault is the tail.
         Vault round = vaults.getLast();
@@ -186,7 +186,7 @@ class VaultReaderTest {
      */
     @Test
     void rewritesAZeroMaxDepthToTheWorldMaximum() throws Exception {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         for (Vault vault : vaults) {
             assertNotEquals(0, vault.getMaxLevel(), vault.getName() + " kept a 0 maximum");
@@ -210,7 +210,7 @@ class VaultReaderTest {
      */
     @Test
     void everyLayoutMatchesItsDeclaredDimensions() throws Exception {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         for (Vault vault : vaults) {
             assertEquals(vault.getHeight(), vault.getMap().size(), vault.getName() + " row count");
@@ -229,7 +229,7 @@ class VaultReaderTest {
      */
     @Test
     void noVaultExceedsItsRoomTypeSizeCap() throws Exception {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         for (Vault vault : vaults) {
             assertTrue(vault.getHeight() <= vault.getType().getMaxHeight(),
@@ -241,7 +241,7 @@ class VaultReaderTest {
 
     @Test
     void readsTheFlagsLines() throws Exception {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         long flagged = vaults.stream().filter(v -> !v.getFlags().isEmpty()).count();
         assertEquals(EXPECTED_FLAGGED, flagged);
@@ -260,7 +260,7 @@ class VaultReaderTest {
      */
     @Test
     void resolvesEveryVaultType() throws Exception {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         for (Vault vault : vaults) {
             assertNotNull(vault.getType(), vault.getName());
@@ -632,42 +632,10 @@ class VaultReaderTest {
         assertEquals("####. ###", vault.getMapLines());
     }
 
-    /**
-     * {@link VaultReader#parse} is {@link VaultReader#parseWithResults} with the
-     * {@link ParseResult} unwrapped: the same items, in the same order.
-     *
-     * <p>Function parseReturnsTheSameItemsAsParseWithResults coded before 261212, comment
-     * corrected on 261212 for the removal of the soft-error path.
-     */
-    @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        VaultReader reader = new VaultReader();
-
-        List<Vault> viaParse = reader.parse(REAL_FILE);
-        List<Vault> viaResults = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        assertEquals(viaResults.stream().map(Vault::getName).toList(),
-                viaParse.stream().map(Vault::getName).toList());
-    }
-
     @Test
     void aMissingFileThrows() {
         assertThrows(IOException.class,
                 () -> new VaultReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
-    }
-
-    /**
-     * {@code parse} is the unwrapping shortcut, so a missing file must fail the same way it does
-     * through {@code parseWithResults}: C's {@code run_parse_vault} is
-     * {@code parse_file_quit_not_found}, which quits rather than returning an empty list.
-     *
-     * <p>Function parseAlsoThrowsOnAMissingFile coded on 261212, commented in full on 261212.
-     */
-    @Test
-    void parseAlsoThrowsOnAMissingFile() {
-        assertThrows(IOException.class,
-                () -> new VaultReader().parse(tempDir.resolve("absent.txt").toString()));
     }
 
     /**
@@ -682,7 +650,7 @@ class VaultReaderTest {
     void aFileOfOnlyCommentsAndBlankLinesLoadsAnEmptyList() throws IOException {
         String path = tempFile("comments.txt", "# a comment\n\n   \n# another\n");
 
-        assertTrue(new VaultReader().parse(path).isEmpty());
+        assertTrue(new VaultReader().parseWithResults(path).items().isEmpty());
     }
 
     /**
@@ -696,8 +664,8 @@ class VaultReaderTest {
         VaultReader reader = new VaultReader();
         String path = tempFile("one.txt", GOOD_RECORD + "\n");
 
-        List<Vault> first = reader.parse(path);
-        List<Vault> second = reader.parse(path);
+        List<Vault> first = reader.parseWithResults(path).items();
+        List<Vault> second = reader.parseWithResults(path).items();
 
         assertNotSame(first, second);
         assertEquals(1, first.size());
@@ -726,7 +694,7 @@ class VaultReaderTest {
      */
     @Test
     void theListRunsFromTheLastVaultInTheFileToTheFirst() throws IOException {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         assertEquals("Golden Flower ", vaults.getFirst().getName());
         assertEquals("Round", vaults.getLast().getName());
@@ -764,7 +732,7 @@ class VaultReaderTest {
      */
     @Test
     void theShippedFileHasTheExpectedNumberOfEachType() throws IOException {
-        List<Vault> vaults = new VaultReader().parse(REAL_FILE);
+        List<Vault> vaults = new VaultReader().parseWithResults(REAL_FILE).items();
 
         java.util.Map<RoomType, Long> counts = new java.util.EnumMap<>(RoomType.class);
         for (Vault vault : vaults) {
@@ -860,7 +828,7 @@ class VaultReaderTest {
      * {@code PARSE_ERROR_MISSING_RECORD_HEADER} when no {@code name:} has made a vault yet, so a
      * directive ahead of the first {@code name:} ends the load. {@code VaultGrammar} opens every
      * record with {@code name:}, so each of the other eight directives is a syntax error here, and
-     * both entry points throw a {@code ParseCancellationException} instead of a
+     * the reader throws a {@code ParseCancellationException} instead of a
      * {@code DataFileParseException}. The difference is in the exception, not in whether the load
      * stops.
      *
@@ -875,7 +843,6 @@ class VaultReaderTest {
             VaultReader reader = new VaultReader();
 
             assertThrows(ParseCancellationException.class, () -> reader.parseWithResults(path), line);
-            assertThrows(ParseCancellationException.class, () -> reader.parse(path), line);
         }
     }
 
@@ -1006,18 +973,16 @@ class VaultReaderTest {
     }
 
     /**
-     * A grammar error is thrown from both entry points, so {@link VaultReader#parse} can no longer
-     * mistake it for a file with no vaults.
+     * A grammar error is thrown, so it cannot be mistaken for a file with no vaults.
      *
-     * <p>Function bothEntryPointsThrowOnAGrammarError coded on 261104, commented in full on 261104.
+     * <p>Function aGrammarErrorThrows coded on 261104, commented in full on 261104.
      * It replaces parseCannotTellAHardErrorFromAnEmptyFile.
      */
     @Test
-    void bothEntryPointsThrowOnAGrammarError() throws IOException {
+    void aGrammarErrorThrows() throws IOException {
         String path = tempFile("garbage.txt", "this is not a vault\n");
         VaultReader reader = new VaultReader();
 
-        assertThrows(ParseCancellationException.class, () -> reader.parse(path));
         assertThrows(ParseCancellationException.class, () -> reader.parseWithResults(path));
     }
 

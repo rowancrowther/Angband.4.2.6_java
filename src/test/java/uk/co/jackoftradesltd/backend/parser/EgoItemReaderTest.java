@@ -102,16 +102,16 @@ class EgoItemReaderTest {
      */
     @BeforeAll
     static void seed() throws Exception {
-        savedPains = setStatic("monsterPains", new PainReader().parse(PAIN_FILE));
-        savedBases = setStatic("monsterBases", new MonsterBaseReader().parse(BASE_FILE));
-        savedSummons = setStatic("summons", new SummonReader().parse(SUMMON_FILE));
-        savedSlays = setStatic("slays", new SlayReader().parse(SLAY_FILE));
-        savedBrands = setStatic("brands", new BrandReader().parse(BRAND_FILE));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
-        savedCurses = setStatic("curses", new CurseReader().parse(CURSE_FILE));
-        savedShapes = setStatic("playerShapes", new ShapeReader().parse(SHAPE_FILE));
-        savedObjectKinds = setStatic("objectKinds", new ItemObjectReader().parse(OBJECT_FILE));
-        savedActivations = setStatic("activations", new ActivationReader().parse(ACTIVATION_FILE));
+        savedPains = setStatic("monsterPains", new PainReader().parseWithResults(PAIN_FILE).items());
+        savedBases = setStatic("monsterBases", new MonsterBaseReader().parseWithResults(BASE_FILE).items());
+        savedSummons = setStatic("summons", new SummonReader().parseWithResults(SUMMON_FILE).items());
+        savedSlays = setStatic("slays", new SlayReader().parseWithResults(SLAY_FILE).items());
+        savedBrands = setStatic("brands", new BrandReader().parseWithResults(BRAND_FILE).items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
+        savedCurses = setStatic("curses", new CurseReader().parseWithResults(CURSE_FILE).items());
+        savedShapes = setStatic("playerShapes", new ShapeReader().parseWithResults(SHAPE_FILE).items());
+        savedObjectKinds = setStatic("objectKinds", new ItemObjectReader().parseWithResults(OBJECT_FILE).items());
+        savedActivations = setStatic("activations", new ActivationReader().parseWithResults(ACTIVATION_FILE).items());
     }
 
     /**
@@ -276,11 +276,11 @@ class EgoItemReaderTest {
      * <p>Function withNumberedKinds coded on 261228, commented in full on 261228.
      */
     private static void withNumberedKinds(Body body) throws Exception {
-        Object bases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
+        Object bases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
         Object kinds = setStatic("objectKinds", new ArrayList<ObjectKind>());
         Object index = setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
         try {
-            for (ObjectKind kind : new ItemObjectReader().parse(OBJECT_FILE)) {
+            for (ObjectKind kind : new ItemObjectReader().parseWithResults(OBJECT_FILE).items()) {
                 ObjectRegistry.addObjectKind(kind);
             }
             body.run();
@@ -861,28 +861,13 @@ class EgoItemReaderTest {
         // as an exception for the caller to treat as fatal.
         String missing = tempDir.resolve("absent.txt").toString();
         assertThrows(IOException.class, () -> new EgoItemReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new EgoItemReader().parse(missing));
     }
 
     @Test
-    void parseReturnsTheSameEgosAsParseWithResultsInFileOrder() throws Exception {
-        EgoItemReader reader = new EgoItemReader();
-        List<EgoItem> viaParse = reader.parse(REAL_FILE);
-        List<EgoItem> viaResults = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(107, viaParse.size());
-        assertEquals(viaResults.size(), viaParse.size());
-        for (int i = 0; i < viaParse.size(); i++) {
-            assertEquals(render(viaResults.get(i)), render(viaParse.get(i)), "record " + i);
-        }
-    }
-
-    @Test
-    void bothEntryPointsThrowOnASyntaxError() throws IOException {
+    void aSyntaxErrorThrows() throws IOException {
         Path file = tempDir.resolve("bad-directive.txt");
         Files.writeString(file, "bogus:1\n");
 
-        assertThrows(ParseCancellationException.class, () -> new EgoItemReader().parse(file.toString()));
         assertThrows(ParseCancellationException.class, () -> new EgoItemReader().parseWithResults(file.toString()));
     }
 

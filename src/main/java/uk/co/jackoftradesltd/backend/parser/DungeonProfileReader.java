@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.profiles.dungeon.CaveProfile;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code lib/gamedata/dungeon_profile.txt} into {@link CaveProfile}s. The four
@@ -108,30 +107,6 @@ public class DungeonProfileReader implements Reader<CaveProfile> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parses {@code filename} and returns just the assembled cave profiles, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives.
-     *
-     * <p>Any error throws exactly as it does there, so there is no partial result, as in C. The C
-     * counterpart is the {@code profile_parser} run as a whole ({@code generate.c}, started by
-     * {@code run_template_parser}).
-     *
-     * <p>Function parse coded before 260915, commented in full on 261211 (first written 261019;
-     * updated 261105 for the removal of the soft-error path).
-     *
-     * @param filename the data file to read
-     * @return the cave profiles read from the file, in file order
-     * @throws IOException if the file cannot be read
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a lexer or
-     *         syntax error
-     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if a profile or room
-     *         name matches no builder, or a value has no digit to read
-     */
-    @Override
-    public @NotNull List<CaveProfile> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled profiles, in file order, wrapped in a
      * {@link ParseResult}.
      *
@@ -148,7 +123,7 @@ public class DungeonProfileReader implements Reader<CaveProfile> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261211 (first written
      * 261019; updated 261105 for the removal of the soft-error path, and 261211 to put a non-number
      * with the syntax errors and then to split off a hex-letter non-number, which now reaches
-     * {@code ParseUtils}).
+     * {@code ParseUtils}), and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the data file to read
      * @return every cave profile in the file, in file order
@@ -158,6 +133,7 @@ public class DungeonProfileReader implements Reader<CaveProfile> {
      * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if a profile or room
      *         name matches no builder, or a value has no digit to read
      */
+    @Override
     public @NotNull ParseResult<CaveProfile> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 DungeonProfileLexer::new,

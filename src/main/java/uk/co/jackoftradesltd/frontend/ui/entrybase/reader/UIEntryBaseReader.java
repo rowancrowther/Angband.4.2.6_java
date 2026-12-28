@@ -19,7 +19,6 @@ package uk.co.jackoftradesltd.frontend.ui.entrybase.reader;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
@@ -30,7 +29,6 @@ import uk.co.jackoftradesltd.frontend.ui.entrybase.antlr4.uientrybase.UIEntryBas
 import uk.co.jackoftradesltd.frontend.ui.entrybase.assembler.UIEntryBaseAssembler;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code ui_entry_base.txt}, the templates that {@code ui_entry.txt} records name in their
@@ -65,34 +63,17 @@ public class UIEntryBaseReader implements Reader<UIEntry> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the template entries. It is exactly
-     * {@code parseWithResults(filename).items()}, and any lexer, grammar or assembler error is
-     * thrown out of it, as from {@link #parseWithResults}.
-     *
-     * <p>Function parse coded before 261227, commented in full on 261227.
-     *
-     * @param filename the path of the data file, normally {@code lib/gamedata/ui_entry_base.txt}
-     * @return the template entries, one per distinct name in order of first appearance, never null
-     * @throws IOException if the file cannot be read or does not exist
-     */
-    @NotNull
-    @Contract("_ -> !null")
-    @Override
-    public List<UIEntry> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Runs the full lexer &rarr; parser &rarr; assembler pipeline for
      * {@code ui_entry_base.txt} through {@link GrammarDriver#run} and returns the
-     * assembled entries. This is the method {@link #parse(String)} delegates to.
+     * assembled entries.
      * Every error is fatal and none is caught here: a syntax error is thrown as a
      * {@code ParseCancellationException} by {@link GrammarDriver#run}, and a record the
      * assembler refuses as a {@code DataFileParseException}.
      *
      * <p>Method parseWithResults coded before 261104, commented in full on 261104
      * for the removal of the soft-error path, updated on 261227 once {@code extract}
-     * became a lambda and for the merge of a repeated name.
+     * became a lambda and for the merge of a repeated name, and on 261228 when it replaced
+     * {@code parse} in {@link Reader}.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} carrying the assembled {@code TEMPLATE_ONLY}
@@ -101,7 +82,8 @@ public class UIEntryBaseReader implements Reader<UIEntry> {
      * @throws IOException if the file cannot be found or its {@code CharStream}
      *                     cannot be created
      */
-    public ParseResult<UIEntry> parseWithResults(@NotNull String filename) throws IOException {
+    @Override
+    public @NotNull ParseResult<UIEntry> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 UIEntryBaseLexer::new,
                 UIEntryBaseGrammar::new,

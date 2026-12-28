@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.profiles.room.RoomTemplate;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code room_template.txt} into a list of {@link RoomTemplate}s. The four
@@ -109,25 +108,6 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the file and return just the assembled room templates, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives.
-     *
-     * <p>Any error throws exactly as it does there, so there is no partial result, as in C. The C
-     * counterpart is the {@code room_parser} run as a whole ({@code generate.c}).
-     *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to parse
-     * @return every room template in the file, in reverse file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<RoomTemplate> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled templates, in reverse file order, wrapped
      * in a {@link ParseResult}.
      *
@@ -143,12 +123,14 @@ public class RoomProfileReader implements Reader<RoomTemplate> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
      * 261105 for the removal of the soft-error path, comments updated on 261212 for the layout, and
-     * on 261228 for the {@code @NotNull} return.
+     * on 261228 for the {@code @NotNull} return, and on 261228 when it replaced {@code parse} in
+     * {@link Reader}.
      *
      * @param filename the data file to parse
      * @return every room template in the file, in reverse file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<RoomTemplate> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 RoomProfileLexer::new,

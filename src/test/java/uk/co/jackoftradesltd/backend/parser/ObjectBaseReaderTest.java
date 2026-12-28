@@ -431,20 +431,6 @@ class ObjectBaseReaderTest {
         assertEquals(TValue.TV_NONE, items.get(34).gettVal());
     }
 
-    @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        ObjectBaseReader reader = new ObjectBaseReader();
-
-        List<ObjectBase> viaParse = reader.parse(REAL_FILE);
-        List<ObjectBase> viaResults = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        for (int i = 0; i < viaResults.size(); i++) {
-            assertEquals(viaResults.get(i).gettVal(), viaParse.get(i).gettVal());
-            assertEquals(viaResults.get(i).getName(), viaParse.get(i).getName());
-        }
-    }
-
     // ---- The two error channels ------------------------------------------
 
     /**
@@ -452,23 +438,20 @@ class ObjectBaseReaderTest {
      * the file will not open. Java surfaces that as an {@link IOException} and lets the caller decide.
      */
     @Test
-    void aMissingFileIsAnIOExceptionOnBothEntryPoints() {
+    void aMissingFileIsAnIOException() {
         String missing = tempDir.resolve("no-such-file.txt").toString();
 
-        assertThrows(IOException.class, () -> new ObjectBaseReader().parse(missing));
         assertThrows(IOException.class, () -> new ObjectBaseReader().parseWithResults(missing));
     }
 
-    /** A syntax error ends the load on both entry points; {@code parse} no longer hides it. */
+    /** A syntax error ends the load. */
     @Test
-    void aSyntaxErrorEndsTheLoadOnBothEntryPoints() throws IOException {
+    void aSyntaxErrorEndsTheLoad() throws IOException {
         // A record directive before any name: is a syntax error here and in C
         // (PARSE_ERROR_MISSING_RECORD_HEADER), so this stays one however the grammar loosens.
         String file = tempFile("syntax.txt", DEFAULTS + "break:5\nname:sword:S~\ngraphics:white\n");
 
         assertThrows(ParseCancellationException.class, () -> new ObjectBaseReader().parseWithResults(file));
-
-        assertThrows(ParseCancellationException.class, () -> new ObjectBaseReader().parse(file));
     }
 
     /**

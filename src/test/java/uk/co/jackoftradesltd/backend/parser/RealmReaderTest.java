@@ -97,7 +97,7 @@ class RealmReaderTest {
 
     @Test
     void everyFieldResolvesForTheArcaneRealm() throws Exception {
-        MagicRealm arcane = byName(new RealmReader().parse(REAL_FILE), "arcane");
+        MagicRealm arcane = byName(new RealmReader().parseWithResults(REAL_FILE).items(), "arcane");
         assertNotNull(arcane);
 
         assertEquals(Stats.STAT_INT, field(arcane, "stat"));
@@ -109,7 +109,7 @@ class RealmReaderTest {
 
     @Test
     void eachRealmKeepsItsOwnStatVerbNounsFromTheRealFile() throws Exception {
-        List<MagicRealm> realms = new RealmReader().parse(REAL_FILE);
+        List<MagicRealm> realms = new RealmReader().parseWithResults(REAL_FILE).items();
 
         // Expected values are lib/gamedata/realm.txt in the C tree.
         assertEquals(Stats.STAT_WIS, field(byName(realms, "divine"), "stat"));
@@ -261,7 +261,7 @@ class RealmReaderTest {
         // C: parse_realm_name pushes each new realm onto the head (realm->next = h) and
         // finish_parse_realm keeps that list, so realm.txt's arcane, divine, nature, shadow
         // is walked as shadow, nature, divine, arcane.
-        List<MagicRealm> realms = new RealmReader().parse(REAL_FILE);
+        List<MagicRealm> realms = new RealmReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(List.of("shadow", "nature", "divine", "arcane"),
                 realms.stream().map(MagicRealm::getName).toList());
@@ -275,7 +275,7 @@ class RealmReaderTest {
                 {"nature", "STAT_WIS", "chant", "verse", "nature book"},
                 {"divine", "STAT_WIS", "recite", "prayer", "prayer book"},
                 {"arcane", "STAT_INT", "cast", "spell", "magic book"}};
-        List<MagicRealm> realms = new RealmReader().parse(REAL_FILE);
+        List<MagicRealm> realms = new RealmReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(expected.length, realms.size());
         for (int i = 0; i < expected.length; i++) {
@@ -296,19 +296,16 @@ class RealmReaderTest {
     }
 
     /**
-     * {@code parse} and {@code parseWithResults} give the same realms for a clean file.
+     * A clean one-record file gives one realm.
      *
-     * <p>Function parseAndParseWithResultsAgree coded on 261104, commented in full on 261104. It
-     * replaces parseDiscardsTheErrorsThatParseWithResultsKeeps, whose soft error went with the
-     * {@code record-count:} header.
+     * <p>Function aCleanFileOfOneRealmGivesOneRealm coded on 261104, commented in full on 261104,
+     * renamed on 261228 when {@code parse} was removed from the readers.
      */
     @Test
-    void parseAndParseWithResultsAgree() throws IOException {
-        String text = realm("good", "INT", "magic book");
-        Path file = tempDir.resolve("both-forms.txt");
-        Files.writeString(file, text);
+    void aCleanFileOfOneRealmGivesOneRealm() throws IOException {
+        Path file = tempDir.resolve("one-realm.txt");
+        Files.writeString(file, realm("good", "INT", "magic book"));
 
-        assertEquals(1, new RealmReader().parse(file.toString()).size());
         assertEquals(1, new RealmReader().parseWithResults(file.toString()).items().size());
     }
 

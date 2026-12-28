@@ -89,8 +89,8 @@ class PlayerRaceReaderTest {
      */
     @BeforeAll
     static void seed() throws Exception {
-        savedBodies = setStatic("playerBodies", new BodyReader().parse(BODY_FILE));
-        savedHistories = setStatic("playerHistoryCharts", new HistoryReader().parse(HISTORY_FILE));
+        savedBodies = setStatic("playerBodies", new BodyReader().parseWithResults(BODY_FILE).items());
+        savedHistories = setStatic("playerHistoryCharts", new HistoryReader().parseWithResults(HISTORY_FILE).items());
     }
 
     /**
@@ -163,7 +163,7 @@ class PlayerRaceReaderTest {
 
     @Test
     void scalarFieldsAreParsedIncludingNegatives() throws Exception {
-        PlayerRace troll = byName(new PlayerRaceReader().parse(REAL_FILE), "Half-Troll");
+        PlayerRace troll = byName(new PlayerRaceReader().parseWithResults(REAL_FILE).items(), "Half-Troll");
         assertNotNull(troll);
 
         assertEquals(12, (int) field(troll, "raceMhp"));   // hitdie
@@ -180,7 +180,7 @@ class PlayerRaceReaderTest {
     @Test
     void statsMapKeepsTheStrIntWisDexConOrderingAndNegatives() throws Exception {
         // stats:4:-4:-2:-4:3  ->  STR INT WIS DEX CON  (order matters, negatives allowed)
-        PlayerRace troll = byName(new PlayerRaceReader().parse(REAL_FILE), "Half-Troll");
+        PlayerRace troll = byName(new PlayerRaceReader().parseWithResults(REAL_FILE).items(), "Half-Troll");
         Map<Stats, Integer> stats = field(troll, "statsAdj");
 
         assertEquals(4, (int) stats.get(Stats.STAT_STR));
@@ -192,7 +192,7 @@ class PlayerRaceReaderTest {
 
     @Test
     void skillsResolveIncludingTheRenamedMeleeBowThrowDigKeys() throws Exception {
-        PlayerRace troll = byName(new PlayerRaceReader().parse(REAL_FILE), "Half-Troll");
+        PlayerRace troll = byName(new PlayerRaceReader().parseWithResults(REAL_FILE).items(), "Half-Troll");
         Map<PlayerSkill, Integer> skills = field(troll, "skillsAdj");
 
         assertEquals(20, (int) skills.get(PlayerSkill.SKILL_TO_HIT_MELEE));   // skill-melee
@@ -200,7 +200,7 @@ class PlayerRaceReaderTest {
         assertEquals(-10, (int) skills.get(PlayerSkill.SKILL_TO_HIT_THROW));  // skill-throw
         assertEquals(-5, (int) skills.get(PlayerSkill.SKILL_DISARM_PHYS));
 
-        PlayerRace dwarf = byName(new PlayerRaceReader().parse(REAL_FILE), "Dwarf");
+        PlayerRace dwarf = byName(new PlayerRaceReader().parseWithResults(REAL_FILE).items(), "Dwarf");
         Map<PlayerSkill, Integer> dwarfSkills = field(dwarf, "skillsAdj");
         assertEquals(40, (int) dwarfSkills.get(PlayerSkill.SKILL_DIGGING));   // skill-dig
     }
@@ -208,7 +208,7 @@ class PlayerRaceReaderTest {
     @Test
     void objectFlagsGetTheOfPrefixAndSplitOnThePipe() throws Exception {
         // obj-flags:SUST_STR | REGEN  -> both flags set, OF_ prefix applied by the assembler
-        PlayerRace troll = byName(new PlayerRaceReader().parse(REAL_FILE), "Half-Troll");
+        PlayerRace troll = byName(new PlayerRaceReader().parseWithResults(REAL_FILE).items(), "Half-Troll");
         Flag<ObjectFlag> of = field(troll, "oFlags");
 
         assertTrue(of.has(ObjectFlag.OF_SUST_STR));
@@ -218,7 +218,7 @@ class PlayerRaceReaderTest {
     @Test
     void playerFlagsGetThePfPrefix() throws Exception {
         // Guards this round's fix: player-flags names carry no PF_ in the file.
-        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> races = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
 
         assertTrue(this.<Flag<PlayerFlag>>reflect(byName(races, "Hobbit"), "pFlags")
                 .has(PlayerFlag.PF_KNOW_MUSHROOM));
@@ -231,7 +231,7 @@ class PlayerRaceReaderTest {
     @Test
     void resistValuesGetTheElemPrefixAndStoreTheirLevel() throws Exception {
         // Guards this round's fix: values:RES_LIGHT[1] -> ELEM_LIGHT resist level 1
-        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> races = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
 
         Map<ElementEnum, ElementInfo> elf = field(byName(races, "Elf"), "resists");
         assertEquals(1, elf.get(ElementEnum.ELEM_LIGHT).getResLevel());
@@ -249,7 +249,7 @@ class PlayerRaceReaderTest {
         // deliberately not asserted - the registry hands out a copy per call, so that a race (and
         // in turn a player) cannot write into the loaded template.
         PlayerBody humanoid = PlayerRegistry.lookupPlayerBody(0);
-        for (PlayerRace r : new PlayerRaceReader().parse(REAL_FILE)) {
+        for (PlayerRace r : new PlayerRaceReader().parseWithResults(REAL_FILE).items()) {
             PlayerBody body = field(r, "body");
             assertNotNull(body, () -> r.getName() + " has a null body");
             assertNotSame(humanoid, body, () -> r.getName() + " shares the registry's body");
@@ -264,7 +264,7 @@ class PlayerRaceReaderTest {
 
     @Test
     void historyChartResolvesToTheReferencedChart() throws Exception {
-        PlayerRace troll = byName(new PlayerRaceReader().parse(REAL_FILE), "Half-Troll");
+        PlayerRace troll = byName(new PlayerRaceReader().parseWithResults(REAL_FILE).items(), "Half-Troll");
         PlayerHistoryChart history = field(troll, "history");
 
         assertNotNull(history);
@@ -390,7 +390,7 @@ class PlayerRaceReaderTest {
 
     @Test
     void everyRaceAgreesWithATableWorkedOutFromTheUpstreamFile() throws Exception {
-        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> races = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
         Stats[] statOrder = {Stats.STAT_STR, Stats.STAT_INT, Stats.STAT_WIS, Stats.STAT_DEX, Stats.STAT_CON};
         PlayerSkill[] skillOrder = {PlayerSkill.SKILL_DISARM_PHYS, PlayerSkill.SKILL_DISARM_MAGIC,
                 PlayerSkill.SKILL_DEVICE, PlayerSkill.SKILL_SAVE, PlayerSkill.SKILL_STEALTH,
@@ -446,7 +446,7 @@ class PlayerRaceReaderTest {
     void theRacesComeBackInFileOrderWhereCsListIsNewestFirst() throws IOException {
         // parse_p_race_name pushes each race on the head of C's list, so C's list starts at Kobold;
         // finish_parse_p_race numbers ridx down the list so Human is ridx 0. The port keeps file order.
-        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> races = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
 
         for (int i = 0; i < UPSTREAM_NAMES.length; i++) assertEquals(UPSTREAM_NAMES[i], races.get(i).getName());
     }
@@ -888,7 +888,7 @@ class PlayerRaceReaderTest {
         // it is a real uint, and findchart finds the chart numbered 0 when there is one.
         Path zeroChart = tempDir.resolve("history-with-zero.txt");
         Files.writeString(zeroChart, "chart:0:0:100\nphrase:Zero\n");
-        Object saved = setStatic("playerHistoryCharts", new HistoryReader().parse(zeroChart.toString()));
+        Object saved = setStatic("playerHistoryCharts", new HistoryReader().parseWithResults(zeroChart.toString()).items());
         try {
             PlayerRace noLine = load("no-history-zero-chart.txt", race("NoLine", "hitdie:10\n")).items().get(0);
             PlayerRace explicitZero = load("explicit-zero-chart.txt", race("Zero", "history:0\n")).items().get(0);
@@ -950,7 +950,7 @@ class PlayerRaceReaderTest {
     @Test
     void everyRaceIsNumberedFromZeroInFileOrderAsFinishParsePRaceDoes() throws Exception {
         // finish_parse_p_race gives the first race in the file ridx 0 and the last count - 1.
-        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> races = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
 
         for (int i = 0; i < races.size(); i++) {
             assertEquals(i, (int) field(races.get(i), "rIndex"), races.get(i).getName());
@@ -967,23 +967,10 @@ class PlayerRaceReaderTest {
     }
 
     @Test
-    void parseHandsBackTheSameRacesInTheSameOrderAsParseWithResults() throws Exception {
-        // parse() only unwraps parseWithResults().items(); neither adds, drops nor reorders a race.
-        List<PlayerRace> viaParse = new PlayerRaceReader().parse(REAL_FILE);
-        List<PlayerRace> viaResults = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        for (int i = 0; i < viaParse.size(); i++) {
-            assertEquals(viaResults.get(i).getName(), viaParse.get(i).getName());
-            assertEquals((int) field(viaResults.get(i), "rIndex"), (int) field(viaParse.get(i), "rIndex"));
-        }
-    }
-
-    @Test
     void theLastRaceInTheFileIsCsListHeadAndHoldsTheHighestIndex() throws Exception {
         // player-birth.c sets p->race = races, the list head: the race read last, newest first in C.
         // The port keeps file order, so that head is the final element, numbered count - 1.
-        List<PlayerRace> races = new PlayerRaceReader().parse(REAL_FILE);
+        List<PlayerRace> races = new PlayerRaceReader().parseWithResults(REAL_FILE).items();
         PlayerRace last = races.get(races.size() - 1);
 
         assertEquals(races.size() - 1, (int) field(last, "rIndex"));

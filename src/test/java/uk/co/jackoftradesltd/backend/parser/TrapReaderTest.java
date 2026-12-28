@@ -417,13 +417,6 @@ class TrapReaderTest {
     // (3) THE READER'S CONTRACT
     // =====================================================================
 
-    @Test
-    void parseReturnsTheSameTrapsAsParseWithResults() throws Exception {
-        List<TrapKind> items = new TrapReader().parse(REAL_FILE);
-
-        assertEquals(namesOf(loadReal()), namesOf(items));
-    }
-
     /** C's {@code parse_file_quit_not_found} quits; the port throws so the loader can stop. */
     @Test
     void aMissingFileIsAnIOException() {

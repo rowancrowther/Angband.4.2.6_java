@@ -137,13 +137,6 @@ class WorldReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameLevelsAsParseWithResults() throws IOException {
-        WorldReader reader = new WorldReader();
-
-        assertEquals(reader.parseWithResults(REAL_FILE).items(), reader.parse(REAL_FILE));
-    }
-
-    @Test
     void aMissingFileIsAnIoExceptionWhereCQuits() {
         assertThrows(IOException.class,
                 () -> new WorldReader().parseWithResults(tempDir.resolve("nope.txt").toString()));
@@ -234,11 +227,9 @@ class WorldReaderTest {
 
     /**
      * The message of a level number with no digits names the line the record starts on and the file
-     * being read, whichever way the file was opened. The bad record is on line 3 here, after a
+     * being read. The bad record is on line 3 here, after a
      * comment and a blank line, and in the second file after a good record as well, so a line number
-     * that stayed at 1, or was taken from the wrong record, would show. {@code parse} and
-     * {@code parseWithResults} are both checked, because the file name reaches the check through
-     * {@code parseWithResults} alone.
+     * that stayed at 1, or was taken from the wrong record, would show.
      *
      * <p>Function aDepthWithNoDigitsNamesItsLineAndFileAsInC coded on 261212, commented in full on
      * 261212, updated on 261223 for what C reports. The wording is {@code ParseUtils.parseIntString}'s.
@@ -257,8 +248,6 @@ class WorldReaderTest {
 
             assertEquals(expected, assertThrows(DataFileParseException.class,
                     () -> new WorldReader().parseWithResults(file)).getMessage());
-            assertEquals(expected, assertThrows(DataFileParseException.class,
-                    () -> new WorldReader().parse(file)).getMessage());
         }
     }
 

@@ -187,7 +187,7 @@ class NamesReaderTest {
                 expected.get(expected.size() - 1).add(line.substring(5));
             }
         }
-        List<Name> names = new NamesReader().parse(REAL_FILE);
+        List<Name> names = new NamesReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(EXPECTED_SECTIONS, expected.size());
         assertEquals(EXPECTED_SECTIONS, names.size());
@@ -201,7 +201,7 @@ class NamesReaderTest {
     /** Spot values read off the upstream file: the first, a middle and the last word of each section. */
     @Test
     void spotValuesAgreeWithTheUpstreamFile() throws IOException {
-        List<Name> names = new NamesReader().parse(REAL_FILE);
+        List<Name> names = new NamesReader().parseWithResults(REAL_FILE).items();
 
         assertEquals("adanedhel", names.get(0).getWord().get(0));
         assertEquals("yavanna", names.get(0).getWord().get(600));
@@ -541,18 +541,5 @@ class NamesReaderTest {
         String missing = tempDir.resolve("nope.txt").toString();
 
         assertThrows(IOException.class, () -> new NamesReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new NamesReader().parse(missing));
-    }
-
-    @Test
-    void parseReturnsTheSameNamesAsParseWithResults() throws IOException {
-        List<Name> plain = new NamesReader().parse(REAL_FILE);
-        List<Name> full = new NamesReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(full.size(), plain.size());
-        for (int i = 0; i < full.size(); i++) {
-            assertEquals(full.get(i).getSection(), plain.get(i).getSection());
-            assertEquals(full.get(i).getWord(), plain.get(i).getWord());
-        }
     }
 }

@@ -80,14 +80,14 @@ class ItemObjectReaderTest {
     @BeforeAll
     static void seed() throws Exception {
         // Dependency order: pains <- bases <- summons/slays; object bases + summons <- curses.
-        savedPains = setStatic("monsterPains", new PainReader().parse(PAIN_FILE));
-        savedBases = setStatic("monsterBases", new MonsterBaseReader().parse(BASE_FILE));
-        savedSummons = setStatic("summons", new SummonReader().parse(SUMMON_FILE));
-        savedSlays = setStatic("slays", new SlayReader().parse(SLAY_FILE));
-        savedBrands = setStatic("brands", new BrandReader().parse(BRAND_FILE));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
-        savedCurses = setStatic("curses", new CurseReader().parse(CURSE_FILE));
-        savedShapes = setStatic("playerShapes", new ShapeReader().parse(SHAPE_FILE));
+        savedPains = setStatic("monsterPains", new PainReader().parseWithResults(PAIN_FILE).items());
+        savedBases = setStatic("monsterBases", new MonsterBaseReader().parseWithResults(BASE_FILE).items());
+        savedSummons = setStatic("summons", new SummonReader().parseWithResults(SUMMON_FILE).items());
+        savedSlays = setStatic("slays", new SlayReader().parseWithResults(SLAY_FILE).items());
+        savedBrands = setStatic("brands", new BrandReader().parseWithResults(BRAND_FILE).items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
+        savedCurses = setStatic("curses", new CurseReader().parseWithResults(CURSE_FILE).items());
+        savedShapes = setStatic("playerShapes", new ShapeReader().parseWithResults(SHAPE_FILE).items());
     }
 
     @AfterAll
@@ -842,7 +842,7 @@ class ItemObjectReaderTest {
     @Test
     void realFileKindsComeBackInFileOrder() throws IOException {
         List<Map<String, List<String>>> expected = scanRealFile();
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(375, expected.size(), "the file as shipped holds 375 name: lines");
         assertEquals(expected.size(), kinds.size());
@@ -857,7 +857,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileOpensWithTheFourSentinelKinds() throws IOException {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(List.of("<pile>", "<unknown item>", "<unknown treasure>", "<curse object>"),
                 kinds.subList(0, 4).stream().map(ObjectKind::getName).collect(Collectors.toList()));
@@ -887,7 +887,7 @@ class ItemObjectReaderTest {
                 Map.entry("TV_FLASK", 1)));
 
         Map<String, Integer> actual = new TreeMap<>();
-        for (ObjectKind kind : new ItemObjectReader().parse(REAL_FILE)) {
+        for (ObjectKind kind : new ItemObjectReader().parseWithResults(REAL_FILE).items()) {
             actual.merge(kind.gettValue().name(), 1, Integer::sum);
         }
 
@@ -903,7 +903,7 @@ class ItemObjectReaderTest {
     @Test
     void realFileScalarsAndTextsMatchALineByLineReadingOfTheFile() throws Exception {
         List<Map<String, List<String>>> expected = scanRealFile();
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         for (int i = 0; i < expected.size(); i++) {
             Map<String, List<String>> record = expected.get(i);
@@ -961,7 +961,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileKindsLeaveTheReaderWithSvalAndIndexUnset() throws IOException {
-        for (ObjectKind kind : new ItemObjectReader().parse(REAL_FILE)) {
+        for (ObjectKind kind : new ItemObjectReader().parseWithResults(REAL_FILE).items()) {
             assertEquals(0, kind.getsVal(), kind.getName());
             assertEquals(0, kind.getKindIndex(), kind.getName());
         }
@@ -976,7 +976,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileWoodenTorchCarriesEveryFieldTheFileGives() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
         ObjectKind torch = kindNamed(kinds, "& Wooden Torch~", TValue.TV_LIGHT);
 
         assertEquals(1, (int) kindField(torch, "level"));
@@ -1003,7 +1003,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileFlaskOfOilHasItsPvalAndItsFourDescLinesJoinedWithNoSeparator() throws Exception {
-        ObjectKind flask = kindNamed(new ItemObjectReader().parse(REAL_FILE), "& Flask~ of oil", TValue.TV_FLASK);
+        ObjectKind flask = kindNamed(new ItemObjectReader().parseWithResults(REAL_FILE).items(), "& Flask~ of oil", TValue.TV_FLASK);
 
         assertEquals("7500+0d0m0", dice(flask.getPVal()));
         assertEquals("It can be used to fuel a lantern with 7500 turns of light, up to a maximum of 15000 "
@@ -1018,7 +1018,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileRingOfFlamesCombinesIgnoreResistanceTimeAndToArmour() throws Exception {
-        ObjectKind flames = kindNamed(new ItemObjectReader().parse(REAL_FILE), "Flames", TValue.TV_RING);
+        ObjectKind flames = kindNamed(new ItemObjectReader().parseWithResults(REAL_FILE).items(), "Flames", TValue.TV_RING);
 
         assertEquals("5+1d5m10", dice(flames.getToA()));
         assertEquals(1, flames.getElInfo(ElementEnum.ELEM_FIRE).getResLevel());
@@ -1036,7 +1036,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileAmuletOfTrickerySplitsItsValuesBetweenModifiersAndResistances() throws Exception {
-        ObjectKind trickery = kindNamed(new ItemObjectReader().parse(REAL_FILE), "Trickery", TValue.TV_AMULET);
+        ObjectKind trickery = kindNamed(new ItemObjectReader().parseWithResults(REAL_FILE).items(), "Trickery", TValue.TV_AMULET);
 
         assertEquals("1+0d0m4", dice(trickery.getModifier(ObjectModifier.OM_DEX)));
         assertEquals("1+0d0m2", dice(trickery.getModifier(ObjectModifier.OM_SPEED)));
@@ -1056,7 +1056,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileToArmourDiceKeepTheirBaseDiceSidesAndBonusApart() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         assertEquals("-24+4d3m0", dice(kindNamed(kinds, "Reckless Attacks", TValue.TV_RING).getToA()));
         assertEquals("0+1d5m5", dice(kindNamed(kinds, "the Magi", TValue.TV_AMULET).getToA()));
@@ -1068,7 +1068,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileWandOfLightHasChargesAndAVisMsgAndSharesItsNameWithARing() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
         ObjectKind wand = kindNamed(kinds, "Light", TValue.TV_WAND);
         ObjectKind ring = kindNamed(kinds, "Light", TValue.TV_RING);
 
@@ -1086,7 +1086,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileCureLightWoundsIsBothAPotionAndAStaff() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
         ObjectKind potion = kindNamed(kinds, "Cure Light Wounds", TValue.TV_POTION);
         ObjectKind staff = kindNamed(kinds, "Cure Light Wounds", TValue.TV_STAFF);
 
@@ -1103,7 +1103,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileDragonBreathRepeatsPileAndTheLastLineWins() throws Exception {
-        ObjectKind breath = kindNamed(new ItemObjectReader().parse(REAL_FILE), "Dragon Breath", TValue.TV_POTION);
+        ObjectKind breath = kindNamed(new ItemObjectReader().parseWithResults(REAL_FILE).items(), "Dragon Breath", TValue.TV_POTION);
 
         assertEquals(70, (int) kindField(breath, "genMultProb"));
         assertEquals("0+1d3m0", dice(kindField(breath, "stackSize")));
@@ -1115,7 +1115,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileMaceOfDisruptionCarriesTheOnlySlayAndNoKindCarriesABrand() throws IOException {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
         ObjectKind mace = kindNamed(kinds, "& Mace~ of Disruption", TValue.TV_HAFTED);
 
         assertEquals(Set.of("UNDEAD_3"), mace.getSlays().stream().map(Slay::getCode).collect(Collectors.toSet()));
@@ -1129,7 +1129,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileTeleportationRingAndAmuletEachCarryTheTeleportationCurseAtOneHundred() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         for (TValue tval : List.of(TValue.TV_RING, TValue.TV_AMULET)) {
             Map<Curse, CurseData> curses = kindField(kindNamed(kinds, "Teleportation", tval), "curses");
@@ -1146,7 +1146,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void realFileElvenCloakDescriptionIsItsTwoLinesJoinedWithNoSeparator() throws Exception {
-        ObjectKind cloak = kindNamed(new ItemObjectReader().parse(REAL_FILE), "& Elven Cloak~", TValue.TV_CLOAK);
+        ObjectKind cloak = kindNamed(new ItemObjectReader().parseWithResults(REAL_FILE).items(), "& Elven Cloak~", TValue.TV_CLOAK);
 
         assertEquals("A mantle made of curious silken material by the Galadrim that wondrously takes on "
                 + "the hues and shapes of its surroundings.", kindField(cloak, "text"));
@@ -1163,7 +1163,6 @@ class ItemObjectReaderTest {
         String missing = tempDir.resolve("no-such-object.txt").toString();
 
         assertThrows(IOException.class, () -> new ItemObjectReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new ItemObjectReader().parse(missing));
     }
 
     /**
@@ -1277,7 +1276,7 @@ class ItemObjectReaderTest {
      */
     @Test
     void absentDiceAreAZeroRandomAsInC() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
         ObjectKind pile = kindNamed(kinds, "<pile>", TValue.TV_NONE);
 
         assertEquals("0+0d0m0", dice(pile.getToH()));
@@ -2331,26 +2330,20 @@ class ItemObjectReaderTest {
     }
 
     /**
-     * {@link ItemObjectReader#parse} is only the unwrapped {@code items()} of
-     * {@link ItemObjectReader#parseWithResults}. Both walk the same file, so they hand back the same
-     * kinds in the same order. In C there is one run of {@code run_parse_object}, and
-     * {@code finish_parse_object} numbers the kinds from the first record in the file at index 0,
-     * so the first {@code name:} line is the first kind.
+     * C's {@code finish_parse_object} numbers the kinds from the first record in the file at index
+     * 0, so the first {@code name:} line is the first kind.
      *
-     * <p>Function parseGivesTheSameKindsAsParseWithResultsInFileOrder coded on 261211, commented in
-     * full on 261211.
+     * <p>Function kindsComeBackInFileOrder coded on 261211, commented in full on 261211, renamed on
+     * 261228 when {@code parse} was removed from the readers.
      */
     @Test
-    void parseGivesTheSameKindsAsParseWithResultsInFileOrder() throws IOException {
+    void kindsComeBackInFileOrder() throws IOException {
         Path file = tempDir.resolve("order.txt");
         Files.writeString(file, obj("third-last", HEAD) + obj("alpha", HEAD) + obj("middle", HEAD));
 
-        List<ObjectKind> viaParse = new ItemObjectReader().parse(file.toString());
-        List<ObjectKind> viaResults = new ItemObjectReader().parseWithResults(file.toString()).items();
-
-        List<String> expected = List.of("third-last", "alpha", "middle");
-        assertEquals(expected, viaParse.stream().map(ObjectKind::getName).collect(Collectors.toList()));
-        assertEquals(expected, viaResults.stream().map(ObjectKind::getName).collect(Collectors.toList()));
+        assertEquals(List.of("third-last", "alpha", "middle"),
+                new ItemObjectReader().parseWithResults(file.toString()).items().stream()
+                        .map(ObjectKind::getName).collect(Collectors.toList()));
     }
 
     /**
@@ -2367,8 +2360,8 @@ class ItemObjectReaderTest {
         Path file = tempDir.resolve("fresh.txt");
         Files.writeString(file, obj("one", HEAD) + obj("two", HEAD));
 
-        List<ObjectKind> first = new ItemObjectReader().parse(file.toString());
-        List<ObjectKind> second = new ItemObjectReader().parse(file.toString());
+        List<ObjectKind> first = new ItemObjectReader().parseWithResults(file.toString()).items();
+        List<ObjectKind> second = new ItemObjectReader().parseWithResults(file.toString()).items();
 
         assertEquals(2, first.size());
         assertEquals(2, second.size());

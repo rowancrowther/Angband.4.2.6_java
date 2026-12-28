@@ -334,15 +334,6 @@ class TerrainReaderTest {
     // The reader's contract
     // =====================================================================
 
-    @Test
-    void parseReturnsTheSameFeaturesAsParseWithResults() throws Exception {
-        List<Feature> items = new TerrainReader().parse(REAL_FILE);
-
-        // Feature.equals compares Flag by identity, so compare what each record is called instead.
-        assertEquals(new TerrainReader().parseWithResults(REAL_FILE).items().stream().map(Feature::getName).toList(),
-                items.stream().map(Feature::getName).toList());
-    }
-
     /** C's {@code parse_file_quit_not_found} quits; the port throws so the loader can stop. */
     @Test
     void aMissingFileIsAnIOException() {

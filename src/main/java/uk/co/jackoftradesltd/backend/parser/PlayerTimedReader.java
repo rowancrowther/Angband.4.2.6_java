@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerTimedEffect;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reader for {@code lib/gamedata/player_timed.txt}, producing one {@link PlayerTimedEffect} per
@@ -67,9 +66,9 @@ import java.util.List;
  * {@code docs/Accepted_Deviations.md} and {@code docs/Parked.md}.
  *
  * <p><b>Shape.</b> Stateless: every call builds a fresh lexer, parser and assembler, so one
- * instance can read any number of files and nothing is kept between calls. {@link #parse} is the
- * convenience entry, {@link #parseWithResults} the one the loader calls, and the lambda it hands to
- * the driver is the single grammar-specific step.
+ * instance can read any number of files and nothing is kept between calls. The loader calls
+ * {@link #parseWithResults}, and the lambda it hands to the driver is the single grammar-specific
+ * step.
  *
  * <p>Class PlayerTimedReader coded before 260915, commented in full on 261212, updated on 261105
  * for the removal of the soft-error path and the {@code record-count:} header, and on 261227 once
@@ -89,26 +88,8 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parses {@code filename} and returns just the assembled player timed effects, unwrapped from
-     * the {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it
-     * does there, and an empty file gives an empty list. Nothing is read twice: this is one call to
-     * {@link #parseWithResults} and no more.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to read
-     * @return every player timed effect in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<PlayerTimedEffect> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled {@link PlayerTimedEffect}s wrapped in a
-     * {@link ParseResult}. {@link #parse} is the items-only convenience over this.
+     * {@link ParseResult}.
      *
      * <p>The port of {@code run_parse_player_timed}. A missing file is an {@code IOException}, where
      * C quits. A hard grammar or lexer failure throws a {@code ParseCancellationException}, and an
@@ -119,12 +100,14 @@ public class PlayerTimedReader implements Reader<PlayerTimedEffect> {
      * to port, as the class description says.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
-     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return,
+     * and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the player-timed-effect data file to read
      * @return every player timed effect in the file, in file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<PlayerTimedEffect> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PlayerTimedLexer::new,

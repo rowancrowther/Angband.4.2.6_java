@@ -30,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.game.Name;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code names.txt} into {@link Name}s by driving {@code NamesLexer} and {@code NamesGrammar},
@@ -92,25 +91,6 @@ public class NamesReader implements Reader<Name> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled names, one per {@code section:} block in
-     * file order, unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any
-     * error throws exactly as it does there, so an empty list only ever means a file with no
-     * {@code section:} line: an empty or comment-only file, or one whose only {@code word:} lines
-     * come before any section and are dropped.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path, and on 261212 for the leading-word case.
-     *
-     * @param filename the names data file to read
-     * @return every name section in the file, in file order
-     * @throws IOException if the file cannot be opened or read
-     */
-    @Override
-    public @NotNull List<Name> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Name}s, in file order, wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_names} followed by the
      * reading half of {@code finish_parse_names}, and the entry point
@@ -123,12 +103,14 @@ public class NamesReader implements Reader<Name> {
      * result. A file that cannot be opened is an {@link IOException}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return.
+     * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return,
+     * and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the names data file to read
      * @return every name section in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
+    @Override
     public @NotNull ParseResult<Name> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 NamesLexer::new,

@@ -275,15 +275,14 @@ class QuestReaderTest {
         assertEquals(1, result.items().get(1).getIndex());
     }
 
-    // ---- Reader surface: parse(), missing file, record order -------------
+    // ---- Reader surface: missing file, record order ----------------------
 
     /**
-     * {@code parse} is {@code parseWithResults} unwrapped from its {@link ParseResult}; on the shipped
-     * file the two agree on the quests.
+     * The shipped file gives its two quests in file order.
      */
     @Test
-    void parseReturnsTheSameQuestsAsParseWithResults() throws IOException {
-        List<Quest> quests = new QuestReader().parse(REAL_FILE);
+    void theShippedQuestsComeBackInFileOrder() throws IOException {
+        List<Quest> quests = new QuestReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(EXPECTED_QUESTS, quests.size());
         assertEquals("Sauron", quests.get(0).getName());
@@ -690,31 +689,31 @@ class QuestReaderTest {
     }
 
     /**
-     * {@code parse} unwraps {@code parseWithResults} without catching anything, so a missing file, a
-     * syntax error and a refused value reach the caller exactly as they do from the other method.
+     * The reader catches nothing, so a missing file, a syntax error and a refused value all reach the
+     * caller.
      */
     @Test
-    void parseLetsEveryFailureThroughAsParseWithResultsDoes() throws IOException {
+    void everyFailureReachesTheCaller() throws IOException {
         Path syntax = tempDir.resolve("p-syntax.txt");
         Files.writeString(syntax, "colour:red\n");
         Path value = tempDir.resolve("p-value.txt");
         Files.writeString(value, "name:Sauron\nlevel:-1\n");
 
-        assertThrows(IOException.class, () -> new QuestReader().parse(tempDir.resolve("p-absent.txt").toString()));
-        assertThrows(ParseCancellationException.class, () -> new QuestReader().parse(syntax.toString()));
-        assertThrows(DataFileParseException.class, () -> new QuestReader().parse(value.toString()));
+        assertThrows(IOException.class, () -> new QuestReader().parseWithResults(tempDir.resolve("p-absent.txt").toString()));
+        assertThrows(ParseCancellationException.class, () -> new QuestReader().parseWithResults(syntax.toString()));
+        assertThrows(DataFileParseException.class, () -> new QuestReader().parseWithResults(value.toString()));
     }
 
     /**
-     * {@code parse} on a file with no quests gives an empty list, as C's {@code finish_parse_quest}
+     * A file with no quests gives an empty list, as C's {@code finish_parse_quest}
      * gives {@code quest_max} 0.
      */
     @Test
-    void parseOnAFileWithNoQuestsIsAnEmptyList() throws IOException {
+    void aCommentOnlyFileIsAnEmptyList() throws IOException {
         Path file = tempDir.resolve("p-empty.txt");
         Files.writeString(file, "# nothing\n");
 
-        assertTrue(new QuestReader().parse(file.toString()).isEmpty());
+        assertTrue(new QuestReader().parseWithResults(file.toString()).items().isEmpty());
     }
 
     /**
@@ -729,8 +728,8 @@ class QuestReaderTest {
         Files.writeString(second, quest("C", "3", "Morgoth, Lord of Darkness", "3"));
 
         QuestReader reader = new QuestReader();
-        assertEquals(2, reader.parse(first.toString()).size());
-        List<Quest> again = reader.parse(second.toString());
+        assertEquals(2, reader.parseWithResults(first.toString()).items().size());
+        List<Quest> again = reader.parseWithResults(second.toString()).items();
 
         assertEquals(1, again.size());
         assertEquals("C", again.getFirst().getName());

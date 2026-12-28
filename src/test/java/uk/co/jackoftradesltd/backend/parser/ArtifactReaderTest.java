@@ -140,17 +140,17 @@ class ArtifactReaderTest {
     @BeforeAll
     static void seed() throws Exception {
         // Dependency order: pains <- bases <- summons/slays; object bases + summons <- curses.
-        savedPains = setStatic("monsterPains", new PainReader().parse(PAIN_FILE));
-        savedBases = setStatic("monsterBases", new MonsterBaseReader().parse(BASE_FILE));
-        savedSummons = setStatic("summons", new SummonReader().parse(SUMMON_FILE));
-        savedSlays = setStatic("slays", new SlayReader().parse(SLAY_FILE));
-        savedBrands = setStatic("brands", new BrandReader().parse(BRAND_FILE));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
-        savedCurses = setStatic("curses", new CurseReader().parse(CURSE_FILE));
-        savedActivations = setStatic("activations", new ActivationReader().parse(ACTIVATION_FILE));
+        savedPains = setStatic("monsterPains", new PainReader().parseWithResults(PAIN_FILE).items());
+        savedBases = setStatic("monsterBases", new MonsterBaseReader().parseWithResults(BASE_FILE).items());
+        savedSummons = setStatic("summons", new SummonReader().parseWithResults(SUMMON_FILE).items());
+        savedSlays = setStatic("slays", new SlayReader().parseWithResults(SLAY_FILE).items());
+        savedBrands = setStatic("brands", new BrandReader().parseWithResults(BRAND_FILE).items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
+        savedCurses = setStatic("curses", new CurseReader().parseWithResults(CURSE_FILE).items());
+        savedActivations = setStatic("activations", new ActivationReader().parseWithResults(ACTIVATION_FILE).items());
 
         // object.txt's effects include EST_SHAPECHANGE, whose subtype resolves against playerShapes.
-        savedPlayerShapes = setStatic("playerShapes", new ShapeReader().parse(SHAPE_FILE));
+        savedPlayerShapes = setStatic("playerShapes", new ShapeReader().parseWithResults(SHAPE_FILE).items());
 
         // The assembler resolves each base-object: against the kind table and mints a kind when the
         // sval does not resolve, so object.txt has to be loaded and registered exactly as
@@ -158,7 +158,7 @@ class ArtifactReaderTest {
         // the kind index the synthesis path then gates on.
         savedObjectKinds = setStatic("objectKinds", new ArrayList<ObjectKind>());
         savedKindsByTvalSval = setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
-        for (ObjectKind kind : new ItemObjectReader().parse(OBJECT_FILE)) {
+        for (ObjectKind kind : new ItemObjectReader().parseWithResults(OBJECT_FILE).items()) {
             ObjectRegistry.addObjectKind(kind);
         }
         savedObjectBaseKindMax = setStatic("objectBaseKindMax", ObjectRegistry.getObjectKindCount());
@@ -574,34 +574,26 @@ class ArtifactReaderTest {
         // as an exception for the caller to treat as fatal.
         String missing = tempDir.resolve("absent.txt").toString();
         assertThrows(IOException.class, () -> new ArtifactReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new ArtifactReader().parse(missing));
     }
 
     @Test
-    void parseReturnsTheSameArtifactsAsParseWithResultsInFileOrder() throws Exception {
-        List<Artifact> viaParse = new ArtifactReader().parse(ARTIFACT_FILE);
-
-        assertEquals(138, viaParse.size());
-        assertEquals("of Galadriel", viaParse.get(0).getName());
-        assertEquals("of Morgoth", viaParse.get(137).getName());
-        for (int i = 0; i < viaParse.size(); i++) {
-            assertEquals(result.items().get(i).getName(), viaParse.get(i).getName(), "record " + i);
-        }
+    void theShippedArtifactsComeBackInFileOrder() {
+        assertEquals(138, result.items().size());
+        assertEquals("of Galadriel", result.items().get(0).getName());
+        assertEquals("of Morgoth", result.items().get(137).getName());
     }
 
     /**
-     * A syntax error is thrown from both entry points: {@code parse} no longer hides it as an
-     * empty list.
+     * A syntax error is thrown, not hidden as an empty list.
      *
-     * <p>Function bothEntryPointsThrowOnASyntaxError coded on 261104, commented in full on 261104.
+     * <p>Function aSyntaxErrorThrows coded on 261104, commented in full on 261104.
      * It replaces parseHidesASyntaxErrorAsAnEmptyListWhereParseWithResultsReportsIt.
      */
     @Test
-    void bothEntryPointsThrowOnASyntaxError() throws IOException {
+    void aSyntaxErrorThrows() throws IOException {
         Path file = tempDir.resolve("unknown-directive.txt");
         Files.writeString(file, "name:X\n" + BASE + "foo:bar\n");
 
-        assertThrows(ParseCancellationException.class, () -> new ArtifactReader().parse(file.toString()));
         assertThrows(ParseCancellationException.class, () -> new ArtifactReader().parseWithResults(file.toString()));
     }
 

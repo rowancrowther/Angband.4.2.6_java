@@ -299,7 +299,7 @@ class MonsterBaseReaderTest {
                 .map(l -> l.substring("name:".length()))
                 .toList();
 
-        List<String> actual = new MonsterBaseReader().parse(REAL_FILE).stream()
+        List<String> actual = new MonsterBaseReader().parseWithResults(REAL_FILE).items().stream()
                 .map(MonsterBase::getCodeName).toList();
 
         assertEquals(56, fileOrder.size());
@@ -312,7 +312,7 @@ class MonsterBaseReaderTest {
     void flagsLinesAccumulateIntoOneSetAsInCsParseMonBaseFlags() throws IOException {
         // "ancient dragon" in monster_base.txt has five flags: lines; parse_mon_base_flags ORs each
         // into rb->flags, so the base inherits all twelve codes.
-        MonsterBase dragon = new MonsterBaseReader().parse(REAL_FILE).get(55);
+        MonsterBase dragon = new MonsterBaseReader().parseWithResults(REAL_FILE).items().get(55);
 
         List<String> flags = dragon.getFlags().toList().stream().map(Enum::name).sorted().toList();
         assertEquals(List.of("RF_CLEAR_WEB", "RF_DRAGON", "RF_DROP_4", "RF_EVIL", "RF_FORCE_SLEEP",
@@ -323,7 +323,7 @@ class MonsterBaseReaderTest {
     @Test
     void playerAndMorgothHaveNoFlagsLinesAndLoadWithAnEmptyFlagSet() throws IOException {
         // The only two templates in the file with no flags: line. C leaves rb->flags zeroed.
-        List<MonsterBase> bases = new MonsterBaseReader().parse(REAL_FILE);
+        List<MonsterBase> bases = new MonsterBaseReader().parseWithResults(REAL_FILE).items();
 
         // Chain order: Morgoth is first and player second.
         assertEquals("Morgoth", bases.get(0).getCodeName());
@@ -335,7 +335,7 @@ class MonsterBaseReaderTest {
     @Test
     void firstAndLastPainSetsAreTheOnesTheFileNames() throws Exception {
         // "ancient dragon" has pain:1 and Morgoth has pain:12, the lowest and highest serials used.
-        List<MonsterBase> bases = new MonsterBaseReader().parse(REAL_FILE);
+        List<MonsterBase> bases = new MonsterBaseReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(1, painIndexOf(bases.get(55)));
         assertEquals(12, painIndexOf(bases.get(0)));
@@ -451,15 +451,6 @@ class MonsterBaseReaderTest {
     void aMissingFileThrows() {
         assertThrows(IOException.class,
                 () -> new MonsterBaseReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
-    }
-
-    @Test
-    void parseReturnsTheSameBasesAsParseWithResults() throws IOException {
-        List<MonsterBase> viaParse = new MonsterBaseReader().parse(REAL_FILE);
-        List<MonsterBase> viaResults = new MonsterBaseReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.stream().map(MonsterBase::getCodeName).toList(),
-                viaParse.stream().map(MonsterBase::getCodeName).toList());
     }
 
     // ---- Places the grammar or assembler differs from C ------------------

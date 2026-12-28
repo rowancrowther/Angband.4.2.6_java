@@ -115,7 +115,7 @@ class UIEntryReaderTest {
      */
     @Test
     void cleanLoadOfTheRealFileResolvesAllEntries() throws IOException {
-        UIRegistry.setUIEntries(new UIEntryBaseReader().parse("lib/gamedata/ui_entry_base.txt"));
+        UIRegistry.setUIEntries(new UIEntryBaseReader().parseWithResults("lib/gamedata/ui_entry_base.txt").items());
         try {
             List<UIEntry> items = new UIEntryReader().parseWithResults(REAL_FILE).items();
 
@@ -200,15 +200,11 @@ class UIEntryReaderTest {
     // ---- reader plumbing (a valid record, so the assembler does not stop the load first) ----
 
     @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
+    void aSingleEntryLoadsUnderItsOwnName() throws IOException {
         String path = tempFile("same.txt", "name:foo\ncombine:ADD\n");
 
-        List<String> withResults = new UIEntryReader().parseWithResults(path).items().stream()
-                .map(UIEntry::getName).toList();
-        List<String> plain = new UIEntryReader().parse(path).stream().map(UIEntry::getName).toList();
-
-        assertEquals(List.of("foo"), withResults);
-        assertEquals(withResults, plain);
+        assertEquals(List.of("foo"), new UIEntryReader().parseWithResults(path).items().stream()
+                .map(UIEntry::getName).toList());
     }
 
     @Test
@@ -241,7 +237,7 @@ class UIEntryReaderTest {
      */
     @Test
     void anEmptyFileLoadsNothingAsInC() throws IOException {
-        assertTrue(new UIEntryReader().parse(tempFile("empty.txt", "")).isEmpty());
+        assertTrue(new UIEntryReader().parseWithResults(tempFile("empty.txt", "")).items().isEmpty());
     }
 
     // ---- lines that are not records -----------------------------------------------------------
@@ -257,7 +253,7 @@ class UIEntryReaderTest {
     void aFileOfCommentsAndBlankLinesLoadsNothing() throws IOException {
         String path = tempFile("comments.txt", "# a comment\n\n# another\n\n");
 
-        assertTrue(new UIEntryReader().parse(path).isEmpty());
+        assertTrue(new UIEntryReader().parseWithResults(path).items().isEmpty());
     }
 
     /**

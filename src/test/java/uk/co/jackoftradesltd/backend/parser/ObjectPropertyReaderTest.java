@@ -576,7 +576,7 @@ class ObjectPropertyReaderTest {
      */
     @Test
     void realFileTotalsAgreeWithUpstream() throws IOException {
-        List<ObjectProperty> items = new ObjectPropertyReader().parse(REAL_FILE);
+        List<ObjectProperty> items = new ObjectPropertyReader().parseWithResults(REAL_FILE).items();
 
         assertEquals(546, items.stream().mapToInt(ObjectProperty::getPower).sum());
         assertEquals(244, items.stream().mapToInt(ObjectProperty::getMultiplier).sum());
@@ -592,46 +592,26 @@ class ObjectPropertyReaderTest {
     }
 
     /**
-     * {@link ObjectPropertyReader#parse} is the items-only view of {@link ObjectPropertyReader#parseWithResults}:
-     * the same objects in the same order.
-     */
-    @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        ObjectPropertyReader reader = new ObjectPropertyReader();
-
-        List<ObjectProperty> parsed = reader.parse(REAL_FILE);
-        List<ObjectProperty> detailed = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(detailed.size(), parsed.size());
-        for (int i = 0; i < parsed.size(); i++) {
-            assertEquals(detailed.get(i).getName(), parsed.get(i).getName());
-        }
-    }
-
-    /**
-     * A file that cannot be read is an {@link IOException} from both entry points, the analogue of
+     * A file that cannot be read is an {@link IOException}, the analogue of
      * {@code parse_file_quit_not_found} in {@code run_parse_object_property}, which quits.
      */
     @Test
-    void aMissingFileIsAnIOExceptionFromBothEntryPoints() {
+    void aMissingFileIsAnIOException() {
         String missing = tempDir.resolve("no-such-file.txt").toString();
 
-        assertThrows(IOException.class, () -> new ObjectPropertyReader().parse(missing));
         assertThrows(IOException.class, () -> new ObjectPropertyReader().parseWithResults(missing));
     }
 
     /**
-     * A grammar error is thrown from both entry points, so {@code parse} can no longer mistake it for
-     * an empty file.
+     * A grammar error is thrown, so it cannot be mistaken for an empty file.
      *
-     * <p>Function bothEntryPointsThrowOnASyntaxError coded on 261104, commented in full on 261104.
+     * <p>Function aSyntaxErrorThrows coded on 261104, commented in full on 261104.
      * It replaces aSyntaxErrorGivesNoItemsAndParseHidesTheMessages.
      */
     @Test
-    void bothEntryPointsThrowOnASyntaxError() throws IOException {
+    void aSyntaxErrorThrows() throws IOException {
         String path = tempFile("syntax.txt", "name:x\ntype:stat\nbogus-directive:1\n");
 
-        assertThrows(ParseCancellationException.class, () -> new ObjectPropertyReader().parse(path));
         assertThrows(ParseCancellationException.class, () -> new ObjectPropertyReader().parseWithResults(path));
     }
 

@@ -30,8 +30,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for what {@link LoreReader} does today: it is a parked stub whose {@code parse} returns an
- * empty list and reads nothing. The expected values come from C's {@code lore_parser} in
+ * Tests for what {@link LoreReader} does today: it is a parked stub whose {@code parseWithResults}
+ * returns an empty list and reads nothing. The expected values come from C's {@code lore_parser} in
  * {@code mon-init.c}, whose {@code run_parse_lore} treats a missing file as no error ("No monster
  * lore file found", then success), so a missing, empty or unreadable file all leave the lore blank.
  *
@@ -62,7 +62,7 @@ class LoreReaderStubTest {
      */
     @Test
     void aMissingFileIsNotAnError() throws IOException {
-        List<MonsterLore> lore = new LoreReader().parse(tempDir.resolve("absent.txt").toString());
+        List<MonsterLore> lore = new LoreReader().parseWithResults(tempDir.resolve("absent.txt").toString()).items();
 
         assertNotNull(lore);
         assertTrue(lore.isEmpty());
@@ -74,7 +74,7 @@ class LoreReaderStubTest {
      */
     @Test
     void aDirectoryInPlaceOfTheFileIsNotAnError() throws IOException {
-        List<MonsterLore> lore = new LoreReader().parse(tempDir.toString());
+        List<MonsterLore> lore = new LoreReader().parseWithResults(tempDir.toString()).items();
 
         assertTrue(lore.isEmpty());
     }
@@ -87,7 +87,7 @@ class LoreReaderStubTest {
         Path file = tempDir.resolve("empty.txt");
         Files.writeString(file, "");
 
-        assertTrue(new LoreReader().parse(file.toString()).isEmpty());
+        assertTrue(new LoreReader().parseWithResults(file.toString()).items().isEmpty());
     }
 
     /**
@@ -102,7 +102,7 @@ class LoreReaderStubTest {
                 "counts:1:0:1:0:0:0:0",
                 ""));
 
-        assertTrue(new LoreReader().parse(file.toString()).isEmpty());
+        assertTrue(new LoreReader().parseWithResults(file.toString()).items().isEmpty());
     }
 
     /**
@@ -121,7 +121,7 @@ class LoreReaderStubTest {
                 "counts:9:9:9:9:9:9:9",
                 ""));
 
-        assertTrue(new LoreReader().parse(file.toString()).isEmpty());
+        assertTrue(new LoreReader().parseWithResults(file.toString()).items().isEmpty());
     }
 
     /**
@@ -137,7 +137,7 @@ class LoreReaderStubTest {
                 "counts:1:0:1:0:0:0:0",
                 ""));
 
-        assertDoesNotThrow(() -> new LoreReader().parse(file.toString()));
+        assertDoesNotThrow(() -> new LoreReader().parseWithResults(file.toString()));
     }
 
     /**
@@ -148,7 +148,7 @@ class LoreReaderStubTest {
     void theShippedFileStillGivesNoRecordsWhileTheParserIsParked() throws IOException {
         assertTrue(Files.isRegularFile(Path.of(REAL_FILE)), REAL_FILE + " should exist");
 
-        assertTrue(new LoreReader().parse(REAL_FILE).isEmpty());
+        assertTrue(new LoreReader().parseWithResults(REAL_FILE).items().isEmpty());
     }
 
     /**
@@ -160,9 +160,9 @@ class LoreReaderStubTest {
         LoreReader reader = new LoreReader();
         String path = tempDir.resolve("absent.txt").toString();
 
-        List<MonsterLore> first = reader.parse(path);
+        List<MonsterLore> first = reader.parseWithResults(path).items();
         first.add(new MonsterLore());
-        List<MonsterLore> second = reader.parse(path);
+        List<MonsterLore> second = reader.parseWithResults(path).items();
 
         assertNotSame(first, second);
         assertTrue(second.isEmpty());
@@ -175,6 +175,6 @@ class LoreReaderStubTest {
      */
     @Test
     void parsingNeedsNoRegistriesLoaded() {
-        assertDoesNotThrow(() -> new LoreReader().parse(REAL_FILE));
+        assertDoesNotThrow(() -> new LoreReader().parseWithResults(REAL_FILE));
     }
 }

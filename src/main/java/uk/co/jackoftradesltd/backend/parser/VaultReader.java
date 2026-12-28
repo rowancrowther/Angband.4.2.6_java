@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.profiles.vault.Vault;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code vault.txt} into a list of {@link Vault}s. The four vault-specific pieces —
@@ -100,25 +99,6 @@ public class VaultReader implements Reader<Vault> {
     private final static Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the file and return just the assembled vaults, unwrapped from the {@link ParseResult}
-     * that {@link #parseWithResults} gives.
-     *
-     * <p>Any error throws exactly as it does there, so there is no partial result, as in C. The C
-     * counterpart is the {@code vault_parser} run as a whole ({@code generate.c}).
-     *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to parse
-     * @return every vault in the file, in reverse file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<Vault> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled vaults, in reverse file order, wrapped in a
      * {@link ParseResult}. This is the entry point {@code DungeonLoader.loadVaultTemplates} uses.
      *
@@ -132,12 +112,14 @@ public class VaultReader implements Reader<Vault> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
      * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return
-     * and the unknown {@code type:}.
+     * and the unknown {@code type:}, and on 261228 when it replaced {@code parse} in
+     * {@link Reader}.
      *
      * @param filename the data file to parse
      * @return every vault in the file, in reverse file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<Vault> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 VaultLexer::new,

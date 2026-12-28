@@ -85,42 +85,25 @@ public class WorldReader implements Reader<World> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parses {@code filename} and returns just the assembled worlds, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it does
-     * there.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to read
-     * @return every world level in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @NotNull
-    @Override
-    public List<World> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses {@code filename} and returns the assembled {@link World} levels wrapped in a
      * {@link ParseResult}. Two faults in the text of the file stop the load, and each throws and
      * gives no result: a grammar error, from {@link GrammarDriver#run}, and a level number with no
      * digits, from {@code WorldAssembler}. A file that cannot be read throws an
-     * {@link IOException}, where C quits. {@link #parse} is the items-only convenience over this.
+     * {@link IOException}, where C quits.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for the file name reaching
      * {@code extract} through a lambda, where it was read from a static field, and on 261223 for
      * the level number check moving to {@code WorldAssembler} and the lambda becoming a method
      * reference, and on 261227 once {@code extract} became a lambda, and on 261228 for the
-     * {@code @NotNull} return.
+     * {@code @NotNull} return, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} of type {@link World}
      * @throws IOException when there is a problem finding or reading
      *                     the file
      */
+    @Override
     public @NotNull ParseResult<World> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 WorldLexer::new,

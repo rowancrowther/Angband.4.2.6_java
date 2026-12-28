@@ -29,13 +29,12 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.FlavourKind;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code flavor.txt} into a list of {@link FlavourKind}s, wiring the
  * {@code FlavourLexer}/{@code FlavourGrammar} to the {@link FlavourKindAssembler}
  * through the shared {@link GrammarDriver}. {@link #parseWithResults} returns the
- * items wrapped in a {@link ParseResult}; {@link #parse} returns just the items.
+ * items wrapped in a {@link ParseResult}.
  *
  * <p>Stands in for three C functions in {@code init.c}. {@code init_parse_flavor} registers
  * {@code kind}, {@code flavor} and {@code fixed}; here that directive table is the grammar.
@@ -92,26 +91,6 @@ public class FlavourReader implements Reader<FlavourKind> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parses {@code filename} and returns just the assembled flavours, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. This is the {@link Reader} entry
-     * point; {@code MiscDataLoader.loadFlavours} calls {@link #parseWithResults} instead.
-     *
-     * <p>The blocks come back in file order, each holding its flavours last file line first. Any
-     * error throws exactly as it does in {@link #parseWithResults}.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to read
-     * @return every flavour kind in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<FlavourKind> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parses the file and returns the assembled flavour kinds wrapped in a {@link ParseResult}.
      *
      * <p>This is the port of {@code run_parse_flavor}: a file that cannot be read is an
@@ -122,12 +101,14 @@ public class FlavourReader implements Reader<FlavourKind> {
      * kinds included, to resolve a {@code fixed:} sval, so the caller loads this after artifacts.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 when it replaced {@code parse}
+     * in {@link Reader}.
      *
      * @param filename the file to read
      * @return every flavour kind in the file, in file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<FlavourKind> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 FlavourLexer::new,

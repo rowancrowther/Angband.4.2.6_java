@@ -20,7 +20,6 @@ package uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.CheckReturnValue;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.parser.GrammarDriver;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
@@ -32,7 +31,6 @@ import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRenderer
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererParseRecord;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * First stage of the {@code ui_entry_renderer.txt} pipeline: drives the ANTLR-generated
@@ -85,26 +83,6 @@ public class UIEntryRendererReader implements Reader<UIEntryRenderer> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the resolved renderers. It is exactly
-     * {@code parseWithResults(filename).items()}, and any grammar, lexer or assembler error
-     * throws out of it, as from {@link #parseWithResults}. C has no counterpart of its own: it is the
-     * {@link Reader} contract's shorter form of {@code run_parse_ui_entry_renderer}.
-     *
-     * <p>Function parse coded before 260929, commented in full on 260929, updated on 261105 for the
-     * removal of the soft-error path, and on 261227 for the C cross-reference.
-     *
-     * @param filename the path of the data file, normally {@code lib/gamedata/ui_entry_renderer.txt}
-     * @return the renderers read from the file, in file order, never null
-     * @throws IOException when the file cannot be read or does not exist
-     */
-    @NotNull
-    @Contract("_ -> !null")
-    @Override
-    public List<UIEntryRenderer> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} through {@link GrammarDriver#run}, wiring in the generated lexer and
      * grammar, a lambda that runs the {@code file} rule and returns its records, and a new
      * {@link UIEntryRendererAssembler} as the second stage, and returns the renderers wrapped in a
@@ -117,7 +95,7 @@ public class UIEntryRendererReader implements Reader<UIEntryRenderer> {
      *
      * <p>Function parseWithResults coded before 260929, commented in full on 260929, updated on
      * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
-     * lambda.
+     * lambda, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the path of the file being parsed
      * @return a {@link ParseResult} holding every {@link UIEntryRenderer} in the file, in file order
@@ -129,6 +107,7 @@ public class UIEntryRendererReader implements Reader<UIEntryRenderer> {
      */
     @NotNull
     @CheckReturnValue
+    @Override
     public ParseResult<UIEntryRenderer> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 UIEntryRendererLexer::new,

@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.frontend.ui.entry.antlr4.uientry.UIEntryLexer;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/ui_entry.txt} into {@link UIEntry} objects, the thin
@@ -41,8 +40,8 @@ import java.util.List;
  * {@link UIEntryLexer}/{@link UIEntryGrammar} constructors, the lambda
  * that pulls the parse records off the {@code file} parse tree, and the
  * {@link UIEntryAssembler} that resolves them into domain objects. It implements
- * the shared {@link Reader} contract so callers can treat every data file
- * uniformly.
+ * the shared {@link Reader} contract, which gives the list-shaped readers a common
+ * {@link #parseWithResults} method.
  * <p>
  * <strong>Relation to the C original.</strong> There is no single C function this class
  * ports. In {@code ui-entry.c} the {@code ui_entry_parser} {@code file_parser} bundles the
@@ -61,7 +60,8 @@ import java.util.List;
  * that difference is parked in {@code docs/Parked.md}.
  *
  * <p>Class UIEntryReader coded before 260929, commented in full on 260929, updated on 261227 once
- * {@code extract} became a lambda and for the user-directory copy.
+ * {@code extract} became a lambda and for the user-directory copy, and on 261228 for what the
+ * {@link Reader} contract gives.
  *
  * @author Rowan Crowther
  */
@@ -74,30 +74,6 @@ public class UIEntryReader implements Reader<UIEntry> {
      * <p>Field logger coded before 260929, commented in full on 261227.
      */
     private static final Logger logger = LogManager.getLogger();
-
-    /**
-     * Parse the file into assembled {@link UIEntry} objects, unwrapping the
-     * {@link ParseResult} that {@link #parseWithResults} returns. Every error
-     * is thrown, as there. It is the {@link Reader} contract's shorter form and
-     * has no C function of its own.
-     *
-     * <p>Method parse coded before 260929, commented in full on 260929,
-     * updated on 261104 for the removal of the soft-error path, and on 261227 for
-     * the order of the list and the parse errors it throws.
-     *
-     * @param filename the path of the {@code ui_entry.txt} data file to read.
-     * @return the entries already in {@code UIRegistry} plus those assembled from
-     * the file, sorted by name as C's {@code entries[]} is.
-     * @throws IOException if the file cannot be read.
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the parse raised any lexer or
-     *                                                              grammar error
-     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if the assembler refuses
-     *                                                                      a record
-     */
-    @Override
-    public @NotNull List<UIEntry> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
 
     /**
      * Parse the file and return the assembled {@link UIEntry} objects wrapped
@@ -113,7 +89,8 @@ public class UIEntryReader implements Reader<UIEntry> {
      *
      * <p>Method parseWithResults coded before 260929, commented in full on 260929,
      * updated on 261104 for the removal of the soft-error path, and on 261227 once
-     * {@code extract} became a lambda and for the file with no entries.
+     * {@code extract} became a lambda and for the file with no entries, and on 261228 when it
+     * replaced {@code parse} in {@link Reader}.
      *
      * @param filename the path of the {@code ui_entry.txt} data file to read.
      * @return the entries already in {@code UIRegistry} plus those assembled from
@@ -124,6 +101,7 @@ public class UIEntryReader implements Reader<UIEntry> {
      * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if the assembler refuses
      *                                                                      a record
      */
+    @Override
     public @NotNull ParseResult<UIEntry> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 UIEntryLexer::new,

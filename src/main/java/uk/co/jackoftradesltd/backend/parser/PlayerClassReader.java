@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.PlayerClass;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code class.txt} into {@link PlayerClass}es by driving {@code PlayerClassLexer} and
@@ -87,23 +86,6 @@ public class PlayerClassReader implements Reader<PlayerClass> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled classes in file order, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it does
-     * there.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the class data file to read
-     * @return every class in the file, in file order
-     * @throws IOException if the file cannot be opened or read
-     */
-    @Override
-    public @NotNull List<PlayerClass> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link PlayerClass}es wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_class} followed by
      * {@code finish_parse_class}, and the entry point {@code PlayerDataLoader.loadPlayerClasses()}
@@ -118,12 +100,14 @@ public class PlayerClassReader implements Reader<PlayerClass> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
      * 261105 for the removal of the soft-error path, and on 261228 for the {@code @NotNull} return
-     * and the negative {@code magic:} number.
+     * and the negative {@code magic:} number, and on 261228 when it replaced {@code parse} in
+     * {@link Reader}.
      *
      * @param filename the class data file to read
      * @return every class in the file, in file order
      * @throws IOException if the file cannot be opened or read
      */
+    @Override
     public @NotNull ParseResult<PlayerClass> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PlayerClassLexer::new,

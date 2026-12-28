@@ -74,15 +74,15 @@ class CurseDataFileConformanceTest {
 
     @BeforeAll
     static void seed() throws Exception {
-        setStatic("monsterPains", new PainReader().parse("lib/gamedata/pain.txt"));
-        setStatic("monsterBases", new MonsterBaseReader().parse("lib/gamedata/monster_base.txt"));
-        setStatic("summons", new SummonReader().parse("lib/gamedata/summon.txt"));
-        setStatic("slays", new SlayReader().parse("lib/gamedata/slay.txt"));
-        setStatic("brands", new BrandReader().parse("lib/gamedata/brand.txt"));
-        setStatic("objectBases", new ObjectBaseReader().parse("lib/gamedata/object_base.txt"));
-        setStatic("curses", new CurseReader().parse(CURSE_FILE));
-        setStatic("playerShapes", new ShapeReader().parse("lib/gamedata/shape.txt"));
-        setStatic("objectKinds", new ItemObjectReader().parse(OBJECT_FILE));
+        setStatic("monsterPains", new PainReader().parseWithResults("lib/gamedata/pain.txt").items());
+        setStatic("monsterBases", new MonsterBaseReader().parseWithResults("lib/gamedata/monster_base.txt").items());
+        setStatic("summons", new SummonReader().parseWithResults("lib/gamedata/summon.txt").items());
+        setStatic("slays", new SlayReader().parseWithResults("lib/gamedata/slay.txt").items());
+        setStatic("brands", new BrandReader().parseWithResults("lib/gamedata/brand.txt").items());
+        setStatic("objectBases", new ObjectBaseReader().parseWithResults("lib/gamedata/object_base.txt").items());
+        setStatic("curses", new CurseReader().parseWithResults(CURSE_FILE).items());
+        setStatic("playerShapes", new ShapeReader().parseWithResults("lib/gamedata/shape.txt").items());
+        setStatic("objectKinds", new ItemObjectReader().parseWithResults(OBJECT_FILE).items());
 
         ObjectDataLoader.parseCurseKinds();
 

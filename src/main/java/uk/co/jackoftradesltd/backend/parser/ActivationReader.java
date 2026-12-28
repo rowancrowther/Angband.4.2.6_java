@@ -30,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.Activation;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/activation.txt} into {@link Activation} objects - the catalogue of
@@ -120,26 +119,6 @@ public class ActivationReader implements Reader<Activation> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled activations, in C's order (the reverse of
-     * the file's, see the class block), unwrapped from the {@link ParseResult} that
-     * {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the activation data file to read
-     * @return every {@link Activation} in the file, in C's order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<Activation> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Activation} list (in C's order, the
      * reverse of the file's) wrapped in a {@link ParseResult}.
      * <p>
@@ -155,12 +134,14 @@ public class ActivationReader implements Reader<Activation> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261205 for what stops the load, and on
-     * 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return.
+     * 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull} return,
+     * and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the activation data file to read
      * @return every activation in the file, in C's order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<Activation> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ActivationsLexer::new,

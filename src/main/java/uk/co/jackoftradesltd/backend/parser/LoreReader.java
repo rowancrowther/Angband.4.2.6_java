@@ -22,19 +22,19 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 //import uk.co.jackoftradesltd.backend.parser.lore.LoreGrammar;
 //import uk.co.jackoftradesltd.backend.parser.lore.LoreLexer;
+import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.MonsterLore;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Reader for {@code lore.txt}, the player's per-save record of what they have learned about
  * each monster. It stands in for C's {@code lore_parser} in {@code mon-init.c}
  * ({@code init_parse_lore}, {@code run_parse_lore}, {@code finish_parse_lore} and
- * {@code cleanup_lore}), but today it is a parked stub: {@link #parse} returns an empty list and
- * reads nothing.
+ * {@code cleanup_lore}), but today it is a parked stub: {@link #parseWithResults} returns an empty
+ * list and reads nothing.
  *
  * <ul>
  *   <li>Where the file lives: C's {@code parse_file} in {@code datafile.c} looks for
@@ -46,7 +46,8 @@ import java.util.List;
  *       check a parser against yet, and the lore reader is the last item in
  *       {@code docs/ReaderPort.md}. It is not a port in progress.</li>
  *   <li>The body that would drive {@code LoreLexer} and {@code LoreGrammar} is commented out in
- *       {@link #parse}. No generated parser is committed under {@code backend/parser/lore}, and
+ *       {@link #parseWithResults}. No generated parser is committed under
+ *       {@code backend/parser/lore}, and
  *       {@code GameConstants} keeps its {@code loadMonsterLore} call commented out, so nothing calls
  *       this class.</li>
  *   <li>Where the stub follows C: a missing lore file is not an error. {@code run_parse_lore}
@@ -84,8 +85,8 @@ import java.util.List;
  */
 public class LoreReader implements Reader<MonsterLore> {
     /**
-     * Logger the commented-out body of {@link #parse} would use to report a file that could not be
-     * read. Nothing logs through it while the stub is in place.
+     * Logger the commented-out body of {@link #parseWithResults} would use to report a file that
+     * could not be read. Nothing logs through it while the stub is in place.
      *
      * <p>Field logger coded before 260915, commented in full on 261211.
      */
@@ -94,8 +95,8 @@ public class LoreReader implements Reader<MonsterLore> {
     /**
      * Stub for C's {@code lore_parser} in {@code mon-init.c}: the lexer and grammar are not wired up
      * (see the commented-out body below), so this never opens {@code filename} and always returns a
-     * new, empty, modifiable list. Parked deliberately until real game-generated lore data exists to
-     * parse against; it is not a port in progress and not to be mistaken for one.
+     * new, empty, modifiable list wrapped in a {@link ParseResult}. Parked deliberately until real
+     * game-generated lore data exists to parse against; it is not a port in progress and not to be mistaken for one.
      *
      * <ul>
      *   <li>The result is the same whether the file is missing, empty or holds records, and the same
@@ -108,15 +109,17 @@ public class LoreReader implements Reader<MonsterLore> {
      *       carries on past a line that fails to parse, keeping the records read before it.</li>
      * </ul>
      *
-     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261211 for C's
-     * handling of a malformed lore file, and on 261228 for the {@code @NotNull} return.
+     * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated
+     * on 261211 for C's handling of a malformed lore file, and on 261228 for the {@code @NotNull}
+     * return and when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the name of the file (never read - see above)
-     * @return always a new empty list, never {@code null}, until the grammar is wired up
+     * @return a {@link ParseResult} that always holds a new empty list, never {@code null}, until the
+     *         grammar is wired up
      * @throws IOException never, while the stub is in place
      */
     @Override
-    public @NotNull List<MonsterLore> parse(@NotNull String filename) throws IOException {
+    public @NotNull ParseResult<MonsterLore> parseWithResults(@NotNull String filename) throws IOException {
 //        try {
 //            CharStream stream = CharStreams.fromFileName(filename);
 //            LoreLexer lexer = new LoreLexer(stream);
@@ -130,6 +133,6 @@ public class LoreReader implements Reader<MonsterLore> {
 //            throw e;
 //        }
 
-        return new ArrayList<>();
+        return new ParseResult<>(new ArrayList<>());
     }
 }

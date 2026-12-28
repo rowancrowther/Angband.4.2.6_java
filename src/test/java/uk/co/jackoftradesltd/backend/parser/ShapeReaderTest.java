@@ -273,31 +273,19 @@ class ShapeReaderTest {
         String missing = tempDir.resolve("no-such-shape.txt").toString();
 
         assertThrows(IOException.class, () -> new ShapeReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new ShapeReader().parse(missing));
-    }
-
-    @Test
-    void parseReturnsTheSameShapesAsParseWithResults() throws IOException {
-        List<PlayerShape> viaParse = new ShapeReader().parse(REAL_FILE);
-        List<PlayerShape> viaResults = new ShapeReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.stream().map(PlayerShape::getName).toList(),
-                viaParse.stream().map(PlayerShape::getName).toList());
     }
 
     /**
-     * A grammar error is thrown from both entry points: {@code parse} no longer hides it as an
-     * empty list.
+     * A grammar error is thrown, not hidden as an empty list.
      *
-     * <p>Function bothEntryPointsThrowOnAGrammarError coded on 261104, commented in full on 261104.
+     * <p>Function aGrammarErrorThrows coded on 261104, commented in full on 261104.
      * It replaces parseDiscardsTheErrorsSoAHardErrorLooksLikeAnEmptyFile.
      */
     @Test
-    void bothEntryPointsThrowOnAGrammarError() throws IOException {
+    void aGrammarErrorThrows() throws IOException {
         Path file = tempDir.resolve("hard.txt");
         Files.writeString(file, "bogus:1\n");
 
-        assertThrows(ParseCancellationException.class, () -> new ShapeReader().parse(file.toString()));
         assertThrows(ParseCancellationException.class, () -> new ShapeReader().parseWithResults(file.toString()));
     }
 
@@ -341,7 +329,7 @@ class ShapeReaderTest {
         ShapeReader reader = new ShapeReader();
 
         for (int pass = 0; pass < 2; pass++) {
-            List<PlayerShape> shapes = reader.parse(REAL_FILE);
+            List<PlayerShape> shapes = reader.parseWithResults(REAL_FILE).items();
 
             assertEquals(9, shapes.size(), "pass " + pass);
             // reverse file order: the last shape is first in the list and holds sidx 8, the first holds 0.

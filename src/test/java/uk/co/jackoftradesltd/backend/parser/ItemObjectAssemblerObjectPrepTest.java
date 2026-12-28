@@ -58,14 +58,14 @@ class ItemObjectAssemblerObjectPrepTest {
 
     @BeforeAll
     static void seed() throws Exception {
-        savedPains = setStatic("monsterPains", new PainReader().parse("lib/gamedata/pain.txt"));
-        savedBases = setStatic("monsterBases", new MonsterBaseReader().parse("lib/gamedata/monster_base.txt"));
-        savedSummons = setStatic("summons", new SummonReader().parse("lib/gamedata/summon.txt"));
-        savedSlays = setStatic("slays", new SlayReader().parse("lib/gamedata/slay.txt"));
-        savedBrands = setStatic("brands", new BrandReader().parse("lib/gamedata/brand.txt"));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse("lib/gamedata/object_base.txt"));
-        savedCurses = setStatic("curses", new CurseReader().parse("lib/gamedata/curse.txt"));
-        savedShapes = setStatic("playerShapes", new ShapeReader().parse("lib/gamedata/shape.txt"));
+        savedPains = setStatic("monsterPains", new PainReader().parseWithResults("lib/gamedata/pain.txt").items());
+        savedBases = setStatic("monsterBases", new MonsterBaseReader().parseWithResults("lib/gamedata/monster_base.txt").items());
+        savedSummons = setStatic("summons", new SummonReader().parseWithResults("lib/gamedata/summon.txt").items());
+        savedSlays = setStatic("slays", new SlayReader().parseWithResults("lib/gamedata/slay.txt").items());
+        savedBrands = setStatic("brands", new BrandReader().parseWithResults("lib/gamedata/brand.txt").items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults("lib/gamedata/object_base.txt").items());
+        savedCurses = setStatic("curses", new CurseReader().parseWithResults("lib/gamedata/curse.txt").items());
+        savedShapes = setStatic("playerShapes", new ShapeReader().parseWithResults("lib/gamedata/shape.txt").items());
 
         // objectPrep's light-fuel default reads GameConstants whatever the aspect.
         ObjMakeData objMake = new ObjMakeData(0, 0, 0, 5000, 0, 7500);
@@ -112,7 +112,7 @@ class ItemObjectAssemblerObjectPrepTest {
      */
     @Test
     void rationAndCureLightWoundsPrepWithoutThrowing() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         for (ObjectKind kind : List.of(kindNamed(kinds, "& Ration~ of Food", TValue.TV_FOOD),
                 kindNamed(kinds, "Cure Light Wounds", TValue.TV_POTION))) {
@@ -127,7 +127,7 @@ class ItemObjectAssemblerObjectPrepTest {
      */
     @Test
     void everyShippedKindPreps() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
         assertFalse(kinds.isEmpty());
 
         List<String> failures = new ArrayList<>();
@@ -148,7 +148,7 @@ class ItemObjectAssemblerObjectPrepTest {
      */
     @Test
     void noKindHoldsANullDice() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         List<String> nulls = new ArrayList<>();
         for (ObjectKind k : kinds) {
@@ -167,7 +167,7 @@ class ItemObjectAssemblerObjectPrepTest {
      */
     @Test
     void everyKindThatCanHaveChargesHasChargeDice() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         List<String> nulls = new ArrayList<>();
         for (ObjectKind k : kinds) {
@@ -184,7 +184,7 @@ class ItemObjectAssemblerObjectPrepTest {
      */
     @Test
     void everyShippedKindCanBeCopied() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         List<String> failures = new ArrayList<>();
         int withEffects = 0;
@@ -208,7 +208,7 @@ class ItemObjectAssemblerObjectPrepTest {
      */
     @Test
     void damageDiceAndSidesFollowTheBaseDamageDice() throws Exception {
-        List<ObjectKind> kinds = new ItemObjectReader().parse(REAL_FILE);
+        List<ObjectKind> kinds = new ItemObjectReader().parseWithResults(REAL_FILE).items();
 
         Field baseDamage = ObjectKind.class.getDeclaredField("baseDamage");
         baseDamage.setAccessible(true);

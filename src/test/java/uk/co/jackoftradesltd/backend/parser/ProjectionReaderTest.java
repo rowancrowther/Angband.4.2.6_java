@@ -181,24 +181,19 @@ class ProjectionReaderTest {
         String missing = tempDir.resolve("no-such-file.txt").toString();
 
         assertThrows(IOException.class, () -> new ProjectionReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new ProjectionReader().parse(missing));
     }
 
     /**
-     * {@code parse} is {@code parseWithResults(...).items()}, so it gives the same list, and an
-     * error ends the load through it too: a one-record file fails the element-count check.
+     * C's {@code finish_parse_projection} quits unless there is one {@code type:element} record for
+     * each element, so a one-record file is refused.
+     *
+     * <p>Function aFileWithTooFewElementRecordsIsRefused coded before 261228, renamed on 261228 when
+     * {@code parse} was removed from the readers.
      */
     @Test
-    void parseReturnsTheSameListAsParseWithResultsAndThrowsTheSameErrors() throws IOException {
-        List<Projection> viaParse = new ProjectionReader().parse(REAL_FILE);
-        List<Projection> viaResults = new ProjectionReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(56, viaParse.size());
-        for (int i = 0; i < 56; i++) {
-            assertEquals(viaResults.get(i).getProjection(), viaParse.get(i).getProjection());
-        }
+    void aFileWithTooFewElementRecordsIsRefused() throws IOException {
         String oneRecord = tempFile("one-record.txt", ONE_RECORD);
-        assertThrows(DataFileParseException.class, () -> new ProjectionReader().parse(oneRecord));
+        assertThrows(DataFileParseException.class, () -> new ProjectionReader().parseWithResults(oneRecord));
     }
 
     /**

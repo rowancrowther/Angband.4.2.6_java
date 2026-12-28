@@ -30,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.EgoItem;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/ego_item.txt} into {@link EgoItem} objects - the table of ego templates
@@ -123,26 +122,6 @@ public class EgoItemReader implements Reader<EgoItem> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled ego items, in file order, unwrapped from
-     * the {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the {@link Reader}
-     * contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the ego-item data file to read
-     * @return every {@link EgoItem} in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<EgoItem> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link EgoItem} list (in file order) wrapped in
      * a {@link ParseResult}.
      * <p>
@@ -160,12 +139,14 @@ public class EgoItemReader implements Reader<EgoItem> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
      * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
-     * lambda, and on 261228 for the {@code @NotNull} return and the full list of refusals.
+     * lambda, and on 261228 for the {@code @NotNull} return and the full list of refusals, and on
+     * 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the ego-item data file to read
      * @return every ego item in the file, in file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<EgoItem> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 EgoItemsLexer::new,

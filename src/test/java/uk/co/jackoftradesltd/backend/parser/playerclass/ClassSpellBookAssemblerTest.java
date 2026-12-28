@@ -691,7 +691,7 @@ class ClassSpellBookAssemblerTest {
     @Test
     @DisplayName("a tval with no object base stops the load")
     void noObjectBase() throws Exception {
-        List<ObjectBase> bases = new ArrayList<>(new ObjectBaseReader().parse(BookRegistryFixture.OBJECT_BASE_FILE));
+        List<ObjectBase> bases = new ArrayList<>(new ObjectBaseReader().parseWithResults(BookRegistryFixture.OBJECT_BASE_FILE).items());
         bases.removeIf(b -> b.gettVal() == TValue.TV_MAGIC_BOOK);
         set("objectBases", bases);
 
@@ -789,7 +789,7 @@ class ClassSpellBookAssemblerTest {
         write(old, "tValue", TValue.TV_MAGIC_BOOK);
         old.setsVal(5);
         addToTable(old);
-        List<ObjectBase> bases = new ArrayList<>(new ObjectBaseReader().parse(BookRegistryFixture.OBJECT_BASE_FILE));
+        List<ObjectBase> bases = new ArrayList<>(new ObjectBaseReader().parseWithResults(BookRegistryFixture.OBJECT_BASE_FILE).items());
         bases.removeIf(b -> b.gettVal() == TValue.TV_MAGIC_BOOK);
         set("objectBases", bases);
 

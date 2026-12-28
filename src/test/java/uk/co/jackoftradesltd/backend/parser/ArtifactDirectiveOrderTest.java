@@ -92,18 +92,18 @@ class ArtifactDirectiveOrderTest {
      */
     @BeforeAll
     static void seed() throws Exception {
-        saved[0] = setStatic("monsterPains", new PainReader().parse("lib/gamedata/pain.txt"));
-        saved[1] = setStatic("monsterBases", new MonsterBaseReader().parse("lib/gamedata/monster_base.txt"));
-        saved[2] = setStatic("summons", new SummonReader().parse("lib/gamedata/summon.txt"));
-        saved[3] = setStatic("slays", new SlayReader().parse("lib/gamedata/slay.txt"));
-        saved[4] = setStatic("brands", new BrandReader().parse("lib/gamedata/brand.txt"));
-        saved[5] = setStatic("objectBases", new ObjectBaseReader().parse("lib/gamedata/object_base.txt"));
-        saved[6] = setStatic("curses", new CurseReader().parse("lib/gamedata/curse.txt"));
-        saved[7] = setStatic("activations", new ActivationReader().parse("lib/gamedata/activation.txt"));
-        saved[8] = setStatic("playerShapes", new ShapeReader().parse("lib/gamedata/shape.txt"));
+        saved[0] = setStatic("monsterPains", new PainReader().parseWithResults("lib/gamedata/pain.txt").items());
+        saved[1] = setStatic("monsterBases", new MonsterBaseReader().parseWithResults("lib/gamedata/monster_base.txt").items());
+        saved[2] = setStatic("summons", new SummonReader().parseWithResults("lib/gamedata/summon.txt").items());
+        saved[3] = setStatic("slays", new SlayReader().parseWithResults("lib/gamedata/slay.txt").items());
+        saved[4] = setStatic("brands", new BrandReader().parseWithResults("lib/gamedata/brand.txt").items());
+        saved[5] = setStatic("objectBases", new ObjectBaseReader().parseWithResults("lib/gamedata/object_base.txt").items());
+        saved[6] = setStatic("curses", new CurseReader().parseWithResults("lib/gamedata/curse.txt").items());
+        saved[7] = setStatic("activations", new ActivationReader().parseWithResults("lib/gamedata/activation.txt").items());
+        saved[8] = setStatic("playerShapes", new ShapeReader().parseWithResults("lib/gamedata/shape.txt").items());
         saved[9] = setStatic("objectKinds", new ArrayList<ObjectKind>());
         saved[10] = setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
-        for (ObjectKind kind : new ItemObjectReader().parse("lib/gamedata/object.txt")) {
+        for (ObjectKind kind : new ItemObjectReader().parseWithResults("lib/gamedata/object.txt").items()) {
             ObjectRegistry.addObjectKind(kind);
         }
         saved[11] = setStatic("objectBaseKindMax", ObjectRegistry.getObjectKindCount());

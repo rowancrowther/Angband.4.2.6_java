@@ -530,29 +530,23 @@ class MonsterSpellReaderTest {
     }
 
     /**
-     * The {@code Reader} contract: {@code parse} is {@code parseWithResults().items()}, so a clean
-     * file gives the same spells through either, last record first as in C.
+     * The spells come back last record first, as in C's chain.
      *
-     * <p>Function parseReturnsTheSameSpellsAsParseWithResults coded before 261228, renamed and made
-     * to compare the spells in order on 261228.
+     * <p>Function spellsComeBackLastRecordFirstAsInC coded before 261228, renamed on 261228 when
+     * {@code parse} was removed from the readers.
      */
     @Test
-    void parseReturnsTheSameSpellsAsParseWithResults() throws Exception {
+    void spellsComeBackLastRecordFirstAsInC() throws Exception {
         String body = entry("BLINK", "TELEPORT", null) + entry("TPORT", null, null);
-        Path file = tempDir.resolve("parse-only.txt");
+        Path file = tempDir.resolve("order.txt");
         Files.writeString(file, body);
 
-        List<Object> viaParse = new ArrayList<>();
-        for (MonsterSpellType spell : new MonsterSpellReader().parse(file.toString())) {
-            viaParse.add(field(spell, "index").toString());
-        }
-        List<Object> viaResults = new ArrayList<>();
+        List<Object> names = new ArrayList<>();
         for (MonsterSpellType spell : new MonsterSpellReader().parseWithResults(file.toString()).items()) {
-            viaResults.add(field(spell, "index").toString());
+            names.add(field(spell, "index").toString());
         }
 
-        assertEquals(List.of("RSF_TPORT", "RSF_BLINK"), viaParse);
-        assertEquals(viaResults, viaParse);
+        assertEquals(List.of("RSF_TPORT", "RSF_BLINK"), names);
     }
 
     @Test

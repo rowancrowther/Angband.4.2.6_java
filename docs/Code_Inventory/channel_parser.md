@@ -398,16 +398,16 @@
 ## [`Reader.java`](../../src/main/java/uk/co/jackoftradesltd/channel/parser/Reader.java)
 
 ### **`Reader`** — *public interface (top-level)*
-  - Outline: `Reader` interface
+  - Outline: The common contract of the readers that turn one data file into a list of game objects through a generated ANTLR4 lexer and grammar.
   - Coded: before 261212 · Commented: in full 261228
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`Reader.parse(String)`** → `List<T>` — *method*
-  - Outline: Runs the parser over one data file and returns the items it assembled.
-  - Coded: before 261212 · Commented: in full 261228
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`Reader.parseWithResults(String)`** → `ParseResult<T>` — *method*
+  - Outline: Runs the lexer, the grammar and the assembler over one data file and returns the items they give, wrapped in a `ParseResult`.
+  - Coded: on 261228 · Commented: in full 261228
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

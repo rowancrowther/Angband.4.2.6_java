@@ -132,7 +132,7 @@ class MonsterBaseTest {
         savedMonsterPains = field.get(null);
         field.set(null, pains);
 
-        bases = new MonsterBaseReader().parse(BASE_FILE);
+        bases = new MonsterBaseReader().parseWithResults(BASE_FILE).items();
     }
 
     @AfterAll

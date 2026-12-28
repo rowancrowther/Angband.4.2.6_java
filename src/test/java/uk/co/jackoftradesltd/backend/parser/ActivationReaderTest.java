@@ -117,7 +117,7 @@ class ActivationReaderTest {
 
     @Test
     void parseShimReturnsTheItems() throws IOException {
-        List<Activation> activations = new ActivationReader().parse(REAL_FILE);
+        List<Activation> activations = new ActivationReader().parseWithResults(REAL_FILE).items();
 
         assertFalse(activations.isEmpty());
         // C's activations[] runs in reverse file order, so the last record, DRAGON_POWER, is first
@@ -329,24 +329,11 @@ class ActivationReaderTest {
     }
 
     @Test
-    void parseGivesTheSameListAsParseWithResult() throws IOException {
-        ActivationReader reader = new ActivationReader();
-
-        List<String> viaParse = reader.parse(REAL_FILE).stream().map(Activation::getName).toList();
-        List<String> viaResult = reader.parseWithResults(REAL_FILE).items().stream()
-                .map(Activation::getName).toList();
-
-        assertEquals(viaResult, viaParse);
-    }
-
-    @Test
     void aMissingFileIsAnIoExceptionWhereCQuits() {
         // run_parse_act calls parse_file_quit_not_found, which quits; here the caller gets an
         // IOException to decide that for itself.
         assertThrows(IOException.class,
                 () -> new ActivationReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
-        assertThrows(IOException.class,
-                () -> new ActivationReader().parse(tempDir.resolve("absent.txt").toString()));
     }
 
     // ---- The reader's contract -------------------------------------------
@@ -1260,10 +1247,10 @@ class ActivationReaderTest {
             // pain table up while they assemble.
             for (int i = 0; i < names.length; i++) {
                 Object seed = switch (i) {
-                    case 0 -> new PainReader().parse("lib/gamedata/pain.txt");
-                    case 1 -> new MonsterBaseReader().parse("lib/gamedata/monster_base.txt");
-                    case 2 -> new SummonReader().parse("lib/gamedata/summon.txt");
-                    default -> new ShapeReader().parse("lib/gamedata/shape.txt");
+                    case 0 -> new PainReader().parseWithResults("lib/gamedata/pain.txt").items();
+                    case 1 -> new MonsterBaseReader().parseWithResults("lib/gamedata/monster_base.txt").items();
+                    case 2 -> new SummonReader().parseWithResults("lib/gamedata/summon.txt").items();
+                    default -> new ShapeReader().parseWithResults("lib/gamedata/shape.txt").items();
                 };
                 Field f = RegistrySeeding.resolve(names[i]);
                 f.setAccessible(true);

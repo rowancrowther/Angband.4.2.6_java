@@ -106,28 +106,28 @@ class FlavourReaderTest {
     static void seed() throws Exception {
         // Dependency order for object.txt + artifact.txt: pains <- bases <- summons/slays;
         // object bases + summons <- curses; activations for artifact act: lines.
-        savedPains = setStatic("monsterPains", new PainReader().parse(PAIN_FILE));
-        savedBases = setStatic("monsterBases", new MonsterBaseReader().parse(BASE_FILE));
-        savedSummons = setStatic("summons", new SummonReader().parse(SUMMON_FILE));
-        savedSlays = setStatic("slays", new SlayReader().parse(SLAY_FILE));
-        savedBrands = setStatic("brands", new BrandReader().parse(BRAND_FILE));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
-        savedCurses = setStatic("curses", new CurseReader().parse(CURSE_FILE));
-        savedActivations = setStatic("activations", new ActivationReader().parse(ACTIVATION_FILE));
+        savedPains = setStatic("monsterPains", new PainReader().parseWithResults(PAIN_FILE).items());
+        savedBases = setStatic("monsterBases", new MonsterBaseReader().parseWithResults(BASE_FILE).items());
+        savedSummons = setStatic("summons", new SummonReader().parseWithResults(SUMMON_FILE).items());
+        savedSlays = setStatic("slays", new SlayReader().parseWithResults(SLAY_FILE).items());
+        savedBrands = setStatic("brands", new BrandReader().parseWithResults(BRAND_FILE).items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
+        savedCurses = setStatic("curses", new CurseReader().parseWithResults(CURSE_FILE).items());
+        savedActivations = setStatic("activations", new ActivationReader().parseWithResults(ACTIVATION_FILE).items());
 
         // object.txt's effects include EST_SHAPECHANGE, whose subtype resolves against playerShapes.
-        savedPlayerShapes = setStatic("playerShapes", new ShapeReader().parse(SHAPE_FILE));
+        savedPlayerShapes = setStatic("playerShapes", new ShapeReader().parseWithResults(SHAPE_FILE).items());
 
         // Register object.txt kinds exactly as loadItemObjects() does (addObjectKind allocates the
         // sval + kind index), record the ordinary-kind ceiling, then run artifact.txt so its
         // synthesis appends the special kinds the fixed: flavours point at.
         savedObjectKinds = setStatic("objectKinds", new ArrayList<ObjectKind>());
         savedKindsByTvalSval = setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
-        for (ObjectKind kind : new ItemObjectReader().parse(OBJECT_FILE)) {
+        for (ObjectKind kind : new ItemObjectReader().parseWithResults(OBJECT_FILE).items()) {
             ObjectRegistry.addObjectKind(kind);
         }
         savedObjectBaseKindMax = setStatic("objectBaseKindMax", ObjectRegistry.getObjectKindCount());
-        new ArtifactReader().parse(ARTIFACT_FILE);
+        new ArtifactReader().parseWithResults(ARTIFACT_FILE).items();
 
         result = new FlavourReader().parseWithResults(FLAVOUR_FILE);
     }
@@ -375,15 +375,13 @@ class FlavourReaderTest {
     }
 
     /**
-     * {@code parse} is {@code parseWithResults(...).items()}: the items come back with nothing else
-     * attached. Both flavours are kept, the unknown colour as white, since an unknown colour is not
-     * an error.
+     * Both flavours are kept, the unknown colour as white, since an unknown colour is not an error.
      */
     @Test
-    void parseReturnsTheItems() throws IOException {
+    void anUnknownColourKeepsItsFlavourAsInC() throws IOException {
         Path file = tempDir.resolve("parse.txt");
         Files.writeString(file, "kind:ring:=\nflavor:2:Green:Foo\nflavor:3:Notacolour:Bar\n");
-        java.util.List<FlavourKind> items = new FlavourReader().parse(file.toString());
+        java.util.List<FlavourKind> items = new FlavourReader().parseWithResults(file.toString()).items();
         assertEquals(1, items.size());
         assertEquals(2, items.getFirst().getFlavours().size());
     }

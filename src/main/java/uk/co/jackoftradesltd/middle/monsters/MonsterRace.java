@@ -442,11 +442,12 @@ public class MonsterRace {
      * race. It is {@code null} until {@link #setLore(MonsterLore)} is called. The only caller that
      * runs today is {@code MonsterDataLoader.loadMonsters}, which gives every loaded race a blank
      * record, as C's {@code finish_parse_monster} does. {@code LoreGrammar.g4} also attaches a
-     * record to the race named in each lore entry, but {@code LoreReader.parse} is a parked stub
-     * that never opens the lore file, so that path is not reached yet. A race built by hand, as the
-     * tests do, has {@code null} here until one is attached.
+     * record to the race named in each lore entry, but {@code LoreReader.parseWithResults} is a
+     * parked stub that never opens the lore file, so that path is not reached yet. A race built by
+     * hand, as the tests do, has {@code null} here until one is attached.
      *
-     * <p>Field lore coded before 261010, commented in full on 261020.
+     * <p>Field lore coded before 261010, commented in full on 261020, updated on 261228 for the name
+     * of the {@code LoreReader} method.
      */
     private MonsterLore lore;
 
@@ -551,12 +552,14 @@ public class MonsterRace {
      * C's {@code l_list} at the end of {@code finish_parse_monster}, which gives every race a lore
      * record with room for {@code mon_blows_max} blows. {@code MonsterDataLoader.loadMonsters}
      * calls it once for each race that has no record yet. {@code LoreGrammar.g4} also calls it once
-     * per lore entry, but {@code LoreReader.parse} is a parked stub that never opens the lore file,
-     * so that call is not reached yet. A call replaces any record already attached rather than
-     * filling it in, which C's {@code lore_parser} does not do: it fills {@code l_list[race->ridx]}
-     * in place. Nothing checks the argument, so passing {@code null} clears the record.
+     * per lore entry, but {@code LoreReader.parseWithResults} is a parked stub that never opens the
+     * lore file, so that call is not reached yet. A call replaces any record already attached rather
+     * than filling it in, which C's {@code lore_parser} does not do: it fills
+     * {@code l_list[race->ridx]} in place. Nothing checks the argument, so passing {@code null}
+     * clears the record.
      *
-     * <p>Function setLore coded before 261010, commented in full on 261020.
+     * <p>Function setLore coded before 261010, commented in full on 261020, updated on 261228 for the
+     * name of the {@code LoreReader} method.
      *
      * @param lore the lore to attach
      */

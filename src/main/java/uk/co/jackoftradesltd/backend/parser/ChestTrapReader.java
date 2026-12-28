@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ChestTrap;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reader for {@code lib/gamedata/chest_trap.txt}, producing one {@link ChestTrap} per record (the
@@ -88,23 +87,6 @@ public class ChestTrapReader implements Reader<ChestTrap> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parses {@code filename} and returns just the assembled chest traps, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it
-     * does there.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261211, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to read
-     * @return every chest trap in the file
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<ChestTrap> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse {@code filename}, returning the assembled {@link ChestTrap}s wrapped in a
      * {@link ParseResult}.
      *
@@ -118,12 +100,14 @@ public class ChestTrapReader implements Reader<ChestTrap> {
      * {@code init_parse_chest_trap}, which builds the parser and registers the ten directives.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261211, updated on
-     * 261105 for the removal of the soft-error path.
+     * 261105 for the removal of the soft-error path, and on 261228 when it replaced {@code parse}
+     * in {@link Reader}.
      *
      * @param filename path to the chest trap data file
      * @return every chest trap in the file
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<ChestTrap> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ChestTrapLexer::new,

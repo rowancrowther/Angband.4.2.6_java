@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
-import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.enums.RoomFlags;
 import uk.co.jackoftradesltd.middle.cave.profiles.room.RoomTemplate;
 import uk.co.jackoftradesltd.middle.cave.roombuilders.RoomType;
@@ -509,22 +508,6 @@ class RoomProfileReaderTest {
         RoomTemplate hashes = result.items().getFirst();
         assertEquals(List.of("###", "#.#", "###"), hashes.getMap());
         assertEquals("####.####", hashes.getMapText());
-    }
-
-    /**
-     * {@link Reader#parse} is {@link RoomProfileReader#parseWithResults} unwrapped: same items. Every
-     * error throws from either, so there is nothing else for the result to carry.
-     */
-    @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        RoomProfileReader reader = new RoomProfileReader();
-
-        List<RoomTemplate> viaParse = reader.parse(REAL_FILE);
-        List<RoomTemplate> viaResults = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        assertEquals(viaResults.stream().map(RoomTemplate::getName).toList(),
-                viaParse.stream().map(RoomTemplate::getName).toList());
     }
 
     // ---- Directive order and count, and where Java still differs from C ----

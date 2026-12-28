@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.magic.MagicRealm;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code realm.txt} into {@link MagicRealm}s by driving {@code RealmLexer} and
@@ -81,28 +80,6 @@ public class RealmReader implements Reader<MagicRealm> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled realms in C's order (the last realm in the
-     * file first), unwrapped from the {@link ParseResult} that {@link #parseWithResults} gives. Any
-     * error throws exactly as it does there. An empty file gives an empty list, as C's
-     * {@code realms} is left {@code NULL}.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path and on 261212 to add the unchecked exceptions and the
-     * empty-file result, and on 261222 to add the missing spell-noun.
-     *
-     * @param filename the data file to read
-     * @return every magic realm in the file, in C's order
-     * @throws IOException if the file cannot be opened or read
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException on a lexer or grammar error
-     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException on a {@code stat:} line
-     *         with no name or a name that is no stat, or on a realm with no {@code spell-noun:} line
-     */
-    @Override
-    public @NotNull List<MagicRealm> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link MagicRealm}s, in C's order, wrapped
      * in a {@link ParseResult}. This is the Java form of C's {@code run_parse_realm} followed by
      * {@code finish_parse_realm}.
@@ -114,12 +91,14 @@ public class RealmReader implements Reader<MagicRealm> {
      * raises a parse error and quits. A realm with no {@code spell-noun:} line throws the same
      * exception, where C loads it and crashes in play (see {@code docs/C_Crashes_Java_Throws.md}).
      * A file that cannot be opened is an {@link IOException}. No result is returned for a file that
-     * fails, so one bad realm loses the good ones before it.
+     * fails, so one bad realm loses the good ones before it. An empty file gives an empty list, as C's
+     * {@code realms} is left {@code NULL}.
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261018, updated on
      * 261105 for the removal of the soft-error path and on 261212 to add the shipped order, the
      * no-name stat and the unchecked exceptions, and on 261222 to add the missing spell-noun, and
-     * on 261228 for the {@code @NotNull} return.
+     * on 261228 for the {@code @NotNull} return, and on 261228 when it replaced {@code parse} in
+     * {@link Reader}.
      *
      * @param filename the realm data file to read
      * @return every magic realm in the file, in C's order
@@ -128,6 +107,7 @@ public class RealmReader implements Reader<MagicRealm> {
      * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException on a {@code stat:} line
      *         with no name or a name that is no stat, or on a realm with no {@code spell-noun:} line
      */
+    @Override
     public @NotNull ParseResult<MagicRealm> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 RealmLexer::new,

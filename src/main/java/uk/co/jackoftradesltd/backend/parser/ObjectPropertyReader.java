@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ObjectProperty;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/object_property.txt} into {@link ObjectProperty} objects - the
@@ -148,26 +147,6 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled object properties, in file order (which is
-     * C's {@code obj_properties} order, see the class block), unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the {@link Reader}
-     * contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to read
-     * @return every object property in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<ObjectProperty> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link ObjectProperty} list (in file order, see
      * the class block) wrapped in a {@link ParseResult}.
      * <p>
@@ -189,12 +168,13 @@ public class ObjectPropertyReader implements Reader<ObjectProperty> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261212 (updated on
      * 261105 for the removal of the soft-error path; type-less records and the empty file added
      * 261113; the assembler made per call noted 261212), and on 261227 once {@code extract} became
-     * a lambda.
+     * a lambda, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the object-property data file to read
      * @return every object property in the file, in file order; empty for a file with no records
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<ObjectProperty> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ObjectProperty2Lexer::new,

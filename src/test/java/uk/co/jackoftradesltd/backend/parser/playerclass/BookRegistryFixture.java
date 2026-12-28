@@ -66,8 +66,8 @@ final class BookRegistryFixture {
 
     /** Loads fresh realms and bases, and a kind table holding only a placeholder. */
     static void seed() throws Exception {
-        set("realms", new RealmReader().parse(REALM_FILE));
-        set("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
+        set("realms", new RealmReader().parseWithResults(REALM_FILE).items());
+        set("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
         List<ObjectKind> kinds = new ArrayList<>();
         kinds.add(new ObjectKind());
         set("objectKinds", kinds);

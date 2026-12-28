@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.player.Quest;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code quest.txt} into a list of {@link Quest}s.
@@ -98,29 +97,6 @@ public class QuestReader implements Reader<Quest> {
     private final static Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the file and return just the assembled quests, unwrapped from the {@link ParseResult}
-     * that {@link #parseWithResults} gives.
-     *
-     * <p>Any error throws exactly as it does there, so there is no partial result, as in C. The C
-     * counterpart is the {@code quests_parser} run as a whole ({@code player-quest.c}).
-     *
-     * <p>Function parse coded before 260915, commented in full on 261212, updated on 261105 for
-     * the removal of the soft-error path, and on 261212 for the {@code @throws} tags.
-     *
-     * @param filename the quest data file to read
-     * @return every quest in the file, in file order; empty for a file with no {@code name:} line
-     * @throws IOException if the file cannot be read
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a syntax or
-     *         lexer error
-     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if a {@code race:} matches
-     *         no monster or a {@code level:} or {@code number:} is negative or has no digits
-     */
-    @Override
-    public @NotNull List<Quest> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the file and return the assembled quests, in file order, wrapped in a
      * {@link ParseResult}. This is the entry point {@code WorldDataLoader.loadQuests} uses.
      *
@@ -133,7 +109,8 @@ public class QuestReader implements Reader<Quest> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261212, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for the {@code @throws} tags,
-     * and on 261228 for the {@code @NotNull} return.
+     * and on 261228 for the {@code @NotNull} return, and on 261228 when it replaced {@code parse}
+     * in {@link Reader}.
      *
      * @param filename the quest data file to read
      * @return every quest in the file, in file order, each numbered from 0 by its position
@@ -143,6 +120,7 @@ public class QuestReader implements Reader<Quest> {
      * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if a {@code race:} matches
      *         no monster or a {@code level:} or {@code number:} is negative or has no digits
      */
+    @Override
     public @NotNull ParseResult<Quest> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 QuestLexer::new,

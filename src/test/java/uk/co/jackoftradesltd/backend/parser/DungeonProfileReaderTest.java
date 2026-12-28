@@ -25,7 +25,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
-import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.profiles.dungeon.CaveProfile;
 import uk.co.jackoftradesltd.middle.cave.profiles.dungeon.RoomProfile;
 import uk.co.jackoftradesltd.middle.cave.profiles.dungeon.StreamerProfile;
@@ -548,22 +547,6 @@ class DungeonProfileReaderTest {
         assertEquals(1, result.items().size());
         assertEquals("town", result.items().getFirst().getName());
         assertEquals(-1, result.items().getFirst().getAlloc());
-    }
-
-    /**
-     * {@link Reader#parse} is {@link DungeonProfileReader#parseWithResults} unwrapped from its
-     * {@link ParseResult}: the same items, in the same order.
-     */
-    @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        DungeonProfileReader reader = new DungeonProfileReader();
-
-        List<CaveProfile> viaParse = reader.parse(REAL_FILE);
-        List<CaveProfile> viaResults = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        assertEquals(viaResults.stream().map(CaveProfile::getName).toList(),
-                viaParse.stream().map(CaveProfile::getName).toList());
     }
 
     @Test

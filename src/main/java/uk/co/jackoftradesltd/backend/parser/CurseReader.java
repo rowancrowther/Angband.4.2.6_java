@@ -30,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Curse;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/curse.txt} into {@link Curse} objects - the catalogue of curses
@@ -135,26 +134,6 @@ public class CurseReader implements Reader<Curse> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled curses, in C's order (the reverse of the
-     * file's, see the class block), unwrapped from the {@link ParseResult} that
-     * {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the curse data file to read
-     * @return every {@link Curse} in the file, in C's order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<Curse> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Curse} list (in C's order, the reverse
      * of the file's) wrapped in a {@link ParseResult}.
      * <p>
@@ -175,12 +154,14 @@ public class CurseReader implements Reader<Curse> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261211 for the full list of refusals,
      * re-checked against {@code run_parse_curse} the same day, and on 261227 once {@code extract}
-     * became a lambda, and on 261228 for the full list of refusals.
+     * became a lambda, and on 261228 for the full list of refusals, and on 261228 when it replaced
+     * {@code parse} in {@link Reader}.
      *
      * @param filename the curse data file to read
      * @return every curse in the file, in C's order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<Curse> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 CurseLexer::new,

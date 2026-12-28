@@ -84,19 +84,19 @@ class ArtifactBrandSlayOrderTest {
      */
     @BeforeAll
     static void seed() throws Exception {
-        savedPains = setStatic("monsterPains", new PainReader().parse(PAIN_FILE));
-        savedBases = setStatic("monsterBases", new MonsterBaseReader().parse(BASE_FILE));
-        savedSummons = setStatic("summons", new SummonReader().parse(SUMMON_FILE));
-        savedSlays = setStatic("slays", new SlayReader().parse(SLAY_FILE));
-        savedBrands = setStatic("brands", new BrandReader().parse(BRAND_FILE));
-        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parse(OBJECT_BASE_FILE));
-        savedCurses = setStatic("curses", new CurseReader().parse(CURSE_FILE));
-        savedActivations = setStatic("activations", new ActivationReader().parse(ACTIVATION_FILE));
-        savedPlayerShapes = setStatic("playerShapes", new ShapeReader().parse(SHAPE_FILE));
+        savedPains = setStatic("monsterPains", new PainReader().parseWithResults(PAIN_FILE).items());
+        savedBases = setStatic("monsterBases", new MonsterBaseReader().parseWithResults(BASE_FILE).items());
+        savedSummons = setStatic("summons", new SummonReader().parseWithResults(SUMMON_FILE).items());
+        savedSlays = setStatic("slays", new SlayReader().parseWithResults(SLAY_FILE).items());
+        savedBrands = setStatic("brands", new BrandReader().parseWithResults(BRAND_FILE).items());
+        savedObjectBases = setStatic("objectBases", new ObjectBaseReader().parseWithResults(OBJECT_BASE_FILE).items());
+        savedCurses = setStatic("curses", new CurseReader().parseWithResults(CURSE_FILE).items());
+        savedActivations = setStatic("activations", new ActivationReader().parseWithResults(ACTIVATION_FILE).items());
+        savedPlayerShapes = setStatic("playerShapes", new ShapeReader().parseWithResults(SHAPE_FILE).items());
 
         savedObjectKinds = setStatic("objectKinds", new ArrayList<ObjectKind>());
         savedKindsByTvalSval = setStatic("kindsByTvalSval", new HashMap<TValue, Map<Integer, ObjectKind>>());
-        for (ObjectKind kind : new ItemObjectReader().parse(OBJECT_FILE)) {
+        for (ObjectKind kind : new ItemObjectReader().parseWithResults(OBJECT_FILE).items()) {
             ObjectRegistry.addObjectKind(kind);
         }
         savedObjectBaseKindMax = setStatic("objectBaseKindMax", ObjectRegistry.getObjectKindCount());

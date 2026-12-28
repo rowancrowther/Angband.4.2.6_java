@@ -266,24 +266,11 @@ class BlowEffectReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameEffectsAsParseWithResults() throws IOException {
-        BlowEffectReader reader = new BlowEffectReader();
-
-        List<String> viaParse = reader.parse(REAL_FILE).stream().map(BlowEffect::getName).toList();
-        List<String> viaResults = reader.parseWithResults(REAL_FILE).items().stream()
-                .map(BlowEffect::getName).toList();
-
-        assertEquals(viaResults, viaParse);
-        assertEquals(30, viaParse.size());
-    }
-
-    @Test
     void missingFileIsAnIOExceptionNotAnEmptyResult(@TempDir Path dir) {
         // C: parse_file_quit_not_found() quits with "Cannot open 'blow_effects.txt'".
         String missing = dir.resolve("no_such_file.txt").toString();
 
         assertThrows(IOException.class, () -> new BlowEffectReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new BlowEffectReader().parse(missing));
     }
 
     @Test
@@ -300,7 +287,7 @@ class BlowEffectReaderTest {
     void parseThrowsOnASyntaxErrorTooRatherThanReturningAnEmptyList(@TempDir Path dir) throws IOException {
         String file = write(dir, "\npower:5\n");
 
-        assertThrows(ParseCancellationException.class, () -> new BlowEffectReader().parse(file));
+        assertThrows(ParseCancellationException.class, () -> new BlowEffectReader().parseWithResults(file));
     }
 
     @Test

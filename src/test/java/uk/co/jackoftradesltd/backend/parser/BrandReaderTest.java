@@ -272,20 +272,12 @@ class BrandReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameBrandsAsParseWithResults() throws IOException {
-        BrandReader reader = new BrandReader();
-
-        assertEquals(printedAll(reader.parseWithResults(REAL_FILE).items()),
-                printedAll(reader.parse(REAL_FILE)));
-    }
-
-    @Test
     void parseAlsoEndsTheLoadOnABadRecord() throws IOException {
         Path file = tempDir.resolve("parse-bad.txt");
         Files.writeString(file, validBrand("FIRE_3")
                 + brand("ELEC_3", "lightning", "shock", "3", "25", "116", "NOTAFLAG", ""));
 
-        assertThrows(DataFileParseException.class, () -> new BrandReader().parse(file.toString()));
+        assertThrows(DataFileParseException.class, () -> new BrandReader().parseWithResults(file.toString()));
     }
 
     @Test

@@ -171,17 +171,6 @@ class UIEntryRendererReaderTest {
     // ---- reader plumbing ---------------------------------------------------------------------
 
     @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        List<String> withResults = new UIEntryRendererReader().parseWithResults(REAL_FILE).items().stream()
-                .map(UIEntryRenderer::getName).toList();
-        List<String> plain = new UIEntryRendererReader().parse(REAL_FILE).stream()
-                .map(UIEntryRenderer::getName).toList();
-
-        assertEquals(5, plain.size());
-        assertEquals(withResults, plain);
-    }
-
-    @Test
     void missingFileIsAnIOException() {
         String path = tempDir.resolve("does-not-exist.txt").toString();
 
@@ -347,7 +336,7 @@ class UIEntryRendererReaderTest {
      */
     @Test
     void anEmptyFileLoadsNothingAsInC() throws IOException {
-        assertTrue(new UIEntryRendererReader().parse(tempFile("empty.txt", "")).isEmpty());
+        assertTrue(new UIEntryRendererReader().parseWithResults(tempFile("empty.txt", "")).items().isEmpty());
     }
 
     // ---- known divergences from C, parked (docs/Parked.md) -----------------------------------
@@ -405,7 +394,7 @@ class UIEntryRendererReaderTest {
     void aFileOfCommentsAndBlankLinesLoadsNothing() throws IOException {
         String path = tempFile("comments.txt", "# a comment\n\n# another\n\n");
 
-        assertTrue(new UIEntryRendererReader().parse(path).isEmpty());
+        assertTrue(new UIEntryRendererReader().parseWithResults(path).items().isEmpty());
     }
 
     /**

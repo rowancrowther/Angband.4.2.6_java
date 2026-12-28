@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.cave.Feature;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code terrain.txt} into {@link Feature}s by driving {@code TerrainFeatureLexer} and
@@ -88,7 +87,7 @@ import java.util.List;
  * <p>The invariant lex, parse and assemble skeleton lives in {@link GrammarDriver}: this class
  * supplies only the lexer and parser constructors, the lambda that pulls the parse records off the
  * {@code file} rule, and the assembler. Implementing {@link Reader} gives the readers a common
- * {@code parse(String)} entry point. The caller is a loader, here
+ * {@code parseWithResults(String)} entry point. The caller is a loader, here
  * {@code TerrainDataLoader.loadTerrainFeatures()}, the only one: like the other loaders with their
  * readers, it builds a {@code TerrainReader} and calls {@link #parseWithResults} directly.
  *
@@ -110,24 +109,6 @@ public class TerrainReader implements Reader<Feature> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * {@link Reader} entry point: reads {@code filename} and returns the assembled features, one per
-     * distinct code in the order each first appears, unwrapped from the {@link ParseResult} that
-     * {@link #parseWithResults} gives. Any error throws exactly as it does there, as C quits.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261019, updated on 261105 for
-     * the removal of the soft-error path, and on 261212 for a repeated code's place in the list.
-     *
-     * @param filename the terrain data file to read
-     * @return one feature per distinct code, in the order each code first appears
-     * @throws IOException if the file cannot be opened or read
-     */
-    @NotNull
-    @Override
-    public List<Feature> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Feature}s wrapped in a
      * {@link ParseResult}. This is the Java form of C's {@code run_parse_feat} followed by the
      * list-building half of {@code finish_parse_feat}, and the entry point
@@ -145,12 +126,14 @@ public class TerrainReader implements Reader<Feature> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261019, updated on
      * 261105 for the removal of the soft-error path, and on 261212 for repeated codes, unknown
-     * colours and the order of the list, and on 261228 for the {@code @NotNull} return.
+     * colours and the order of the list, and on 261228 for the {@code @NotNull} return, and on
+     * 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the terrain data file to read
      * @return one feature per distinct code, in the order each code first appears
      * @throws IOException if the file cannot be opened or read
      */
+    @Override
     public @NotNull ParseResult<Feature> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 TerrainFeatureLexer::new,

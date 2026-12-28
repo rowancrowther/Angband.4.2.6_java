@@ -27,7 +27,7 @@ import java.util.List;
  * {@code run_parser()} ({@code datafile.c}) quits on the first error it is given, so a file
  * either loads whole or stops the game. The exception is {@code lore.txt}, where
  * {@code run_parse_lore()} ({@code mon-init.c}) ignores a parse error and carries on; its Java
- * reader is a stub that does not use this record.
+ * reader is a stub that returns an empty list in this record and reads nothing.
  * <p>
  * This record follows the {@code run_parser()} rule. A grammar or lexer error
  * ({@link ParseErrors#throwIfAny()}) and a record the assembler refuses
@@ -37,9 +37,8 @@ import java.util.List;
  * registry makes them afterwards. One is the check in {@code WorldDataLoader} that every level
  * named in {@code world.txt} exists.
  * <p>
- * Every instance in {@code src/main} is built in one place, {@link GrammarDriver#run}. It is read
- * through {@code items()}, both by the loaders and by the readers that offer a {@code parse} method
- * returning the bare list.
+ * Every instance in {@code src/main} is built by {@link GrammarDriver#run}, except the empty one
+ * the {@code LoreReader} stub returns. The loaders read it through {@code items()}.
  * <p>
  * {@code VisualsReader} parses {@code visuals.txt} twice and gives two results, each with a
  * single item: one holds the cycler table and the other the flicker table.
@@ -52,7 +51,8 @@ import java.util.List;
  * <p>Record ParseResult coded on 260911, commented in full on 260915, errors component removed
  * and description rewritten on 261104 for the removal of the soft-error path, updated on 261228
  * for the checks made after assembly, {@code lore.txt}, the two {@code visuals.txt} results and
- * the shared list, and again on 261228 for where instances are built and read.
+ * the shared list, and again on 261228 for where instances are built and read, and for the
+ * {@code LoreReader} stub.
  *
  * @param items the items assembled from the file; this is the list the assembler returned, not a
  *              copy, so a change to either is seen in both

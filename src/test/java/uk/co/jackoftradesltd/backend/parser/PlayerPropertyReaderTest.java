@@ -415,22 +415,10 @@ class PlayerPropertyReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        PlayerPropertyReader reader = new PlayerPropertyReader();
-        List<PlayerProperty> viaParse = reader.parse(REAL_FILE);
-        List<PlayerProperty> viaResults = reader.parseWithResults(REAL_FILE).items();
-
-        assertEquals(viaResults.size(), viaParse.size());
-        for (int i = 0; i < viaParse.size(); i++) {
-            assertEquals(viaResults.get(i).getName(), viaParse.get(i).getName());
-        }
-    }
-
-    @Test
-    void parseThrowsOnASyntaxErrorRatherThanReturningAnEmptyList() throws IOException {
-        // A line that is no directive at all is a grammar error, and parse() passes it on.
+    void aSyntaxErrorThrowsRatherThanReturningAnEmptyList() throws IOException {
+        // A line that is no directive at all is a grammar error, and the reader passes it on.
         String path = tempFile("garbage.txt", "not a directive\n");
-        assertThrows(ParseCancellationException.class, () -> new PlayerPropertyReader().parse(path));
+        assertThrows(ParseCancellationException.class, () -> new PlayerPropertyReader().parseWithResults(path));
     }
 
     @Test
@@ -438,7 +426,6 @@ class PlayerPropertyReaderTest {
         String missing = tempDir.resolve("no-such-file.txt").toString();
 
         assertThrows(IOException.class, () -> new PlayerPropertyReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new PlayerPropertyReader().parse(missing));
     }
 
     @Test

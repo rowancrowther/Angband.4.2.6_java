@@ -151,16 +151,6 @@ class UIEntryBaseReaderTest {
     // ---- reader plumbing ---------------------------------------------------------------------
 
     @Test
-    void parseReturnsTheSameItemsAsParseWithResults() throws IOException {
-        List<String> withResults = new UIEntryBaseReader().parseWithResults(REAL_FILE).items().stream()
-                .map(UIEntry::getName).toList();
-        List<String> plain = new UIEntryBaseReader().parse(REAL_FILE).stream().map(UIEntry::getName).toList();
-
-        assertEquals(3, plain.size());
-        assertEquals(withResults, plain);
-    }
-
-    @Test
     void missingFileIsAnIOException() {
         String path = tempDir.resolve("does-not-exist.txt").toString();
 
@@ -175,7 +165,7 @@ class UIEntryBaseReaderTest {
      */
     @Test
     void anEmptyFileLoadsNothingAsInC() throws IOException {
-        assertTrue(new UIEntryBaseReader().parse(tempFile("empty.txt", "")).isEmpty());
+        assertTrue(new UIEntryBaseReader().parseWithResults(tempFile("empty.txt", "")).items().isEmpty());
     }
 
     // ---- several distinct failures at once ---------------------------------------------------
@@ -214,7 +204,7 @@ class UIEntryBaseReaderTest {
     void aFileOfCommentsAndBlankLinesLoadsNothing() throws IOException {
         String path = tempFile("comments.txt", "# a comment\n\n# another\n\n");
 
-        assertTrue(new UIEntryBaseReader().parse(path).isEmpty());
+        assertTrue(new UIEntryBaseReader().parseWithResults(path).items().isEmpty());
     }
 
     /**

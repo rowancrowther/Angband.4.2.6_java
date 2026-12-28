@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.monsters.MonsterPain;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/pain.txt} into {@link MonsterPain} objects - the monster "pain
@@ -98,27 +97,6 @@ public class PainReader implements Reader<MonsterPain> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled pain sets, in file order, unwrapped from
-     * the {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the {@link Reader}
-     * contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to parse
-     * @return every {@link MonsterPain} in the file, in file order
-     * @throws IOException if the file cannot be read
-     */
-    @NotNull
-    @Override
-    public List<MonsterPain> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link MonsterPain} list wrapped in a
      * {@link ParseResult}.
      * <p>
@@ -132,12 +110,14 @@ public class PainReader implements Reader<MonsterPain> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path, and on 261227 once {@code extract} became a
-     * lambda, and on 261228 for the {@code @NotNull} return.
+     * lambda, and on 261228 for the {@code @NotNull} return, and on 261228 when it replaced
+     * {@code parse} in {@link Reader}.
      *
      * @param filename the data file to parse
      * @return every pain set in the file, in file order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<MonsterPain> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 PainLexer::new,

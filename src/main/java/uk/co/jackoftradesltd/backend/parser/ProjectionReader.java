@@ -19,7 +19,6 @@ package uk.co.jackoftradesltd.backend.parser;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.backend.parser.grammars.projection.ProjectionGrammar;
 import uk.co.jackoftradesltd.backend.parser.grammars.projection.ProjectionLexer;
@@ -31,7 +30,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.game.event.projection.Projection;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Reads {@code projection.txt} into {@link Projection}s by driving {@code ProjectionLexer} and
@@ -60,8 +58,8 @@ import java.util.List;
  * from {@link GrammarDriver#run} as a {@code ParseCancellationException}. Every fault in a record,
  * and the faults C quits on in {@code parse_projection_code} and {@code finish_parse_projection},
  * make {@link ProjectionAssembler} throw a {@link DataFileParseException}. {@link GrammarDriver}
- * catches neither, so both come out of {@link #parseWithResults} and {@link #parse} with no
- * {@link ParseResult}. A file that cannot be opened is an {@link IOException}, where C quits.
+ * catches neither, so both come out of {@link #parseWithResults} with no {@link ParseResult}. A
+ * file that cannot be opened is an {@link IOException}, where C quits.
  *
  * <p>Class ProjectionReader coded before 260915, commented in full on 261018; the stop-the-load
  * paragraph rewritten on 261021, and again on 261105 for the removal of the soft-error path and the
@@ -82,28 +80,6 @@ public class ProjectionReader implements Reader<Projection> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Reads {@code filename} and returns the assembled projections in file order, unwrapped from
-     * the {@link ParseResult} that {@link #parseWithResults} gives. Any error throws exactly as it
-     * does there.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261018, updated on 261105 for
-     * the removal of the soft-error path, and on 261212 for the {@code @throws} tags.
-     *
-     * @param filename the data file to read
-     * @return every projection in the file, in file order
-     * @throws IOException if the file cannot be opened or read
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the lexer or the grammar
-     *         reported an error
-     * @throws DataFileParseException if the assembler refuses a record or the element block
-     */
-    @NotNull
-    @Contract("_ -> !null")
-    @Override
-    public List<Projection> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Reads {@code filename} and returns the assembled {@link Projection}s, in file order, wrapped
      * in a {@link ParseResult}. This is the Java form of C's {@code run_parse_projection} followed
      * by {@code finish_parse_projection}.
@@ -119,7 +95,7 @@ public class ProjectionReader implements Reader<Projection> {
      * stop-the-load outcome documented on 261021, and the outcomes rewritten on 261105 for the
      * removal of the soft-error path; the {@code ParseCancellationException} tag added on 261212,
      * updated on 261227 once {@code extract} became a lambda, and on 261228 for the
-     * {@code @NotNull} return.
+     * {@code @NotNull} return, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the name of the file to parse
      * @return a {@link ParseResult} of type {@link Projection}
@@ -129,6 +105,7 @@ public class ProjectionReader implements Reader<Projection> {
      * @throws DataFileParseException if the assembler refuses a record or the element block, as C
      *         quits in its {@code parse_projection_*} handlers or {@code finish_parse_projection}
      */
+    @Override
     public @NotNull ParseResult<Projection> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename, ProjectionLexer::new,
                 ProjectionGrammar::new,

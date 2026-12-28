@@ -189,21 +189,11 @@ class BodyReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameBodiesAsParseWithResults() throws IOException {
-        List<PlayerBody> viaParse = new BodyReader().parse(REAL_FILE);
-        List<PlayerBody> viaResults = new BodyReader().parseWithResults(REAL_FILE).items();
-
-        assertEquals(1, viaParse.size());
-        assertEquals(viaResults.get(0).getName(), viaParse.get(0).getName());
-        assertEquals(viaResults.get(0).getCount(), viaParse.get(0).getCount());
-    }
-
-    @Test
     void parseThrowsOnAHardGrammarError() throws IOException {
         Path file = tempDir.resolve("hard.txt");
         Files.writeString(file, "not a directive\n");
 
-        assertThrows(ParseCancellationException.class, () -> new BodyReader().parse(file.toString()));
+        assertThrows(ParseCancellationException.class, () -> new BodyReader().parseWithResults(file.toString()));
     }
 
     @Test

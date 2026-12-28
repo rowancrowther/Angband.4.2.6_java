@@ -125,9 +125,9 @@ class BlowEffectReaderBoundaryTest {
     }
 
     @Test
-    void parseGivesAListTheCallerMayChange(@TempDir Path dir) throws IOException {
+    void theReaderGivesAListTheCallerMayChange(@TempDir Path dir) throws IOException {
         // The records are copied out of the parse tree, so the list is the caller's to keep.
-        List<BlowEffect> items = new BlowEffectReader().parse(write(dir, "name:A\n"));
+        List<BlowEffect> items = new BlowEffectReader().parseWithResults(write(dir, "name:A\n")).items();
 
         assertDoesNotThrow(() -> items.add(items.get(0)));
         assertEquals(2, items.size());
@@ -141,7 +141,6 @@ class BlowEffectReaderBoundaryTest {
         String file = write(dir, "name:A\n\nname:B\n\nbogus:1\n");
 
         assertThrows(ParseCancellationException.class, () -> new BlowEffectReader().parseWithResults(file));
-        assertThrows(ParseCancellationException.class, () -> new BlowEffectReader().parse(file));
     }
 
     @Test
@@ -165,16 +164,15 @@ class BlowEffectReaderBoundaryTest {
     // ---- file handling ----------------------------------------------------
 
     @Test
-    void aMissingFileIsAnIoExceptionFromBothEntryPoints(@TempDir Path dir) {
+    void aMissingFileIsAnIoException(@TempDir Path dir) {
         // C: parse_file_quit_not_found() quits with "Cannot open 'blow_effects.txt'".
         String missing = dir.resolve("absent.txt").toString();
 
         assertThrows(IOException.class, () -> new BlowEffectReader().parseWithResults(missing));
-        assertThrows(IOException.class, () -> new BlowEffectReader().parse(missing));
     }
 
     @Test
     void aDirectoryIsNotAReadableFile(@TempDir Path dir) {
-        assertThrows(IOException.class, () -> new BlowEffectReader().parse(dir.toString()));
+        assertThrows(IOException.class, () -> new BlowEffectReader().parseWithResults(dir.toString()));
     }
 }

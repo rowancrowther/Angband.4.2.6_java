@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.Brand;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/brand.txt} into {@link Brand} objects - the catalogue of elemental
@@ -118,26 +117,6 @@ public class BrandReader implements Reader<Brand> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled brands, in C's order (the reverse of the
-     * file's, see the class block), unwrapped from the {@link ParseResult} that
-     * {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path, re-checked on 261211.
-     *
-     * @param filename the brand data file to read
-     * @return every {@link Brand} in the file, in C's order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<Brand> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link Brand} list (in C's order, the reverse
      * of the file's) wrapped in a {@link ParseResult}.
      * <p>
@@ -158,12 +137,14 @@ public class BrandReader implements Reader<Brand> {
      * stamp added on 260915, commented in full again on 261017, updated on 261105 for the removal
      * of the soft-error path, and on 261211 for the full list of refusals and the clamp, re-checked
      * against {@code run_parse_brand} the same day, and on 261227 once {@code extract} became a
-     * lambda, and on 261228 for the full list of refusals.
+     * lambda, and on 261228 for the full list of refusals, and on 261228 when it replaced
+     * {@code parse} in {@link Reader}.
      *
      * @param filename the brand data file to read
      * @return every brand in the file, in C's order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<Brand> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 BrandLexer::new,

@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code lore_parser} ({@code mon-init.c}).
  *
  * <p>These are the specs for the real parser, and the class is disabled as a whole because the
- * parser is parked: {@link LoreReader#parse} is a stub that returns an empty list, its parsing
+ * parser is parked: {@link LoreReader#parseWithResults} is a stub that returns an empty list, its parsing
  * body is commented out, and no parser is generated under {@code backend/parser/lore}. What the
  * stub does today is pinned in {@link LoreReaderStubTest}. The grammar itself has moved on:
  * {@code LoreGrammar.g4}'s {@code monsterLore} rule no longer has the {@code $Lore} typo that
@@ -193,7 +193,7 @@ class LoreReaderTest {
     @Test
     void theRealFileAlsoNeedsTheCombatTablesLoaded() {
         IllegalStateException thrown =
-                assertThrows(IllegalStateException.class, () -> new LoreReader().parse(REAL_FILE));
+                assertThrows(IllegalStateException.class, () -> new LoreReader().parseWithResults(REAL_FILE));
 
         assertTrue(thrown.getMessage().contains("blowMethods"), thrown::getMessage);
     }
@@ -209,7 +209,7 @@ class LoreReaderTest {
         monsterRaces.set(null, null);
         String path = tempFile("unloaded.txt", ONE_RECORD);
 
-        assertThrows(IllegalStateException.class, () -> new LoreReader().parse(path));
+        assertThrows(IllegalStateException.class, () -> new LoreReader().parseWithResults(path));
     }
 
     /**
@@ -220,7 +220,7 @@ class LoreReaderTest {
      */
     @Test
     void aMissingFileGivesNoRecords() throws Exception {
-        List<MonsterLore> lore = new LoreReader().parse(tempDir.resolve("absent.txt").toString());
+        List<MonsterLore> lore = new LoreReader().parseWithResults(tempDir.resolve("absent.txt").toString()).items();
 
         assertNotNull(lore);
         assertTrue(lore.isEmpty());
@@ -231,7 +231,7 @@ class LoreReaderTest {
     @Test
     void theRealFileLoadsEveryRecord() throws Exception {
         seedCombatTables();
-        List<MonsterLore> lore = new LoreReader().parse(REAL_FILE);
+        List<MonsterLore> lore = new LoreReader().parseWithResults(REAL_FILE).items();
 
         assertNotNull(lore);
         assertEquals(EXPECTED_RECORDS, lore.size());
@@ -244,7 +244,7 @@ class LoreReaderTest {
         // pkills (player kills) at 0; the last two fields are read but currently dropped on the
         // floor, since MonsterLore's constructor takes castInnate/castSpell from elsewhere.
         seedCombatTables();
-        MonsterLore first = new LoreReader().parse(REAL_FILE).getFirst();
+        MonsterLore first = new LoreReader().parseWithResults(REAL_FILE).items().getFirst();
 
         assertEquals(6, (int) field(first, "sightings"));
         assertEquals(0, (int) field(first, "deaths"));
@@ -258,7 +258,7 @@ class LoreReaderTest {
         // The first record spreads its flags over three flags: lines; the grammar unions each line's
         // set into the record's, so a flag from the last line is set alongside one from the first.
         seedCombatTables();
-        MonsterLore first = new LoreReader().parse(REAL_FILE).getFirst();
+        MonsterLore first = new LoreReader().parseWithResults(REAL_FILE).items().getFirst();
 
         Flag<MonsterRaceFlag> flags = field(first, "flags");
         assertTrue(flags.has(MonsterRaceFlag.RF_UNIQUE), "from the first flags: line");
@@ -271,7 +271,7 @@ class LoreReaderTest {
         // blow:BEG:NONE:0+0d0M0:2:0 on the first record. The fifth field is C's blow index, which
         // the port has no use for - it holds the instantiated BlowMethod/BlowEffect instead.
         seedCombatTables();
-        MonsterLore first = new LoreReader().parse(REAL_FILE).getFirst();
+        MonsterLore first = new LoreReader().parseWithResults(REAL_FILE).items().getFirst();
 
         assertEquals(1, ((java.util.Map<?, ?>) field(first, "timeBlowsSeen")).size());
         assertTrue(((java.util.Map<?, ?>) field(first, "timeBlowsSeen")).containsValue(2));
@@ -292,9 +292,9 @@ class LoreReaderTest {
     @Disabled("LoreReader still hand-rolls its ANTLR plumbing - no GrammarDriver, no assembler")
     void unknownFlagsStopTheLoadWithADataFileParseException() {
         // Today an unrecognised flag name reaches MonsterRaceFlag.valueOf inside a grammar action
-        // and throws IllegalArgumentException straight out of parse(). Once the reader moves onto
+        // and throws IllegalArgumentException straight out of the reader. Once the reader moves onto
         // GrammarDriver and an assembler, it should throw DataFileParseException naming the line
         // and file, as every other reader does since the soft-error path was removed (261104).
-        fail("enable once LoreReader delegates to GrammarDriver and gains parseWithResults");
+        fail("enable once LoreReader delegates to GrammarDriver and has an assembler");
     }
 }

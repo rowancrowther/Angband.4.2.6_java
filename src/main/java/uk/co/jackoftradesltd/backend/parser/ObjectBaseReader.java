@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.objects.ObjectBase;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/object_base.txt} into {@link ObjectBase} objects - the per-tval
@@ -126,26 +125,6 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled bases, unwrapped from the
-     * {@link ParseResult} that {@link #parseWithResults} gives. Satisfies the {@link Reader}
-     * contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so a list
-     * that comes back always ends in the synthetic {@code TV_NONE} base.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261028, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the object-base data file to read
-     * @return the assembled {@link ObjectBase} list, ending in the synthetic {@code TV_NONE} base
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<ObjectBase> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link ObjectBase} list (file order, then the
      * synthetic {@code TV_NONE} base) wrapped in a {@link ParseResult}.
      * <p>
@@ -162,12 +141,14 @@ public class ObjectBaseReader implements Reader<ObjectBase> {
      *
      * <p>Function parseWithResults coded before 260915, commented in full on 261028, updated on
      * 261105 for the removal of the soft-error path and on 261212 for the non-number error channel,
-     * and on 261227 once {@code extract} became a lambda.
+     * and on 261227 once {@code extract} became a lambda, and on 261228 when it replaced
+     * {@code parse} in {@link Reader}.
      *
      * @param filename the object-base data file to read
      * @return every base in the file, in file order, then the synthetic {@code TV_NONE} base
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<ObjectBase> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 ObjectBaseLexer::new,

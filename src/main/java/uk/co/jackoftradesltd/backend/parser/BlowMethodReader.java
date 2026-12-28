@@ -29,7 +29,6 @@ import uk.co.jackoftradesltd.channel.parser.Reader;
 import uk.co.jackoftradesltd.middle.combat.BlowMethod;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * Loads {@code lib/gamedata/blow_methods.txt} into {@link BlowMethod} objects - the ways a monster
@@ -113,26 +112,6 @@ public class BlowMethodReader implements Reader<BlowMethod> {
     private static final Logger logger = LogManager.getLogger();
 
     /**
-     * Parse the given file and return just the assembled blow methods, in C's order (the reverse of
-     * the file's, see the class block), unwrapped from the {@link ParseResult} that
-     * {@link #parseWithResults} gives. Satisfies the {@link Reader} contract.
-     * <p>
-     * A syntax error or a refused record throws, exactly as in {@link #parseWithResults}, so an
-     * empty list only ever means a clean file with no records.
-     *
-     * <p>Function parse coded before 260915, commented in full on 261017, updated on 261105 for
-     * the removal of the soft-error path.
-     *
-     * @param filename the data file to read
-     * @return every {@link BlowMethod} in the file, in C's order
-     * @throws IOException if the file cannot be read
-     */
-    @Override
-    public @NotNull List<BlowMethod> parse(@NotNull String filename) throws IOException {
-        return parseWithResults(filename).items();
-    }
-
-    /**
      * Parse the given file, returning the assembled {@link BlowMethod} list (in C's order, the
      * reverse of the file's) wrapped in a {@link ParseResult}.
      * <p>
@@ -149,12 +128,13 @@ public class BlowMethodReader implements Reader<BlowMethod> {
      * <p>Function parseWithResults coded before 260915, commented in full on 261017, updated on
      * 261105 for the removal of the soft-error path and on 261211 for the refused flag values, and
      * on 261227 once {@code extract} became a lambda, and on 261228 for the {@code @NotNull}
-     * return.
+     * return, and on 261228 when it replaced {@code parse} in {@link Reader}.
      *
      * @param filename the data file to parse
      * @return every blow method in the file, in C's order
      * @throws IOException if the file cannot be read
      */
+    @Override
     public @NotNull ParseResult<BlowMethod> parseWithResults(@NotNull String filename) throws IOException {
         return GrammarDriver.run(filename,
                 BlowMethodLexer::new,

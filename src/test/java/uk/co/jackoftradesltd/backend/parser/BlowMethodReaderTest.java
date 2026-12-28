@@ -178,14 +178,6 @@ class BlowMethodReaderTest {
     }
 
     @Test
-    void parseReturnsTheSameMethodsInTheSameOrderAsParseWithResults() throws IOException {
-        BlowMethodReader reader = new BlowMethodReader();
-
-        assertEquals(names(reader.parseWithResults(REAL_FILE).items()),
-                names(reader.parse(REAL_FILE)));
-    }
-
-    @Test
     void duplicateNamesPutTheLaterRecordFirstSoALookupFindsItAsFindmethDoes() throws IOException {
         // findmeth walks from blow_methods[1], the last record in the file, and stops at the
         // first name match - so with two records called POKE the later one wins.
@@ -233,25 +225,22 @@ class BlowMethodReaderTest {
         // [C] parse_file_quit_not_found quits when the file is absent.
         assertThrows(IOException.class,
                 () -> new BlowMethodReader().parseWithResults(tempDir.resolve("absent.txt").toString()));
-        assertThrows(IOException.class,
-                () -> new BlowMethodReader().parse(tempDir.resolve("absent.txt").toString()));
     }
 
     /**
-     * A syntax error is thrown from both entry points: {@code parse} no longer hides it as an
-     * empty list. The input is a {@code cut:} line before any {@code name:}, which the grammar
-     * cannot start a record with; a record that only lacks directives is no longer an error.
+     * A syntax error is thrown, not hidden as an empty list. The input is a {@code cut:} line
+     * before any {@code name:}, which the grammar cannot start a record with; a record that only
+     * lacks directives is no longer an error.
      *
-     * <p>Function bothEntryPointsThrowOnASyntaxError coded on 261104, commented in full on 261107
+     * <p>Function aSyntaxErrorThrows coded on 261104, commented in full on 261107
      * (input changed 261107, as {@code name:POKE} then {@code cut:0} is now a whole record).
      * It replaces parseDropsTheErrorsSoASyntaxErrorLooksLikeAnEmptyList.
      */
     @Test
-    void bothEntryPointsThrowOnASyntaxError() throws IOException {
+    void aSyntaxErrorThrows() throws IOException {
         Path file = tempDir.resolve("broken.txt");
         Files.writeString(file, "cut:0\n");
 
-        assertThrows(ParseCancellationException.class, () -> new BlowMethodReader().parse(file.toString()));
         assertThrows(ParseCancellationException.class, () -> new BlowMethodReader().parseWithResults(file.toString()));
     }
 

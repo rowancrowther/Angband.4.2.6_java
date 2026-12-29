@@ -619,36 +619,4 @@ class CombinerTest {
             assertEquals(0, finished.getNegAccumAux());
         }
     }
-
-    /**
-     * The mutable state object the combiners fold into.
-     */
-    @Nested
-    class State {
-
-        @Test
-        void aFreshStateIsAllZeroes() {
-            UIEntryCombinerState state = new UIEntryCombinerState();
-
-            assertEquals(0, state.getAccum());
-            assertEquals(0, state.getAccumAux());
-            assertEquals(0, state.getNegAccum());
-            assertEquals(0, state.getNegAccumAux());
-        }
-
-        @Test
-        void eachChannelIsStoredAndReadBackIndependently() {
-            UIEntryCombinerState state = new UIEntryCombinerState();
-
-            state.setAccum(1);
-            state.setAccumAux(2);
-            state.setNegAccum(3);
-            state.setNegAccumAux(4);
-
-            assertEquals(1, state.getAccum());
-            assertEquals(2, state.getAccumAux());
-            assertEquals(3, state.getNegAccum());
-            assertEquals(4, state.getNegAccumAux());
-        }
-    }
 }

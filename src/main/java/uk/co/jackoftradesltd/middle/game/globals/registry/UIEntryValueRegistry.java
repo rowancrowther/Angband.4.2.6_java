@@ -505,7 +505,6 @@ public class UIEntryValueRegistry {
                 Combiner.UI_ENTRY_VALUE_NOT_PRESENT);
 
         List<PlayerProperty> bound = props.playerProperties();
-        UIEntryCombinerState combinerState = new UIEntryCombinerState(0, 0, 0, 0);
         Combiner combiner = null;
         boolean first;
 

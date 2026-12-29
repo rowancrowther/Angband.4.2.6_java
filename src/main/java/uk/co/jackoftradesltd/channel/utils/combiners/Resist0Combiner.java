@@ -23,8 +23,9 @@ import uk.co.jackoftradesltd.channel.utils.UIEntryCombinerState;
 import java.util.List;
 
 /**
- * The RESIST_0 combiner: the rule Angband uses to fold several elemental
- * resistances into the single figure shown on the character sheet. This is the
+ * The RESIST_0 combiner: the rule Angband uses to fold what several sources do to
+ * the player's resistance to one element into the single figure shown on the
+ * character sheet. This is the
  * {@code "RESIST_0"} row of the C original's UI-entry combiner table
  * ({@code ui-entry-combiner.c}: {@code resist_0_combine_init},
  * {@code resist_0_combine_accum}, {@code resist_0_combine_finish},
@@ -70,6 +71,9 @@ import java.util.List;
  * the immunity stands. That threshold is why the accumulator has to keep the
  * resistance's magnitude through the fold instead of reducing it to a flag.
  *
+ * <p>Class Resist0Combiner coded before 261229, summary corrected on 261229, commented in full on
+ * 261229.
+ *
  * @author Rowan Crowther
  */
 public class Resist0Combiner implements Combiner, Cloneable {
@@ -84,6 +88,8 @@ public class Resist0Combiner implements Combiner, Cloneable {
      * {@link UIEntryCombinerState} makes at the interface boundary, one level
      * down and kept private: this pair never leaves the class.
      *
+     * <p>Class TwoValues coded before 261229, commented in full on 261229.
+     *
      * @param pos the strongest resistance seen so far, or a sentinel
      * @param neg the deepest vulnerability seen so far, or a sentinel
      */
@@ -91,7 +97,16 @@ public class Resist0Combiner implements Combiner, Cloneable {
     }
 
     /**
-     * The running fold state; {@code null} until {@link #init(int, int)} seeds it.
+     * The running fold state; {@code null} until {@link #init(int, int)} seeds it, so
+     * {@link #accum(int, int)} and {@link #finish()} must not be called before then.
+     *
+     * <p>It stands in for the {@code struct ui_entry_combiner_state *st} which the C's caller
+     * owns and passes to {@code resist_0_combine_init}, {@code resist_0_combine_accum} and
+     * {@code resist_0_combine_finish} ({@code ui-entry-combiner.c}), together with the two
+     * {@code int}s behind its {@code work} pointer. {@link #vec(int, List, List) vec} does not
+     * use it.
+     *
+     * <p>Field state coded before 261229, commented in full on 261229.
      */
     private UIEntryCombinerState state;
 
@@ -102,17 +117,20 @@ public class Resist0Combiner implements Combiner, Cloneable {
      * reverse, and {@code RES_VUL} - which already means "both" - seeds
      * {@code 1} and {@code -1} together.
      *
-     * <p>A sentinel seed is stored verbatim in <em>both</em> accumulators rather
-     * than split, which is what keeps an absent or unlearned contribution
-     * distinguishable from a genuine zero for the rest of the fold. Note that
-     * zero itself falls into the final branch and seeds {@code accum} to
+     * <p>A NOT_PRESENT or UNKNOWN seed is stored verbatim in <em>both</em>
+     * accumulators rather than split, which is what keeps an absent or unlearned
+     * contribution distinguishable from a genuine zero for the rest of the fold.
+     * Note that zero itself falls into the final branch and seeds {@code accum} to
      * {@code 0} and {@code negAccum} to {@code 0} - no resistance and no
      * vulnerability, which is exactly right.
      *
-     * <p>The two explicit zeroings at the top mirror the C's {@code mem_alloc} of
-     * the {@code work} array: they establish the negative accumulators before the
-     * branches below overwrite them. Every branch assigns both fields, so they
-     * are belt-and-braces rather than load-bearing.
+     * <p>The port of {@code resist_0_combine_init} ({@code ui-entry-combiner.c}),
+     * which first allocates the {@code work} array the negative accumulators live
+     * in. There is nothing to allocate here. In both, every branch assigns both
+     * halves of its channel.
+     *
+     * <p>Function init coded before 261229, redundant zeroing removed on 261229,
+     * commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -120,9 +138,6 @@ public class Resist0Combiner implements Combiner, Cloneable {
     @Override
     public void init(int v, int a) {
         state = new UIEntryCombinerState();
-
-        state.setNegAccum(0);
-        state.setNegAccumAux(0);
 
         if (v == UI_ENTRY_UNKNOWN_VALUE || v == UI_ENTRY_VALUE_NOT_PRESENT) {
             state.setAccum(v);
@@ -155,12 +170,15 @@ public class Resist0Combiner implements Combiner, Cloneable {
 
     /**
      * Folds one further contribution into the running state, running each
-     * channel's accumulator pair through {@link #resist0CombineAccumHelp}.
+     * channel's accumulator pair through {@link #resist0CombineAccumHelp}. The port
+     * of {@code resist_0_combine_accum} ({@code ui-entry-combiner.c}).
      *
      * <p>The two channels are wholly independent - the C makes this vivid by
      * passing {@code work} and {@code work + 1} into the same helper - so a
      * vulnerability on the value channel can never cancel a resistance on the
      * auxiliary one.
+     *
+     * <p>Function accum coded before 261229, commented in full on 261229.
      *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
@@ -180,9 +198,10 @@ public class Resist0Combiner implements Combiner, Cloneable {
 
     /**
      * Folds a single contribution {@code x} into one channel's accumulator pair,
-     * honouring the reserved sentinels. The C original mutates {@code *pos} and
-     * {@code *neg} in place; this returns the updated pair instead, since Java
-     * has no pointer-to-int.
+     * honouring the reserved sentinels. The C original,
+     * {@code resist_0_combine_accum_help} ({@code ui-entry-combiner.c}), mutates
+     * {@code *pos} and {@code *neg} in place; this returns the updated pair instead,
+     * since Java has no pointer-to-int.
      *
      * <p>The rules, in the order the C tests them:
      *
@@ -199,16 +218,21 @@ public class Resist0Combiner implements Combiner, Cloneable {
      * </ul>
      *
      * <p>In the last two cases a pair that is still absent or unknown is
-     * <em>replaced</em> rather than compared against - and note that the
-     * replacement also resets the opposite accumulator to {@code 0}. That reset
-     * is what stops a sentinel from surviving in the half the contribution did
-     * not touch, where it would later read as an enormous positive magnitude.
+     * <em>replaced</em> rather than compared against. RES_VUL sets both halves
+     * itself, to {@code 1} and {@code -1}; an ordinary level sets its own half and
+     * resets the other to {@code 0}. That reset is what stops a sentinel from
+     * surviving in the half the contribution did not touch: without it, UNKNOWN
+     * followed by {@code -1} would leave {@code pos} at UNKNOWN, and the
+     * vulnerability would be reported as unknown.
      *
      * <p>Zero takes the {@code else} branch and so mins into {@code neg}, leaving
      * it at {@code 0} if no vulnerability has been seen. This differs from
      * {@link LogicalOrWithCancelCombiner}, where zero is deliberately neither
      * sighting; here {@code neg == 0} and "no vulnerability" are the same state,
      * so there is nothing to distinguish.
+     *
+     * <p>Function resist0CombineAccumHelp coded before 261229, account of the reset
+     * corrected on 261229, commented in full on 261229.
      *
      * @param x       the incoming contribution (possibly a sentinel)
      * @param stateIn the channel's current accumulator pair
@@ -251,6 +275,7 @@ public class Resist0Combiner implements Combiner, Cloneable {
                 pos = x;
             }
         } else {
+            // Zero comes here too, as in C. It is a real value, so it replaces a sentinel.
             if (neg == UI_ENTRY_UNKNOWN_VALUE || neg == UI_ENTRY_VALUE_NOT_PRESENT) {
                 neg = x;
                 pos = 0;
@@ -268,71 +293,84 @@ public class Resist0Combiner implements Combiner, Cloneable {
      * {@code resist_0_combine_finish} where most rows use
      * {@code dummy_combine_finish}.
      *
+     * <p>The rule itself is in {@link #resolve(int, int) resolve}, called once for
+     * each channel. The C writes it out for both.
+     *
+     * <p>The result is a fresh {@link UIEntryCombinerState} and the running state is
+     * left alone, so calling this twice gives the same answer both times. The C
+     * works in place, in the caller's struct, and then frees {@code work}, so it can
+     * finish a fold only once. Working in place here would spoil a second call: a
+     * lone vulnerability, reported as {@code -1}, would then be taken for a
+     * resistance beside a vulnerability, and come back as {@code RES_VUL}.
+     *
+     * <p>The negative accumulators are not carried out: they stay at {@code 0} in the
+     * result. They are fold-internal bookkeeping with no meaning to a caller, and the
+     * C's counterpart is freed outright at this point.
+     *
+     * <p>Function finish coded before 261229, changed to call
+     * {@link #resolve(int, int) resolve} on 261229, commented in full on 261229.
+     *
+     * @return a snapshot of the resolved value and auxiliary channels
+     */
+    @Override
+    public UIEntryCombinerState finish() {
+        int pos = resolve(state.getNegAccum(), state.getAccum());
+        int posAux = resolve(state.getNegAccumAux(), state.getAccumAux());
+
+        UIEntryCombinerState result = new UIEntryCombinerState();
+        result.setAccum(pos);
+        result.setAccumAux(posAux);
+
+        return result;
+    }
+
+    /**
+     * Turns one channel's two accumulators into the figure reported: the resistance
+     * as it stands, unless a vulnerability cancels it. The C has no function of its
+     * own for this, and writes it out for each channel in
+     * {@code resist_0_combine_finish} and {@code resist_0_vec}
+     * ({@code ui-entry-combiner.c}).
+     *
      * <p>The rule is the one the C states in a comment: a vulnerability cancels a
      * resist but not an immunity. So if a real vulnerability was seen and the
      * resistance is below the immunity threshold of {@code 3}, the channel
      * collapses - to {@code -1} where there was no resistance at all, and to
      * {@link Combiner#UI_ENTRY_RESIST0_RES_VUL} where resistance and
      * vulnerability were both present, which the renderer draws as its own
-     * distinct state. An immunity is above the threshold and survives untouched.
+     * distinct state. An immunity, {@code 3} or more, survives untouched.
      *
      * <p>The sentinel guards in both conditions are inert: every sentinel sits at
-     * the top of the {@code int} range, so {@code negAccum < 0} and
-     * {@code accum < 3} have already excluded them. They are kept because that
+     * the top of the {@code int} range, so {@code currentNeg < 0} and
+     * {@code currentPos < 3} have already excluded them. They are kept because that
      * redundancy holds only by virtue of where the constants happen to be
-     * defined, and because dropping them would break the line-by-line
-     * correspondence with the C. Contrast
-     * {@link LogicalOrWithCancelCombiner#finish()}, where the same-looking guard
-     * is load-bearing: it bit-tests, and {@code UNKNOWN} is
-     * {@link Integer#MAX_VALUE}, whose bit 1 is set.
+     * defined, and because dropping them would break the correspondence with the C.
+     * Contrast {@link LogicalOrWithCancelCombiner}, where the same-looking guard in
+     * {@code collapse} is load-bearing: it stands before a test of bit 1, which both
+     * NOT_PRESENT and UNKNOWN have set.
      *
-     * <p>The collapse runs into locals and the result is a fresh
-     * {@link UIEntryCombinerState}, so calling this twice gives the same answer
-     * both times. The C can afford to collapse in place - it owns the caller's
-     * struct and is about to free {@code work} - but doing so here would leave
-     * {@code accum} holding {@code RES_VUL}, which a second pass would then read
-     * back as a huge positive.
+     * <p>Function resolve coded on 261229, commented in full on 261229.
      *
-     * <p>The reported negative accumulators are zeroed rather than carried out.
-     * They are fold-internal bookkeeping with no meaning to a caller, and the C's
-     * counterpart is freed outright at this point.
-     *
-     * @return a snapshot of the resolved value and auxiliary channels
+     * @param currentNeg the channel's deepest vulnerability, or a sentinel
+     * @param currentPos the channel's strongest resistance, or a sentinel
+     * @return {@code currentPos}, {@code -1}, or
+     * {@link Combiner#UI_ENTRY_RESIST0_RES_VUL}
      */
-    @Override
-    public UIEntryCombinerState finish() {
-        int pos = state.getAccum();
-        int posAux = state.getAccumAux();
-
-        if (state.getNegAccum() < 0 && state.getNegAccum() != UI_ENTRY_UNKNOWN_VALUE
-                && state.getNegAccum() != UI_ENTRY_VALUE_NOT_PRESENT) {
-            if (state.getAccum() < 3 && state.getAccum() != UI_ENTRY_UNKNOWN_VALUE
-                    && state.getAccum() != UI_ENTRY_VALUE_NOT_PRESENT) {
-                if (state.getAccum() == 0)
-                    pos = -1;
+    private int resolve(int currentNeg, int currentPos) {
+        // The sentinel tests here and below never decide anything, as every sentinel is far
+        // above 3. They are kept to match C.
+        if (currentNeg < 0 && currentNeg != UI_ENTRY_UNKNOWN_VALUE
+                && currentNeg != UI_ENTRY_VALUE_NOT_PRESENT) {
+            // A vulnerability cancels a resistance but not an immunity, which is 3 or more.
+            if (currentPos < 3 && currentPos != UI_ENTRY_UNKNOWN_VALUE
+                    && currentPos != UI_ENTRY_VALUE_NOT_PRESENT) {
+                if (currentPos == 0)
+                    return -1;
                 else
-                    pos = UI_ENTRY_RESIST0_RES_VUL;
+                    return UI_ENTRY_RESIST0_RES_VUL;
             }
         }
 
-        if (state.getNegAccumAux() < 0 && state.getNegAccumAux() != UI_ENTRY_UNKNOWN_VALUE
-                && state.getNegAccumAux() != UI_ENTRY_VALUE_NOT_PRESENT) {
-            if (state.getAccumAux() < 3 && state.getAccumAux() != UI_ENTRY_UNKNOWN_VALUE
-                    && state.getAccumAux() != UI_ENTRY_VALUE_NOT_PRESENT) {
-                if (state.getAccumAux() == 0)
-                    posAux = -1;
-                else
-                    posAux = UI_ENTRY_RESIST0_RES_VUL;
-            }
-        }
-
-        UIEntryCombinerState result = new UIEntryCombinerState();
-        result.setAccum(pos);
-        result.setAccumAux(posAux);
-        result.setNegAccum(0);
-        result.setNegAccumAux(0);
-
-        return result;
+        return currentPos;
     }
 
     /**
@@ -342,16 +380,17 @@ public class Resist0Combiner implements Combiner, Cloneable {
      *
      * <p>Because this row has a real finishing step, {@code vec} does both halves
      * of the job - fold every element into an accumulator pair, then resolve it -
-     * where the arithmetic rows' one-shot form only ever folds. The C inlines
-     * that resolution rather than calling {@code finish}, which is why the same
-     * comparison chain appears twice here and twice again above.
+     * where the arithmetic rows' one-shot form only ever folds. The C writes that
+     * resolution out again rather than calling its finish function, which is why the
+     * same comparisons appear four times over in the original; here all four are
+     * calls to {@link #resolve(int, int) resolve}.
      *
      * <p>The C signature is
      * {@code resist_0_vec(int n, const int *vals, const int *auxs, int *accum, int *accum_aux)},
      * but only the first two pointers are arrays: {@code accum} and
      * {@code accum_aux} are single out-parameters, dereferenced and never
-     * indexed, and every call site passes {@code &vc, &ac}
-     * ({@code ui-entry-renderers.c:635} and five others). They are C's way of
+     * indexed, and all six calls through {@code vec_func}, every one of them in
+     * {@code ui-entry-renderers.c}, pass {@code &vc, &ac}. They are C's way of
      * returning two values from a {@code void} function, so in the port they
      * disappear into the returned {@link UIEntryCombinerState} rather than
      * becoming parameters.
@@ -377,6 +416,9 @@ public class Resist0Combiner implements Combiner, Cloneable {
      * <p>Unlike the streaming path this neither reads nor disturbs the instance
      * {@code state}; it returns a fresh result.
      *
+     * <p>Function vec coded before 261229, changed to call
+     * {@link #resolve(int, int) resolve} on 261229, commented in full on 261229.
+     *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)
      * @param auxs   the auxiliary channel of each contribution (at least {@code n} long)
@@ -401,15 +443,7 @@ public class Resist0Combiner implements Combiner, Cloneable {
             pos = result.pos();
             neg = result.neg();
         }
-
-        if (neg < 0 && neg != UI_ENTRY_UNKNOWN_VALUE && neg != UI_ENTRY_VALUE_NOT_PRESENT) {
-            if (pos < 3 && pos != UI_ENTRY_UNKNOWN_VALUE && pos != UI_ENTRY_VALUE_NOT_PRESENT) {
-                if (pos == 0)
-                    pos = -1;
-                else
-                    pos = UI_ENTRY_RESIST0_RES_VUL;
-            }
-        }
+        pos = resolve(neg, pos);
 
         // Auxiliary channel
         posAux = UI_ENTRY_VALUE_NOT_PRESENT;
@@ -419,22 +453,11 @@ public class Resist0Combiner implements Combiner, Cloneable {
             posAux = result.pos();
             negAux = result.neg();
         }
-
-        if (negAux < 0 && negAux != UI_ENTRY_UNKNOWN_VALUE &&
-                negAux != UI_ENTRY_VALUE_NOT_PRESENT) {
-            if (posAux < 3 && posAux != UI_ENTRY_UNKNOWN_VALUE && posAux != UI_ENTRY_VALUE_NOT_PRESENT) {
-                if (posAux == 0)
-                    posAux = -1;
-                else
-                    posAux = UI_ENTRY_RESIST0_RES_VUL;
-            }
-        }
+        posAux = resolve(negAux, posAux);
 
         UIEntryCombinerState result = new UIEntryCombinerState();
         result.setAccum(pos);
         result.setAccumAux(posAux);
-        result.setNegAccum(0);
-        result.setNegAccumAux(0);
 
         return result;
     }
@@ -448,17 +471,20 @@ public class Resist0Combiner implements Combiner, Cloneable {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
-     * combiners themselves stateless and freely shareable, so it needs no
-     * equivalent. It is also why this row has nothing to deep-copy: the C's
-     * matching state owns a heap-allocated {@code work} array that a copy would
-     * have to duplicate, whereas here the negative accumulators are plain
-     * {@code int} fields.
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the combiners
+     * themselves stateless and freely shareable, so it needs no equivalent. Copying
+     * the four accumulators is enough here. A copy of the C's struct would share its
+     * {@code work} array with the original, but the port holds those two numbers as
+     * plain {@code int} fields.
      *
      * <p>A combiner that has not been {@link #init(int, int) init}-ed yet has no
      * state to copy, so the clone is a fresh instance - which is the case
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
+     *
+     * <p>Function clone coded before 261229, account of C corrected on 261229, commented in full on
+     * 261229.
      *
      * @return an independent copy of this combiner
      */

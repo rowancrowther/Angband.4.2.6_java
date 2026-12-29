@@ -57,7 +57,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * LAST sentinel and detached-result tests and the shared {@code vec} test added on 261229, LAST
  * replacement and count tests added on 261229, LOGICAL_OR sentinel tests and the shared
  * detached-result test added on 261229, LOGICAL_OR_WITH_CANCEL sentinel and auxiliary tests added on
- * 261229, LOGICAL_OR_WITH_CANCEL absent-after-value test added on 261229.
+ * 261229, LOGICAL_OR_WITH_CANCEL absent-after-value test added on 261229, RESIST_0 sentinel, order,
+ * auxiliary and repeated-finish tests added on 261229, RESIST_0 clone and level-boundary tests added
+ * on 261229.
  *
  * @author Rowan Crowther
  */
@@ -905,6 +907,9 @@ class CombinerTest {
     /**
      * {@link Resist0Combiner} - element resistance, which tracks resistance and
      * vulnerability separately before collapsing them.
+     *
+     * <p>Class Resist0 coded before 261229, sentinel, order, auxiliary and repeated-finish tests added
+     * on 261229, clone and level-boundary tests added on 261229.
      */
     @Nested
     class Resist0 {
@@ -943,6 +948,122 @@ class CombinerTest {
             // Level 3 is immunity: it is not merely the strongest resistance, it is past the
             // threshold where a vulnerability can still qualify the answer.
             assertBothPathsGive(new Resist0Combiner(), List.of(3, -1), List.of(0, 0), 3, 0);
+        }
+
+        @Test
+        void orderOfContributionsDoesNotMatter() {
+            // The most positive and the most negative are kept apart until the end, so a
+            // vulnerability that comes first still meets the resistance or immunity after it.
+            assertBothPathsGive(new Resist0Combiner(), List.of(-1, 2), List.of(-1, 3), RES_VUL, 3);
+        }
+
+        @Test
+        void theAuxiliaryChannelIsResolvedOnItsOwn() {
+            // C resolves accum and accum_aux separately, in the finish function and again in
+            // resist_0_vec, so what one channel holds has no say in the other.
+            assertBothPathsGive(new Resist0Combiner(), List.of(3, -1), List.of(2, -1), 3, RES_VUL);
+            assertBothPathsGive(new Resist0Combiner(), List.of(2, 0), List.of(0, -2), 2, -1);
+            assertBothPathsGive(new Resist0Combiner(), List.of(-2, 0), List.of(0, 2), -1, 2);
+        }
+
+        @Test
+        void anOpeningSentinelIsKeptOnEitherChannel() {
+            // resist_0_combine_init stores UNKNOWN and NOT_PRESENT as given in both halves of a
+            // channel, and resist_0_combine_accum_help skips a NOT_PRESENT that follows.
+            assertBothPathsGive(new Resist0Combiner(), List.of(UNKNOWN, NOT_PRESENT),
+                    List.of(NOT_PRESENT, NOT_PRESENT), UNKNOWN, NOT_PRESENT);
+            assertBothPathsGive(new Resist0Combiner(), List.of(NOT_PRESENT, NOT_PRESENT),
+                    List.of(UNKNOWN, NOT_PRESENT), NOT_PRESENT, UNKNOWN);
+        }
+
+        @Test
+        void anUnknownContributionFillsAnAbsentAccumulator() {
+            assertBothPathsGive(new Resist0Combiner(), List.of(NOT_PRESENT, UNKNOWN),
+                    List.of(NOT_PRESENT, UNKNOWN), UNKNOWN, UNKNOWN);
+        }
+
+        @Test
+        void anUnknownContributionDoesNotDisturbARealTotal() {
+            // UNKNOWN is a positive int, so a missed early return would make it the strongest
+            // resistance, and an immunity at that.
+            assertBothPathsGive(new Resist0Combiner(), List.of(2, UNKNOWN), List.of(-1, UNKNOWN),
+                    2, -1);
+            assertBothPathsGive(new Resist0Combiner(), List.of(0, UNKNOWN), List.of(0, UNKNOWN),
+                    0, 0);
+        }
+
+        @Test
+        void aRealValueReplacesAnUnknownPair() {
+            // Zero is a real value too: C sends it down the same branch as a negative.
+            assertBothPathsGive(new Resist0Combiner(), List.of(UNKNOWN, 2), List.of(UNKNOWN, -1),
+                    2, -1);
+            assertBothPathsGive(new Resist0Combiner(), List.of(UNKNOWN, 0), List.of(NOT_PRESENT, 0),
+                    0, 0);
+        }
+
+        @Test
+        void replacingASentinelClearsBothHalves() {
+            // C resets the half the new value does not touch. Left as a sentinel there, the third
+            // contribution would replace the pair again and the second would be lost.
+            assertBothPathsGive(new Resist0Combiner(), List.of(UNKNOWN, 2, -1),
+                    List.of(UNKNOWN, -1, 2), RES_VUL, RES_VUL);
+            assertBothPathsGive(new Resist0Combiner(), List.of(NOT_PRESENT, 2, -1),
+                    List.of(NOT_PRESENT, -1, 2), RES_VUL, RES_VUL);
+        }
+
+        @Test
+        void aResVulContributionSuppliesWhicheverHalfIsMissing() {
+            // It means a resistance and a vulnerability together, so it adds the half that a lone
+            // resistance, a lone vulnerability or a zero is without, and both to a sentinel.
+            assertBothPathsGive(new Resist0Combiner(), List.of(2, RES_VUL), List.of(-1, RES_VUL),
+                    RES_VUL, RES_VUL);
+            assertBothPathsGive(new Resist0Combiner(), List.of(0, RES_VUL), List.of(RES_VUL, 0),
+                    RES_VUL, RES_VUL);
+            assertBothPathsGive(new Resist0Combiner(), List.of(UNKNOWN, RES_VUL),
+                    List.of(NOT_PRESENT, RES_VUL), RES_VUL, RES_VUL);
+        }
+
+        @Test
+        void immunityOutranksTheResVulSentinelInEitherOrder() {
+            // The sentinel is a larger int than any level, but C takes it as 1 and -1, so an
+            // immunity stands against it.
+            assertBothPathsGive(new Resist0Combiner(), List.of(RES_VUL, 3), List.of(3, RES_VUL),
+                    3, 3);
+        }
+
+        @Test
+        void everyLevelBelowThreeCollapsesAndEveryLevelAboveItStands() {
+            // C tests accum < 3: 1 is the weakest resistance it cancels, and nothing from 3 up is.
+            assertBothPathsGive(new Resist0Combiner(), List.of(1, -1), List.of(4, -1), RES_VUL, 4);
+        }
+
+        @Test
+        void aCloneCarriesTheVulnerabilitySeenSoFar() {
+            // The vulnerability is held outside accum, so a copy of accum alone would report the
+            // later resistance as if nothing opposed it.
+            Resist0Combiner combiner = new Resist0Combiner();
+            combiner.init(-1, -1);
+            Combiner copy = combiner.clone();
+            copy.accum(2, 2);
+
+            assertEquals(RES_VUL, copy.finish().getAccum());
+            assertEquals(RES_VUL, copy.finish().getAccumAux());
+            assertEquals(-1, combiner.finish().getAccum());
+            assertEquals(-1, combiner.finish().getAccumAux());
+        }
+
+        @Test
+        void finishingALoneVulnerabilityTwiceGivesTheSameAnswer() {
+            // Resolved in place, as C does it, the reported -1 would be taken for a resistance on
+            // the second call and come back as RES_VUL.
+            Resist0Combiner combiner = new Resist0Combiner();
+            combiner.init(-1, -1);
+            combiner.finish();
+
+            UIEntryCombinerState second = combiner.finish();
+
+            assertEquals(-1, second.getAccum());
+            assertEquals(-1, second.getAccumAux());
         }
 
         @Test

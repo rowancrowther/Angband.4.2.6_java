@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7298 items.
-- Checked (every one of the four boxes ticked): 243 of 633 files, 1828 of 7298 items.
+- 633 files, 7299 items.
+- Checked (every one of the four boxes ticked): 244 of 633 files, 1839 of 7299 items.
 
 ## Packages
 
@@ -80,7 +80,7 @@
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
-- [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 84 items
+- [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
 - [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 116 items
@@ -149,6 +149,15 @@
 
 ## Last merge
 
-- 7315 ticked boxes carried over onto matching items.
+- 7359 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel_utils_combiners.md → Resist0Combiner.java → Resist0Combiner
+- channel_utils_combiners.md → Resist0Combiner.java → Resist0Combiner.TwoValues
+- channel_utils_combiners.md → Resist0Combiner.java → Resist0Combiner.state
+- channel_utils_combiners.md → Resist0Combiner.java → Resist0Combiner.accum(int, int)
+- channel_utils_combiners.md → Resist0Combiner.java → Resist0Combiner.resist0CombineAccumHelp(int, TwoValues)
+- channel_utils_combiners.md → Resist0Combiner.java → Resist0Combiner.clone()

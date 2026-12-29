@@ -576,57 +576,57 @@
 
 ### **`SmallestCombiner`** — *public class (top-level)*
   - Outline: The SMALLEST combiner: reports the least of the values contributed, so that a property held at several strengths shows the weakest.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.state`** → `UIEntryCombinerState` — *private field*
   - Outline: The running fold state; `null` until `#init(int, int)` seeds it.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.init(int, int)`** → `void` — *public method*
   - Outline: Begins a fresh streaming fold, seeding both channels with the first contribution exactly as given.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.accum(int, int)`** → `void` — *public method*
   - Outline: Folds one further contribution into the running state, taking each channel down to the smaller of what it held and what arrived.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.smallestCombineAccumHelp(int, int)`** → `int` — *private method*
   - Outline: Folds a single contribution `x` into a running minimum, honouring the reserved sentinels.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.finish()`** → `UIEntryCombinerState` — *public method*
   - Outline: Completes the streaming fold.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *public method*
   - Outline: One-shot array form of the fold, the counterpart to C's `smallest_vec`: folds whole lists of values and auxiliaries in a single call instead of streaming them through `init`/`accum`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SmallestCombiner.clone()`** → `Combiner` — *public final method*
   - Outline: Returns an independent copy of this combiner, as declared by `Combiner`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

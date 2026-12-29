@@ -42,10 +42,10 @@ import java.util.List;
  * <h2>Why this is not {@link Math#min}</h2>
  *
  * <p>Two {@code int} values are reserved sentinels rather than magnitudes:
- * {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} (no contribution) and
- * {@link Combiner#UI_ENTRY_UNKNOWN_VALUE} (not yet learned by the player). Both
- * sit at the top of the {@code int} range - {@link Integer#MAX_VALUE} and the one
- * below it - which is convenient for a minimum, since any real value beats them
+ * {@link Combiner#UI_ENTRY_UNKNOWN_VALUE} (not yet learned by the player) and
+ * {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} (no contribution). They sit at the
+ * top of the {@code int} range - {@link Integer#MAX_VALUE} and the one below it,
+ * in that order - which is convenient for a minimum, since any real value beats them
  * numerically and so displaces them without needing to be asked.
  *
  * <p>Where a plain comparison breaks down is the two sentinels against
@@ -53,11 +53,14 @@ import java.util.List;
  * row wants is the reverse: an absent accumulator meeting an unknown contribution
  * becomes <em>unknown</em>, because the property has now been shown to be present
  * and merely unlearned. {@link Math#min} would report it as still absent, and
- * would equally let a NOT_PRESENT contribution overwrite an accumulator that had
- * already learned something. Those two cases are why
+ * would equally let a NOT_PRESENT contribution turn an UNKNOWN accumulator back
+ * to absent. Those two cases are why
  * {@link #smallestCombineAccumHelp(int, int)} tests the sentinels explicitly
  * before it compares anything, and they are the whole reason this row is a
  * function rather than a one-line fold.
+ *
+ * <p>Class SmallestCombiner coded before 261229, commented in full on 261229,
+ * account of the sentinels corrected on 261229.
  *
  * @author Rowan Crowther
  */
@@ -65,6 +68,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
 
     /**
      * The running fold state; {@code null} until {@link #init(int, int)} seeds it.
+     *
+     * <p>Field state coded before 261229, commented in full on 261229.
      */
     private UIEntryCombinerState state;
 
@@ -83,6 +88,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * {@code st->work = 0}. That pointer is RESIST_0's scratch space and this row
      * never reads it; the port models it as two plain fields, so there is nothing
      * to allocate here and nothing to free later.
+     *
+     * <p>Function init coded before 261229, commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -103,6 +110,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * <p>The two channels are wholly independent - the C makes this vivid by
      * passing {@code &st->accum} and {@code &st->accum_aux} into the same helper -
      * so the value channel can fall while the auxiliary one holds.
+     *
+     * <p>Function accum coded before 261229, commented in full on 261229.
      *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
@@ -141,6 +150,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * only by virtue of where the constants happen to be defined, and because it
      * preserves the line-by-line correspondence with the C.
      *
+     * <p>Function smallestCombineAccumHelp coded before 261229, commented in full on 261229.
+     *
      * @param x     the incoming contribution (possibly a sentinel)
      * @param accum the current running minimum (possibly a sentinel)
      * @return the updated minimum
@@ -157,6 +168,9 @@ public class SmallestCombiner implements Combiner, Cloneable {
             return newAccum;
         }
 
+        // The two sentinel tests are kept to match C: UNKNOWN and NOT_PRESENT are the two largest
+        // ints, so accum > x already covers them. UI_ENTRY_RESIST0_RES_VUL is left out on purpose:
+        // as in C, this row compares it as an ordinary number.
         if (accum == UI_ENTRY_UNKNOWN_VALUE ||
                 accum == UI_ENTRY_VALUE_NOT_PRESENT ||
                 accum > x)
@@ -180,6 +194,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * row never touches them - they are RESIST_0's scratch - and reporting a
      * constant keeps the whole family's snapshots uniform.
      *
+     * <p>Function finish coded before 261229, commented in full on 261229.
+     *
      * @return a snapshot of the value and auxiliary channels
      */
     @Override
@@ -188,8 +204,6 @@ public class SmallestCombiner implements Combiner, Cloneable {
 
         finalState.setAccum(state.getAccum());
         finalState.setAccumAux(state.getAccumAux());
-        finalState.setNegAccum(0);
-        finalState.setNegAccumAux(0);
 
         return finalState;
     }
@@ -200,15 +214,16 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * single call instead of streaming them through {@code init}/{@code accum}.
      *
      * <p>Because this row's {@code finish} is a formality, {@code vec} only folds
-     * - there is no inlined resolution of the kind {@link Resist0Combiner#vec} and
-     * {@link LogicalOrWithCancelCombiner#vec} have to carry.
+     * - it has no closing step of the kind {@link Resist0Combiner#vec} and
+     * {@link LogicalOrWithCancelCombiner#vec} need to turn their totals into the
+     * figure reported.
      *
      * <p>Each channel is seeded from element {@code 0} <em>verbatim</em> and the
      * loops run from {@code 1}, exactly as {@code init} seeds the streaming path
      * and {@code accum} continues it. That is the arithmetic rows' shape, not the
      * logical ones', which start from NOT_PRESENT and fold every element. The
      * consequence is that the two paths agree element for element, and that an
-     * {@code n == 0} run needs the explicit NOT_PRESENT fallback in the seeding
+     * {@code n} of 0 or less needs the explicit NOT_PRESENT fallback in the seeding
      * expression rather than getting it for free.
      *
      * <p>The C signature is
@@ -227,6 +242,9 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * <p>Unlike the streaming path this neither reads nor disturbs the instance
      * {@code state}; it returns a fresh result.
      *
+     * <p>Function vec coded before 261229, commented in full on 261229,
+     * negative count added and comparison with the other rows corrected on 261229.
+     *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)
      * @param auxs   the auxiliary channel of each contribution (at least {@code n} long)
@@ -241,23 +259,19 @@ public class SmallestCombiner implements Combiner, Cloneable {
         if (n > values.size() || n > auxs.size())
             return null;
 
-        accum = (n > 0) ? values.get(0) : UI_ENTRY_VALUE_NOT_PRESENT;
+        accum = (n > 0) ? values.getFirst() : UI_ENTRY_VALUE_NOT_PRESENT;
         for (int index = 1; index < n; index++) {
-            int temp = smallestCombineAccumHelp(values.get(index), accum);
-            accum = temp;
+            accum = smallestCombineAccumHelp(values.get(index), accum);
         }
 
-        accumAux = (n > 0) ? auxs.get(0) : UI_ENTRY_VALUE_NOT_PRESENT;
+        accumAux = (n > 0) ? auxs.getFirst() : UI_ENTRY_VALUE_NOT_PRESENT;
         for (int index = 1; index < n; index++) {
-            int temp = smallestCombineAccumHelp(auxs.get(index), accumAux);
-            accumAux = temp;
+            accumAux = smallestCombineAccumHelp(auxs.get(index), accumAux);
         }
 
         UIEntryCombinerState finalState = new UIEntryCombinerState();
         finalState.setAccum(accum);
         finalState.setAccumAux(accumAux);
-        finalState.setNegAccum(0);
-        finalState.setNegAccumAux(0);
 
         return finalState;
     }
@@ -271,7 +285,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the
      * combiners themselves stateless and freely shareable, so it needs no
      * equivalent.
      *
@@ -279,6 +294,8 @@ public class SmallestCombiner implements Combiner, Cloneable {
      * state to copy, so the clone is a fresh instance - which is the case
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
+     *
+     * <p>Function clone coded before 261229, commented in full on 261229, account of C corrected on 261229.
      *
      * @return an independent copy of this combiner
      */

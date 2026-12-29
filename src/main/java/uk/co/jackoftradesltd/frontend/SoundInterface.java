@@ -19,9 +19,13 @@ package uk.co.jackoftradesltd.frontend;
 
 /**
  * Placeholder for the front-end sound subsystem. Currently empty: a stub awaiting
- * the port of the C original's sound hooks (e.g. {@code sound_hook} /
- * {@code play_sound} in the platform front ends), which will let the game request
- * named sound effects without knowing how the front end produces them.
+ * the port of C's {@code sound-core.c} and the {@code struct sound_hooks} in
+ * {@code sound.h}. There, {@code play_sound} handles {@code EVENT_SOUND}, picks at
+ * random one of the sounds assigned to the event's message type, and plays it through
+ * the platform's {@code play_sound_hook}, so the game never knows which sound is
+ * played or how.
+ *
+ * <p>Class SoundInterface coded before 261229, commented in full on 261229.
  *
  * @author Rowan Crowther
  */

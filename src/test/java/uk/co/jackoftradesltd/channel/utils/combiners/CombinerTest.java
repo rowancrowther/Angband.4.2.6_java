@@ -59,7 +59,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * detached-result test added on 261229, LOGICAL_OR_WITH_CANCEL sentinel and auxiliary tests added on
  * 261229, LOGICAL_OR_WITH_CANCEL absent-after-value test added on 261229, RESIST_0 sentinel, order,
  * auxiliary and repeated-finish tests added on 261229, RESIST_0 clone and level-boundary tests added
- * on 261229.
+ * on 261229, SMALLEST sentinel tests added on 261229.
  *
  * @author Rowan Crowther
  */
@@ -691,6 +691,36 @@ class CombinerTest {
             assertBothPathsGive(new LargestCombiner(), List.of(UNKNOWN, Integer.MIN_VALUE),
                     List.of(NOT_PRESENT, Integer.MIN_VALUE),
                     Integer.MIN_VALUE, Integer.MIN_VALUE);
+        }
+
+        @Test
+        void anAbsentContributionDoesNotDisplaceAnUnknownSmallest() {
+            // NOT_PRESENT is one less than UNKNOWN, so without the early return in
+            // smallest_combine_accum_help it would win the comparison.
+            assertBothPathsGive(new SmallestCombiner(), List.of(UNKNOWN, NOT_PRESENT),
+                    List.of(UNKNOWN, NOT_PRESENT), UNKNOWN, UNKNOWN);
+        }
+
+        @Test
+        void smallestTreatsTheResistanceAndVulnerabilitySentinelAsAnOrdinaryNumber() {
+            // smallest_combine_accum_help tests only for the other two sentinels, so RES_VUL
+            // displaces them and is not displaced by them, but loses to 5 in either order.
+            assertBothPathsGive(new SmallestCombiner(), List.of(UNKNOWN, RES_VUL),
+                    List.of(NOT_PRESENT, RES_VUL), RES_VUL, RES_VUL);
+            assertBothPathsGive(new SmallestCombiner(), List.of(RES_VUL, UNKNOWN),
+                    List.of(RES_VUL, NOT_PRESENT), RES_VUL, RES_VUL);
+            assertBothPathsGive(new SmallestCombiner(), List.of(RES_VUL, 5), List.of(5, RES_VUL),
+                    5, 5);
+        }
+
+        @Test
+        void smallestResolvesTheSentinelsOnEachChannelSeparately() {
+            // smallest_combine_accum calls the helper once per channel, so what one channel
+            // holds has no say in the other.
+            assertBothPathsGive(new SmallestCombiner(), List.of(NOT_PRESENT, 2, 4),
+                    List.of(7, UNKNOWN, NOT_PRESENT), 2, 7);
+            assertBothPathsGive(new SmallestCombiner(), List.of(3, UNKNOWN),
+                    List.of(NOT_PRESENT, UNKNOWN), 3, UNKNOWN);
         }
     }
 

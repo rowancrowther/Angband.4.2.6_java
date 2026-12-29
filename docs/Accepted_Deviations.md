@@ -2002,7 +2002,7 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   the steps of white's own block if that came earlier in the file, or is replaced by it if that comes later.
 - **Agrees:** an unknown ASCII character or name is white in both, and C never refuses a name, because
   `color_text_to_attr` cannot return a negative number.
-- **Why:** the data files are ASCII, and C's own answer depends on the platform, so there is no single behaviour to
+- **Why:** the files that hold these colours are ASCII, and C's own answer depends on the platform, so there is no single behaviour to
   copy.
 - **Reach:** none from shipped data. `blow_effects.txt` has no non-ASCII character (checked 2026-11-17), nor has
   `monster_spell.txt` (checked 2026-12-19) or `visuals.txt` (checked 2026-12-23). Hand-edited files only.
@@ -2893,6 +2893,101 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Revisit:** if upstream changes how the groups are counted.
 - **Accepted:** 2026-12-23, from the `/onceover VisualsCycleAssembler.java` pass (finding 1). Pinned by
   `VisualsCycleAssemblerTest.aFullGroupHoldsOnlyItsOwnNamesHereWhereCAddsTheNextGroupsCycles`.
+
+## String formatting
+
+### A formatted value over 1023 characters is kept whole, where C cuts it to 1023 bytes
+
+- **Java:** `StringUtils.format`, `vstrnfmt`, `strnfmt` and `strnfcat`. **C:** `vstrnfmt` (`z-form.c`), which `format`,
+  `strnfmt` and `strnfcat` all go through.
+- **Differs:** C formats each value into `char tmp[1024]` before it copies it to the result, and first copies a `%s`
+  argument into `char arg2[1024]`. So one value loses everything past 1023 bytes, however big the caller's buffer is.
+  Java has no limit on one value. The text of the format string itself is not cut in either. `max` still cuts the whole
+  result to `max - 1` in both.
+  - `format("%s", <2000 characters>)`    C gives 1023, Java gives 2000
+  - `format("ab%scd", <2000 characters>)`    C gives 1027, Java gives 2004
+  - `format("%s%s", <700>, <700>)`    C gives 1400, Java gives 1400
+- **Why accepted:** the cut comes from a fixed C buffer and is not a game rule. Copying it would only lose text.
+- **Reach:** none today. The only callers are the two `vstrnfmt` calls in `TextOut.java`, with a `max` of 1024, which
+  stops the whole result at 1023. C prints descriptions as a single `%s` (`race->text` in `mon-lore.c`,
+  `obj->artifact->text` in `obj-info.c`), but the longest in the shipped data is 733 bytes, in `monster.txt`.
+- **Revisit:** if a data file or a caller ever has a single value over 1023 characters and its text must match C's.
+- **Pinned by:** `StringUtilsTest.aValueOver1023CharactersIsKeptWholeHereWhereCCutsIt`, and
+  `aBoundOf1024GivesCsLengthForALongValue` for the case that agrees.
+- **Accepted:** 2026-12-29.
+
+### A character that does not fit in the buffer is dropped, where C keeps half of it
+
+- **Java:** `StringUtils.vstrnfmt`, `strnfmt`, `strCpy` and `strCat`, which all cut with the private `cutToBuffer`.
+  **C:** `vstrnfmt` and `strnfmt` (`z-form.c`), `my_strcpy` and `my_strcat` (`z-util.c`).
+- **Differs:** both keep at most one byte less than the size of the buffer, counted in UTF-8. When that cut falls inside
+  a character of two bytes or more, C leaves the character's first bytes at the end of the text. Java drops the whole
+  character, so its text can be up to 3 bytes shorter than C's.
+  - `strCpy("éa", 4)`    C `éa`, Java `éa`
+  - `strCpy("éa", 3)`    C `é`, Java `é`
+  - `strCpy("éa", 2)`    C the first byte of `é`, Java an empty string
+- **Checked:** on 2026-12-29, by running seven strings through the compiled C and the Java at a range of sizes. 210 of
+  251 results were the same, and the other 41 were all this case.
+- **Why accepted:** half a character is not valid text, and a Java `String` cannot hold it. `FileHandler.getLine` and
+  `AngFile.putFormattedLine` already do the same.
+- **Reach:** possible with shipped data. C builds object names in buffers as small as 80 bytes, and names such as
+  `'Andúril'` have accents. No Java code does that yet: the only callers are the two `vstrnfmt` calls in `TextOut.java`,
+  with a size of 1024.
+- **Revisit:** if a caller ever needs exactly the bytes C keeps.
+- **Pinned by:** `StringUtilsTest.aCharacterThatDoesNotFitIsDroppedHereWhereCKeepsHalf`, and
+  `theBoundsCountBytesNotCharacters` for the cases that agree.
+- **Accepted:** 2026-12-29, from the `/port StringUtils.java` pass.
+
+## String comparison and characters
+
+### `strICmp` and `strNICmp` sort accented letters after ASCII, where C sorts them before
+
+- **Java:** `StringUtils.strICmp` and `StringUtils.strNICmp`. **C:** `my_stricmp` and `my_strnicmp` (`z-util.c`).
+- **Differs:** C stores each upper-cased byte in a `char`, which is signed on the usual builds, so every byte of an
+  accented letter is negative and sorts before all of ASCII. Java compares characters, so an accented letter sorts
+  after all of ASCII. Whether two ASCII strings match, and their order, is the same in both.
+  - `strICmp("é", "a")`    C is negative, Java is positive
+  - `strNICmp("é", "a", 1)`    C gives -1, Java is positive
+- **Checked:** the C results by compiling and running the real functions on 2026-12-29.
+- **Why accepted:** the order comes from the sign of a C `char`, which differs between machines, and is not a game rule.
+- **Reach:** none from shipped data. The data files do hold accented names, in `artifact.txt` and `monster.txt` among
+  others, but the only place C sorts with either function is `compare_shape_names` (`ui-knowledge.c`), and `shape.txt`
+  is all ASCII. The other name sorts in `ui-knowledge.c` use `strcmp`, which this entry does not cover.
+- **Revisit:** if a shape is ever given an accented name, or something new is sorted with these methods.
+- **Pinned by:** `StringUtilsTest.anAccentedLetterSortsAfterAsciiHereWhereCSortsItBefore`.
+- **Accepted:** 2026-12-29, from the `/port StringUtils.java` pass.
+
+### `strCap` capitalizes an accented first letter, where C leaves it alone
+
+- **Java:** `StringUtils.strCap`. **C:** `my_strcap` (`z-util.c`).
+- **Differs:** C passes the first byte to `toupper`. In UTF-8 an accented letter is two bytes or more, and `toupper`
+  changes none of them, so the letter stays as it is. Java looks at the whole character and capitalizes it. ASCII
+  letters come out the same in both.
+  - `strCap("éa")`    C `éa`, Java `Éa`
+  - `strCap("ea")`    C `Ea`, Java `Ea`
+- **Checked:** the C results by compiling and running the real function in a UTF-8 locale on 2026-12-29.
+- **Why accepted:** a capital is what the method is for. C misses it only because it works a byte at a time.
+- **Reach:** none today. The one caller is `NameCreator.playerRandomName`, whose names are made of `a` to `z`, and no
+  name in the shipped data starts with a lower-case accented letter. C also capitalizes the login name, in `main.c`,
+  which could start with one.
+- **Revisit:** when the default player name is ported, as it is also used for the savefile name.
+- **Pinned by:** `StringUtilsTest.strCapCapitalizesAnAccentedLetterHereWhereCLeavesIt`.
+- **Accepted:** 2026-12-29, from the `/port StringUtils.java` pass.
+
+### `isPrint` refuses every number above Unicode, where C accepts some
+
+- **Java:** `StringUtils.isPrint`. **C:** `utf32_isprint` (`z-util.c`).
+- **Differs:** C picks the plane with `(v & 0xff0000) >> 16`, which ignores the top byte of the number. So a number from
+  0x1000000 up is judged by its lower three bytes, and can pass as printable. Java refuses everything above 0x10FFFF.
+  - `isPrint(0x1000041)`    C true, Java false
+  - `isPrint(0x110000)`    C false, Java false
+- **Checked:** the C results by compiling and running the real function on 2026-12-29.
+- **Why accepted:** these numbers are not Unicode code points. C's own comment on its `default` case says such a value
+  is not valid, so the ones it lets through are an oversight.
+- **Reach:** none. No character has a number that large.
+- **Revisit:** if a key code is ever given a flag in its top byte and then passed to `isPrint`.
+- **Pinned by:** `StringUtilsTest.isPrintRefusesANumberAboveUnicodeHereWhereCIgnoresItsTopByte`.
+- **Accepted:** 2026-12-29, from the `/port StringUtils.java` pass.
 
 ## Where C crashes, Java throws
 

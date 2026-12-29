@@ -31,12 +31,13 @@ import uk.co.jackoftradesltd.frontend.screen.hooks.TextOutHook;
  * rather than swapped globally. {@code text_out_to_file}'s own line-wrapping is the concern of
  * whichever {@link TextOutHook} writes to a file, not of this class.
  *
- * <p>All three output methods format into a 1024-character buffer first, as C does, and then
- * write one or more pieces to the hook. {@link #textOut} and {@link #textOutC} write the whole
- * buffer in one colour; {@link #textOutE} splits it at {@code {colour}...{/}} markup and writes
- * each piece in its own colour.
+ * <p>All three output methods first format the text and cut it to fit a 1024-byte buffer, as C
+ * does, and then write one or more pieces to the hook. {@link #textOut} and {@link #textOutC}
+ * write the whole text in one colour; {@link #textOutE} splits it at {@code {colour}...{/}} markup
+ * and writes each piece in its own colour.
  *
- * <p>Class TextOut coded on 260910, commented in full on 261011.
+ * <p>Class TextOut coded on 260910, commented in full on 261011, updated on 261229 to give the
+ * limit in bytes.
  *
  * @author Rowan Crowther
  */
@@ -91,17 +92,19 @@ public class TextOut {
      * {@link #textOutHook}, the Java port of the C original's {@code text_out_c}
      * ({@code z-textblock.c}). C formats into a fixed {@code char buf[1024]} via
      * {@code vstrnfmt(buf, sizeof(buf), fmt, vp)}, which leaves output shorter than the buffer
-     * untouched and truncates only text that would overrun it, to 1023 characters; this calls
-     * {@link StringUtils#vstrnfmt(int, String, Object...)} with the same 1024 bound to match.
+     * untouched and truncates only text that would overrun it, to 1023 bytes; this calls
+     * {@link StringUtils#vstrnfmt(String, int, Object...)} with the same 1024 bound to match. An
+     * accented letter takes two bytes or more, so text with accents holds fewer characters.
      *
-     * <p>Function textOutC coded on 260910, commented in full on 261011.
+     * <p>Function textOutC coded on 260910, commented in full on 261011, updated on 261229 to give
+     * the limit in bytes.
      *
      * @param colour the colour to write {@code fmt} in
      * @param fmt    the format string
      * @param args   the objects to format {@code fmt} with
      */
     public void textOutC(ColourEnum colour, String fmt, Object... args) {
-        String buf = StringUtils.vstrnfmt(1024, fmt, args);
+        String buf = StringUtils.vstrnfmt(fmt, 1024, args);
         textOutHook.output(colour, buf);
     }
 
@@ -110,7 +113,7 @@ public class TextOut {
      * section at a time, the Java port of the C original's {@code text_out_e}
      * ({@code z-textblock.c}). Like {@link #textOutC}, C formats into a fixed
      * {@code char buf[1024]} via {@code vstrnfmt(buf, sizeof(buf), fmt, vp)}; this calls
-     * {@link StringUtils#vstrnfmt(int, String, Object...)} with the same 1024 bound to match.
+     * {@link StringUtils#vstrnfmt(String, int, Object...)} with the same 1024 bound to match.
      *
      * <p>C then walks the buffer with repeated calls to {@code next_section}, starting from
      * {@code start = buf}, printing each section it returns in the colour named by that
@@ -147,8 +150,8 @@ public class TextOut {
      * @param args the objects to format {@code fmt} with
      */
     public void textOutE(String fmt, Object... args) {
-        // format the string into a 1024 length buffer
-        String buf = StringUtils.vstrnfmt(1024, fmt, args);
+        // format the string and cut it to fit C's 1024-byte buffer
+        String buf = StringUtils.vstrnfmt(fmt, 1024, args);
 
         String start = buf;
         SectionDetails currentSection = nextSection(start, 0, "");

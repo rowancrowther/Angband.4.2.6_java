@@ -17,14 +17,15 @@
 
 package uk.co.jackoftradesltd.channel.utils;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.CheckReturnValue;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * Static string-manipulation helpers ported from the original C source's string
@@ -32,24 +33,28 @@ import java.util.regex.Pattern;
  * works with raw {@code char *} buffers it needs explicit helpers for
  * formatting, length-bounded copies/concatenation, prefix/suffix tests,
  * case-insensitive comparison, pluralization and so on; these methods provide
- * the same behaviour over Java {@link String}s so ported code can keep its
- * original shape. Abstract because it is a pure utility holder.
+ * them over Java {@link String}s so ported code can keep its original shape.
+ * Abstract because it is a pure utility holder.
+ *
+ * <p>Three differences from C run through the class. A method returns its result, where C
+ * fills the caller's buffer. The formatters read Java format strings, so a specifier only C
+ * knows, such as {@code %ld} or {@code %u}, throws. The methods that ignore case also match
+ * accented letters whatever their case, where C does so for ASCII letters only.
+ *
+ * <p>Class StringUtils coded before 261228, commented in full on 261229.
  *
  * @author Rowan Crowther
  */
 public abstract class StringUtils {
     /**
-     * Shared logger (reserved for diagnostics in this utility holder).
-     */
-    private final static Logger logger = LogManager.getLogger();
-    /**
-     * The running program's name, mirroring the C global {@code argv0}; used in
-     * messages that need to identify the executable.
-     */
-    public static String programmeName;
-
-    /**
-     * concatenate a string with a formated string
+     * Add a formatted string to the end of another string, C's {@code strnfcat()}
+     * ({@code z-form.c}).
+     *
+     * <p>C also takes the size of the buffer and cuts the result to fit it. This has no such
+     * limit, so the whole result always comes back.
+     *
+     * <p>Function strnfcat coded before 261228, commented in full on 261228.
+     *
      * @param string The string to put at the front of the concatenated string
      * @param format The string to format and put at the end of the concatenated string
      * @param objects The objects to use to create the formatted string from format
@@ -59,67 +64,151 @@ public abstract class StringUtils {
     @Contract(pure = true)
     @CheckReturnValue
     public static @NotNull String strnfcat(@NotNull String string, @NotNull String format, Object... objects) {
-        return string + String.format(format, objects);
+        return string + String.format(Locale.ROOT, format, sanitizeObjects(objects).toArray());
     }
 
     /**
-     * Create a formatted string which is max characters long
-     * @param max the length of the resultant string
-     * @param format the string to format
+     * Create a formatted string of at most {@code max - 1} bytes of UTF-8, C's {@code vstrnfmt()}
+     * ({@code z-form.c}). Shorter text comes back whole.
+     *
+     * <p>{@code max} is the size of the buffer C would fill, and C keeps the last place in it
+     * for the terminating NUL. A {@code max} of 0 throws, where C fails an {@code assert}. The cut
+     * never splits a character; see {@link #cutToBuffer}.
+     *
+     * <p>Function vstrnfmt coded before 261228, commented in full on 261228, updated on 261229 to
+     * count bytes as C does.
+     *
+     * @param format  the string to format
+     * @param max     the size of the buffer in C, one more than the longest result in bytes
      * @param objects the objects to use to format the string
-     * @return A formatted string of length max
+     * @return The formatted string, cut to {@code max - 1} bytes if it is longer
      */
     @Contract(pure = true)
     @CheckReturnValue
-    public static @NotNull String vstrnfmt(int max, @NotNull String format, Object... objects) {
-        String string = String.format(format, objects);
+    public static @NotNull String vstrnfmt(@NotNull String format, int max, Object... objects) {
+        String string = String.format(Locale.ROOT, format, sanitizeObjects(objects).toArray());
 
-        int length = Math.min(string.length(), max - 1);
-
-        return string.substring(0, length);
+        return cutToBuffer(string, max);
     }
 
     /**
-     * Create a standard formatted string and return it with no size limit
+     * Create a formatted string of at most {@code max - 1} bytes of UTF-8, C's {@code strnfmt()}
+     * ({@code z-form.c}). Shorter text comes back whole.
+     *
+     * <p>This does the same as {@link #vstrnfmt}. In C the two differ only in how they are passed
+     * the values to format, and Java has one way to do that. Both names are kept so that ported
+     * code can use the one C uses.
+     *
+     * <p>Function strnfmt coded before 261228, commented in full on 261228, updated on 261229 to
+     * count bytes as C does.
+     *
      * @param stringToFormat The string to format
-     * @param objects The objects to format the string with
-     * @return A formatted string
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    public static @NotNull String vformat(@NotNull String stringToFormat, Object... objects) {
-        return String.format(stringToFormat, objects);
-    }
-
-    /**
-     * Return a substring of a formatted string from 0 to max - 1
-     * @param stringToFormat The string to format
-     * @param max The length of the return value
+     * @param max The size of the buffer in C, one more than the longest result in bytes
      * @param objects The objects to use in formatting the string
-     * @return A formatted string of size max
+     * @return The formatted string, cut to {@code max - 1} bytes if it is longer
      */
     @Contract(pure = true)
     @CheckReturnValue
     public static @NotNull String strnfmt(@NotNull String stringToFormat, int max, Object... objects) {
-        return String.format(stringToFormat, objects).substring(0, max - 1);
+        String result = String.format(Locale.ROOT, stringToFormat, sanitizeObjects(objects).toArray());
+
+        return cutToBuffer(result, max);
     }
 
     /**
-     * Format a string with a set of objects
+     * Format a string with a set of objects, C's {@code format()} ({@code z-form.c}).
+     *
+     * <p>There is no limit on the length of the result. C writes to one shared buffer, which it
+     * makes bigger until the text fits, and the next call overwrites it. Each call here returns a
+     * string of its own.
+     *
+     * <p>A {@code null} argument prints as nothing, as in C.
+     *
+     * <p>Function format coded before 261228, commented in full on 261229.
+     *
      * @param format The string to format
      * @param objects The objects used to format that string
-     * @return A formatted string
+     * @return The whole formatted string
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static @NotNull String format(@NotNull String format, Object... objects) {
-        return String.format(format, objects);
+        return String.format(Locale.ROOT, format, sanitizeObjects(objects).toArray());
     }
 
     /**
-     * Pluralize a verb based on the number of them
+     * Copy the arguments of a formatter, with every {@code null} replaced by an empty string.
+     *
+     * <p>C's {@code vstrnfmt()} ({@code z-form.c}) prints a {@code NULL} string as nothing at
+     * all, where {@link String#format} would print the word {@code null}. A {@code null} array
+     * is what a call such as {@code format("%s", null)} passes, so it stands for one
+     * {@code null} argument and becomes one empty string. No arguments at all stay as none.
+     *
+     * <p>The caller's array is not changed. A {@code null} meant for a number becomes an empty
+     * string too, so {@code %d} throws on it; C cannot pass one there.
+     *
+     * <p>Function sanitizeObjects coded on 261228, commented in full on 261228.
+     *
+     * @param objects The arguments as the formatter received them, possibly {@code null}
+     * @return A new list of the same arguments, holding no {@code null}
+     */
+    private static List<Object> sanitizeObjects(Object... objects) {
+        if (objects == null)
+            objects = new Object[] {""};
+
+        List<Object> objectList = new ArrayList<>();
+        for (Object object : objects) {
+            if (object != null) {
+                objectList.add(object);
+            } else {
+                objectList.add("");
+            }
+        }
+
+        return objectList;
+    }
+
+    /**
+     * Cut a string to what fits in a C buffer: at most {@code bufferSize - 1} bytes of UTF-8.
+     *
+     * <p>C keeps text as UTF-8 and counts bytes, so an accented letter takes two or more places.
+     * Counting Java characters instead would keep more of an accented name than C does.
+     *
+     * <p>C can cut a character in half and leave its first bytes behind. This drops the whole
+     * character, so the result can be up to 3 bytes shorter than C's.
+     *
+     * <p>Function cutToBuffer coded on 261229, commented in full on 261229.
+     *
+     * @param string The string to cut
+     * @param bufferSize The size of the buffer in C, which includes the place for the terminating NUL
+     * @return The string itself if it fits, otherwise as many whole characters from its start as do
+     * @throws StringIndexOutOfBoundsException if bufferSize is 0 or less, as there is no place for the NUL
+     */
+    private static @NotNull String cutToBuffer(@NotNull String string, int bufferSize) {
+        if (bufferSize <= 0)
+            throw new StringIndexOutOfBoundsException("Buffer size must be at least 1, but was " + bufferSize);
+
+        byte[] bytes = string.getBytes(StandardCharsets.UTF_8);
+        int cut = bufferSize - 1; // the - 1 is the place C keeps for the terminating NUL
+
+        if (bytes.length <= cut) return string;
+
+        // 10xxxxxx is a byte inside a character, so step back to the byte that starts it
+        while ((bytes[cut] & 0xC0) == 0x80) {
+            cut--;
+        }
+
+        return new String(bytes, 0, cut, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Get the ending that makes a noun agree with a number, C's {@code PLURAL} macro
+     * ({@code z-util.h}).
+     *
+     * <p>Function plural coded before 261228, commented in full on 261228.
+     *
      * @param number The number of items we are pluralizing
-     * @return nothing in number is one, the string "s" if it is more than that
+     * @return An empty string if number is one, or "s" for any other number, zero included
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -128,12 +217,17 @@ public abstract class StringUtils {
     }
 
     /**
-     * Get the singular or plural of a word based on the number of items
-     * we are dealing with
-     * @param number The number of items we are dealing with
-     * @param singular The result if it is a single item we are dealing with
-     * @param plural The result if it is more than one item we are dealing with
-     * @return singular if there is only one item (number == 1), plural otherwise
+     * Choose the form of a verb that agrees with a number, C's {@code VERB_AGREEMENT} macro
+     * ({@code z-util.h}).
+     *
+     * <p>Only exactly 1 is singular, so zero and negative numbers take the plural.
+     *
+     * <p>Function verbAgreement coded before 261228, commented in full on 261229.
+     *
+     * @param number The number of items the verb is about
+     * @param singular The form for one item, such as "is"
+     * @param plural The form for any other number, such as "are"
+     * @return singular if number is 1, plural otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -142,22 +236,42 @@ public abstract class StringUtils {
     }
 
     /**
-     * Perform a substring of the first number characters of string
-     * @param string the string to substring
-     * @param number the number of characters to return
-     * @return THe first number characters of string
+     * Get the first characters of a string.
+     *
+     * <p>C has no function for this. It gives a length in a format string instead, as
+     * {@code obj_desc_name_format()} ({@code obj-desc.c}) does with {@code %.*s}. That length
+     * counts bytes, where this counts characters.
+     *
+     * <p>Unlike {@link #strCpy}, this keeps no place for a terminating NUL: 3 gives three
+     * characters, not two. A negative number throws.
+     *
+     * <p>Function clipTo coded before 261228, commented in full on 261229.
+     *
+     * @param string the string to take the characters from
+     * @param number the most characters to return, 0 or more
+     * @return The first number characters of string, or all of it if it is no longer than that
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static @NotNull String clipTo(@NotNull String string, int number) {
+        if (number >= string.length()) {
+            return string;
+        }
+
         return string.substring(0, number);
     }
 
     /**
-     * Determine whether two strings are equal
-     * @param s one of the strings to determine if it is equal to the other (t)
-     * @param t one of the strings to determine if it is equal to the other (s)
-     * @return true if s.equals(t), false otherwise
+     * Determine whether two strings are exactly equal, C's {@code streq()} ({@code z-util.c}).
+     *
+     * <p>Case counts, so {@code "Orc"} and {@code "orc"} are different. {@link #strICmp} gives 0
+     * for strings that differ only in case.
+     *
+     * <p>Function streq coded before 261228, commented in full on 261229.
+     *
+     * @param s The first string to compare
+     * @param t The second string to compare
+     * @return true if both strings hold the same characters, false otherwise
      */
     @Contract(pure = true)
     @CheckReturnValue
@@ -166,22 +280,63 @@ public abstract class StringUtils {
     }
 
     /**
-     * Determines if a character is printable or not return a character
-     * @param c The character we are testing
-     * @return the character if it is printable, '\0' if it is not
+     * Determine whether a Unicode code point is a printable character, C's
+     * {@code utf32_isprint()} ({@code z-util.c}).
+     *
+     * <p>Everything counts as printable except the ranges in the body, so accented letters and
+     * other scripts do. So does a code point that has no character assigned to it yet, unless it
+     * is in planes 4 to 14. {@link Character#getType(int)} is not used because its answers change
+     * with the version of Unicode in the JDK.
+     *
+     * <p>The Escape key is not ruled out here. C gives it the code 0xE000, which this accepts, and
+     * {@code keycode_isprint()} ({@code ui-event.c}) refuses it separately.
+     *
+     * <p>Function isPrint coded before 261228, commented in full on 261228, updated on 261228 to
+     * follow C beyond ASCII and return a boolean.
+     *
+     * @param codePoint The Unicode code point to test; a {@code char} can be passed as it is
+     * @return true if codePoint is printable, false if it is not or is not a Unicode code point
      */
     @Contract(pure = true)
     @CheckReturnValue
-    public static char isPrint(char c) {
-        String s = String.valueOf(c);
-        String stripped = s.replaceAll("[^\\x20-\\x7E]", "");
-        return !stripped.isEmpty()
-                ? stripped.charAt(0)
-                : '\0';
+    public static boolean isPrint(int codePoint) {
+        int plane = codePoint >>> 16;
+
+        if (plane > 16 || (plane >= 4 && plane <= 14)) return false; // unassigned, tags or not Unicode
+        if ((codePoint & 0xFFFE) == 0xFFFE) return false;            // last two of any plane
+
+        return !Character.isISOControl(codePoint)
+                && !within(codePoint, 0xD800, 0xDFFF)      // surrogates
+                && !within(codePoint, 0xFDD0, 0xFDEF)      // never used for characters
+                && !within(codePoint, 0xFE00, 0xFE0F)      // variation selectors
+                && codePoint != 0xFEFF                     // byte-order mark
+                && !within(codePoint, 0xFFF9, 0xFFFB);     // annotation marks
     }
 
     /**
-     * Returns whether a particular string contains a given character
+     * Determine whether a number is in a range that includes both of its ends.
+     *
+     * <p>Function within coded on 261228, commented in full on 261228.
+     *
+     * @param value The number to test
+     * @param first The lowest number in the range
+     * @param last The highest number in the range
+     * @return true if value is first, last or anything between them, false otherwise
+     */
+    private static boolean within(int value, int first, int last) {
+        return value >= first && value <= last;
+    }
+
+    /**
+     * Determine whether a string contains a character, standing in for C's {@code strchr} from
+     * {@code <string.h>} where it is used as a test.
+     *
+     * <p>{@code strchr} returns a pointer to the character it finds. This says only whether there
+     * is one, so code that needs the place should use {@link String#indexOf(int)}. {@code strchr}
+     * also finds the NUL that ends every C string, which a Java string does not have.
+     *
+     * <p>Function textSchr coded before 261228, commented in full on 261229.
+     *
      * @param string The string to search
      * @param ch The character to look for
      * @return true if it is found in the string, false otherwise
@@ -193,101 +348,169 @@ public abstract class StringUtils {
     }
 
     /**
-     * Util to return the length of a string
-     * TODO: Change all of these to string.length() as we find them.
-     * @param string The string we are looking at
-     * @return The number of characters in this string
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    public static int stringLength(@NotNull String string) {
-        return string.length();
-    }
-
-    /**
-     * Compare two strings case insensitively
+     * Compare two strings case insensitively, C's {@code my_stricmp()} ({@code z-util.c}).
+     *
+     * <p>Both strings are upper-cased first, as in C, and not lower-cased. That decides where
+     * the characters between {@code 'Z'} and {@code 'a'} sort: {@code '_'}, the square brackets,
+     * the backslash, {@code '^'} and the backtick all come after every letter.
+     *
+     * <p>Only the sign of the result has a meaning. Its size can differ from C's.
+     *
+     * <p>Function strICmp coded before 261228, commented in full on 261228.
+     *
      * @param string1 The first string to compare
      * @param string2 The second string to compare
-     * @return -1 if string1 is before string2 alphabetically ignoring case<br>
-     *          1 if string1 is after string2 alphabetically ignoring case<br>
-     *          0 if they are identical ignoring case
+     * @return A negative number if string1 is before string2 alphabetically ignoring case<br>
+     *         A positive number if string1 is after string2 alphabetically ignoring case<br>
+     *         0 if they are identical ignoring case
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static int strICmp(@NotNull String string1, @NotNull String string2) {
-        return string1.compareToIgnoreCase(string2);
+        return string1.toUpperCase(Locale.ROOT).compareTo(string2.toUpperCase(Locale.ROOT));
     }
 
     /**
-     * Compare the first n characters case insensitively of two different strings
+     * Compare the first n characters of two strings case insensitively, C's
+     * {@code my_strnicmp()} ({@code z-util.c}).
+     *
+     * <p>Each string is cut to n characters on its own, so one that ends early still sorts
+     * before a longer one: {@code "or"} is before {@code "orcish"} for an n of 99.
+     *
+     * <p>The order is that of {@link #strICmp}. Only the sign of the result has a meaning; C
+     * returns exactly -1 or 1 here.
+     *
+     * <p>Function strNICmp coded before 261228, commented in full on 261228.
+     *
      * @param string1 The first string
      * @param string2 The second string
-     * @param n The number of characters to compare
-     * @return -1 if string1's first n characters are before string2's first n characters alphabetically ignoring case<br>
-     *          1 if string1's first n characters are after string2's first n characters alphabetically ignoring case<br>
-     *          0 if the first n characters of both strings are identical ignoring case
+     * @param n The number of characters to compare; 0 or less compares nothing
+     * @return A negative number if string1's first n characters are before string2's ignoring case<br>
+     *         A positive number if string1's first n characters are after string2's ignoring case<br>
+     *         0 if the first n characters of both strings are identical ignoring case
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static int strNICmp(@NotNull String string1, @NotNull String string2, int n) {
-        int strLen = Math.min(string1.length(), string2.length());
-        int maxLength = Math.min(strLen, n);
-        String a = string1.substring(0, maxLength);
-        String b = string2.substring(0, maxLength);
+        if (n < 0) return 0;
 
-        return strICmp(a, b);
+        if (n < string1.length())
+            string1 = string1.substring(0, n);
+
+        if (n < string2.length())
+            string2 = string2.substring(0, n);
+
+        return strICmp(string1, string2);
     }
 
     /**
      * Search a given string for a substring, and return the substring and all subsequent characters from the search
-     * string. This comparison is case-insensitive.
-     * @param toSearch The string to search through
-     * @param toFind The string to search for
-     * @return If the string toFind is found in the string toSearch, then the return the substring of toSearch starting
-     * at the first point the toFind string is found, otherwise return the toFind string.
+     * string. This comparison is case-insensitive. C's {@code my_stristr()} ({@code z-util.c}).
+     *
+     * <p>An empty pattern is never found, as in C, although {@link String#indexOf(String)} would
+     * find it at once.
+     *
+     * <p>The characters are compared one at a time in the original string, as in C, and not in a
+     * copy changed to one case. Changing the case of a whole string can change its length, so a
+     * place found in the copy could be the wrong place in the original.
+     *
+     * <p>Function strIStr coded before 261228, commented in full on 261229, updated on 261229 to
+     * search the original string as C does.
+     *
+     * @param string  The string to search through
+     * @param pattern The string to search for
+     * @return The part of string that starts where pattern is first found, or {@code null} if it is not found
      */
     @CheckReturnValue
     @Contract(pure = true)
-    public static @NotNull String strIStr(@NotNull String toSearch, @NotNull String toFind) {
-        int foundAt = toSearch.toLowerCase().indexOf(toFind.toLowerCase());
-        return foundAt == -1 ? toFind : toSearch.substring(foundAt);
+    @Nullable
+    public static String strIStr(@NotNull String string, @NotNull String pattern) {
+        if (pattern.isEmpty()) return null;
+
+        int stringIndex;
+        int patternIndex;
+        int startIndex;
+
+        for (startIndex = 0; startIndex < string.length(); startIndex++) {
+            while (startIndex < string.length() && Character.toUpperCase(string.charAt(startIndex)) != Character.toUpperCase(pattern.charAt(0))) {
+                startIndex++;
+            }
+            if (startIndex == string.length())
+                return null;
+
+            patternIndex = 0;
+            stringIndex = startIndex;
+
+            while (stringIndex < string.length() && Character.toUpperCase(string.charAt(stringIndex)) == Character.toUpperCase(pattern.charAt(patternIndex))) {
+                patternIndex++;
+                stringIndex++;
+
+                if (patternIndex == pattern.length())
+                    return string.substring(startIndex);
+            }
+        }
+
+        return null;
     }
 
     /**
-     * Copy a source string of size length to a target string, and then return that target string
+     * Copy at most {@code length - 1} bytes of a string in UTF-8, C's {@code my_strcpy()}
+     * ({@code z-util.c}). Shorter text is copied whole.
+     *
+     * <p>{@code length} is the size of the buffer C would fill, and C keeps the last place in it
+     * for the terminating NUL. The cut never splits a character; see {@link #cutToBuffer}.
+     *
+     * <p>Function strCpy coded before 261228, commented in full on 261228, updated on 261229 to
+     * count bytes as C does.
+     *
      * @param source The source string to copy
-     * @param length The number of characters to copy
-     * @return A string of length length consisting of the first length characters of the source string.
+     * @param length The size of the buffer in C, one more than the longest result in bytes
+     * @return The source string, cut to {@code length - 1} bytes if it is longer; empty if length is 0 or less
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static @NotNull String strCpy(@NotNull String source, int length) {
-        if (length < 0) return "";
-        int size = Math.min(length, source.length());
+        if (length <= 0) return "";
 
-        return source.substring(0, size);
+        return cutToBuffer(source, length);
     }
 
     /**
-     * Concatenates two strings together and returns the resultant concatenated string of a specified size.
+     * Join two strings and return at most {@code size - 1} bytes of the result in UTF-8, C's
+     * {@code my_strcat()} ({@code z-util.c}).
+     *
+     * <p>{@code size} is the size of the buffer C would fill, and C keeps the last place in it
+     * for the terminating NUL. If the first string is too long on its own, it is cut as well;
+     * C would leave it alone, but there the first string is already in the buffer, so it fits.
+     * The cut never splits a character; see {@link #cutToBuffer}.
+     *
+     * <p>Function strCat coded before 261228, commented in full on 261228, updated on 261229 to
+     * count bytes as C does.
+     *
      * @param toConcatenateTo The first string to concatenate
      * @param source The second string to concatenate
-     * @param size The length of the returned string
-     * @return A substring of length size of the concatenation of the two strings
+     * @param size The size of the buffer in C, one more than the longest result in bytes
+     * @return The two strings joined, cut to {@code size - 1} bytes if longer; empty if size is 0 or less
      */
     @Contract(pure = true)
     @CheckReturnValue
     public static @NotNull String strCat(@NotNull String toConcatenateTo, @NotNull String source, int size) {
-        if (size < 0) return "";
-        String result = toConcatenateTo + source;
-        int length = Math.min(size, result.length());
-        return result.substring(0, length);
+        if (size <= 0) return "";
+
+        return cutToBuffer(toConcatenateTo + source, size);
     }
 
     /**
-     * Return a string with a capitalized first character
+     * Capitalize the first letter of a string, C's {@code my_strcap()} ({@code z-util.c}).
+     *
+     * <p>The rest of the string is not changed. Nor is one that is empty or does not start with a
+     * letter. C changes ASCII letters only, so it leaves an accented first letter as it is, where
+     * this capitalizes it.
+     *
+     * <p>Function strCap coded before 261228, commented in full on 261229.
+     *
      * @param toCapitalize The string to capitalize
-     * @return The incoming string with a capital first letter
+     * @return The string with a capital first letter
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -297,41 +520,54 @@ public abstract class StringUtils {
 
     /**
      * Determines whether a string has a particular suffix.
+     *
+     * <p>An empty suffix is at the end of every string, the empty one included, as in C's
+     * {@code suffix()} ({@code z-util.c}).
+     *
+     * <p>Function suffix coded before 261228, commented in full on 261228.
+     *
      * @param string The string to check
      * @param suffix The suffix to check the string for
-     * @return true if the suffix is the end of the string, false otherwise. Note, if the length of the string is less
-     * than the length of the suffix or the string is empty then false will be returned; if the suffix is empty then
-     * true will be returned.
+     * @return true if the string ends with the suffix, false otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static boolean suffix(@NotNull String string, @NotNull String suffix) {
         if (string.length() < suffix.length()) return false;
-        if (string.isEmpty()) return false;
-        if (suffix.isEmpty()) return true;
+        if (string.isEmpty() || suffix.isEmpty()) return true;
         return (suffix.equals(string.substring(string.length() - suffix.length())));
     }
 
     /**
      * Determines whether a string has a particular suffix case-insensitive.
+     *
+     * <p>An empty suffix is at the end of every string, the empty one included, as in C's
+     * {@code suffix_i()} ({@code z-util.c}).
+     *
+     * <p>Function suffixI coded before 261228, commented in full on 261228.
+     *
      * @param string The string to check
      * @param suffix The suffix to check the string for
-     * @return true if the suffix is the end of the string case-insensitive, false otherwise. Note, if the length of the
-     * string is less than the length of the suffix or the string is empty then false will be returned; if the suffix is
-     * empty then true will be returned.
+     * @return true if the string ends with the suffix ignoring case, false otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static boolean suffixI(@NotNull String string, @NotNull String suffix) {
         if (suffix.isEmpty()) return true;
-        return suffix(string.toUpperCase(), suffix.toUpperCase());
+        return suffix(string.toUpperCase(Locale.ROOT), suffix.toUpperCase(Locale.ROOT));
     }
 
     /**
-     * Determines whether a string is a prefix of another string
-     * @param string The string to see if prefix is a prefix of
-     * @param prefix The potential prefix
-     * @return True if prefix is a prefix of string, false otherwise
+     * Determine whether a string starts with a prefix, C's {@code prefix()} ({@code z-util.c}).
+     *
+     * <p>Case counts. An empty prefix starts every string, the empty one included, as in C. The
+     * order of the arguments is C's too: the whole string first, then the prefix.
+     *
+     * <p>Function prefix coded before 261228, commented in full on 261229.
+     *
+     * @param string The string to check
+     * @param prefix The prefix to check the string for
+     * @return true if the string starts with the prefix, false otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -341,54 +577,73 @@ public abstract class StringUtils {
     }
 
     /**
-     * Determines whether a string is a prefix of another string case insensitive
-     * @param string The string to see if prefix is a prefix of
-     * @param prefix The potential prefix
-     * @return True if prefix is a prefix of string, false otherwise
+     * Determine whether a string starts with a prefix, ignoring case, C's {@code prefix_i()}
+     * ({@code z-util.c}).
+     *
+     * <p>Apart from case this follows {@link #prefix}, the empty prefix included.
+     *
+     * <p>Function prefixI coded before 261228, commented in full on 261229.
+     *
+     * @param string The string to check
+     * @param prefix The prefix to check the string for
+     * @return true if the string starts with the prefix ignoring case, false otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static boolean prefixI(@NotNull String string, @NotNull String prefix) {
-        return prefix(string.toUpperCase(), prefix.toUpperCase());
+        return prefix(string.toUpperCase(Locale.ROOT), prefix.toUpperCase(Locale.ROOT));
     }
 
   /**
-   * Remove all the characters c in a string, except where they are preceded by escapeChar
-   * @param start The string to replace
+   * Remove every removeChar from a string, except where escapeChar comes before it. C's
+   * {@code strskip()} ({@code z-util.c}).
+   *
+   * <p>An escapeChar that saves a removeChar is dropped, so removing {@code 'x'} with the escape
+   * {@code 'q'} turns {@code "aqxbxc"} into {@code "axbc"}. One in front of any other character
+   * is kept, and one at the very end of the string is dropped, as in C.
+   *
+   * <p>Function strSkip coded before 261228, commented in full on 261228.
+   *
+   * @param start The string to remove characters from
    * @param removeChar The character to remove
-     * @param escapeChar The character to mark as not to remove
-     * @return A string where all the characters removeChar NOT preceeded by a character escapeChar have been removed.
-     */
+   * @param escapeChar The character that saves the removeChar after it; {@code '\0'} for none
+   * @return The string without its unescaped removeChars
+   */
   @CheckReturnValue
   @Contract(pure = true)
   public static @NotNull String strSkip(@NotNull String start, char removeChar, char escapeChar) {
-          Pattern pattern = Pattern.compile("(^|[^" + escapeChar + "])" + removeChar +"+");
-          Matcher matcher = pattern.matcher(start);
-          if (!matcher.find()) return start;
-          return matcher.replaceAll("$1");
+      StringBuilder out = new StringBuilder();
+      boolean escapeSeen = false;
+
+      for (char c : start.toCharArray()) {
+          if (c != removeChar && (c != escapeChar || escapeSeen)) {
+              if (escapeSeen) {
+                  out.append(escapeChar);
+              }
+              out.append(c);
+              escapeSeen = false;
+          } else if (c == escapeChar) {
+              escapeSeen = true;
+          } else if (escapeSeen) {
+              out.append(c);
+              escapeSeen = false;
+          }
       }
 
-    /**
-     * Remove all the characters of a particular type in a string, leaving one where two existed
-     * @param string The string to strip of the character
-     * @param escapeChar The character to strip from the string
-     * @return A string with all entries of the character removed, except for the case where there were two adjacent
-     * characters, in which case one remains.
-     */
-    @CheckReturnValue
-    @Contract(pure = true)
-    public static String strEscape(@NotNull String string, char escapeChar) {
-        // TODO: Write this
-        String regex = "(^|[^" + escapeChar + "])[[e][e]]";
-        Pattern pattern = Pattern.compile(regex);
-        Matcher matcher = pattern.matcher(string);
-        return matcher.replaceAll("$1");
-    }
+      return out.toString();
+  }
 
     /**
-     * Returns a decimal integer value of a single hexidecimal character
-     * @param ch The character to convert to a hex value, i.e. 0-9, A-F
-     * @return the integer between 0 and 15 if the conversion worked, or -1 if there was an error.
+     * Return the integer value of a single hexadecimal digit, C's {@code hex_char_to_int()}
+     * ({@code z-util.c}). {@link #hexStrToInt} reads its string with this.
+     *
+     * <p>Letters count in either case. {@link Character#digit(char, int)} is not used because it
+     * is wider: it also accepts digits from outside ASCII, which C does not.
+     *
+     * <p>Function hexCharToInt coded before 261228, commented in full on 261229.
+     *
+     * @param ch The character to convert: 0-9, A-F or a-f
+     * @return the integer from 0 to 15, or -1 if ch is not a hexadecimal digit
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -400,39 +655,73 @@ public abstract class StringUtils {
     }
 
     /**
-     * Return a decimal value of a hexidecimal string
+     * Return the integer value of a hexadecimal string, C's {@code hex_str_to_int()}
+     * ({@code z-util.c}).
+     *
+     * <p>Only hexadecimal digits are allowed, so a sign or a {@code 0x} in front is an error. An
+     * empty string gives 0, as in C. There is no size check, as in C, so a value too big for an
+     * {@code int} wraps round: {@code "80000000"} gives {@link Integer#MIN_VALUE}. That overflow is
+     * undefined in C, though it normally wraps there too. {@code "ffffffff"} wraps to -1, which
+     * looks the same as an error.
+     *
+     * <p>{@link Integer#parseInt(String, int)} is not used because it is wider: it also accepts a
+     * sign and digits from outside ASCII, which C does not.
+     *
+     * <p>Function hexStrToInt coded before 261228, commented in full on 261229, updated on 261229 to
+     * read one character at a time as C does.
+     *
      * @param string the string to convert from hex characters to an int
      * @return the integer calculated from the string, or -1 if an error occurred
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static int hexStrToInt(@NotNull String string) {
-        int result;
+        int result = 0;
 
-        try {
-            result = Integer.parseInt(string, 16);
-        } catch (NumberFormatException e) {
-            return -1;
+        for (char c : string.toCharArray()) {
+            int current = hexCharToInt(c);
+            if (current == -1) return -1;
+
+            result *= 16;
+            result += current;
         }
 
         return result;
     }
 
     /**
-     * Returns true if the string only contains white space
+     * Determine whether a string holds nothing but spaces and tabs, C's
+     * {@code contains_only_spaces()} ({@code z-util.c}).
+     *
+     * <p>{@link String#isBlank} is not used because it is wider: it also accepts line ends and
+     * other whitespace, which C does not.
+     *
+     * <p>Function containsOnlySpaces coded before 261228, commented in full on 261228.
+     *
      * @param string The string to check
-     * @return true if string is blank, false otherwise
+     * @return true if every character is a space or a tab, or string is empty; false otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
     public static boolean containsOnlySpaces(@NotNull String string) {
-        return string.isBlank();
+        for (char c : string.toCharArray()) {
+            if (c != ' ' && c != '\t') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
-     * Check to see if a character is a vowel
+     * Determine whether a character is a vowel, C's {@code is_a_vowel()} ({@code z-util.c}).
+     *
+     * <p>Only a, e, i, o and u count, in either case. {@code 'y'} does not, and nor does an
+     * accented vowel such as {@code 'é'}, whose bytes C does not recognize either.
+     *
+     * <p>Function isVowel coded before 261228, commented in full on 261229.
+     *
      * @param ch The character to check
-     * @return true if ch is one of (AEIOUaeiou), false otherwise
+     * @return true if ch is one of AEIOUaeiou, false otherwise
      */
     @CheckReturnValue
     @Contract(pure = true)
@@ -495,13 +784,14 @@ public abstract class StringUtils {
      * from {@code <ctype.h>}.
      *
      * <p>The explicit {@code 'a'}-{@code 'z'} and {@code 'A'}-{@code 'Z'} ranges are the point
-     * of the method rather than an expansion of it. C's {@code isalpha} is locale-dependent in
-     * principle, but the game runs in the default {@code "C"} locale, in which it is exactly
-     * these fifty-two characters — and every call site casts to {@code unsigned char} to keep
-     * it there. {@link Character#isLetter} would be a wider test, accepting letters from every
-     * script Unicode knows, so it is deliberately not used.
+     * of the method rather than an expansion of it. C's {@code isalpha} depends on the locale,
+     * and {@code main.c} takes the user's own and insists that it is UTF-8. C tests one byte at a
+     * time, though, and in UTF-8 no single byte above 0x7F is a letter, so the answer is exactly
+     * these fifty-two characters. {@link Character#isLetter} would be a wider test, accepting
+     * letters from every script Unicode knows, so it is deliberately not used.
      *
-     * <p>Method isAlpha coded on 260901, commented in full on 260901.
+     * <p>Method isAlpha coded on 260901, commented in full on 260901, updated on 261228 to correct
+     * the locale.
      *
      * @param ch The character to test
      * @return true if ch is one of {@code a}-{@code z} or {@code A}-{@code Z}, false otherwise
@@ -517,12 +807,13 @@ public abstract class StringUtils {
      * {@code isdigit} from {@code <ctype.h>}.
      *
      * <p>As with {@link #isAlpha}, the literal {@code '0'}-{@code '9'} range is what C's
-     * {@code isdigit} amounts to in the {@code "C"} locale the game runs in, and is narrower
+     * {@code isdigit} amounts to in the UTF-8 locale the game runs in, and is narrower
      * than {@link Character#isDigit}, which also accepts the decimal digits of other scripts.
-     * The places that lean on this — dice strings, inscriptions, keypress handling — all
-     * expect the ASCII ten only.
+     * Among the places C leans on it are dice strings, inscriptions and keypress handling,
+     * which expect the ASCII ten only.
      *
-     * <p>Method isDigit coded on 260901, commented in full on 260901.
+     * <p>Method isDigit coded on 260901, commented in full on 260901, updated on 261228 to correct
+     * the locale.
      *
      * @param ch The character to test
      * @return true if ch is one of {@code 0}-{@code 9}, false otherwise
@@ -535,11 +826,11 @@ public abstract class StringUtils {
 
     /**
      * Determine whether a character is ASCII whitespace, standing in for C's {@code isspace}
-     * from {@code <ctype.h>}. Called at the tag-scanning boundary in {@code next_section}
-     * ({@code [C] src/z-textblock.c:591-593}), which this class does not yet port.
+     * from {@code <ctype.h>}. {@code TextOut.nextSection}, the port of {@code next_section()}
+     * ({@code z-textblock.c}), uses it to scan the name inside a colour tag.
      *
      * <p>As with {@link #isAlpha} and {@link #isDigit}, the explicit characters are the point.
-     * In the {@code "C"} locale the game runs in, {@code isspace} is fixed to exactly six:
+     * In the UTF-8 locale the game runs in, {@code isspace} accepts exactly six single bytes:
      * space, {@code \t}, {@code \n}, {@code \r}, {@code \f}, and the vertical tab control
      * character (code point 0x0B). {@link Character#isWhitespace} is not used because it is
      * wider than that set — it also treats the four ASCII separator controls (0x1C-0x1F) and
@@ -549,7 +840,8 @@ public abstract class StringUtils {
      * before javac even recognizes what is a comment — writing the escape literally in this
      * prose would leave a raw control byte here instead of the six visible characters.)
      *
-     * <p>Method isSpace coded on 260910, commented in full on 260910.
+     * <p>Method isSpace coded on 260910, commented in full on 260910, updated on 261228 to correct
+     * the locale and name its caller.
      *
      * @param ch The character to test
      * @return true if ch is one of space, {@code \t}, {@code \n}, {@code \r}, {@code \f}, or

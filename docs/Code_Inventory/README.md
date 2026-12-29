@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-28
+**Date:** 2026-12-29
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7295 items.
-- Checked (every one of the four boxes ticked): 233 of 633 files, 1714 of 7295 items.
+- 633 files, 7293 items.
+- Checked (every one of the four boxes ticked): 233 of 633 files, 1747 of 7293 items.
 
 ## Packages
 
@@ -79,7 +79,7 @@
 - [x] [`channel/parser`](channel_parser.md) — 7 files, 55 items
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
-- [ ] [`channel/utils`](channel_utils.md) — 5 files, 115 items
+- [ ] [`channel/utils`](channel_utils.md) — 5 files, 113 items
 - [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 78 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
@@ -149,17 +149,11 @@
 
 ## Last merge
 
-- 6859 ticked boxes carried over onto matching items.
+- 6991 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_utils.md → FlagView.java → FlagView.has(E)
-- channel_utils.md → FlagView.java → FlagView.count()
-- channel_utils.md → FlagView.java → FlagView.isEmpty()
-- channel_utils.md → FlagView.java → FlagView.isInter(FlagView\<E\>)
-- channel_utils.md → FlagView.java → FlagView.isSubset(FlagView\<E\>)
-- channel_utils.md → FlagView.java → FlagView.isEqual(FlagView\<E\>)
-- channel_utils.md → FlagView.java → FlagView.test(List\<E\>)
-- channel_utils.md → FlagView.java → FlagView.testAll(List\<E\>)
+- channel_utils.md → StringUtils.java → StringUtils.strIStr(String, String)
+- channel_utils.md → StringUtils.java → StringUtils.hexStrToInt(String)

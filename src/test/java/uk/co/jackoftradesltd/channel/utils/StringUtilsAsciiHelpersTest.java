@@ -15,32 +15,30 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.middle.utils;
+package uk.co.jackoftradesltd.channel.utils;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import uk.co.jackoftradesltd.channel.utils.StringUtils;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the five ASCII helpers ported from C's {@code h-basic.h} and {@code <ctype.h>}:
- * {@code C2I} and {@code I2C} for the macros {@code A2I} ({@code src/h-basic.h:189}) and
- * {@code I2A} ({@code src/h-basic.h:190}), and {@code isAlpha}, {@code isDigit} and
+ * {@code C2I} and {@code I2C} for the macros {@code A2I} and {@code I2A}, and {@code isAlpha}, {@code isDigit} and
  * {@code isSpace} for the C library's {@code isalpha}, {@code isdigit} and {@code isspace} as
- * they behave in the {@code "C"} locale the game runs in.
+ * they behave on a single byte in the UTF-8 locale that {@code main.c} insists on.
  *
  * <p>Expected values come from the C definitions rather than from the Java: the macros are
  * plain addition and subtraction of {@code 'a'} with no range check, so the out-of-contract
  * cases below assert the arithmetic C would perform, not an error. The classification cases
- * assert the ASCII-only answer C's {@code "C"} locale gives, which is what separates these
+ * assert the ASCII-only answer C gives there, which is what separates these
  * methods from {@link Character#isLetter}, {@link Character#isDigit} and
  * {@link Character#isWhitespace}.
+ *
+ * <p>Class StringUtilsAsciiHelpersTest coded before 261228, commented in full on 261228.
  *
  * @author Rowan Crowther
  */
@@ -101,7 +99,7 @@ class StringUtilsAsciiHelpersTest {
     }
 
     /**
-     * C's {@code isalpha} in the {@code "C"} locale.
+     * C's {@code isalpha} on a single byte in a UTF-8 locale.
      */
     @Nested
     class IsAlpha {
@@ -138,7 +136,7 @@ class StringUtilsAsciiHelpersTest {
         @DisplayName("non-ASCII letters are not letters, unlike Character.isLetter")
         void nonAsciiLettersAreRejected() {
             // Written numerically so the assertion does not depend on the source encoding:
-            // 0xE9 is e-acute and 0x03B1 is Greek alpha. C's isalpha in the "C" locale says no
+            // 0xE9 is e-acute and 0x03B1 is Greek alpha. C's isalpha on one byte says no
             // to both; Character.isLetter would say yes, which is why it is not used.
             assertFalse(StringUtils.isAlpha((char) 0xE9));
             assertFalse(StringUtils.isAlpha((char) 0x03B1));
@@ -146,7 +144,7 @@ class StringUtilsAsciiHelpersTest {
     }
 
     /**
-     * C's {@code isdigit} in the {@code "C"} locale.
+     * C's {@code isdigit} on a single byte in a UTF-8 locale.
      */
     @Nested
     class IsDigit {
@@ -179,21 +177,21 @@ class StringUtilsAsciiHelpersTest {
         @DisplayName("non-ASCII digits are not digits, unlike Character.isDigit")
         void nonAsciiDigitsAreRejected() {
             // 0x0660 is Arabic-Indic digit zero and 0x0966 Devanagari digit zero. C's isdigit
-            // in the "C" locale says no to both; Character.isDigit would say yes.
+            // on one byte says no to both; Character.isDigit would say yes.
             assertFalse(StringUtils.isDigit((char) 0x0660));
             assertFalse(StringUtils.isDigit((char) 0x0966));
         }
     }
 
     /**
-     * C's {@code isspace} in the {@code "C"} locale.
+     * C's {@code isspace} on a single byte in a UTF-8 locale.
      */
     @Nested
     class IsSpace {
 
         @ParameterizedTest
-        @ValueSource(chars = {' ', '\t', '\n', '\r', '\f', ''})
-        @DisplayName("the six characters isspace recognises in the \"C\" locale are whitespace")
+        @ValueSource(chars = {' ', '\t', '\n', '\r', '\f', '\u000B'})
+        @DisplayName("the six characters isspace recognizes are whitespace")
         void theSixCCharactersAreWhitespace(char ch) {
             assertTrue(StringUtils.isSpace(ch));
         }
@@ -223,9 +221,8 @@ class StringUtilsAsciiHelpersTest {
         @Test
         @DisplayName("the ASCII separator controls are not whitespace, unlike Character.isWhitespace")
         void asciiSeparatorControlsAreRejected() {
-            // 0x1C-0x1F are the file/group/record/unit separator controls. C's isspace in the
-            // "C" locale says no to all four; Character.isWhitespace would say yes to all four,
-            // which is why it is not used.
+            // 0x1C-0x1F are the file/group/record/unit separator controls. C's isspace says
+            // no to all four; Character.isWhitespace would say yes, which is why it is not used.
             assertFalse(StringUtils.isSpace((char) 0x1C));
             assertFalse(StringUtils.isSpace((char) 0x1D));
             assertFalse(StringUtils.isSpace((char) 0x1E));

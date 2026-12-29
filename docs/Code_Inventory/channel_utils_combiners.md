@@ -298,53 +298,53 @@
 
 ### **`LastCombiner`** — *public class (top-level)*
   - Outline: The LAST combiner: keeps the most recent contribution and discards every earlier one.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LastCombiner.state`** → `UIEntryCombinerState` — *private field*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The fold currently in progress: seeded by `#init(int, int) init`, overwritten by `#accum(int, int) accum`, and read by `#finish() finish` and `#clone() clone`.
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LastCombiner.init(int, int)`** → `void` — *public method*
   - Outline: Seeds both channels with the first contribution.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LastCombiner.accum(int, int)`** → `void` — *public method*
   - Outline: Overwrites both channels with this contribution, discarding whatever was held before.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LastCombiner.finish()`** → `UIEntryCombinerState` — *public method*
   - Outline: Completes the streaming fold.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LastCombiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *public method*
-  - Outline: One-shot array form, the counterpart to C's `last_vec`: returns element `n - 1` of each channel, or `Combiner#UI_ENTRY_VALUE_NOT_PRESENT` on both when `n == 0`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: One-shot array form, the counterpart to C's `last_vec`: returns element `n - 1` of each channel, or `Combiner#UI_ENTRY_VALUE_NOT_PRESENT` on both when `n` is 0 or less.
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LastCombiner.clone()`** → `Combiner` — *public final method*
   - Outline: Returns an independent copy of this combiner, as declared by `Combiner`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261229 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LogicalOrCombiner.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/combiners/LogicalOrCombiner.java)
 

@@ -35,14 +35,31 @@ import java.util.List;
  * like it needs no sentinel-handling helper: nothing is ever folded, so whatever
  * arrives last - real value or reserved sentinel - is passed through verbatim.
  *
+ * <p>Class LastCombiner coded before 261229, commented in full on 261229.
+ *
  * @author Rowan Crowther
  */
 public class LastCombiner implements Combiner, Cloneable {
+    /**
+     * The fold currently in progress: seeded by {@link #init(int, int) init}, overwritten by
+     * {@link #accum(int, int) accum}, and read by {@link #finish() finish} and {@link #clone()
+     * clone}. {@code null} until the first call to {@code init}. Holds the two channels LAST
+     * actually works with - {@link UIEntryCombinerState#getAccum() accum} and
+     * {@link UIEntryCombinerState#getAccumAux() accumAux} - in place of the C original's
+     * caller-owned {@code struct ui_entry_combiner_state}, which the init, accum and finish
+     * functions in {@code ui-entry-combiner.c} take as an explicit argument instead of holding
+     * internally. The two negative accumulators stay at zero, and are only ever copied.
+     *
+     * <p>Field state coded before 261229, commented in full on 261229.
+     */
     private UIEntryCombinerState state;
 
     /**
      * Seeds both channels with the first contribution. If no further contribution
-     * follows, this seed is also the final result of the streaming fold.
+     * follows, this seed is also the final result of the streaming fold. This mirrors
+     * {@code simple_combine_init} ({@code ui-entry-combiner.c}).
+     *
+     * <p>Function init coded before 261229, commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -57,6 +74,8 @@ public class LastCombiner implements Combiner, Cloneable {
     /**
      * Overwrites both channels with this contribution, discarding whatever was
      * held before. This mirrors the C original's {@code last_combine_accum}.
+     *
+     * <p>Function accum coded before 261229, commented in full on 261229.
      *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
@@ -78,6 +97,8 @@ public class LastCombiner implements Combiner, Cloneable {
      * independent snapshots, and writing to one is invisible to both the combiner
      * and any other snapshot.
      *
+     * <p>Function finish coded before 261229, commented in full on 261229.
+     *
      * @return a snapshot of the last contribution
      */
     @Override
@@ -95,7 +116,7 @@ public class LastCombiner implements Combiner, Cloneable {
     /**
      * One-shot array form, the counterpart to C's {@code last_vec}: returns
      * element {@code n - 1} of each channel, or
-     * {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} on both when {@code n == 0}.
+     * {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} on both when {@code n} is 0 or less.
      * Everything before the last element is never inspected.
      *
      * <p>Note that {@code n}, not the list size, chooses the element - matching C's
@@ -107,6 +128,9 @@ public class LastCombiner implements Combiner, Cloneable {
      *
      * <p>Unlike the streaming path this does not touch or depend on the instance
      * {@code state}; it returns a fresh result.
+     *
+     * <p>Function vec coded before 261229, negative count added on 261229, commented in full on
+     * 261229.
      *
      * @param n      the number of contributions (only the last is used)
      * @param values the value channel of each contribution (at least {@code n} long)
@@ -141,7 +165,8 @@ public class LastCombiner implements Combiner, Cloneable {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the
      * combiners themselves stateless and freely shareable, so it needs no
      * equivalent.
      *
@@ -149,6 +174,9 @@ public class LastCombiner implements Combiner, Cloneable {
      * state to copy, so the clone is a fresh instance - which is the case
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
+     *
+     * <p>Function clone coded before 261229, account of C corrected on 261229, commented in full on
+     * 261229.
      *
      * @return an independent copy of this combiner
      */

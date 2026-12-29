@@ -53,7 +53,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * arithmetic on those numbers would produce garbage, so every strategy filters them first -
  * and the ordering of those guards is the whole substance of the port.
  *
- * <p>Class CombinerTest coded before 261229, account of the two code paths corrected on 261229.
+ * <p>Class CombinerTest coded before 261229, account of the two code paths corrected on 261229,
+ * LAST sentinel and detached-result tests and the shared {@code vec} test added on 261229, LAST
+ * replacement and count tests added on 261229.
  *
  * @author Rowan Crowther
  */
@@ -266,6 +268,23 @@ class CombinerTest {
 
             assertEquals(NOT_PRESENT, result.getAccum(), combiner.getClass().getSimpleName());
             assertEquals(NOT_PRESENT, result.getAccumAux(), combiner.getClass().getSimpleName());
+        }
+
+        @ParameterizedTest
+        @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
+        void vecLeavesARunningFoldAlone(Combiner combiner) {
+            // C's vec_func is not given the state struct, so it cannot touch a fold. A lone 0
+            // finishes as 0 in every row, and 8 then -5 combine to something else in every row.
+            String name = combiner.getClass().getSimpleName();
+            List<Integer> run = List.of(8, -5);
+            combiner.init(0, 0);
+
+            UIEntryCombinerState oneShot = combiner.vec(2, run, run);
+
+            assertNotEquals(0, oneShot.getAccum(), name);
+            assertNotEquals(0, oneShot.getAccumAux(), name);
+            assertEquals(0, combiner.finish().getAccum(), name);
+            assertEquals(0, combiner.finish().getAccumAux(), name);
         }
 
         @ParameterizedTest
@@ -501,6 +520,49 @@ class CombinerTest {
         void lastKeepsTheClosingContribution() {
             assertBothPathsGive(new LastCombiner(), List.of(7, 8, 9), List.of(70, 80, 90),
                     9, 90);
+        }
+
+        @Test
+        void lastKeepsAClosingSentinelOnEitherChannel() {
+            // last_combine_accum and last_vec store both channels as given, so a closing sentinel
+            // displaces the real value before it.
+            assertBothPathsGive(new LastCombiner(), List.of(3, UNKNOWN), List.of(4, NOT_PRESENT),
+                    UNKNOWN, NOT_PRESENT);
+            assertBothPathsGive(new LastCombiner(), List.of(3, NOT_PRESENT), List.of(4, RES_VUL),
+                    NOT_PRESENT, RES_VUL);
+            assertBothPathsGive(new LastCombiner(), List.of(3, RES_VUL), List.of(4, UNKNOWN),
+                    RES_VUL, UNKNOWN);
+        }
+
+        @Test
+        void lastLetsZeroAndNegativesReplaceWhatWasHeld() {
+            // last_combine_accum assigns unconditionally: a zero or a smaller figure wins.
+            assertBothPathsGive(new LastCombiner(), List.of(5, 0), List.of(6, -3), 0, -3);
+            assertBothPathsGive(new LastCombiner(), List.of(0, -4), List.of(-3, 0), -4, 0);
+        }
+
+        @Test
+        void lastVecTakesElementNMinusOneRatherThanTheEndOfTheList() {
+            // last_vec reads vals[n - 1], whatever lies beyond it.
+            UIEntryCombinerState result =
+                    new LastCombiner().vec(2, List.of(3, 4, 5), List.of(30, 40, 50));
+
+            assertEquals(4, result.getAccum());
+            assertEquals(40, result.getAccumAux());
+        }
+
+        @Test
+        void writingToALastResultDoesNotReachTheFold() {
+            LastCombiner combiner = new LastCombiner();
+            combiner.init(7, 70);
+            combiner.accum(8, 80);
+
+            UIEntryCombinerState result = combiner.finish();
+            result.setAccum(1);
+            result.setAccumAux(2);
+
+            assertEquals(8, combiner.finish().getAccum());
+            assertEquals(80, combiner.finish().getAccumAux());
         }
 
         @Test

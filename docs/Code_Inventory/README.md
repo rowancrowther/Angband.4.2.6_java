@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7292 items.
-- Checked (every one of the four boxes ticked): 237 of 633 files, 1778 of 7292 items.
+- 633 files, 7294 items.
+- Checked (every one of the four boxes ticked): 238 of 633 files, 1786 of 7294 items.
 
 ## Packages
 
@@ -80,7 +80,7 @@
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
-- [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 78 items
+- [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 80 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
 - [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 116 items
@@ -149,18 +149,6 @@
 
 ## Last merge
 
-- 7115 ticked boxes carried over onto matching items.
+- 7147 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- channel_utils.md → Combiner.java → Combiner
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.state
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.init(int, int)
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.accum(int, int)
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.finish()
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.vec(int, List\<Integer\>, List\<Integer\>)
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.clone()
-- channel_utils_combiners.md → BitwiseOrCombiner.java → BitwiseOrCombiner.bitwiseOrCombineAccumHelp(int, int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

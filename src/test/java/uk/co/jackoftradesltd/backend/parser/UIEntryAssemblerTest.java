@@ -176,6 +176,24 @@ class UIEntryAssemblerTest {
                 + "BOGUS", message);
     }
 
+    /**
+     * {@code NONE} is a constant here but has no row in C's {@code combiners[]}, so
+     * {@code ui_entry_combiner_lookup} returns zero for it and {@code parse_entry_combine} refuses
+     * the line like any unknown name.
+     *
+     * <p>The exact wording is not checked, only that the message names the line, the file and the
+     * value: a later "no combiner" failure would name none of them together.
+     *
+     * <p>Function theNoneSentinelIsNotACombineName coded on 261229, commented in full on 261229.
+     */
+    @Test
+    void theNoneSentinelIsNotACombineName() {
+        String message = fatalMessage(rec("x", "", "", "NONE", ""));
+
+        assertTrue(message.startsWith("UI entry starting at line: 1 of file: test.txt has"), message);
+        assertTrue(message.endsWith("combiner name value: NONE"), message);
+    }
+
     @Test
     void unknownTemplateIsFatal() {
         String message = fatalMessage(rec("x", "", "", "", "no_such_base"));

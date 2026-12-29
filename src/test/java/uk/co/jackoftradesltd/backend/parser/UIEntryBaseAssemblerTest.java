@@ -120,6 +120,23 @@ class UIEntryBaseAssemblerTest {
     }
 
     /**
+     * {@code NONE} is a constant here but has no row in C's {@code combiners[]}, so
+     * {@code ui_entry_combiner_lookup} returns zero for it and {@code parse_entry_combine} refuses
+     * the line like any unknown name.
+     *
+     * <p>Function theNoneSentinelIsNotACombineName coded on 261229, commented in full on 261229.
+     */
+    @Test
+    void theNoneSentinelIsNotACombineName() {
+        DataFileParseException thrown = assertThrows(DataFileParseException.class,
+                () -> new UIEntryBaseAssembler().assemble(
+                        List.of(rec("t", KNOWN_RENDERER, "NONE", "TIMED_AS_AUX", "d", List.of("C"))), "test.txt"));
+
+        assertTrue(thrown.getMessage().contains("illegal combiner name value: NONE"), thrown::getMessage);
+        assertTrue(thrown.getMessage().contains("line: 1"), thrown::getMessage);
+    }
+
+    /**
      * C's {@code parse_entry_flags} returns {@code PARSE_ERROR_INVALID_FLAG} for a name with no row in
      * {@code entry_flags[]}. {@code TEMPLATE_ONLY} is a real flag but has no row, so it is refused just
      * as an unknown name is.

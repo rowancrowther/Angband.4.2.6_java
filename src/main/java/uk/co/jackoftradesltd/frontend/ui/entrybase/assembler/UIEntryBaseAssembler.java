@@ -75,14 +75,15 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
     /**
      * Resolves each {@link UIEntryBaseParseRecord} into a {@link UIEntry} and folds it into the
      * result list through {@code parseEachEntry}. The renderer name is looked up with
-     * {@link UIRegistry#getUIEntryRenderer}, the combine name with {@link CombinerName#valueOf}, and
-     * each {@code |}-separated flag as {@code ENTRY_FLAG_<NAME>}.
+     * {@link UIRegistry#getUIEntryRenderer}, the combine name with
+     * {@link CombinerName#lookupStrictNoSentinel}, and each {@code |}-separated flag as
+     * {@code ENTRY_FLAG_<NAME>}.
      *
      * <p>The first record that fails ends the load; none is skipped and no partial list is
      * returned.
      *
      * <p>Function assemble coded before 260920, commented in full on 260922, updated on 261105 for
-     * the removal of the soft-error path.
+     * the removal of the soft-error path and on 261229 for the strict combiner lookup.
      *
      * @param records  the raw template records produced by the grammar
      * @param filename the file the records were read from, named in every error message
@@ -110,13 +111,11 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                 throw new DataFileParseException(message);
             }
 
-            CombinerName combinerName;
-            try {
-                combinerName = CombinerName.valueOf(record.combine());
-            } catch (IllegalArgumentException e) {
+            CombinerName combinerName = CombinerName.lookupStrictNoSentinel(record.combine());
+            if (combinerName == null) {
                 String message = "UI entry base starting at line: " + line + " of file: " + filename + " has " +
                         "an illegal combiner name value: " + record.combine();
-                logger.fatal(message, e);
+                logger.fatal(message);
                 throw new DataFileParseException(message);
             }
             List<String> categories = record.categories();

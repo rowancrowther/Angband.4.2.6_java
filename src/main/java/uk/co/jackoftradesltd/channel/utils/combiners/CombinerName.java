@@ -19,6 +19,8 @@ package uk.co.jackoftradesltd.channel.utils.combiners;
 
 import uk.co.jackoftradesltd.channel.utils.Combiner;
 
+import java.util.stream.Stream;
+
 /**
  * The name-indexed table of value-combining algorithms a UI entry can bind to, one
  * constant per way several contributing values (a resistance, a stat bonus, a
@@ -28,19 +30,19 @@ import uk.co.jackoftradesltd.channel.utils.Combiner;
  * {@code ui_entry_combiner_lookup(name)} and {@code ui_entry_combiner_get_funcs(ind)}
  * ({@code ui-entry-combiner.h}): each named constant here (other than {@link #NONE})
  * holds the {@link Combiner} prototype the C row's four function pointers become,
- * and {@link #init(int, int)} is the Java equivalent of looking that row up and
- * starting a fold on it.
+ * {@link #lookupStrictNoSentinel(String)} finds a constant by its C name, and
+ * {@link #init(int, int)} is the Java equivalent of fetching a row's functions and
+ * starting a fold on them.
  *
- * <p>{@link #NONE} is the Java counterpart of a C {@code combiner_index} of zero -
- * no name matched, or none was bound at all - meaning there is nothing to fold and a
- * single unadorned value is shown instead. The C original never calls its combining
- * functions in that case; the two call sites that expect one already bound,
- * {@code compute_ui_entry_values_for_object} and
- * {@code compute_ui_entry_values_for_player} ({@code ui-entry.c}), instead
- * {@code assert(0)}. The port carries the same
- * precondition by leaving {@link #NONE}'s prototype {@code null}, so calling
- * {@link #init(int, int)} on it fails fast with a {@code NullPointerException}
- * rather than silently folding nothing.
+ * <p>{@link #NONE} is the Java counterpart of a C {@code combiner_index} of zero:
+ * no name matched, or none has been bound. It is a state to refuse, not a way of
+ * combining. In C, {@code hatch_embryo} ({@code ui-entry.c}) rejects a new entry
+ * with no combiner, and the code that goes on to fetch a combiner's functions, in
+ * {@code ui-entry.c}, {@code ui-entry-renderers.c} and {@code ui-equip-cmp.c},
+ * asserts that there is one. The port carries the same precondition by leaving
+ * {@link #NONE}'s prototype {@code null}, so calling {@link #init(int, int)} on it
+ * fails fast with a {@code NullPointerException} rather than silently folding
+ * nothing.
  *
  * <p>Class CombinerName coded before 260916, commented in full on 261229.
  *
@@ -48,12 +50,14 @@ import uk.co.jackoftradesltd.channel.utils.Combiner;
  */
 public enum CombinerName {
     /**
-     * No combining algorithm bound. Mirrors a C {@code combiner_index} of zero: the
-     * UI entry shows its single contributing value unadorned rather than folding
-     * several together. Carries no {@link Combiner} prototype, so
-     * {@link #init(int, int)} must never be called on it.
+     * No combining algorithm bound. Mirrors a C {@code combiner_index} of zero, which
+     * C refuses in a new UI entry and never folds with. Carries no {@link Combiner}
+     * prototype, so {@link #init(int, int)} must never be called on it. C's
+     * {@code combiners[]} table has no row of this name, so a data file cannot ask for
+     * it: see {@link #lookupStrictNoSentinel(String)}.
      *
-     * <p>coded before 260916, commented in full on 260916.
+     * <p>coded before 260916, commented in full on 260916, account of C corrected on
+     * 261229.
      */
     NONE(null),
     /**
@@ -113,16 +117,18 @@ public enum CombinerName {
      */
     LOGICAL_OR(new LogicalOrCombiner()),
     /**
-     * Logical-ORs the contributing values, but a value and its opposite cancel
-     * each other out rather than one simply winning. The {@code
-     * "LOGICAL_OR_WITH_CANCEL"} row of C's {@code combiners[]} table ({@code
-     * logical_or_with_cancel_combine_init}, {@code
+     * Logical-ORs the contributing values, except that any negative value overrides
+     * every positive one: the result is {@code -1} if a negative was seen, otherwise
+     * {@code 1} if a positive was, otherwise {@code 0}. So {@code +3} with {@code -2}
+     * gives {@code -1}, not {@code 0}. The {@code "LOGICAL_OR_WITH_CANCEL"} row of C's
+     * {@code combiners[]} table ({@code logical_or_with_cancel_combine_init}, {@code
      * logical_or_with_cancel_combine_accum}, {@code
      * logical_or_with_cancel_combine_finish}, {@code logical_or_with_cancel_vec} -
      * {@code ui-entry-combiner.c}); full semantics live on
      * {@link LogicalOrWithCancelCombiner}.
      *
-     * <p>coded before 260916, commented in full on 260916.
+     * <p>coded before 260916, commented in full on 260916, account of cancelling
+     * corrected on 261229.
      */
     LOGICAL_OR_WITH_CANCEL(new LogicalOrWithCancelCombiner()),
     /**
@@ -151,24 +157,74 @@ public enum CombinerName {
      * The prototype {@link Combiner} for this name, cloned by
      * {@link #init(int, int)} to start each independent fold. Corresponds to the
      * function-pointer bundle a row of C's {@code combiners[]} table carries
-     * ({@code struct ui_entry_combiner_funcs}, {@code ui-entry-combiner.c});
+     * ({@code struct ui_entry_combiner_funcs}, {@code ui-entry-combiner.h});
      * {@code null} for {@link #NONE}, which has no row of its own.
      *
-     * <p>Field combiner coded before 260916, commented in full on 260916.
+     * <p>Field combiner coded before 260916, commented in full on 260916, C file name
+     * corrected on 261229.
      */
     private final Combiner combiner;
 
     /**
      * Associates this constant with its prototype combining algorithm.
      *
+     * <p>Function CombinerName coded before 260916, commented in full on 260916.
+     *
      * @param combiner the prototype {@link #init(int, int)} clones for each fold,
      *                 or {@code null} for {@link #NONE}
-     *
-     *                 <p>Function CombinerName coded before 260916, commented in
-     *                 full on 260916.
      */
-    private CombinerName(Combiner combiner) {
+    CombinerName(Combiner combiner) {
         this.combiner = combiner;
+    }
+
+    /**
+     * Finds the combiner with a given name, compared exactly, as C's
+     * {@code ui_entry_combiner_lookup} ({@code ui-entry-combiner.c}) compares it with
+     * {@code strcmp}. {@code "ADD"} gives {@link #ADD}, while {@code "add"} gives
+     * {@code null}.
+     *
+     * <p>It differs from a search of C's {@code combiners[]} table in one name:
+     * {@code "NONE"} finds {@link #NONE}, which has no row there.
+     * {@link #lookupStrictNoSentinel(String)} refuses that too, and is the one to use
+     * on a name from a data file.
+     *
+     * <p>Function lookupStrict coded on 261229, commented in full on 261229.
+     *
+     * @param combine the combiner's name; may be {@code null}
+     * @return the matching constant, or {@code null} for a name in the wrong case, an
+     *         unknown name or {@code null}
+     */
+    public static CombinerName lookupStrict(String combine) {
+        if (combine == null) return null;
+
+        return Stream.of(values()).filter(c -> combine.equals(c.name())).findFirst().orElse(null);
+    }
+
+    /**
+     * Finds the combiner a data file's {@code combine:} directive names, accepting
+     * exactly the nine names in C's {@code combiners[]} table. The port of
+     * {@code ui_entry_combiner_lookup} ({@code ui-entry-combiner.c}): it is
+     * {@link #lookupStrict(String)} with {@link #NONE} answered as "not found". Where
+     * this gives {@code null}, C's function returns zero, and {@code parse_entry_combine}
+     * ({@code ui-entry.c}) then returns {@code PARSE_ERROR_INVALID_VALUE}, as
+     * {@code parse_renderer_combine} ({@code ui-entry-renderers.c}) does for a renderer's
+     * {@code combine:} line. C searches its table by halves, which works because the rows
+     * are in alphabetical order; this searches the constants in turn, with the same
+     * answer for every name.
+     *
+     * <p>Function lookupStrictNoSentinel coded on 261229, commented in full on 261229.
+     *
+     * @param combine the combiner's name; may be {@code null}
+     * @return the matching constant, never {@link #NONE}, or {@code null} if C's table
+     *         has no row of that name
+     */
+    public static CombinerName lookupStrictNoSentinel(String combine) {
+        CombinerName result = lookupStrict(combine);
+
+        if (result == NONE)
+            return null;
+
+        return result;
     }
 
     /**
@@ -180,16 +236,16 @@ public enum CombinerName {
      * original ({@code ui-entry.c}) - cloning the prototype is how the port gets
      * that same fresh, isolated state, since {@link Combiner} implementations
      * (unlike C's stateless functions) hold their fold state internally rather
-     * than in a caller-supplied struct.
+     * than in a caller-supplied struct. C asserts, rather than carry on, if there are no
+     * functions to fetch for the index; see {@link #NONE}.
+     *
+     * <p>Function init coded before 260916, commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
      * @return a fresh, independent combiner instance with the fold under way
      * @throws NullPointerException if this constant is {@link #NONE}, which has no
      *                              prototype to clone
-     *
-     *                              <p>Function init coded before 260916, commented
-     *                              in full on 260916.
      */
     public Combiner init(int v, int a) {
         Combiner result = this.combiner.clone();

@@ -393,10 +393,62 @@ class CombinerTest {
 
         @Test
         void aRealValueDisplacesAnUnknownAccumulatorRatherThanBeingOredIntoIt() {
-            // OR-ing into UNKNOWN (all bits set) would swallow the value entirely, so the
-            // sentinel has to be replaced outright.
+            // UNKNOWN has every bit set except the sign bit, so OR-ing into it would swallow
+            // any positive value entirely. The sentinel has to be replaced outright.
             assertBothPathsGive(new BitwiseOrCombiner(), List.of(UNKNOWN, 0b0100),
                     List.of(0, 0), 0b0100, 0);
+        }
+
+        @Test
+        void anUnknownContributionOccupiesAnEmptyAccumulatorButNotAFullOne() {
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(NOT_PRESENT, UNKNOWN),
+                    List.of(5, UNKNOWN), UNKNOWN, 5);
+        }
+
+        @Test
+        void aRealValueDisplacesAnAbsentAccumulator() {
+            // bitwise_or_combine_accum_help replaces an absent total outright. OR-ed into it
+            // instead, 4 would come out as NOT_PRESENT and -8 as -2.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(NOT_PRESENT, 4),
+                    List.of(NOT_PRESENT, -8), 4, -8);
+        }
+
+        @Test
+        void anUnknownTotalStaysUnknownUntilARealValueArrives() {
+            // Zero is a real value: it replaces UNKNOWN rather than being skipped.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(UNKNOWN, NOT_PRESENT),
+                    List.of(UNKNOWN, 0), UNKNOWN, 0);
+        }
+
+        @Test
+        void theSignBitIsUnionedLikeAnyOther() {
+            // -8 is ...11000 and 5 is ...00101, so the union is ...11101, which is -3.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(-8, 5), List.of(5, -8),
+                    -3, -3);
+        }
+
+        @Test
+        void bitsThatUnionIntoASentinelAreNotClamped() {
+            // Unlike ADD, bitwise_or_combine_accum_help has no guard here: 0x7FFFFFF0 with 0xF
+            // is UNKNOWN, and with 0xE is NOT_PRESENT.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(0x7FFFFFF0, 0xF),
+                    List.of(0x7FFFFFF0, 0xE), UNKNOWN, NOT_PRESENT);
+
+            // The total is then treated as a sentinel, so the next real value replaces it.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(0x7FFFFFF0, 0xF, 1),
+                    List.of(0x7FFFFFF0, 0xE, 1), 1, 1);
+        }
+
+        @Test
+        void theResistanceSentinelIsJustBits() {
+            // bitwise_or_combine_accum_help tests only for the other two. RES_VUL is
+            // 0x7FFFFFFD, so OR-ing in 1 changes nothing and OR-ing in 2 makes UNKNOWN.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(RES_VUL, 1),
+                    List.of(RES_VUL, 2), RES_VUL, UNKNOWN);
+
+            // It fills an absent total, and UNKNOWN does not displace it.
+            assertBothPathsGive(new BitwiseOrCombiner(), List.of(NOT_PRESENT, RES_VUL),
+                    List.of(RES_VUL, UNKNOWN), RES_VUL, RES_VUL);
         }
     }
 

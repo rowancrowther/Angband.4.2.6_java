@@ -10,7 +10,7 @@
 
 ### **`Combiner`** — *public interface (top-level)*
   - Outline: The contract every "combining algorithm" implements: the rule Angband uses to fold several equipment slots' contributions to one displayed property (a resistance, a stat bonus, a sustain flag) down to the single figure shown on the character sheet.
-  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228
+  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228, 261229
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

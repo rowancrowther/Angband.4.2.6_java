@@ -47,15 +47,17 @@ import java.util.List;
  * equipment), and {@link #UI_ENTRY_RESIST0_RES_VUL} (meaningful only to the {@code RESIST_0} row -
  * a resistance and a vulnerability to the same element together, without an immunity).
  *
- * <p>The C keeps its combiners stateless: every function takes the caller-owned {@code struct
- * ui_entry_combiner_state} as an explicit argument, so one set of functions can be shared freely
+ * <p>The C keeps its combiners stateless: {@code init_func}, {@code accum_func} and
+ * {@code finish_func} take the caller-owned {@code struct ui_entry_combiner_state} as an explicit
+ * argument, and {@code vec_func} works on plain arrays, so one set of functions can be shared freely
  * across any number of concurrent folds. The port instead lets an implementing instance hold its own
  * fold state directly (see, for instance, {@code Resist0Combiner}'s {@code state} field), which is
  * why this interface extends {@link Cloneable} and declares {@link #clone()}: taking an independent
  * copy of an un-initialized prototype is how a caller gets a fresh, isolated fold without sharing
  * mutable state the way the C's stateless functions can.
  *
- * <p>Class Combiner coded on 260830, commented in full on 260915, C struct name corrected on 261228.
+ * <p>Class Combiner coded on 260830, commented in full on 260915, C struct name corrected on 261228,
+ * use of the state struct corrected on 261229.
  *
  * @author Rowan Crowther
  */

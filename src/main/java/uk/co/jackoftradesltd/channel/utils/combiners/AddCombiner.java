@@ -263,7 +263,8 @@ public class AddCombiner implements Combiner, Cloneable {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the
      * combiners themselves stateless and freely shareable, so it needs no
      * equivalent.
      *

@@ -69,60 +69,60 @@
 
 ### **`BitwiseOrCombiner`** — *public class (top-level)*
   - Outline: The BITWISE_OR combiner: folds several contributing values together with the bitwise-OR operator, so the result carries every bit set by any contributor.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`BitwiseOrCombiner.state`** → `UIEntryCombinerState` — *field*
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`BitwiseOrCombiner.state`** → `UIEntryCombinerState` — *private field*
   - Outline: The fold currently in progress: seeded by `#init(int, int) init` and read or mutated by `#accum(int, int) accum`, `#finish() finish`, and `#clone() clone`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BitwiseOrCombiner.init(int, int)`** → `void` — *public method*
-  - Outline: Begins a fresh streaming fold, seeding both accumulator channels with the first contribution.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Begins a fresh streaming fold, seeding both accumulator channels with the first contribution exactly as given, sentinels included.
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BitwiseOrCombiner.accum(int, int)`** → `void` — *public method*
-  - Outline: Folds one further contribution into the running state, OR-ing both channels via `#bitwiseOrCombineAccumHelp`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Folds one further contribution into the running state, OR-ing both channels via `#bitwiseOrCombineAccumHelp`: the value into the value accumulator and the auxiliary into the auxiliary one.
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BitwiseOrCombiner.finish()`** → `UIEntryCombinerState` — *public method*
   - Outline: Completes the streaming fold.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BitwiseOrCombiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *public method*
   - Outline: One-shot array form of the fold, the counterpart to C's `bitwise_or_vec`: OR-s whole arrays of values and auxiliaries in a single call instead of streaming them through `init`/`accum`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BitwiseOrCombiner.clone()`** → `Combiner` — *public final method*
   - Outline: Returns an independent copy of this combiner, as declared by `Combiner`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BitwiseOrCombiner.bitwiseOrCombineAccumHelp(int, int)`** → `int` — *private method*
-  - Outline: OR-s a single contribution `x` onto a running accumulator, honouring the reserved sentinels; the C original mutates `*accum` in place, whereas this returns the new accumulator (Java has no pointer-to-int).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: OR-s a single contribution `x` onto a running accumulator, honouring the reserved sentinels.
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`CombinerName.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/combiners/CombinerName.java)
 

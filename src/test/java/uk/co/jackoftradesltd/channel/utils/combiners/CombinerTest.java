@@ -56,7 +56,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>Class CombinerTest coded before 261229, account of the two code paths corrected on 261229,
  * LAST sentinel and detached-result tests and the shared {@code vec} test added on 261229, LAST
  * replacement and count tests added on 261229, LOGICAL_OR sentinel tests and the shared
- * detached-result test added on 261229.
+ * detached-result test added on 261229, LOGICAL_OR_WITH_CANCEL sentinel and auxiliary tests added on
+ * 261229, LOGICAL_OR_WITH_CANCEL absent-after-value test added on 261229.
  *
  * @author Rowan Crowther
  */
@@ -783,8 +784,11 @@ class CombinerTest {
     }
 
     /**
-     * {@link LogicalOrWithCancelCombiner} - as above, but a negative contribution cancels a
-     * positive one, which is how a cursed item's penalty overrides an ordinary grant.
+     * {@link LogicalOrWithCancelCombiner} - as above, but any negative contribution overrides
+     * every positive one, giving -1. C's {@code ui_entry.txt} describes the row in those terms;
+     * no entry in the shipped file uses it.
+     *
+     * <p>Class LogicalOrWithCancel coded before 261229, account of the row corrected on 261229.
      */
     @Nested
     class LogicalOrWithCancel {
@@ -829,6 +833,72 @@ class CombinerTest {
             combiner.init(-5, 0);
 
             assertEquals(-1, combiner.finish().getAccum());
+        }
+
+        @Test
+        void theAuxiliaryChannelIsCollapsedOnItsOwn() {
+            // C collapses accum and accum_aux separately, in the finish function and again in
+            // logical_or_with_cancel_vec, so a negative on one channel has no say in the other.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(0, 5),
+                    List.of(3, -2), 1, -1);
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(-4, 0),
+                    List.of(0, 6), -1, 1);
+        }
+
+        @Test
+        void aTotalThatIsStillASentinelIsNotCollapsed() {
+            // UNKNOWN and NOT_PRESENT both have bit 1 set, so without C's guard on the collapse
+            // each would be reported as -1.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(UNKNOWN),
+                    List.of(NOT_PRESENT), UNKNOWN, NOT_PRESENT);
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(NOT_PRESENT, NOT_PRESENT),
+                    List.of(UNKNOWN, NOT_PRESENT), NOT_PRESENT, UNKNOWN);
+        }
+
+        @Test
+        void anUnknownContributionFillsAnAbsentAccumulator() {
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(NOT_PRESENT, UNKNOWN),
+                    List.of(NOT_PRESENT, UNKNOWN), UNKNOWN, UNKNOWN);
+        }
+
+        @Test
+        void anAbsentContributionDoesNotDisturbARealTotal() {
+            // NOT_PRESENT is a positive int too: a missed early return would turn the 0 into 1.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(0, NOT_PRESENT),
+                    List.of(-2, NOT_PRESENT), 0, -1);
+        }
+
+        @Test
+        void anUnknownContributionDoesNotDisturbARealTotal() {
+            // UNKNOWN is a positive int, so a missed early return would turn the 0 into 1.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(0, UNKNOWN),
+                    List.of(-2, UNKNOWN), 0, -1);
+        }
+
+        @Test
+        void aRealValueReplacesAnUnknownAccumulator() {
+            // OR-ed into UNKNOWN instead, 5 would leave the total UNKNOWN and so would 0.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(UNKNOWN, 5),
+                    List.of(UNKNOWN, 0), 1, 0);
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(UNKNOWN, -5),
+                    List.of(0, 0), -1, 0);
+        }
+
+        @Test
+        void aRealValueReplacesAnAbsentAccumulator() {
+            // OR-ed into NOT_PRESENT instead, 5 would give UNKNOWN and -5 would be lost.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(NOT_PRESENT, 5),
+                    List.of(NOT_PRESENT, -5), 1, -1);
+        }
+
+        @Test
+        void theResistanceSentinelCountsAsPositive() {
+            // C tests only for the other two sentinels, so RES_VUL is just a positive value,
+            // whether it opens the fold or arrives later, and a negative overrides it.
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(RES_VUL, 0),
+                    List.of(0, RES_VUL), 1, 1);
+            assertBothPathsGive(new LogicalOrWithCancelCombiner(), List.of(RES_VUL, -1),
+                    List.of(-1, RES_VUL), -1, -1);
         }
     }
 

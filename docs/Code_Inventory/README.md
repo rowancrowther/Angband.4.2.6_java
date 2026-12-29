@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7294 items.
-- Checked (every one of the four boxes ticked): 242 of 633 files, 1816 of 7294 items.
+- 633 files, 7298 items.
+- Checked (every one of the four boxes ticked): 243 of 633 files, 1828 of 7298 items.
 
 ## Packages
 
@@ -80,7 +80,7 @@
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
-- [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 80 items
+- [ ] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 84 items
 - [ ] [`frontend`](frontend.md) — 2 files, 31 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
 - [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 116 items
@@ -149,17 +149,6 @@
 
 ## Last merge
 
-- 7267 ticked boxes carried over onto matching items.
+- 7315 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.state
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.init(int, int)
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.accum(int, int)
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.finish()
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.vec(int, List\<Integer\>, List\<Integer\>)
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.logicalOrCombineAccumHelp(int, int)
-- channel_utils_combiners.md → LogicalOrCombiner.java → LogicalOrCombiner.clone()
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

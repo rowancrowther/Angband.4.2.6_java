@@ -239,60 +239,60 @@
 
 ### **`LargestCombiner`** — *public class (top-level)*
   - Outline: The LARGEST combiner: folds several contributions down to the largest of them.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LargestCombiner.state`** → `UIEntryCombinerState` — *private field*
   - Outline: The fold currently in progress: seeded by `#init(int, int) init` and read or mutated by `#accum(int, int) accum`, `#finish() finish`, and `#clone() clone`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LargestCombiner.clone()`** → `Combiner` — *public final method*
   - Outline: Returns an independent copy of this combiner, as declared by `Combiner`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LargestCombiner.init(int, int)`** → `void` — *public method*
-  - Outline: Begins a fresh streaming fold, seeding both accumulator channels with the first contribution.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Begins a fresh streaming fold, seeding both accumulator channels with the first contribution, as C's `simple_combine_init` does (both in `ui-entry-combiner.c`).
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LargestCombiner.accum(int, int)`** → `void` — *public method*
   - Outline: Folds one further contribution into the running state, keeping the larger of the incoming and stored value on each channel via `#largestCombineAccumHelp`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LargestCombiner.finish()`** → `UIEntryCombinerState` — *public method*
   - Outline: Completes the streaming fold.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LargestCombiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *public method*
   - Outline: One-shot array form of the fold, the counterpart to C's `largest_vec`: reduces whole arrays of values and auxiliaries to their maxima in a single call instead of streaming them through `init`/`accum`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`LargestCombiner.largestCombineAccumHelp(int, int)`** → `int` — *public method*
-  - Outline: Keeps the larger of a single contribution `x` and a running accumulator, honouring the reserved sentinels; the C original mutates `*accum` in place, whereas this returns the new accumulator (Java has no pointer-to-int).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`LargestCombiner.largestCombineAccumHelp(int, int)`** → `int` — *private method*
+  - Outline: Keeps the larger of a single contribution `x` and a running accumulator, honouring the reserved sentinels; the C original, `largest_combine_accum_help` in `ui-entry-combiner.c`, mutates `*accum` in place, whereas this returns the new accumulator (Java has no pointer-to-int).
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LastCombiner.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/combiners/LastCombiner.java)
 

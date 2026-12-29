@@ -40,7 +40,7 @@ import java.util.List;
  * {@link Combiner#UI_ENTRY_UNKNOWN_VALUE} (unknown to the player - which infects
  * an otherwise-absent accumulator).
  *
- * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+ * <p>Class LargestCombiner coded on 260902, commented in full on 261229.
  *
  * @author Rowan Crowther
  */
@@ -51,10 +51,11 @@ public class LargestCombiner implements Cloneable, Combiner {
      * clone}. {@code null} until the first call to {@code init}. Holds the two channels LARGEST
      * actually reads and writes - {@link UIEntryCombinerState#getAccum() accum} and
      * {@link UIEntryCombinerState#getAccumAux() accumAux} - in place of the C original's
-     * caller-owned {@code struct ui_entry_combiner_state} that every {@code ui-entry-combiner.c}
-     * function takes as an explicit argument instead of holding internally.
+     * caller-owned {@code struct ui_entry_combiner_state}, which the init, accum and finish
+     * functions in {@code ui-entry-combiner.c} take as an explicit argument instead of holding
+     * internally.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Field state coded on 260902, commented in full on 261229.
      */
     private UIEntryCombinerState state;
 
@@ -67,7 +68,8 @@ public class LargestCombiner implements Cloneable, Combiner {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the
      * combiners themselves stateless and freely shareable, so it needs no
      * equivalent.
      *
@@ -76,7 +78,7 @@ public class LargestCombiner implements Cloneable, Combiner {
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function clone coded on 260902, commented in full on 261229.
      *
      * @return an independent copy of this combiner
      */
@@ -101,12 +103,15 @@ public class LargestCombiner implements Cloneable, Combiner {
 
     /**
      * Begins a fresh streaming fold, seeding both accumulator channels with the
-     * first contribution. The negative-accumulator fields are left at their
-     * default zero; LARGEST never reads them (they belong to {@code RESIST_0},
-     * which uses them for the {@code work} array the C original allocates
-     * alongside the state).
+     * first contribution, as C's {@code simple_combine_init} does (both in
+     * {@code ui-entry-combiner.c}). Neither value is examined, so a sentinel is
+     * stored as it stands. The negative-accumulator fields are left at their
+     * default zero; LARGEST never calculates with them, and only copies them in
+     * {@link #finish() finish} and {@link #clone() clone}. They belong to
+     * {@code RESIST_0}, which uses them for the {@code work} array the C original
+     * allocates alongside the state.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function init coded on 260902, commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -122,9 +127,11 @@ public class LargestCombiner implements Cloneable, Combiner {
      * Folds one further contribution into the running state, keeping the larger
      * of the incoming and stored value on each channel via
      * {@link #largestCombineAccumHelp}. Sentinel inputs are handled by that helper
-     * rather than being compared.
+     * rather than being compared. This is the port of {@code largest_combine_accum}
+     * in {@code ui-entry-combiner.c}. {@link #init(int, int) init} must have been
+     * called first.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function accum coded on 260902, commented in full on 261229.
      *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
@@ -148,7 +155,7 @@ public class LargestCombiner implements Cloneable, Combiner {
      * independent snapshots, and writing to one is invisible to both the combiner
      * and any other snapshot.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function finish coded on 260902, commented in full on 261229.
      *
      * @return a snapshot of the maximum value and auxiliary channels
      */
@@ -169,8 +176,8 @@ public class LargestCombiner implements Cloneable, Combiner {
      * {@code largest_vec}: reduces whole arrays of values and auxiliaries to
      * their maxima in a single call instead of streaming them through
      * {@code init}/{@code accum}. The first element of each array seeds its
-     * channel (or {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} when {@code n == 0}),
-     * and the remainder are folded in with the same sentinel-aware helper as
+     * channel (or {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} when {@code n} is 0 or
+     * less), and the remainder are folded in with the same sentinel-aware helper as
      * {@link #accum}.
      *
      * <p>Note that {@code n}, not the list size, bounds the fold - matching the C's
@@ -183,7 +190,7 @@ public class LargestCombiner implements Cloneable, Combiner {
      * <p>Unlike the streaming path this does not touch or depend on the instance
      * {@code state}; it returns a fresh result.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function vec coded on 260902, commented in full on 261229.
      *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)
@@ -196,22 +203,15 @@ public class LargestCombiner implements Cloneable, Combiner {
         if (values.size() < n || auxs.size() < n)
             return null;
 
-        int storage = (n > 0) ? values.get(0) : UI_ENTRY_VALUE_NOT_PRESENT;
-        int accum;
-
+        int accum = (n > 0) ? values.getFirst() : UI_ENTRY_VALUE_NOT_PRESENT;
         for (int index = 1; index < n; index++) {
-            accum = largestCombineAccumHelp(values.get(index), storage);
-            storage = accum;
+            accum = largestCombineAccumHelp(values.get(index), accum);
         }
-        accum = storage;
 
-        int accumAux;
-        storage = (n > 0) ? auxs.get(0) : UI_ENTRY_VALUE_NOT_PRESENT;
+        int accumAux = (n > 0) ? auxs.getFirst() : UI_ENTRY_VALUE_NOT_PRESENT;
         for (int index = 1; index < n; index++) {
-            accumAux = largestCombineAccumHelp(auxs.get(index), storage);
-            storage = accumAux;
+            accumAux = largestCombineAccumHelp(auxs.get(index), accumAux);
         }
-        accumAux = storage;
 
         UIEntryCombinerState result = new UIEntryCombinerState();
         result.setAccum(accum);
@@ -222,7 +222,8 @@ public class LargestCombiner implements Cloneable, Combiner {
 
     /**
      * Keeps the larger of a single contribution {@code x} and a running
-     * accumulator, honouring the reserved sentinels; the C original mutates
+     * accumulator, honouring the reserved sentinels; the C original,
+     * {@code largest_combine_accum_help} in {@code ui-entry-combiner.c}, mutates
      * {@code *accum} in place, whereas this returns the new accumulator (Java has
      * no pointer-to-int).
      *
@@ -231,13 +232,14 @@ public class LargestCombiner implements Cloneable, Combiner {
      * leaves it alone; otherwise the contribution wins if the accumulator is
      * absent or unknown, or if the contribution is strictly greater.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function largestCombineAccumHelp coded on 260902, commented in full on 261229.
      *
      * @param x     the incoming contribution (possibly a sentinel)
      * @param accum the current accumulator (possibly a sentinel)
-     * @return the updated accumulator (the larger of the two)
+     * @return the updated accumulator: the larger of the two where both are real values, otherwise
+     * as the rules above give
      */
-    public int largestCombineAccumHelp(int x, int accum) {
+    private int largestCombineAccumHelp(int x, int accum) {
         int result = accum;
 
         if (x == UI_ENTRY_VALUE_NOT_PRESENT)
@@ -248,6 +250,9 @@ public class LargestCombiner implements Cloneable, Combiner {
                 result = UI_ENTRY_UNKNOWN_VALUE;
             return result;
         }
+        // UNKNOWN and NOT_PRESENT are the two largest ints, so accum < x alone would never let a
+        // real value replace either of them. UI_ENTRY_RESIST0_RES_VUL is left out on purpose: as in
+        // C, this row compares it as an ordinary number.
         if (accum == UI_ENTRY_UNKNOWN_VALUE || accum == UI_ENTRY_VALUE_NOT_PRESENT
                 || accum < x) {
             return x;

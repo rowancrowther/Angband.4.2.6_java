@@ -583,6 +583,34 @@ class CombinerTest {
             assertBothPathsGive(new SmallestCombiner(), List.of(NOT_PRESENT, 5), List.of(0, 0),
                     5, 0);
         }
+
+        @Test
+        void largestTreatsTheResistanceAndVulnerabilitySentinelAsAnOrdinaryNumber() {
+            // largest_combine_accum_help tests only for the other two sentinels, so RES_VUL is
+            // compared as MAX - 2 and beats 5, whether it comes first or second.
+            assertBothPathsGive(new LargestCombiner(), List.of(RES_VUL, 5), List.of(5, RES_VUL),
+                    RES_VUL, RES_VUL);
+        }
+
+        @Test
+        void largestResolvesTheSentinelsOnEachChannelSeparately() {
+            // largest_combine_accum calls the helper once per channel, so what one channel
+            // holds has no say in the other.
+            assertBothPathsGive(new LargestCombiner(), List.of(NOT_PRESENT, 4, 2),
+                    List.of(7, UNKNOWN, NOT_PRESENT), 4, 7);
+            assertBothPathsGive(new LargestCombiner(), List.of(3, NOT_PRESENT),
+                    List.of(NOT_PRESENT, UNKNOWN), 3, UNKNOWN);
+        }
+
+        @Test
+        void anUnknownLargestLastsOnlyUntilARealValueArrives() {
+            assertBothPathsGive(new LargestCombiner(), List.of(UNKNOWN, NOT_PRESENT, UNKNOWN),
+                    List.of(NOT_PRESENT, NOT_PRESENT, NOT_PRESENT), UNKNOWN, NOT_PRESENT);
+            // INT_MIN is smaller than any sentinel, so only the explicit tests let it in.
+            assertBothPathsGive(new LargestCombiner(), List.of(UNKNOWN, Integer.MIN_VALUE),
+                    List.of(NOT_PRESENT, Integer.MIN_VALUE),
+                    Integer.MIN_VALUE, Integer.MIN_VALUE);
+        }
     }
 
     /**

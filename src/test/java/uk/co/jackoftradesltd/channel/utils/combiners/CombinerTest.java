@@ -465,6 +465,39 @@ class CombinerTest {
         }
 
         @Test
+        void firstKeepsAnOpeningSentinelOnEitherChannel() {
+            // simple_combine_init and first_vec store both channels as given, and
+            // dummy_combine_accum does nothing, so no later real value displaces a sentinel.
+            assertBothPathsGive(new FirstCombiner(), List.of(UNKNOWN, 3), List.of(NOT_PRESENT, 4),
+                    UNKNOWN, NOT_PRESENT);
+            assertBothPathsGive(new FirstCombiner(), List.of(NOT_PRESENT, 3), List.of(RES_VUL, 4),
+                    NOT_PRESENT, RES_VUL);
+            assertBothPathsGive(new FirstCombiner(), List.of(RES_VUL, 3), List.of(UNKNOWN, 4),
+                    RES_VUL, UNKNOWN);
+        }
+
+        @Test
+        void firstIsNotDisplacedByAnyLaterContribution() {
+            // dummy_combine_accum does nothing, so neither a sentinel nor a larger, smaller or
+            // negative figure changes what simple_combine_init stored, zero included.
+            assertBothPathsGive(new FirstCombiner(), List.of(0, UNKNOWN, NOT_PRESENT, RES_VUL, 9),
+                    List.of(-4, RES_VUL, UNKNOWN, NOT_PRESENT, -9), 0, -4);
+        }
+
+        @Test
+        void writingToAFirstResultDoesNotReachTheFold() {
+            FirstCombiner combiner = new FirstCombiner();
+            combiner.init(7, 70);
+
+            UIEntryCombinerState result = combiner.finish();
+            result.setAccum(1);
+            result.setAccumAux(2);
+
+            assertEquals(7, combiner.finish().getAccum());
+            assertEquals(70, combiner.finish().getAccumAux());
+        }
+
+        @Test
         void lastKeepsTheClosingContribution() {
             assertBothPathsGive(new LastCombiner(), List.of(7, 8, 9), List.of(70, 80, 90),
                     9, 90);

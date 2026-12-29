@@ -59,7 +59,7 @@
   - [x] Class javadoc created and checked
 ### **`Combiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *method*
   - Outline: Combines a whole run of contributions in one call, without going through `#init(int, int) init`/`#accum(int, int) accum`/`#finish() finish`.
-  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228
+  - Coded: on 260830 · Commented: in full 260915 · Later edits: 261228, 261229
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

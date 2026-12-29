@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7294 items.
-- Checked (every one of the four boxes ticked): 238 of 633 files, 1786 of 7294 items.
+- Checked (every one of the four boxes ticked): 239 of 633 files, 1793 of 7294 items.
 
 ## Packages
 
@@ -149,6 +149,10 @@
 
 ## Last merge
 
-- 7147 ticked boxes carried over onto matching items.
+- 7175 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel_utils_combiners.md → FirstCombiner.java → FirstCombiner.init(int, int)

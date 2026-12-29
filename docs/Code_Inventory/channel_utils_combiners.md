@@ -187,53 +187,53 @@
 
 ### **`FirstCombiner`** — *public class (top-level)*
   - Outline: The FIRST combiner: keeps the first contribution and discards every later one.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FirstCombiner.state`** → `UIEntryCombinerState` — *private field*
   - Outline: The fold currently in progress: seeded by `#init(int, int) init` and read by `#finish() finish` and `#clone() clone`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FirstCombiner.init(int, int)`** → `void` — *public method*
   - Outline: Seeds both channels with the first contribution.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FirstCombiner.accum(int, int)`** → `void` — *public method*
   - Outline: Ignores this contribution: FIRST keeps only what `#init` seeded.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FirstCombiner.finish()`** → `UIEntryCombinerState` — *public method*
   - Outline: Completes the streaming fold.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FirstCombiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *public method*
-  - Outline: One-shot array form, the counterpart to C's `first_vec`: returns element 0 of each channel, or `Combiner#UI_ENTRY_VALUE_NOT_PRESENT` on both when `n == 0`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: One-shot array form, the counterpart to C's `first_vec`: returns element 0 of each channel, or `Combiner#UI_ENTRY_VALUE_NOT_PRESENT` on both when `n` is 0 or less.
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FirstCombiner.clone()`** → `Combiner` — *public final method*
   - Outline: Returns an independent copy of this combiner, as declared by `Combiner`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LargestCombiner.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/combiners/LargestCombiner.java)
 

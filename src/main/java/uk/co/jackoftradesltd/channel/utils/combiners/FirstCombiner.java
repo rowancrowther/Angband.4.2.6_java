@@ -35,7 +35,7 @@ import java.util.List;
  * sentinel-handling helper: whatever the first contribution is - real value or
  * reserved sentinel - is passed through verbatim.
  *
- * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+ * <p>Class FirstCombiner coded on 260902, commented in full on 260916.
  *
  * @author Rowan Crowther
  */
@@ -47,19 +47,26 @@ public class FirstCombiner implements Combiner, Cloneable {
      * ignores every contribution after the seed. Holds the two channels FIRST actually
      * reads and writes - {@link UIEntryCombinerState#getAccum() accum} and
      * {@link UIEntryCombinerState#getAccumAux() accumAux} - in place of the C original's
-     * caller-owned {@code struct ui_entry_combiner_state} that every
-     * {@code ui-entry-combiner.c} function takes as an explicit argument instead of
-     * holding internally.
+     * caller-owned {@code struct ui_entry_combiner_state}, which the init, accum and
+     * finish functions in {@code ui-entry-combiner.c} take as an explicit argument
+     * instead of holding internally.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Field state coded on 260902, commented in full on 260916, account of C corrected
+     * on 261229.
      */
     private UIEntryCombinerState state;
 
     /**
      * Seeds both channels with the first contribution. Since {@link #accum} is a
-     * no-op, this seed is also the final result of a streaming fold.
+     * no-op, this seed is also the final result of a streaming fold. The port of
+     * {@code simple_combine_init} ({@code ui-entry-combiner.c}): both channels are stored as
+     * given, sentinels included, and any earlier fold is discarded.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>C also sets the state's {@code work} pointer to null. The Java counterpart is the
+     * pair of negative accumulators, left at zero in the new state; FIRST never calculates
+     * with them, and only copies them in {@link #finish() finish} and {@link #clone() clone}.
+     *
+     * <p>Function init coded on 260902, commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -75,7 +82,7 @@ public class FirstCombiner implements Combiner, Cloneable {
      * Ignores this contribution: FIRST keeps only what {@link #init} seeded. This
      * mirrors the C original's {@code dummy_combine_accum}.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function accum coded on 260902, commented in full on 260916.
      *
      * @param v the value channel of this contribution (ignored)
      * @param a the auxiliary channel of this contribution (ignored)
@@ -96,7 +103,7 @@ public class FirstCombiner implements Combiner, Cloneable {
      * independent snapshots, and writing to one is invisible to both the combiner
      * and any other snapshot.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function finish coded on 260902, commented in full on 260916.
      *
      * @return a snapshot of the first contribution
      */
@@ -115,12 +122,18 @@ public class FirstCombiner implements Combiner, Cloneable {
     /**
      * One-shot array form, the counterpart to C's {@code first_vec}: returns
      * element 0 of each channel, or {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} on
-     * both when {@code n == 0}. The tail of each array is never inspected.
+     * both when {@code n} is 0 or less. The tail of each array is never inspected.
+     *
+     * <p>The check for a list shorter than {@code n} is the port's own, shared with the
+     * other combiners. C's {@code first_vec} has no such check and reads only element 0,
+     * so for an {@code n} of 5 and arrays of two it gives the first pair, where this
+     * gives {@code null}.
      *
      * <p>Unlike the streaming path this does not touch or depend on the instance
      * {@code state}; it returns a fresh result.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function vec coded on 260902, commented in full on 260916, negative count and
+     * short-list check added on 261229.
      *
      * @param n      the number of contributions (only the first is used)
      * @param values the value channel of each contribution (at least {@code n} long)
@@ -156,7 +169,8 @@ public class FirstCombiner implements Combiner, Cloneable {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the
      * combiners themselves stateless and freely shareable, so it needs no
      * equivalent.
      *
@@ -165,7 +179,8 @@ public class FirstCombiner implements Combiner, Cloneable {
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function clone coded on 260902, commented in full on 260916, account of C corrected on
+     * 261229.
      *
      * @return an independent copy of this combiner
      */

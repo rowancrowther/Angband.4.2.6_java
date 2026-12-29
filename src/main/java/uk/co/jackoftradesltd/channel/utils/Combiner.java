@@ -145,10 +145,11 @@ public interface Combiner extends Cloneable {
      * <p>With nothing to combine ({@code n} of 0) both channels come back as
      * {@link #UI_ENTRY_VALUE_NOT_PRESENT}, as in C. A list shorter than {@code n} gives {@code null};
      * C has no such check, since its pointers carry no length, and would read past the end of the
-     * array.
+     * array. The exception is {@code FIRST}, whose {@code first_vec} reads only element 0, and so
+     * goes past the end only of an empty array.
      *
      * <p>Function vec coded on 260830, commented in full on 260915, empty and short-list results
-     * added on 261228.
+     * added on 261228, {@code FIRST} exception added on 261229.
      *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)

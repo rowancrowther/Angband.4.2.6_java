@@ -36,11 +36,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>A combiner folds the several contributions to one character-sheet line - one per
  * equipped item, say - into the single number the player sees. Each strategy answers a
  * different question ("what is the total?", "what is the best?", "does anything grant
- * this?"), and each is reachable through two independent code paths that the C original
- * keeps deliberately in step: an incremental
+ * this?"), and each is reachable through two code paths that should agree: an incremental
  * {@code init}/{@code accum}/{@code finish} sequence, and a one-shot {@code vec} over a
- * whole list. Both are exercised here, because the two implementations share no code and a
- * fix applied to one can silently miss the other.
+ * whole list. Both are exercised here, because seeding and finishing are written separately
+ * for each, so a fix applied to one can silently miss the other. The step that folds in one
+ * further value is a helper that both paths call, in C as here, except in FIRST and LAST,
+ * which have no such helper.
  *
  * <p>What makes these worth testing beyond their arithmetic is the sentinel protocol. Three
  * values at the top of the {@code int} range are not values at all:
@@ -51,6 +52,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * marks the specific case of resistance and vulnerability to the same element. Ordinary
  * arithmetic on those numbers would produce garbage, so every strategy filters them first -
  * and the ordering of those guards is the whole substance of the port.
+ *
+ * <p>Class CombinerTest coded before 261229, account of the two code paths corrected on 261229.
  *
  * @author Rowan Crowther
  */
@@ -152,6 +155,7 @@ class CombinerTest {
             // short list is a caller bug that must be caught before it reads off the end.
             assertNull(combiner.vec(5, List.of(1, 2), List.of(1, 2)));
             assertNull(combiner.vec(3, List.of(1, 2, 3), List.of(1)));
+            assertNull(combiner.vec(3, List.of(1), List.of(1, 2, 3)));
             assertNull(combiner.vec(1, List.of(), List.of()));
         }
 
@@ -231,15 +235,13 @@ class CombinerTest {
         @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
         void anAbsentContributionIsSkippedEntirely(Combiner combiner) {
             // NOT_PRESENT is the "no opinion" sentinel: between two real values, folding it in
-            // must give the same answer as leaving it out. The gap has to be in the middle,
-            // because FIRST and LAST take whatever sits at their own end, sentinel or not.
-            UIEntryCombinerState withGap =
-                    combiner.clone().vec(3, List.of(1, NOT_PRESENT, 1), List.of(1, NOT_PRESENT, 1));
-            UIEntryCombinerState withoutGap =
-                    combiner.clone().vec(2, List.of(1, 1), List.of(1, 1));
+            // must give the same answer as leaving it out. In C that is 1 + 1 for ADD, and 1 for
+            // every other row. The gap has to be in the middle, because FIRST and LAST take
+            // whatever sits at their own end, sentinel or not.
+            List<Integer> run = List.of(1, NOT_PRESENT, 1);
+            int expected = combiner instanceof AddCombiner ? 2 : 1;
 
-            assertEquals(withoutGap.getAccum(), withGap.getAccum(),
-                    combiner.getClass().getSimpleName());
+            assertBothPathsGive(combiner, run, run, expected, expected);
         }
 
         @ParameterizedTest
@@ -311,6 +313,23 @@ class CombinerTest {
         }
 
         @Test
+        void aRealValueDisplacesAnAbsentAccumulator() {
+            // add_combine_accum_help replaces an absent total outright. Added to it instead, 5
+            // would hit the cap and -7 would come out as MAX - 8.
+            assertBothPathsGive(new AddCombiner(), List.of(NOT_PRESENT, 5),
+                    List.of(NOT_PRESENT, -7), 5, -7);
+        }
+
+        @Test
+        void aSumThatWouldLandOnASentinelIsCappedBelowIt() {
+            // Neither sum overflows an int, so only the "- 2" in the guard stops them: 2 more
+            // than MAX - 3 is NOT_PRESENT, and 3 more is UNKNOWN.
+            assertBothPathsGive(new AddCombiner(), List.of(2, Integer.MAX_VALUE - 3),
+                    List.of(3, Integer.MAX_VALUE - 3),
+                    Integer.MAX_VALUE - 2, Integer.MAX_VALUE - 2);
+        }
+
+        @Test
         void additionSaturatesJustBelowUnknownAndNotPresent() {
             // The cap is MAX - 2 rather than MAX so a saturated total can never be mistaken
             // for UNKNOWN or NOT_PRESENT. It is the same number as RES_VUL, in C as here.
@@ -328,6 +347,29 @@ class CombinerTest {
             combiner.accum(Integer.MIN_VALUE + 5, 0);
 
             assertEquals(Integer.MIN_VALUE, combiner.finish().getAccum());
+        }
+
+        @Test
+        void sumsLandingExactlyOnEitherLimitAreKept() {
+            assertBothPathsGive(new AddCombiner(), List.of(Integer.MAX_VALUE - 3, 1),
+                    List.of(Integer.MIN_VALUE + 1, -1),
+                    Integer.MAX_VALUE - 2, Integer.MIN_VALUE);
+        }
+
+        @Test
+        void aCappedTotalForgetsTheExcess() {
+            // The cap is applied at each step, so a later contribution moves the total from
+            // the limit and not from the sum the inputs would have reached.
+            assertBothPathsGive(new AddCombiner(), List.of(Integer.MAX_VALUE - 2, 5, -1),
+                    List.of(Integer.MIN_VALUE, -5, 1),
+                    Integer.MAX_VALUE - 3, Integer.MIN_VALUE + 1);
+        }
+
+        @Test
+        void anUnknownTotalStaysUnknownUntilARealValueArrives() {
+            // Zero is a real value: it replaces UNKNOWN rather than being skipped.
+            assertBothPathsGive(new AddCombiner(), List.of(UNKNOWN, UNKNOWN, NOT_PRESENT),
+                    List.of(UNKNOWN, NOT_PRESENT, 0), UNKNOWN, 0);
         }
     }
 

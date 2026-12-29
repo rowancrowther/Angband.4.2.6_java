@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7292 items.
-- Checked (every one of the four boxes ticked): 235 of 633 files, 1762 of 7292 items.
+- Checked (every one of the four boxes ticked): 236 of 633 files, 1770 of 7292 items.
 
 ## Packages
 
@@ -149,17 +149,17 @@
 
 ## Last merge
 
-- 7051 ticked boxes carried over onto matching items.
+- 7083 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.getNegAccum()
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.setNegAccum(int)
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.getNegAccumAux()
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.setNegAccumAux(int)
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.getAccum()
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.setAccum(int)
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.getAccumAux()
-- channel_utils.md → UIEntryCombinerState.java → UIEntryCombinerState.setAccumAux(int)
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.state
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.init(int, int)
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.accum(int, int)
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.finish()
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.vec(int, List\<Integer\>, List\<Integer\>)
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.addCombineAccumHelp(int, int)
+- channel_utils_combiners.md → AddCombiner.java → AddCombiner.clone()

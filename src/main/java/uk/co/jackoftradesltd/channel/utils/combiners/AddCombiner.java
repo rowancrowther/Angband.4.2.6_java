@@ -26,7 +26,8 @@ import java.util.List;
  * The ADD combiner: folds several contributing values into their running sum.
  * This is the {@code "ADD"} row of the C original's UI-entry combiner table
  * ({@code ui-entry-combiner.c}: {@code simple_combine_init},
- * {@code add_combine_accum}, {@code dummy_combine_finish}, {@code add_vec}).
+ * {@code add_combine_accum}, {@code dummy_combine_finish}, {@code add_vec}, with
+ * the helper {@code add_combine_accum_help} doing the arithmetic for both paths).
  *
  * <p>Every contribution is a pair - a "value" and an "auxiliary" value - and the
  * two channels ({@link UIEntryCombinerState#getAccum() accum} and
@@ -44,7 +45,7 @@ import java.util.List;
  * {@link #addCombineAccumHelp} exists so a genuine sum can never grow up into
  * that sentinel band.
  *
- * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+ * <p>Class AddCombiner coded on 260830, commented in full on 261229.
  *
  * @author Rowan Crowther
  */
@@ -55,21 +56,23 @@ public class AddCombiner implements Combiner, Cloneable {
      * clone}. {@code null} until the first call to {@code init}. Holds the two channels ADD
      * actually reads and writes - {@link UIEntryCombinerState#getAccum() accum} and
      * {@link UIEntryCombinerState#getAccumAux() accumAux} - in place of the C original's
-     * caller-owned {@code struct ui_entry_combiner_state} that every {@code ui-entry-combiner.c}
-     * function takes as an explicit argument instead of holding internally.
+     * caller-owned {@code struct ui_entry_combiner_state}, which the init, accum and finish functions
+     * in {@code ui-entry-combiner.c} take as an explicit argument instead of holding internally.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Field state coded on 260830, commented in full on 260915, account of C corrected on 261229.
      */
     private UIEntryCombinerState state;
 
     /**
      * Begins a fresh streaming fold, seeding both accumulator channels with the
-     * first contribution. The negative-accumulator fields are left at their
-     * default zero; ADD never reads them (they belong to {@code RESIST_0}, which
-     * uses them for the {@code work} array the C original allocates alongside the
-     * state).
+     * first contribution as given, sentinels included, as C's
+     * {@code simple_combine_init} does ({@code ui-entry-combiner.c}). The negative-accumulator fields are left at their
+     * default zero; ADD never calculates with them, and only copies them in
+     * {@link #finish() finish} and {@link #clone() clone} (they belong to
+     * {@code RESIST_0}, which uses them for the {@code work} array the C original
+     * allocates alongside the state).
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Function init coded on 260830, commented in full on 261229.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -84,9 +87,11 @@ public class AddCombiner implements Combiner, Cloneable {
     /**
      * Folds one further contribution into the running state, updating both
      * channels via {@link #addCombineAccumHelp}. Sentinel inputs are handled by
-     * that helper rather than being summed.
+     * that helper rather than being summed. The port of {@code add_combine_accum}
+     * ({@code ui-entry-combiner.c}). {@link #init(int, int) init} must have been
+     * called first: there is no state to fold into before that.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Function accum coded on 260830, commented in full on 261229.
      *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
@@ -112,7 +117,7 @@ public class AddCombiner implements Combiner, Cloneable {
      * independent snapshots, and writing to one is invisible to both the combiner
      * and any other snapshot.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Function finish coded on 260830, commented in full on 261229.
      *
      * @return a snapshot of the summed value and auxiliary channels
      */
@@ -133,7 +138,7 @@ public class AddCombiner implements Combiner, Cloneable {
      * combines whole arrays of values and auxiliaries in a single call instead
      * of streaming them through {@code init}/{@code accum}. The first element of
      * each array seeds its channel (or {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT}
-     * when {@code n == 0}), and the remainder are folded in with the same
+     * when {@code n} is 0 or less), and the remainder are folded in with the same
      * sentinel-aware helper as {@link #accum}.
      *
      * <p>Note that {@code n}, not the list size, bounds the fold - matching the C's
@@ -146,7 +151,7 @@ public class AddCombiner implements Combiner, Cloneable {
      * <p>Unlike the streaming path this does not touch or depend on the instance
      * {@code state}; it returns a fresh result.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Function vec coded on 260830, commented in full on 261229.
      *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)
@@ -157,8 +162,8 @@ public class AddCombiner implements Combiner, Cloneable {
     @Override
     public UIEntryCombinerState vec(int n, List<Integer> values, List<Integer> auxs) {
         int index;
-        int accumPointer;
-        int auxPointer;
+        int accumTotal;
+        int auxTotal;
         int result;
         UIEntryCombinerState returnValue = new UIEntryCombinerState();
 
@@ -167,33 +172,34 @@ public class AddCombiner implements Combiner, Cloneable {
         }
 
         if (n > 0)
-            accumPointer = values.get(0);
+            accumTotal = values.get(0);
         else
-            accumPointer = UI_ENTRY_VALUE_NOT_PRESENT;
+            accumTotal = UI_ENTRY_VALUE_NOT_PRESENT;
 
         for (index = 1; index < n; index++) {
-            result = addCombineAccumHelp(values.get(index), accumPointer);
-            accumPointer = result;
+            result = addCombineAccumHelp(values.get(index), accumTotal);
+            accumTotal = result;
 
         }
 
-        if (n > 0) auxPointer = auxs.get(0);
-        else auxPointer = UI_ENTRY_VALUE_NOT_PRESENT;
+        if (n > 0) auxTotal = auxs.get(0);
+        else auxTotal = UI_ENTRY_VALUE_NOT_PRESENT;
 
         for (index = 1; index < n; index++) {
-            result = addCombineAccumHelp(auxs.get(index), auxPointer);
-            auxPointer = result;
+            result = addCombineAccumHelp(auxs.get(index), auxTotal);
+            auxTotal = result;
         }
 
-        returnValue.setAccum(accumPointer);
-        returnValue.setAccumAux(auxPointer);
+        returnValue.setAccum(accumTotal);
+        returnValue.setAccumAux(auxTotal);
 
         return returnValue;
     }
 
     /**
      * Adds a single contribution {@code x} onto a running accumulator, honouring
-     * the reserved sentinels; the C original mutates {@code *accum} in place,
+     * the reserved sentinels. The port of {@code add_combine_accum_help}
+     * ({@code ui-entry-combiner.c}); the C original mutates {@code *accum} in place,
      * whereas this returns the new accumulator (Java has no pointer-to-int).
      *
      * <p>The rules, in order: a NOT_PRESENT contribution changes nothing; an
@@ -204,25 +210,22 @@ public class AddCombiner implements Combiner, Cloneable {
      * clamp keeps a genuine total from being read as UNKNOWN or NOT_PRESENT; it is
      * the same number as {@link Combiner#UI_ENTRY_RESIST0_RES_VUL}, as it is in C.
      *
-     * <p>Function addCombineAccumHelp coded on 260830, commented in full on 260915,
-     * clamp note corrected on 261228.
+     * <p>Function addCombineAccumHelp coded on 260830, commented in full on 261229.
      *
      * @param x          the incoming contribution (possibly a sentinel)
      * @param accumValue the current accumulator (possibly a sentinel)
      * @return the updated accumulator
      */
     private int addCombineAccumHelp(int x, int accumValue) {
-        int result = accumValue;
-
         if (x == UI_ENTRY_VALUE_NOT_PRESENT) {
             return accumValue;
         }
 
         if (x == UI_ENTRY_UNKNOWN_VALUE) {
-            if (result == UI_ENTRY_VALUE_NOT_PRESENT) {
-                result = UI_ENTRY_UNKNOWN_VALUE;
+            if (accumValue == UI_ENTRY_VALUE_NOT_PRESENT) {
+                accumValue = UI_ENTRY_UNKNOWN_VALUE;
             }
-            return result;
+            return accumValue;
         }
 
         if (accumValue == UI_ENTRY_UNKNOWN_VALUE || accumValue == UI_ENTRY_VALUE_NOT_PRESENT) {
@@ -235,20 +238,20 @@ public class AddCombiner implements Combiner, Cloneable {
          * INT_MAX - 1.
          */
         if (x > 0) {
-            if (result <= Integer.MAX_VALUE - 2 - x) {
-                result += x;
+            if (accumValue <= Integer.MAX_VALUE - 2 - x) {
+                accumValue += x;
             } else {
-                result = Integer.MAX_VALUE - 2;
+                accumValue = Integer.MAX_VALUE - 2;
             }
         } else if (x < 0) {
-            if (result >= Integer.MIN_VALUE - x) {
-                result += x;
+            if (accumValue >= Integer.MIN_VALUE - x) {
+                accumValue += x;
             } else {
-                result = Integer.MIN_VALUE;
+                accumValue = Integer.MIN_VALUE;
             }
         }
 
-        return result;
+        return accumValue;
     }
 
     /**
@@ -269,7 +272,7 @@ public class AddCombiner implements Combiner, Cloneable {
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
      *
-     * <p>coded on 2026-08-30 / commented in full on 2026-09-15
+     * <p>Function clone coded on 260830, commented in full on 261229.
      *
      * @return an independent copy of this combiner
      */

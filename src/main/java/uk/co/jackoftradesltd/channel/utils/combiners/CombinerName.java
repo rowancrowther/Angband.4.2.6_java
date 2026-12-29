@@ -34,13 +34,15 @@ import uk.co.jackoftradesltd.channel.utils.Combiner;
  * <p>{@link #NONE} is the Java counterpart of a C {@code combiner_index} of zero -
  * no name matched, or none was bound at all - meaning there is nothing to fold and a
  * single unadorned value is shown instead. The C original never calls its combining
- * functions in that case; a call site that expects one already bound instead
- * {@code assert(0)}s ({@code ui-entry.c:697}). The port carries the same
+ * functions in that case; the two call sites that expect one already bound,
+ * {@code compute_ui_entry_values_for_object} and
+ * {@code compute_ui_entry_values_for_player} ({@code ui-entry.c}), instead
+ * {@code assert(0)}. The port carries the same
  * precondition by leaving {@link #NONE}'s prototype {@code null}, so calling
  * {@link #init(int, int)} on it fails fast with a {@code NullPointerException}
  * rather than silently folding nothing.
  *
- * <p>Class CombinerName coded before 260916, commented in full on 260916.
+ * <p>Class CombinerName coded before 260916, commented in full on 261229.
  *
  * @author Rowan Crowther
  */
@@ -195,6 +197,21 @@ public enum CombinerName {
         return result;
     }
 
+    /**
+     * Returns the prototype {@link Combiner} for this name, without cloning it. This is
+     * the nearest port of {@code ui_entry_combiner_get_funcs}
+     * ({@code ui-entry-combiner.c}), which copies out the row's functions and returns
+     * nonzero for an index with no row; here {@link #NONE} gives {@code null}.
+     *
+     * <p>The prototype is shared by every caller, and a combiner holds its own fold
+     * state, so a streaming fold must be run on a {@link Combiner#clone() clone} or
+     * started with {@link #init(int, int)}. {@link Combiner#vec vec} leaves that state
+     * alone.
+     *
+     * <p>Function getCombiner coded before 261229, commented in full on 261229.
+     *
+     * @return the shared prototype, or {@code null} for {@link #NONE}
+     */
     public Combiner getCombiner() {
         return combiner;
     }

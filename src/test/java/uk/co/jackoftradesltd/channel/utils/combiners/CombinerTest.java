@@ -55,7 +55,8 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Class CombinerTest coded before 261229, account of the two code paths corrected on 261229,
  * LAST sentinel and detached-result tests and the shared {@code vec} test added on 261229, LAST
- * replacement and count tests added on 261229.
+ * replacement and count tests added on 261229, LOGICAL_OR sentinel tests and the shared
+ * detached-result test added on 261229.
  *
  * @author Rowan Crowther
  */
@@ -231,6 +232,21 @@ class CombinerTest {
             UIEntryCombinerState second = combiner.finish();
 
             assertNotSame(first, second);
+        }
+
+        @ParameterizedTest
+        @MethodSource("uk.co.jackoftradesltd.channel.utils.combiners.CombinerTest#allCombiners")
+        void writingToAResultDoesNotReachTheFold(Combiner combiner) {
+            // A lone 1 finishes as 1 in every C row, whatever was done to an earlier snapshot.
+            String name = combiner.getClass().getSimpleName();
+            combiner.init(1, 1);
+
+            UIEntryCombinerState result = combiner.finish();
+            result.setAccum(0);
+            result.setAccumAux(0);
+
+            assertEquals(1, combiner.finish().getAccum(), name);
+            assertEquals(1, combiner.finish().getAccumAux(), name);
         }
 
         @ParameterizedTest
@@ -729,6 +745,40 @@ class CombinerTest {
             // the sentinel only gets to fill an accumulator that is still absent.
             assertBothPathsGive(new LogicalOrCombiner(), List.of(5, UNKNOWN), List.of(0, 0),
                     1, 0);
+        }
+
+        @Test
+        void unknownAndZeroGiveZeroInEitherOrder() {
+            // logical_or_combine_accum_help returns before the OR when x is UNKNOWN, and replaces
+            // an UNKNOWN total with (x != 0). UNKNOWN is a nonzero int, so either slip gives 1.
+            assertBothPathsGive(new LogicalOrCombiner(), List.of(0, UNKNOWN), List.of(UNKNOWN, 0),
+                    0, 0);
+        }
+
+        @Test
+        void aRealValueReplacesAnAbsentAccumulator() {
+            // NOT_PRESENT is a nonzero int, so OR-ing into it rather than replacing it would
+            // turn the 0 into 1.
+            assertBothPathsGive(new LogicalOrCombiner(), List.of(NOT_PRESENT, 0),
+                    List.of(NOT_PRESENT, 7), 0, 1);
+        }
+
+        @Test
+        void anOpeningSentinelIsKeptOnEitherChannel() {
+            // logical_combine_init stores UNKNOWN and NOT_PRESENT as given on both channels, and
+            // logical_or_combine_accum_help skips a NOT_PRESENT that follows.
+            assertBothPathsGive(new LogicalOrCombiner(), List.of(UNKNOWN, NOT_PRESENT),
+                    List.of(NOT_PRESENT, NOT_PRESENT), UNKNOWN, NOT_PRESENT);
+            assertBothPathsGive(new LogicalOrCombiner(), List.of(NOT_PRESENT, NOT_PRESENT),
+                    List.of(UNKNOWN, NOT_PRESENT), NOT_PRESENT, UNKNOWN);
+        }
+
+        @Test
+        void theResistanceSentinelCountsAsTrue() {
+            // C tests only for the other two sentinels, so RES_VUL is just a nonzero value,
+            // whether it opens the fold or arrives later.
+            assertBothPathsGive(new LogicalOrCombiner(), List.of(RES_VUL, 0), List.of(0, RES_VUL),
+                    1, 1);
         }
     }
 

@@ -35,23 +35,23 @@ import java.util.List;
  * {@link UIEntryCombinerState#getAccumAux() accumAux}) are OR-ed independently but
  * in lock-step.
  *
- * <p>This is the first combiner whose accumulator is not simply a running total of
- * its inputs: every real contribution is flattened to {@code 0} or {@code 1} on
- * the way in, so the accumulator only ever holds those two values or a sentinel.
- * That flattening is what makes {@code C}'s integer {@code ||} translate to a
- * comparison-plus-ternary here - Java's {@code ||} takes and returns
- * {@code boolean}, whereas C's takes any nonzero {@code int} as true and yields
- * {@code int} 1 or 0.
+ * <p>Every real contribution is flattened to {@code 0} or {@code 1} on the way in,
+ * so the accumulator only ever holds those two values or a sentinel. C's integer
+ * {@code ||} becomes a comparison-plus-ternary here - Java's {@code ||} takes and
+ * returns {@code boolean}, whereas C's takes any nonzero {@code int} as true and
+ * yields {@code int} 1 or 0.
  *
  * <p>Two {@code int} values are reserved sentinels rather than real values, and are
  * handled specially rather than being flattened:
  * {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} (no contribution - skipped) and
- * {@link Combiner#UI_ENTRY_UNKNOWN_VALUE} (unknown to the player). The UNKNOWN
- * case matters more here than in the arithmetic combiners: because the sentinel's
- * numeric value is {@link Integer#MAX_VALUE}, letting it reach the flattening step
- * would read as true and claim a property the player has not learned.
+ * {@link Combiner#UI_ENTRY_UNKNOWN_VALUE} (unknown to the player). UNKNOWN is
+ * {@link Integer#MAX_VALUE}, so letting it reach the flattening step would read as
+ * true and claim a property the player has not learned. The third sentinel,
+ * {@link Combiner#UI_ENTRY_RESIST0_RES_VUL}, is meaningful only to the resistance
+ * combiner: here, as in C, it is a nonzero value like any other, and counts as true.
  *
- * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+ * <p>Class LogicalOrCombiner coded on 260902, commented in full on 260916, account of the
+ * accumulator and the third sentinel corrected on 261229.
  *
  * @author Rowan Crowther
  */
@@ -64,13 +64,14 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * {@link UIEntryCombinerState#getAccumAux() accumAux} carry the OR-ed result, while
      * {@link UIEntryCombinerState#getNegAccum() negAccum} and
      * {@link UIEntryCombinerState#getNegAccumAux() negAccumAux} are explicitly zeroed by
-     * {@link #init(int, int) init} but otherwise unread - LOGICAL_OR never allocates the
-     * {@code work} scratch the C original's {@code RESIST_0} row uses those fields to model.
-     * This field replaces the C original's caller-owned {@code struct ui_entry_combiner_state}
-     * that every {@code ui-entry-combiner.c} function takes as an explicit argument instead of
-     * holding internally.
+     * {@link #init(int, int) init}, and after that only copied, by {@link #finish() finish} and
+     * {@link #clone() clone}. They stand for C's {@code work} scratch, which LOGICAL_OR never
+     * allocates. This field replaces the C original's caller-owned
+     * {@code struct ui_entry_combiner_state}, which the init, accum and finish functions in
+     * {@code ui-entry-combiner.c} take as an explicit argument instead of holding internally.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Field state coded on 260902, commented in full on 260916, account of C and of the
+     * negative accumulators corrected on 261229.
      */
     private UIEntryCombinerState state;
 
@@ -86,7 +87,7 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * a two-{@code int} array of most-negative accumulators, which is what
      * {@code negAccum}/{@code negAccumAux} model here); LOGICAL_OR merely nulls it.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function init coded on 260902, commented in full on 260916.
      *
      * @param v the value channel of the first contribution
      * @param a the auxiliary channel of the first contribution
@@ -115,20 +116,26 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
 
     /**
      * Folds one further contribution into the running state, OR-ing both channels
-     * via {@link #logicalOrCombineAccumHelp}. Sentinel inputs are handled by that
-     * helper rather than being flattened.
+     * via {@link #logicalOrCombineAccumHelp}. The port of
+     * {@code logical_or_combine_accum} ({@code ui-entry-combiner.c}). NOT_PRESENT and
+     * UNKNOWN inputs are handled by that helper rather than being flattened.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Each channel is folded from its own input into its own running total, so a
+     * sentinel on one has no effect on the other. As in C, the negative accumulators
+     * are not touched. {@link #init(int, int) init} must have been called first.
+     *
+     * <p>Function accum coded on 260902, commented in full on 261229, C function named on
+     * 261229.
      *
      * @param v the value channel of this contribution
      * @param a the auxiliary channel of this contribution
      */
     @Override
     public void accum(int v, int a) {
-        int newA = logicalOrCombineAccumHelp(v, state.getAccum());
-        int newAAux = logicalOrCombineAccumHelp(a, state.getAccumAux());
-        state.setAccum(newA);
-        state.setAccumAux(newAAux);
+        int newAccum = logicalOrCombineAccumHelp(v, state.getAccum());
+        int newAccumAux = logicalOrCombineAccumHelp(a, state.getAccumAux());
+        state.setAccum(newAccum);
+        state.setAccumAux(newAccumAux);
     }
 
     /**
@@ -144,7 +151,7 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * independent snapshots, and writing to one is invisible to both the combiner
      * and any other snapshot.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function finish coded on 260902, commented in full on 260916.
      *
      * @return a snapshot of the OR-ed value and auxiliary channels
      */
@@ -163,14 +170,14 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * {@code logical_or_vec}: OR-s whole arrays of values and auxiliaries in a
      * single call instead of streaming them through {@code init}/{@code accum}.
      *
-     * <p>Unlike the other combiners, this does not seed from element 0. Both
-     * channels start at {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} and every
-     * element - including the first - is folded in through the same helper, which
-     * is why the loops run from {@code 0} rather than {@code 1}. That falls out of
-     * the helper's own contract: a NOT_PRESENT accumulator is replaced outright by
-     * the first real contribution, so an explicit seed would be redundant. It also
-     * means an {@code n == 0} run yields NOT_PRESENT on both channels without
-     * needing the special case the other rows carry.
+     * <p>As in C, this does not seed from element 0. Both channels start at
+     * {@link Combiner#UI_ENTRY_VALUE_NOT_PRESENT} and every element - including the
+     * first - is folded in through the same helper, which is why the loops run from
+     * {@code 0} rather than {@code 1}. The helper replaces a NOT_PRESENT accumulator
+     * with the truth value of the first real contribution. Storing element 0 as given,
+     * as {@link AddCombiner#vec} does, would skip that flattening: a lone 7 would come
+     * back as 7 rather than 1. When {@code n} is 0 or less nothing is folded, so both
+     * channels stay NOT_PRESENT with no special case.
      *
      * <p>Note that {@code n}, not the list size, bounds the fold - matching the C's
      * {@code for (i = 0; i < n; ++i)} over a bare {@code const int *} - so any tail
@@ -182,7 +189,8 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * <p>Unlike the streaming path this does not touch or depend on the instance
      * {@code state}; it returns a fresh result.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function vec coded on 260902, commented in full on 260916, account of the seeding
+     * corrected and negative count added on 261229.
      *
      * @param n      the number of contributions to combine
      * @param values the value channel of each contribution (at least {@code n} long)
@@ -195,29 +203,32 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
         if (n > values.size() || n > auxs.size())
             return null;
 
-        int accumPointer = UI_ENTRY_VALUE_NOT_PRESENT;
+        // Start at NOT_PRESENT, not element 0, so that the helper flattens the first element too.
+        int accumTotal = UI_ENTRY_VALUE_NOT_PRESENT;
         for (int index = 0; index < n; index++) {
-            int result = logicalOrCombineAccumHelp(values.get(index), accumPointer);
-            accumPointer = result;
+            int result = logicalOrCombineAccumHelp(values.get(index), accumTotal);
+            accumTotal = result;
         }
 
-        int accumAuxPointer = UI_ENTRY_VALUE_NOT_PRESENT;
+        int accumAuxTotal = UI_ENTRY_VALUE_NOT_PRESENT;
         for (int index = 0; index < n; index++) {
-            int result = logicalOrCombineAccumHelp(auxs.get(index), accumAuxPointer);
-            accumAuxPointer = result;
+            int result = logicalOrCombineAccumHelp(auxs.get(index), accumAuxTotal);
+            accumAuxTotal = result;
         }
 
         UIEntryCombinerState newState = new UIEntryCombinerState();
-        newState.setAccum(accumPointer);
-        newState.setAccumAux(accumAuxPointer);
+        newState.setAccum(accumTotal);
+        newState.setAccumAux(accumAuxTotal);
 
         return newState;
     }
 
     /**
      * OR-s a single contribution {@code x} onto a running accumulator, honouring
-     * the reserved sentinels; the C original mutates {@code *accum} in place,
-     * whereas this returns the new accumulator (Java has no pointer-to-int).
+     * the NOT_PRESENT and UNKNOWN sentinels. The port of
+     * {@code logical_or_combine_accum_help} ({@code ui-entry-combiner.c}); the C
+     * original mutates {@code *accum} in place, whereas this returns the new
+     * accumulator (Java has no pointer-to-int).
      *
      * <p>The rules, in order: a NOT_PRESENT contribution changes nothing; an
      * UNKNOWN contribution promotes an absent accumulator to UNKNOWN but otherwise
@@ -230,7 +241,8 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * the sentinel reached the final OR it would test as nonzero and turn a known-
      * false accumulator true - reporting a property the player has never learned.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function logicalOrCombineAccumHelp coded on 260902, commented in full on 260916, C
+     * function named on 261229.
      *
      * @param x     the incoming contribution (possibly a sentinel)
      * @param accum the current accumulator (possibly a sentinel)
@@ -246,6 +258,7 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
             if (accum == UI_ENTRY_VALUE_NOT_PRESENT) {
                 output = UI_ENTRY_UNKNOWN_VALUE;
             }
+            // Must stop here: UNKNOWN is a nonzero int, so the OR below would count it as true.
             return output;
         }
 
@@ -267,7 +280,8 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      *
      * <p>Cloning exists only because the port keeps the fold state inside the
      * combiner. The C original passes a caller-owned
-     * {@code struct ui_entry_combiner_state} into every function, leaving the
+     * {@code struct ui_entry_combiner_state} into the init, accum and finish
+     * functions, and {@code vec_func} works on plain arrays, leaving the
      * combiners themselves stateless and freely shareable, so it needs no
      * equivalent.
      *
@@ -276,7 +290,8 @@ public class LogicalOrCombiner implements Cloneable, Combiner {
      * {@code CombinerName} actually exercises, since it clones an un-initialized
      * prototype per fold.
      *
-     * <p>coded on 2026-09-02 / commented in full on 2026-09-16
+     * <p>Function clone coded on 260902, commented in full on 260916, account of C corrected on
+     * 261229.
      *
      * @return an independent copy of this combiner
      */

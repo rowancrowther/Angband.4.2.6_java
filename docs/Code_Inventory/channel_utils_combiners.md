@@ -350,60 +350,60 @@
 
 ### **`LogicalOrCombiner`** — *public class (top-level)*
   - Outline: The LOGICAL_OR combiner: reduces several contributions to a single boolean - true if any contributor is true.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.state`** → `UIEntryCombinerState` — *private field*
   - Outline: The fold currently in progress: seeded by `#init(int, int) init` and read or mutated by `#accum(int, int) accum`, `#finish() finish`, and `#clone() clone`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.init(int, int)`** → `void` — *public method*
   - Outline: Begins a fresh streaming fold, seeding both channels with the first contribution flattened to `0` or `1`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.accum(int, int)`** → `void` — *public method*
   - Outline: Folds one further contribution into the running state, OR-ing both channels via `#logicalOrCombineAccumHelp`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.finish()`** → `UIEntryCombinerState` — *public method*
   - Outline: Completes the streaming fold.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.vec(int, List<Integer>, List<Integer>)`** → `UIEntryCombinerState` — *public method*
   - Outline: One-shot array form of the fold, the counterpart to C's `logical_or_vec`: OR-s whole arrays of values and auxiliaries in a single call instead of streaming them through `init`/`accum`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.logicalOrCombineAccumHelp(int, int)`** → `int` — *private method*
-  - Outline: OR-s a single contribution `x` onto a running accumulator, honouring the reserved sentinels; the C original mutates `*accum` in place, whereas this returns the new accumulator (Java has no pointer-to-int).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: OR-s a single contribution `x` onto a running accumulator, honouring the NOT_PRESENT and UNKNOWN sentinels.
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LogicalOrCombiner.clone()`** → `Combiner` — *public final method*
   - Outline: Returns an independent copy of this combiner, as declared by `Combiner`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LogicalOrWithCancelCombiner.java`](../../src/main/java/uk/co/jackoftradesltd/channel/utils/combiners/LogicalOrWithCancelCombiner.java)
 

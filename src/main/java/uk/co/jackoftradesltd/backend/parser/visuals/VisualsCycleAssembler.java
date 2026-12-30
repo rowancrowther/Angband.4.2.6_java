@@ -199,7 +199,7 @@ public class VisualsCycleAssembler implements Assembler<VisualsCycleParseRecord,
                     throw new DataFileParseException(message);
                 }
             }
-            ColourCycle colourCycle = ColourCycle.colourCycle(name, colours);
+            ColourCycle colourCycle = ColourCycle.colourCycle(colours);
             
             // A ninth group is dropped without an error, as in C: its slot search finds none free.
             if (byGroup.size() == VISUALS_GROUPS_MAX && !byGroup.containsKey(group))

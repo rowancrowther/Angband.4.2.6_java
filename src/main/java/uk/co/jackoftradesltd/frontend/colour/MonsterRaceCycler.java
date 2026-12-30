@@ -109,7 +109,7 @@ public class MonsterRaceCycler {
      * already refuses to be built with no steps) if the registered cycle has none. Java port of
      * {@code visuals_cycler_get_attr_for_race} composed with {@code visuals_color_cycle_attr_for_frame}
      * ({@code [C] src/ui-visuals.c}): C looks the race's cycle up by {@code ridx}, guarding null and
-     * out-of-range indices, then wraps {@code frame % cycle->max_steps} into its fixed-width steps
+     * out-of-range indices, then wraps {@code frame % cycle->max_steps} into its steps
      * array, returning the {@code BASIC_COLORS} sentinel on any miss. This port folds both steps into
      * one call keyed by race name, and returns {@code null} instead of the sentinel, matching the
      * pattern already established for {@link FlickerTable}. {@code frame} corresponds to C's
@@ -121,7 +121,8 @@ public class MonsterRaceCycler {
      * currently reachable - the one C call site is a {@code uint8_t} counter that only ever increments
      * from zero - but nothing in this method enforces it.
      *
-     * <p>Function getAttrForRace(String, int) coded on 260916, commented in full on 260916.
+     * <p>Function getAttrForRace(String, int) coded on 260916, commented in full on 260916, comment
+     * updated on 261230: C's steps array is not fixed-width.
      *
      * @param race  the race name to look up
      * @param frame the animation frame to resolve a colour for

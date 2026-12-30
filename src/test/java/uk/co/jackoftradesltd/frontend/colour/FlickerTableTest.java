@@ -46,13 +46,13 @@ class FlickerTableTest {
 
     private static final String REAL_FILE = "lib/gamedata/visuals.txt";
 
-    private static ColourCycle cycle(String name, ColourEnum a, ColourEnum b, ColourEnum c) {
-        return ColourCycle.colourCycle(name, List.of(a, b, c));
+    private static ColourCycle cycle(ColourEnum a, ColourEnum b, ColourEnum c) {
+        return ColourCycle.colourCycle(List.of(a, b, c));
     }
 
     private static FlickerTable redTable() {
         Map<ColourEnum, ColourCycle> map = new HashMap<>();
-        map.put(ColourEnum.COLOUR_RED, cycle("red", ColourEnum.COLOUR_RED,
+        map.put(ColourEnum.COLOUR_RED, cycle(ColourEnum.COLOUR_RED,
                 ColourEnum.COLOUR_LIGHT_RED, ColourEnum.COLOUR_LIGHT_PINK));
         return new FlickerTable(map);
     }
@@ -124,9 +124,9 @@ class FlickerTableTest {
     @Test
     void eachKeyReadsItsOwnRow() {
         Map<ColourEnum, ColourCycle> map = new HashMap<>();
-        map.put(ColourEnum.COLOUR_RED, cycle("r", ColourEnum.COLOUR_RED,
+        map.put(ColourEnum.COLOUR_RED, cycle(ColourEnum.COLOUR_RED,
                 ColourEnum.COLOUR_LIGHT_RED, ColourEnum.COLOUR_LIGHT_PINK));
-        map.put(ColourEnum.COLOUR_GREEN, cycle("g", ColourEnum.COLOUR_GREEN,
+        map.put(ColourEnum.COLOUR_GREEN, cycle(ColourEnum.COLOUR_GREEN,
                 ColourEnum.COLOUR_LIGHT_GREEN, ColourEnum.COLOUR_LIGHT_TEAL));
         FlickerTable table = new FlickerTable(map);
         assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, table.getAttr(ColourEnum.COLOUR_GREEN, 1));
@@ -140,7 +140,7 @@ class FlickerTableTest {
     @Test
     void paddedDarkStepIsReturned() {
         Map<ColourEnum, ColourCycle> map = new HashMap<>();
-        map.put(ColourEnum.COLOUR_BLUE, cycle("b", ColourEnum.COLOUR_BLUE,
+        map.put(ColourEnum.COLOUR_BLUE, cycle(ColourEnum.COLOUR_BLUE,
                 ColourEnum.COLOUR_DARK, ColourEnum.COLOUR_DARK));
         FlickerTable table = new FlickerTable(map);
         assertEquals(ColourEnum.COLOUR_BLUE, table.getAttr(ColourEnum.COLOUR_BLUE, 0));

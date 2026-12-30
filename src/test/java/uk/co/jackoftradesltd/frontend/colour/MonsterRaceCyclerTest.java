@@ -22,9 +22,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link MonsterRaceCycler}, the port of C's anonymous
@@ -42,8 +40,7 @@ class MonsterRaceCyclerTest {
     @Test
     void frameWrapsAroundTheCycleLikeCsFrameModMaxSteps() {
         // visuals_color_cycle_attr_for_frame: step = frame % cycle->max_steps.
-        MonsterRaceCycler.addCycler("wraps-around", ColourCycle.colourCycle("three-step",
-                List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE)));
+        MonsterRaceCycler.addCycler("wraps-around", ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE)));
 
         assertEquals(ColourEnum.COLOUR_RED, MonsterRaceCycler.getAttrForRace("wraps-around", 0));
         assertEquals(ColourEnum.COLOUR_GREEN, MonsterRaceCycler.getAttrForRace("wraps-around", 1));
@@ -57,7 +54,7 @@ class MonsterRaceCyclerTest {
     void singleStepCycleAlwaysReturnsThatStep() {
         // Boundary: max_steps == 1 makes frame % max_steps == 0 for every frame.
         MonsterRaceCycler.addCycler("single-step",
-                ColourCycle.colourCycle("one-step", List.of(ColourEnum.COLOUR_WHITE)));
+                ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_WHITE)));
 
         assertEquals(ColourEnum.COLOUR_WHITE, MonsterRaceCycler.getAttrForRace("single-step", 0));
         assertEquals(ColourEnum.COLOUR_WHITE, MonsterRaceCycler.getAttrForRace("single-step", 41));
@@ -75,7 +72,7 @@ class MonsterRaceCyclerTest {
     void nullRaceIsIgnoredLikeCsNullGuard() {
         // visuals_cycler_set_cycle_for_race returns immediately if race == NULL.
         MonsterRaceCycler.addCycler(null,
-                ColourCycle.colourCycle("orphan", List.of(ColourEnum.COLOUR_RED)));
+                ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED)));
 
         assertNull(MonsterRaceCycler.getCycler(null));
     }
@@ -96,16 +93,16 @@ class MonsterRaceCyclerTest {
         // visuals_color_cycles_by_race->race[race->ridx] = cycle - with no guard against
         // overwriting an earlier entry.
         MonsterRaceCycler.addCycler("re-registered",
-                ColourCycle.colourCycle("first", List.of(ColourEnum.COLOUR_RED)));
+                ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED)));
         MonsterRaceCycler.addCycler("re-registered",
-                ColourCycle.colourCycle("second", List.of(ColourEnum.COLOUR_BLUE)));
+                ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_BLUE)));
 
         assertEquals(ColourEnum.COLOUR_BLUE, MonsterRaceCycler.getAttrForRace("re-registered", 0));
     }
 
     @Test
     void getCyclerReturnsTheRegisteredCycleUnchanged() {
-        ColourCycle cycle = ColourCycle.colourCycle("round-trip", List.of(ColourEnum.COLOUR_GREEN));
+        ColourCycle cycle = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_GREEN));
         MonsterRaceCycler.addCycler("round-trip-race", cycle);
 
         assertSame(cycle, MonsterRaceCycler.getCycler("round-trip-race"));

@@ -112,17 +112,15 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
      * earlier steps if it already has a cycle. The block's steps then write over that list from index
      * 0, at most three of them, and any slot they do not reach keeps its starting value, as C's
      * step-index reset does. The list always holds exactly three steps, so the overwrite by index
-     * never runs off its end. The cycle stored for the key is then rebuilt
-     * around the list, named with the block's own raw base-colour text (the whole
-     * {@code COLOUR_LINE}, so {@code Red} stays {@code Red} although the key is {@code R}) as a
-     * label only.
+     * never runs off its end. The cycle stored for the key is then rebuilt around the list.
      * Nothing here throws for a record the grammar produced; a hand-built record with an empty colour
      * string would throw {@link StringIndexOutOfBoundsException}.
      *
      * <p>Function assemble coded on 261030, commented in full on 261030, updated on 261105
      * for the removal of the soft-error path, updated on 261108 for the lenient colour field (first
      * character only), commented again on 261108 for the raw {@code COLOUR_LINE} treatment, updated on
-     * 261223 for the single write path over a three-step list and the two accepted deviations.
+     * 261223 for the single write path over a three-step list and the two accepted deviations, updated
+     * on 261230 for the removal of the cycle's name.
      *
      * @param records  the parsed {@code flicker:} blocks, in file order
      * @param filename the file being assembled; unused here
@@ -160,7 +158,7 @@ public class VisualsFlickerAssembler implements Assembler<VisualsFlickerParseRec
                 }
             }
             
-            ColourCycle value = ColourCycle.colourCycle(record.colourText(), steps);
+            ColourCycle value = ColourCycle.colourCycle(steps);
             byAttr.put(key, value);
         }
 

@@ -23,10 +23,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link ColourCycle}, the port of C's {@code visuals_color_cycle} struct plus
@@ -40,14 +37,13 @@ class ColourCycleTest {
     @Test
     void colourCycleRefusesToBuildWithNoSteps() {
         // visuals_color_cycle_new: step_count == 0 returns NULL.
-        assertNull(ColourCycle.colourCycle("empty", List.of()));
+        assertNull(ColourCycle.colourCycle(List.of()));
     }
 
     @Test
     void colourCycleBuildsFromExactlyTheStepsGiven() {
         // No fixed VISUALS_STEPS_MAX padding - the cycle's size is the list's size.
-        ColourCycle cycle = ColourCycle.colourCycle("three-step",
-                List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE));
+        ColourCycle cycle = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE));
 
         assertEquals(3, cycle.getSize());
         assertEquals(ColourEnum.COLOUR_RED, cycle.getColour(0));
@@ -58,7 +54,7 @@ class ColourCycleTest {
     @Test
     void singleStepCycleHasSizeOne() {
         // Boundary: the smallest cycle colourCycle will build.
-        ColourCycle cycle = ColourCycle.colourCycle("one-step", List.of(ColourEnum.COLOUR_WHITE));
+        ColourCycle cycle = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_WHITE));
 
         assertEquals(1, cycle.getSize());
         assertEquals(ColourEnum.COLOUR_WHITE, cycle.getColour(0));
@@ -66,10 +62,9 @@ class ColourCycleTest {
 
     @Test
     void getColourThrowsPastTheLastStepInsteadOfReturningASentinel() {
-        // C falls back to BASIC_COLORS via the frame % max_steps wrap; this port has no sentinel
-        // and expects the caller to have already wrapped index into [0, getSize()).
-        ColourCycle cycle = ColourCycle.colourCycle("two-step",
-                List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN));
+        // C cannot index past the end: visuals_color_cycle_attr_for_frame wraps frame % max_steps
+        // itself. Here the caller wraps index into [0, getSize()), so an unwrapped one throws.
+        ColourCycle cycle = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN));
 
         assertThrows(IndexOutOfBoundsException.class, () -> cycle.getColour(2));
         assertThrows(IndexOutOfBoundsException.class, () -> cycle.getColour(-1));
@@ -77,9 +72,10 @@ class ColourCycleTest {
 
     @Test
     void mutatingTheOriginalListAfterConstructionDoesNotAffectTheCycle() {
-        // The constructor defensively copies steps (List.copyOf), unlike C's shared-pointer struct.
+        // The constructor copies steps, as visuals_color_cycle_copy copies the parsed colours into
+        // a new array.
         List<ColourEnum> steps = new ArrayList<>(List.of(ColourEnum.COLOUR_RED));
-        ColourCycle cycle = ColourCycle.colourCycle("defensive-copy", steps);
+        ColourCycle cycle = ColourCycle.colourCycle(steps);
 
         steps.add(ColourEnum.COLOUR_BLUE);
 
@@ -89,10 +85,68 @@ class ColourCycleTest {
 
     @Test
     void colourCycleReturnsANewInstanceEachCall() {
-        ColourCycle first = ColourCycle.colourCycle("name", List.of(ColourEnum.COLOUR_RED));
-        ColourCycle second = ColourCycle.colourCycle("name", List.of(ColourEnum.COLOUR_RED));
+        ColourCycle first = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED));
+        ColourCycle second = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED));
 
+        assertNotSame(first, second);
         assertEquals(first.getSize(), second.getSize());
         assertSame(first.getColour(0), second.getColour(0));
+    }
+
+    /**
+     * {@code getSteps} gives every frame in the order supplied, and its list cannot be changed.
+     *
+     * <p>Function getStepsReturnsTheFramesInOrderAsAnImmutableList coded on 261230, commented in full
+     * on 261230.
+     */
+    @Test
+    void getStepsReturnsTheFramesInOrderAsAnImmutableList() {
+        ColourCycle cycle = ColourCycle.colourCycle(
+                List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE));
+
+        List<ColourEnum> steps = cycle.getSteps();
+
+        assertEquals(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN, ColourEnum.COLOUR_BLUE), steps);
+        assertThrows(UnsupportedOperationException.class, () -> steps.set(0, ColourEnum.COLOUR_WHITE));
+        assertThrows(UnsupportedOperationException.class, () -> steps.add(ColourEnum.COLOUR_WHITE));
+    }
+
+    /**
+     * {@code visuals_color_cycle_copy} drops only the invalid marker (0xFF), so dark (colour 0) and
+     * repeated colours each keep their own step.
+     *
+     * <p>Function darkAndRepeatedColoursEachKeepTheirOwnStep coded on 261230, commented in full on
+     * 261230.
+     */
+    @Test
+    void darkAndRepeatedColoursEachKeepTheirOwnStep() {
+        List<ColourEnum> given = List.of(ColourEnum.COLOUR_DARK, ColourEnum.COLOUR_RED,
+                ColourEnum.COLOUR_RED, ColourEnum.COLOUR_DARK);
+
+        ColourCycle cycle = ColourCycle.colourCycle(given);
+
+        assertEquals(4, cycle.getSize());
+        assertEquals(given, cycle.getSteps());
+    }
+
+    /**
+     * A cycle of C's {@code VISUALS_STEPS_MAX}, 32 steps, keeps them all, and the caller's
+     * {@code frame % max_steps} wrap lands on the same step as C's.
+     *
+     * <p>Function aFullWidthCycleKeepsEveryStepAndWrapsAsC coded on 261230, commented in full on
+     * 261230.
+     */
+    @Test
+    void aFullWidthCycleKeepsEveryStepAndWrapsAsC() {
+        List<ColourEnum> given = new ArrayList<>(java.util.Collections.nCopies(32, ColourEnum.COLOUR_RED));
+        given.set(0, ColourEnum.COLOUR_GREEN);
+        given.set(31, ColourEnum.COLOUR_BLUE);
+
+        ColourCycle cycle = ColourCycle.colourCycle(given);
+
+        assertEquals(32, cycle.getSize());
+        assertEquals(ColourEnum.COLOUR_BLUE, cycle.getColour(31 % cycle.getSize()));
+        assertEquals(ColourEnum.COLOUR_GREEN, cycle.getColour(32 % cycle.getSize()));
+        assertEquals(ColourEnum.COLOUR_BLUE, cycle.getColour(255 % cycle.getSize()));
     }
 }

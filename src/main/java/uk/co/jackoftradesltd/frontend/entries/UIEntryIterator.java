@@ -22,10 +22,9 @@ import java.util.List;
 
 /**
  * Walks a subset of the registered {@link UIEntry} elements in priority order — the port of
- * C's {@code struct ui_entry_iterator} ({@code ui-entry.c:41-44}) together with its free
- * functions {@code initialize_ui_entry_iterator}, {@code reset_ui_entry_iterator},
- * {@code count_ui_entry_iterator}, and {@code advance_ui_entry_iterator}
- * ({@code ui-entry.c:461-524}).
+ * C's {@code struct ui_entry_iterator} together with its free functions
+ * {@code count_ui_entry_iterator} and {@code advance_ui_entry_iterator}, all in
+ * {@code ui-entry.c}.
  *
  * <p>C builds the iterator's array in one call, filtering the global entry table by a
  * predicate and sorting it by descending category priority. This class splits that in two:
@@ -34,52 +33,38 @@ import java.util.List;
  * UIEntryCode}, whose {@code initializeUIEntryIterator} is this project's analogue of
  * {@code initialize_ui_entry_iterator}. There is no equivalent of
  * {@code release_ui_entry_iterator}; the JVM reclaims the backing list once the iterator is
- * unreachable.
+ * unreachable. {@code reset_ui_entry_iterator}, which puts C's cursor back to the first entry,
+ * is left out because nothing in the C source calls it.
  *
- * <p>Class UIEntryIterator coded on 260916, commented in full on 260916.
+ * <p>Class UIEntryIterator coded on 260916, commented in full on 261230.
  */
 public class UIEntryIterator {
     /**
      * The entries this iterator enumerates, in the order they will be returned by
      * {@link #advance()} — already filtered and priority-sorted by the caller. Equivalent to
      * C's {@code entries} array, with {@code entries.size()} standing in for C's separate
-     * {@code n} field ({@code ui-entry.c:42-43}).
+     * {@code n} field ({@code ui-entry.c}, {@code struct ui_entry_iterator}).
+     *
+     * <p>Field entries coded before 261230, commented in full on 261230.
      */
     private List<UIEntry> entries;
 
     /**
      * The iterator's current position within {@link #entries}; the next call to
      * {@link #advance()} returns {@code entries.get(index)}. Equivalent to C's {@code i}
-     * field ({@code ui-entry.c:43}).
+     * field ({@code ui-entry.c}, {@code struct ui_entry_iterator}).
+     *
+     * <p>Field index coded before 261230, commented in full on 261230.
      */
     private int index;
 
     /**
-     * Builds an iterator over an already-populated, already-sorted entry list, starting at an
-     * arbitrary position.
-     *
-     * <p>{@code num} is accepted for parity with C's {@code n} field but is not retained as a
-     * separate field; {@link #getNum()} derives the remaining count from {@code entries.size()
-     * - index} instead, so a caller passing a {@code num} that disagrees with
-     * {@code entries.size()} will not see it reflected.
-     *
-     * <p>Constructor UIEntryIterator(List, int, int) coded on 260916, commented in full on
-     * 260916.
-     *
-     * @param entries the entries to iterate, in enumeration order
-     * @param num     accepted for parity with C's {@code n} field; not stored
-     * @param index   the starting cursor position
-     */
-    public UIEntryIterator(List<UIEntry> entries, int num, int index) {
-        this.entries = entries;
-        this.index = index;
-    }
-
-    /**
      * Builds an iterator over an already-populated, already-sorted entry list, starting at
-     * the first entry.
+     * the first entry. The list is held, not copied, so later changes to it show through the
+     * iterator. C has no counterpart: {@code initialize_ui_entry_iterator}
+     * ({@code ui-entry.c}) always allocates and fills the iterator's own array.
      *
-     * <p>Constructor UIEntryIterator(List) coded on 260916, commented in full on 260916.
+     * <p>Constructor UIEntryIterator(List) coded on 260916, commented in full on 261230.
      *
      * @param entries the entries to iterate, in enumeration order
      */
@@ -93,7 +78,7 @@ public class UIEntryIterator {
      * iteration begins. This is the constructor {@link
      * uk.co.jackoftradesltd.frontend.ui.UIEntryCode#initializeUIEntryIterator} uses, filling
      * the list and sorting it in place of the array-fill loop in
-     * {@code initialize_ui_entry_iterator} ({@code ui-entry.c:470-476}).
+     * {@code initialize_ui_entry_iterator} ({@code ui-entry.c}).
      *
      * <p>Constructor UIEntryIterator() coded on 260916, commented in full on 260916.
      */
@@ -103,9 +88,13 @@ public class UIEntryIterator {
     }
 
     /**
-     * Returns the backing list of entries this iterator enumerates.
+     * Returns the backing list of entries this iterator enumerates - the list itself, not a
+     * copy. {@link uk.co.jackoftradesltd.frontend.ui.UIEntryCode#initializeUIEntryIterator}
+     * sorts it in place, as {@code initialize_ui_entry_iterator} ({@code ui-entry.c}) sorts
+     * the iterator's array. The list includes entries already returned by
+     * {@link #advance()}. C has no accessor: its struct is private to {@code ui-entry.c}.
      *
-     * <p>Method getEntries coded on 260916, commented in full on 260916.
+     * <p>Method getEntries coded on 260916, commented in full on 261230.
      *
      * @return the entry list, in enumeration order
      */
@@ -115,7 +104,7 @@ public class UIEntryIterator {
 
     /**
      * Reports how many entries remain to be returned by {@link #advance()} — the port of
-     * {@code count_ui_entry_iterator} ({@code ui-entry.c:509-512}), which returns C's
+     * {@code count_ui_entry_iterator} ({@code ui-entry.c}), which returns C's
      * {@code n - i}. This is a remaining count, not the original total: it falls as
      * {@link #advance()} is called and reaches zero once the iterator is exhausted.
      *
@@ -129,7 +118,7 @@ public class UIEntryIterator {
 
     /**
      * Returns the iterator's current cursor position — the port of C's {@code i} field
-     * ({@code ui-entry.c:43}).
+     * ({@code ui-entry.c}, {@code struct ui_entry_iterator}).
      *
      * <p>Method getIndex coded on 260916, commented in full on 260916.
      *
@@ -143,7 +132,7 @@ public class UIEntryIterator {
      * Appends an entry to the backing list. Used during construction (see {@link
      * uk.co.jackoftradesltd.frontend.ui.UIEntryCode#initializeUIEntryIterator}) to build up
      * the filtered set before iteration begins, standing in for the array-fill loop in
-     * {@code initialize_ui_entry_iterator} ({@code ui-entry.c:470-476}).
+     * {@code initialize_ui_entry_iterator} ({@code ui-entry.c}).
      *
      * <p>Method addEntry coded on 260916, commented in full on 260916.
      *
@@ -155,13 +144,13 @@ public class UIEntryIterator {
 
     /**
      * Returns the entry currently pointed to by the iterator, then advances the cursor by
-     * one — the port of {@code advance_ui_entry_iterator} ({@code ui-entry.c:519-524}), which
+     * one — the port of {@code advance_ui_entry_iterator} ({@code ui-entry.c}), which
      * reads {@code entries[i]} before incrementing {@code i}.
      *
      * <p>Unlike the C original, this returns {@code null} once the iterator is exhausted
      * rather than reading past the end of the list. C has no equivalent bounds check; it
      * relies on the caller bounding the loop with {@link #getNum()}'s value first (see
-     * {@code ui-player.c:206-220}), so this guard is a safety net that a caller following
+     * {@code ui-player.c}, function {@code configure_char_sheet}), so this guard is a safety net that a caller following
      * that pattern will never trigger.
      *
      * <p>Method advance coded on 260916, commented in full on 260916.

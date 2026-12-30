@@ -1,6 +1,12 @@
 # `initialize_ui_entry_iterator`
 
-C source: `src/ui-entry.c:459-479` (doc comment `:452-458`), declared `src/ui-entry.h:26-27`.
+Updated 2026-12-30.
+
+What C's `initialize_ui_entry_iterator` does, how its sort works, who calls it, and how the Java port in
+`UIEntryCode.initializeUIEntryIterator` matches it. The port is done. The sections from "should `UIRegistry` move to
+`channel`?" onwards are the record of the registry move that came first, kept for its reasoning.
+
+C source: `src/ui-entry.c`, function `initialize_ui_entry_iterator`, declared in `src/ui-entry.h`.
 
 ## Purpose
 
@@ -22,21 +28,21 @@ struct ui_entry_iterator *initialize_ui_entry_iterator(
 ```
 
 `ui_entry_predicate` is `typedef bool (*)(const struct ui_entry *entry, void *closure)`
-(`src/ui-entry.h:15`).
+(`src/ui-entry.h`).
 
-## Step by step — `src/ui-entry.c:459-479`
+## Step by step — `src/ui-entry.c`
 
 1. `mem_alloc` the iterator struct itself, then `mem_alloc` its `entries` array sized to `n_entry` — the *total* count
-   of entries ever registered (`src/ui-entry.c:182`), an upper bound, not the eventual size. Allocate worst-case once;
+   of entries ever registered (`src/ui-entry.c`), an upper bound, not the eventual size. Allocate worst-case once;
    track the real count separately in `result->n` rather than reallocating.
 2. `result->n = 0; result->i = 0;` — `n` is "how many survived the filter", `i` is "how far the caller has advanced".
-   `reset_ui_entry_iterator` (`:497-500`) just resets `i` back to 0, without re-filtering.
+   `reset_ui_entry_iterator` just resets `i` back to 0, without re-filtering.
 3. Loop over every registered entry (`entries[i]`, `i` from 0 to `n_entry`):
-    - Skip it outright if it carries `ENTRY_FLAG_TEMPLATE_ONLY` (`:469`) — template-only entries exist to be inherited
+    - Skip it outright if it carries `ENTRY_FLAG_TEMPLATE_ONLY` — template-only entries exist to be inherited
       from, not displayed, so they're never eligible regardless of what the predicate says.
     - Otherwise call `(*predicate)(entries[i], closure)`. If true, copy the pointer into
       `result->entries[result->n]` and increment `result->n`.
-4. Set the file-scope `category_for_cmp_desc_prio = sortcategory` (`:475`) — this is how
+4. Set the file-scope `category_for_cmp_desc_prio = sortcategory` — this is how
    `sortcategory` reaches the comparator, since C's `qsort`-style `sort()` only accepts a two-argument compare function
    with no extra context parameter. This function primes the global right before sorting.
 5. `sort(result->entries, result->n, ...)` — sorts just the live prefix (`result->n` elements), using `cmp_desc_prio`.
@@ -44,58 +50,55 @@ struct ui_entry_iterator *initialize_ui_entry_iterator(
    `n - i`) and `advance_ui_entry_iterator` (returns `entries[i]`, then `++i`) until exhausted, then must call
    `release_ui_entry_iterator` to free both allocations.
 
-## The sort — `cmp_desc_prio`, `src/ui-entry.c:389-437`
+## The sort — `cmp_desc_prio`, `src/ui-entry.c`
 
 - For each of the two entries being compared, it searches *that entry's own category list* for one named `sortcategory`
-  (`ui_entry_search_categories`, `:120` / `:1247`) and, if found, reads that category's `priority` field.
+  (`ui_entry_search_categories`) and, if found, reads that category's `priority` field.
 - Higher priority sorts first (descending) — C convention: `cmp` returns `-1` when *left* should come first, so "left
   priority > right priority" → `-1`.
 - An entry that isn't even *in* `sortcategory` is pushed to the end (treated as lower priority than any entry that is);
   two entries with no priority distinction (or neither in the category)
   tie-break alphabetically by `entry->name` (`strcmp`).
-- This is the mechanism behind the per-entry `struct category_reference` array (`:55-59`,
-  `name`/`priority`/`priority_set`) — the same entry can rank differently depending on *which*
+- This is the mechanism behind the per-entry `struct category_reference` array (`name`/`priority`/`priority_set`) — the same entry can rank differently depending on *which*
   category you sort by, because each category it belongs to carries its own priority number.
 
-## Real caller — `src/ui-player.c:176-243`
+## Real caller — `src/ui-player.c`, function `configure_char_sheet`
 
 - `check_for_two_categories` is the predicate: closure is a 2-element `const char*[]`, returning true only if the entry
   belongs to *both* named categories (e.g. `"CHAR_SCREEN1"` and
   `"stat_modifiers"`).
 - `sortcategory` passed in is the *second* of those two names — so the call is "give me everything tagged for this
   screen AND this subgroup, ordered by how that subgroup ranks it." The same predicate/closure pattern is called four
-  times in a loop with `region_categories[i]` (`:236`) — one iterator per screen region (resistances, abilities,
+  times in a loop with `region_categories[i]` — one iterator per screen region (resistances, abilities,
   hindrances, modifiers), each sorted by its own region's priority scheme.
 
-## Java port — open design points
+## Java port — done
 
-Not yet implemented; stubbed at `UIEntryCode.initialiseUIEntryIterator()`
-(`src/main/java/uk/co/jackoftradesltd/frontend/ui/UIEntryCode.java` — moved here from
-`frontend/ui/entry/` during the registry move below; `UIEntryPredicate` moved the same way, to
-`frontend/ui/UIEntryPredicate.java`), called with no arguments from `UIPlayer.configureCharSheet()`
-(`src/main/java/uk/co/jackoftradesltd/frontend/ui/UIPlayer.java`).
+`UIEntryCode.initializeUIEntryIterator(categoryCheck, closure, sortCategory)`
+(`src/main/java/uk/co/jackoftradesltd/frontend/ui/UIEntryCode.java`), called from `UIPlayer.configureCharSheet()`
+(`src/main/java/uk/co/jackoftradesltd/frontend/ui/UIPlayer.java`) once for the stat modifiers and once for each of the
+four regions.
 
-- **Entry pool**: `UIRegistry.getUIEntries()`
-  (`src/main/java/uk/co/jackoftradesltd/middle/game/globals/registry/UIRegistry.java:90`) is the Java stand-in for C's
-  static `entries`/`n_entry` globals — the method should read from there rather than take the entry list as a parameter.
-- **Template-only check**: `UIEntry.getEntryFlag()` is a single `EntryFlag`, not a bitmask, so the check is
-  `== EntryFlag.ENTRY_FLAG_TEMPLATE_ONLY`, not a bitwise test.
-- **Predicate type**: `UIEntryPredicate` currently exists as an empty interface stub
-  (`src/main/java/uk/co/jackoftradesltd/frontend/ui/entry/UIEntryPredicate.java`). A generic
-  `boolean test(UIEntry entry, T closure)` would let the closure be concretely typed per call site (e.g.
-  `UIEntryPredicate<String[]>`), which is safer than C's `void *` cast.
-- **Blocker**: `cmp_desc_prio` sorts by a priority *specific to `sortcategory`*, looked up per-entry via
-  `struct category_reference` (`src/ui-entry.c:55-59`). `UIEntry` currently models categories as `List<String>` with one
-  flat `priorityNum`
-  (`src/main/java/uk/co/jackoftradesltd/frontend/entries/UIEntry.java:60,84`) — there is no per-category priority to
-  look up, so two entries sorted under two different `sortcategory` values can't come out in different relative orders
-  yet. This is a data-model decision on `UIEntry`/its parser, not something this function's signature can work around,
-  and needs resolving before the sort step can be wired up correctly.
+- **Entry pool**: read from `UIRegistry.getUIEntries()`
+  (`src/main/java/uk/co/jackoftradesltd/frontend/ui/globals/UIRegistry.java`), the Java stand-in for C's static
+  `entries`/`n_entry`.
+- **Template-only check**: `entry.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY)`, tested before the predicate
+  as in C.
+- **Predicate type**: `BiPredicate<String[], UIEntry>`, closure first and entry second, where C passes the entry first.
+  `UIEntryPredicate` is no longer used and sits in the `unused` package.
+- **Sort**: `UIEntryCode.sortFunction` is `cmp_desc_prio`. Each `UIEntryCategory` carries its own priority, so an entry
+  can rank differently under different sort categories, as in C.
+- **Result**: a `UIEntryIterator` (`src/main/java/uk/co/jackoftradesltd/frontend/entries/UIEntryIterator.java`).
+  `getNum()` is `count_ui_entry_iterator` and `advance()` is `advance_ui_entry_iterator`. There is no release, because
+  the JVM reclaims the list, and no reset, because nothing in the C source calls it.
 
 ## Java port — should `UIRegistry` move to `channel`?
 
+> History, from here to the end of the document: written before and during the registry move, and not rechecked on
+> 2026-12-30. "Now", "today" and "still" mean the time of writing, as do the test results and Java line numbers.
+
 `UIEntryCode.initialiseUIEntryIterator()` needs to read the registered entries — C's static
-`entries`/`n_entry` (`src/ui-entry.c:182-184`). The Java equivalent is `UIRegistry.getUIEntries()`
+`entries`/`n_entry` (`src/ui-entry.c`). The Java equivalent is `UIRegistry.getUIEntries()`
 (`src/main/java/uk/co/jackoftradesltd/middle/game/globals/registry/UIRegistry.java:90`), but
 `UIRegistry` lives in `middle`, and `frontend` may only import `channel`
 (`docs/Architecture_migration.md`, stage 5, boundary rule 1). Moving `UIRegistry` into `channel` to close that gap is
@@ -225,7 +228,7 @@ successfully:
 `ObjectPropertyAssembler.java` and `PlayerPropertyAssembler.java` keep calling
 `UIRegistry.getUIEntry(name)` after the move — that crossing doesn't close, and shouldn't. It is the Java shape of C's
 `bind_object_property_to_ui_entry_by_name`/`bind_player_ability_to_ui_entry_by_name`
-(`src/ui-entry.h:23-25`), which C itself calls from the object/player property parsers by name, never by exposing
+(`src/ui-entry.h`), which C itself calls from the object/player property parsers by name, never by exposing
 `struct ui_entry`. Their `MIDDLE_BASELINE`/`BACKEND_BASELINE` entries (`ObjectProperty.java`, `PlayerProperty.java`, and
 the two assemblers naming `UIEntry`) stay — just re-pointed at `frontend.ui.entry.UIRegistry`/`UIEntry` instead of
 `middle`'s copies.

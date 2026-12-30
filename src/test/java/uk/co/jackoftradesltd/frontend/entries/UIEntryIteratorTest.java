@@ -18,10 +18,10 @@
 package uk.co.jackoftradesltd.frontend.entries;
 
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.enums.ElementEnum;
 import uk.co.jackoftradesltd.channel.enums.StatElemType;
 import uk.co.jackoftradesltd.channel.utils.Flag;
-import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 
 import java.util.ArrayList;
@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for {@link UIEntryIterator}, checked against C's
  * {@code struct ui_entry_iterator} and its free functions
- * ({@code src/ui-entry.c:41-44, 461-524}).
+ * {@code count_ui_entry_iterator} and {@code advance_ui_entry_iterator}, all in {@code ui-entry.c}.
  *
  * <p>Expected values are derived from the C reference implementation directly:
  * {@code advance_ui_entry_iterator} reads {@code entries[i]} then increments
@@ -125,27 +125,6 @@ class UIEntryIteratorTest {
         assertEquals(0, it.getNum());
     }
 
-    // ---- three-arg constructor: num is accepted but not retained -----------------------------
-
-    @Test
-    void threeArgConstructorIgnoresTheSuppliedNumInFavourOfEntriesSize() {
-        UIEntryIterator it = new UIEntryIterator(entries("a", "b", "c", "d"), 999, 0);
-
-        assertEquals(4, it.getNum());
-    }
-
-    @Test
-    void threeArgConstructorHonoursAnArbitraryStartingIndex() {
-        List<UIEntry> list = entries("a", "b", "c", "d");
-        UIEntryIterator it = new UIEntryIterator(list, 4, 2);
-
-        assertEquals(2, it.getIndex());
-        assertEquals(2, it.getNum());
-        assertEquals("c", it.advance().getName());
-        assertEquals("d", it.advance().getName());
-        assertNull(it.advance());
-    }
-
     // ---- addEntry()/no-arg constructor: the build-up path used by UIEntryCode ----------------
 
     @Test
@@ -168,5 +147,52 @@ class UIEntryIteratorTest {
         UIEntryIterator it = new UIEntryIterator(list);
 
         assertEquals(List.of("a", "b"), it.getEntries().stream().map(UIEntry::getName).toList());
+    }
+
+    // ---- the iterator holds entries as given; sorting belongs to the caller --------------------
+
+    @Test
+    void advanceReturnsTheSameInstancesInListOrderWithoutResorting() {
+        List<UIEntry> list = entries("c", "a", "b");
+        UIEntryIterator it = new UIEntryIterator(list);
+
+        assertSame(list.get(0), it.advance());
+        assertSame(list.get(1), it.advance());
+        assertSame(list.get(2), it.advance());
+    }
+
+    @Test
+    void sortingTheBackingListBeforeIterationSetsTheEnumerationOrder() {
+        UIEntryIterator it = new UIEntryIterator();
+        it.addEntry(entry("b"));
+        it.addEntry(entry("a"));
+
+        it.getEntries().sort((x, y) -> x.getName().compareTo(y.getName()));
+
+        assertEquals("a", it.advance().getName());
+        assertEquals("b", it.advance().getName());
+    }
+
+    @Test
+    void advancingLeavesTheBackingListIntact() {
+        UIEntryIterator it = new UIEntryIterator(entries("a", "b"));
+
+        it.advance();
+
+        assertEquals(2, it.getEntries().size());
+        assertEquals(1, it.getNum());
+    }
+
+    // ---- over-advance: undefined in C, a guarded no-op here ------------------------------------
+
+    @Test
+    void repeatedAdvancePastTheEndLeavesTheCursorAndCountAlone() {
+        UIEntryIterator it = new UIEntryIterator(entries("a"));
+        it.advance();
+
+        assertNull(it.advance());
+        assertNull(it.advance());
+        assertEquals(1, it.getIndex());
+        assertEquals(0, it.getNum());
     }
 }

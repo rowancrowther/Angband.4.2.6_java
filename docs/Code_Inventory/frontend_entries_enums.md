@@ -10,116 +10,116 @@
 
 ### **`UIEntryRendererEnum`** — *public enum (top-level)*
   - Outline: The built-in renderers used to draw UI status entries, one constant per row of the C original's `list-ui-entry-renderers.h` table (compiled into the `backends[]` array of `struct backend_info` in `ui-entry-renderers.c`), plus a Java-only `#UI_ENTRY_RENDERER_NONE` sentinel with no C row of …
-  - Coded: before 260916 · Commented: in full 261104
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum constants`** — *enum constants (7)*
-  - Outline: 0 of 7 documented. Names: UI_ENTRY_RENDERER_NONE, UI_ENTRY_RENDERER_COMPACT_RESIST_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_COMPACT_FLAG_WITH_CANCEL_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_NUMERIC_AS_SIGN_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`UIEntryRendererEnum.combiner`** → `CombinerName` — *private final field*
+  - Outline: 7 of 7 documented. Names: UI_ENTRY_RENDERER_NONE, UI_ENTRY_RENDERER_COMPACT_RESIST_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_COMPACT_FLAG_WITH_CANCEL_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_NUMERIC_AS_SIGN_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_COMBINED_AUX, UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX.
+  - Coded: 261230 · Commented: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`UIEntryRendererEnum.defaultCombiner`** → `CombinerName` — *private final field*
   - Outline: How multiple contributing values are merged before rendering.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.defaultColours`** → `String` — *private final field*
-  - Outline: Per-state value colours, one colour code per character.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Value colours, one colour code per character: a normal colour for each state, then an alternate colour for each state in the same order.
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.defaultLabelColours`** → `String` — *private final field*
   - Outline: Per-state label colours, one colour code per character.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.defaultSymbols`** → `String` — *private final field*
-  - Outline: Per-state display symbols, one symbol per character.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Display symbols, one symbol per character: one for each value state, except in the two numeric renderers, whose layout is given on their constants.
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.defaultDigits`** → `int` — *private final field*
   - Outline: Number of digits to use when rendering a numeric value.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.defaultEntrySign`** → `UIEntrySignEnum` — *private final field*
   - Outline: The sign-display mode applied to this renderer's values.
   - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.UIEntryRendererEnum(CombinerName, String, String, String, int, UIEntrySignEnum)`** — *constructor*
   - Outline: Build a renderer descriptor from its combiner, colour/symbol tables, digit count and sign mode — the Java equivalent of one row's worth of fields from C's `backends[]` table (`UI_ENTRY_RENDERER` macro expansion over `list-ui-entry-renderers.h`, `ui-entry-renderers.c`).
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.getDefaultDigits()`** → `int` — *public method*
   - Outline: Returns the default digit count used when rendering a numeric value.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.getDefaultEntrySign()`** → `UIEntrySignEnum` — *public method*
   - Outline: Returns the default sign-display mode applied by this renderer.
   - Coded: before 260916 · Commented: in full 261104 · Later edits: 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.getDefaultColours()`** → `String` — *public method*
-  - Outline: Returns the default per-state value colour table.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Returns the default value colour table, normal colours then alternates.
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.getDefaultLabelColours()`** → `String` — *public method*
   - Outline: Returns the default per-state label colour table.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererEnum.getDefaultSymbols()`** → `String` — *public method*
-  - Outline: Returns the default per-state display symbol table.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Returns the default display symbol table.
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`UIEntrySignEnum.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/entries/enums/UIEntrySignEnum.java)
 
 ### **`UIEntrySignEnum`** — *public enum (top-level)*
-  - Outline: Sign-display modes for a UI entry's numeric value, choosing whether and when a `+`/`-` is shown.
-  - Coded: before 261230 · Commented: unstamped
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Sign-display modes for a UI entry renderer's numeric value, choosing whether and when a `+`/`-` is shown.
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntrySignEnum constants`** — *enum constants (4)*
   - Outline: 4 of 4 documented. Names: UI_ENTRY_NO_SIGN, UI_ENTRY_ALWAYS_SIGN, UI_ENTRY_NEGATIVE_SIGN, UI_ENTRY_SIGN_DEFAULT.
   - Coded: 261230 · Commented: 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

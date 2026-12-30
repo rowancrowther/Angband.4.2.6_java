@@ -18,7 +18,9 @@
 package uk.co.jackoftradesltd.frontend.entries.enums;
 
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 
+import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,9 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * transcription error in the enum's packed colour/symbol strings would still
  * be visible here.
  *
- * <p>{@link UIEntryRendererEnum} has no getter for its {@code combiner}
- * field, so the combiner column of the C table (RESIST_0, LOGICAL_OR,
- * LOGICAL_OR_WITH_CANCEL, ADD, ADD, ADD) is not independently checkable here.
+ * <p>{@link UIEntryRendererEnum} has no getter for its {@code defaultCombiner}
+ * field, so the combiner column of the C table is read by reflection.
  *
  * @author Rowan Crowther
  */
@@ -117,9 +118,9 @@ class UIEntryRendererEnumTest {
         assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
-    // ---- UI_ENTRY_RENDERER_NONE: Java-only sentinel for C's invalid index 0 ------------------------
-    // C's list-ui-entry-renderers.h has no row for this; ui_entry_renderer_get_min_index() returning 1
-    // is what leaves 0 (and so this sentinel) meaning "no renderer".
+    // ---- UI_ENTRY_RENDERER_NONE: Java-only sentinel for C's NULL backend ---------------------------
+    // C's list-ui-entry-renderers.h has no row for this; it stands for the NULL backend that C's
+    // struct renderer_info keeps when the data file gives no code: line.
 
     @Test
     void noneSentinelCarriesEmptyTables() {
@@ -132,7 +133,7 @@ class UIEntryRendererEnumTest {
         assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
-    // ---- Distinctness: a packed-string typo could accidentally collide two renderers ---------------
+    // ---- Count: C's six table rows plus the NONE sentinel ------------------------------------------
 
     @Test
     void allSevenConstantsExist() {
@@ -180,4 +181,25 @@ class UIEntryRendererEnumTest {
             assertFalse(r.getDefaultSymbols().isEmpty(), r.name());
         }
     }
+
+    // ---- default_combiner_name column, in C row order ----------------------------------------------
+
+    @Test
+    void defaultCombinersMatchTheCTable() throws ReflectiveOperationException {
+        List<CombinerName> cColumn = List.of(
+                CombinerName.RESIST_0,
+                CombinerName.LOGICAL_OR,
+                CombinerName.LOGICAL_OR_WITH_CANCEL,
+                CombinerName.ADD,
+                CombinerName.ADD,
+                CombinerName.ADD);
+        Field field = UIEntryRendererEnum.class.getDeclaredField("defaultCombiner");
+        field.setAccessible(true);
+
+        for (int i = 0; i < cColumn.size(); i++) {
+            UIEntryRendererEnum r = UIEntryRendererEnum.values()[i + 1];
+            assertEquals(cColumn.get(i), field.get(r), r.name());
+        }
+    }
+
 }

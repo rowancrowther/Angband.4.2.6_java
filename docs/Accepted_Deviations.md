@@ -2458,8 +2458,8 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Differs:** C keeps one word list per section number, so a second `section:1` adds its words to the first. Java makes
   one `Name` per `section:` line, so `section:1`, `section:2`, `section:1` is three records. `MiscRegistry.setNames`
   appends the words of every record into one list per `RandnameType`, so `getNameSection` gives the joined list, as C does.
-  `setNames` also stores the records as it received them, so `getNames` shows the split.
-- **Why:** the joined list is where the words are used. `getNames` is documented as the unprocessed form and has no C
+  `setNames` also stores the records as it received them, so `getByGroupThenNameKeySet` shows the split.
+- **Why:** the joined list is where the words are used. `getByGroupThenNameKeySet` is documented as the unprocessed form and has no C
   counterpart. Its only callers are two tests, `MiscDataLoaderNamesTest` and `MiscRegistryNameSectionsTest`, and nothing
   in `src/main` calls it. Joining in the reader or the registry would change the records those tests read and the
   line number each record carries, for no gain in play.

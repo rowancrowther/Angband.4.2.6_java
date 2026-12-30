@@ -23,6 +23,7 @@ import uk.co.jackoftradesltd.channel.enums.StatElemType;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.utils.FlagView;
 import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
+import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import java.util.*;
 
@@ -33,7 +34,7 @@ import java.util.*;
  * priority (for ordering/space competition), one or more labels for different
  * widths, a set of categories and a set of behavioural flags.
  *
- * <p>Field-by-field, the port differs from {@code struct ui_entry} in four ways:
+ * <p>Field-by-field, the port differs from {@code struct ui_entry} in five ways:
  * <ul>
  *   <li>C's single {@code param_index} is split in two. A stat entry keeps its index in
  *   {@link #statParameter}; an element entry keeps its {@link ElementEnum} constant in
@@ -47,6 +48,8 @@ import java.util.*;
  *   <li>C's {@code obj_props} and {@code p_abilities} arrays (and their {@code n_*} and
  *   {@code nalloc_*} counters) are not held here. The binding runs the other way round, in
  *   {@code UIEntryValueRegistry}.</li>
+ *   <li>{@link #template} and {@link #priorityString} have no C field. They carry what a record said
+ *   from the assembler's parsing step to its merging step.</li>
  * </ul>
  *
  * <p>Nor does this class store any description text: the data file's {@code desc:} field is
@@ -56,14 +59,31 @@ import java.util.*;
  * <p>C uses one {@code struct ui_entry} for both the {@code ui_entry_base.txt} templates and the
  * entries built from them, telling them apart by the {@code ENTRY_FLAG_TEMPLATE_ONLY} bit. This
  * port does the same: {@code UIEntryBaseAssembler} builds its templates as {@code UIEntry}
- * instances carrying {@link ChannelEntryFlag#ENTRY_FLAG_TEMPLATE_ONLY}, and a real entry
- * records the template it was built from in {@link #template}.
+ * instances carrying {@link ChannelEntryFlag#ENTRY_FLAG_TEMPLATE_ONLY}, and
+ * {@code UIEntryAssembler} copies a template's values onto each real entry. As in C, the registered
+ * entry does not record which template it came from.
  *
- * <p>Class UIEntry coded before 260916, commented in full on 261102.
+ * <p>Class UIEntry coded before 260916, commented in full on 261102, Javadoc corrected on 261230.
  *
  * @author Rowan Crowther
  */
 public class UIEntry {
+    /**
+     * The {@link #shortenedLabels} key of the five-character label: its length minus one, as in C's
+     * {@code shortened_labels[n - 1]} ({@code parse_entry_shortened_label}, {@code ui-entry.c}).
+     *
+     * <p>Field LABEL_5_INDEX coded on 261230, commented in full on 261230.
+     */
+    private static final int LABEL_5_INDEX = 4;
+
+    /**
+     * The {@link #shortenedLabels} key of the two-character label: its length minus one, as in C's
+     * {@code shortened_labels[n - 1]} ({@code parse_entry_shortened_label}, {@code ui-entry.c}).
+     *
+     * <p>Field LABEL_2_INDEX coded on 261230, commented in full on 261230.
+     */
+    private static final int LABEL_2_INDEX = 1;
+
     /**
      * The entry's internal name - C's {@code name}. For an entry expanded from a parameterized
      * record it carries the parameter suffix, e.g. {@code name<ACID>}, as {@code hatch_embryo}
@@ -74,14 +94,15 @@ public class UIEntry {
     private String name;
 
     /**
-     * The {@code ui_entry_base.txt} template this entry was built from, or {@code null} if it was
-     * not built via a {@code template:} directive. C has no equivalent field on
-     * {@code struct ui_entry}: {@code parse_entry_template} ({@code ui-entry.c}) copies the
-     * template's renderer, combiner, priority, flags and categories onto the embryo outright and
-     * never keeps the template itself, so this reference is a Java-only convenience and is not
-     * consulted by anything else on this class.
+     * The entry named by a record's {@code template:} directive, or {@code null} if there was none.
+     * Only the temporary entry {@code UIEntryAssembler.assemble} builds from a record carries it;
+     * {@code parseEachEntry} reads it to copy the template's values, and the entry it registers has
+     * {@code null} here. C has no equivalent field on {@code struct ui_entry}:
+     * {@code parse_entry_template} ({@code ui-entry.c}) copies the template's renderer, combiner,
+     * priority, flags and categories onto the embryo and never keeps the template itself. Within
+     * this class only {@link #copy()} and {@link #getTemplate()} read it.
      *
-     * <p>Field template coded before 260916, commented in full on 261102.
+     * <p>Field template coded before 260916, commented in full on 261102, Javadoc corrected on 261230.
      */
     private UIEntry template;
     /**
@@ -106,13 +127,16 @@ public class UIEntry {
     private StatElemType statOrElementParameter;
 
     /**
-     * Index into {@code PlayerEventStatusUpdate}'s cached stat-name array, when this entry's
-     * parameter is a stat ({@link #getStatOrElement()} is {@link StatElemType#STAT}). The stat half
+     * Position of this entry's stat in C's {@code stat_names} order, {@code 0} for STR to {@code 4}
+     * for CON, when its parameter is a stat ({@link #getStatOrElement()} is
+     * {@link StatElemType#STAT}). {@code UIEntryAssembler} takes it from the position in
+     * {@code HelperFunctions.stats}. The stat half
      * of C's {@code param_index} ({@code struct ui_entry}), the counterpart to
      * {@link #elementParameter} for the element case. {@code -1} means unset, the value C gives an
      * entry that is not parameterized.
      *
-     * <p>Field statParameter coded before 260916, commented in full on 261102.
+     * <p>Field statParameter coded before 260916, commented in full on 261102, Javadoc corrected on
+     * 261230.
      */
     private int statParameter = -1;
     /**
@@ -140,14 +164,17 @@ public class UIEntry {
     private int priorityNum;
 
     /**
-     * The raw {@code priority:} text for this entry - {@code "index"}, {@code "negative_index"} or
-     * the empty string for a literal number already resolved into {@link #priorityNum} - kept so a
-     * later override merge can tell a priority scheme apart from a literal value, the way C keeps
+     * The {@code priority:} text for this entry - {@code "index"}, {@code "negative_index"}, the
+     * digits of a literal number without its sign, or the empty string when the record has no
+     * {@code priority:} line. So {@code priority:-12} gives {@code "12"} here and {@code -12} in
+     * {@link #priorityNum}, which is the one to read for the value. It is kept so the merge can tell
+     * a scheme, a number and an absent line apart, the way C keeps
      * {@code embryo->psource_index} alongside {@code embryo->entry->default_priority} while a record
      * is still being parsed ({@code parse_entry_priority}, {@code ui-entry.c}). C drops the scheme
      * once the entry is hatched; this field is Java-only.
      *
-     * <p>Field priorityString coded before 260916, commented in full on 261102.
+     * <p>Field priorityString coded before 260916, commented in full on 261102, Javadoc corrected on
+     * 261230.
      */
     private String priorityString;
 
@@ -211,19 +238,21 @@ public class UIEntry {
      * {@link #copy()}, which do copy; C's {@code flags} is an {@code int} copied by value. A caller
      * must therefore not mutate either one after construction.
      *
-     * <p>Function UIEntry coded before 260916, commented in full on 261102.
+     * <p>Function UIEntry coded before 260916, commented in full on 261102, Javadoc corrected on
+     * 261230.
      *
      * @param name           internal entry name
-     * @param template       the {@code ui_entry_base.txt} template the entry was built from, or
-     *                       {@code null} if it was not built via {@code template:}
+     * @param template       the entry named by the record's {@code template:} directive, or
+     *                       {@code null} if there was none; see {@link #template}
      * @param parameter      the element parameter (when applicable)
      * @param parmType       whether the parameter is a stat or an element
      * @param renderer       the renderer for the entry's value
      * @param combineType    the value-combining strategy
      * @param categories     categories the entry belongs to
      * @param priorityNum    numeric display priority
-     * @param priorityString the raw {@code priority:} text, {@code "index"}, {@code "negative_index"}
-     *                       or the empty string for a literal number
+     * @param priorityString the {@code priority:} text: {@code "index"}, {@code "negative_index"}, a
+     *                       number's digits without its sign, or the empty string for no
+     *                       {@code priority:} line
      * @param entryFlag      behavioural flags
      * @param description    the {@code desc:} text; must be non-null but is not stored
      * @param label          default-width label
@@ -259,8 +288,8 @@ public class UIEntry {
         this.entryFlag = entryFlag;
         this.label = label;
         this.shortenedLabels = new HashMap<>();
-        this.shortenedLabels.put(1, label2);
-        this.shortenedLabels.put(4, label5);
+        this.shortenedLabels.put(LABEL_2_INDEX, label2);
+        this.shortenedLabels.put(LABEL_5_INDEX, label5);
         this.categories = categories;
         this.priorityString = priorityString;
     }
@@ -326,9 +355,9 @@ public class UIEntry {
      * @return the category's index if found, empty otherwise
      */
     private Optional<Integer> uiEntrySearchCategories(String name) {
-        for (UIEntryCategory category : categories) {
-            if (category.getName().equals(name)) {
-                return Optional.of(categories.indexOf(category));
+        for (int index = 0; index < categories.size(); index++) {
+            if (name.equals(categories.get(index).getName())) {
+                return Optional.of(index);
             }
         }
 
@@ -336,14 +365,17 @@ public class UIEntry {
     }
 
     /**
-     * Builds a debug string listing this entry's fields, in declaration order.
+     * Builds a debug string from this entry's name, renderer, combiner, priority number, flags,
+     * label and categories. The template, the parameter fields, the priority text and the shortened
+     * labels are left out.
      * Has no C counterpart — {@code struct ui_entry} has no analogous dump
      * routine — so this is a Java-side convenience for logging and debugging
      * only.
      *
-     * <p>Function toString coded before 260916, commented in full on 260916.
+     * <p>Function toString coded before 260916, commented in full on 260916, Javadoc corrected on
+     * 261230.
      *
-     * @return a debug string listing this entry's fields
+     * @return a debug string showing those seven fields
      */
     @Override
     public String toString() {
@@ -375,9 +407,10 @@ public class UIEntry {
      * a {@code priority:} directive and, for a parameterized entry, while recomputing the priority
      * for each expanded stat/element value, mirroring the assignments to
      * {@code entry->default_priority} throughout {@code hatch_embryo} ({@code ui-entry.c}). It does
-     * not touch {@link #priorityString}, so a caller changing the scheme must set that as well.
+     * not touch {@link #priorityString}, which is fixed at construction.
      *
-     * <p>Function setDefaultPriority coded before 260916, commented in full on 261102.
+     * <p>Function setDefaultPriority coded before 260916, commented in full on 261102, Javadoc
+     * corrected on 261230.
      *
      * @param priority the new display priority
      */
@@ -391,9 +424,12 @@ public class UIEntry {
      * to the resolved form of C's {@code param_index} ({@code ui-entry.c}) for
      * the element case.
      *
-     * <p>Function getParameter coded before 260916, commented in full on 260916.
+     * <p>Function getParameter coded before 260916, commented in full on 260916, Javadoc corrected on
+     * 261230.
      *
-     * @return the element parameter, or {@code null} when this entry's parameter is not an element
+     * @return the element parameter; {@code ELEM_NONE} on a registered entry whose parameter is not
+     * an element, or {@code null} if the constructor was given {@code null} and nothing has set it
+     * since
      */
     public ElementEnum getParameter() {
         return elementParameter;
@@ -489,12 +525,14 @@ public class UIEntry {
      * {@code shortened_labels[]} entries ({@code ui-entry.c}), set from the
      * data file's {@code label2:} field.
      *
-     * <p>Function getLabel2 coded before 260916, commented in full on 260916.
+     * <p>Function getLabel2 coded before 260916, commented in full on 260916, Javadoc corrected on
+     * 261230.
      *
-     * @return this entry's two-character label, or {@code null} if none was set
+     * @return this entry's two-character label; while unset it is {@code null} or empty, until
+     * {@code UIDataLoader}'s finishing pass fills it from a longer label
      */
     public String getLabel2() {
-        return shortenedLabels.get(1);
+        return shortenedLabels.get(LABEL_2_INDEX);
     }
 
     /**
@@ -516,12 +554,14 @@ public class UIEntry {
      * screen. Corresponds to one of C's {@code shortened_labels[]} entries
      * ({@code ui-entry.c}), set from the data file's {@code label5:} field.
      *
-     * <p>Function getLabel5 coded before 260916, commented in full on 260916.
+     * <p>Function getLabel5 coded before 260916, commented in full on 260916, Javadoc corrected on
+     * 261230.
      *
-     * @return this entry's five-character label, or {@code null} if none was set
+     * @return this entry's five-character label; while unset it is {@code null} or empty, until
+     * {@code UIDataLoader}'s finishing pass fills it from a longer label
      */
     public String getLabel5() {
-        return shortenedLabels.get(4);
+        return shortenedLabels.get(LABEL_5_INDEX);
     }
 
     /**
@@ -536,18 +576,6 @@ public class UIEntry {
      */
     public void setName(String name) {
         this.name = name;
-    }
-
-    /**
-     * Setter - directly overwrites this entry's numeric display priority. Synonym for
-     * {@link #setDefaultPriority(int)}; like it, this leaves {@link #priorityString} alone.
-     *
-     * <p>Function setPriorityNum coded before 260916, commented in full on 261102.
-     *
-     * @param priority the new display priority
-     */
-    public void setPriorityNum(int priority) {
-        this.priorityNum = priority;
     }
 
     /**
@@ -581,15 +609,16 @@ public class UIEntry {
     }
 
     /**
-     * Returns this entry's shortened-width label variant at the given index, or {@code null} if
-     * unset at that index. Corresponds to one of C's {@code shortened_labels[]} entries
-     * ({@code struct ui_entry}); see {@link #getLabel2()} and {@link #getLabel5()} for the two
-     * indices the data files actually populate.
+     * Returns this entry's shortened-width label variant at the given index. Corresponds to one of
+     * C's {@code shortened_labels[]} entries ({@code struct ui_entry}); see {@link #getLabel2()} and
+     * {@link #getLabel5()} for the two indices the data files actually populate.
+     * {@code UIDataLoader}'s finishing pass fills the rest.
      *
-     * <p>Function getShortenedLabel coded before 260916, commented in full on 261102.
+     * <p>Function getShortenedLabel coded before 260916, commented in full on 261102, Javadoc
+     * corrected on 261230.
      *
      * @param index the shortened-label index (label length minus one)
-     * @return the shortened label at that index, or {@code null} if unset
+     * @return the shortened label at that index; {@code null} or empty while it is unset
      */
     public String getShortenedLabel(int index) {
         return shortenedLabels.get(index);
@@ -669,25 +698,13 @@ public class UIEntry {
     }
 
     /**
-     * Returns the number of categories this entry belongs to. Corresponds to C's
-     * {@code entry->n_category} ({@code struct ui_entry}); C keeps it as a separate counter, here
-     * it is always the size of the category list.
+     * Returns the position of this entry's stat in C's {@code stat_names} order, when its parameter is
+     * a stat - the stat half of C's {@code param_index}.
      *
-     * <p>Function getNCategory coded before 260916, commented in full on 261102.
+     * <p>Function getStatParameter coded before 260916, commented in full on 261102, Javadoc
+     * corrected on 261230.
      *
-     * @return the number of categories this entry belongs to
-     */
-    public int getNCategory() {
-        return categories.size();
-    }
-
-    /**
-     * Returns the index into {@code PlayerEventStatusUpdate}'s cached stat-name array, when this
-     * entry's parameter is a stat - the stat half of C's {@code param_index}.
-     *
-     * <p>Function getStatParameter coded before 260916, commented in full on 261102.
-     *
-     * @return the resolved stat parameter index
+     * @return the resolved stat parameter index, or {@code -1} if unset
      */
     public int getStatParameter() {
         return statParameter;
@@ -745,7 +762,7 @@ public class UIEntry {
      * @param label2 the new two-character label
      */
     public void setLabel2(String label2) {
-        this.shortenedLabels.put(1, label2);
+        this.shortenedLabels.put(LABEL_2_INDEX, label2);
     }
 
     /**
@@ -759,7 +776,7 @@ public class UIEntry {
      * @param label5 the new five-character label
      */
     public void setLabel5(String label5) {
-        this.shortenedLabels.put(4, label5);
+        this.shortenedLabels.put(LABEL_5_INDEX, label5);
     }
 
     /**
@@ -792,77 +809,44 @@ public class UIEntry {
                 this.statOrElementParameter, this.renderer,
                 this.combineType, categoriesCopy, this.priorityNum, this.priorityString,
                 copyFlags, "Copy",
-                this.label, this.shortenedLabels.get(4), this.shortenedLabels.get(1));
+                this.label, this.shortenedLabels.get(LABEL_5_INDEX),
+                this.shortenedLabels.get(LABEL_2_INDEX));
         
-        for (int index = 0; index < 10; index++) {
+        for (int index = 0; index < UIRegistry.MAX_SHORTENED; index++) {
             if (shortenedLabels.containsKey(index)) {
                 copyEntry.setShortenedLabel(index, shortenedLabels.get(index));
             }
         }
         copyEntry.setStatParameter(statParameter);
-        copyEntry.setElementParameter(elementParameter);
         
         return copyEntry;
     }
 
     /**
-     * Setter - directly overwrites this entry's category list. (The name keeps its original spelling
-     * rather than being corrected to {@code setCategories}, since renaming it is a behavioural, not a
-     * comment-only, change and so is outside this Javadoc pass.)
+     * Getter - the entry named by the record's {@code template:} directive, for
+     * {@code UIEntryAssembler} to copy from. Always {@code null} on a registered entry; see
+     * {@link #template} for why, and for why this has no C counterpart.
      *
-     * <p>Function setCategores coded before 260916, commented in full on 260922.
+     * <p>Function getTemplate coded before 260916, commented in full on 260922, Javadoc corrected on
+     * 261230.
      *
-     * @param cats the new category list
-     */
-    public void setCategores(List<UIEntryCategory> cats) {
-        this.categories = cats;
-    }
-
-    /**
-     * Getter - the {@code ui_entry_base.txt} template this entry was built from, or {@code null} if
-     * none. See {@link #template} for why this has no C counterpart.
-     *
-     * <p>Function getTemplate coded before 260916, commented in full on 260922.
-     *
-     * @return this entry's template, or {@code null} if it was not built from one
+     * @return the template to copy from, or {@code null} if there is none
      */
     public UIEntry getTemplate() {
         return template;
     }
 
     /**
-     * Setter - directly overwrites this entry's template reference. Java-only, like
-     * {@link #template}: nothing else on this class reads it, so changing it alters no other
-     * field.
+     * Getter - the {@code priority:} text for this entry: a scheme name, a number's digits without
+     * its sign, or the empty string for no {@code priority:} line. Read {@link #getPriorityNum()} for
+     * the value.
      *
-     * <p>Function setTemplate coded before 260916, commented in full on 261102.
+     * <p>Function getPriorityString coded before 260916, commented in full on 260922, Javadoc
+     * corrected on 261230.
      *
-     * @param template the new template reference
-     */
-    public void setTemplate(UIEntry template) {
-        this.template = template;
-    }
-
-    /**
-     * Getter - the raw {@code priority:} text for this entry (a priority scheme name, or the empty
-     * string for a literal number already resolved into {@link #getPriorityNum()}).
-     *
-     * <p>Function getPriorityString coded before 260916, commented in full on 260922.
-     *
-     * @return this entry's raw priority-scheme text
+     * @return this entry's priority text
      */
     public String getPriorityString() {
         return priorityString;
-    }
-
-    /**
-     * Setter - directly overwrites this entry's raw priority-scheme text.
-     *
-     * <p>Function setPriorityString coded before 260916, commented in full on 260922.
-     *
-     * @param priorityString the new raw priority-scheme text
-     */
-    public void setPriorityString(String priorityString) {
-        this.priorityString = priorityString;
     }
 }

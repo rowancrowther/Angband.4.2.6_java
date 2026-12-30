@@ -115,7 +115,7 @@ class VisualsCycleAssemblerTest {
                 record("flicker", "acid", "s", "g"),
                 record("fancy", "cold", "w", "B")));
 
-        assertEquals(2, cycler.getKeys().size());
+        assertEquals(2, cycler.getGroups().size());
         assertEquals(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_ORANGE, ColourEnum.COLOUR_YELLOW),
                 colours(cycler, "fancy", "fire"));
         assertEquals(List.of(ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_LIGHT_BLUE),
@@ -234,7 +234,7 @@ class VisualsCycleAssemblerTest {
         records.add(record("g8", "c", "b"));
 
         VisualsCycler cycler = assemble(records);
-        assertEquals(8, cycler.getKeys().size());
+        assertEquals(8, cycler.getGroups().size());
         assertNull(cycler.getByGroup("g8"));
     }
 
@@ -326,7 +326,7 @@ class VisualsCycleAssemblerTest {
     void anEmptyCycleInADroppedNinthGroupIsHarmless() {
         List<VisualsCycleParseRecord> records = eightGroups();
         records.add(record("g8", "c"));
-        assertEquals(8, assemble(records).getKeys().size());
+        assertEquals(8, assemble(records).getGroups().size());
     }
 
     @Test

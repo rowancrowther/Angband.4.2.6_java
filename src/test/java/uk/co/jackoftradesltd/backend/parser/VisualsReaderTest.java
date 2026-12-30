@@ -163,9 +163,9 @@ class VisualsReaderTest {
         void realFileCyclerHasTheTwoShippedGroupsAtTheirExpectedSizes() throws IOException {
             VisualsCycler cycler = new VisualsReader().parseCyclerWithResults(REAL_FILE).items().getFirst();
 
-            assertEquals(2, cycler.getKeys().size(), () -> "groups: " + cycler.getKeys());
-            assertTrue(cycler.getKeys().contains("fancy"));
-            assertTrue(cycler.getKeys().contains("flicker"));
+            assertEquals(2, cycler.getGroups().size(), () -> "groups: " + cycler.getGroups());
+            assertTrue(cycler.getGroups().contains("fancy"));
+            assertTrue(cycler.getGroups().contains("flicker"));
             assertEquals(FANCY_CYCLES, cycler.getByGroup("fancy").size(),
                     () -> "fancy names: " + cycler.getByGroup("fancy").keySet());
             assertEquals(FLICKER_GROUP_CYCLES, cycler.getByGroup("flicker").size());
@@ -222,7 +222,7 @@ class VisualsReaderTest {
             VisualsCycler cycler = reader.parseCyclerWithResults(file.toString()).items().getFirst();
             ParseResult<FlickerTable> flicker = reader.parseFlickerWithResults(file.toString());
 
-            assertEquals(List.of("fancy"), cycler.getKeys());
+            assertEquals(List.of("fancy"), cycler.getGroups());
             assertTrue(cycler.getByGroup("fancy").containsKey("mine"));
             assertNotNull(flicker.items().getFirst());
         }
@@ -238,7 +238,7 @@ class VisualsReaderTest {
 
             VisualsCycler cycler = new VisualsReader().parseCyclerWithResults(file.toString()).items().getFirst();
 
-            assertEquals(2, cycler.getKeys().size(), () -> "groups: " + cycler.getKeys());
+            assertEquals(2, cycler.getGroups().size(), () -> "groups: " + cycler.getGroups());
             assertTrue(cycler.getByGroup("groupA").containsKey("one"));
             assertTrue(cycler.getByGroup("groupB").containsKey("two"));
         }
@@ -457,7 +457,7 @@ class VisualsReaderTest {
             // visuals_parse_cycle finds the group by name, so a later block for "a" joins the first.
             VisualsCycler cycler = cycler("split.txt", cycle("a", "one", 1) + cycle("b", "two", 1) + cycle("a", "three", 1));
 
-            assertEquals(2, cycler.getKeys().size());
+            assertEquals(2, cycler.getGroups().size());
             assertEquals(2, cycler.getByGroup("a").size());
         }
 
@@ -654,7 +654,7 @@ class VisualsReaderTest {
             }
             VisualsCycler cycler = cycler("nine-groups.txt", body.toString());
 
-            assertEquals(8, cycler.getKeys().size());
+            assertEquals(8, cycler.getGroups().size());
             assertNull(cycler.getByGroup("g9"));
         }
 
@@ -698,7 +698,7 @@ class VisualsReaderTest {
             }
             VisualsCycler cycler = cycler("five-twelve.txt", body.toString());
 
-            assertEquals(8, cycler.getKeys().size());
+            assertEquals(8, cycler.getGroups().size());
             for (int g = 0; g < 8; g++) {
                 assertEquals(64, cycler.getByGroup("g" + g).size(), "g" + g);
             }
@@ -758,7 +758,7 @@ class VisualsReaderTest {
             body.append(cycle("g1", "second", 2));
             VisualsCycler cycler = cycler("eight-then-old.txt", body.toString());
 
-            assertEquals(8, cycler.getKeys().size());
+            assertEquals(8, cycler.getGroups().size());
             assertEquals(2, cycler.getByGroup("g1").size());
             assertEquals(2, cycler.getByGroup("g1").get("second").getSize());
         }
@@ -815,7 +815,7 @@ class VisualsReaderTest {
             VisualsCycler cycler = cycler("case.txt",
                     cycle("Fancy", "a", 1) + cycle("fancy", "a", 1) + cycle("fancy", "A", 1));
 
-            assertEquals(2, cycler.getKeys().size());
+            assertEquals(2, cycler.getGroups().size());
             assertEquals(1, cycler.getByGroup("Fancy").size());
             assertEquals(2, cycler.getByGroup("fancy").size());
         }
@@ -952,7 +952,7 @@ class VisualsReaderTest {
                     record("g2", "c", List.of("b"))), "test.txt");
 
             VisualsCycler cycler = out.getFirst();
-            assertEquals(2, cycler.getKeys().size());
+            assertEquals(2, cycler.getGroups().size());
             Map<String, ?> g1 = cycler.getByGroup("g1");
             assertEquals(2, g1.size());
             assertTrue(g1.containsKey("a") && g1.containsKey("b"));

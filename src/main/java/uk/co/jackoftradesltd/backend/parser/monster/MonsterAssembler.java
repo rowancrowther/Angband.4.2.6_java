@@ -43,7 +43,6 @@ import uk.co.jackoftradesltd.middle.objects.enums.TValue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Turns the raw {@link MonsterParseRecord}s parsed from {@code monster.txt} into fully-formed
@@ -513,10 +512,7 @@ public class MonsterAssembler implements Assembler<MonsterParseRecord, List<Mons
             String cyclerGroup = record.colourCycleGroup();
             String colourCycleName = record.colourCycleName();
             if (!colourCycleName.isEmpty() && !cyclerGroup.isEmpty()) {
-                Map<String, ColourCycle> group = MonsterRegistry.getVisualsCyclerTable().getByGroup(cyclerGroup);
-                if (group != null) {
-                    visualsCycler = group.get(colourCycleName);
-                }
+                visualsCycler = MonsterRegistry.getVisualsCyclerTable().getByGroupAndName(cyclerGroup, colourCycleName);
             }
 
             // parse_monster_spells' rule: a race that has an innate spell but no innate-freq: line

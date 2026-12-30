@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -280,7 +281,7 @@ class UIEntryTest {
         assertEquals(-3, e.getPriorityNum());
         assertEquals(-3, e.getDefaultPriority());
 
-        e.setPriorityNum(17);
+        e.setDefaultPriority(17);
         assertEquals(17, e.getPriorityNum());
         assertEquals(17, e.getDefaultPriority());
     }
@@ -290,11 +291,9 @@ class UIEntryTest {
         UIEntry e = new UIEntry("e", null, ElementEnum.ELEM_NONE, StatElemType.NONE, null, CombinerName.ADD,
                 List.of(), 4, "index", new Flag<>(ChannelEntryFlag.class), "d", "L", "L5", "L2");
 
-        e.setPriorityNum(9);
+        e.setDefaultPriority(9);
 
         assertEquals("index", e.getPriorityString());
-        e.setPriorityString("negative_index");
-        assertEquals("negative_index", e.getPriorityString());
         assertEquals(9, e.getPriorityNum());
     }
 
@@ -328,6 +327,28 @@ class UIEntryTest {
         assertEquals(ElementEnum.ELEM_HOLY_ORB, e.getParameter());
         e.setParamIndex(24);
         assertEquals(ElementEnum.ELEM_ARROW, e.getParameter());
+    }
+
+    @Test
+    void setParamIndexOfMinusOneOnAnElementEntryGivesElemNone() {
+        // -1 is C's "not parameterized" param_index.
+        UIEntry e = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
+
+        e.setParamIndex(-1);
+
+        assertEquals(ElementEnum.ELEM_NONE, e.getParameter());
+    }
+
+    @Test
+    void setParamIndexPastTheLastElementGivesElemMaxThenThrows() {
+        // Java-only behaviour: hatch_embryo's loop stops at get_element_count (25), so C never passes
+        // 25 or more.
+        UIEntry e = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
+
+        e.setParamIndex(25);
+        assertEquals(ElementEnum.ELEM_MAX, e.getParameter());
+
+        assertThrows(IndexOutOfBoundsException.class, () -> e.setParamIndex(26));
     }
 
     @Test
@@ -395,24 +416,13 @@ class UIEntryTest {
     // ---- categories ----------------------------------------------------------------------------
 
     @Test
-    void getNCategoryIsTheCategoryCount() {
-        // n_category in struct ui_entry.
-        assertEquals(0, entry(List.of(), new Flag<>(ChannelEntryFlag.class)).getNCategory());
+    void getCategoriesHoldsEveryCategoryGiven() {
+        // n_category in struct ui_entry is this list's size.
+        assertEquals(0, entry(List.of(), new Flag<>(ChannelEntryFlag.class)).getCategories().size());
         assertEquals(2, entry(List.of(
                         new UIEntryCategory("A", 0, false),
                         new UIEntryCategory("B", 0, false)),
-                new Flag<>(ChannelEntryFlag.class)).getNCategory());
-    }
-
-    @Test
-    void setCategoresReplacesTheList() {
-        UIEntry e = entry(List.of(new UIEntryCategory("A", 0, false)), new Flag<>(ChannelEntryFlag.class));
-
-        e.setCategores(List.of(new UIEntryCategory("B", 0, false), new UIEntryCategory("C", 0, false)));
-
-        assertEquals(2, e.getNCategory());
-        assertTrue(e.uiEntryHasCategory("A").isEmpty());
-        assertEquals(Optional.of(1), e.uiEntryHasCategory("C"));
+                new Flag<>(ChannelEntryFlag.class)).getCategories().size());
     }
 
     // ---- copy ----------------------------------------------------------------------------------
@@ -422,7 +432,8 @@ class UIEntryTest {
         // hatch_embryo gives each expanded entry the embryo's renderer, combiner, priority, flags
         // and labels.
         UIEntry template = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
-        UIEntry original = new UIEntry("orig", template, ElementEnum.ELEM_COLD, StatElemType.ELEMENT, null,
+        UIEntryRenderer renderer = new UIEntryRenderer("HP", null, null, null, null, OptionalInt.empty(), null);
+        UIEntry original = new UIEntry("orig", template, ElementEnum.ELEM_COLD, StatElemType.ELEMENT, renderer,
                 CombinerName.ADD, new ArrayList<>(List.of(new UIEntryCategory("CAT", 7, true))), 12, "index",
                 new Flag<>(ChannelEntryFlag.class, ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX),
                 "desc", "Full label", "Lbl5", "L2");
@@ -436,6 +447,7 @@ class UIEntryTest {
         assertEquals(ElementEnum.ELEM_COLD, copy.getParameter());
         assertEquals(StatElemType.ELEMENT, copy.getStatOrElement());
         assertEquals(4, copy.getStatParameter());
+        assertSame(renderer, copy.getRenderer());
         assertEquals(CombinerName.ADD, copy.getCombineType());
         assertEquals(12, copy.getPriorityNum());
         assertEquals("index", copy.getPriorityString());
@@ -443,7 +455,7 @@ class UIEntryTest {
         assertEquals("L2", copy.getLabel2());
         assertEquals("Lbl5", copy.getLabel5());
         assertTrue(copy.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX));
-        assertEquals(1, copy.getNCategory());
+        assertEquals(1, copy.getCategories().size());
         assertEquals("CAT", copy.getCategories().get(0).getName());
         assertEquals(7, copy.getCategories().get(0).getPriority());
         assertTrue(copy.getCategories().get(0).isPrioritySet());
@@ -473,9 +485,9 @@ class UIEntryTest {
         copy.getCategories().get(0).setPriority(99);
         copy.getCategories().add(new UIEntryCategory("EXTRA", 0, false));
 
-        assertEquals(1, original.getNCategory());
+        assertEquals(1, original.getCategories().size());
         assertEquals(1, original.getCategories().get(0).getPriority());
-        assertEquals(2, copy.getNCategory());
+        assertEquals(2, copy.getCategories().size());
     }
 
     @Test
@@ -487,7 +499,7 @@ class UIEntryTest {
         copy.setLabel("Changed");
         copy.setLabel2("C2");
         copy.setName("changed<NAME>");
-        copy.setPriorityNum(-1);
+        copy.setDefaultPriority(-1);
 
         assertTrue(original.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX));
         assertFalse(original.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY));
@@ -508,5 +520,58 @@ class UIEntryTest {
         assertEquals(-1, copy.getStatParameter());
         assertEquals(ElementEnum.ELEM_NONE, copy.getParameter());
         assertNull(copy.getTemplate());
+    }
+
+    // ---- direct setters: each writes its own struct ui_entry member only ----------------------
+
+    @Test
+    void setElementParameterAndStatParameterIgnoreTheParameterKind() {
+        UIEntry e = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
+
+        e.setStatParameter(2);
+        e.setElementParameter(ElementEnum.ELEM_DARK);
+
+        assertEquals(StatElemType.ELEMENT, e.getStatOrElement());
+        assertEquals(2, e.getStatParameter());
+        assertEquals(ElementEnum.ELEM_DARK, e.getParameter());
+    }
+
+    @Test
+    void setStatOrElementKeepsBothParametersAndRedirectsSetParamIndex() {
+        UIEntry e = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
+
+        e.setStatOrElement(StatElemType.STAT);
+
+        assertEquals(ElementEnum.ELEM_ACID, e.getParameter());
+        assertEquals(-1, e.getStatParameter());
+
+        // stat_names order: STR, INT, WIS, DEX, CON.
+        e.setParamIndex(4);
+
+        assertEquals(4, e.getStatParameter());
+        assertEquals(ElementEnum.ELEM_ACID, e.getParameter());
+    }
+
+    @Test
+    void setRendererAndCombinerTypeOverwriteAsTheParseDirectivesDo() {
+        // parse_entry_renderer and parse_entry_combine assign unconditionally; the last one wins.
+        UIEntry e = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
+        UIEntryRenderer renderer = new UIEntryRenderer("HP", null, null, null, null, OptionalInt.empty(), null);
+
+        e.setRenderer(renderer);
+        e.setCombinerType(CombinerName.NONE);
+
+        assertSame(renderer, e.getRenderer());
+        assertEquals(CombinerName.NONE, e.getCombineType());
+    }
+
+    @Test
+    void copyLeavesUnsetShortenedSlotsUnset() {
+        // copy_shortened_labels carries nshortened[i] == 0 across as 0.
+        UIEntry copy = entry(List.of(), new Flag<>(ChannelEntryFlag.class)).copy();
+
+        for (int index : new int[]{0, 2, 3, 5, 6, 7, 8, 9}) {
+            assertNull(copy.getShortenedLabel(index), "slot " + index);
+        }
     }
 }

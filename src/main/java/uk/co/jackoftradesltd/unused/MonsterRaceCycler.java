@@ -15,9 +15,12 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.frontend.colour;
+package uk.co.jackoftradesltd.unused;
 
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.frontend.colour.ColourCycle;
+import uk.co.jackoftradesltd.frontend.colour.FlickerTable;
+import uk.co.jackoftradesltd.frontend.colour.VisualsCycler;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -43,6 +46,7 @@ import java.util.Map;
  *
  * @author Rowan Crowther
  */
+@Deprecated
 public class MonsterRaceCycler {
     /**
      * The registered cycle for each race, by race name. Written only by {@link #addCycler}, read by

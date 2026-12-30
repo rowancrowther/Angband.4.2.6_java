@@ -90,10 +90,10 @@ public final class FlickerTable {
      * <p>
      * C computes {@code color_index = frame % colors_per_cycle} and returns the byte at
      * {@code cycles[selection_attr * colors_per_cycle + color_index]}. Here the cycle for
-     * {@code colourEnum} is fetched and indexed with {@code floorMod(frame, cycle.getSize())}, which is the
-     * same arithmetic because every stored cycle is three steps wide. {@code floorMod} differs from
-     * C's unsigned {@code %} only for a negative {@code frame}, which C cannot pass: its parameter is
-     * a {@code size_t} fed from a {@code uint8_t} counter.
+     * {@code colourEnum} is fetched and {@link ColourCycle#getColour} wraps the frame onto it, which is
+     * the same arithmetic because every stored cycle is three steps wide. The two differ only for a
+     * negative {@code frame}, which C cannot pass: its parameter is a {@code size_t} fed from a
+     * {@code uint8_t} counter.
      * <p>
      * <strong>Absent key.</strong> A base attribute no {@code flicker:} block set answers
      * {@link ColourEnum#COLOUR_DARK}, matching C's zero-filled row. C's {@code BASIC_COLORS} sentinel
@@ -108,7 +108,8 @@ public final class FlickerTable {
      * to pass the same thing.
      *
      * <p>Function getAttr(ColourEnum, int) coded before 261108, commented in full on 261108, updated on
-     * 261230 for the {@code colourEnum} parameter name and for the source of the key.
+     * 261230 for the {@code colourEnum} parameter name, for the source of the key and for the move of
+     * the frame wrap into {@link ColourCycle#getColour}.
      *
      * @param colourEnum the race's assigned display colour, the key the {@code flicker:} block was filed under
      * @param frame      the global animation counter; any non-negative value, wrapped onto the cycle
@@ -121,7 +122,6 @@ public final class FlickerTable {
         // zero-filled in C, and colour 0 is dark.
         if (cycle == null) return ColourEnum.COLOUR_DARK;
         
-        int index = Math.floorMod(frame, cycle.getSize());
-        return cycle.getColour(index);
+        return cycle.getColour(frame);
     }
 }

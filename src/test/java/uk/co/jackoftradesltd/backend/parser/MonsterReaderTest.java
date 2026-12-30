@@ -300,7 +300,7 @@ class MonsterReaderTest {
         // "fancy" group (keyed by cycle name, not group name) and attach the resolved ColourCycle.
         MonsterRace drake = byName(real, "great crystal drake");
         assertNotNull(drake, "great crystal drake should load");
-        assertNotNull(field(drake, "cycler"), "fancy:crystal must resolve to a ColourCycle, not null");
+        assertNotNull(field(drake, "colourCycle"), "fancy:crystal must resolve to a ColourCycle, not null");
     }
 
     // ---- base inheritance: flags union, flags-off subtraction, glyph seed/override ----
@@ -1612,13 +1612,13 @@ class MonsterReaderTest {
         // visuals_cycler_set_cycle_for_race returns quietly when the cycle is not found.
         ParseResult<MonsterRace> r = load("cycle-group.txt", rec("Solo", "color-cycle:nogroup:nocycle"));
         assertEquals(1, r.items().size());
-        assertNull(field(byName(r, "Solo"), "cycler"));
+        assertNull(field(byName(r, "Solo"), "colourCycle"));
     }
 
     @Test
     void anUnknownColourCycleNameInAKnownGroupIsSilentAsInC() throws Exception {
         ParseResult<MonsterRace> r = load("cycle-name.txt", rec("Solo", "color-cycle:fancy:nocycle"));
-        assertNull(field(byName(r, "Solo"), "cycler"));
+        assertNull(field(byName(r, "Solo"), "colourCycle"));
     }
 
     @Test

@@ -53,12 +53,12 @@ public final class ColourCycle {
      * The ordered animation frames, C's {@code steps} array and, through its length,
      * {@code max_steps}. Index {@code i} is the colour shown at cycle position {@code i}. C wraps a
      * frame with {@code frame % max_steps} in {@code visuals_color_cycle_attr_for_frame}
-     * ({@code ui-visuals.c}); here the callers do it, {@link FlickerTable} with {@code floorMod} and
-     * {@link MonsterRaceCycler} with {@code %}, which agree for every non-negative frame. A colour may
-     * appear more than once, and {@link ColourEnum#COLOUR_DARK} is an ordinary frame: C's
-     * invalid-colour marker is a different value.
+     * ({@code ui-visuals.c}); here {@link #getColour} does it. A colour may appear more than once, and
+     * {@link ColourEnum#COLOUR_DARK} is an ordinary frame: C's invalid-colour marker is a different
+     * value.
      *
-     * <p>Field steps coded before 260916, commented in full on 261230.
+     * <p>Field steps coded before 260916, commented in full on 261230, updated on 261230 for the move
+     * of the frame wrap into {@link #getColour}.
      */
     private final List<ColourEnum> steps;
 
@@ -97,31 +97,34 @@ public final class ColourCycle {
     }
 
     /**
-     * Fetch the frame at a given position in the cycle. Java port of the array-indexing step of
-     * {@code visuals_color_cycle_attr_for_frame} ({@code [C] src/ui-visuals.c}) - {@code cycle->steps
-     * [step]} - minus the {@code frame % max_steps} wrap and the null-cycle {@code BASIC_COLORS}
-     * fallback, both of which C performs in that one function. This port leaves both to the caller,
-     * which must already have wrapped {@code index} into {@code [0, getSize())}, for example with
-     * {@code floorMod(frame, getSize())}.
+     * Fetch the colour this cycle shows at a given animation frame, wrapping the frame onto the cycle.
+     * Java port of {@code visuals_color_cycle_attr_for_frame} ({@code [C] src/ui-visuals.c}), which
+     * returns {@code cycle->steps[frame % cycle->max_steps]}. C also answers {@code BASIC_COLORS} for
+     * a null cycle; here the caller tests for null before calling.
      *
-     * <p>Function getColour(int) coded before 260916, commented in full on 261230.
+     * <p>C's frame is an unsigned {@code size_t}. The parameter here is an {@code int}, so the wrap
+     * uses {@code floorMod}, which agrees with C's {@code %} for every non-negative frame and wraps a
+     * negative one backwards from the end of the cycle.
      *
-     * @param index the position to fetch, expected already wrapped to {@code [0, getSize())}
-     * @return the colour at {@code index}
-     * @throws IndexOutOfBoundsException if {@code index} is negative or {@code >= getSize()}
+     * <p>Function getColour(int) coded before 260916, commented in full on 261230, updated on 261230
+     * for the move of the frame wrap into this method.
+     *
+     * @param index the animation frame; any value, wrapped onto {@code [0, getSize())}
+     * @return the colour shown at that frame
      */
     public ColourEnum getColour(int index) {
+        index = Math.floorMod(index, steps.size());
         return steps.get(index);
     }
 
     /**
      * The number of frames in this cycle. Java port of reading the C {@code visuals_color_cycle}
      * struct's {@code max_steps} field directly ({@code [C] src/ui-visuals.c}), rather than a
-     * ported function: C has no accessor, and code in that file reads the field itself. This port
-     * exposes it so a caller can perform the {@code frame % max_steps} wrap of
-     * {@code visuals_color_cycle_attr_for_frame} before calling {@link #getColour}.
+     * ported function: C has no accessor, and code in that file reads the field itself. A caller does
+     * not need it to wrap a frame, because {@link #getColour} does that.
      *
-     * <p>Function getSize() coded before 260916, commented in full on 261230.
+     * <p>Function getSize() coded before 260916, commented in full on 261230, updated on 261230 for
+     * the move of the frame wrap into {@link #getColour}.
      *
      * @return the number of steps in this cycle; always at least 1, since {@link #colourCycle} refuses
      * to build a cycle with none

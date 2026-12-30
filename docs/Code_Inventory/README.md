@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7299 items.
-- Checked (every one of the four boxes ticked): 250 of 633 files, 1899 of 7299 items.
+- 633 files, 7300 items.
+- Checked (every one of the four boxes ticked): 259 of 633 files, 1954 of 7300 items.
 
 ## Packages
 
@@ -82,7 +82,7 @@
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
 - [x] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
 - [x] [`frontend`](frontend.md) — 2 files, 33 items
-- [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 30 items
+- [ ] [`frontend/colour`](frontend_colour.md) — 4 files, 24 items
 - [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 116 items
 - [ ] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
 - [ ] [`frontend/events`](frontend_events.md) — 3 files, 15 items
@@ -135,7 +135,7 @@
 - [ ] [`middle/game/globals/registry`](middle_game_globals_registry.md) — 10 files, 299 items
 - [ ] [`middle/gameinput`](middle_gameinput.md) — 4 files, 49 items
 - [ ] [`middle/magic`](middle_magic.md) — 4 files, 59 items
-- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 366 items
+- [ ] [`middle/monsters`](middle_monsters.md) — 23 files, 367 items
 - [ ] [`middle/monsters/enums`](middle_monsters_enums.md) — 13 files, 63 items
 - [ ] [`middle/numerics`](middle_numerics.md) — 6 files, 92 items
 - [ ] [`middle/objects`](middle_objects.md) — 35 files, 1102 items
@@ -145,15 +145,10 @@
 - [ ] [`middle/strings`](middle_strings.md) — 3 files, 35 items
 - [ ] [`middle/utils`](middle_utils.md) — 2 files, 18 items
 - [ ] [`middle/utils/quit`](middle_utils_quit.md) — 2 files, 7 items
-- [ ] [`unused`](unused.md) — 8 files, 49 items
+- [x] [`unused`](unused.md) — 9 files, 55 items
 
 ## Last merge
 
-- 7599 ticked boxes carried over onto matching items.
+- 7819 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_colour.md → FlickerTable.java → FlickerTable
-- frontend_colour.md → FlickerTable.java → FlickerTable.getAttr(ColourEnum, int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

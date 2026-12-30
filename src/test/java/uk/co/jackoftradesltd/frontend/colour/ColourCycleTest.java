@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link ColourCycle}, the port of C's {@code visuals_color_cycle} struct plus
- * {@code visuals_color_cycle_new} and the array-indexing step of
+ * {@code visuals_color_cycle_new} and the frame wrap and array read of
  * {@code visuals_color_cycle_attr_for_frame} ({@code src/ui-visuals.c}).
  *
  * @author Rowan Crowther
@@ -60,14 +60,21 @@ class ColourCycleTest {
         assertEquals(ColourEnum.COLOUR_WHITE, cycle.getColour(0));
     }
 
+    /**
+     * {@code getColour} wraps the frame onto the cycle, as {@code visuals_color_cycle_attr_for_frame}
+     * does with {@code frame % cycle->max_steps}. C's frame is unsigned, so the negative case has no
+     * C value to match; it pins only that a negative frame wraps backwards rather than throwing.
+     *
+     * <p>Function getColourWrapsTheFrameOntoTheCycleAsInC coded on 261230, commented in full on 261230.
+     */
     @Test
-    void getColourThrowsPastTheLastStepInsteadOfReturningASentinel() {
-        // C cannot index past the end: visuals_color_cycle_attr_for_frame wraps frame % max_steps
-        // itself. Here the caller wraps index into [0, getSize()), so an unwrapped one throws.
+    void getColourWrapsTheFrameOntoTheCycleAsInC() {
         ColourCycle cycle = ColourCycle.colourCycle(List.of(ColourEnum.COLOUR_RED, ColourEnum.COLOUR_GREEN));
 
-        assertThrows(IndexOutOfBoundsException.class, () -> cycle.getColour(2));
-        assertThrows(IndexOutOfBoundsException.class, () -> cycle.getColour(-1));
+        assertEquals(ColourEnum.COLOUR_RED, cycle.getColour(2));
+        assertEquals(ColourEnum.COLOUR_GREEN, cycle.getColour(3));
+        assertEquals(ColourEnum.COLOUR_GREEN, cycle.getColour(255));
+        assertEquals(ColourEnum.COLOUR_GREEN, cycle.getColour(-1));
     }
 
     @Test

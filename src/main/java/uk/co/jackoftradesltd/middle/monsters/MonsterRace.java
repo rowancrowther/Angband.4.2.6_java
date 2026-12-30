@@ -22,6 +22,7 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.TestOnly;
 import uk.co.jackoftradesltd.backend.io.bespokeexceptions.InvalidTokenFoundDuringParse;
+import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.frontend.colour.ColourCycle;
@@ -457,9 +458,10 @@ public class MonsterRace {
      * animate. In C, the {@code color-cycle:} line calls {@code visuals_cycler_set_cycle_for_race}
      * at parse time.
      *
-     * <p>Field cycler coded before 261010, commented in full on 261010.
+     * <p>Field colourCycle coded before 261010, commented in full on 261010, renamed from
+     * {@code cycler} on 261230.
      */
-    private ColourCycle cycler;
+    private ColourCycle colourCycle;
 
     /**
      * Build a fully-specified monster race from its parsed data-file fields. Every argument is
@@ -501,7 +503,7 @@ public class MonsterRace {
      * @param mimicKinds    mimic object kinds, in reverse file order
      * @param shapes        shape names, in reverse file order
      * @param numShapes     number of shapes
-     * @param cycler        colour-cycling animation for the display glyph, or {@code null} if it does
+     * @param colourCycle        colour-cycling animation for the display glyph, or {@code null} if it does
      *                      not animate
      */
     public MonsterRace(String name, String text, String plural, MonsterBase base,
@@ -515,7 +517,7 @@ public class MonsterRace {
                        List<MonsterDrop> drops, List<MonsterFriends> friends,
                        List<MonsterFriendsBase> friendsBase,
                        List<ObjectKind> mimicKinds, List<MonsterShape> shapes, int numShapes,
-                       ColourCycle cycler) {
+                       ColourCycle colourCycle) {
         this.name = name;
         this.text = text;
         this.plural = plural;
@@ -544,7 +546,7 @@ public class MonsterRace {
         this.mimicKinds = mimicKinds;
         this.shapes = shapes;
         this.numShapes = numShapes;
-        this.cycler = cycler;
+        this.colourCycle = colourCycle;
     }
 
     /**
@@ -758,5 +760,30 @@ public class MonsterRace {
      */
     public boolean hasLore() {
         return lore != null;
+    }
+
+    /**
+     * Returns the colour this race's own colour cycle shows at a given animation frame, or
+     * {@code null} if the race has no cycle. Java port of {@code visuals_cycler_get_attr_for_race}
+     * ({@code ui-visuals.c}), which finds the cycle in a separate table by {@code race->ridx} and
+     * answers {@code BASIC_COLORS} when there is none. Here the race holds its own cycle, and
+     * {@link ColourCycle#getColour} wraps the frame onto it.
+     *
+     * <p>This does not test whether the race should animate. C's {@code do_animation}
+     * ({@code ui-display.c}) makes that decision before it asks for the colour: only a visible monster
+     * with {@code RF_ATTR_FLICKER} and without {@code RF_ATTR_MULTI} gets this far. When there is no
+     * cycle, C goes on to the flicker table. {@code do_animation} is not ported, so only tests call
+     * this method so far.
+     *
+     * <p>Function getColour(int) coded on 261230, commented in full on 261230.
+     *
+     * @param frame the animation frame, C's {@code flicker} counter
+     * @return the colour to show at {@code frame}, or {@code null} if this race has no colour cycle
+     */
+    public ColourEnum getColour(int frame) {
+        if (colourCycle == null)
+            return null;
+
+        return colourCycle.getColour(frame);
     }
 }

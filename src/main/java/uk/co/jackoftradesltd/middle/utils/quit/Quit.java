@@ -41,19 +41,17 @@ import org.apache.logging.log4j.Logger;
  * and throws {@link GameQuitException} instead, and lets it surface as an uncaught
  * exception on whichever thread called it. Each half already has a path for that: the
  * {@code catch} in {@code Main.startSwingUI} for the UI half, and the core thread's
- * uncaught-exception handler in {@code Main.main}. Both read the exception's message to
- * tell a clean quit from a failure - no message means no {@code died} log and exit
- * status 0, a message means a fatal log and exit status -1 - then post their shutdown
- * message and call {@code System.exit} themselves.
+ * uncaught-exception handler in {@code Main.main}. Both treat a
+ * {@link GameQuitException} with no message as the clean quit, with no {@code died} log and
+ * exit status 0. One with a message, or any other exception, means a fatal log and exit
+ * status -1. They then post their shutdown message and call {@code System.exit} themselves.
  *
  * <p>Outstanding: both handlers in {@code Main} send the shutdown message and then exit
  * straight away, so nothing waits for the other half's reply, and the UI half's
- * {@code finally} (which disposes the windows) never runs on that path. They also
- * identify a clean quit by {@code getMessage() == null} rather than by the type
- * {@link GameQuitException}, so any other {@link RuntimeException} thrown without a
- * message would be read as a clean quit.
+ * {@code finally} (which disposes the windows) never runs on that path.
  *
- * <p>coded before 2026-09-09, clean-quit path added 2026-10-15 / commented in full on 2026-10-15
+ * <p>coded before 2026-09-09, clean-quit path added 2026-10-15 / commented in full on 2026-10-15,
+ * comment updated on 261230
  *
  * @author Rowan Crowther
  */
@@ -102,10 +100,10 @@ public class Quit implements QuitAux {
      * exception so it can surface through each half's shutdown path on whichever thread
      * called {@link #quit(String)} (see the class Javadoc).
      *
-     * <p>Its message is the whole signal. A {@code null} message means the quit was clean
+     * <p>Its type and its message are the signal. A {@code null} message means the quit was clean
      * ({@code quit(NULL)} in C); any other message, empty included, means a failure and is
-     * the text {@link #quit(String)} already logged. The handlers in {@code Main} read it
-     * with {@code getMessage()}.
+     * the text {@link #quit(String)} already logged. The handlers in {@code Main} check
+     * both, so another exception that happens to have no message is not taken for a quit.
      *
      * <p>Unchecked because a quit is not a condition {@link #quit(String)}'s callers should
      * have to declare or catch - it is meant to be left alone and let the shutdown path

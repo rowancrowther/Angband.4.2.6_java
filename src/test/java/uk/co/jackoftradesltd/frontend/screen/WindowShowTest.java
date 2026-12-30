@@ -74,7 +74,7 @@ class WindowShowTest {
 
         SwingUI swingUi = new SwingUI(null, null, null);
         window = swingUi.getActiveWindow();
-        window.add(swingUi.new JPanelArea());
+        window.add(new SwingUI.JPanelArea());
     }
 
     /**

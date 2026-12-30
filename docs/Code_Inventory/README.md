@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-29
+**Date:** 2026-12-30
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7299 items.
-- Checked (every one of the four boxes ticked): 246 of 633 files, 1848 of 7299 items.
+- 633 files, 7301 items.
+- Checked (every one of the four boxes ticked): 247 of 633 files, 1880 of 7301 items.
 
 ## Packages
 
@@ -81,7 +81,7 @@
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
 - [x] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
-- [ ] [`frontend`](frontend.md) — 2 files, 31 items
+- [x] [`frontend`](frontend.md) — 2 files, 33 items
 - [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
 - [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 116 items
 - [ ] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
@@ -149,10 +149,6 @@
 
 ## Last merge
 
-- 7395 ticked boxes carried over onto matching items.
+- 7523 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend.md → SoundInterface.java → SoundInterface
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

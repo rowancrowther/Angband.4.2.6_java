@@ -47,8 +47,9 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Swing front end: owns the game's windows and nothing else. It stands in for C's
- * {@code main-*.c} modules ({@code [C] src/main-gcu.c} and friends), each of which builds its
+ * The Swing front end: builds the game's window, the {@link Screen} drawn into it and the
+ * {@link UILoop} that reads this half's inbox, and closes the window at the end. It stands in for
+ * C's {@code main-*.c} modules ({@code [C] src/main-gcu.c} and friends), each of which builds its
  * platform's terms and installs the hooks the core calls back through.
  *
  * <p><b>Two threads share this object, and which is which matters.</b> {@link #init()} is queued
@@ -62,30 +63,54 @@ import java.util.List;
  * core-side display object to push into a static slot the core read. {@code main()} now gives each
  * half its channel ends, and the core's own handlers send on theirs, so what is left here names
  * {@code channel} and the front end's own packages - which is what makes the boundary checkable by
- * reading the imports, and what stage 5's boundary test will pin down.
+ * reading the imports, and what {@code BoundaryTest} now checks on every build.
  *
- * <p>State is per-instance, not static. A previous version made the fields static so a static
- * {@code closeDown} could reach them, which left the class half-static and would have let a second
- * front end quietly overwrite the first one's windows.
+ * <p>The fields of this class are per-instance. A previous version made them static so a static
+ * {@code closeDown} could reach them, which would have let a second front end quietly overwrite the
+ * first one's windows. Two things are still shared by the whole JVM: the constructor puts its
+ * terminal in the static slot of {@link UIGlobals}, and {@link JPanelArea}'s font and cell sizes
+ * are static. A second front end would overwrite both.
  *
- * <p>Barely started: {@link #init()} builds one 80x24 window. The panel can now hold and paint a
- * grid of coloured characters, but the window list only ever holds the one window it was
- * constructed with, and nothing yet drives the grid except the splash screen.
+ * <p>Barely started: the window list only ever holds the one 80x24 window it was constructed
+ * with. Its {@link JPanelArea} holds and paints a grid of coloured characters, which is filled
+ * two ways: {@code UILoop} publishes the {@link Screen}'s frames to it through
+ * {@code Window.show}, and the splash screen writes to the panel directly.
+ *
+ * <p>Class SwingUI coded before 261229, comment updated on 261230.
  *
  * @author Rowan Crowther
  */
 public class SwingUI {
     /**
+     * The width of the game screen in character cells. C's {@code Term_get_size}
+     * ({@code [C] src/ui-term.c}) falls back to the same 80 when there is no terminal.
+     *
+     * <p>Field COLUMNS coded on 261230, commented in full on 261230.
+     */
+    private static final int COLUMNS = 80;
+
+    /**
+     * The height of the game screen in character cells, the 24 that goes with {@link #COLUMNS}.
+     *
+     * <p>Field ROWS coded on 261230, commented in full on 261230.
+     */
+    private static final int ROWS = 24;
+
+    /**
      * Logger for this class, though only {@link JPanelArea#setChars} and
      * {@link JPanelArea#paintComponent} currently write to it - a wrongly-shaped grid handed in and
      * a cell that would have been drawn past the panel's edge, the two failure cases that would
      * otherwise be silent.
+     *
+     * <p>Field logger coded before 261229.
      */
     private static final Logger logger = LogManager.getLogger();
 
     /**
      * This half's pair of channel ends: the inbox {@link #uiLoop} reads, and the sender
      * {@link #sendStartToCore} reports readiness on.
+     *
+     * <p>Field uiChannel coded before 261229.
      */
     private UIChannel uiChannel;
 
@@ -96,6 +121,8 @@ public class SwingUI {
      * and park the event dispatch thread, which is the one thing the front end must never do; there
      * is no method here to do it with, so the rule is enforced by what the EDT was handed rather
      * than by remembering it.
+     *
+     * <p>Field edtChannel coded before 261229.
      */
     private EDTChannel edtChannel;
 
@@ -106,6 +133,8 @@ public class SwingUI {
      * exactly one entry today, built alongside {@link #activeTermData} in the constructor;
      * nothing here yet corresponds to C building the rest of {@code data[]} in
      * {@code init_windows}.
+     *
+     * <p>Field terms coded before 261229.
      */
     private List<TermData> terms;
 
@@ -117,6 +146,8 @@ public class SwingUI {
      * {@link uk.co.jackoftradesltd.frontend.screen.Term Term}, and nothing here yet plays
      * the part of {@code Term_activate}: it is set once, in the constructor, and never
      * reassigned.
+     *
+     * <p>Field activeTermData coded before 261229.
      */
     private TermData activeTermData;
 
@@ -131,6 +162,8 @@ public class SwingUI {
      * {@code main()} to build the loop and pass it the front end, which would make this class the
      * display and nothing else; keeping it here makes {@code SwingUI} the single public face of the
      * front end. Either is defensible, and the choice is recorded rather than settled.
+     *
+     * <p>Field uiLoop coded before 261229.
      */
     private UILoop uiLoop;
 
@@ -143,6 +176,8 @@ public class SwingUI {
      * <p>Nothing reads it yet. {@code requestGraphicsMode} is the component that belongs to this
      * class - tiles or plain text is a decision taken while building the window - and the
      * savefile group is not the front end's to act on.
+     *
+     * <p>Field startupOptions coded before 261229.
      */
     private StartupOptions startupOptions;
 
@@ -153,12 +188,16 @@ public class SwingUI {
      * it, which forwards the same instance into {@code Term.termInit}. Kept as a field of this class
      * too, even though nothing here reads it again after the constructor, so the object this class
      * assembled is on record rather than discarded the moment it is handed off.
+     *
+     * <p>Field screen coded before 261229.
      */
     private Screen screen;
 
     /**
-     * The game window's window events. Only {@code windowClosing} does anything; the rest are
-     * generated overrides that call {@code super} and could go.
+     * The game window's listener. It acts on one event, the player closing the window, and
+     * {@link WindowAdapter} ignores the rest.
+     *
+     * <p>Field windowListener coded before 261229, comment updated on 261230.
      */
     private WindowListener windowListener = new WindowAdapter() {
         /**
@@ -180,109 +219,15 @@ public class SwingUI {
          * thread, and the channel exists to keep exactly that kind of thing on the side it came
          * from; what crosses is a record saying what happened.
          *
+         * <p>Function windowClosing coded before 261229.
+         *
          * @param e the close event, not inspected - there is one window, and its identity is
          *          implied
          */
+        @Override
         public void windowClosing(WindowEvent e) {
             UIMessage closingDown = new UIMessage.WindowCloseRequested();
             edtChannel.edtSender().send(closingDown);
-        }
-
-        /**
-         * Invoked when a window has been opened.
-         *
-         * @param e the event that has been triggered
-         */
-        @Override
-        public void windowOpened(WindowEvent e) {
-            super.windowOpened(e);
-        }
-
-        /**
-         * Invoked when a window has been closed.
-         *
-         * @param e the event that has been triggered
-         */
-        @Override
-        public void windowClosed(WindowEvent e) {
-            super.windowClosed(e);
-        }
-
-        /**
-         * Invoked when a window is iconified.
-         *
-         * @param e the event that has been triggered
-         */
-        @Override
-        public void windowIconified(WindowEvent e) {
-            super.windowIconified(e);
-        }
-
-        /**
-         * Invoked when a window is de-iconified.
-         *
-         * @param e the event that has been triggered
-         */
-        @Override
-        public void windowDeiconified(WindowEvent e) {
-            super.windowDeiconified(e);
-        }
-
-        /**
-         * Invoked when a window is activated.
-         *
-         * @param e the event that has been triggered
-         */
-        @Override
-        public void windowActivated(WindowEvent e) {
-            super.windowActivated(e);
-        }
-
-        /**
-         * Invoked when a window is de-activated.
-         *
-         * @param e the event that has been triggered
-         */
-        @Override
-        public void windowDeactivated(WindowEvent e) {
-            super.windowDeactivated(e);
-        }
-
-        /**
-         * Invoked when a window state is changed.
-         *
-         * @param e the event that has been triggered
-         * @since 1.4
-         */
-        @Override
-        public void windowStateChanged(WindowEvent e) {
-            super.windowStateChanged(e);
-        }
-
-        /**
-         * Invoked when the Window is set to be the focused Window, which means
-         * that the Window, or one of its subcomponents, will receive keyboard
-         * events.
-         *
-         * @param e the event that has been triggered the event that has been triggeredv
-         * @since 1.4
-         */
-        @Override
-        public void windowGainedFocus(WindowEvent e) {
-            super.windowGainedFocus(e);
-        }
-
-        /**
-         * Invoked when the Window is no longer the focused Window, which means
-         * that keyboard events will no longer be delivered to the Window or any of
-         * its subcomponents.
-         *
-         * @param e the event that has been triggered
-         * @since 1.4
-         */
-        @Override
-        public void windowLostFocus(WindowEvent e) {
-            super.windowLostFocus(e);
         }
     };
 
@@ -296,8 +241,10 @@ public class SwingUI {
      *
      * <p><b>Runs on the UI thread, not the EDT</b>, unlike everything it builds. That is the benign
      * case rather than a violation: the {@link Window} made here is not yet realized, no other
-     * thread has a reference to it, and the {@code invokeLater} that queues {@link #init()}
+     * thread has used it, and the {@code invokeAndWait} that runs {@link #init()}
      * establishes the happens-before edge the EDT needs before it touches any of it.
+     *
+     * <p>Constructor SwingUI coded before 261229, comment updated on 261230.
      *
      * @param uiChannel      this half's pair of channel ends
      * @param edtChannel     the send-only end the window listener will post on
@@ -308,7 +255,7 @@ public class SwingUI {
         this.edtChannel = edtChannel;
         this.startupOptions = startupOptions;
 
-        CellGrid mainGrid = new CellGrid(24, 80);
+        CellGrid mainGrid = new CellGrid(ROWS, COLUMNS);
         screen = new Screen(mainGrid, new ArrayList<>());
 
         uiLoop = new UILoop(uiChannel, this, screen);
@@ -333,18 +280,29 @@ public class SwingUI {
      * methods follow. Called directly from another thread it would be a race, not an error, which
      * is the kind that shows up once and never reproduces.
      *
+     * <p>Two callers queue it. {@code UILoop.loop} does when the core's {@code STOPPED} arrives, and
+     * the {@code finally} in {@code Main.startSwingUI} does as the UI thread ends, so an ordinary
+     * shutdown runs it twice. The second run finds the windows already disposed and does nothing.
+     *
      * <p><b>Three things this deliberately no longer does.</b> It does not stop the game thread:
-     * that thread has already stopped itself, which is what the {@code STOPPED} message the caller
-     * just received means. It does not call {@link System#exit}: with every window disposed the
-     * EDT has nothing left to keep it alive, so the JVM exits on its own once the last non-daemon
+     * after {@code STOPPED} that thread has already finished, and on the crash path it is
+     * {@code SAVE_AND_STOP} that stops it. It does not call {@link System#exit}: with every window
+     * disposed the EDT has nothing left to keep it alive, so the JVM exits on its own once the last non-daemon
      * thread finishes. And it is no longer the window listener's target - the listener posts a
      * message and this runs at the end of the exchange that message begins.
      *
      * <p>The window is set to {@code DO_NOTHING_ON_CLOSE} to make that exchange possible: the
      * close button starts the handshake instead of quietly disposing the frame, which is the
      * port's equivalent of C routing a quit through {@code quit_aux} rather than letting the
-     * display vanish underneath the game. What C does inside {@code quit_aux} - logging, the front
-     * end's cleanup hook - has no equivalent here yet.
+     * display vanish underneath the game. The disposal itself is the counterpart of
+     * {@code quit_hook} ({@code [C] src/main.c}), which nukes each terminal. Logging the quit
+     * message is not part of that hook in C: {@code quit()} does it afterwards, and here
+     * {@code Quit} does.
+     *
+     * <p>C's hook walks its terminals from the highest index down, so the main one goes last,
+     * while this walks {@link #terms} forwards. With one window the two are the same.
+     *
+     * <p>Function closeDown coded before 261229, comment updated on 261230.
      */
     public void closeDown() {
         for (TermData termData : terms) {
@@ -373,13 +331,15 @@ public class SwingUI {
      * block on a receive; but {@link #init()} now runs on the EDT and this method sends through
      * {@link #uiChannel}, the full pair, because it is a field of an object the EDT is running
      * inside. Harmless in itself - a send is a send - but it means the containment rests on nobody
-     * calling {@code receive()} here rather than on there being no way to. Worth settling when the
-     * boundary test arrives. Note that simply switching to {@link #edtChannel} would not do it:
+     * calling {@code receive()} here rather than on there being no way to. {@code BoundaryTest}
+     * cannot catch it, because it checks which packages a file names and not which thread runs the
+     * code. Note that simply switching to {@link #edtChannel} would not do it:
      * that end writes to this half's own inbox, not the core's, so the EDT would be telling the UI
      * thread to tell the core - the shape the close request already has, and a defensible answer,
      * but a different one from what this line does today.
      *
-     * <p>Function sendStartToCore coded before 261224, commented in full on 261224.
+     * <p>Function sendStartToCore coded before 261224, commented in full on 261224, comment updated
+     * on 261230.
      */
     private void sendStartToCore() {
         UIMessage.LifecycleUIMessage uiMessage = new UIMessage.LifecycleUIMessage(UILifecycleEvent.START);
@@ -388,7 +348,9 @@ public class SwingUI {
 
     /**
      * The window display calls currently act on, playing the role of C's global {@code Term}
-     * pointer without being one - see {@code activeTerm.getWindow()}.
+     * pointer without being one - see {@link #activeTermData}.
+     *
+     * <p>Function getActiveWindow coded before 261229, comment updated on 261230.
      *
      * @return the active window
      */
@@ -415,9 +377,9 @@ public class SwingUI {
      * function, which C calls before {@code init_angband()} so the display exists to report
      * loading errors on.
      *
-     * <p><b>Runs on the EDT.</b> {@code main()} queues it there with {@code invokeLater} rather
-     * than calling it on the UI thread, because every line below touches a Swing component and the
-     * window is realized part-way through.
+     * <p><b>Runs on the EDT.</b> {@code Main.startSwingUI} runs it there with
+     * {@code invokeAndWait} rather than calling it on the UI thread, because it touches Swing
+     * components throughout and the window is realized part-way through.
      *
      * <p>The metrics drive everything. Angband is written against a character grid, so the window
      * is sized as 80x24 cells of whatever the font's {@code 'M'} measures - the port's equivalent
@@ -426,20 +388,25 @@ public class SwingUI {
      *
      * <p>Ordering worth keeping: the listener is attached before the window is shown, so a close
      * can never arrive before there is something to handle it, and {@link #sendStartToCore} comes
-     * last, so the core cannot begin reporting progress before there is a window for it to be
-     * reported into. An exception before {@code setVisible} leaves the JVM alive with no window on
-     * screen, because {@code pack()} has already made the frame displayable and so kept the EDT
-     * running.
+     * last, so {@code START} is only sent once the window is up. The core does not wait for it: it
+     * has been loading since its own thread started, and what it reports meanwhile waits on this
+     * half's inbox until {@link #startLoop()} begins to read.
+     *
+     * <p>An exception here goes back to the UI thread, which is waiting in {@code invokeAndWait},
+     * and {@code Main.startSwingUI} ends the program with status -1. C does the same in
+     * {@code main()} ({@code [C] src/main.c}), which quits when no display module can be prepared.
      *
      * <p><b>The last line is the whole of the channel wiring left here.</b> It used to be four:
      * this method also built a core-side status display and pushed it into the core's holder, and
      * started a separate {@code angband-display} thread for the inbox loop. Stage 4 took both away
-     * - the core installs its own display now, and the loop runs on the UI thread that queued this
-     * method rather than on one of its own.
+     * - the core installs its own display now, and the loop runs on the UI thread that waits for
+     * this method rather than on one of its own.
      *
      * <p><b>This method returns as soon as the window is up; it waits for nothing.</b> The session
      * carries on in two other places: {@link #startLoop()} on the UI thread, and the core on its.
      * The program ends when both of those finish and {@code main()}'s two joins return.
+     *
+     * <p>Function init coded before 261229, comment updated on 261230.
      */
     public void init() {
         Colour.init();
@@ -463,24 +430,20 @@ public class SwingUI {
         JPanelArea.charHeight = charHeight;
         JPanelArea.charWidth = charWidth;
 
-        JFrame.setDefaultLookAndFeelDecorated(true);
         activeWindow.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        activeWindow.setSize(80 * charWidth, 24 * charHeight);
         activeWindow.setTitle(Angband.buildId);
         activeWindow.addWindowListener(windowListener);
 
         JPanelArea mainPanel = new JPanelArea();
         mainPanel.setToolTipText("Main Panel");
-        mainPanel.setPreferredSize(new Dimension(80 * charWidth, 24 * charHeight));
+        mainPanel.setPreferredSize(new Dimension(COLUMNS * charWidth, ROWS * charHeight));
         activeWindow.add(mainPanel);
         activeWindow.pack();
         activeWindow.setLocationRelativeTo(null);
 
         activeWindow.setVisible(true);
 
-        // The display is up, so the core may begin. Installing the core's display object used to
-        // happen here too; the core's own handlers now send on the sender they are constructed
-        // with, so this side has nothing to register.
+        // Last, so START means the window is up. The core does not wait for it before loading.
         sendStartToCore();
     }
 
@@ -494,9 +457,12 @@ public class SwingUI {
      * returns, this returns, and that thread finishes - which is one of the two events that let the
      * JVM exit.
      *
-     * <p>Called after {@link #init()} has been queued but without waiting for it. Safe because the
-     * core sends nothing before the {@code START} that {@code init} ends with, so this loop cannot
-     * be handed anything to paint before there is a window to paint it into.
+     * <p>Called once {@link #init()} has finished, because {@code Main.startSwingUI} waits for it
+     * with {@code invokeAndWait}, so there is always a window to paint into. The core may have sent
+     * messages by then, since it starts loading without waiting for the front end. They stay on the
+     * inbox until this reads them.
+     *
+     * <p>Function startLoop coded before 261229, comment updated on 261230.
      */
     public void startLoop() {
         uiLoop.loop();
@@ -528,18 +494,34 @@ public class SwingUI {
      * belonging to the front end that measured them. They are per-front-end values, and a second
      * front end with a different font would overwrite them.
      *
+     * <p>Class JPanelArea coded before 261229.
+     *
      * @author Rowan Crowther
      */
-    public class JPanelArea extends JPanel {
+    public static class JPanelArea extends JPanel {
         /**
          * The grid font, measured and installed by {@link SwingUI#init}.
+         *
+         * <p>Field font coded before 261229.
          */
         public static Font font;
-        /** Cell width in pixels, from the font's {@code 'M'}. */
+        /**
+         * Cell width in pixels, from the font's {@code 'M'}.
+         *
+         * <p>Field charWidth coded before 261229.
+         */
         public static int charWidth;
-        /** Cell height in pixels, the font's full line height. */
+        /**
+         * Cell height in pixels, the font's full line height.
+         *
+         * <p>Field charHeight coded before 261229.
+         */
         public static int charHeight;
-        /** Baseline offset within a cell, for placing glyphs once there are any. */
+        /**
+         * Baseline offset within a cell, in pixels from its top, where the glyph is drawn.
+         *
+         * <p>Field charAscent coded before 261229, comment updated on 261230.
+         */
         public static int charAscent;
 
         /**
@@ -548,8 +530,10 @@ public class SwingUI {
          *
          * <p>Allocated {@code [row][column]}, matching {@link #put}, {@link #paintComponent}, the
          * callers of {@link #setChars}, and C's {@code term_win} grids.
+         *
+         * <p>Field display coded before 261229.
          */
-        private AngbandDisplayCharacter[][] display = new AngbandDisplayCharacter[24][80];
+        private AngbandDisplayCharacter[][] display = new AngbandDisplayCharacter[ROWS][COLUMNS];
 
         /**
          * The number of columns in {@link #display}. The port of half of {@code Term_get_size}
@@ -582,8 +566,10 @@ public class SwingUI {
         }
 
         /**
-         * Build a panel over a blank screen: every cell a dark space, so the grid is fully
+         * Build a panel over a blank screen: every cell a white space, so the grid is fully
          * populated before anything paints and no cell is ever null on the first repaint.
+         *
+         * <p>Constructor JPanelArea coded before 261229, comment updated on 261230.
          */
         public JPanelArea() {
             super();
@@ -601,17 +587,21 @@ public class SwingUI {
          * <p>The array is taken by reference, not copied, so the caller must not keep writing to it
          * afterwards - the panel would repaint mid-change.
          *
-         * <p>Both dimensions are checked, so a grid of the wrong shape is rejected here rather than
-         * overrunning on the next repaint. This is the only write path into the panel that is
-         * bounds-checked - {@link #put} is not.
+         * <p>The number of rows and the width of the first row are checked, so a grid of the wrong
+         * size is rejected here rather than overrunning on the next repaint. The other rows are
+         * taken to be as wide as the first, which they always are in a {@link CellGrid}. A bad grid
+         * is an error, unlike a position off the edge, which {@link #put} ignores.
+         *
+         * <p>Function setChars coded before 261229, comment updated on 261230.
          *
          * @param display the replacement grid, which must be exactly 24 rows of 80 columns
          * @throws IllegalStateException if the grid is not 24x80
          */
         public void setChars(AngbandDisplayCharacter[][] display) {
-            if (display.length != 24 || display[0].length != 80) {
-                logger.fatal("Displays must be 80 x 24");
-                throw new IllegalStateException("Displays must be 24 x 80");
+            if (display.length != ROWS || display[0].length != COLUMNS) {
+                String message = "Displays must be " + ROWS + " rows by " + COLUMNS + " columns";
+                logger.fatal(message);
+                throw new IllegalStateException(message);
             }
             this.display = display;
         }
@@ -630,15 +620,13 @@ public class SwingUI {
          * {@link #setChars} that was not fully populated - {@code SplashScreen} leaves every cell
          * past the end of a news line unset.
          *
-         * <p><b>The bounds check aborts rather than clips, and costs the bottom row.</b> A cell
-         * that would extend past the panel's edge ends both loops, so every cell after it is lost -
-         * a panel one pixel too narrow loses not just its right-hand column but every row below
-         * wherever the check first tripped. The last row goes even at the exact intended size: a
-         * glyph on row 23 has its baseline at {@code 23 * charHeight + charAscent}, so
-         * {@code top + charHeight} is {@code 24 * charHeight + charAscent} - past the bottom of a
-         * panel exactly {@code 24 * charHeight} tall. Row 23 is where the status line and the
-         * message prompt go, so this is not a spare row to lose. Clipping the offending cell and
-         * continuing would fix both.
+         * <p>A cell that would cross the panel's edge is not drawn, and neither is the rest of its
+         * row; the next row is then tried as usual. So a panel one pixel too narrow loses only its
+         * last column and one a pixel too short loses only its last row. At the exact size,
+         * {@code 80 * charWidth} by {@code 24 * charHeight}, every cell fits. Each row cut short
+         * logs one warning per repaint.
+         *
+         * <p>Function paintComponent coded before 261229, comment updated on 261230.
          *
          * @param g the graphics context, which Swing may pass as {@code null} before the panel is
          *          realized
@@ -652,7 +640,6 @@ public class SwingUI {
             g.fillRect(0, 0, getWidth(), getHeight());
 
             g.setFont(font);
-            g.setColor(new Color(255, 255, 255));
 
             for (int row = 0; row < display.length; row++) {
                 for (int col = 0; col < display[0].length; col++) {
@@ -664,7 +651,7 @@ public class SwingUI {
 
                     if (testTop > this.getHeight() || testLeft > this.getWidth()) {
                         logger.warn("Character attempted to be drawn outside the window.");
-                        col = display[0].length;
+                        break;
                     } else {
                         int drawTop = (row * charHeight) + charAscent;
                         int drawLeft = col * charWidth;
@@ -689,22 +676,26 @@ public class SwingUI {
          * grounds that a caller computing a position off the edge is common and not fatal - the
          * Java side has no error code to return, so declining quietly is the closest match.
          *
-         * <p>Function put(int, int, char, ColourEnum) coded on 260830, commented in full on
-         * 260916.
+         * <p>A NUL glyph is refused and the cell keeps what it had, as C's {@code Term_addch} does.
+         *
+         * <p>Function put(int, int, int, ColourEnum) coded on 260830, commented in full on 260916,
+         * retyped from {@code char} to {@code int} on 261230 when it began refusing NUL.
          *
          * @param row    the row to write to, from the top
          * @param col    the column to write to, from the left
-         * @param c      the glyph
+         * @param c      the glyph, as a code point
          * @param colour the colour to draw it in
          */
-        public void put(int row, int col, char c, ColourEnum colour) {
-            if (row >= 24 || row < 0 || col >= 80 || col < 0)
+        public void put(int row, int col, int c, ColourEnum colour) {
+            if (c == 0) return;
+
+            if (row >= ROWS || row < 0 || col >= COLUMNS || col < 0)
                 return;
             display[row][col] = new AngbandDisplayCharacter(c, colour);
         }
 
         /**
-         * Write a string along a row, one character per cell, starting at a column. The port of
+         * Write a string along a row, one code point per cell, starting at a column. The port of
          * {@code Term_putstr} ({@code [C] src/ui-term.c}).
          *
          * <p>Clipped at the right-hand edge rather than wrapped, which is what C does and what the
@@ -716,8 +707,12 @@ public class SwingUI {
          * {@code Term_gotoxy} first, which rejects a negative {@code x} outright, so
          * {@code Term_addstr} never runs and nothing is drawn.
          *
+         * <p>A glyph above {@code 0xFFFF} takes one cell, though it is two {@code char}s long. C
+         * gets the same by turning the text into {@code wchar_t}s before it counts them. A NUL
+         * ends the string, as it does in C, so nothing from there on is written.
+         *
          * <p>Function put(int, int, String, ColourEnum) coded on 260830, commented in full on
-         * 260916.
+         * 260916, updated on 261230 to count code points and to stop at a NUL.
          *
          * @param row    the row to write along, from the top
          * @param col    the column to start at, from the left
@@ -726,10 +721,16 @@ public class SwingUI {
          */
         public void put(int row, int col, String s, ColourEnum colour) {
             if (col < 0) return;
-            int end = col + s.length();
-            if (end > 80) end = 80;
+
+            int[] codePoints = s.codePoints().toArray();
+
+            int end = col + codePoints.length;
+            if (end > COLUMNS) end = COLUMNS;
+
             for (int i = col; i < end; i++) {
-                put(row, i, s.charAt(i - col), colour);
+                int c = codePoints[i - col];
+                if (c == 0) break;
+                put(row, i, c, colour);
             }
         }
     }

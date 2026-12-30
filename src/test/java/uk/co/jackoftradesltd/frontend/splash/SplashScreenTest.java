@@ -293,7 +293,7 @@ class SplashScreenTest {
     void splashScreenBirthNoteWritesFromColumnZero() throws Exception {
         resetBirthLine();
         SwingUI swingUI = new SwingUI(null, null, null);
-        swingUI.getActiveWindow().add(swingUI.new JPanelArea());
+        swingUI.getActiveWindow().add(new SwingUI.JPanelArea());
 
         new SplashScreen(swingUI).splashScreenBirthNote("Rolling stats");
 
@@ -306,7 +306,7 @@ class SplashScreenTest {
     void splashScreenBirthNoteAdvancesOneRowPerCall() throws Exception {
         resetBirthLine();
         SwingUI swingUI = new SwingUI(null, null, null);
-        swingUI.getActiveWindow().add(swingUI.new JPanelArea());
+        swingUI.getActiveWindow().add(new SwingUI.JPanelArea());
         SplashScreen splashScreen = new SplashScreen(swingUI);
 
         splashScreen.splashScreenBirthNote("one");
@@ -322,7 +322,7 @@ class SplashScreenTest {
     void splashScreenBirthNoteWrapsAtTwentyFour() throws Exception {
         resetBirthLine();
         SwingUI swingUI = new SwingUI(null, null, null);
-        swingUI.getActiveWindow().add(swingUI.new JPanelArea());
+        swingUI.getActiveWindow().add(new SwingUI.JPanelArea());
         SplashScreen splashScreen = new SplashScreen(swingUI);
 
         // Rows 2 through 23 inclusive is 22 rows; the 22nd call lands on row 23, and the 23rd

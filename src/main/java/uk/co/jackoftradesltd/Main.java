@@ -30,10 +30,12 @@ import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.middle.game.gameengine.Core;
+import uk.co.jackoftradesltd.middle.utils.quit.Quit;
 
 import javax.swing.*;
 import java.awt.*;
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -107,16 +109,24 @@ public class Main {
      * lambda built here carries it by capturing these three parameters. That is what let the
      * options stop being a static field read from the EDT and become an ordinary argument.
      *
-     * <p><b>Two threads, and the {@code invokeLater} is the join between them.</b> Only the EDT may
-     * touch realized Swing components, so {@link SwingUI#init()} is queued onto it - but
+     * <p><b>Two threads, and the {@code invokeAndWait} is the join between them.</b> Only the EDT may
+     * touch realized Swing components, so {@link SwingUI#init()} is run on it - but
      * {@link SwingUI#startLoop()} blocks for the whole session, and blocking the EDT would freeze
      * the window it just built. So the bootstrap goes to the EDT and the loop stays here, on the
      * thread this runnable is given to.
      *
-     * <p>Nothing waits for the queued {@code init} to finish; the loop starts immediately and could
-     * in principle receive a message before the window exists. It cannot in practice, and the
-     * reason is the handshake rather than luck: the core sends nothing until it is told to start,
-     * and {@code init} is what tells it, on its last line.
+     * <p>The loop starts only when {@code init} has finished, so there is always a window to paint
+     * into. The core does not wait for any of this. It starts loading as soon as its own thread
+     * runs, and whatever it sends early stays on this half's inbox until the loop reads it. The wait
+     * cannot deadlock, because {@code init} never waits for this thread.
+     *
+     * <p>Waiting is also what makes a failed {@code init} end the program. An exception on the EDT
+     * comes back here as an {@link InvocationTargetException}. The inner {@code try} rethrows it as a
+     * {@link RuntimeException}, which the outer {@code catch} handles; a {@code catch} beside that
+     * one could not do it, because one {@code catch} never sees what another throws. The front end is
+     * built inside the outer {@code try} for the same reason, so a machine with no display ends here
+     * too. C's {@code main()} ({@code [C] src/main.c}) likewise quits when it cannot prepare a
+     * display module.
      *
      * <p><b>The {@code catch} is this half's crash path, and it is a {@code catch} rather than an
      * {@link Thread.UncaughtExceptionHandler} for one plain reason: scope.</b> A handler installed
@@ -134,10 +144,10 @@ public class Main {
      * other: the EDT is kept alive by displayable windows, so until they go the JVM outlives both
      * halves - a running program with nothing running in it.
      *
-     * <p>The {@code catch} also tells a quit from a crash by the exception's message. {@code Quit}
-     * throws a {@code GameQuitException} with no message for a clean quit, so a {@code null}
-     * message logs nothing and means exit status 0; any message is logged at fatal as
-     * {@code angband-ui died.} and means -1. Unless {@code debug} is set, the {@code catch} then
+     * <p>The {@code catch} also tells a clean quit from everything else. {@code Quit} throws a
+     * {@code GameQuitException} with no message for a clean quit, and only that logs nothing and
+     * means exit status 0. A {@code GameQuitException} with a message, or any other exception with or
+     * without one, is logged at fatal as {@code angband-ui died.} and means -1. Unless {@code debug} is set, the {@code catch} then
      * calls {@link System#exit} straight after sending, so the JVM ends there and the
      * {@code finally}'s disposal is never reached - the windows go with the process. With
      * {@code debug} set, as {@code MainTest} does, the {@code catch} falls through to the
@@ -152,17 +162,15 @@ public class Main {
      * <p>Two limits worth knowing before they bite. Only {@link RuntimeException} is caught, so an
      * {@link Error} - {@code OutOfMemoryError}, a stack overflow - still leaves by the default
      * handler and still hangs; that is a considered line rather than an oversight, since a JVM in
-     * that state cannot be relied on to send anything. And on the paths that do reach the
+     * that state cannot be relied on to send anything. One thrown inside {@code init} is covered,
+     * because it arrives wrapped like any other failure there. And on the paths that do reach the
      * {@code finally}, the disposal only releases the EDT if <em>every</em> displayable window
      * goes: {@link SwingUI#closeDown()} walks the front end's own list, which today holds the
      * single game window, but the {@code -l} and usage frames built by {@link #displayText} are
      * not in it and neither would a dialog be.
      *
-     * <p>Outstanding: a clean quit is recognised by {@code getMessage() == null}, not by the type
-     * {@code GameQuitException}, so any other {@link RuntimeException} thrown without a message
-     * would be read as a clean quit - no log, exit status 0.
-     *
-     * <p>Function startSwingUI coded before 261015, commented in full on 261015.
+     * <p>Function startSwingUI coded before 261015, commented in full on 261015, updated on 261230
+     * to wait for {@code init} and to recognize a clean quit by its type.
      *
      * @param uiChannel     the UI thread's pair of ends - its inbox, and its way of reaching the
      *                       core
@@ -173,12 +181,17 @@ public class Main {
     private static Runnable startSwingUI(UIChannel uiChannel, EDTChannel edtChannel,
                                          StartupOptions startupOptions) {
         return () -> {
-            SwingUI swingUI = new SwingUI(uiChannel, edtChannel, startupOptions);
+            SwingUI swingUI = null;
             try {
-                SwingUtilities.invokeLater(swingUI::init);
+                swingUI = new SwingUI(uiChannel, edtChannel, startupOptions);
+                try {
+                    SwingUtilities.invokeAndWait(swingUI::init);
+                } catch (InterruptedException | InvocationTargetException e) {
+                    throw new RuntimeException(e);
+                }
                 swingUI.startLoop();
             } catch (RuntimeException e) {
-                boolean success = e.getMessage() == null;
+                boolean success = (e.getMessage() == null && e instanceof Quit.GameQuitException);
                 
                 if (!success)
                     logger.fatal("angband-ui died.", e);
@@ -188,7 +201,8 @@ public class Main {
                 if (!debug)
                     System.exit(success ? 0 : -1);
             } finally {
-                SwingUtilities.invokeLater(swingUI::closeDown);
+                if (swingUI != null)
+                    SwingUtilities.invokeLater(swingUI::closeDown);
             }
         };
     }
@@ -242,12 +256,11 @@ public class Main {
      * already exists rather than by a second one written for the purpose.
      *
      * <p>The handler covers a quit as well as a crash: a {@code GameQuitException} thrown on the
-     * core thread arrives here like any other exception. A {@code null} message is a clean quit,
-     * logged as nothing and exiting with status 0; any message is logged at fatal as
-     * {@code angband-core died.} and exits with -1. Unless {@code debug} is set, the handler
+     * core thread arrives here like any other exception. One with no message is a clean quit,
+     * logged as nothing and exiting with status 0; one with a message, or any other exception, is
+     * logged at fatal as {@code angband-core died.} and exits with -1. Unless {@code debug} is set, the handler
      * calls {@link System#exit} straight after posting {@code STOPPED}, so nothing waits for the
-     * UI half to answer. Outstanding: as in {@link #startSwingUI}, the clean quit is recognised
-     * by {@code getMessage() == null} rather than by the exception's type.
+     * UI half to answer.
      *
      * <p>It is installed <em>before</em> {@link Thread#start()}, which is the whole reason those
      * two lines are separated. A handler set afterwards is a race: a thread that dies in its first
@@ -300,7 +313,8 @@ public class Main {
      * create refuses it. A rejected one logs the message at fatal, prints it to
      * {@code System.err} and exits with status -1, before any thread has been created.
      *
-     * <p>Function main coded before 261015, commented in full on 261203.
+     * <p>Function main coded before 261015, commented in full on 261203, updated on 261230 to recognize
+     * a clean quit by its type.
      *
      * @param args the raw command line
      */
@@ -392,7 +406,7 @@ public class Main {
         Thread coreThread = new Thread(startCore(channels.coreChannel(), options), "angband-core");
 
         coreThread.setUncaughtExceptionHandler((t, e) -> {
-            boolean success = e.getMessage() == null;
+            boolean success = (e.getMessage() == null && e instanceof Quit.GameQuitException);
             if (!success)
                 logger.fatal("{} died.", t.getName(), e);
             channels.coreChannel().coreSender().send(new CoreMessage.LifecycleCoreMessage(CoreLifecycleEvent.STOPPED));

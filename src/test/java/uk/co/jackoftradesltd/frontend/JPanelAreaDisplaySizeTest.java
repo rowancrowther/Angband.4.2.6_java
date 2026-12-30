@@ -23,11 +23,9 @@ import org.junit.jupiter.api.Timeout;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
-import java.awt.*;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
  * {@link SwingUI.JPanelArea#getDisplayWidth} and {@link SwingUI.JPanelArea#getDisplayHeight},
@@ -36,8 +34,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * pointer is unset - the same values these getters always return, since {@link
  * SwingUI.JPanelArea#display} has no unset state of its own.
  *
- * <p><b>Constructing a {@code JPanelArea} means constructing a {@code SwingUI}</b>, the same
- * reason {@link JPanelAreaEraseTest} needs a display.
+ * <p>A panel is built on its own, with no window round it, so none of this needs a display.
  *
  * @author Rowan Crowther
  */
@@ -48,11 +45,7 @@ class JPanelAreaDisplaySizeTest {
 
     @BeforeEach
     void buildAnArea() {
-        assumeFalse(GraphicsEnvironment.isHeadless(),
-                "needs a display: constructing a JPanelArea constructs the SwingUI enclosing it");
-
-        SwingUI swingUi = new SwingUI(null, null, null);
-        area = swingUi.new JPanelArea();
+        area = new SwingUI.JPanelArea();
     }
 
     /**

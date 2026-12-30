@@ -24,7 +24,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 
-import java.awt.GraphicsEnvironment;
+import java.awt.*;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -52,7 +52,7 @@ class WindowCharacterSizeTest {
 
         SwingUI swingUi = new SwingUI(null, null, null);
         window = swingUi.getActiveWindow();
-        window.add(swingUi.new JPanelArea());
+        window.add(new SwingUI.JPanelArea());
     }
 
     /**

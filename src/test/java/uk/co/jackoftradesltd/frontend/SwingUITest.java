@@ -20,18 +20,22 @@ package uk.co.jackoftradesltd.frontend;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import uk.co.jackoftradesltd.channel.Channels;
+import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
+import uk.co.jackoftradesltd.channel.messages.UIMessage;
 import uk.co.jackoftradesltd.frontend.screen.Window;
 
-import javax.swing.SwingUtilities;
-import java.awt.GraphicsEnvironment;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.WindowEvent;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * What is left of {@code SwingUI}'s shutdown once stage 3 has taken the rest away.
+ * {@code SwingUI} at its two ends: {@link SwingUI#init()} putting the window up, and
+ * {@link SwingUI#closeDown()} taking it away.
  *
  * <p>{@link SwingUI#closeDown()} used to stop the game thread and call {@code System.exit}; it now
  * disposes windows and nothing else, and the two things it no longer does are as much the subject
@@ -41,13 +45,14 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * is "the runner did not die" deserves to say so.
  *
  * <p>Building any {@code SwingUI} builds a {@code JFrame}, so everything here is skipped where
- * there is no display. Nothing is ever made visible - {@code pack()} realises the frame, which is
- * all {@code dispose()} needs to have something to undo.
+ * there is no display. The {@code closeDown} tests never show the window - {@code pack()} realizes
+ * the frame, which is all {@code dispose()} needs to have something to undo. The {@code init} tests
+ * do show it, for a moment, because showing it is part of what {@code init} does.
  *
- * <p>{@code init} is not covered. It measures fonts, installs a core-side status display into a
- * global holder, and starts two threads, which is a wiring test needing a real front end rather
- * than a unit test; the traffic it sets up is covered from the other side, in
- * {@code UILoopTest} and {@code EnterInitWiringTest}.
+ * <p>What happens to the messages afterwards is covered from the other side, in {@code UILoopTest},
+ * and a failed {@code init} is covered in {@code MainTest}.
+ *
+ * <p>Class SwingUITest coded before 261230, comment updated on 261230 when {@code init} was covered.
  *
  * @author Rowan Crowther
  */
@@ -55,13 +60,13 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 class SwingUITest {
 
     /**
-     * Builds a front end with its window realised, so there is something for a disposal to do.
+     * Builds a front end with its window realized, so there is something for a disposal to do.
      *
      * <p>Three {@code null}s are deliberate. Nothing on the shutdown path touches the channels -
      * {@code closeDown} disposes windows and sends nothing - so passing real ends would hide it if
      * that ever changed back, and would need a matching reader to keep the queues from filling.
      */
-    private static SwingUI realisedFrontEnd() throws Exception {
+    private static SwingUI realizedFrontEnd() throws Exception {
         SwingUI swingUI = new SwingUI(null, null, null);
 
         SwingUtilities.invokeAndWait(() -> swingUI.getActiveWindow().pack());
@@ -82,10 +87,10 @@ class SwingUITest {
      */
     @Test
     void closeDownDisposesTheWindow() throws Exception {
-        SwingUI swingUI = realisedFrontEnd();
+        SwingUI swingUI = realizedFrontEnd();
         Window window = swingUI.getActiveWindow();
 
-        assertTrue(window.isDisplayable(), "the fixture should start with a realised window");
+        assertTrue(window.isDisplayable(), "the fixture should start with a realized window");
 
         SwingUtilities.invokeAndWait(swingUI::closeDown);
 
@@ -104,7 +109,7 @@ class SwingUITest {
      */
     @Test
     void closeDownDoesNotExitTheProcess() throws Exception {
-        SwingUI swingUI = realisedFrontEnd();
+        SwingUI swingUI = realizedFrontEnd();
 
         SwingUtilities.invokeAndWait(swingUI::closeDown);
 
@@ -118,12 +123,70 @@ class SwingUITest {
      */
     @Test
     void closeDownIsSafeToRepeat() throws Exception {
-        SwingUI swingUI = realisedFrontEnd();
+        SwingUI swingUI = realizedFrontEnd();
         Window window = swingUI.getActiveWindow();
 
         SwingUtilities.invokeAndWait(swingUI::closeDown);
         SwingUtilities.invokeAndWait(swingUI::closeDown);
 
         assertFalse(window.isDisplayable(), "the window should stay disposed");
+    }
+
+    /**
+     * {@code init} shows a window holding an 80 by 24 grid, measured in cells of the chosen font,
+     * and then tells the core it is up.
+     *
+     * <p>The size is checked on the grid's preferred size, which is what {@code pack()} works from,
+     * because a window manager may give the window itself a different one.
+     *
+     * <p>Function initShowsTheGridAndSendsStart coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void initShowsTheGridAndSendsStart() throws Exception {
+        Channels channels = Channels.create();
+        SwingUI swingUI = new SwingUI(channels.uiChannel(), channels.edtChannel(), null);
+        Window window = swingUI.getActiveWindow();
+
+        try {
+            SwingUtilities.invokeAndWait(swingUI::init);
+
+            assertTrue(window.isVisible(), "init must show the window");
+            assertEquals(new Dimension(80 * SwingUI.JPanelArea.charWidth, 24 * SwingUI.JPanelArea.charHeight),
+                    window.getArea().getPreferredSize());
+            assertEquals(new UIMessage.LifecycleUIMessage(UILifecycleEvent.START),
+                    channels.coreChannel().coreReceiver().receive());
+        } finally {
+            SwingUtilities.invokeAndWait(swingUI::closeDown);
+        }
+    }
+
+    /**
+     * Closing the window reports it on the UI thread's inbox and leaves the window up, so the core
+     * has a chance to save first.
+     *
+     * <p>The event goes through the window rather than straight to the listener, so this also pins
+     * that {@code init} attached the listener.
+     *
+     * <p>Function closingTheWindowOnlyReportsIt coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void closingTheWindowOnlyReportsIt() throws Exception {
+        Channels channels = Channels.create();
+        SwingUI swingUI = new SwingUI(channels.uiChannel(), channels.edtChannel(), null);
+        Window window = swingUI.getActiveWindow();
+
+        try {
+            SwingUtilities.invokeAndWait(swingUI::init);
+
+            SwingUtilities.invokeAndWait(() ->
+                    window.dispatchEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSING)));
+
+            assertEquals(new UIMessage.WindowCloseRequested(),
+                    channels.uiChannel().uiReceiver().receive());
+            assertEquals(JFrame.DO_NOTHING_ON_CLOSE, window.getDefaultCloseOperation());
+            assertTrue(window.isDisplayable(), "the window must stay until the core has stopped");
+        } finally {
+            SwingUtilities.invokeAndWait(swingUI::closeDown);
+        }
     }
 }

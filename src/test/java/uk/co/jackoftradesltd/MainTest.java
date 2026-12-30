@@ -31,6 +31,7 @@ import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
+import uk.co.jackoftradesltd.channel.uichannel.UISender;
 
 import javax.swing.*;
 import java.awt.*;
@@ -43,6 +44,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -707,8 +709,8 @@ class MainTest {
      * and the event dispatch thread still holding an undisposed window, so the JVM never exited.
      * That was found by launching the game from the wrong working directory, where the data files
      * were not where the paths said; it cost a {@code kill}. The three tests below are that failure
-     * turned into assertions, and the fourth pins the {@code finally} they share with the clean
-     * path.
+     * turned into assertions, the fourth pins the {@code finally} they share with the clean
+     * path, and the fifth covers a front end that never finishes starting.
      *
      * <p><b>The body is reached by reflection, and that is a statement about the code rather than a
      * trick.</b> {@code startSwingUI} is {@code private static} and its {@code SwingUI} is a local
@@ -811,12 +813,22 @@ class MainTest {
          * @throws Exception if the private factory cannot be reached
          */
         private void startTheUiHalf() throws Exception {
+            startTheUiHalf(channels.uiChannel());
+        }
+
+        /**
+         * As {@link #startTheUiHalf()}, with a channel of the caller's choosing.
+         *
+         * @param uiChannel the UI half's pair of ends
+         * @throws Exception if the private factory cannot be reached
+         */
+        private void startTheUiHalf(UIChannel uiChannel) throws Exception {
             Method factory = Main.class.getDeclaredMethod("startSwingUI",
                     UIChannel.class, EDTChannel.class, StartupOptions.class);
             factory.setAccessible(true);
 
             Runnable body = (Runnable) factory.invoke(null,
-                    channels.uiChannel(), channels.edtChannel(), NO_OPTIONS);
+                    uiChannel, channels.edtChannel(), NO_OPTIONS);
 
             uiThread = new Thread(body, "angband-ui-under-test");
             uiThread.setUncaughtExceptionHandler((thread, thrown) -> escaped.set(thrown));
@@ -965,6 +977,42 @@ class MainTest {
             assertFalse(uiThread.isAlive(), "STOPPED ends the loop and so the thread");
             assertTrue(awaitDisposalOf(window), "the windows go on the ordinary path as well");
             assertNull(escaped.get(), "disposing an already-disposed window must not throw");
+        }
+
+        /**
+         * A front end that fails while starting takes the same crash path, though it fails on the
+         * event dispatch thread. C's {@code main()} ({@code [C] src/main.c}) likewise quits when it
+         * cannot prepare a display module.
+         *
+         * <p>{@code init} ends by sending {@code START}, so a sender that throws on {@code START}
+         * makes it fail. Left on the event dispatch thread, that failure would leave the core
+         * waiting for a front end that never arrives.
+         *
+         * <p>The exit status is not checked, because {@code System.exit} would end the test JVM.
+         *
+         * <p>Function aFailedInitSendsSaveAndStopToTheCore coded on 261230, commented in full on
+         * 261230.
+         */
+        @Test
+        void aFailedInitSendsSaveAndStopToTheCore() throws Exception {
+            LinkedBlockingQueue<UIMessage> coreInbox = new LinkedBlockingQueue<>();
+            UISender failsOnStart = new UISender(coreInbox) {
+                @Override
+                public void send(UIMessage message) {
+                    if (message.equals(new UIMessage.LifecycleUIMessage(UILifecycleEvent.START)))
+                        throw new IllegalStateException("init fails, on purpose");
+                    super.send(message);
+                }
+            };
+
+            startTheUiHalf(new UIChannel(channels.uiChannel().uiReceiver(), failsOnStart));
+
+            assertEquals(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP),
+                    coreInbox.poll(SHOULD_FINISH_MILLIS, TimeUnit.MILLISECONDS),
+                    "a front end that fails to start must still tell the core to stop");
+            uiThread.join(SHOULD_FINISH_MILLIS);
+            assertFalse(uiThread.isAlive(), "the UI thread must finish");
+            assertNull(escaped.get(), "the failure should be caught in the body");
         }
     }
 

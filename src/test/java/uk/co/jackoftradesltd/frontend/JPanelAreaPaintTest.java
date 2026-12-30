@@ -32,6 +32,7 @@ import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
@@ -43,10 +44,10 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * has the expected text drawn at the cell's position. That catches a glyph drawn as its number,
  * which fills the screen with {@code 32}s where the spaces are.
  *
- * <p><b>Constructing a {@code JPanelArea} means constructing a {@code SwingUI}</b>, the same
- * reason {@link JPanelAreaDisplaySizeTest} needs a display.
+ * <p>The panel is built on its own and painted into an image, so none of this needs a display.
  *
- * <p>Class JPanelAreaPaintTest coded on 261228, commented in full on 261228.
+ * <p>Class JPanelAreaPaintTest coded on 261228, commented in full on 261228, updated on 261230 with
+ * the edge, null-cell and wrong-size cases.
  *
  * @author Rowan Crowther
  */
@@ -67,16 +68,13 @@ class JPanelAreaPaintTest {
 
     @BeforeEach
     void buildAnArea() {
-        assumeFalse(GraphicsEnvironment.isHeadless(),
-                "needs a display: constructing a JPanelArea constructs the SwingUI enclosing it");
-
         savedFont = SwingUI.JPanelArea.font;
         savedWidth = SwingUI.JPanelArea.charWidth;
         savedHeight = SwingUI.JPanelArea.charHeight;
         savedAscent = SwingUI.JPanelArea.charAscent;
 
         Colour.init();
-        area = new SwingUI(null, null, null).new JPanelArea();
+        area = new SwingUI.JPanelArea();
 
         Font font = new Font(Font.MONOSPACED, Font.PLAIN, 16);
         FontMetrics metrics = area.getFontMetrics(font);
@@ -118,21 +116,33 @@ class JPanelAreaPaintTest {
      * A black screen with {@code text} drawn at ({@link #ROW}, {@link #COL}) and nothing else.
      */
     private int[] blackScreenWith(String text, ColourEnum colour) {
+        return blackScreenWith(text, colour, ROW, COL);
+    }
+
+    /**
+     * A black screen with {@code text} drawn at the given cell and nothing else.
+     */
+    private int[] blackScreenWith(String text, ColourEnum colour, int row, int col) {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
         g.setFont(SwingUI.JPanelArea.font);
         g.setColor(Colour.getColour(colour));
-        BasicGraphicsUtils.drawString(g, text, -1, COL * SwingUI.JPanelArea.charWidth,
-                ROW * SwingUI.JPanelArea.charHeight + SwingUI.JPanelArea.charAscent);
+        BasicGraphicsUtils.drawString(g, text, -1, col * SwingUI.JPanelArea.charWidth,
+                row * SwingUI.JPanelArea.charHeight + SwingUI.JPanelArea.charAscent);
         g.dispose();
         return pixels(image);
     }
 
-    private void showOnly(int codePoint, ColourEnum colour) {
+    private static AngbandDisplayCharacter[][] blankCells() {
         AngbandDisplayCharacter[][] cells = new AngbandDisplayCharacter[24][80];
         for (AngbandDisplayCharacter[] line : cells) {
             Arrays.fill(line, AngbandDisplayCharacter.blank);
         }
+        return cells;
+    }
+
+    private void showOnly(int codePoint, ColourEnum colour) {
+        AngbandDisplayCharacter[][] cells = blankCells();
         cells[ROW][COL] = new AngbandDisplayCharacter(codePoint, colour);
         area.setChars(cells);
     }
@@ -169,5 +179,88 @@ class JPanelAreaPaintTest {
         assumeFalse(Arrays.stream(expected).allMatch(pixel -> pixel == 0xFF000000),
                 "the font draws nothing for this glyph, so there is nothing to compare");
         assertArrayEquals(expected, painted());
+    }
+
+    /**
+     * A cell nothing was ever written to is black, as an unwritten cell of a C terminal is. The
+     * title screen depends on it: its grid starts with every cell {@code null}.
+     *
+     * <p>Function aNullCellIsPaintedBlack coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void aNullCellIsPaintedBlack() {
+        AngbandDisplayCharacter[][] cells = new AngbandDisplayCharacter[24][80];
+        cells[ROW][COL] = new AngbandDisplayCharacter('H', ColourEnum.COLOUR_WHITE);
+        area.setChars(cells);
+
+        assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE), painted());
+    }
+
+    /**
+     * At exactly 80 by 24 cells the bottom right cell fits. Row 23 carries the loading notes, so
+     * losing it would show.
+     *
+     * <p>Function theLastCellIsPaintedAtTheExactSize coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void theLastCellIsPaintedAtTheExactSize() {
+        AngbandDisplayCharacter[][] cells = blankCells();
+        cells[23][79] = new AngbandDisplayCharacter('H', ColourEnum.COLOUR_WHITE);
+        area.setChars(cells);
+
+        assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE, 23, 79), painted());
+    }
+
+    /**
+     * A panel one pixel too narrow loses its last column and nothing else: the row below is still
+     * drawn.
+     *
+     * <p>Function aPanelTooNarrowLosesOnlyItsLastColumn coded on 261230, commented in full on
+     * 261230.
+     */
+    @Test
+    void aPanelTooNarrowLosesOnlyItsLastColumn() {
+        AngbandDisplayCharacter[][] cells = blankCells();
+        cells[ROW - 1][79] = new AngbandDisplayCharacter('X', ColourEnum.COLOUR_WHITE);
+        cells[ROW][COL] = new AngbandDisplayCharacter('H', ColourEnum.COLOUR_WHITE);
+        area.setChars(cells);
+        area.setSize(width - 1, height);
+
+        assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE), painted());
+    }
+
+    /**
+     * A panel one pixel too short loses its last row and nothing else.
+     *
+     * <p>Function aPanelTooShortLosesOnlyItsLastRow coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void aPanelTooShortLosesOnlyItsLastRow() {
+        AngbandDisplayCharacter[][] cells = blankCells();
+        cells[23][COL] = new AngbandDisplayCharacter('X', ColourEnum.COLOUR_WHITE);
+        cells[ROW][COL] = new AngbandDisplayCharacter('H', ColourEnum.COLOUR_WHITE);
+        area.setChars(cells);
+        area.setSize(width, height - 1);
+
+        assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE), painted());
+    }
+
+    /**
+     * A grid of the wrong size is refused in either direction, and the panel keeps the screen it
+     * had.
+     *
+     * <p>Function setCharsRefusesAGridOfTheWrongSize coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void setCharsRefusesAGridOfTheWrongSize() {
+        showOnly('H', ColourEnum.COLOUR_WHITE);
+
+        for (int[] size : new int[][]{{23, 80}, {25, 80}, {24, 79}, {24, 81}}) {
+            assertThrows(IllegalStateException.class,
+                    () -> area.setChars(new AngbandDisplayCharacter[size[0]][size[1]]),
+                    size[0] + " rows by " + size[1] + " columns");
+        }
+
+        assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE), painted());
     }
 }

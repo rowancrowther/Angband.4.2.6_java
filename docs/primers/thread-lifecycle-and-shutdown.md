@@ -1,7 +1,7 @@
 # Primer: thread lifecycle and shutdown
 
 *A primer from the menu in `Architecture_migration.md`. Written at the end of stage 4, against `Main`, `Core`,
-`UILoop` and the handshake stage 3 built.*
+`UILoop` and the handshake stage 3 built. Section 6 updated on 2026-12-30, when a failed start began to end the program.*
 
 Every other primer is about how the two halves talk while the game is running. This one is about how the program
 *stops* — which turns out to be the same question as "what keeps a JVM alive?", asked backwards.
@@ -203,11 +203,18 @@ shutdown path that already exists, rather than building a second one. That is wh
 
 ```java
 coreThread.setUncaughtExceptionHandler((t, e) -> {
-    logger.fatal("{} died.", t.getName(), e);
+    boolean success = (e.getMessage() == null && e instanceof Quit.GameQuitException);
+    if (!success)
+        logger.fatal("{} died.", t.getName(), e);
     channels.coreChannel().coreSender()
             .send(new CoreMessage.LifecycleCoreMessage(CoreLifecycleEvent.STOPPED));
+    if (!debug) System.exit(success ? 0 : -1);
 });
 ```
+
+`success` is there because a quit arrives the same way as a crash. `Quit` ends the game by throwing a
+`GameQuitException`, and one with no message is C's `quit(NULL)`: nothing logged, exit status 0. Everything else is a
+failure. `debug` is only set by tests, which would otherwise lose their own JVM to the `System.exit`.
 
 **Install it before `start()`.** A handler set afterwards is a race — a thread that dies immediately dies before its
 handler exists, and the default one prints to `System.err` instead. That is the whole reason the `new Thread`
@@ -221,37 +228,58 @@ handler installed on the thread from `main` would have nothing to call. The catc
 
 ```java
 return () -> {
-    SwingUI swingUI = new SwingUI(uiChannel, edtChannel, startupOptions);
+    SwingUI swingUI = null;
     try {
-        SwingUtilities.invokeLater(swingUI::init);
+        swingUI = new SwingUI(uiChannel, edtChannel, startupOptions);
+        try {
+            SwingUtilities.invokeAndWait(swingUI::init);
+        } catch (InterruptedException | InvocationTargetException e) {
+            throw new RuntimeException(e);
+        }
         swingUI.startLoop();
     } catch (RuntimeException e) {
-        logger.fatal("angband-ui died.", e);
+        boolean success = (e.getMessage() == null && e instanceof Quit.GameQuitException);
+
+        if (!success)
+            logger.fatal("angband-ui died.", e);
+
         uiChannel.uiSender().send(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP));
+
+        if (!debug)
+            System.exit(success ? 0 : -1);
     } finally {
-        SwingUtilities.invokeLater(swingUI::closeDown);
+        if (swingUI != null)
+            SwingUtilities.invokeLater(swingUI::closeDown);
     }
 };
 ```
 
-Catching it here also means the thread ends by *returning* rather than by throwing, so there is nothing left for a
-handler to do. Neither shape is the correct one in general: each is simply where the thing that needs shutting down is
-in scope.
+Catching it here also means the thread ends in the `catch`, or by *returning* when `debug` is set, rather than by
+throwing, so there is nothing left for a handler to do. Neither shape is the correct one in general: each is simply
+where the thing that needs shutting down is in scope.
 
-Three details in that block worth reading deliberately:
+Five details in that block worth reading deliberately:
 
+- **`invokeAndWait`, not `invokeLater`.** `init` runs on the EDT, and an exception there never reaches this thread by
+  itself. `invokeLater` would leave the failure on the EDT and both halves waiting for a window that never came.
+  `invokeAndWait` hands it back as an `InvocationTargetException`. It is safe to wait because `init` never waits for this
+  thread.
+- **The inner `try` is not decoration.** One `catch` never handles what another `catch` on the same `try` throws, so the
+  rethrow has to happen inside the outer `try` to reach the crash path. The constructor is inside it too, so a machine
+  with no display ends the program instead of hanging it.
 - **Nothing waits for the reply.** The `STOPPED` the core sends back lands on an inbox whose reader has died, and rests
   there unread. That is fine, and it is the unbounded queue paying off: a send that cannot block cannot deadlock a
   thread that is already on its way out.
 - **The disposal is in `finally` because it is owed on the clean path too**, where `startLoop()` returns normally after
   `UILoop` has queued a `closeDown` of its own. Disposing twice does nothing; disposing never hangs the program. The
   duplicate is the right way to be wrong.
-- **`RuntimeException`, not `Throwable`.** An `Error` still escapes and still hangs. That is a considered line: a JVM
-  that has just thrown `OutOfMemoryError` cannot be relied on to send a message or paint a frame.
+- **`RuntimeException`, not `Throwable`.** An `Error` on this thread still escapes and still hangs. That is a considered
+  line: a JVM that has just thrown `OutOfMemoryError` cannot be relied on to send a message or paint a frame. One thrown
+  inside `init` is caught, because `invokeAndWait` wraps it like any other failure there.
 
 One question this does *not* settle, and C asks it too: whether a `STOPPED` that follows a crash should look identical
-to one that follows a clean quit. Today it does. C keeps the distinction in `quit_aux`, and Chapter 8 — where
-`SAVE_AND_STOP` acquires a real save to perform — is when the port will have to have an opinion.
+to one that follows a clean quit. Today the message does; only the log and the exit status differ. Chapter 8 — where
+`SAVE_AND_STOP` acquires a real save to perform — is when the port will have to have an opinion about the message too.
 
 ## 7. What C does instead, briefly
 

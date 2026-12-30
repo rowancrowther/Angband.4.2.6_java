@@ -10,8 +10,9 @@ It assumes that it can be launched from a terminal.
 2. Main sorts through the incoming parameters, and processes them, displaying for the -l (list characters) and default
    (show usage) in windows which occur prior to there being a core thread or a UI thread.
 3. It should be noted that the incoming parameter '-d' (change one of the directories) can cause errors, which are
-   logged and then sent to System.err, followed by a System.exit (1). This is the only System.exit left in the program,
-   and it is only reachable before either thread exists.
+   logged and then sent to System.err, followed by a System.exit (-1). This one is only reachable before either thread
+   exists. AngbandDirs.setDirectory has another, for an unknown directory name, but Main has already refused those. The
+   remaining two are in the crash handlers, one for each half (steps 7 and 13).
 4. Main builds the startup options, as a local rather than a field: both halves are handed their own reference, so
    nothing needs to be published across threads afterwards.
 5. Main creates the channels (Channels.create ()). This is the only place the two queues come into existence, and so the
@@ -25,28 +26,31 @@ It assumes that it can be launched from a terminal.
    constructed by the other; Main is the only class that names both.
 7. Main installs an uncaught exception handler on the core thread — before starting it, since a handler installed
    afterwards can be missed by a thread that dies immediately. The handler sends the "stopped" the dying thread did not
-   live to send, so a crash leaves by the shutdown path that already exists. The UI half's equivalent is a try/catch
-   inside its own body (step 8), because the front end it must shut down is not visible from here.
+   live to send, then calls System.exit: status 0 for a clean quit, -1 for anything else. The UI half's
+   equivalent is a try/catch inside its own body (step 13), because the front end it must shut down is not visible from
+   here.
 8. Main starts both threads, and then joins both. Main outlives the whole session and does no game work itself. Waiting
-   is what makes "the core finished before the process did" a guarantee rather than a hope, and it is why nothing on
-   either half calls System.exit: the program ends by running out of threads.
+   is what makes "the core finished before the process did" a guarantee rather than a hope. On an ordinary shutdown
+   nothing calls System.exit: the program ends by running out of threads. A quit or a crash is the exception, and ends
+   the program from its handler without waiting for the other half. *(Steps 3, 7 and 8 updated 2026-12-30.)*
 
 #### The UI thread (angband-ui) ####
 
 9. The UI body creates the SwingUI, which creates a new ArrayList for windows, creates a new main window and adds it to
    the list, then sets activeWindow to be the main window. It also builds the UILoop it will later become. It holds no
    handle on the core, and has no way to obtain one.
-10. The UI body queues SwingUI.init on the EDT (SwingUtilities.invokeLater) and does not wait for it.
+10. The UI body runs SwingUI.init on the EDT and waits for it to finish (SwingUtilities.invokeAndWait). If init fails, the
+    exception comes back to this thread and ends the program (step 13). *(Steps 10 to 13 updated 2026-12-30.)*
 11. The EDT initialises the activeWindow.
     1. It sets the colour system, chooses the font (TerminalVector if present, else the platform monospace) and sizes
        the window as 80x24 cells of that font's 'M'.
     2. It sets the window to DO_NOTHING_ON_CLOSE, sets the title, registers the window listener, adds a main panel,
        packs and shows the window.
-    3. On its last line it sends "start" to the core. The display is up, so the core may begin; nothing enforces that
-       ordering and nothing needs to, since the channel buffers.
-12. Meanwhile the UI body calls startLoop, and the thread spends the rest of the session inside UILoop.loop, blocked on
-    its inbox. Two writers reach that inbox — the core, and the EDT — so it is the one place where a raw AWT event
-    becomes a message the core understands.
+    3. On its last line it sends "start" to the core. The core does not wait for it: it has been loading since
+       its own thread started, and anything it sends early waits on the UI thread's inbox.
+12. Once init has finished, the UI body calls startLoop, and the thread spends the rest of the session inside
+    UILoop.loop, blocked on its inbox. Two writers reach that inbox — the core, and the EDT — so it is the one place
+    where a raw AWT event becomes a message the core understands.
     1. On EVENT_ENTER_INIT it reads and parses lib/screens/news.txt into a SplashScreen and paints the title screen.
     2. On EVENT_INITSTATUS it paints a progress note onto that same grid.
     3. On WindowCloseRequested it sends "saveAndStop" to the core. This is the whole of the translation the EDT was kept
@@ -56,9 +60,11 @@ It assumes that it can be launched from a terminal.
        silently.
     6. The painting is not done here. Window.display and SplashScreen's methods each do their own invokeLater, so the
        hop onto the EDT is a property of the painting call rather than something this loop has to remember.
-13. If anything the loop throws escapes, the UI body catches it, sends "saveAndStop" so the core is not left waiting for
-    a front end that no longer exists, and disposes the windows in a finally — which is also what disposes them on the
-    ordinary path. Disposing twice is harmless; not disposing at all leaves the EDT holding a dead program open.
+13. If building the front end, init or the loop throws a RuntimeException, or init fails in any way, the UI body catches
+    it, sends "saveAndStop" so the core is not left waiting for a front end that no longer exists, and calls System.exit:
+    status 0 for a clean quit, -1 for anything else. A finally disposes the windows on the ordinary path, and after a
+    crash in the tests, which switch the exit off. Disposing twice is harmless; not disposing at all leaves the EDT
+    holding a dead program open.
 
 #### The core thread (angband-core) ####
 

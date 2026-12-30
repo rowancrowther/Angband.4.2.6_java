@@ -126,15 +126,25 @@ public class Term {
     private ArrayList<Event> keyQueue;
 
     /**
-     * Index of the next event to read from {@link #keyQueue}.
+     * Index of the next free slot to write into {@link #keyQueue}: C's {@code key_head}, where
+     * {@code Term_keypress()} and {@code Term_mousepress()} in {@code ui-term.c} store a new event.
+     * The queue is empty when this equals {@link #keyTail}.
+     *
+     * <p>Field keyHead coded before 261230, commented in full on 261230.
      */
     private int keyHead;
     /**
-     * Index of the next free slot to write into {@link #keyQueue}.
+     * Index of the next event to read from {@link #keyQueue}: C's {@code key_tail}, where
+     * {@code Term_inkey()} in {@code ui-term.c} takes the oldest event. {@code Term_event_push()}
+     * steps it back by one to put an event at the front of the queue.
+     *
+     * <p>Field keyTail coded before 261230, commented in full on 261230.
      */
     private int keyTail;
     /**
-     * Insertion point for "extra"/priority events pushed to the front.
+     * The port of C's {@code key_xtra}, which {@code ui-term.h} declares and nothing in C uses.
+     *
+     * <p>Field keyXtra coded before 261230, commented in full on 261230.
      */
     private int keyXtra;
     /**

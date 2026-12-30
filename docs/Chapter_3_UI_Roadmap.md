@@ -330,8 +330,9 @@ Six stages, none of which reads a key. Every one is exercisable by sending event
   which identified the same gap (`docs/implementation/260820_redraw_drain.md:157`)
 - [X] `UIBirth.uiEnterBirthscreen` (`UIBirth.java:106`) to send the quickstart flag rather than a bare
   `SimpleCoreMessage`
-- [X] `BirthEvents.enterBirth` (`BirthEvents.java:71`) to take it and hold it — nothing reads it until Part 2, and that
-  is fine; it is one boolean
+- [ ] `BirthEvents.enterBirth` (`BirthEvents.java`) to take it and hold it — nothing reads it until Part 2, and that
+  is fine; it is one boolean. *Unticked 2026-12-30:* it takes the flag but only logs it. `UILoop` builds a new
+  `BirthEvents` for each message, so a field there would be lost at once; the instance has to outlive the message first
 - [X] Decide whether `EventDataBirthStage` is kept, given it ports an unused C struct
 
 ## D2 — Screen primitives *(no dependencies)*
@@ -402,8 +403,8 @@ Built with no caller — Part 2's `textui_do_birth` supplies one.
 
 - [ ] `ui_enter_birthscreen` (`[C] ui-birth.c:1784`) → `setup_menus`, replacing the log line at
   `UIBirth.java:107`
-- [ ] `ui_leave_birthscreen` (`:1794`) → `free_birth_menus`, and the split `BirthEvents.java:81`
-  already flags: naming the savefile is core work C happens to do from a UI file
+- [ ] `ui_leave_birthscreen` (`:1794`) → `free_birth_menus`, and the split the Javadoc of
+  `BirthEvents.leaveBirth` already flags: naming the savefile is core work C happens to do from a UI file
 
 ## D7 — Tests *(alongside D1–D6)*
 
@@ -433,7 +434,7 @@ Every message the port sends today is a one-way report: the core says what happe
 all paint-and-return). Birth is the first exchange where the core must *wait*
 for an answer, and it is not one answer but a conversation of a dozen or more, each of which changes core state that the
 next screen displays. `UIBirth`'s Javadoc flags this at `UIBirth.java:60`, and
-`BirthEvents` at `:38`.
+the class Javadoc of `BirthEvents` points here.
 
 - **The loop stays UI-side** (closest to C). `BirthEvents` owns the stage machine and sends each command over
   `coreQueue`; the core's `CommandGetter` blocks on that queue in `CTX_BIRTH`. Preserves C's structure exactly,

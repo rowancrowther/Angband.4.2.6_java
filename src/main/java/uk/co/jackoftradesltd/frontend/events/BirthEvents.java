@@ -22,8 +22,8 @@ import org.apache.logging.log4j.Logger;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 
 /**
- * The front end's half of character creation's two ends: putting the birth screen up, and taking it
- * down once a character exists. The UI-side port of {@code ui_enter_birthscreen} and
+ * The front end's receiver for character creation's two ends, which so far only logs that each has
+ * arrived. The UI-side port of {@code ui_enter_birthscreen} and
  * {@code ui_leave_birthscreen} ({@code [C] src/ui-birth.c}).
  *
  * <p>Separate from {@link MainEvents} because birth is separate in C - {@code ui-birth.c}
@@ -36,44 +36,61 @@ import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
  * exists so that stage 5's split covers every event rather than most of them, and so the drawing
  * has a home before it is written.
  *
- * <p><b>This is the pair to be careful with.</b> The other five phase transitions are one-way
- * reports - the core says what happened and carries on. Birth is not: in C it is where the player
- * is first asked questions, so its real implementation needs the input boundary, where the core
- * sends a request and blocks on the UI channel for the reply. That is Chapter 3's design set piece,
- * and the empty method below is deliberately not a head start on it: forwarding the event is
- * settled, and how the answer travels back is not.
+ * <p><b>The questions come between the two events, not in them.</b> Both events are one-way
+ * reports. In C the first handler stores the quickstart flag and builds the menus, the second frees
+ * them, and neither asks the player anything. The asking is done by {@code textui_do_birth}, whose
+ * execution causes both events and which is not ported here. Who owns that loop when the core and the front end
+ * are on separate threads is undecided, and is deferred to Chapter 5 with the rest of the input:
+ * see {@code docs/Chapter_3_UI_Roadmap.md}.
+ *
+ * <p>Class BirthEvents coded before 261230, commented in full on 261230.
  *
  * @author Rowan Crowther
  */
 public class BirthEvents {
     /**
      * Logger for the two transitions, which is currently all these methods do.
+     *
+     * <p>Field logger coded before 261230.
      */
     private static final Logger logger = LogManager.getLogger();
 
     /**
      * Builds the receiver. Nothing to wire, for the reason {@link MainEvents#MainEvents()} gives.
+     *
+     * <p>Function BirthEvents coded before 261230.
      */
     public BirthEvents() {
     }
 
     /**
-     * Character creation is starting: put the birth screen up. The port of
+     * Logs that character creation is starting, with the quickstart flag. The port of
      * {@code ui_enter_birthscreen} ({@code [C] src/ui-birth.c}), which reads
      * {@code data->flag} into the {@code quickstart_allowed} global and then calls
      * {@code setup_menus()}.
      *
      * <p><b>The flag is the interesting half.</b> C carries "may this player quickstart?" on the
      * event payload, and so does the port: the event arrives as a {@code GameEventCoreMessage}
-     * whose payload is an {@code EventDataBoolean}. So far this method only logs the payload,
-     * because nothing draws the menus the flag decides between.
+     * whose payload is an {@code EventDataBoolean}. So far this method only logs the payload.
      *
-     * <p>Function enterBirth coded before 261225, commented in full on 261225.
+     * <p>The flag does not affect the menus: {@code setup_menus()} builds the race, class and roller
+     * menus whatever it says. {@code textui_do_birth} reads it later, to choose whether birth opens
+     * with the quickstart question or with the choice of race.
+     *
+     * <p>Function enterBirth coded before 261225, commented in full on 261225, updated on 261230
+     * once a {@code null} payload was refused by name.
      *
      * @param data the quickstart flag, C's {@code data->flag}; must not be {@code null}
+     * @throws IllegalArgumentException if {@code data} is {@code null}
      */
     public void enterBirth(GameEventData data) {
-        logger.info("Executing EVENT_ENTER_BIRTH\nEvent data: {}", data.toString());
+        if (data != null)
+            logger.info("Executing EVENT_ENTER_BIRTH\nEvent data: {}", data.toString());
+        else {
+            String message = "No GameEventData provided for the enterBirth event";
+            logger.fatal(message);
+            throw new IllegalArgumentException(message);
+        }
     }
 
     /**
@@ -84,6 +101,8 @@ public class BirthEvents {
      * <p>Only the second of those belongs on this side. Naming the savefile is core work that C
      * happens to do from a UI file - the port should not inherit that, and this method is the
      * place the split gets decided when birth is written.
+     *
+     * <p>Function leaveBirth coded before 261230.
      */
     public void leaveBirth() {
         logger.info("Executing EVENT_LEAVE_BIRTH");

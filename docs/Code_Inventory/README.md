@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7295 items.
-- Checked (every one of the four boxes ticked): 264 of 633 files, 2081 of 7295 items.
+- Checked (every one of the four boxes ticked): 265 of 633 files, 2086 of 7295 items.
 
 ## Packages
 
@@ -84,7 +84,7 @@
 - [x] [`frontend`](frontend.md) — 2 files, 33 items
 - [x] [`frontend/colour`](frontend_colour.md) — 4 files, 25 items
 - [x] [`frontend/entries`](frontend_entries.md) — 4 files, 110 items
-- [X] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
+- [x] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
 - [ ] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [ ] [`frontend/globals`](frontend_globals.md) — 1 files, 8 items
 - [ ] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 2 files, 19 items
@@ -149,13 +149,6 @@
 
 ## Last merge
 
-- 8327 ticked boxes carried over onto matching items.
+- 8347 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_entries_enums.md → UIEntryRendererEnum.java → UIEntryRendererEnum.defaultLabelColours
-- frontend_entries_enums.md → UIEntryRendererEnum.java → UIEntryRendererEnum.defaultDigits
-- frontend_entries_enums.md → UIEntryRendererEnum.java → UIEntryRendererEnum.getDefaultDigits()
-- frontend_entries_enums.md → UIEntryRendererEnum.java → UIEntryRendererEnum.getDefaultLabelColours()
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

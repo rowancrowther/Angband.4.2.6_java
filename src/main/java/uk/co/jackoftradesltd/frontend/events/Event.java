@@ -17,20 +17,35 @@
 
 package uk.co.jackoftradesltd.frontend.events;
 
-import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.enums.UiEventType;
 
 /**
- * Marker/base type for UI events, carrying the set of {@link UiEventType}s an
- * event may represent. The Java port of the C original's {@code ui_event}
- * abstraction ({@code src/ui-event.h}); the shared {@link Flag} captures which
- * event categories are in play.
+ * One UI event, which can say what type it is: the port of the {@code type} member of C's
+ * {@code ui_event} union in {@code ui-event.h}.
+ *
+ * <p>In C the union also holds the details of a keypress (its code and modifiers) or a mouse
+ * click (its position, button and modifiers). Those are not ported here: this interface asks only
+ * for the type, and any details belong to the implementing type.
+ *
+ * <p>C's {@code term} in {@code ui-term.h} queues its pending input as an array of
+ * {@code ui_event}, {@code key_queue}; the matching queue in
+ * {@link uk.co.jackoftradesltd.frontend.screen.Term} is a list of this interface.
+ *
+ * <p>Outstanding: nothing implements this interface yet.
+ *
+ * <p>Interface Event coded before 261230, commented in full on 261230.
  *
  * @author Rowan Crowther
  */
 public interface Event {
     /**
-     * The set of event categories this event belongs to.
+     * Returns the type of this event. As in C, an event has exactly one; a combination of types,
+     * such as the {@code notify} mask of {@code menu_select()} in {@code ui-menu.c}, is a
+     * {@link uk.co.jackoftradesltd.channel.utils.Flag} of {@link UiEventType} instead.
+     *
+     * <p>Function getEventType coded on 261230, commented in full on 261230.
+     *
+     * @return the one type of this event
      */
-    Flag<UiEventType> uiEventType = new Flag<>(UiEventType.class);
+    UiEventType getEventType();
 }

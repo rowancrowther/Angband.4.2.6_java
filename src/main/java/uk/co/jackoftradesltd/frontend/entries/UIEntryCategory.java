@@ -35,13 +35,16 @@ package uk.co.jackoftradesltd.frontend.entries;
  * category whose {@code priority_set} is false the entry's {@code
  * default_priority} and sets the flag true; the ordering comparison {@code
  * cmp_desc_prio} reads only {@code priority}, never the flag. Before that
- * pass an unset category holds priority 0.
+ * pass an unset category's priority is only a placeholder: often 0, but C
+ * also stores the entry's default priority there when a record reopens an
+ * existing entry ({@code parse_entry_category}).
  *
- * <p>Unlike the C struct, which {@code UIEntry} copies by value, this class
- * is a mutable object, so {@link #copy()} exists to give each entry its own
- * instance.
+ * <p>C's {@code struct ui_entry} holds its categories by value, where this
+ * class is a mutable object, so {@link #copy()} exists to give each entry
+ * its own instance.
  *
- * <p>Class UIEntryCategory coded before 260916, commented in full on 261102.
+ * <p>Class UIEntryCategory coded before 260916, commented in full on 261102,
+ * Javadoc corrected on 261230.
  *
  * @author Rowan Crowther
  */
@@ -52,47 +55,51 @@ public class UIEntryCategory {
      * points into its global category-name table; here it is an ordinary
      * string.
      *
-     * <p>Field name coded before 260916, commented in full on 261102.
+     * <p>Field name coded before 260916, commented in full on 261102, made
+     * final on 261230.
      */
-    private String name;
+    private final String name;
     /**
      * The category's priority; only meaningful when {@link #prioritySet} is
-     * {@code true}, and 0 for a category not yet configured. The Java form of
-     * C's {@code category_reference.priority} ({@code ui-entry.c}), read by
-     * the descending-priority ordering {@code cmp_desc_prio}: the higher
-     * priority sorts first, and equal priorities fall back to the entry
-     * name.
+     * {@code true}, and a placeholder for a category not yet configured. The
+     * Java form of C's {@code category_reference.priority} ({@code
+     * ui-entry.c}), read by the descending-priority ordering {@code
+     * cmp_desc_prio}: the higher priority sorts first, and equal priorities
+     * fall back to the entry name.
      *
-     * <p>Field priority coded before 260916, commented in full on 261102.
+     * <p>Field priority coded before 260916, commented in full on 261102,
+     * Javadoc corrected on 261230.
      */
     private int priority;
     /**
      * Whether {@link #priority} has been configured for this category, as
-     * opposed to left at its unresolved default of 0. The Java form of C's
-     * {@code category_reference.priority_set} ({@code ui-entry.c}). Set true
-     * by an explicit {@code priority:} line, and by the final pass that
-     * fills in the entry's default priority.
+     * opposed to holding a placeholder. The Java form of C's {@code
+     * category_reference.priority_set} ({@code ui-entry.c}). Set true by an
+     * explicit {@code priority:} line, and by the final pass that fills in
+     * the entry's default priority.
      *
-     * <p>Field prioritySet coded before 260916, commented in full on 261102.
+     * <p>Field prioritySet coded before 260916, commented in full on 261102,
+     * Javadoc corrected on 261230.
      */
     private boolean prioritySet;
 
     /**
      * Build a resolved category reference from its name, priority and
-     * whether that priority was explicitly set. The Java form of the
+     * whether that priority has been configured. The Java form of the
      * field-by-field assignment C performs once a category's priority is
      * resolved ({@code parameterize_category_list} in {@code ui-entry.c}):
      * a set priority is stored with the flag true, an unset one is stored
      * as 0 with the flag false. The constructor stores what it is given and
-     * does not enforce that pairing, so a caller must pass 0 with {@code
-     * false} for an unset category.
+     * does not enforce that pairing; a caller may pass any placeholder with
+     * {@code false}, since the final pass replaces it with the entry's
+     * default priority.
+     *
+     * <p>Function UIEntryCategory(String, int, boolean) coded before 260916,
+     * commented in full on 261102, Javadoc corrected on 261230.
      *
      * @param name        the category's name
      * @param priority    the category's priority
-     * @param prioritySet whether {@code priority} was explicitly set
-     *
-     * <p>Function UIEntryCategory(String, int, boolean) coded before 260916,
-     * commented in full on 261102.
+     * @param prioritySet whether {@code priority} has been configured
      */
     public UIEntryCategory(String name, int priority, boolean prioritySet) {
         this.name = name;
@@ -101,53 +108,50 @@ public class UIEntryCategory {
     }
 
     /**
-     * Getter - this category's name.
-     *
-     * @return the category's name
+     * Getter - this category's name, the Java form of reading C's {@code
+     * category_reference.name} ({@code ui-entry.c}). C compares it with
+     * {@code strcmp}, so names differing only in case are different
+     * categories.
      *
      * <p>Function getName() coded before 260916, commented in full on
-     * 261102.
+     * 261230.
+     *
+     * @return the category's name
      */
     public String getName() {
         return name;
     }
 
     /**
-     * Getter - this category's priority. Only meaningful when {@link
-     * #isPrioritySet()} is {@code true}.
-     *
-     * @return the category's priority
+     * Getter - this category's priority, the Java form of reading C's {@code
+     * category_reference.priority} ({@code ui-entry.c}). Only meaningful when
+     * {@link #isPrioritySet()} is {@code true}. It may be zero or negative: the
+     * {@code negative_index} priority scheme yields the negated parameter
+     * index.
      *
      * <p>Function getPriority() coded before 260916, commented in full on
-     * 261102.
+     * 261230.
+     *
+     * @return the category's priority
      */
     public int getPriority() {
         return priority;
     }
 
     /**
-     * Getter - whether this category's priority was explicitly set.
-     *
-     * @return {@code true} if the priority was explicitly set
+     * Getter - whether this category's priority has been configured, by a
+     * {@code priority:} line or by the final pass filling in the entry's
+     * default priority. The Java form of reading C's {@code
+     * category_reference.priority_set} ({@code ui-entry.c}). A category taken
+     * from a template carries the template's flag with it.
      *
      * <p>Function isPrioritySet() coded before 260916, commented in full on
-     * 261102.
+     * 261230, Javadoc corrected on 261230.
+     *
+     * @return {@code true} if the priority has been configured
      */
     public boolean isPrioritySet() {
         return prioritySet;
-    }
-
-    /**
-     * Setter - this category's name. C assigns {@code category_reference.name}
-     * directly; there is no validation, so a {@code null} is stored as given.
-     *
-     * @param name the new category name
-     *
-     * <p>Function setName(String) coded before 260916, commented in full on
-     * 261102.
-     */
-    public void setName(String name) {
-        this.name = name;
     }
 
     /**
@@ -157,10 +161,10 @@ public class UIEntryCategory {
      * {@code finish_parse_ui_entry} does when it fills in the entry's default
      * priority.
      *
-     * @param priority the new priority
-     *
      * <p>Function setPriority(int) coded before 260916, commented in full on
      * 261102.
+     *
+     * @param priority the new priority
      */
     public void setPriority(int priority) {
         this.priority = priority;
@@ -171,10 +175,10 @@ public class UIEntryCategory {
      * only {@link #prioritySet}; the priority value is left alone. Mirrors C
      * writing {@code category_reference.priority_set}.
      *
-     * @param set {@code true} if the priority is now configured
-     *
      * <p>Function setPrioritySet(boolean) coded before 260916, commented in
      * full on 261102.
+     *
+     * @param set {@code true} if the priority is now configured
      */
     public void setPrioritySet(boolean set) {
         this.prioritySet = set;
@@ -182,15 +186,17 @@ public class UIEntryCategory {
 
     /**
      * Returns an independent copy holding the same name, priority and flag.
-     * C copies a {@code struct category_reference} by value (the {@code
-     * memcpy} calls that grow and merge an entry's category array in {@code
-     * ui-entry.c}); a Java object is a reference, so each entry that takes a
-     * category from a template or base entry needs its own instance, or a
-     * later {@link #setPriority(int)} on one entry would change the other.
+     * C needs no such function: {@code parse_entry_template} ({@code
+     * ui-entry.c}) passes each template category's fields to {@code
+     * insert_embryo_category}, which writes them into the entry's own array.
+     * A Java object is a reference, so each entry that takes a category from
+     * a template or base entry needs its own instance, or a later {@link
+     * #setPriority(int)} on one entry would change the other.
+     *
+     * <p>Function copy() coded before 260916, commented in full on 261102,
+     * Javadoc corrected on 261230.
      *
      * @return a new {@code UIEntryCategory} equal in all three fields
-     *
-     * <p>Function copy() coded before 260916, commented in full on 261102.
      */
     public UIEntryCategory copy() {
         return new UIEntryCategory(name, priority, prioritySet);

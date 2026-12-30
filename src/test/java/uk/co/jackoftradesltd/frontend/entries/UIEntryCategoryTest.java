@@ -15,10 +15,9 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.frontend.events;
+package uk.co.jackoftradesltd.frontend.entries;
 
 import org.junit.jupiter.api.Test;
-import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,7 +28,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * those fields - the {@code priority_set} branch stores the resolved priority
  * and sets the flag true, the unset branch zeroes the priority and leaves the
  * flag false. {@code finish_parse_ui_entry} then gives every unset category
- * the entry's default priority and sets the flag true.
+ * the entry's default priority and sets the flag true; that pass is {@code
+ * UIDataLoader.finalPass} here, and {@code UIDataLoaderTest} pins it.
+ *
+ * <p>Class UIEntryCategoryTest coded before 261230.
  *
  * @author Rowan Crowther
  */
@@ -85,7 +87,8 @@ class UIEntryCategoryTest {
         assertEquals(Integer.MIN_VALUE, new UIEntryCategory("B", Integer.MIN_VALUE, true).getPriority());
     }
 
-    // ---- the constructor does not enforce the unset => 0 pairing; the caller supplies it ------------
+    // ---- unset with a non-zero priority: parse_entry_category stores the default priority with the flag
+    // ---- false when a record reopens an existing entry ----------------------------------------------
 
     @Test
     void constructorStoresANonZeroPriorityWithTheFlagFalseWithoutNormalizing() {
@@ -96,17 +99,6 @@ class UIEntryCategoryTest {
     }
 
     // ---- setters write exactly one field each, as the C struct fields are assigned independently ----
-
-    @Test
-    void setNameChangesOnlyTheName() {
-        UIEntryCategory category = new UIEntryCategory("OLD", 4, true);
-
-        category.setName("NEW");
-
-        assertEquals("NEW", category.getName());
-        assertEquals(4, category.getPriority());
-        assertTrue(category.isPrioritySet());
-    }
 
     @Test
     void setPriorityChangesOnlyThePriorityAndLeavesTheFlagAlone() {
@@ -127,27 +119,6 @@ class UIEntryCategoryTest {
 
         assertTrue(category.isPrioritySet());
         assertEquals(6, category.getPriority());
-    }
-
-    // ---- finish_parse_ui_entry: an unset category takes the default priority and becomes set ------
-
-    @Test
-    void fillingAnUnsetCategoryWithTheDefaultPriorityMatchesTheFinalParsePass() {
-        int defaultPriority = 3;
-        UIEntryCategory unset = new UIEntryCategory("CAT", 0, false);
-        UIEntryCategory explicit = new UIEntryCategory("CAT2", 8, true);
-
-        for (UIEntryCategory c : new UIEntryCategory[] {unset, explicit}) {
-            if (!c.isPrioritySet()) {
-                c.setPriority(defaultPriority);
-                c.setPrioritySet(true);
-            }
-        }
-
-        assertEquals(3, unset.getPriority());
-        assertTrue(unset.isPrioritySet());
-        assertEquals(8, explicit.getPriority());
-        assertTrue(explicit.isPrioritySet());
     }
 
     // ---- copy(): the by-value copy of the C struct; the Java copy must be a distinct object --------
@@ -177,7 +148,6 @@ class UIEntryCategoryTest {
         UIEntryCategory original = new UIEntryCategory("HP", 1, false);
         UIEntryCategory copy = original.copy();
 
-        copy.setName("MP");
         copy.setPriority(5);
         copy.setPrioritySet(true);
 

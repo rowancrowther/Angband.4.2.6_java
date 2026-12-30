@@ -20,8 +20,8 @@ package uk.co.jackoftradesltd.backend.parser;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
-import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryEnum;
 import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryRendererEnum;
+import uk.co.jackoftradesltd.frontend.entries.enums.UIEntrySignEnum;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererParseRecord;
 
@@ -80,7 +80,7 @@ class UIEntryRendererAssemblerTest {
         assertEquals("defwwww", u.getLabelColours());
         assertEquals("ghis*=", u.getSymbols());
         assertEquals(OptionalInt.of(3), u.getnDigit());
-        assertEquals(UIEntryEnum.UI_ENTRY_ALWAYS_SIGN, u.getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_ALWAYS_SIGN, u.getUIEntrySign());
     }
 
     @Test
@@ -95,7 +95,7 @@ class UIEntryRendererAssemblerTest {
         assertEquals(FLAG.getDefaultLabelColours(), u.getLabelColours());   // must NOT be the value-colour default
         assertEquals(FLAG.getDefaultSymbols(), u.getSymbols());
         assertEquals(OptionalInt.of(FLAG.getDefaultDigits()), u.getnDigit());
-        assertEquals(FLAG.getEntry(), u.getSign());
+        assertEquals(FLAG.getDefaultEntrySign(), u.getUIEntrySign());
     }
 
     private static DataFileParseException fatal(UIEntryRendererParseRecord... records) {
@@ -185,7 +185,7 @@ class UIEntryRendererAssemblerTest {
         assertEquals("", u.getLabelColours());
         assertEquals("", u.getSymbols());
         assertEquals(OptionalInt.empty(), u.getnDigit());                 // C: ndigit stays INT_MIN
-        assertEquals(UIEntryEnum.UI_ENTRY_SIGN_DEFAULT, u.getSign());     // C: sign stays UI_ENTRY_SIGN_DEFAULT
+        assertEquals(UIEntrySignEnum.UI_ENTRY_SIGN_DEFAULT, u.getUIEntrySign());     // C: sign stays UI_ENTRY_SIGN_DEFAULT
     }
 
     @Test
@@ -197,7 +197,7 @@ class UIEntryRendererAssemblerTest {
         assertEquals("def", u.getLabelColours());
         assertEquals("ghi", u.getSymbols());
         assertEquals(OptionalInt.of(3), u.getnDigit());
-        assertEquals(UIEntryEnum.UI_ENTRY_ALWAYS_SIGN, u.getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_ALWAYS_SIGN, u.getUIEntrySign());
     }
 
     @Test
@@ -220,9 +220,9 @@ class UIEntryRendererAssemblerTest {
 
     @Test
     void theOtherTwoFileSignsAreAccepted() {
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, one(rec("r", FLAG_CODE, "", "", "", "", "NO_SIGN")).getSign());
-        assertEquals(UIEntryEnum.UI_ENTRY_NEGATIVE_SIGN,
-                one(rec("r", FLAG_CODE, "", "", "", "", "NEGATIVE_SIGN")).getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, one(rec("r", FLAG_CODE, "", "", "", "", "NO_SIGN")).getUIEntrySign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NEGATIVE_SIGN,
+                one(rec("r", FLAG_CODE, "", "", "", "", "NEGATIVE_SIGN")).getUIEntrySign());
     }
 
     // ---- palettes (C: parse_renderer_colors etc. cut to MAX_PALETTE; augment_* pad) ------------
@@ -283,7 +283,7 @@ class UIEntryRendererAssemblerTest {
         assertEquals("defwwww", u.getLabelColours());
         assertEquals("ghis*=", u.getSymbols());
         assertEquals(OptionalInt.of(3), u.getnDigit());
-        assertEquals(UIEntryEnum.UI_ENTRY_ALWAYS_SIGN, u.getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_ALWAYS_SIGN, u.getUIEntrySign());
     }
 
     @Test
@@ -328,7 +328,7 @@ class UIEntryRendererAssemblerTest {
         assertEquals("wwwwwww", u.getLabelColours());
         assertEquals("? .s*=", u.getSymbols());
         assertEquals(OptionalInt.of(1), u.getnDigit());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, u.getSign());   // backend default_sign
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, u.getUIEntrySign());   // backend default_sign
     }
 
     @Test
@@ -337,7 +337,7 @@ class UIEntryRendererAssemblerTest {
                 rec("a", "", "", "", "", "", "NEGATIVE_SIGN"),
                 rec("a", FLAG_CODE, "", "", "", "", "")), "test.txt");
 
-        assertEquals(UIEntryEnum.UI_ENTRY_NEGATIVE_SIGN, out.get(0).getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NEGATIVE_SIGN, out.get(0).getUIEntrySign());
     }
 
     @Test
@@ -346,7 +346,7 @@ class UIEntryRendererAssemblerTest {
                 rec("a", FLAG_CODE, "", "", "", "", "ALWAYS_SIGN"),
                 rec("a", "", "", "", "", "", "NO_SIGN")), "test.txt");
 
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, out.get(0).getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, out.get(0).getUIEntrySign());
     }
 
     @Test

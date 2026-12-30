@@ -17,23 +17,24 @@
 
 package uk.co.jackoftradesltd.frontend.entries.enums;
 
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 /**
- * Sign-display modes for a UI entry's numeric value, choosing
- * whether and when a {@code +}/{@code -} is shown.
- *
- * @author Rowan Crowther
+ * Pins {@link UIEntrySignEnum} to the sign enum in C's {@code ui-entry-renderers.c}.
+ * Parsing of the {@code sign:} line is covered by the renderer reader and assembler
+ * tests.
  */
-public enum UIEntryEnum {
-    /**
-     * Never show a sign. @author Rowan Crowther
-     */
-    UI_ENTRY_NO_SIGN,
-    /**
-     * Always show a sign, including {@code +} for positives. @author Rowan Crowther
-     */
-    UI_ENTRY_ALWAYS_SIGN,
-    /** Show a sign only for negative values. @author Rowan Crowther */
-    UI_ENTRY_NEGATIVE_SIGN,
-    /** Use the renderer's default sign behaviour. @author Rowan Crowther */
-    UI_ENTRY_SIGN_DEFAULT
+class UIEntrySignEnumTest {
+
+    @Test
+    void constantsMatchTheCEnumInOrder() {
+        assertEquals(List.of("UI_ENTRY_NO_SIGN", "UI_ENTRY_ALWAYS_SIGN",
+                        "UI_ENTRY_NEGATIVE_SIGN", "UI_ENTRY_SIGN_DEFAULT"),
+                Arrays.stream(UIEntrySignEnum.values()).map(Enum::name).toList());
+    }
 }

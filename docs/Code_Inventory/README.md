@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7296 items.
-- Checked (every one of the four boxes ticked): 262 of 633 files, 2030 of 7296 items.
+- 633 files, 7295 items.
+- Checked (every one of the four boxes ticked): 262 of 633 files, 2065 of 7295 items.
 
 ## Packages
 
@@ -83,7 +83,7 @@
 - [x] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
 - [x] [`frontend`](frontend.md) — 2 files, 33 items
 - [x] [`frontend/colour`](frontend_colour.md) — 4 files, 25 items
-- [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 111 items
+- [x] [`frontend/entries`](frontend_entries.md) — 4 files, 110 items
 - [ ] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
 - [ ] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [ ] [`frontend/globals`](frontend_globals.md) — 1 files, 8 items
@@ -149,14 +149,12 @@
 
 ## Last merge
 
-- 8123 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 8263 ticked boxes carried over onto matching items.
+- 3 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
-### Ticked but changed since
+### Ticks dropped
 
-- frontend_entries.md → UIEntryIterator.java → UIEntryIterator
-- frontend_entries.md → UIEntryIterator.java → UIEntryIterator.entries
-- frontend_entries.md → UIEntryIterator.java → UIEntryIterator.index
-- frontend_entries.md → UIEntryIterator.java → UIEntryIterator.UIEntryIterator(List\<UIEntry\>)
-- frontend_entries.md → UIEntryIterator.java → UIEntryIterator.getEntries()
+- frontend_entries.md → UIEntryRenderer.java → UIEntryRenderer.getSign()#1
+- frontend_entries.md → UIEntryRenderer.java → UIEntryRenderer.setSign(UIEntryEnum)#1
+- frontend_entries.md → UIEntryRenderer.java → UIEntryRenderer.setRawSign(UIEntryEnum)#1

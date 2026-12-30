@@ -44,7 +44,7 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
  * those are not held here. The constant's name stands in for C's parallel
  * {@code backend_names[]} table, and its declaration order matches the C
  * row order. Every C row uses {@code NO_SIGN}, so every constant carries
- * {@link UIEntryEnum#UI_ENTRY_NO_SIGN}. The {@code combiner} is stored but
+ * {@link UIEntrySignEnum#UI_ENTRY_NO_SIGN}. The {@code combiner} is stored but
  * has no getter yet, as the {@code combine:} directive is not parsed and
  * nothing reads the default.
  *
@@ -53,15 +53,15 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
  * @author Rowan Crowther
  */
 public enum UIEntryRendererEnum {
-    UI_ENTRY_RENDERER_NONE(CombinerName.NONE, "", "", "", 0, UIEntryEnum.UI_ENTRY_NO_SIGN),
+    UI_ENTRY_RENDERER_NONE(CombinerName.NONE, "", "", "", 0, UIEntrySignEnum.UI_ENTRY_NO_SIGN),
     UI_ENTRY_RENDERER_COMPACT_RESIST_RENDERER_WITH_COMBINED_AUX(CombinerName.RESIST_0,
             "wwwwwwGGGrrGGGwGrGwwrwWWWWWWGGGrrGGGWGrGWWrW",
-            "swBrgwBrwBwBr", "?..+-*!^.=.%%%~!=%~+=~", 0, UIEntryEnum.UI_ENTRY_NO_SIGN),
-    UI_ENTRY_RENDERER_COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX(CombinerName.LOGICAL_OR, "wwwwGWWWWG", "swBw", "?..+!", 0, UIEntryEnum.UI_ENTRY_NO_SIGN),
-    UI_ENTRY_RENDERER_COMPACT_FLAG_WITH_CANCEL_RENDERER_WITH_COMBINED_AUX(CombinerName.LOGICAL_OR_WITH_CANCEL, "wwwwwGwwGGwWWWWWGWWGGW", "swwwwBw", "?..+-!+-=.-", 0, UIEntryEnum.UI_ENTRY_NO_SIGN),
-    UI_ENTRY_RENDERER_NUMERIC_AS_SIGN_RENDERER_WITH_COMBINED_AUX(CombinerName.ADD, "wwwGowGowGoWWWGoWGoWGo", "swwwBBBrrr", "?....+!+--=", 0, UIEntryEnum.UI_ENTRY_NO_SIGN),
-    UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_COMBINED_AUX(CombinerName.ADD, "wwwboBbPrRowwwboBbPrRo", "swwwBBBrrr", "?0000+-", 1, UIEntryEnum.UI_ENTRY_NO_SIGN),
-    UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX(CombinerName.ADD, "wdsgGgrRwdsgGgrR", "wwwwwww", "? .s*=", 1, UIEntryEnum.UI_ENTRY_NO_SIGN);
+            "swBrgwBrwBwBr", "?..+-*!^.=.%%%~!=%~+=~", 0, UIEntrySignEnum.UI_ENTRY_NO_SIGN),
+    UI_ENTRY_RENDERER_COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX(CombinerName.LOGICAL_OR, "wwwwGWWWWG", "swBw", "?..+!", 0, UIEntrySignEnum.UI_ENTRY_NO_SIGN),
+    UI_ENTRY_RENDERER_COMPACT_FLAG_WITH_CANCEL_RENDERER_WITH_COMBINED_AUX(CombinerName.LOGICAL_OR_WITH_CANCEL, "wwwwwGwwGGwWWWWWGWWGGW", "swwwwBw", "?..+-!+-=.-", 0, UIEntrySignEnum.UI_ENTRY_NO_SIGN),
+    UI_ENTRY_RENDERER_NUMERIC_AS_SIGN_RENDERER_WITH_COMBINED_AUX(CombinerName.ADD, "wwwGowGowGoWWWGoWGoWGo", "swwwBBBrrr", "?....+!+--=", 0, UIEntrySignEnum.UI_ENTRY_NO_SIGN),
+    UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_COMBINED_AUX(CombinerName.ADD, "wwwboBbPrRowwwboBbPrRo", "swwwBBBrrr", "?0000+-", 1, UIEntrySignEnum.UI_ENTRY_NO_SIGN),
+    UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX(CombinerName.ADD, "wdsgGgrRwdsgGgrR", "wwwwwww", "? .s*=", 1, UIEntrySignEnum.UI_ENTRY_NO_SIGN);
 
     /**
      * How multiple contributing values are merged before rendering.
@@ -109,9 +109,10 @@ public enum UIEntryRendererEnum {
      * to C's {@code default_sign} ({@code struct backend_info}, {@code
      * ui-entry-renderers.c}).
      *
-     * <p>Field entry coded before 260916, commented in full on 260916.
+     * <p>Field defaultEntrySign coded before 260916, commented in full on 260916,
+     * renamed from entry on 261230.
      */
-    private final UIEntryEnum entry;
+    private final UIEntrySignEnum defaultEntrySign;
 
     /**
      * Build a renderer descriptor from its combiner, colour/symbol tables, digit
@@ -127,15 +128,15 @@ public enum UIEntryRendererEnum {
      * @param defaultLabelColours per-state label colour table
      * @param defaultSymbols      per-state symbol table
      * @param defaultDigits       digit count for numeric rendering
-     * @param entry               sign-display mode
+     * @param defaultEntrySign    sign-display mode
      */
-    UIEntryRendererEnum(CombinerName combiner, String defaultColours, String defaultLabelColours, String defaultSymbols, int defaultDigits, UIEntryEnum entry) {
+    UIEntryRendererEnum(CombinerName combiner, String defaultColours, String defaultLabelColours, String defaultSymbols, int defaultDigits, UIEntrySignEnum defaultEntrySign) {
         this.combiner = combiner;
         this.defaultColours = defaultColours;
         this.defaultLabelColours = defaultLabelColours;
         this.defaultSymbols = defaultSymbols;
         this.defaultDigits = defaultDigits;
-        this.entry = entry;
+        this.defaultEntrySign = defaultEntrySign;
     }
 
     /**
@@ -160,16 +161,17 @@ public enum UIEntryRendererEnum {
      * finish_parse_ui_entry_renderer} uses in place of a sign still at
      * {@code UI_ENTRY_SIGN_DEFAULT}, the same pattern as the {@code ndigit}
      * default. Every C row, and so every constant, gives
-     * {@link UIEntryEnum#UI_ENTRY_NO_SIGN}.
+     * {@link UIEntrySignEnum#UI_ENTRY_NO_SIGN}.
      *
-     * <p>Function getEntry coded before 260916, commented in full on 261104.
+     * <p>Function getDefaultEntrySign coded before 260916, commented in full on 261104,
+     * renamed from getEntry on 261230.
      *
      * @return the default sign for this UI Entry Renderer enum
      */
     @Contract(pure = true)
     @CheckReturnValue
-    public UIEntryEnum getEntry() {
-        return entry;
+    public UIEntrySignEnum getDefaultEntrySign() {
+        return defaultEntrySign;
     }
 
     /**

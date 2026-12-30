@@ -17,8 +17,8 @@
 
 package uk.co.jackoftradesltd.frontend.entries;
 
-import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryEnum;
 import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryRendererEnum;
+import uk.co.jackoftradesltd.frontend.entries.enums.UIEntrySignEnum;
 
 import java.util.OptionalInt;
 
@@ -51,7 +51,9 @@ import java.util.OptionalInt;
  * Representation differences from the C struct:
  * <ul>
  *   <li>{@code ncolors}, {@code nlabcolors} and {@code nsym} are not stored;
- *       they are the lengths of the corresponding strings.</li>
+ *       for ASCII text they are the lengths of the corresponding strings. Other
+ *       text can differ, as C counts bytes for the colours and wide characters
+ *       for the symbols, where Java counts {@code char}s.</li>
  *   <li>Colours are kept as colour-code characters, not as the attribute
  *       numbers C's {@code convert_chars_to_attrs} turns them into.</li>
  *   <li>{@code comb_rend_nm}, {@code combined_renderer_index},
@@ -59,11 +61,11 @@ import java.util.OptionalInt;
  *       are not carried, as the {@code combine:}, {@code units:} and
  *       {@code combined-renderer:} directives are not parsed. With no
  *       {@code combine:} line C's finish takes the backend's
- *       {@code default_combiner_name}, which is what
- *       {@link UIEntryRendererEnum} already supplies through {@link #getCode()}.</li>
+ *       {@code default_combiner_name}. {@link UIEntryRendererEnum} stores that
+ *       default but has no getter for it yet.</li>
  * </ul>
  *
- * <p>Class UIEntryRenderer coded before 260916, commented in full on 261104.
+ * <p>Class UIEntryRenderer coded before 260916, commented in full on 261104, updated on 261230.
  *
  * @author Rowan Crowther
  */
@@ -76,7 +78,7 @@ public class UIEntryRenderer {
      *
      * <p>Field name coded before 260916, commented in full on 261104.
      */
-    private String name;
+    private final String name;
     /**
      * The built-in renderer kind this instance is based on, resolved from the
      * data file's {@code code:} field. Corresponds to the {@code backend}
@@ -187,58 +189,45 @@ public class UIEntryRenderer {
      * to C's {@code sign} ({@code ui-entry-renderers.c}) after
      * {@code finish_parse_ui_entry_renderer}: the data file's {@code sign:}
      * value or, when unset, the backend's {@code default_sign}.
-     * {@link UIEntryEnum#UI_ENTRY_SIGN_DEFAULT} only where C's finish skips
+     * {@link UIEntrySignEnum#UI_ENTRY_SIGN_DEFAULT} only where C's finish skips
      * the record (no backend) and leaves the placeholder in place.
      *
      * <p>Field sign coded before 260916, commented in full on 261104.
      */
-    private UIEntryEnum sign;
+    private UIEntrySignEnum sign;
 
     /**
      * The sign-display mode as the data file gave it, before the backend's
      * default is applied. Corresponds to C's {@code sign}
      * ({@code ui-entry-renderers.c}) as {@code parse_renderer_sign} leaves it;
-     * {@link UIEntryEnum#UI_ENTRY_SIGN_DEFAULT} where no {@code sign:} line has
+     * {@link UIEntrySignEnum#UI_ENTRY_SIGN_DEFAULT} where no {@code sign:} line has
      * been seen, the value {@code parse_renderer_name} starts it at.
-     * {@code null} until the assembler calls {@link #setRawSign(UIEntryEnum)},
+     * {@code null} until the assembler calls {@link #setRawSign(UIEntrySignEnum)},
      * as the constructor does not set it.
      *
      * <p>Field rawSign coded before 261104, commented in full on 261104.
      */
-    private UIEntryEnum rawSign;
+    private UIEntrySignEnum rawSign;
 
     /**
-     * Build a renderer instance from its resolved fields. Corresponds in part
-     * to C's {@code parse_renderer_name} ({@code ui-entry-renderers.c})
-     * opening a new {@code struct renderer_info}. The raw fields are not
-     * parameters and stay {@code null} until their setters are called;
-     * {@code UIEntryRendererAssembler} constructs with
-     * {@code null}s and an empty digit count, then fills every field, raw and
-     * resolved, through the setters.
+     * Builds a renderer that has only its name. Corresponds to C's
+     * {@code parse_renderer_name} ({@code ui-entry-renderers.c}) opening a new
+     * {@code struct renderer_info}. The resolved digit count starts empty, and
+     * every other field, raw or resolved, is {@code null} until its setter is
+     * called; {@code UIEntryRendererAssembler} calls them all.
      *
-     * <p>Function UIEntryRenderer coded before 260916, commented in full on 261104.
+     * <p>Function UIEntryRenderer coded before 260916, commented in full on 261104, updated on
+     * 261230 when the constructor was cut down to the name.
      *
-     * @param name         renderer name
-     * @param code         the built-in renderer kind it is based on
-     * @param colours      resolved per-state value colour table
-     * @param labelColours resolved per-state label colour table
-     * @param symbols      resolved per-state symbol table
-     * @param nDigit       resolved digit count for numeric rendering
-     * @param sign         resolved sign-display mode
+     * @param name the renderer's name
      */
-    public UIEntryRenderer(String name,
-                           UIEntryRendererEnum code,
-                           String colours,
-                           String labelColours,
-                           String symbols,
-                           OptionalInt nDigit,
-                           UIEntryEnum sign) {
-        this.sign = sign;
-        this.nDigit = nDigit;
-        this.symbols = symbols;
-        this.labelColours = labelColours;
-        this.colours = colours;
-        this.code = code;
+    public UIEntryRenderer(String name) {
+        this.sign = null;
+        this.nDigit = OptionalInt.empty();
+        this.symbols = null;
+        this.labelColours = null;
+        this.colours = null;
+        this.code = null;
         this.name = name;
     }
 
@@ -268,10 +257,11 @@ public class UIEntryRenderer {
     /**
      * Returns this renderer's name, the value the data file's {@code name:}
      * field set and other records reference through the {@code renderer:}
-     * field of {@code ui_entry.txt} entries. C's {@code ui_entry_renderer_get_name}
-     * ({@code ui-entry-renderers.c}) returns the same string by index.
+     * field of {@code ui_entry.txt} and {@code ui_entry_base.txt} entries. C's
+     * {@code ui_entry_renderer_get_name} ({@code ui-entry-renderers.c}) returns
+     * the same string by index.
      *
-     * <p>Function getName coded before 260916, commented in full on 261104.
+     * <p>Function getName coded before 260916, commented in full on 261104, updated on 261230.
      *
      * @return this renderer's name
      */
@@ -351,14 +341,15 @@ public class UIEntryRenderer {
      * Returns the resolved sign-display mode applied to this renderer's
      * values. Corresponds to C's {@code sign} ({@code ui-entry-renderers.c})
      * after {@code finish_parse_ui_entry_renderer}; it is
-     * {@link UIEntryEnum#UI_ENTRY_SIGN_DEFAULT} only for a renderer with no
+     * {@link UIEntrySignEnum#UI_ENTRY_SIGN_DEFAULT} only for a renderer with no
      * backend, which C's finish skips.
      *
-     * <p>Function getSign coded before 260916, commented in full on 261104.
+     * <p>Function getUIEntrySign coded before 260916, commented in full on 261104,
+     * renamed from getSign on 261230.
      *
      * @return this renderer's resolved sign-display mode
      */
-    public UIEntryEnum getSign() {
+    public UIEntrySignEnum getUIEntrySign() {
         return sign;
     }
 
@@ -376,9 +367,13 @@ public class UIEntryRenderer {
     }
 
     /**
-     * Sets the resolved per-state value colour table.
+     * Sets the resolved per-state value colour table, the state C's
+     * {@code colors} and {@code ncolors} are in after {@code augment_colors}
+     * in {@code finish_parse_ui_entry_renderer}
+     * ({@code ui-entry-renderers.c}). The string is stored as given; any
+     * cutting or padding is the caller's work.
      *
-     * <p>Function setColours coded before 261104, commented in full on 261104.
+     * <p>Function setColours coded before 261104, commented in full on 261230.
      *
      * @param colours the resolved value colour table
      */
@@ -387,9 +382,12 @@ public class UIEntryRenderer {
     }
 
     /**
-     * Sets the resolved per-state label colour table.
+     * Sets the resolved per-state label colour table, the state C's
+     * {@code label_colors} and {@code nlabcolors} are in after
+     * {@code augment_colors} in {@code finish_parse_ui_entry_renderer}
+     * ({@code ui-entry-renderers.c}). The string is stored as given.
      *
-     * <p>Function setLabelColours coded before 261104, commented in full on 261104.
+     * <p>Function setLabelColours coded before 261104, commented in full on 261230.
      *
      * @param labelColours the resolved label colour table
      */
@@ -398,20 +396,13 @@ public class UIEntryRenderer {
     }
 
     /**
-     * Sets the renderer's name.
+     * Sets the resolved digit count, C's {@code ndigit} after
+     * {@code finish_parse_ui_entry_renderer} ({@code ui-entry-renderers.c})
+     * has replaced an {@code INT_MIN} with the backend's
+     * {@code default_ndigit}. Zero is a real value, the default of several
+     * backends, and is not the same as empty.
      *
-     * <p>Function setName coded before 261104, commented in full on 261104.
-     *
-     * @param name the renderer's name
-     */
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    /**
-     * Sets the resolved digit count.
-     *
-     * <p>Function setnDigit coded before 261104, commented in full on 261104.
+     * <p>Function setnDigit coded before 261104, commented in full on 261230.
      *
      * @param nDigit the resolved digit count; empty where C leaves {@code INT_MIN}
      */
@@ -420,20 +411,27 @@ public class UIEntryRenderer {
     }
 
     /**
-     * Sets the resolved sign-display mode.
+     * Sets the resolved sign-display mode, C's {@code sign} after
+     * {@code finish_parse_ui_entry_renderer} ({@code ui-entry-renderers.c})
+     * has replaced {@code UI_ENTRY_SIGN_DEFAULT} with the backend's
+     * {@code default_sign}.
      *
-     * <p>Function setSign coded before 261104, commented in full on 261104.
+     * <p>Function setUIEntrySign coded before 261104, commented in full on 261230,
+     * renamed from setSign on 261230.
      *
      * @param sign the resolved sign-display mode
      */
-    public void setSign(UIEntryEnum sign) {
+    public void setUIEntrySign(UIEntrySignEnum sign) {
         this.sign = sign;
     }
 
     /**
-     * Sets the resolved per-state display symbol table.
+     * Sets the resolved per-state display symbol table, the state C's
+     * {@code symbols} and {@code nsym} are in after {@code augment_symbols}
+     * in {@code finish_parse_ui_entry_renderer}
+     * ({@code ui-entry-renderers.c}). The string is stored as given.
      *
-     * <p>Function setSymbols coded before 261104, commented in full on 261104.
+     * <p>Function setSymbols coded before 261104, commented in full on 261230.
      *
      * @param symbols the resolved symbol table
      */
@@ -445,18 +443,21 @@ public class UIEntryRenderer {
      * Returns the value colour table as the data file gave it, before
      * padding; see the {@code rawColours} field.
      *
-     * <p>Function getRawColours coded before 261104, commented in full on 261104.
+     * <p>Function getRawColours coded before 261104, commented in full on 261104, updated on 261230.
      *
-     * @return the raw value colour table, empty when none was given
+     * @return the raw value colour table, empty when none was given;
+     *         {@code null} if never set
      */
     public String getRawColours() {
         return rawColours;
     }
 
     /**
-     * Sets the raw value colour table; see the {@code rawColours} field.
+     * Sets the raw value colour table: what C's {@code parse_renderer_colors}
+     * ({@code ui-entry-renderers.c}) leaves in {@code colors}, replacing any
+     * earlier value. See the {@code rawColours} field.
      *
-     * <p>Function setRawColours coded before 261104, commented in full on 261104.
+     * <p>Function setRawColours coded before 261104, commented in full on 261230.
      *
      * @param rawColours the raw value colour table
      */
@@ -468,18 +469,22 @@ public class UIEntryRenderer {
      * Returns the label colour table as the data file gave it, before
      * padding; see the {@code rawLabelColours} field.
      *
-     * <p>Function getRawLabelColours coded before 261104, commented in full on 261104.
+     * <p>Function getRawLabelColours coded before 261104, commented in full on 261104, updated on 261230.
      *
-     * @return the raw label colour table, empty when none was given
+     * @return the raw label colour table, empty when none was given;
+     *         {@code null} if never set
      */
     public String getRawLabelColours() {
         return rawLabelColours;
     }
 
     /**
-     * Sets the raw label colour table; see the {@code rawLabelColours} field.
+     * Sets the raw label colour table: what C's
+     * {@code parse_renderer_labelcolors} ({@code ui-entry-renderers.c}) leaves
+     * in {@code label_colors}, replacing any earlier value. See the
+     * {@code rawLabelColours} field.
      *
-     * <p>Function setRawLabelColours coded before 261104, commented in full on 261104.
+     * <p>Function setRawLabelColours coded before 261104, commented in full on 261230.
      *
      * @param rawLabelColours the raw label colour table
      */
@@ -491,18 +496,21 @@ public class UIEntryRenderer {
      * Returns the symbol table as the data file gave it, before padding;
      * see the {@code rawSymbols} field.
      *
-     * <p>Function getRawSymbols coded before 261104, commented in full on 261104.
+     * <p>Function getRawSymbols coded before 261104, commented in full on 261104, updated on 261230.
      *
-     * @return the raw symbol table, empty when none was given
+     * @return the raw symbol table, empty when none was given;
+     *         {@code null} if never set
      */
     public String getRawSymbols() {
         return rawSymbols;
     }
 
     /**
-     * Sets the raw symbol table; see the {@code rawSymbols} field.
+     * Sets the raw symbol table: what C's {@code parse_renderer_symbols}
+     * ({@code ui-entry-renderers.c}) leaves in {@code symbols}, replacing any
+     * earlier value. See the {@code rawSymbols} field.
      *
-     * <p>Function setRawSymbols coded before 261104, commented in full on 261104.
+     * <p>Function setRawSymbols coded before 261104, commented in full on 261230.
      *
      * @param rawSymbols the raw symbol table
      */
@@ -524,9 +532,12 @@ public class UIEntryRenderer {
     }
 
     /**
-     * Sets the raw digit count; see the {@code rawNDigit} field.
+     * Sets the raw digit count: what C's {@code parse_renderer_ndigit}
+     * ({@code ui-entry-renderers.c}) leaves in {@code ndigit}. C refuses a
+     * value below 1 there; this setter does not check, so the caller must.
+     * See the {@code rawNDigit} field.
      *
-     * <p>Function setRawNDigit coded before 261104, commented in full on 261104.
+     * <p>Function setRawNDigit coded before 261104, commented in full on 261230.
      *
      * @param rawNDigit the raw digit count, empty for none given
      */
@@ -540,21 +551,24 @@ public class UIEntryRenderer {
      *
      * <p>Function getRawSign coded before 261104, commented in full on 261104.
      *
-     * @return the raw sign mode, {@link UIEntryEnum#UI_ENTRY_SIGN_DEFAULT}
+     * @return the raw sign mode, {@link UIEntrySignEnum#UI_ENTRY_SIGN_DEFAULT}
      *         when none was given; {@code null} if never set
      */
-    public UIEntryEnum getRawSign() {
+    public UIEntrySignEnum getRawSign() {
         return rawSign;
     }
 
     /**
-     * Sets the raw sign-display mode; see the {@code rawSign} field.
+     * Sets the raw sign-display mode: what C's {@code parse_renderer_sign}
+     * ({@code ui-entry-renderers.c}) leaves in {@code sign}, or the
+     * {@code UI_ENTRY_SIGN_DEFAULT} that {@code parse_renderer_name} starts it
+     * at. See the {@code rawSign} field.
      *
-     * <p>Function setRawSign coded before 261104, commented in full on 261104.
+     * <p>Function setRawSign coded before 261104, commented in full on 261230.
      *
      * @param rawSign the raw sign mode
      */
-    public void setRawSign(UIEntryEnum rawSign) {
+    public void setRawSign(UIEntrySignEnum rawSign) {
         this.rawSign = rawSign;
     }
 }

@@ -51,7 +51,8 @@ package uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler;
  * @param nDigits      the number of digits to display for a numeric value
  * @param sign         whether signs are shown with numeric values - if it is
  *                     not set the backend default will be used. Must be one of
- *                     the values from UIEntryEnum
+ *                     the values from UIEntrySignEnum other than
+ *                     UI_ENTRY_SIGN_DEFAULT, without the UI_ENTRY_ prefix
  *
  * @author Rowan Crowther
  */

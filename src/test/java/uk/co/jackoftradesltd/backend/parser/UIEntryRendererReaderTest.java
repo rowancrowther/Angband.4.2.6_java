@@ -24,8 +24,8 @@ import org.junit.jupiter.api.io.TempDir;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
-import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryEnum;
 import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryRendererEnum;
+import uk.co.jackoftradesltd.frontend.entries.enums.UIEntrySignEnum;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.assembler.UIEntryRendererAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader.UIEntryRendererReader;
 
@@ -91,14 +91,14 @@ class UIEntryRendererReaderTest {
         assertEquals(firstCode, first.getCode());
         assertEquals("wwwwwwGGGrrGGGwGrGwwrwWWWWWWGGGrrGGGWGrGWWrW", first.getColours());
         assertEquals(OptionalInt.of(firstCode.getDefaultDigits()), first.getnDigit());
-        assertEquals(firstCode.getEntry(), first.getSign());
+        assertEquals(firstCode.getDefaultEntrySign(), first.getUIEntrySign());
 
         // Last renderer is the only one that sets ndigit and sign explicitly.
         UIEntryRenderer last = result.items().get(4);
         assertEquals("char_screen1_stat_mod_renderer", last.getName());
         assertEquals(UIEntryRendererEnum.UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX, last.getCode());
         assertEquals(OptionalInt.of(1), last.getnDigit());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, last.getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, last.getUIEntrySign());
     }
 
     @Test
@@ -117,7 +117,7 @@ class UIEntryRendererReaderTest {
         assertEquals(FLAG.getDefaultLabelColours(), u.getLabelColours());
         assertEquals(FLAG.getDefaultSymbols(), u.getSymbols());
         assertEquals(OptionalInt.of(FLAG.getDefaultDigits()), u.getnDigit());
-        assertEquals(FLAG.getEntry(), u.getSign());
+        assertEquals(FLAG.getDefaultEntrySign(), u.getUIEntrySign());
     }
 
     // ---- assembler refusals ------------------------------------------------------------------
@@ -286,9 +286,9 @@ class UIEntryRendererReaderTest {
 
     @Test
     void everySignNameResolvesToItsEnumValue() throws IOException {
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, loadOne("sign:NO_SIGN\n").getSign());
-        assertEquals(UIEntryEnum.UI_ENTRY_ALWAYS_SIGN, loadOne("sign:ALWAYS_SIGN\n").getSign());
-        assertEquals(UIEntryEnum.UI_ENTRY_NEGATIVE_SIGN, loadOne("sign:NEGATIVE_SIGN\n").getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, loadOne("sign:NO_SIGN\n").getUIEntrySign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_ALWAYS_SIGN, loadOne("sign:ALWAYS_SIGN\n").getUIEntrySign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NEGATIVE_SIGN, loadOne("sign:NEGATIVE_SIGN\n").getUIEntrySign());
     }
 
     // ---- backend defaults (C: list-ui-entry-renderers.h) -------------------------------------
@@ -316,7 +316,7 @@ class UIEntryRendererReaderTest {
             assertEquals(row[2], u.getLabelColours(), row[0]);
             assertEquals(row[3], u.getSymbols(), row[0]);
             assertEquals(OptionalInt.of(Integer.parseInt(row[4])), u.getnDigit(), row[0]);
-            assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, u.getSign(), row[0]);
+            assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, u.getUIEntrySign(), row[0]);
         }
     }
 
@@ -378,7 +378,7 @@ class UIEntryRendererReaderTest {
         UIEntryRenderer u = result.items().get(0);
         assertEquals(UIEntryRendererEnum.UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX, u.getCode());
         assertEquals(OptionalInt.of(2), u.getnDigit());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, u.getSign());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, u.getUIEntrySign());
     }
 
     // ---- lines that are not records -----------------------------------------------------------

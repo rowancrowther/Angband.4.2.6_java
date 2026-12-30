@@ -3375,7 +3375,7 @@
 
 **Responsible for:** Sign-display modes for a UI entry's numeric value, choosing whether and when a +/- is shown.
 
-**enum `UIEntryEnum`** — class Javadoc: ✔ · type stamp: —
+**enum `UIEntrySignEnum`** — class Javadoc: ✔ · type stamp: —
 
 - Enum constants (4/4 documented): ✔ `UI_ENTRY_NO_SIGN`, `UI_ENTRY_ALWAYS_SIGN`, `UI_ENTRY_NEGATIVE_SIGN`, `UI_ENTRY_SIGN_DEFAULT`
 

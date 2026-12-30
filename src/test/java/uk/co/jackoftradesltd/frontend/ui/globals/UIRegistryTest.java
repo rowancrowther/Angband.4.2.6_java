@@ -50,7 +50,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class UIRegistryTest {
 
     private static UIEntryRenderer renderer(String name) {
-        return new UIEntryRenderer(name, UIEntryRendererEnum.UI_ENTRY_RENDERER_NONE, "", "", "", OptionalInt.of(0), null);
+        UIEntryRenderer r = new UIEntryRenderer(name);
+        r.setCode(UIEntryRendererEnum.UI_ENTRY_RENDERER_NONE);
+        r.setColours("");
+        r.setLabelColours("");
+        r.setSymbols("");
+        r.setnDigit(OptionalInt.of(0));
+        return r;
     }
 
     private static UIEntry entry(String name) {

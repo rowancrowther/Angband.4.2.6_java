@@ -49,7 +49,7 @@ class UIEntryRendererEnumTest {
         assertEquals("swBrgwBrwBwBr", r.getDefaultLabelColours());
         assertEquals("?..+-*!^.=.%%%~!=%~+=~", r.getDefaultSymbols());
         assertEquals(0, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX: list-ui-entry-renderers.h ----------------
@@ -62,7 +62,7 @@ class UIEntryRendererEnumTest {
         assertEquals("swBw", r.getDefaultLabelColours());
         assertEquals("?..+!", r.getDefaultSymbols());
         assertEquals(0, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- COMPACT_FLAG_WITH_CANCEL_RENDERER_WITH_COMBINED_AUX ------------------------------
@@ -75,7 +75,7 @@ class UIEntryRendererEnumTest {
         assertEquals("swwwwBw", r.getDefaultLabelColours());
         assertEquals("?..+-!+-=.-", r.getDefaultSymbols());
         assertEquals(0, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- NUMERIC_AS_SIGN_RENDERER_WITH_COMBINED_AUX ---------------------------------------
@@ -88,7 +88,7 @@ class UIEntryRendererEnumTest {
         assertEquals("swwwBBBrrr", r.getDefaultLabelColours());
         assertEquals("?....+!+--=", r.getDefaultSymbols());
         assertEquals(0, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- NUMERIC_RENDERER_WITH_COMBINED_AUX (1-digit boundary) ----------------------------
@@ -101,7 +101,7 @@ class UIEntryRendererEnumTest {
         assertEquals("swwwBBBrrr", r.getDefaultLabelColours());
         assertEquals("?0000+-", r.getDefaultSymbols());
         assertEquals(1, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- NUMERIC_RENDERER_WITH_BOOL_AUX (1-digit boundary) --------------------------------
@@ -114,7 +114,7 @@ class UIEntryRendererEnumTest {
         assertEquals("wwwwwww", r.getDefaultLabelColours());
         assertEquals("? .s*=", r.getDefaultSymbols());
         assertEquals(1, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- UI_ENTRY_RENDERER_NONE: Java-only sentinel for C's invalid index 0 ------------------------
@@ -129,7 +129,7 @@ class UIEntryRendererEnumTest {
         assertEquals("", r.getDefaultLabelColours());
         assertEquals("", r.getDefaultSymbols());
         assertEquals(0, r.getDefaultDigits());
-        assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign());
     }
 
     // ---- Distinctness: a packed-string typo could accidentally collide two renderers ---------------
@@ -158,12 +158,12 @@ class UIEntryRendererEnumTest {
         }
     }
 
-    // ---- getEntry: finish_parse_ui_entry_renderer's sign fallback; every C row is NO_SIGN -----------
+    // ---- getDefaultEntrySign: finish_parse_ui_entry_renderer's sign fallback; every C row is NO_SIGN -----------
 
     @Test
     void everyConstantDefaultsToNoSign() {
         for (UIEntryRendererEnum r : UIEntryRendererEnum.values()) {
-            assertEquals(UIEntryEnum.UI_ENTRY_NO_SIGN, r.getEntry(), r.name());
+            assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, r.getDefaultEntrySign(), r.name());
         }
     }
 

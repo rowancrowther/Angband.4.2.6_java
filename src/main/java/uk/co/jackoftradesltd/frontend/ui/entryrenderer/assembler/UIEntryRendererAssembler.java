@@ -24,8 +24,8 @@ import uk.co.jackoftradesltd.channel.parser.Assembler;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
-import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryEnum;
 import uk.co.jackoftradesltd.frontend.entries.enums.UIEntryRendererEnum;
+import uk.co.jackoftradesltd.frontend.entries.enums.UIEntrySignEnum;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ import java.util.OptionalInt;
  * A renderer with no {@code code:} line has no backend in C ({@code backend} is {@code NULL}) and
  * the finishing pass skips it. Here it carries {@link UIEntryRendererEnum#UI_ENTRY_RENDERER_NONE},
  * and its fields are left as given: no padding, an empty {@code nDigit} (C leaves
- * {@code ndigit} at {@code INT_MIN}) and a sign of {@link UIEntryEnum#UI_ENTRY_SIGN_DEFAULT}.
+ * {@code ndigit} at {@code INT_MIN}) and a sign of {@link UIEntrySignEnum#UI_ENTRY_SIGN_DEFAULT}.
  * <p>
  * Assembly is fail-fast, as a failed {@code parse_renderer_*} callback ends {@code parse_file} in C:
  * an unknown {@code code:}, a {@code code:} of {@code NONE}, an {@code ndigit:} below 1, or a
@@ -104,7 +104,7 @@ public class UIEntryRendererAssembler
      *   <li>{@code sign:} must be {@code NO_SIGN}, {@code ALWAYS_SIGN} or {@code NEGATIVE_SIGN}, as
      *       in {@code parse_renderer_sign}. {@code SIGN_DEFAULT} is the "not set" marker and is
      *       refused in a file. With none given here or earlier, the backend's
-     *       {@link UIEntryRendererEnum#getEntry()} is used, or {@code SIGN_DEFAULT} when there
+     *       {@link UIEntryRendererEnum#getDefaultEntrySign()} is used, or {@code SIGN_DEFAULT} when there
      *       is no backend.</li>
      * </ul>
      * Symbols are measured in Java {@code char}s where C's {@code text_mbstowcs} counts wide
@@ -130,14 +130,14 @@ public class UIEntryRendererAssembler
             String name = record.name();
 
             UIEntryRenderer previous = results.stream().filter(r -> r.getName().equals(name)).findFirst().orElse(null);
-            UIEntryRenderer newRenderer = new UIEntryRenderer(name, null, null, null, null, OptionalInt.empty(), null);
+            UIEntryRenderer newRenderer = new UIEntryRenderer(name);
 
             UIEntryRendererEnum code = null;
             String outputColours = null;
             String outputLabelColours = null;
             String outputSymbols = null;
             OptionalInt nDigits;
-            UIEntryEnum sign = null;
+            UIEntrySignEnum sign = null;
 
             if (!record.code().isEmpty()) {
                 try {
@@ -286,19 +286,19 @@ public class UIEntryRendererAssembler
             newRenderer.setnDigit(nDigits);
             newRenderer.setRawNDigit(rawNDigits);
 
-            UIEntryEnum rawSign;
+            UIEntrySignEnum rawSign;
             
             if (record.sign().isEmpty()) {
                 if (previous == null) {
-                    rawSign = UIEntryEnum.UI_ENTRY_SIGN_DEFAULT;
+                    rawSign = UIEntrySignEnum.UI_ENTRY_SIGN_DEFAULT;
                 } else {
                     rawSign = previous.getRawSign();
                 }
             } else {
                 String signString = record.sign();
                 try {
-                    sign = UIEntryEnum.valueOf("UI_ENTRY_" + signString);
-                    if (sign == UIEntryEnum.UI_ENTRY_SIGN_DEFAULT) {
+                    sign = UIEntrySignEnum.valueOf("UI_ENTRY_" + signString);
+                    if (sign == UIEntrySignEnum.UI_ENTRY_SIGN_DEFAULT) {
                         String message = "UI entry renderer starting at line: " + line + " of file: " + filename + " has " +
                                 "an illegal sentinel sign value: " + record.sign();
                         logger.fatal(message);
@@ -316,17 +316,17 @@ public class UIEntryRendererAssembler
             
             UIEntryRendererEnum currentCode = newRenderer.getCode();
             
-            if (rawSign != UIEntryEnum.UI_ENTRY_SIGN_DEFAULT) {
+            if (rawSign != UIEntrySignEnum.UI_ENTRY_SIGN_DEFAULT) {
                 sign = rawSign;
             } else {
                 if (currentCode == UIEntryRendererEnum.UI_ENTRY_RENDERER_NONE) {
-                    sign = UIEntryEnum.UI_ENTRY_SIGN_DEFAULT;
+                    sign = UIEntrySignEnum.UI_ENTRY_SIGN_DEFAULT;
                 } else {
-                    sign = currentCode.getEntry();
+                    sign = currentCode.getDefaultEntrySign();
                 }
             }
             
-            newRenderer.setSign(sign);
+            newRenderer.setUIEntrySign(sign);
             newRenderer.setRawSign(rawSign);
             
             int index = results.size();

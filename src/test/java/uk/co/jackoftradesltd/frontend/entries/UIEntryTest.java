@@ -27,7 +27,6 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -432,7 +431,7 @@ class UIEntryTest {
         // hatch_embryo gives each expanded entry the embryo's renderer, combiner, priority, flags
         // and labels.
         UIEntry template = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
-        UIEntryRenderer renderer = new UIEntryRenderer("HP", null, null, null, null, OptionalInt.empty(), null);
+        UIEntryRenderer renderer = new UIEntryRenderer("HP");
         UIEntry original = new UIEntry("orig", template, ElementEnum.ELEM_COLD, StatElemType.ELEMENT, renderer,
                 CombinerName.ADD, new ArrayList<>(List.of(new UIEntryCategory("CAT", 7, true))), 12, "index",
                 new Flag<>(ChannelEntryFlag.class, ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX),
@@ -556,7 +555,7 @@ class UIEntryTest {
     void setRendererAndCombinerTypeOverwriteAsTheParseDirectivesDo() {
         // parse_entry_renderer and parse_entry_combine assign unconditionally; the last one wins.
         UIEntry e = entry(List.of(), new Flag<>(ChannelEntryFlag.class));
-        UIEntryRenderer renderer = new UIEntryRenderer("HP", null, null, null, null, OptionalInt.empty(), null);
+        UIEntryRenderer renderer = new UIEntryRenderer("HP");
 
         e.setRenderer(renderer);
         e.setCombinerType(CombinerName.NONE);

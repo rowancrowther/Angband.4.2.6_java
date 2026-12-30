@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7295 items.
-- Checked (every one of the four boxes ticked): 265 of 633 files, 2086 of 7295 items.
+- 633 files, 7296 items.
+- Checked (every one of the four boxes ticked): 267 of 633 files, 2096 of 7296 items.
 
 ## Packages
 
@@ -85,8 +85,8 @@
 - [x] [`frontend/colour`](frontend_colour.md) — 4 files, 25 items
 - [x] [`frontend/entries`](frontend_entries.md) — 4 files, 110 items
 - [x] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
-- [ ] [`frontend/events`](frontend_events.md) — 3 files, 15 items
-- [ ] [`frontend/globals`](frontend_globals.md) — 1 files, 8 items
+- [x] [`frontend/events`](frontend_events.md) — 3 files, 15 items
+- [X] [`frontend/globals`](frontend_globals.md) — 1 files, 8 items
 - [ ] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 2 files, 19 items
 - [ ] [`frontend/screen`](frontend_screen.md) — 5 files, 151 items
 - [ ] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
@@ -124,7 +124,7 @@
 - [ ] [`middle/game/enums`](middle_game_enums.md) — 4 files, 12 items
 - [ ] [`middle/game/event`](middle_game_event.md) — 4 files, 43 items
 - [ ] [`middle/game/event/birthhandlers`](middle_game_event_birthhandlers.md) — 1 files, 7 items
-- [ ] [`middle/game/event/eventhandlers`](middle_game_event_eventhandlers.md) — 2 files, 21 items
+- [ ] [`middle/game/event/eventhandlers`](middle_game_event_eventhandlers.md) — 2 files, 22 items
 - [ ] [`middle/game/event/projection`](middle_game_event_projection.md) — 4 files, 44 items
 - [ ] [`middle/game/gameengine`](middle_game_gameengine.md) — 13 files, 152 items
 - [ ] [`middle/game/gameengine/argumentdata`](middle_game_gameengine_argumentdata.md) — 7 files, 34 items
@@ -149,6 +149,12 @@
 
 ## Last merge
 
-- 8347 ticked boxes carried over onto matching items.
+- 8387 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_events.md → MainEvents.java → MainEvents.logger
+- frontend_events.md → MainEvents.java → MainEvents.MainEvents()
+- frontend_events.md → MainEvents.java → MainEvents.leaveGame()

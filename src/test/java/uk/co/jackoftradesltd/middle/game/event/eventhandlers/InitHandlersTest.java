@@ -116,6 +116,29 @@ class InitHandlersTest {
     }
 
     /**
+     * A note signalled after leave-init is not sent. C's {@code ui_leave_init}
+     * ({@code ui-display.c}) removes {@code splashscreen_note} from {@code EVENT_INITSTATUS}.
+     *
+     * <p>The note before leave-init shows that the handler was there to remove. The bus ignores a
+     * removal that matches nothing, so only a later note can show whether it worked.
+     *
+     * <p>Method noteAfterLeaveInitIsNotSent coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void noteAfterLeaveInitIsNotSent() {
+        bus.eventSignalString(GameEventType.EVENT_ENTER_INIT, "Entering Init");
+        bus.eventSignalString(GameEventType.EVENT_INITSTATUS, "during init");
+        bus.eventSignal(GameEventType.EVENT_LEAVE_INIT);
+        bus.eventSignalString(GameEventType.EVENT_INITSTATUS, "too late");
+
+        assertEquals(List.of(
+                        new CoreMessage.SimpleCoreMessage(GameEventType.EVENT_ENTER_INIT),
+                        new CoreMessage.TextCoreMessage(GameEventType.EVENT_INITSTATUS, "during init"),
+                        new CoreMessage.SimpleCoreMessage(GameEventType.EVENT_LEAVE_INIT)),
+                sender.sent, "leaveInit should have removed the EVENT_INITSTATUS handler");
+    }
+
+    /**
      * A bare {@code eventSignal} carries no payload, so {@code enterInit}'s guard rejects it - and
      * rejects it before the subscription, so the notes that follow are lost too.
      */

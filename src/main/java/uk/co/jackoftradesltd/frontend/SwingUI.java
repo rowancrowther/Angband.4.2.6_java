@@ -68,8 +68,8 @@ import java.util.List;
  * <p>The fields of this class are per-instance. A previous version made them static so a static
  * {@code closeDown} could reach them, which would have let a second front end quietly overwrite the
  * first one's windows. Two things are still shared by the whole JVM: the constructor puts its
- * terminal in the static slot of {@link UIGlobals}, and {@link JPanelArea}'s font and cell sizes
- * are static. A second front end would overwrite both.
+ * terminal in both static terminal slots of {@link UIGlobals}, main and active, and
+ * {@link JPanelArea}'s font and cell sizes are static. A second front end would overwrite them all.
  *
  * <p>Barely started: the window list only ever holds the one 80x24 window it was constructed
  * with. Its {@link JPanelArea} holds and paints a grid of coloured characters, which is filled
@@ -266,6 +266,10 @@ public class SwingUI {
         mainTermData.termDataLink(mainTerm);
         terms.add(mainTermData);
         mainTermData.setWindow(new Window());
+        UIGlobals.setMainTermData(mainTermData);
+
+        // TODO: deal with this when we are dealing with multiple windows, to allow the current active
+        // TODO: window to be different from the main window
         activeTermData = mainTermData;
         UIGlobals.setActiveTermData(activeTermData);
     }

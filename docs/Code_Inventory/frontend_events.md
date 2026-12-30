@@ -49,73 +49,73 @@
 ### **`Event`** — *public interface (top-level)*
   - Outline: One UI event, which can say what type it is: the port of the `type` member of C's `ui_event` union in `ui-event.h`.
   - Coded: before 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Event.getEventType()`** → `UiEventType` — *method*
   - Outline: Returns the type of this event.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MainEvents.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/events/MainEvents.java)
 
 ### **`MainEvents`** — *public class (top-level)*
-  - Outline: The front end's half of the session's phase transitions: what the screen does when the data load ends, when a character starts playing, and when a level is entered or left.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The front end's half of the session's phase transitions: what the screen does when start-up ends, when play starts or stops, and when the dungeon view is entered or left.
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.logger`** → `Logger` — *private static final field*
   - Outline: Logger for the phase transitions, which is currently all these methods do.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.MainEvents()`** — *public constructor*
   - Outline: Builds the receiver.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.leaveInit()`** → `void` — *public method*
-  - Outline: The data load has finished, so the title screen comes down and the real display goes up.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Start-up has finished, so the title screen comes down and the real display goes up.
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.enterGame()`** → `void` — *public method*
   - Outline: A character exists and play is starting.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.leaveGame()`** → `void` — *public method*
   - Outline: Play has ended - the character died, or the player quit.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.enterWorld()`** → `void` — *public method*
-  - Outline: A level is being entered and the world is live.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The dungeon view is coming up, when play starts or on leaving a store.
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MainEvents.leaveWorld()`** → `void` — *public method*
-  - Outline: The level is being left.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The dungeon view is going away, for a store or for the end of the session.
+  - Coded: before 261230 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

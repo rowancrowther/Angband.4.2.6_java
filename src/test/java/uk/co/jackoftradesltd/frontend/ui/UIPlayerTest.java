@@ -29,6 +29,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
+import uk.co.jackoftradesltd.frontend.globals.UIGlobals;
 import uk.co.jackoftradesltd.frontend.screen.Term;
 import uk.co.jackoftradesltd.frontend.screen.TermData;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
@@ -1108,6 +1109,111 @@ class UIPlayerTest {
             assertNull(cell(ROW, COL + 31));
             assertNull(cell(ROW + 3, COL + 31));
             assertNull(cell(ROW + 4, COL + 31));
+        }
+
+        /**
+         * Tests the early return in {@link UIPlayer#displayPlayer(UIPlayer.PlayerDisplayMode)}
+         * against C's {@code display_player} ({@code [C] src/ui-player.c}), which stops after the
+         * screen clear when {@code Term != angband_term[0] && !player->upkeep->playing}.
+         *
+         * <p>Whether the stat block was drawn is read from the first letter of the first stat's
+         * name. The active slot always holds the terminal being drawn to, as C's {@code Term}
+         * would, so a guard that compared with the active slot would fail the subwindow case.
+         *
+         * <p>Class MainTerminalGuard coded on 261230, commented in full on 261230.
+         *
+         * @author Rowan Crowther
+         */
+        @Nested
+        @DisplayName("displayPlayer's main-terminal guard")
+        class MainTerminalGuard {
+
+            private TermData drawnTo;
+            private TermData savedMain;
+            private TermData savedActive;
+
+            /**
+             * Saves both terminal slots, makes the terminal under test the active one, and caches
+             * a layout that is valid for the fixture's body so that no rebuild is needed.
+             *
+             * @throws Exception if a field cannot be reached
+             */
+            @BeforeEach
+            void arrangeSlots() throws Exception {
+                savedMain = UIGlobals.getMainTermData();
+                savedActive = UIGlobals.getActiveTermData();
+
+                Field field = UIPlayer.class.getDeclaredField("termData");
+                field.setAccessible(true);
+                drawnTo = (TermData) field.get(uiPlayer);
+                UIGlobals.setActiveTermData(drawnTo);
+
+                int bodyCount = PlayerEventStatusUpdate.getPlayerCharSheetView().bodyCount();
+                setCachedConfig(configWith(6, 6 + 1 + bodyCount));
+            }
+
+            /**
+             * Restores both terminal slots.
+             */
+            @AfterEach
+            void restoreSlots() {
+                UIGlobals.setMainTermData(savedMain);
+                UIGlobals.setActiveTermData(savedActive);
+            }
+
+            /**
+             * Draws the sheet and reports whether the stat block reached the grid.
+             *
+             * @param onMain  whether the terminal drawn to is also the main one
+             * @param playing C's {@code player->upkeep->playing}
+             * @return {@code true} if the first stat's name was drawn
+             */
+            private boolean draws(boolean onMain, boolean playing) {
+                UIGlobals.setMainTermData(onMain ? drawnTo
+                        : new TermData(new Screen(new CellGrid(HEIGHT, WIDTH), new ArrayList<>())));
+                PlayerEventStatusUpdate.updatePlayerCharSheetIsPlaying(playing);
+
+                uiPlayer.displayPlayer(UIPlayer.PlayerDisplayMode.DISPLAY_EXTRA);
+
+                AngbandDisplayCharacter first = cell(ROW, COL);
+                return first != null && first.getCharacter() == 'S';
+            }
+
+            /**
+             * The main terminal is drawn to even when the player is not playing.
+             */
+            @Test
+            @DisplayName("draws on the main terminal when not playing")
+            void drawsOnMainWhenNotPlaying() {
+                assertTrue(draws(true, false));
+            }
+
+            /**
+             * The main terminal is drawn to while the player is playing.
+             */
+            @Test
+            @DisplayName("draws on the main terminal when playing")
+            void drawsOnMainWhenPlaying() {
+                assertTrue(draws(true, true));
+            }
+
+            /**
+             * The one case C stops: a subwindow, with the player not playing.
+             */
+            @Test
+            @DisplayName("draws nothing in a subwindow when not playing")
+            void drawsNothingInSubwindowWhenNotPlaying() {
+                assertFalse(draws(false, false));
+            }
+
+            /**
+             * A subwindow is drawn to once the player is playing.
+             */
+            @Test
+            @DisplayName("draws in a subwindow when playing")
+            void drawsInSubwindowWhenPlaying() {
+                assertTrue(draws(false, true));
+            }
         }
     }
 

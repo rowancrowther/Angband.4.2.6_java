@@ -126,13 +126,13 @@ public class UIPlayer {
     /**
      * The {@link TermData} this instance draws its character sheet onto, set once via
      * {@link #setTermData(TermData)}. Read by {@link #displayPlayer(PlayerDisplayMode)} for its
-     * screen-clear and its {@link UIGlobals#getActiveTermData()} comparison, and by
+     * screen-clear and its {@link UIGlobals#getMainTermData()} comparison, and by
      * {@link #displayPlayerStatInfo()} to reach the {@link Term} its {@code cPutStr}/{@code putStr}
      * calls draw with. C carries the equivalent state globally rather than per-instance, since
      * {@code display_player_stat_info} ({@code [C] ui-player.c:450-510}) draws to the single active
      * terminal directly rather than through a field.
      *
-     * <p>Field termData coded before 260925, commented in full on 260925.
+     * <p>Field termData coded before 260925, commented in full on 260925, comment updated on 261230.
      */
     private TermData termData;
 
@@ -899,10 +899,10 @@ public class UIPlayer {
      * reports it stale, matching C's own {@code have_valid_char_sheet_config}/
      * {@code configure_char_sheet} guard, then clears the screen. The guard that follows mirrors
      * C's {@code Term != angband_term[0] && !player->upkeep->playing}: when this instance is not
-     * drawing onto the active terminal and the player is not currently playing, the method returns
-     * without drawing anything, standing in for C's read of the global {@code Term} and
-     * {@code player}. Past that guard, {@link #displayPlayerStatInfo()} draws the stat block common
-     * to both modes.
+     * drawing onto the main terminal and the player is not currently playing, the method returns
+     * without drawing anything. {@link #termData} stands in for C's {@code Term}, and
+     * {@link UIGlobals#getMainTermData()} for {@code angband_term[0]}. Past that guard,
+     * {@link #displayPlayerStatInfo()} draws the stat block common to both modes.
      *
      * <p>{@link PlayerDisplayMode#DISPLAY_FULL} only goes as far as building the top-left panel via
      * {@link PanelRegions#getPanel()} - the {@code display_panel} call that would draw it, the
@@ -923,7 +923,8 @@ public class UIPlayer {
      * C's {@code mode == 0} branch. Unlike C, a {@code null} {@link #termData} (no prior
      * {@link #setTermData(TermData)} call) throws {@link NullPointerException} at the screen clear.
      *
-     * <p>Method displayPlayer coded before 260925, commented in full on 260929.
+     * <p>Method displayPlayer coded before 260925, commented in full on 260929, updated on 261230 to
+     * compare with the main terminal rather than the active one.
      *
      * @param mode which of the two character-sheet layouts to draw
      */
@@ -935,7 +936,7 @@ public class UIPlayer {
         // Erase the screen
         termData.getTerm().clearFrom(0);
 
-        if (termData != UIGlobals.getActiveTermData()
+        if (termData != UIGlobals.getMainTermData()
                 && !PlayerEventStatusUpdate.getPlayerCharSheetView().playerIsPlaying())
             return;
 

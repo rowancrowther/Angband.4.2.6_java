@@ -24,6 +24,7 @@ import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.data.EventDataString;
 import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
+import uk.co.jackoftradesltd.middle.game.event.EventHandlerInterface;
 import uk.co.jackoftradesltd.middle.game.event.EventsHandler;
 import uk.co.jackoftradesltd.middle.game.event.birthhandlers.UIBirth;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
@@ -44,8 +45,9 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
  * with a fresh one and would discard anything registered earlier. {@code EnterInitWiringTest} pins
  * that ordering; {@code InitHandlersTest} pins what this class registers.
  *
- * <p>Only {@link #enterInit} and {@link #splashScreenNote} do real work so far. The rest log and
- * return, standing in for the screen setup and teardown C does at each transition.
+ * <p>{@link #enterInit} and {@link #leaveInit} also subscribe and unsubscribe
+ * {@link #splashScreenNote}, which forwards the progress notes. The rest log and forward their event,
+ * and the screen setup and teardown C does at each transition is the front end's to write.
  *
  * <p><b>An instance, since stage 5, and that is the whole of the change.</b> These handlers used to
  * be static and reach the front end through {@code StatusDisplayHolder}, a process-wide slot the
@@ -64,9 +66,23 @@ import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
  */
 public class InitHandlers {
     /**
-     * Logger for the phase transitions, which is currently all most of these handlers do.
+     * Logger for the phase transitions. Most of these handlers log the event and then forward it.
+     *
+     * <p>Field logger coded before 261230, commented in full on 261230.
      */
     private static final Logger logger = LogManager.getLogger();
+
+    /**
+     * The handler {@link #enterInit} subscribed to {@code EVENT_INITSTATUS}, kept so that
+     * {@link #leaveInit} can remove the same one; {@code null} while nothing is subscribed.
+     *
+     * <p>It has to be kept because each evaluation of {@code this::splashScreenNote} makes a new
+     * object that equals no other, and the bus removes a handler by {@code equals}. Writing the
+     * method reference out a second time in {@link #leaveInit} would remove nothing, silently.
+     *
+     * <p>Field splashScreenFunction coded on 261230, commented in full on 261230.
+     */
+    private EventHandlerInterface splashScreenFunction = null;
 
     /**
      * The core's writing end of the UI thread's inbox: where every handler that has something to
@@ -183,7 +199,11 @@ public class InitHandlers {
             coreSender.send(new CoreMessage.SimpleCoreMessage(eventType));
 
             EventsHandler eventsHandler = GameEngine.getEventsBusHandler();
-            eventsHandler.eventAddHandler(GameEventType.EVENT_INITSTATUS, this::splashScreenNote);
+
+            if (splashScreenFunction != null) return;
+
+            splashScreenFunction = this::splashScreenNote;
+            eventsHandler.eventAddHandler(GameEventType.EVENT_INITSTATUS, splashScreenFunction);
         }
     }
 
@@ -231,21 +251,41 @@ public class InitHandlers {
     }
 
     /**
-     * The data load has finished. C takes the splash screen down here; this logs and returns.
+     * Start-up has finished: stop listening for progress notes, and tell the front end. The port of
+     * the unsubscribing half of {@code ui_leave_init} ({@code [C] src/ui-display.c}); the drawing
+     * half belongs to {@code MainEvents.leaveInit}, across the boundary.
      *
-     * @param eventType the event being handled, always {@code EVENT_LEAVE_INIT}; not read
+     * <p>Clearing {@link #splashScreenFunction} lets a later {@link #enterInit} subscribe again. If
+     * nothing was subscribed, the removal does nothing and the message is still sent.
+     *
+     * <p>Method leaveInit coded before 261230, commented in full on 261230, updated on 261230 to
+     * remove the {@code EVENT_INITSTATUS} handler.
+     *
+     * @param eventType the event being handled, always {@code EVENT_LEAVE_INIT}; forwarded as the
+     *                  message's type
      * @param data      the payload; not read
      */
     private void leaveInit(GameEventType eventType, GameEventData data) {
+        EventsHandler eventsHandler = GameEngine.getEventsBusHandler();
+        eventsHandler.eventRemoveHandler(GameEventType.EVENT_INITSTATUS, splashScreenFunction);
+        splashScreenFunction = null;
+
         logger.info("Leaving init");
         coreSender.send(new CoreMessage.SimpleCoreMessage(eventType));
     }
 
     /**
-     * A character now exists and play is starting. C builds the main game display here; this logs
-     * and returns.
+     * A character now exists and play is starting: log it, and forward the event to the front end as a
+     * {@code SimpleCoreMessage}.
      *
-     * @param eventType the event being handled, always {@code EVENT_ENTER_GAME}; not read
+     * <p>C answers this event with {@code ui_enter_game} ({@code [C] src/ui-display.c}), which subscribes
+     * the handlers for messages, the bell, input flush and message flush. That response belongs to
+     * {@code MainEvents.enterGame}, across the boundary.
+     *
+     * <p>Method enterGame coded before 261230, commented in full on 261230.
+     *
+     * @param eventType the event being handled, always {@code EVENT_ENTER_GAME}; forwarded as the
+     *                  message's type
      * @param data      the payload; not read
      */
     private void enterGame(GameEventType eventType, GameEventData data) {
@@ -254,10 +294,17 @@ public class InitHandlers {
     }
 
     /**
-     * Play has ended - the character died, or the player quit. C tears the game display down here;
-     * this logs and returns.
+     * Play has ended - the character died, or the player quit: log it, and forward the event to the
+     * front end as a {@code SimpleCoreMessage}.
      *
-     * @param eventType the event being handled, always {@code EVENT_LEAVE_GAME}; not read
+     * <p>C answers this event with {@code ui_leave_game} ({@code [C] src/ui-display.c}), which removes the
+     * four handlers {@code ui_enter_game} added. That response belongs to {@code MainEvents.leaveGame},
+     * across the boundary.
+     *
+     * <p>Method leaveGame coded before 261230, commented in full on 261230.
+     *
+     * @param eventType the event being handled, always {@code EVENT_LEAVE_GAME}; forwarded as the
+     *                  message's type
      * @param data      the payload; not read
      */
     private void leaveGame(GameEventType eventType, GameEventData data) {
@@ -266,10 +313,17 @@ public class InitHandlers {
     }
 
     /**
-     * A level is being entered and the world is live. C starts the map subwindows here; this logs
-     * and returns.
+     * The dungeon view is coming up, when play starts or on leaving a store: log it, and forward the
+     * event to the front end as a {@code SimpleCoreMessage}. Changing level does not raise this event.
      *
-     * @param eventType the event being handled, always {@code EVENT_ENTER_WORLD}; not read
+     * <p>C answers this event with {@code ui_enter_world} ({@code [C] src/ui-display.c}), which redraws
+     * several panels and subscribes the handlers for the sidebar, status line, map and the rest of the
+     * dungeon view. That response belongs to {@code MainEvents.enterWorld}, across the boundary.
+     *
+     * <p>Method enterWorld coded before 261230, commented in full on 261230.
+     *
+     * @param eventType the event being handled, always {@code EVENT_ENTER_WORLD}; forwarded as the
+     *                  message's type
      * @param data      the payload; not read
      */
     private void enterWorld(GameEventType eventType, GameEventData data) {
@@ -278,9 +332,17 @@ public class InitHandlers {
     }
 
     /**
-     * The level is being left. C stops the map subwindows here; this logs and returns.
+     * The dungeon view is going away, for a store or for the end of the session: log it, and forward the
+     * event to the front end as a {@code SimpleCoreMessage}.
      *
-     * @param eventType the event being handled, always {@code EVENT_LEAVE_WORLD}; not read
+     * <p>C answers this event with {@code ui_leave_world} ({@code [C] src/ui-display.c}), which removes the
+     * dungeon view's handlers and adds the ones for using and leaving a store. That response belongs to
+     * {@code MainEvents.leaveWorld}, across the boundary.
+     *
+     * <p>Method leaveWorld coded before 261230, commented in full on 261230.
+     *
+     * @param eventType the event being handled, always {@code EVENT_LEAVE_WORLD}; forwarded as the
+     *                  message's type
      * @param data      the payload; not read
      */
     private void leaveWorld(GameEventType eventType, GameEventData data) {

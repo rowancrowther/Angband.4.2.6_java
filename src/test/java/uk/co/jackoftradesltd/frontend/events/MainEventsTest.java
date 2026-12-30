@@ -24,9 +24,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,8 +44,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * day someone debugs a real phase transition by reading the log. So the tests here check that each
  * method names the event it stands for, and that no two name the same one.
  *
- * <p>The mapping from method to event is written out once in {@link #ANNOUNCERS} and used by every
- * test, so a sixth transition is one line here rather than three new tests.
+ * <p>The mapping from method to event is written out once in {@link #ANNOUNCERS}. Which
+ * methods exist at all is read from {@code MainEvents} itself, in {@link #COVERED}.
  *
  * @author Rowan Crowther
  */
@@ -62,10 +66,17 @@ class MainEventsTest {
             new Announcer(GameEventType.EVENT_LEAVE_WORLD, MainEvents::leaveWorld));
 
     /**
-     * The events this class is responsible for; anything else belongs to another receiver.
+     * The names of the public methods {@code MainEvents} really declares, in lower case. Read from
+     * the class rather than from {@link #ANNOUNCERS}, so adding or removing a method there shows up
+     * here.
+     *
+     * <p>Field COVERED coded before 261230, commented in full on 261230, updated on 261230 to read
+     * the class.
      */
-    private static final List<GameEventType> COVERED =
-            ANNOUNCERS.stream().map(Announcer::event).toList();
+    private static final Set<String> COVERED = Arrays.stream(MainEvents.class.getDeclaredMethods())
+            .filter(method -> Modifier.isPublic(method.getModifiers()) && !method.isSynthetic())
+            .map(method -> method.getName().toLowerCase(Locale.ROOT))
+            .collect(Collectors.toUnmodifiableSet());
 
     private RecordingLog log;
 
@@ -113,31 +124,51 @@ class MainEventsTest {
     }
 
     /**
-     * A method exists for each phase event, and for no other kind of event.
+     * A method exists for each phase event.
      *
      * <p>This is the boundary claim rather than a behaviour claim: {@code MainEvents} covers the
      * game and world transitions plus {@code EVENT_LEAVE_INIT}, while {@code EVENT_ENTER_INIT}
      * stays in {@code UILoop} (it paints the splash screen) and the birth pair belongs to
-     * {@code BirthEvents}. If a later stage moves one of those, this fails and says so.
+     * {@code BirthEvents}. If one of these five loses its method, this fails and says so.
+     *
+     * <p>Method thePhaseEventsAreTheOnesCovered coded before 261230, commented in full on 261230.
      */
     @ParameterizedTest
     @EnumSource(value = GameEventType.class, names = {
             "EVENT_LEAVE_INIT", "EVENT_ENTER_GAME", "EVENT_LEAVE_GAME",
             "EVENT_ENTER_WORLD", "EVENT_LEAVE_WORLD"})
     void thePhaseEventsAreTheOnesCovered(GameEventType event) {
-        assertTrue(COVERED.contains(event),
+        assertTrue(COVERED.contains(methodNameFor(event)),
                 event + " has no method on MainEvents");
     }
 
     /**
-     * The events this class deliberately does not handle.
+     * The events this class deliberately does not handle. Fails if {@code MainEvents} gains a method
+     * named for one of them.
+     *
+     * <p>Method theOtherStartUpEventsBelongElsewhere coded before 261230, commented in full on 261230.
      */
     @ParameterizedTest
     @EnumSource(value = GameEventType.class, names = {
             "EVENT_ENTER_INIT", "EVENT_INITSTATUS", "EVENT_ENTER_BIRTH", "EVENT_LEAVE_BIRTH"})
     void theOtherStartUpEventsBelongElsewhere(GameEventType event) {
-        assertFalse(COVERED.contains(event),
+        assertFalse(COVERED.contains(methodNameFor(event)),
                 event + " is handled elsewhere and should not have a MainEvents method");
+    }
+
+    /**
+     * The method name that stands for an event, in lower case: {@code EVENT_LEAVE_INIT} gives
+     * {@code leaveinit}. Underscores are dropped rather than turned into capitals, so that
+     * {@code EVENT_INITSTATUS} matches a method spelled either {@code initstatus} or
+     * {@code initStatus}.
+     *
+     * <p>Method methodNameFor coded on 261230, commented in full on 261230.
+     *
+     * @param event the event to look for
+     * @return the lower-case method name
+     */
+    private static String methodNameFor(GameEventType event) {
+        return event.name().substring("EVENT_".length()).replace("_", "").toLowerCase(Locale.ROOT);
     }
 
     /**

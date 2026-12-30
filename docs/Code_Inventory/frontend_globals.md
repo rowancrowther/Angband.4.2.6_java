@@ -11,56 +11,56 @@
 ### **`UIGlobals`** — *public class (top-level)*
   - Outline: Static holder for the front end's globally-shared UI state, the Java port of the C original's module-scope `text_out_indent` global in `z-textblock.c` (`[C] src/z-textblock.h:57-61`).
   - Coded: before 260911 · Commented: in full 260919
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.textOutIndent`** → `int` — *private static field*
   - Outline: The current indentation for wrapped text, the Java port of the C original's `text_out_indent` (`[C] src/z-textblock.c:382`).
   - Coded: before 260911 · Commented: in full 260911
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.activeTermData`** → `TermData` — *private static field*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.static {…}`** — *static initialiser block*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.getActiveTermData()`** → `TermData` — *public static method*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.setActiveTermData(TermData)`** → `void` — *public static method*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.getTextOutIndent()`** → `int` — *public static method*
   - Outline: Returns the current text-output indentation, the Java port of the C original's direct reads of `text_out_indent` (`[C] src/z-textblock.c:446, 464`).
   - Coded: before 260911 · Commented: in full 260911
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 ### **`UIGlobals.setTextOutIndent(int)`** → `void` — *public static method*
   - Outline: Sets the text-output indentation, the Java port of the C original's direct assignments to `text_out_indent` (`[C] src/z-textblock.c`) made by call sites such as `ui-birth.c`, `ui-store.c` and `ui-target.c` around blocks of `text_out` calls, each later resetting it back to `0`.
   - Coded: before 260911 · Commented: in full 260911
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked

@@ -21,8 +21,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * The front end's half of the session's phase transitions: what the screen does when the data load
- * ends, when a character starts playing, and when a level is entered or left. The UI-side port of
+ * The front end's half of the session's phase transitions: what the screen does when start-up ends,
+ * when play starts or stops, and when the dungeon view is entered or left. The UI-side port of
  * {@code ui_leave_init}, {@code ui_enter_game}, {@code ui_leave_game}, {@code ui_enter_world} and
  * {@code ui_leave_world} ({@code [C] src/ui-display.c}).
  *
@@ -45,15 +45,20 @@ import org.apache.logging.log4j.Logger;
  *
  * <p><b>No state yet, and one consequence.</b> {@code UILoop} currently builds a fresh instance per
  * message. That is harmless only while these methods are stateless; the first one that has to
- * remember something between events - as the splash screen already does - makes the per-message
- * construction wrong, and the instance has to become a field of the loop. Worth knowing before
- * adding the first field rather than after.
+ * remember something between events makes the per-message construction wrong, and one instance has
+ * to outlive the message. {@code UILoop.loop} already does that for the splash screen, which it
+ * holds as a local for the length of the loop. Worth knowing before adding the first field rather
+ * than after.
+ *
+ * <p>Class MainEvents coded before 261230, commented in full on 261230.
  *
  * @author Rowan Crowther
  */
 public class MainEvents {
     /**
      * Logger for the phase transitions, which is currently all these methods do.
+     *
+     * <p>Field logger coded before 261230, commented in full on 261230.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -61,37 +66,53 @@ public class MainEvents {
      * Builds the receiver. Nothing to wire: there is no channel end here, because messages arrive
      * by being handed to a method rather than by being read - {@code UILoop} owns the queue and
      * this owns the response to what comes off it.
+     *
+     * <p>Function MainEvents coded before 261230, commented in full on 261230.
      */
     public MainEvents() {
     }
 
     /**
-     * The data load has finished, so the title screen comes down and the real display goes up. The
+     * Start-up has finished, so the title screen comes down and the real display goes up. The
      * port of {@code ui_leave_init} ({@code [C] src/ui-display.c}), which resets the visuals,
      * processes the character preference files, reacts to the changes, redraws every term and
      * prints "Please wait..." - and, notably, unsubscribes {@code splashscreen_note}.
      *
-     * <p>That unsubscribe is the half that does not port directly. C removes a handler from its
-     * event bus; here the subscription lives on the far side of the boundary, in
-     * {@code InitHandlers}, so the tidy-up belongs there and not in this method. What this method
-     * will eventually own is only the painting: dropping the {@code SplashScreen} and putting the
-     * game display in its place.
+     * <p>This is later than the end of the data load. C's {@code start_game}
+     * ({@code [C] src/ui-game.c}) signals the event once a character has been loaded or created.
+     *
+     * <p>The unsubscribe is the part that does not belong here. The subscription lives on the far
+     * side of the boundary, so {@code InitHandlers.leaveInit} removes it. What this method will
+     * eventually own is the rest: resetting the visuals, loading the preference files, and putting
+     * the game display in place of the {@code SplashScreen}.
+     *
+     * <p>A stub for now: it logs the event's name and does none of the above.
+     *
+     * <p>Function leaveInit coded before 261230, commented in full on 261230.
      */
     public void leaveInit() {
+        // Stub method. TODO code.
         logger.info("Executing EVENT_LEAVE_INIT");
     }
 
     /**
      * A character exists and play is starting. The port of {@code ui_enter_game}
-     * ({@code [C] src/ui-display.c}), which subscribes the four handlers that carry text to the
-     * player: {@code EVENT_MESSAGE}, {@code EVENT_BELL}, {@code EVENT_INPUT_FLUSH} and
-     * {@code EVENT_MESSAGE_FLUSH}.
+     * ({@code [C] src/ui-display.c}), which subscribes four handlers: {@code EVENT_MESSAGE}
+     * shows a line of text, {@code EVENT_BELL} makes a noise, {@code EVENT_INPUT_FLUSH} discards
+     * pending input and {@code EVENT_MESSAGE_FLUSH} prints the messages still waiting.
      *
-     * <p>All four are message plumbing rather than layout, so this is the method that will need the
-     * message protocol to grow before it can do anything - the core has to be able to say "print
-     * this" before the front end can decide where. Chapter 3's work, not this stage's.
+     * <p>Only {@code EVENT_MESSAGE} brings text with it. The bell carries a category and no text,
+     * and the two flush events carry nothing. The channel can already take all four: a
+     * {@code GameEventCoreMessage} holding an {@code EventDataMessage} for the first two, and a
+     * {@code SimpleCoreMessage} for the flushes. What is missing is a core handler to forward them,
+     * and the front end acting on what arrives.
+     *
+     * <p>A stub for now: it logs the event's name and does none of the above.
+     *
+     * <p>Function enterGame coded before 261230, commented in full on 261230.
      */
     public void enterGame() {
+        // Stub method. TODO code.
         logger.info("Executing EVENT_ENTER_GAME");
     }
 
@@ -100,36 +121,57 @@ public class MainEvents {
      * ({@code [C] src/ui-display.c}), which removes exactly the four handlers {@link #enterGame}
      * added. Symmetrical by construction, and worth keeping that way: an asymmetry here is a
      * handler that survives into the next session.
+     *
+     * <p>A stub for now: it logs the event's name and does none of the above.
+     *
+     * <p>Function leaveGame coded before 261230, commented in full on 261230.
      */
     public void leaveGame() {
+        // Stub method. TODO code.
         logger.info("Executing EVENT_LEAVE_GAME");
     }
 
     /**
-     * A level is being entered and the world is live. The port of {@code ui_enter_world}
-     * ({@code [C] src/ui-display.c}), which allows the big cursor, forces a redraw of the
-     * inventory, equipment, monster and message panels, and subscribes the two handler <em>sets</em>
-     * that keep the sidebar and the status line current.
+     * The dungeon view is coming up, when play starts or on leaving a store. Changing level does not
+     * raise this event. The port of {@code ui_enter_world} ({@code [C] src/ui-display.c}), which
+     * allows the big cursor, forces a redraw of the inventory, equipment, monster and message
+     * panels, subscribes the dungeon view's handlers and lowers {@code screen_save_depth}.
      *
-     * <p>Those sets are why this is the largest of the five in C: the sidebar is flexible, so a
-     * long list of player events all route to one {@code update_sidebar}, and the status line does
-     * the same. Porting it will want the equivalent of {@code event_add_handler_set} on this side,
-     * which does not exist yet.
+     * <p>Those handlers come in two groups. Two <em>sets</em> route a list of events each to
+     * {@code update_sidebar} and {@code update_statusline}. Fourteen single handlers cover the rest,
+     * among them the map, bolts and explosions, animation, screen refresh and entering a store.
+     *
+     * <p>The sidebar set needs no equivalent here: {@code UILoop.loop} already hands each of its
+     * events to {@code RedrawRouter}.
      *
      * <p>Unlike {@link #enterGame}, this can happen several times in one session - entering a store
      * leaves the world and returning enters it again - so whatever this eventually allocates has to
      * be safe to allocate twice.
+     *
+     * <p>A stub for now: it logs the event's name and does none of the above.
+     *
+     * <p>Function enterWorld coded before 261230, commented in full on 261230.
      */
     public void enterWorld() {
+        // Stub method. TODO code.
         logger.info("Executing EVENT_ENTER_WORLD");
     }
 
     /**
-     * The level is being left. The port of {@code ui_leave_world}
-     * ({@code [C] src/ui-display.c}), which disallows the big cursor and removes the two handler
-     * sets {@link #enterWorld} added.
+     * The dungeon view is going away, for a store or for the end of the session. The port of
+     * {@code ui_leave_world} ({@code [C] src/ui-display.c}), which disallows the big cursor, removes
+     * the handlers {@code ui_enter_world} added and raises {@code screen_save_depth}.
+     *
+     * <p>It is not an exact undo. C leaves the {@code EVENT_ENTER_STORE} handler in place, and adds
+     * handlers for {@code EVENT_USE_STORE} and {@code EVENT_LEAVE_STORE}, because a store may be
+     * where the player is going.
+     *
+     * <p>A stub for now: it logs the event's name and does none of the above.
+     *
+     * <p>Function leaveWorld coded before 261230, commented in full on 261230.
      */
     public void leaveWorld() {
+        // Stub method. TODO code.
         logger.info("Executing EVENT_LEAVE_WORLD");
     }
 }

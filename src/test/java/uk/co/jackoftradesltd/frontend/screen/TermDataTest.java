@@ -17,7 +17,6 @@
 
 package uk.co.jackoftradesltd.frontend.screen;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,8 +46,13 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 @Timeout(value = 30, unit = TimeUnit.SECONDS)
 class TermDataTest {
 
-    @BeforeEach
-    void requireADisplay() {
+    /**
+     * Skips the calling test on a machine with no display. Only the tests that build a
+     * {@link Window} call it, so the rest run anywhere.
+     *
+     * <p>Function requireADisplay coded before 261230, updated and commented in full on 261230.
+     */
+    private static void requireADisplay() {
         assumeFalse(GraphicsEnvironment.isHeadless(),
                 "needs a display: Window is a JFrame");
     }
@@ -236,6 +240,8 @@ class TermDataTest {
      */
     @Test
     void getWindowReturnsWhatWasSet() {
+        requireADisplay();
+
         TermData termData = new TermData();
         Window window = new Window() {
         };
@@ -252,6 +258,8 @@ class TermDataTest {
      */
     @Test
     void disposeDisposesTheAttachedWindow() throws Exception {
+        requireADisplay();
+
         SwingUI swingUi = new SwingUI(null, null, null);
         Window window = swingUi.getActiveWindow();
         SwingUtilities.invokeAndWait(window::pack);
@@ -264,6 +272,21 @@ class TermDataTest {
         SwingUtilities.invokeAndWait(termData::dispose);
 
         assertFalse(window.isDisplayable(), "dispose must dispose the window");
+    }
+
+    /**
+     * With no window attached, {@link TermData#dispose} does nothing. C's {@code hook_quit}
+     * ({@code [C] src/main-win.c}) calls {@code DestroyWindow} only for an entry whose {@code w} is
+     * set.
+     *
+     * <p>Function disposeWithNoWindowDoesNothing coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void disposeWithNoWindowDoesNothing() {
+        TermData termData = new TermData();
+
+        assertDoesNotThrow(termData::dispose);
+        assertNull(termData.getWindow());
     }
 
     /**
@@ -312,5 +335,81 @@ class TermDataTest {
     @CsvSource({"80, 24", "60, 20", "24, 80", "1, 1"})
     void aGivenSizeGoesToTheTermAndTheGrid(int cols, int rows) {
         assertTermAndGridAre(new TermData(cols, rows), cols, rows);
+    }
+
+    /**
+     * Linking a {@link Term} that has been used before leaves nothing behind. C's {@code term_init}
+     * ({@code [C] src/ui-term.c}) wipes the whole {@code term}, and {@code term_data_link}
+     * ({@code [C] src/main-win.c}) then switches on only {@code soft_cursor},
+     * {@code complex_input} and {@code higher_pict}, and sets {@code dblh_hook} to {@code NULL}.
+     *
+     * <p>Function termDataLinkClearsWhatTheTermHeldBefore coded on 261230, commented in full on
+     * 261230.
+     */
+    @Test
+    void termDataLinkClearsWhatTheTermHeldBefore() throws Exception {
+        Term term = new Term();
+        TermData first = new TermData();
+        first.termDataLink(term);
+
+        String[] otherFlags = {"alwaysPict", "alwaysText", "neverBored", "neverFrosh"};
+        for (String name : otherFlags) {
+            Field field = Term.class.getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(term, true);
+        }
+        term.setDblhHook(new TermXtraWin());
+
+        TermData second = new TermData(60, 20);
+        second.termDataLink(term);
+
+        for (String name : otherFlags) {
+            assertFalse((Boolean) termField(term, name), name);
+        }
+        assertNull(termField(term, "dblhHook"), "dblh_hook");
+        assertSame(second, term.getTermData(), "data");
+        assertEquals(60, term.getWid(), "Term width");
+        assertEquals(20, term.getHgt(), "Term height");
+    }
+
+    /**
+     * Each descriptor draws on its own screen, as each C {@code term_data} embeds its own
+     * {@code term} with its own buffers ({@code [C] src/win/win-term.h}).
+     *
+     * <p>Function eachDescriptorDrawsOnItsOwnScreen coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void eachDescriptorDrawsOnItsOwnScreen() {
+        TermData first = new TermData();
+        TermData second = new TermData();
+        first.termDataLink(null);
+        second.termDataLink(null);
+
+        first.getTerm().putStr("Z", 0, 0);
+
+        assertNotSame(first.getScreen(), second.getScreen());
+        assertNotEquals(first.getScreen().frame().grid().get(0, 0),
+                second.getScreen().frame().grid().get(0, 0));
+    }
+
+    /**
+     * A second {@link TermData#dispose} is harmless. C's {@code hook_quit} ({@code [C]
+     * src/main-win.c}) zeroes {@code w} after destroying it, so it cannot destroy a window twice.
+     *
+     * <p>Function disposingTwiceIsHarmless coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void disposingTwiceIsHarmless() throws Exception {
+        requireADisplay();
+
+        TermData termData = new TermData();
+        Window window = new Window();
+        SwingUtilities.invokeAndWait(window::pack);
+        termData.setWindow(window);
+
+        SwingUtilities.invokeAndWait(termData::dispose);
+
+        assertDoesNotThrow(() -> SwingUtilities.invokeAndWait(termData::dispose));
+        assertFalse(window.isDisplayable());
     }
 }

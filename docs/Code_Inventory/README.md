@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7310 items.
-- Checked (every one of the four boxes ticked): 268 of 633 files, 2189 of 7310 items.
+- Checked (every one of the four boxes ticked): 270 of 633 files, 2237 of 7310 items.
 
 ## Packages
 
@@ -149,51 +149,15 @@
 
 ## Last merge
 
-- 8759 ticked boxes carried over onto matching items.
+- 8951 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 42 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend.md → SwingUI.java → SwingUI.COLUMNS
-- frontend.md → SwingUI.java → SwingUI.ROWS
-- frontend.md → SwingUI.java → SwingUI.screen
-- frontend_screen.md → Term.java → Term.user
-- frontend_screen.md → Term.java → Term.data
-- frontend_screen.md → Term.java → Term.activeFlag
-- frontend_screen.md → Term.java → Term.mappedFlag
-- frontend_screen.md → Term.java → Term.totalErase
-- frontend_screen.md → Term.java → Term.fixedShape
-- frontend_screen.md → Term.java → Term.ickyCorner
-- frontend_screen.md → Term.java → Term.softCursor
-- frontend_screen.md → Term.java → Term.alwaysPict
-- frontend_screen.md → Term.java → Term.neverBored
-- frontend_screen.md → Term.java → Term.neverFrosh
-- frontend_screen.md → Term.java → Term.sidebarMode
-- frontend_screen.md → Term.java → Term.wid
-- frontend_screen.md → Term.java → Term.hgt
-- frontend_screen.md → Term.java → Term.y1
-- frontend_screen.md → Term.java → Term.y2
-- frontend_screen.md → Term.java → Term.x1
-- frontend_screen.md → Term.java → Term.x2
-- frontend_screen.md → Term.java → Term.mem
-- frontend_screen.md → Term.java → Term.saved
-- frontend_screen.md → Term.java → Term.initHook
-- frontend_screen.md → Term.java → Term.nukeHook
-- frontend_screen.md → Term.java → Term.xtraHook
-- frontend_screen.md → Term.java → Term.cursHook
-- frontend_screen.md → Term.java → Term.bigcursHook
-- frontend_screen.md → Term.java → Term.wipeHook
-- frontend_screen.md → Term.java → Term.textHook
-- frontend_screen.md → Term.java → Term.pictHook
-- frontend_screen.md → Term.java → Term.viewMapHook
-- frontend_screen.md → Term.java → Term.setSoftCursor(boolean)
-- frontend_screen.md → Term.java → Term.setXtraHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setCursHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setBigcursHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setWipeHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setTextHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setPictHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setViewMapHook(TermEventHook)
-- frontend_screen.md → Term.java → Term.setData(TermData)
-- frontend_screen.md → Term.java → Term.getTermData()
+- frontend_screen.md → TermData.java → TermData.sizeWidth
+- frontend_screen.md → TermData.java → TermData.sizeHeight
+- frontend_screen.md → TermData.java → TermData.maximized
+- frontend_screen.md → TermData.java → TermData.termDataLink(Term)
+- frontend_screen.md → TermData.java → TermData.getTerm()
+- frontend_screen.md → TermData.java → TermData.getWindow()

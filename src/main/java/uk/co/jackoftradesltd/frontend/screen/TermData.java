@@ -31,7 +31,7 @@ import java.util.Objects;
  * {@link Window} that draws it and all the platform geometry (position, size, fonts, tile
  * sizes) needed to lay it out. This is the Java port of the C original's {@code term_data}
  * struct ({@code [C] src/win/win-term.h}, {@code struct _term_data}), which the Windows front
- * end used to track each game window as a {@code term t} and an {@code HWND w} side by side -
+ * end uses to track each game window as a {@code term t} and an {@code HWND w} side by side -
  * exactly what {@link #t} and {@link #window} are here. Neither {@link Term} nor {@link Window}
  * refers to the other; this class is the one place they meet.
  *
@@ -42,7 +42,20 @@ import java.util.Objects;
  * counterpart, since this front end measures its font once in {@code SwingUI.init} rather than
  * storing a font handle per window.
  *
- * <p>Class TermData coded before 260909, commented in full on 260916.
+ * <p>Nothing sets these fields yet, so they stay at {@code 0} or {@code false}, and so do the
+ * getters that read them:
+ * <ul>
+ *   <li>position and size: {@link #posX}, {@link #posY}, {@link #sizeWidth}, {@link #sizeHeight};</li>
+ *   <li>borders: {@link #sizeOW1}, {@link #sizeOH1}, {@link #sizeOW2}, {@link #sizeOH2};</li>
+ *   <li>flags: {@link #sizeHack}, {@link #xtraHack}, {@link #visible}, {@link #maximized},
+ *       {@link #bizarre}, {@link #mapActive};</li>
+ *   <li>cell sizes: {@link #fontWidth}, {@link #fontHeight}, {@link #tileWidth},
+ *       {@link #tileHeight}, {@link #mapTileWidth}, {@link #mapTileHeight}.</li>
+ * </ul>
+ * C's {@code init_windows} ({@code [C] src/main-win.c}) starts the main window visible, with borders
+ * of 2, at position 30, 20.
+ *
+ * <p>Class TermData coded before 260909, commented in full on 260916, comment updated on 261230.
  *
  * @author Rowan Crowther
  */
@@ -72,14 +85,13 @@ public class TermData {
     private static final int KEYS_INIT = 1024;
 
     /**
-     * This window's title-bar text, set once at construction and never mutated afterwards -
-     * the Java counterpart of the C original's {@code const char *s} ({@code [C]
-     * src/win/win-term.h}), which {@code init_windows} ({@code [C] src/main-win.c}) passes
-     * straight into {@code CreateWindowEx} as the window's title. Unlike the C field, nothing
-     * here re-derives or changes it later; {@link Window#displayString} is the separate path
-     * that updates the title bar text actually shown on screen.
+     * A place for this window's title, always blank and never read; {@link SwingUI#init()} sets the
+     * title shown on screen. The Java counterpart of the C original's {@code const char *s}
+     * ({@code [C] src/win/win-term.h}), which {@code init_windows} ({@code [C] src/main-win.c})
+     * takes from {@code angband_term_name} and passes to {@code CreateWindowEx} as the title.
      *
-     * <p>Field screenTitle coded before 260916, commented in full on 260916.
+     * <p>Field screenTitle coded before 260916, commented in full on 260916, comment updated on
+     * 261230.
      */
     private final String screenTitle;
     /**
@@ -159,27 +171,31 @@ public class TermData {
      */
     private int posY;
     /**
-     * Window width in pixels - the Java counterpart of the C original's {@code uint size_wid}
-     * ({@code [C] src/win/win-term.h}), used the same way {@link #posX} is.
+     * Width in pixels of the whole window, frame included - the Java counterpart of the C
+     * original's {@code uint size_wid} ({@code [C] src/win/win-term.h}). C does not load it: its
+     * {@code term_getsize} ({@code [C] src/main-win.c}) works it out from {@link #cols}, the tile
+     * width and the two side borders, and {@code init_windows} and {@code term_window_resize}, in
+     * the same file, size the window with it.
      *
-     * <p>Field sizeWidth coded before 260916, commented in full on 260916.
+     * <p>Field sizeWidth coded before 260916, commented in full on 261230.
      */
     private int sizeWidth;
     /**
-     * Window height in pixels - the Java counterpart of the C original's {@code uint size_hgt}
-     * ({@code [C] src/win/win-term.h}), used the same way {@link #posY} is.
+     * Height in pixels of the whole window, frame included - the Java counterpart of the C
+     * original's {@code uint size_hgt} ({@code [C] src/win/win-term.h}), worked out and used as
+     * {@link #sizeWidth} is, from {@link #rows}, the tile height and the top and bottom borders.
      *
-     * <p>Field sizeHeight coded before 260916, commented in full on 260916.
+     * <p>Field sizeHeight coded before 260916, commented in full on 261230.
      */
     private int sizeHeight;
     /**
      * Left border offset (outer width 1) used when sizing the client area - the Java
      * counterpart of the C original's {@code uint size_ow1} ({@code [C] src/win/win-term.h}).
-     * Added to a column's pixel offset when {@code init_windows} ({@code [C] src/main-win.c})
-     * derives a client rectangle from tile coordinates, and added together with
-     * {@link #sizeOW2} when deriving total window width from {@link #cols} and the tile width.
+     * The drawing hooks in {@code [C] src/main-win.c}, such as {@code Term_text_win}, add it to a
+     * column's pixel offset. {@code term_getsize}, in the same file, adds it and {@link #sizeOW2}
+     * when working out the window's width from {@link #cols} and the tile width.
      *
-     * <p>Field sizeOW1 coded before 260916, commented in full on 260916.
+     * <p>Field sizeOW1 coded before 260916, commented in full on 260916, comment updated on 261230.
      */
     private int sizeOW1;
     /**
@@ -242,9 +258,13 @@ public class TermData {
     private boolean visible;
     /**
      * Whether this window is maximized - the Java counterpart of the C original's
-     * {@code bool maximized} ({@code [C] src/win/win-term.h}).
+     * {@code bool maximized} ({@code [C] src/win/win-term.h}). C keeps it between runs:
+     * {@code load_prefs_aux} reads it from the ini file, {@code save_prefs_aux} sets it from the
+     * window's current placement and writes it back, and {@code init_windows} adds
+     * {@code WS_MAXIMIZE} to the main window's style when it is set (all in
+     * {@code [C] src/main-win.c}).
      *
-     * <p>Field maximized coded before 260916, commented in full on 260916.
+     * <p>Field maximized coded before 260916, commented in full on 261230.
      */
     private boolean maximized;
     /**
@@ -278,17 +298,22 @@ public class TermData {
     private int fontHeight;
 
     /**
-     * Tile width in pixels when graphics tiles are in use - the Java counterpart of the C
-     * original's {@code uint tile_wid} ({@code [C] src/win/win-term.h}).
+     * Width in pixels of one cell of the grid, for text and graphics tiles alike - the Java
+     * counterpart of the C original's {@code uint tile_wid} ({@code [C] src/win/win-term.h}). C's
+     * {@code term_getsize} ({@code [C] src/main-win.c}) works out the window's width from it. It can
+     * differ from {@link #fontWidth}, and {@code Term_text_win} then centres each character in its
+     * cell.
      *
-     * <p>Field tileWidth coded before 260916, commented in full on 260916.
+     * <p>Field tileWidth coded before 260916, commented in full on 260916, comment updated on 261230.
      */
     private int tileWidth;
     /**
-     * Tile height in pixels when graphics tiles are in use - the Java counterpart of the C
-     * original's {@code uint tile_hgt} ({@code [C] src/win/win-term.h}).
+     * Height in pixels of one cell of the grid, for text and graphics tiles alike - the Java
+     * counterpart of the C original's {@code uint tile_hgt} ({@code [C] src/win/win-term.h}), used
+     * the same way as {@link #tileWidth}.
      *
-     * <p>Field tileHeight coded before 260916, commented in full on 260916.
+     * <p>Field tileHeight coded before 260916, commented in full on 260916, comment updated on
+     * 261230.
      */
     private int tileHeight;
 
@@ -384,26 +409,28 @@ public class TermData {
     }
 
     /**
-     * The graphics tile width in pixels. The port of reading C's {@code td->tile_wid}
-     * ({@code [C] src/win/win-term.h}) directly; there is no dedicated getter function in the
-     * original.
+     * The width in pixels of one cell of the grid, for text and graphics tiles alike. The port of
+     * reading C's {@code td->tile_wid} ({@code [C] src/win/win-term.h}) directly; there is no
+     * dedicated getter function in the original.
      *
-     * <p>Function getTileWidth coded before 260916, commented in full on 260916.
+     * <p>Function getTileWidth coded before 260916, commented in full on 260916, comment updated on
+     * 261230.
      *
-     * @return the graphics tile width in pixels
+     * @return the cell width in pixels
      */
     public int getTileWidth() {
         return tileWidth;
     }
 
     /**
-     * The graphics tile height in pixels. The port of reading C's {@code td->tile_hgt}
-     * ({@code [C] src/win/win-term.h}) directly; there is no dedicated getter function in the
-     * original.
+     * The height in pixels of one cell of the grid, for text and graphics tiles alike. The port of
+     * reading C's {@code td->tile_hgt} ({@code [C] src/win/win-term.h}) directly; there is no
+     * dedicated getter function in the original.
      *
-     * <p>Function getTileHeight coded before 260916, commented in full on 260916.
+     * <p>Function getTileHeight coded before 260916, commented in full on 260916, comment updated on
+     * 261230.
      *
-     * @return the graphics tile height in pixels
+     * @return the cell height in pixels
      */
     public int getTileHeight() {
         return tileHeight;
@@ -479,30 +506,37 @@ public class TermData {
      * per-role functions ({@code Term_curs_win}, {@code Term_xtra_win}, and so on) into one
      * event-handler type.
      *
-     * <p>Function termDataLink coded on 260916, commented in full on 260916.
+     * <p>Last, the {@link Term} is pointed back at this object, as C sets {@code t->data = td}.
+     *
+     * <p>Each call with {@code null} builds another {@link Term} and drops the one bound before,
+     * where C would initialize the same embedded {@code term} again.
+     *
+     * <p>Function termDataLink coded on 260916, commented in full on 261230.
      *
      * @param term the terminal to link, or {@code null} to create a new one
      */
     public void termDataLink(Term term) {
         t = Objects.requireNonNullElseGet(term, Term::new);
 
+        // This has to come first: it clears every flag, every hook and the link back to this object,
+        // as the memset in C's term_init does.
         t.termInit(cols, rows, keys, screen);
 
         t.setSoftCursor(true);
         t.setComplexInput(true);
         t.setHigherPict(true);
 
-        TermEventHook hook = new TermXtraWin();
-        TermXtraWin win = new TermXtraWin();
+        TermEventHook drawHook = new TermXtraWin();
+        TermXtraWin xtraHook = new TermXtraWin();
 
-        t.setXtraHook(win);
-        t.setCursHook(hook);
-        t.setBigcursHook(hook);
-        t.setWipeHook(hook);
-        t.setTextHook(hook);
-        t.setPictHook(hook);
+        t.setXtraHook(xtraHook);
+        t.setCursHook(drawHook);
+        t.setBigcursHook(drawHook);
+        t.setWipeHook(drawHook);
+        t.setTextHook(drawHook);
+        t.setPictHook(drawHook);
         t.setDblhHook(null);
-        t.setViewMapHook(hook);
+        t.setViewMapHook(drawHook);
 
         t.setData(this);
     }
@@ -513,9 +547,12 @@ public class TermData {
      * since {@code term_data.t} ({@code [C] src/win/win-term.h}) is an embedded
      * {@code term}, not a pointer.
      *
-     * <p>Function getTerm coded on 260909, commented in full on 260909.
+     * <p>It is {@code null} until {@link #termDataLink} has been called. C's embedded {@code term}
+     * always exists, zeroed until {@code term_init} fills it in.
      *
-     * @return the logical {@link Term} bound to this window
+     * <p>Function getTerm coded on 260909, commented in full on 261230.
+     *
+     * @return the logical {@link Term} bound to this window, or {@code null} before one is linked
      */
     public Term getTerm() {
         return t;
@@ -526,9 +563,9 @@ public class TermData {
      * {@code td->w} ({@code [C] src/win/win-term.h}) directly; there is no dedicated
      * getter function in the original.
      *
-     * <p>Function getWindow coded on 260909, commented in full on 260909.
+     * <p>Function getWindow coded on 260909, commented in full on 261230.
      *
-     * @return the window this terminal draws into
+     * @return the window this terminal draws into, or {@code null} if none has been attached
      */
     public Window getWindow() {
         return window;
@@ -552,9 +589,12 @@ public class TermData {
      * {@link java.awt.Window#dispose()} - {@link Window} inherits it through
      * {@code JFrame}, and never overrides it. The Java-side extraction of one
      * per-window step from C's shutdown loop - {@code DestroyWindow(data[i].w)}
-     * ({@code [C] src/main-win.c}) - into a method {@link SwingUI#closeDown()} can
+     * in {@code hook_quit} ({@code [C] src/main-win.c}) - into a method {@link SwingUI#closeDown()} can
      * call once per {@link TermData}, rather than walking a separate array of raw
      * windows of its own.
+     *
+     * <p>Does nothing if no window has been attached, as C's loop skips an entry whose {@code w} is
+     * not set.
      *
      * <p>Deliberately narrower than that C loop's full per-window teardown, matching
      * the scope {@link SwingUI#closeDown()} already documents for itself: nothing
@@ -562,9 +602,11 @@ public class TermData {
      * on {@link #t} - the way C's loop does all three - because this object and
      * everything it holds go away with the process shortly after.
      *
-     * <p>Function dispose coded on 260909, commented in full on 260909.
+     * <p>Function dispose coded on 260909, commented in full on 260909, updated on 261230 to skip a
+     * missing window.
      */
     public void dispose() {
-        window.dispose();
+        if (window != null)
+            window.dispose();
     }
 }

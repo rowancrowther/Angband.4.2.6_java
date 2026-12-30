@@ -480,342 +480,342 @@
 ### **`Term.getWid()`** → `int` — *public method*
   - Outline: Get the terminal's width: the `w` half of C's `Term_get_size` (`[C] src/ui-term.c`).
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Term.getHgt()`** → `int` — *public method*
   - Outline: Get the terminal's height: the `h` half of C's `Term_get_size` (`[C] src/ui-term.c`).
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermData.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/TermData.java)
 
 ### **`TermData`** — *public class (top-level)*
   - Outline: Per-window front-end state for one terminal, pairing a logical `Term` with the `Window` that draws it and all the platform geometry (position, size, fonts, tile sizes) needed to lay it out.
-  - Coded: before 260909 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260909 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.ROWS_INIT`** → `int` — *private static final field*
   - Outline: The starting value of `#rows`: the 24 that C's `init_windows` (`[C] src/main-win.c`) gives every window.
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.COLS_INIT`** → `int` — *private static final field*
   - Outline: The starting value of `#cols`: the 80 that C's `init_windows` (`[C] src/main-win.c`) gives every window.
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.KEYS_INIT`** → `int` — *private static final field*
   - Outline: The starting value of `#keys`: the 1024 that C's `init_windows` (`[C] src/main-win.c`) gives the main window.
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.screenTitle`** → `String` — *private final field*
-  - Outline: This window's title-bar text, set once at construction and never mutated afterwards - the Java counterpart of the C original's `const char *s` (`[C] src/win/win-term.h`), which `init_windows` (`[C] src/main-win.c`) passes straight into `CreateWindowEx` as the window's title.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: A place for this window's title, always blank and never read; `SwingUI#init()` sets the title shown on screen.
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.t`** → `Term` — *private field*
   - Outline: The logical terminal this window backs - the Java counterpart of the C original's embedded `term t` (`[C] src/win/win-term.h`, `struct _term_data`).
   - Coded: before 260909 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.window`** → `Window` — *private field*
   - Outline: The platform window this terminal draws into - the Java counterpart of the C original's `HWND w` (`[C] src/win/win-term.h`), or a curses front end's `WINDOW *win` (`[C] src/main-gcu.c`).
   - Coded: before 260909 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.screen`** → `Screen` — *private field*
   - Outline: The drawable grid this terminal's text output hook writes into once `#termDataLink` binds a `Term` - the destination `uk.co.jackoftradesltd.frontend.screen.hooks.TermScreenHook` ultimately reaches through `screen.root()`.
   - Coded: before 260909 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.keys`** → `int` — *private field*
   - Outline: Starting size of this terminal's key-input queue, in events - the Java counterpart of the C original's `uint keys` (`[C] src/win/win-term.h`), which `term_data_link` (`[C] src/main-win.c`) passes straight into `term_init` as the queue size; here `#termDataLink` passes it the same way …
   - Coded: before 260916 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.rows`** → `int` — *private field*
   - Outline: Number of text rows in this terminal - the Java counterpart of the C original's `uint16_t rows` (`[C] src/win/win-term.h`), passed into `Term#termInit` by `#termDataLink` the same way `term_data_link` passes `td->rows` into `term_init`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.cols`** → `int` — *private field*
   - Outline: Number of text columns in this terminal - the Java counterpart of the C original's `uint16_t cols` (`[C] src/win/win-term.h`), passed into `Term#termInit` by `#termDataLink` the same way `term_data_link` passes `td->cols` into `term_init`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.posX`** → `int` — *private field*
   - Outline: Window X position on screen, in pixels - the Java counterpart of the C original's `uint pos_x` (`[C] src/win/win-term.h`), which `init_windows` (`[C] src/main-win.c`) reads into the `WINDOWPLACEMENT` it hands `SetWindowPlacement`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.posY`** → `int` — *private field*
   - Outline: Window Y position on screen, in pixels - the Java counterpart of the C original's `uint pos_y` (`[C] src/win/win-term.h`), read the same way as `#posX`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeWidth`** → `int` — *private field*
-  - Outline: Window width in pixels - the Java counterpart of the C original's `uint size_wid` (`[C] src/win/win-term.h`), used the same way `#posX` is.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Width in pixels of the whole window, frame included - the Java counterpart of the C original's `uint size_wid` (`[C] src/win/win-term.h`).
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeHeight`** → `int` — *private field*
-  - Outline: Window height in pixels - the Java counterpart of the C original's `uint size_hgt` (`[C] src/win/win-term.h`), used the same way `#posY` is.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Height in pixels of the whole window, frame included - the Java counterpart of the C original's `uint size_hgt` (`[C] src/win/win-term.h`), worked out and used as `#sizeWidth` is, from `#rows`, the tile height and the top and bottom borders.
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeOW1`** → `int` — *private field*
   - Outline: Left border offset (outer width 1) used when sizing the client area - the Java counterpart of the C original's `uint size_ow1` (`[C] src/win/win-term.h`).
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeOH1`** → `int` — *private field*
   - Outline: Top border offset (outer height 1) used when sizing the client area - the Java counterpart of the C original's `uint size_oh1` (`[C] src/win/win-term.h`), used the same way as `#sizeOW1` but for row offsets and paired with `#sizeOH2`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeOW2`** → `int` — *private field*
   - Outline: Right border offset (outer width 2) used when sizing the client area - the Java counterpart of the C original's `uint size_ow2` (`[C] src/win/win-term.h`), added to `#sizeOW1` when deriving total window width from `#cols` and the tile width.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeOH2`** → `int` — *private field*
   - Outline: Bottom border offset (outer height 2) used when sizing the client area - the Java counterpart of the C original's `uint size_oh2` (`[C] src/win/win-term.h`), added to `#sizeOH1` when deriving total window height from `#rows` and the tile height.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.sizeHack`** → `boolean` — *private field*
   - Outline: Re-entrancy guard set while a resize is being processed - the Java counterpart of the C original's `bool size_hack` (`[C] src/win/win-term.h`).
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.xtraHack`** → `boolean` — *private field*
   - Outline: Re-entrancy guard for an "extra" terminal action - the Java counterpart of the C original's `bool xtra_hack` (`[C] src/win/win-term.h`).
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.visible`** → `boolean` — *private field*
   - Outline: Whether this window is currently visible - the Java counterpart of the C original's `bool visible` (`[C] src/win/win-term.h`), which the sub-window show/hide loops in `init_windows` and the `WM_SIZE` handler (`[C] src/main-win.c`) read to decide which windows to `ShowWindow`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.maximized`** → `boolean` — *private field*
   - Outline: Whether this window is maximized - the Java counterpart of the C original's `bool maximized` (`[C] src/win/win-term.h`).
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.bizarre`** → `boolean` — *private field*
   - Outline: Whether the "bizarre" display workaround is enabled for this window - the Java counterpart of the C original's `bool bizarre` (`[C] src/win/win-term.h`), a user-toggleable, ini-file-backed setting.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.fontWidth`** → `int` — *private field*
   - Outline: Character cell width in pixels for the current font - the Java counterpart of the C original's `uint font_wid` (`[C] src/win/win-term.h`).
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.fontHeight`** → `int` — *private field*
   - Outline: Character cell height in pixels for the current font - the Java counterpart of the C original's `uint font_hgt` (`[C] src/win/win-term.h`), tracked the same way as `#fontWidth`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.tileWidth`** → `int` — *private field*
-  - Outline: Tile width in pixels when graphics tiles are in use - the Java counterpart of the C original's `uint tile_wid` (`[C] src/win/win-term.h`).
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Width in pixels of one cell of the grid, for text and graphics tiles alike - the Java counterpart of the C original's `uint tile_wid` (`[C] src/win/win-term.h`).
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.tileHeight`** → `int` — *private field*
-  - Outline: Tile height in pixels when graphics tiles are in use - the Java counterpart of the C original's `uint tile_hgt` (`[C] src/win/win-term.h`).
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Height in pixels of one cell of the grid, for text and graphics tiles alike - the Java counterpart of the C original's `uint tile_hgt` (`[C] src/win/win-term.h`), used the same way as `#tileWidth`.
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.mapTileWidth`** → `int` — *private field*
   - Outline: Tile width in pixels when drawing the reduced-scale map view - the Java counterpart of the C original's `uint map_tile_wid` (`[C] src/win/win-term.h`), derived from `#tileWidth` scaled down to fit the whole level in the window and used in place of it, for drawing, only while `#mapActive` is set.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.mapTileHeight`** → `int` — *private field*
   - Outline: Tile height in pixels when drawing the reduced-scale map view - the Java counterpart of the C original's `uint map_tile_hgt` (`[C] src/win/win-term.h`), related to `#tileHeight` the same way `#mapTileWidth` is related to `#tileWidth`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.mapActive`** → `boolean` — *private field*
   - Outline: Whether the reduced-scale map view is currently active in this window - the Java counterpart of the C original's `bool map_active` (`[C] src/win/win-term.h`), which gates whether drawing code reads `#mapTileWidth`/`#mapTileHeight` in place of `#tileWidth`/`#tileHeight`.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.TermData()`** — *public constructor*
   - Outline: Create a terminal-window descriptor of the starting size, `#COLS_INIT` columns by `#ROWS_INIT` rows, which is what `init_windows` (`[C] src/main-win.c`) gives every window.
   - Coded: before 260916 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.TermData(int, int)`** — *public constructor*
   - Outline: Create a terminal-window descriptor of the given size, with a blank title, its own blank `Screen` and a key queue of `#KEYS_INIT`.
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getScreen()`** → `Screen` — *public method*
   - Outline: Get the `Screen` this terminal writes to, so that the front end can publish it.
   - Coded: on 261230 · Commented: in full 261230
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.isMapActive()`** → `boolean` — *public method*
   - Outline: Whether the reduced-scale map view is active.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getTileWidth()`** → `int` — *public method*
-  - Outline: The graphics tile width in pixels.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The width in pixels of one cell of the grid, for text and graphics tiles alike.
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getTileHeight()`** → `int` — *public method*
-  - Outline: The graphics tile height in pixels.
-  - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The height in pixels of one cell of the grid, for text and graphics tiles alike.
+  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getSizeOH2()`** → `int` — *public method*
   - Outline: The bottom border offset used when sizing the client area.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getSizeOW2()`** → `int` — *public method*
   - Outline: The right border offset used when sizing the client area.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getSizeOH1()`** → `int` — *public method*
   - Outline: The top border offset used when sizing the client area.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getSizeOW1()`** → `int` — *public method*
   - Outline: The left border offset used when sizing the client area.
   - Coded: before 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.termDataLink(Term)`** → `void` — *public method*
   - Outline: Bind a logical `Term` to this window and wire up its hooks.
-  - Coded: on 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getTerm()`** → `Term` — *public method*
   - Outline: The logical `Term` bound to this window.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.getWindow()`** → `Window` — *public method*
   - Outline: The platform `Window` this terminal draws into.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.setWindow(Window)`** → `void` — *public method*
   - Outline: Attach the platform `Window` this terminal draws into.
   - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermData.dispose()`** → `void` — *public method*
   - Outline: Release this terminal's platform window, by handing off to `java.awt.Window#dispose()` - `Window` inherits it through `JFrame`, and never overrides it.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 260909 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/TermWin.java)
 

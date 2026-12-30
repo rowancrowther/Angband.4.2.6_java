@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7301 items.
-- Checked (every one of the four boxes ticked): 247 of 633 files, 1880 of 7301 items.
+- 633 files, 7300 items.
+- Checked (every one of the four boxes ticked): 248 of 633 files, 1888 of 7300 items.
 
 ## Packages
 
@@ -82,7 +82,7 @@
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
 - [x] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
 - [x] [`frontend`](frontend.md) — 2 files, 33 items
-- [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 32 items
+- [ ] [`frontend/colour`](frontend_colour.md) — 5 files, 31 items
 - [ ] [`frontend/entries`](frontend_entries.md) — 4 files, 116 items
 - [ ] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
 - [ ] [`frontend/events`](frontend_events.md) — 3 files, 15 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 7523 ticked boxes carried over onto matching items.
+- 7555 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

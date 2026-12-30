@@ -23,21 +23,25 @@ import java.awt.*;
 import java.util.EnumMap;
 
 /**
- * Runtime colour table for the display. Holds both the colours as originally
- * defined ({@link #originalColours}) and the possibly user-modified colours in
- * effect now ({@link #currentColours}), keyed by {@link ColourEnum}. This is
- * the Java port of the C original's {@code angband_color_table} /
- * {@code color_table} pairing ({@code [C] src/z-color.c}), which the
- * interactive palette editor in {@code ui-options.c} and the {@code V:}
- * preference-file directive in {@code ui-prefs.c} both write into directly at
- * runtime.
+ * Runtime RGB colour table for the display. Holds both the colours as
+ * originally defined ({@link #originalColours}) and the colours in effect now
+ * ({@link #currentColours}), keyed by {@link ColourEnum}. This is the Java port
+ * of the C original's {@code angband_color_table} ({@code [C] src/z-color.c}).
+ * The names, index characters and translations in C's other table,
+ * {@code color_table}, are in {@link ColourEnum}.
+ *
+ * <p>In C the interactive palette editor in {@code ui-options.c} and the
+ * {@code color:} preference-file directive in {@code ui-prefs.c} both write
+ * into {@code angband_color_table} at runtime. Neither is ported yet, so
+ * {@link #init()} is the only thing that writes to the colours here.
  *
  * <p>The C original keeps no separate copy of the compiled-in defaults once
  * {@code angband_color_table} has been overwritten - {@link #originalColours}
- * is this port's addition, letting a caller restore the defaults without
- * recompiling.
+ * is this port's addition, kept so that a later restore-defaults feature has
+ * something to read. Nothing reads it yet.
  *
- * <p>Class Colour coded on 260902, commented in full on 260916.
+ * <p>Class Colour coded on 260902, commented in full on 260916, comment
+ * updated on 261230.
  *
  * @author Rowan Crowther
  */
@@ -45,91 +49,90 @@ public class Colour {
     /**
      * Total number of palette slots - the Java form of C's {@code MAX_COLORS}
      * ({@code [C] src/z-color.h}), which sizes {@code angband_color_table} and
-     * {@code color_table} to 32 even though only {@link #basicColours} of
-     * those rows are ever given real values.
+     * {@code color_table} to 32. C compiles in values for 29 rows of the first
+     * and 28 of the second; its palette editor and {@code color:} preference
+     * directive can set the RGB values of any of the 32.
      *
-     * <p>Field maxColours coded on 260902, commented in full on 260916.
+     * <p>Field maxColours coded on 260902, commented in full on 260916, comment
+     * updated on 261230.
      */
     public final static int maxColours = 32;
-    /**
-     * Number of rows in {@link #colourTable}, 29 - the Java form of C's
-     * {@code BASIC_COLORS} ({@code [C] src/z-color.h}). That is one more than
-     * {@link ColourEnum#basicColours}, because the table keeps row 28, C's
-     * {@code COLOUR_SHADE}, which has RGB values but no {@link ColourEnum}
-     * constant.
-     *
-     * <p>Field basicColours coded on 260902, commented in full on 260916,
-     * updated on 261120 for the removal of {@code COLOUR_SHADE}.
-     */
-    public final static int basicColours = 29;
 
     /**
      * The 29 default RGB triples, in {@link ColourEnum} declaration order -
      * the Java form of the C original's {@code angband_color_table[MAX_COLORS][4]}
-     * ({@code [C] src/z-color.c}), read there as {@code {full, r, g, b}} per
-     * row. Only the {@link #basicColours} rows C gives values are here; C's
-     * array is sized to {@link #maxColours} but leaves the remaining rows
-     * zeroed.
+     * ({@code [C] src/z-color.c}), read there as {@code {k, r, g, b}} per row.
+     * The {@code k} column is left out: it is 0 in every compiled-in row, and
+     * only some of C's front ends use it, {@code main-win.c} for one, as the
+     * palette index in 16-colour mode. Only the 29 rows C gives values are
+     * here; C's array is sized to {@link #maxColours} but leaves the remaining
+     * rows zeroed.
      * <p>
      * The last row, {@code (40, 40, 40)}, is C's {@code COLOUR_SHADE}.
      * {@link ColourEnum} has 28 constants and no Shade, so {@link #init()},
      * which walks the constants, never reads this row.
      *
      * <p>Field colourTable coded on 260902, commented in full on 260916,
-     * updated on 261120 for the removal of {@code COLOUR_SHADE}.
+     * updated on 261120 for the removal of {@code COLOUR_SHADE}, comment updated
+     * on 261230.
      */
-    private static Color colourTable[] = {
-            new Color(0, 0, 0),
-            new Color(255, 255, 255),
-            new Color(128, 128, 128),
-            new Color(255, 128, 0),
-            new Color(192, 0, 0),
-            new Color(0, 128, 64),
-            new Color(0, 64, 255),
-            new Color(128, 64, 0),
-            new Color(96, 96, 96),
-            new Color(192, 192, 192),
-            new Color(255, 0, 255),
-            new Color(255, 255, 0),
-            new Color(255, 64, 64),
-            new Color(0, 255, 0),
-            new Color(0, 255, 255),
-            new Color(192, 128, 64),
-            new Color(144, 0, 144),
-            new Color(144, 32, 255),
-            new Color(0, 160, 160),
-            new Color(108, 108, 48),
-            new Color(255, 255, 144),
-            new Color(255, 0, 160),
-            new Color(32, 255, 220),
-            new Color(184, 168, 255),
-            new Color(255, 128, 128),
-            new Color(180, 180, 0),
-            new Color(160, 192, 208),
-            new Color(0, 176, 255),
-            new Color(40, 40, 40)};
+    private static final Color colourTable[] = {
+            new Color(0, 0, 0),         // 0  COLOUR_DARK
+            new Color(255, 255, 255),   // 1  COLOUR_WHITE
+            new Color(128, 128, 128),   // 2  COLOUR_SLATE
+            new Color(255, 128, 0),     // 3  COLOUR_ORANGE
+            new Color(192, 0, 0),       // 4  COLOUR_RED
+            new Color(0, 128, 64),      // 5  COLOUR_GREEN
+            new Color(0, 64, 255),      // 6  COLOUR_BLUE
+            new Color(128, 64, 0),      // 7  COLOUR_UMBER
+            new Color(96, 96, 96),      // 8  COLOUR_LIGHT_DARK
+            new Color(192, 192, 192),   // 9  COLOUR_LIGHT_SLATE
+            new Color(255, 0, 255),     // 10 COLOUR_LIGHT_PURPLE
+            new Color(255, 255, 0),     // 11 COLOUR_YELLOW
+            new Color(255, 64, 64),     // 12 COLOUR_LIGHT_RED
+            new Color(0, 255, 0),       // 13 COLOUR_LIGHT_GREEN
+            new Color(0, 255, 255),     // 14 COLOUR_LIGHT_BLUE
+            new Color(192, 128, 64),    // 15 COLOUR_LIGHT_UMBER
+            new Color(144, 0, 144),     // 16 COLOUR_PURPLE
+            new Color(144, 32, 255),    // 17 COLOUR_VIOLET
+            new Color(0, 160, 160),     // 18 COLOUR_TEAL
+            new Color(108, 108, 48),    // 19 COLOUR_MUD
+            new Color(255, 255, 144),   // 20 COLOUR_LIGHT_YELLOW
+            new Color(255, 0, 160),     // 21 COLOUR_MAGENTA_PINK
+            new Color(32, 255, 220),    // 22 COLOUR_LIGHT_TEAL
+            new Color(184, 168, 255),   // 23 COLOUR_LIGHT_VIOLET
+            new Color(255, 128, 128),   // 24 COLOUR_LIGHT_PINK
+            new Color(180, 180, 0),     // 25 COLOUR_MUSTARD
+            new Color(160, 192, 208),   // 26 COLOUR_BLUE_SLATE
+            new Color(0, 176, 255),     // 27 COLOUR_DEEP_LIGHT_BLUE
+            new Color(40, 40, 40)};     // 28 C's COLOUR_SHADE: no ColourEnum constant, never read
     /**
      * The colours as originally defined, indexed by {@link ColourEnum} and
-     * kept so customized colours can be reset. Populated once by
-     * {@link #init()} from {@link #colourTable} and never written to again;
-     * the C original has no equivalent, since it overwrites
+     * kept so that customized colours can be reset once that is ported; nothing
+     * reads it yet. Written only by {@link #init()}, from {@link #colourTable}.
+     * The C original has no equivalent, since it overwrites
      * {@code angband_color_table} in place and keeps no separate copy of the
      * compiled-in defaults.
      *
-     * <p>Field originalColours coded on 260902, commented in full on 260916.
+     * <p>Field originalColours coded on 260902, commented in full on 260916,
+     * comment updated on 261230.
      */
-    private static EnumMap<ColourEnum, Color> originalColours = new EnumMap<>(ColourEnum.class);
+    private static final EnumMap<ColourEnum, Color> originalColours = new EnumMap<>(ColourEnum.class);
     /**
      * The colours currently in effect, indexed by {@link ColourEnum} - the
-     * Java form of the C original's {@code angband_color_table} /
-     * {@code color_table} ({@code [C] src/z-color.c}), which the palette
-     * editor and preference-file loader write into directly.
-     * {@link #getColour(ColourEnum)} always reads from here, never from
-     * {@link #originalColours}.
+     * Java form of the C original's {@code angband_color_table}
+     * ({@code [C] src/z-color.c}), which C's palette editor and
+     * preference-file loader write into directly. Here only {@link #init()}
+     * writes to it so far. {@link #getColour(ColourEnum)} always reads from
+     * here, never from {@link #originalColours}.
+     * <p>
+     * C can set any of its 32 rows. Rows 28 to 31 have no {@link ColourEnum}
+     * constant, so this map has no place for them.
      *
-     * <p>Field currentColours coded on 260902, commented in full on 260916.
+     * <p>Field currentColours coded on 260902, commented in full on 260916,
+     * comment updated on 261230.
      */
-    private static EnumMap<ColourEnum, Color> currentColours = new EnumMap<>(ColourEnum.class);
+    private static final EnumMap<ColourEnum, Color> currentColours = new EnumMap<>(ColourEnum.class);
 
     /**
      * Private constructor preventing instantiation of this static colour
@@ -149,9 +152,10 @@ public class Colour {
      * index for index. Must be called once before
      * {@link #getColour(ColourEnum)} is used; C has no equivalent step, since
      * its array is populated by its initializer at compile time rather than
-     * at runtime.
+     * at runtime. A second call puts every colour back to its default.
      *
-     * <p>Function init() coded on 260902, commented in full on 260916.
+     * <p>Function init() coded on 260902, commented in full on 260916, comment
+     * updated on 261230.
      */
     public static void init() {
         int index = 0;
@@ -167,15 +171,16 @@ public class Colour {
      * Looks up the colour currently in effect for {@code colour} - the Java
      * form of indexing the C original's {@code angband_color_table}
      * ({@code [C] src/z-color.c}) by attribute number. Always reads
-     * {@link #currentColours}, never {@link #originalColours}, so a
-     * customized palette is reflected immediately.
+     * {@link #currentColours}, never {@link #originalColours}, so a customized
+     * palette will show at once when the port can set one.
      *
      * <p>Function getColour(ColourEnum) coded on 260902, commented in full on
-     * 260916.
+     * 260916, comment updated on 261230.
      *
      * @param colour the colour to look up
      * @return the {@link Color} currently mapped to {@code colour}, or
-     * {@code null} if {@link #init()} has not been called yet
+     * {@code null} if {@code colour} is {@code null} or {@link #init()} has not
+     * been called yet
      */
     public static Color getColour(ColourEnum colour) {
         return currentColours.get(colour);

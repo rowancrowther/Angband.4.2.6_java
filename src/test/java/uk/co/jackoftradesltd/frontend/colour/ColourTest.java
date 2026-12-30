@@ -28,6 +28,7 @@ import java.awt.*;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * Unit tests for {@link Colour}, the port of the C original's
@@ -37,6 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * literals in {@code angband_color_table}, not read back out of
  * {@link Colour}, so a transcription slip in the Java table would fail these
  * rather than agree with itself.
+ *
+ * <p>Class ColourTest coded before 261230, updated on 261230 with the
+ * {@code maxColours} and {@code null} colour tests.
  *
  * @author Rowan Crowther
  */
@@ -105,7 +109,7 @@ class ColourTest {
     }
 
     @Test
-    void reinitialisingLeavesEveryColourUnchanged() {
+    void reinitializingLeavesEveryColourUnchanged() {
         // init() has no C equivalent to diverge from - C's array is populated
         // once, at compile time - so the only risk on the Java side is a
         // repeated call somehow perturbing state it has already set.
@@ -114,5 +118,26 @@ class ColourTest {
 
         assertEquals(new Color(0xc0, 0x00, 0x00), Colour.getColour(ColourEnum.COLOUR_RED));
         assertEquals(new Color(0x00, 0xb0, 0xff), Colour.getColour(ColourEnum.COLOUR_DEEP_LIGHT_BLUE));
+    }
+
+    /**
+     * {@code MAX_COLORS} in {@code src/z-color.h} is 32.
+     *
+     * <p>Function maxColoursIsCsMaxColors coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void maxColoursIsCsMaxColors() {
+        assertEquals(32, Colour.maxColours);
+    }
+
+    /**
+     * A {@code null} colour answers {@code null} rather than throwing. This is a Java-only case: C
+     * indexes its table by number, so it has no {@code null} to pass.
+     *
+     * <p>Function aNullColourAnswersNull coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void aNullColourAnswersNull() {
+        assertNull(Colour.getColour(null));
     }
 }

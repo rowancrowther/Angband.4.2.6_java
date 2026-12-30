@@ -265,8 +265,8 @@ public enum ColourEnum {
      * <p>
      * This is one less than C's {@code BASIC_COLORS} ({@code [C] src/z-color.h}), which is 29
      * because it also counts {@code COLOUR_SHADE}, a colour with RGB values but no name. The
-     * frontend's {@code Colour.basicColours} is still 29, the length of its RGB table, which keeps
-     * the Shade row.
+     * RGB table in the frontend's {@code Colour} class keeps the Shade row, so it has 29 rows, but
+     * nothing reads that one.
      * <p>
      * The difference matters when porting C that does sums with {@code BASIC_COLORS}. For a
      * shimmering monster, {@code mon-make.c} and {@code ui-display.c} pick a colour with
@@ -274,7 +274,8 @@ public enum ColourEnum {
      * same sum on this field gives 1 to 27.
      *
      * <p>Field basicColours coded before 261020, commented in full on 261020, updated on
-     * 261120 for the removal of {@code COLOUR_SHADE}, and on 261224 for C's random colours.
+     * 261120 for the removal of {@code COLOUR_SHADE}, on 261224 for C's random colours, and on
+     * 261230 for the removal of {@code Colour.basicColours}.
      */
     public final static int basicColours = 28;
     /**

@@ -121,32 +121,32 @@
 
 ### **`FlickerTable`** — *public final class (top-level)*
   - Outline: The flicker table: colour cycles keyed by base attribute .
-  - Coded: before 261108 · Commented: in full 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261108 · Commented: in full 261108 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlickerTable.byAttr`** → `Map<ColourEnum,ColourCycle>` — *private final field*
   - Outline: Cycles indexed by the base attribute they animate.
   - Coded: before 261108 · Commented: in full 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlickerTable.FlickerTable(Map<ColourEnum,ColourCycle>)`** — *public constructor*
   - Outline: Wrap an already-built base-attribute-to-cycle map.
   - Coded: before 261108 · Commented: in full 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`FlickerTable.getAttr(ColourEnum, int)`** → `ColourEnum` — *public method*
   - Outline: Look up the colour a flickering monster of the given base attribute shows at a given frame.
-  - Coded: before 261108 · Commented: in full 261108
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261108 · Commented: in full 261108 · Later edits: 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MonsterRaceCycler.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/colour/MonsterRaceCycler.java)
 

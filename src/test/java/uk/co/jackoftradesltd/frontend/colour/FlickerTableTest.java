@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests for {@link FlickerTable#getAttr}, the port of C's
@@ -38,7 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * reads as colour 0 ({@code COLOUR_DARK}); the real-file expectations are the {@code flicker:}
  * blocks of {@code lib/gamedata/visuals.txt} transcribed by hand.
  *
- * <p>Class FlickerTableTest coded on 261108, commented in full on 261108.
+ * <p>Class FlickerTableTest coded on 261108, commented in full on 261108, updated on
+ * 261230 for the table-range case.
  *
  * @author Rowan Crowther
  */
@@ -118,6 +120,19 @@ class FlickerTableTest {
         FlickerTable table = new FlickerTable(new HashMap<>());
         assertEquals(ColourEnum.COLOUR_DARK, table.getAttr(ColourEnum.COLOUR_RED, 0));
         assertEquals(ColourEnum.COLOUR_DARK, table.getAttr(ColourEnum.COLOUR_WHITE, 5));
+    }
+
+    /**
+     * C answers {@code BASIC_COLORS} only for an attribute of {@code MAX_COLORS} (32) or more, so
+     * every colour sits below that and an unwritten one reads dark, never a fall-through answer.
+     */
+    @Test
+    void everyColourIsInCsTableRangeAndReadsDarkWhenUnwritten() {
+        FlickerTable table = new FlickerTable(new HashMap<>());
+        for (ColourEnum colour : ColourEnum.values()) {
+            assertTrue(colour.ordinal() < 32, colour.name());
+            assertEquals(ColourEnum.COLOUR_DARK, table.getAttr(colour, 0), colour.name());
+        }
     }
 
     /** Keys do not bleed into each other: each key answers from its own row. */

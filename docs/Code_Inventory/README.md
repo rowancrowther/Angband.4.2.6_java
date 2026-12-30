@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7299 items.
-- Checked (every one of the four boxes ticked): 249 of 633 files, 1895 of 7299 items.
+- Checked (every one of the four boxes ticked): 250 of 633 files, 1899 of 7299 items.
 
 ## Packages
 
@@ -149,10 +149,11 @@
 
 ## Last merge
 
-- 7583 ticked boxes carried over onto matching items.
+- 7599 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_colour.md → ColourCycle.java → ColourCycle.steps
+- frontend_colour.md → FlickerTable.java → FlickerTable
+- frontend_colour.md → FlickerTable.java → FlickerTable.getAttr(ColourEnum, int)

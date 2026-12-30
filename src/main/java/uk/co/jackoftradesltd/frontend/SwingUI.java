@@ -67,9 +67,10 @@ import java.util.List;
  *
  * <p>The fields of this class are per-instance. A previous version made them static so a static
  * {@code closeDown} could reach them, which would have let a second front end quietly overwrite the
- * first one's windows. Two things are still shared by the whole JVM: the constructor puts its
- * terminal in both static terminal slots of {@link UIGlobals}, main and active, and
- * {@link JPanelArea}'s font and cell sizes are static. A second front end would overwrite them all.
+ * first one's windows. Three things are still shared by the whole JVM: the constructor puts its
+ * terminal in both static terminal slots of {@link UIGlobals}, main and active, the screen's size is
+ * in the static {@link #COLUMNS} and {@link #ROWS}, and {@link JPanelArea}'s font and cell sizes are
+ * static. A second front end would overwrite them all.
  *
  * <p>Barely started: the window list only ever holds the one 80x24 window it was constructed
  * with. Its {@link JPanelArea} holds and paints a grid of coloured characters, which is filled
@@ -82,19 +83,23 @@ import java.util.List;
  */
 public class SwingUI {
     /**
-     * The width of the game screen in character cells. C's {@code Term_get_size}
-     * ({@code [C] src/ui-term.c}) falls back to the same 80 when there is no terminal.
+     * The width of the game screen in character cells, which {@link JPanelArea} sizes itself by. The
+     * constructor copies it from the main terminal's {@link Term#getWid}. Until then it is 80, the
+     * width C's {@code Term_get_size} ({@code [C] src/ui-term.c}) gives when there is no terminal.
+     *
+     * <p>It is static, so every panel shares it: windows of different sizes will each need their own.
      *
      * <p>Field COLUMNS coded on 261230, commented in full on 261230.
      */
-    private static final int COLUMNS = 80;
+    private static int COLUMNS = 80;
 
     /**
-     * The height of the game screen in character cells, the 24 that goes with {@link #COLUMNS}.
+     * The height of the game screen in character cells, copied from {@link Term#getHgt} and shared by
+     * every panel in the same way as {@link #COLUMNS}. Until then it is 24.
      *
      * <p>Field ROWS coded on 261230, commented in full on 261230.
      */
-    private static final int ROWS = 24;
+    private static int ROWS = 24;
 
     /**
      * Logger for this class, though only {@link JPanelArea#setChars} and
@@ -182,14 +187,12 @@ public class SwingUI {
     private StartupOptions startupOptions;
 
     /**
-     * The one live {@link CellGrid}-backed {@link Screen}, built here and handed to the two objects
-     * that actually read and write it: {@link #uiLoop}, which owns the flush point and calls
-     * {@code screen.frame()} to publish what the EDT paints, and the {@link TermData} built alongside
-     * it, which forwards the same instance into {@code Term.termInit}. Kept as a field of this class
-     * too, even though nothing here reads it again after the constructor, so the object this class
-     * assembled is on record rather than discarded the moment it is handed off.
+     * The main terminal's live {@link Screen}. The main {@link TermData} builds it and passes it to
+     * {@link Term#termInit}. The constructor fetches it with {@link TermData#getScreen} and hands it
+     * to {@link #uiLoop}, which calls {@code screen.frame()} to publish what the EDT paints. Nothing
+     * here reads it after the constructor.
      *
-     * <p>Field screen coded before 261229.
+     * <p>Field screen coded before 261229, commented in full on 261230.
      */
     private Screen screen;
 
@@ -255,15 +258,17 @@ public class SwingUI {
         this.edtChannel = edtChannel;
         this.startupOptions = startupOptions;
 
-        CellGrid mainGrid = new CellGrid(ROWS, COLUMNS);
-        screen = new Screen(mainGrid, new ArrayList<>());
+        Term mainTerm = new Term();
+        TermData mainTermData = new TermData();
+        screen = mainTermData.getScreen();
+        mainTermData.termDataLink(mainTerm);
+
+        ROWS = mainTerm.getHgt();
+        COLUMNS = mainTerm.getWid();
 
         uiLoop = new UILoop(uiChannel, this, screen);
 
         terms = new ArrayList<>();
-        TermData mainTermData = new TermData(screen);
-        Term mainTerm = new Term();
-        mainTermData.termDataLink(mainTerm);
         terms.add(mainTermData);
         mainTermData.setWindow(new Window());
         UIGlobals.setMainTermData(mainTermData);

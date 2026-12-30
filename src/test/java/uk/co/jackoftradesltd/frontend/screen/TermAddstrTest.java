@@ -32,14 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * {@link Term#putstr} and {@link Term#addstr}, checked against C's {@code Term_putstr} and
+ * {@link Term#termPutstr} and {@link Term#addstr}, checked against C's {@code Term_putstr} and
  * {@code Term_addstr} ({@code [C] src/ui-term.c}). {@code Term_putstr} is just
  * {@code Term_gotoxy} then {@code Term_addstr}, so its failure modes are covered by
  * {@link TermGotoXYTest} and are only spot-checked here; the interesting behaviour is
  * {@code Term_addstr}'s own: it clips a run that would reach or pass the right edge to
  * however many columns are actually left, marks the cursor unusable whenever that clip
  * fires - even if every character still fit - and returns that clipped count rather than
- * {@code 0}, so a caller checking only for {@code -1} (as {@link Term#putstr} does) treats
+ * {@code 0}, so a caller checking only for {@code -1} (as {@link Term#termPutstr} does) treats
  * a truncated write as success.
  *
  * <p>A width of {@code 10} is used deliberately, narrow enough that the right-edge clip
@@ -67,7 +67,7 @@ class TermAddstrTest {
     void buildATenByFiveTerm() {
         term = new Term();
         grid = new CellGrid(HEIGHT, WIDTH);
-        term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(grid, new ArrayList<>()));
+        term.termInit(WIDTH, HEIGHT, 1024, new Screen(grid, new ArrayList<>()));
     }
 
     private AngbandDisplayCharacter cell(int row, int col) {
@@ -94,7 +94,7 @@ class TermAddstrTest {
      */
     @Test
     void putstrMovesThenWrites() {
-        assertEquals(0, term.putstr(3, 2, -1, ColourEnum.COLOUR_BLUE, "Yo"));
+        assertEquals(0, term.termPutstr(3, 2, -1, ColourEnum.COLOUR_BLUE, "Yo"));
 
         assertEquals('Y', cell(2, 3).getCharacter());
         assertEquals(ColourEnum.COLOUR_BLUE, cell(2, 3).getAttributeColour());
@@ -108,7 +108,7 @@ class TermAddstrTest {
      */
     @Test
     void explicitLengthTruncatesTheString() {
-        assertEquals(0, term.putstr(0, 0, 1, ColourEnum.COLOUR_RED, "Hi"));
+        assertEquals(0, term.termPutstr(0, 0, 1, ColourEnum.COLOUR_RED, "Hi"));
 
         assertEquals('H', cell(0, 0).getCharacter());
         assertNull(cell(0, 1));
@@ -120,7 +120,7 @@ class TermAddstrTest {
      */
     @Test
     void explicitLengthZeroDrawsNothing() {
-        assertEquals(0, term.putstr(0, 0, 0, ColourEnum.COLOUR_RED, "Hi"));
+        assertEquals(0, term.termPutstr(0, 0, 0, ColourEnum.COLOUR_RED, "Hi"));
 
         assertNull(cell(0, 0));
     }
@@ -133,7 +133,7 @@ class TermAddstrTest {
      */
     @Test
     void aWriteThatExactlyFillsToTheEdgeStillReturnsPositiveAndMarksTheCursorUnusable() {
-        assertEquals(2, term.putstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hi"));
+        assertEquals(2, term.termPutstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hi"));
 
         assertEquals('H', cell(0, 8).getCharacter());
         assertEquals('i', cell(0, 9).getCharacter());
@@ -145,7 +145,7 @@ class TermAddstrTest {
      */
     @Test
     void overflowClipsToTheRemainingWidthAndReturnsTheClippedCount() {
-        assertEquals(2, term.putstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hello"));
+        assertEquals(2, term.termPutstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hello"));
 
         assertEquals('H', cell(0, 8).getCharacter());
         assertEquals('e', cell(0, 9).getCharacter());
@@ -158,7 +158,7 @@ class TermAddstrTest {
      */
     @Test
     void cursorMarkedUnusableAfterAClipRejectsFurtherAddstrCalls() {
-        term.putstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hello");
+        term.termPutstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hello");
 
         assertEquals(-1, term.addstr(-1, ColourEnum.COLOUR_RED, "X"));
         assertEquals('e', cell(0, 9).getCharacter(), "the earlier clipped write must stand");
@@ -171,9 +171,9 @@ class TermAddstrTest {
      */
     @Test
     void gotoXyResetsTheUnusableCursorAllowingRecovery() {
-        term.putstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hello");
+        term.termPutstr(8, 0, -1, ColourEnum.COLOUR_RED, "Hello");
 
-        assertEquals(0, term.putstr(0, 1, -1, ColourEnum.COLOUR_RED, "Hi"));
+        assertEquals(0, term.termPutstr(0, 1, -1, ColourEnum.COLOUR_RED, "Hi"));
         assertEquals('H', cell(1, 0).getCharacter());
         assertEquals('i', cell(1, 1).getCharacter());
     }
@@ -185,7 +185,7 @@ class TermAddstrTest {
      */
     @Test
     void putstrPropagatesGotoXyFailureAndNeverCallsAddstr() {
-        assertEquals(-1, term.putstr(-1, 0, -1, ColourEnum.COLOUR_RED, "Hi"));
+        assertEquals(-1, term.termPutstr(-1, 0, -1, ColourEnum.COLOUR_RED, "Hi"));
 
         assertNull(cell(0, 0));
     }
@@ -215,7 +215,7 @@ class TermAddstrTest {
      */
     @Test
     void aWideGlyphInTheLastColumnIsDrawnWhole() {
-        assertEquals(1, term.putstr(9, 0, -1, ColourEnum.COLOUR_RED, Character.toString(WIDE)));
+        assertEquals(1, term.termPutstr(9, 0, -1, ColourEnum.COLOUR_RED, Character.toString(WIDE)));
 
         assertEquals(new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_RED), cell(0, 9));
     }
@@ -229,10 +229,60 @@ class TermAddstrTest {
      */
     @Test
     void anExplicitLengthCountsAWideGlyphAsOne() {
-        assertEquals(0, term.putstr(0, 0, 2, ColourEnum.COLOUR_RED, Character.toString(WIDE) + "AB"));
+        assertEquals(0, term.termPutstr(0, 0, 2, ColourEnum.COLOUR_RED, Character.toString(WIDE) + "AB"));
 
         assertEquals(new AngbandDisplayCharacter(WIDE, ColourEnum.COLOUR_RED), cell(0, 0));
         assertEquals(new AngbandDisplayCharacter('A', ColourEnum.COLOUR_RED), cell(0, 1));
         assertNull(cell(0, 2));
+    }
+
+    /**
+     * C clips when {@code cx + n >= w}. Nine characters on a row of ten fall just short of that,
+     * so the next character goes into the last column and only then is the cursor unusable.
+     *
+     * <p>Function aWriteOneShortOfTheEdgeLeavesTheCursorInTheLastColumn coded on 261230, commented
+     * in full on 261230.
+     */
+    @Test
+    void aWriteOneShortOfTheEdgeLeavesTheCursorInTheLastColumn() {
+        assertEquals(0, term.termPutstr(0, 0, -1, ColourEnum.COLOUR_RED, "ABCDEFGHI"));
+
+        assertEquals(1, term.addstr(-1, ColourEnum.COLOUR_BLUE, "J"));
+        assertEquals(new AngbandDisplayCharacter('J', ColourEnum.COLOUR_BLUE), cell(0, 9));
+        assertEquals(-1, term.addstr(-1, ColourEnum.COLOUR_BLUE, "K"));
+    }
+
+    /**
+     * C counts no characters in an empty string, so it returns {@code 0} and adds nothing to the
+     * cursor's column.
+     *
+     * <p>Function anEmptyStringWritesNothingAndDoesNotMoveTheCursor coded on 261230, commented in
+     * full on 261230.
+     */
+    @Test
+    void anEmptyStringWritesNothingAndDoesNotMoveTheCursor() {
+        term.gotoXY(3, 1);
+
+        assertEquals(0, term.addstr(-1, ColourEnum.COLOUR_RED, ""));
+        assertNull(cell(1, 3));
+
+        assertEquals(0, term.addstr(-1, ColourEnum.COLOUR_RED, "A"));
+        assertEquals(new AngbandDisplayCharacter('A', ColourEnum.COLOUR_RED), cell(1, 3));
+    }
+
+    /**
+     * The edge test uses the length asked for, once the string has been counted up to it, not the
+     * whole length of the string.
+     *
+     * <p>Function aLengthThatStopsShortOfTheEdgeIsNotClippedByALongerString coded on 261230,
+     * commented in full on 261230.
+     */
+    @Test
+    void aLengthThatStopsShortOfTheEdgeIsNotClippedByALongerString() {
+        assertEquals(0, term.termPutstr(7, 0, 2, ColourEnum.COLOUR_RED, "ABCDEF"));
+        assertNull(cell(0, 9));
+
+        assertEquals(3, term.termPutstr(7, 1, 8, ColourEnum.COLOUR_RED, "ABCDEF"));
+        assertEquals(new AngbandDisplayCharacter('C', ColourEnum.COLOUR_RED), cell(1, 9));
     }
 }

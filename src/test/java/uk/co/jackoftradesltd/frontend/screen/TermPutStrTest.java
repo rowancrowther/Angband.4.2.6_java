@@ -57,7 +57,7 @@ class TermPutStrTest {
     void buildAnEightyByTwentyFourTerm() {
         term = new Term();
         grid = new CellGrid(HEIGHT, WIDTH);
-        term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(grid, new ArrayList<>()));
+        term.termInit(WIDTH, HEIGHT, 1024, new Screen(grid, new ArrayList<>()));
     }
 
     private AngbandDisplayCharacter cell(int row, int col) {

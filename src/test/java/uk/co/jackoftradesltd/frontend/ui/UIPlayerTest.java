@@ -899,8 +899,8 @@ class UIPlayerTest {
         /**
          * Wires a fresh {@link CellGrid}-backed {@link Term} into {@code uiPlayer} via a
          * hand-built {@link TermData} (its private {@code t} field is set directly by
-         * reflection, bypassing {@link TermData#termDataLink}, which would otherwise build its
-         * own zero-sized {@link Term} from {@code TermData}'s unset column/row fields), then
+         * reflection, bypassing {@link TermData#termDataLink}, which would make the {@link Term}
+         * 80 columns wide, narrower than this grid), then
          * installs a five-stat fixture split across the current {@link PlayerStatusView} (the
          * current/maximum stat arrays) and {@link PlayerCharSheetView} (the four stat-bonus
          * columns plus the drained-use column).
@@ -914,9 +914,9 @@ class UIPlayerTest {
 
             grid = new CellGrid(HEIGHT, WIDTH);
             Term term = new Term();
-            term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(grid, new ArrayList<>()));
+            term.termInit(WIDTH, HEIGHT, 1024, new Screen(grid, new ArrayList<>()));
 
-            TermData termData = new TermData(new Screen(grid, new ArrayList<>()));
+            TermData termData = new TermData();
             Field tField = TermData.class.getDeclaredField("t");
             tField.setAccessible(true);
             tField.set(termData, term);
@@ -1170,7 +1170,7 @@ class UIPlayerTest {
              */
             private boolean draws(boolean onMain, boolean playing) {
                 UIGlobals.setMainTermData(onMain ? drawnTo
-                        : new TermData(new Screen(new CellGrid(HEIGHT, WIDTH), new ArrayList<>())));
+                        : new TermData());
                 PlayerEventStatusUpdate.updatePlayerCharSheetIsPlaying(playing);
 
                 uiPlayer.displayPlayer(UIPlayer.PlayerDisplayMode.DISPLAY_EXTRA);

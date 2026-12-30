@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Timeout;
 import uk.co.jackoftradesltd.channel.Channels;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
+import uk.co.jackoftradesltd.frontend.screen.Term;
+import uk.co.jackoftradesltd.frontend.screen.TermData;
 import uk.co.jackoftradesltd.frontend.screen.Window;
 
 import javax.swing.*;
@@ -188,5 +190,26 @@ class SwingUITest {
         } finally {
             SwingUtilities.invokeAndWait(swingUI::closeDown);
         }
+    }
+
+    /**
+     * The main terminal, its grid and a new panel all have the same size, and the panel accepts the
+     * grid's frame. {@code setChars} throws when the sizes differ.
+     *
+     * <p>Function theTermTheGridAndThePanelAreTheSameSize coded on 261230, commented in full on
+     * 261230.
+     */
+    @Test
+    void theTermTheGridAndThePanelAreTheSameSize() {
+        TermData termData = new SwingUI(null, null, null).getActiveTermData();
+        Term term = termData.getTerm();
+        SwingUI.JPanelArea panel = new SwingUI.JPanelArea();
+
+        assertEquals(term.getWid(), termData.getScreen().root().cols(), "grid width");
+        assertEquals(term.getHgt(), termData.getScreen().root().rows(), "grid height");
+        assertEquals(term.getWid(), panel.getDisplayWidth(), "panel width");
+        assertEquals(term.getHgt(), panel.getDisplayHeight(), "panel height");
+
+        assertDoesNotThrow(() -> panel.setChars(termData.getScreen().frame().grid().getCells()));
     }
 }

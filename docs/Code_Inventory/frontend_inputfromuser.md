@@ -10,127 +10,127 @@
 
 ### **`UILoop`** — *public class (top-level)*
   - Outline: The UI half's body: the loop that drains this half's inbox and turns each message the core sent into painting.
-  - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.logger`** → `Logger` — *private static final field*
-  - Outline: Logger for messages that arrive out of order or on the wrong queue - the failures that are otherwise invisible, because an unhandled message is simply dropped.
-  - Coded: before 260916 · Commented: in full 260916
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The loop's log.
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.splashScreenShown`** → `boolean` — *private field*
   - Outline: Whether the title screen has been read into `#screen`, and so whether a progress note has anything to be painted under.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.uiChannel`** → `UIChannel` — *private field*
   - Outline: This half's pair of channel ends: the receiver the loop blocks on, and the sender it answers the core with.
   - Coded: before 260916 · Commented: in full 260916
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.swingUI`** → `SwingUI` — *private field*
   - Outline: The front end this loop works on: new frames are shown in its active window, the `SplashScreen` is built from it, and its `closeDown` disposes the windows at the end.
   - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.screen`** → `Screen` — *private field*
   - Outline: The character grid the title screen and its progress notes are painted onto, shared with `SplashScreen` for the duration of the data load - the same instance is threaded through `#writeInitString(String)` so a note lands on the screen the title was parsed into rather than a blank one.
   - Coded: before 260916 · Commented: in full 260916
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.UILoop(UIChannel, SwingUI, Screen)`** — *public constructor*
   - Outline: Build the loop around the channel ends it reads and the front end it paints through.
   - Coded: before 260916 · Commented: in full 260916
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.initAngbandAux(String)`** → `void` — *private method*
   - Outline: Report that the `lib` directory is unusable and give up.
   - Coded: before 260916 · Commented: in full 260919 · Later edits: 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.loop()`** → `void` — *public method*
   - Outline: Block on the inbox and act on each message until one of them ends the loop.
   - Coded: before 260916 · Commented: in full 260916 · Later edits: 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.rejectMisrouted(UIMessage)`** → `void` — *private method*
   - Outline: Refuse a message this half sent to itself by mistake: it should have gone to the core's inbox.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.handleNote(CoreMessage.TextCoreMessage)`** → `void` — *private method*
   - Outline: Paint a progress note from the core under the title screen.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.requestSaveAndStop()`** → `void` — *private method*
   - Outline: Turn the EDT's report that the player closed the window into the request the core understands, `SAVE_AND_STOP`.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.handleLifecycle(CoreLifecycleEvent)`** → `boolean` — *private method*
   - Outline: Act on the core reporting on its own lifecycle, which is protocol rather than gameplay, and say whether the loop should end.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.stopSwingUI()`** → `void` — *private method*
   - Outline: Queue the closing of every window on the EDT, now that the core has finished.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.handleGameEvent(GameEventType, GameEventData)`** → `void` — *private method*
   - Outline: Pass a game event that carries data to the code that wants it: the start of character creation to `BirthEvents`, and each redraw event to its own method on `RedrawRouter`.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.handlePhase(GameEventType)`** → `void` — *private method*
   - Outline: Pass a change of phase, an event with no data of its own, to the method that stands for it.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.doEnterInitEvent()`** → `void` — *private method*
   - Outline: Start the data load on this side: show the title screen, load the three UI entry files, and send the core the entries it needs.
   - Coded: on 261230 · Commented: in full 261230
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UILoop.writeInitString(String)`** → `void` — *private method*
   - Outline: Paint one line of progress text and flush it to the window - the port's counterpart to the `Term_fresh()` call at the end of C's `splashscreen_note()` (`[C] src/ui-display.c`).
-  - Coded: before 260916 · Commented: in full 260916
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 260916 · Commented: in full 261230
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

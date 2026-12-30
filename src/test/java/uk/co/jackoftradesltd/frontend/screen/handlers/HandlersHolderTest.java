@@ -289,7 +289,7 @@ class HandlersHolderTest {
     void buildTermAndSaveState() throws Exception {
         grid = new CellGrid(HEIGHT, WIDTH);
         Term term = new Term();
-        term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(grid, new ArrayList<>()));
+        term.termInit(WIDTH, HEIGHT, 1024, new Screen(grid, new ArrayList<>()));
 
         Field field = termField();
         savedTerm = (Term) field.get(null);

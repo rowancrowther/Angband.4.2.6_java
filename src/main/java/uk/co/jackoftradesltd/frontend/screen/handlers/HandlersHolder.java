@@ -326,7 +326,7 @@ public class HandlersHolder {
         if (!SidebarModel.isMonVisible() // unseen
                 || SidebarModel.isPlayerTmdImage() // hallucinating
                 || SidebarModel.getMonHealth() < 0) { // Dead
-            term.putstr(col, row, 12, attr, "[----------]");
+            term.termPutstr(col, row, 12, attr, "[----------]");
         } else {
             // Calculate the percentage
             int percent = (int) (100L * SidebarModel.getMonHealth() / SidebarModel.getMonMaxHealth());
@@ -335,10 +335,10 @@ public class HandlersHolder {
             int len = (percent < 10) ? 1 : (percent < 90) ? (percent / 10 + 1) : 10;
 
             // Default to unknown
-            term.putstr(col, row, 12, ColourEnum.COLOUR_WHITE, "[----------]");
+            term.termPutstr(col, row, 12, ColourEnum.COLOUR_WHITE, "[----------]");
 
             // dump the current health using '*' symbols
-            term.putstr(col + 1, row, len, attr, "**********");
+            term.termPutstr(col + 1, row, len, attr, "**********");
         }
 
         return 12;

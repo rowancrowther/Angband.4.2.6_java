@@ -51,7 +51,7 @@ class TermClearFromTest {
     void buildAnEightyByTwentyFourTermWithEveryRowFilled() {
         term = new Term();
         grid = new CellGrid(HEIGHT, WIDTH);
-        term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(grid, new ArrayList<>()));
+        term.termInit(WIDTH, HEIGHT, 1024, new Screen(grid, new ArrayList<>()));
 
         for (int row = 0; row < HEIGHT; row++) {
             for (int col = 0; col < WIDTH; col++) {
@@ -144,6 +144,122 @@ class TermClearFromTest {
         for (int row = 0; row < HEIGHT; row++) {
             assertEquals(' ', cell(row, 0).getCharacter());
             assertEquals(ColourEnum.COLOUR_WHITE, cell(row, 0).getAttributeColour());
+        }
+    }
+
+    /**
+     * The column the cursor is put at before each cursor test, away from the column {@code 0} that
+     * {@code Term_erase} moves it to.
+     *
+     * <p>Field START_COL coded on 261230, commented in full on 261230.
+     */
+    private static final int START_COL = 5;
+
+    /**
+     * The row the cursor is put at before each cursor test. No test expects the cursor to be moved
+     * to this row.
+     *
+     * <p>Field START_ROW coded on 261230, commented in full on 261230.
+     */
+    private static final int START_ROW = 3;
+
+    /**
+     * Puts the cursor at ({@link #START_COL}, {@link #START_ROW}), clears from {@code row}, then
+     * writes one letter with {@link Term#addstr}, which draws wherever the cursor was left.
+     *
+     * <p>Function assertCursorAfterClearing coded on 261230, commented in full on 261230.
+     *
+     * @param row         the row to clear from
+     * @param expectedCol the column C leaves the cursor at
+     * @param expectedRow the row C leaves the cursor at
+     */
+    private void assertCursorAfterClearing(int row, int expectedCol, int expectedRow) {
+        term.gotoXY(START_COL, START_ROW);
+
+        term.clearFrom(row);
+
+        assertEquals(0, term.addstr(-1, ColourEnum.COLOUR_BLUE, "A"));
+        assertEquals(new AngbandDisplayCharacter('A', ColourEnum.COLOUR_BLUE), cell(expectedRow, expectedCol));
+    }
+
+    /**
+     * {@code Term_erase} opens with {@code Term_gotoxy(0, y)}, so each pass of {@code clear_from}'s
+     * loop moves the cursor, and the last pass leaves it at column {@code 0} of the last row.
+     *
+     * <p>Function clearingEveryRowLeavesTheCursorOnTheLastRow coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void clearingEveryRowLeavesTheCursorOnTheLastRow() {
+        assertCursorAfterClearing(0, 0, HEIGHT - 1);
+    }
+
+    /**
+     * The final cursor row is the last row of the terminal, not the row cleared from.
+     *
+     * <p>Function clearingFromAMiddleRowLeavesTheCursorOnTheLastRow coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void clearingFromAMiddleRowLeavesTheCursorOnTheLastRow() {
+        assertCursorAfterClearing(10, 0, HEIGHT - 1);
+    }
+
+    /**
+     * Two rows are cleared, and the second pass of the loop leaves the cursor on the last row.
+     *
+     * <p>Function clearingFromTheSecondToLastRowLeavesTheCursorOnTheLastRow coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void clearingFromTheSecondToLastRowLeavesTheCursorOnTheLastRow() {
+        assertCursorAfterClearing(HEIGHT - 2, 0, HEIGHT - 1);
+    }
+
+    /**
+     * The loop runs once, for the last row, and leaves the cursor there.
+     *
+     * <p>Function clearingFromTheLastRowLeavesTheCursorOnIt coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void clearingFromTheLastRowLeavesTheCursorOnIt() {
+        assertCursorAfterClearing(HEIGHT - 1, 0, HEIGHT - 1);
+    }
+
+    /**
+     * With {@code row} equal to the height the loop never runs, so {@code Term_gotoxy} is never
+     * called.
+     *
+     * <p>Function clearingNothingLeavesTheCursorAlone coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void clearingNothingLeavesTheCursorAlone() {
+        assertCursorAfterClearing(HEIGHT, START_COL, START_ROW);
+    }
+
+    /**
+     * {@code Term_gotoxy} refuses the negative rows, but the loop carries on into the valid ones and
+     * ends on the last row.
+     *
+     * <p>Function clearingFromANegativeRowLeavesTheCursorOnTheLastRow coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void clearingFromANegativeRowLeavesTheCursorOnTheLastRow() {
+        assertCursorAfterClearing(-5, 0, HEIGHT - 1);
+    }
+
+    /**
+     * The last row comes from the terminal's own height, as C's loop bound {@code Term->hgt} does,
+     * and not from the usual 24 rows. Checked on a shorter and a taller terminal.
+     *
+     * <p>Function theLastRowComesFromTheTerminalsOwnHeight coded on 261230, commented in full on
+     * 261230.
+     */
+    @Test
+    void theLastRowComesFromTheTerminalsOwnHeight() {
+        for (int height : new int[]{10, 50}) {
+            term = new Term();
+            grid = new CellGrid(height, WIDTH);
+            term.termInit(WIDTH, height, 1024, new Screen(grid, new ArrayList<>()));
+
+            assertCursorAfterClearing(0, 0, height - 1);
         }
     }
 }

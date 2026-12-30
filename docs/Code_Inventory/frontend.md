@@ -25,15 +25,15 @@
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`SwingUI.COLUMNS`** → `int` — *private static final field*
-  - Outline: The width of the game screen in character cells.
+### **`SwingUI.COLUMNS`** → `int` — *private static field*
+  - Outline: The width of the game screen in character cells, which `JPanelArea` sizes itself by.
   - Coded: on 261230 · Commented: in full 261230
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
-### **`SwingUI.ROWS`** → `int` — *private static final field*
-  - Outline: The height of the game screen in character cells, the 24 that goes with `#COLUMNS`.
+### **`SwingUI.ROWS`** → `int` — *private static field*
+  - Outline: The height of the game screen in character cells, copied from `Term#getHgt` and shared by every panel in the same way as `#COLUMNS`.
   - Coded: on 261230 · Commented: in full 261230
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
@@ -89,8 +89,8 @@
   - [x] Internal comments created and checked
   - [x] Class javadoc created and checked
 ### **`SwingUI.screen`** → `Screen` — *private field*
-  - Outline: The one live `CellGrid`-backed `Screen`, built here and handed to the two objects that actually read and write it: `#uiLoop`, which owns the flush point and calls `screen.frame()` to publish what the EDT paints, and the `TermData` built alongside it, which forwards the same instance into …
-  - Coded: before 261229 · Commented: unstamped
+  - Outline: The main terminal's live `Screen`.
+  - Coded: before 261229 · Commented: in full 261230
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

@@ -33,12 +33,14 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * {@link Term#cPrt} and {@link Term#prt}, checked against C's {@code c_prt} and {@code prt}
- * ({@code [C] src/ui-output.c}): both clear the rest of the line with {@code Term_erase} and
- * then dump the string with {@code Term_addstr} directly - unlike {@code c_put_str}, there is
- * no {@code Term_gotoxy} step, so an out-of-range {@code row}/{@code col} is never rejected up
- * front. It is only clipped, the way every write through {@code GridRegion} is clipped
- * ({@code GridRegion.put}/{@code GridRegion.erase}), which is why these tests check what gets drawn
+ * ({@code [C] src/ui-output.c}): both clear the rest of the line with {@code Term_erase}, then dump
+ * the string with {@code Term_addstr}. {@code Term_erase} moves the cursor with
+ * {@code Term_gotoxy}, which refuses an out-of-range {@code row}/{@code col} and leaves the cursor
+ * where it was. {@code c_prt} does not check for that, so {@code Term_addstr} then writes the string
+ * at the old cursor position. {@code c_prt} is {@code void}, so these tests check what gets drawn
  * rather than a returned status code the way {@code TermPutStrTest} does for {@code cPutStr}.
+ *
+ * <p>Class TermPrtTest coded before 261230, comment updated on 261230.
  *
  * @author Rowan Crowther
  */
@@ -55,7 +57,7 @@ class TermPrtTest {
     void buildAnEightyByTwentyFourTerm() {
         term = new Term();
         grid = new CellGrid(HEIGHT, WIDTH);
-        term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(grid, new ArrayList<>()));
+        term.termInit(WIDTH, HEIGHT, 1024, new Screen(grid, new ArrayList<>()));
     }
 
     private AngbandDisplayCharacter cell(int row, int col) {
@@ -124,37 +126,61 @@ class TermPrtTest {
     }
 
     /**
-     * A negative row draws nothing at all - {@code GridRegion.put}/{@code GridRegion.erase} clip a bad
-     * row rather than wrapping or throwing, and there is no {@code gotoXY} step here to reject
-     * the call up front instead.
+     * Puts the cursor at column 2 of row 1, calls {@code cPrt} with a position off the screen, and
+     * checks that "Hi" is at the old cursor position and that no other cell was touched.
+     *
+     * <p>Function assertWritesAtTheOldCursor coded on 261230, commented in full on 261230.
+     *
+     * @param row the out-of-range row, or a good row if {@code col} is the bad one
+     * @param col the out-of-range column, or a good column if {@code row} is the bad one
      */
-    @Test
-    void aNegativeRowDrawsNothing() {
-        term.cPrt(ColourEnum.COLOUR_WHITE, "Hi", -1, 10);
+    private void assertWritesAtTheOldCursor(int row, int col) {
+        term.gotoXY(2, 1);
 
-        assertNull(cell(0, 10));
+        term.cPrt(ColourEnum.COLOUR_RED, "Hi", row, col);
+
+        for (int r = 0; r < HEIGHT; r++) {
+            for (int c = 0; c < WIDTH; c++) {
+                if (r == 1 && c == 2) {
+                    assertEquals(new AngbandDisplayCharacter('H', ColourEnum.COLOUR_RED), cell(r, c));
+                } else if (r == 1 && c == 3) {
+                    assertEquals(new AngbandDisplayCharacter('i', ColourEnum.COLOUR_RED), cell(r, c));
+                } else {
+                    assertNull(cell(r, c), "row " + r + ", column " + c);
+                }
+            }
+        }
     }
 
     /**
-     * A row equal to the height is one past the last valid row and draws nothing.
+     * A negative row is refused by {@code Term_gotoxy}, so nothing is erased and the string goes to
+     * the old cursor position.
+     *
+     * <p>Function aNegativeRowWritesAtTheOldCursorPosition coded on 261230, commented in full on 261230.
      */
     @Test
-    void aRowEqualToTheHeightDrawsNothing() {
-        term.cPrt(ColourEnum.COLOUR_WHITE, "Hi", HEIGHT, 10);
-
-        assertNull(cell(HEIGHT - 1, 10));
+    void aNegativeRowWritesAtTheOldCursorPosition() {
+        assertWritesAtTheOldCursor(-1, 10);
     }
 
     /**
-     * A column equal to the width is one past the last valid column and draws nothing -
-     * {@code GridRegion.put}'s {@code col >= cols} check, reached directly since there is no
-     * {@code gotoXY} to reject it first.
+     * A row equal to the height is one past the last valid row, and is refused the same way.
+     *
+     * <p>Function aRowEqualToTheHeightWritesAtTheOldCursorPosition coded on 261230, commented in full on 261230.
      */
     @Test
-    void aColumnEqualToTheWidthDrawsNothing() {
-        term.cPrt(ColourEnum.COLOUR_WHITE, "Hi", 5, WIDTH);
+    void aRowEqualToTheHeightWritesAtTheOldCursorPosition() {
+        assertWritesAtTheOldCursor(HEIGHT, 10);
+    }
 
-        assertNull(cell(5, WIDTH - 1));
+    /**
+     * A column equal to the width is one past the last valid column, and is refused the same way.
+     *
+     * <p>Function aColumnEqualToTheWidthWritesAtTheOldCursorPosition coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void aColumnEqualToTheWidthWritesAtTheOldCursorPosition() {
+        assertWritesAtTheOldCursor(5, WIDTH);
     }
 
     /**

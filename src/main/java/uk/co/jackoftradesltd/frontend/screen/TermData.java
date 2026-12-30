@@ -18,10 +18,12 @@
 package uk.co.jackoftradesltd.frontend.screen;
 
 import uk.co.jackoftradesltd.frontend.SwingUI;
+import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TermEventHook;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TermXtraWin;
 
+import java.util.ArrayList;
 import java.util.Objects;
 
 /**
@@ -45,6 +47,29 @@ import java.util.Objects;
  * @author Rowan Crowther
  */
 public class TermData {
+    /**
+     * The starting value of {@link #rows}: the 24 that C's {@code init_windows}
+     * ({@code [C] src/main-win.c}) gives every window.
+     *
+     * <p>Field ROWS_INIT coded on 261230, commented in full on 261230.
+     */
+    private static final int ROWS_INIT = 24;
+
+    /**
+     * The starting value of {@link #cols}: the 80 that C's {@code init_windows}
+     * ({@code [C] src/main-win.c}) gives every window.
+     *
+     * <p>Field COLS_INIT coded on 261230, commented in full on 261230.
+     */
+    private static final int COLS_INIT = 80;
+
+    /**
+     * The starting value of {@link #keys}: the 1024 that C's {@code init_windows}
+     * ({@code [C] src/main-win.c}) gives the main window. C gives each sub-window 16.
+     *
+     * <p>Field KEYS_INIT coded on 261230, commented in full on 261230.
+     */
+    private static final int KEYS_INIT = 1024;
 
     /**
      * This window's title-bar text, set once at construction and never mutated afterwards -
@@ -88,13 +113,13 @@ public class TermData {
      */
     private Screen screen;
     /**
-     * Capacity of this terminal's key-input queue, in keypresses - the Java counterpart of the
+     * Starting size of this terminal's key-input queue, in events - the Java counterpart of the
      * C original's {@code uint keys} ({@code [C] src/win/win-term.h}), which
      * {@code term_data_link} ({@code [C] src/main-win.c}) passes straight into
      * {@code term_init} as the queue size; here {@link #termDataLink} passes it the same way
-     * into {@link Term#termInit}.
+     * into {@link Term#termInit}. In C it is a limit; in Java the queue grows past it.
      *
-     * <p>Field keys coded before 260916, commented in full on 260916.
+     * <p>Field keys coded before 260916, commented in full on 261230.
      */
     private int keys;
 
@@ -296,20 +321,53 @@ public class TermData {
     private boolean mapActive;
 
     /**
-     * Create an empty terminal-window descriptor with a blank title, holding the given
-     * {@link Screen} for {@link #termDataLink} to build a screen hook from later. No direct C
-     * counterpart - the C original's {@code term_data} entries are constructed in bulk as a
-     * fixed {@code data[MAX_TERM_DATA]} array ({@code [C] src/main-win.c}), with fields filled
-     * in afterwards, rather than built one at a time through a constructor taking their
-     * eventual values.
+     * Create a terminal-window descriptor of the starting size, {@link #COLS_INIT} columns by
+     * {@link #ROWS_INIT} rows, which is what {@code init_windows} ({@code [C] src/main-win.c})
+     * gives every window. {@link #TermData(int, int)} does the work.
      *
-     * <p>Constructor TermData coded before 260916, commented in full on 260916.
-     *
-     * @param screen the drawable grid this terminal's text output ultimately writes into
+     * <p>Constructor TermData coded before 260916, updated and commented in full on 261230.
      */
-    public TermData(Screen screen) {
+    public TermData() {
+        this(COLS_INIT, ROWS_INIT);
+    }
+
+    /**
+     * Create a terminal-window descriptor of the given size, with a blank title, its own blank
+     * {@link Screen} and a key queue of {@link #KEYS_INIT}. The {@link Term} and the {@link Window}
+     * are attached later, by {@link #termDataLink} and {@link #setWindow}. No direct C counterpart:
+     * C keeps its {@code term_data} entries in a fixed {@code data[MAX_TERM_DATA]} array and
+     * {@code init_windows} ({@code [C] src/main-win.c}) fills them in.
+     *
+     * <p>The {@link Screen}'s grid and the size {@link #termDataLink} gives the {@link Term} both come
+     * from these two numbers, so every cell of the terminal has a cell on the grid. The columns come
+     * first here, as in C's {@code term_init}, but {@link CellGrid} takes the rows first.
+     *
+     * <p>A size below 1 is not raised to 1, as C's {@code term_getsize} does.
+     *
+     * <p>Constructor TermData coded on 261230, commented in full on 261230.
+     *
+     * @param cols the width in columns
+     * @param rows the height in rows
+     */
+    public TermData(int cols, int rows) {
         screenTitle = "";
-        this.screen = screen;
+        CellGrid screenCellGrid = new CellGrid(rows, cols);
+        screen = new Screen(screenCellGrid, new ArrayList<>());
+        this.cols = cols;
+        this.rows = rows;
+        keys = KEYS_INIT;
+    }
+
+    /**
+     * Get the {@link Screen} this terminal writes to, so that the front end can publish it. It is the
+     * one built with this object, not a copy. No C counterpart; see {@link #screen}.
+     *
+     * <p>Function getScreen coded on 261230, commented in full on 261230.
+     *
+     * @return this terminal's screen
+     */
+    public Screen getScreen() {
+        return screen;
     }
 
     /**
@@ -428,7 +486,7 @@ public class TermData {
     public void termDataLink(Term term) {
         t = Objects.requireNonNullElseGet(term, Term::new);
 
-        t.termInit(cols, rows, keys, this, screen);
+        t.termInit(cols, rows, keys, screen);
 
         t.setSoftCursor(true);
         t.setComplexInput(true);

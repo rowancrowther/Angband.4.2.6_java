@@ -25,17 +25,21 @@ import uk.co.jackoftradesltd.frontend.screen.hooks.TermEventHook;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TermScreenHook;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TermTextHook;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 
 /**
  * The abstract terminal: a platform-independent model of a text display, ported
  * from the C original's {@code term} struct ({@code [C] src/ui-term.h}). It holds the
- * display contents (as {@link TermWin} buffers), the region of the screen that
- * has changed since the last refresh, an input key queue, behaviour flags, and a
- * set of {@link TermEventHook} callbacks the front end installs to actually draw
- * text/pictures/cursors. The core game talks only to this abstraction; concrete
- * front ends (here {@link uk.co.jackoftradesltd.frontend.screen.hooks.TermXtraWin TermXtraWin}
- * and its siblings) supply the hooks.
+ * cursor, the terminal's size, an input key queue, behaviour flags and the hooks the
+ * front end installs.
+ *
+ * <p>It does not hold the text on the screen. C writes text into {@code Term->scr} and
+ * {@code Term_fresh} later draws whatever differs from {@code Term->old}. Here each write goes
+ * straight through {@link #outputHook} to the {@link Screen}, whose grid is the only record of
+ * what is displayed. {@link #scr} is used for its cursor alone. {@link #old} and the change bounds
+ * {@link #y1}, {@link #y2}, {@link #x1} and {@link #x2} are set up by {@link #termInit} and not
+ * read.
  *
  * <p>Deliberately holds no reference to a platform window. C's {@code term.data} is a
  * {@code void*} the owning front end fills in with its own struct - for the Windows front end,
@@ -43,257 +47,369 @@ import java.util.ArrayList;
  * the {@code term} with an {@code HWND}. {@link #data}, typed {@link TermData}, is the port of
  * that pointer; a {@link Window} belongs on {@link TermData}, not here.
  *
+ * <p>Class Term coded before 261230, commented in full on 261230.
+ *
  * @author Rowan Crowther
  */
 public class Term {
     /**
-     * Opaque user data attached by the front end.
+     * The port of C's {@code user}, a {@code void*} left free for whoever owns the terminal.
+     * {@link #termInit} clears it, and nothing else here reads or writes it.
+     *
+     * <p>Field user coded before 261230, commented in full on 261230.
      */
     private Object user;
 
     /**
-     * The front-end window state associated with this terminal.
+     * The front end's window state for this terminal, the port of C's {@code data}, a {@code void*}.
+     * Set with {@link #setData}, read with {@link #getTermData}.
+     *
+     * <p>Field data coded before 261230, commented in full on 261230.
      */
     private TermData data;
 
     /**
-     * Flag: whether {@link #user} is meaningful.
+     * A spare flag for the application's own use: C's {@code user_flag}, which {@code ui-term.h}
+     * declares and nothing in C uses.
+     *
+     * <p>Field userFlag coded before 261230, commented in full on 261230.
      */
     private boolean userFlag;
     /**
-     * Flag: whether {@link #data} is meaningful.
+     * A spare flag for the front end's own use: C's {@code data_flag}, which {@code ui-term.h}
+     * declares and nothing in C uses.
+     *
+     * <p>Field dataFlag coded before 261230, commented in full on 261230.
      */
     private boolean dataFlag;
 
     /**
-     * Whether this terminal is the currently active one.
+     * Whether this terminal has been started. The port of C's {@code active_flag}:
+     * {@code Term_activate()} in {@code ui-term.c} sets it after calling the init hook the first
+     * time, and {@code term_nuke()} clears it. It does not say which terminal is the current one.
+     * Only {@link #termInit} writes it here.
+     *
+     * <p>Field activeFlag coded before 261230, commented in full on 261230.
      */
     private boolean activeFlag;
     /**
-     * Whether this terminal is mapped (shown).
+     * Whether this terminal is on show. The port of C's {@code mapped_flag}; {@code Term_fresh()} in
+     * {@code ui-term.c} draws nothing while it is off. Only {@link #termInit} writes it here.
+     *
+     * <p>Field mappedFlag coded before 261230, commented in full on 261230.
      */
     private boolean mappedFlag;
     /**
-     * Whether the next refresh should fully erase before redrawing.
+     * Whether the next refresh should wipe the whole window and draw it again. The port of C's
+     * {@code total_erase}, which {@code Term_fresh()} in {@code ui-term.c} acts on and switches off.
+     * {@link #termInit} switches it on and nothing here reads it.
+     *
+     * <p>Field totalErase coded before 261230, commented in full on 261230.
      */
     private boolean totalErase;
     /**
-     * Whether the terminal has a fixed size and cannot be resized.
+     * Whether the terminal refuses to be resized. The port of C's {@code fixed_shape}, which makes
+     * {@code Term_resize()} in {@code ui-term.c} fail. Only {@link #termInit} writes it here.
+     *
+     * <p>Field fixedShape coded before 261230, commented in full on 261230.
      */
     private boolean fixedShape;
     /**
-     * Whether the bottom-right corner cell is unusable ("icky").
+     * Whether drawing in the bottom-right cell is unsafe, as on a dumb terminal that would scroll.
+     * The port of C's {@code icky_corner}, which {@code Term_fresh()} in {@code ui-term.c} works
+     * around. Only {@link #termInit} writes it here.
+     *
+     * <p>Field ickyCorner coded before 261230, commented in full on 261230.
      */
     private boolean ickyCorner;
     /**
-     * Whether the cursor is drawn in software rather than by the front end.
+     * Whether the cursor is one that the game draws and erases, as on a graphical display, and not
+     * the display's own. The port of C's {@code soft_cursor}. Set with {@link #setSoftCursor};
+     * nothing here reads it.
+     *
+     * <p>Field softCursor coded before 261230, commented in full on 261230.
      */
     private boolean softCursor;
     /**
-     * Whether every cell must be drawn via the picture hook.
+     * Whether every cell is drawn with the picture hook, never the text hook. The port of C's
+     * {@code always_pict}. Only {@link #termInit} writes it here.
+     *
+     * <p>Field alwaysPict coded before 261230, commented in full on 261230.
      */
     private boolean alwaysPict;
     /**
-     * Whether the higher (graphics) picture hook is preferred when available.
+     * Whether special attr/char pairs, the ones with the high bit set in both halves, are drawn with
+     * the picture hook while the rest are drawn as text. The port of C's {@code higher_pict}, which
+     * C ignores when {@code always_pict} is on.
+     *
+     * <p>Field higherPict coded before 261230, commented in full on 261230.
      */
     private boolean higherPict;
     /**
-     * Whether every cell must be drawn via the text hook.
+     * Whether black text, which includes blanked cells, is drawn with the text hook instead of being
+     * cleared with the wipe hook. The port of C's {@code always_text}.
+     *
+     * <p>Field alwaysText coded before 261230, commented in full on 261230.
      */
     private boolean alwaysText;
     /**
-     * Whether the terminal should never emit "bored"/idle events.
+     * Whether the front end is spared the "bored" action. The port of C's {@code never_bored}: when
+     * it is off, {@code Term_inkey()} in {@code ui-term.c} sends {@code TERM_XTRA_BORED} to the extra
+     * hook while looking for input. Only {@link #termInit} writes it here.
+     *
+     * <p>Field neverBored coded before 261230, commented in full on 261230.
      */
     private boolean neverBored;
     /**
-     * Whether row flushing ("frosh") should be suppressed.
+     * Whether the front end is spared the per-row flush. The port of C's {@code never_frosh}: when it
+     * is off, {@code Term_fresh()} in {@code ui-term.c} sends {@code TERM_XTRA_FROSH} after each row
+     * it draws. Only {@link #termInit} writes it here.
+     *
+     * <p>Field neverFrosh coded before 261230, commented in full on 261230.
      */
     private boolean neverFrosh;
 
     /**
-     * Where the status sidebar is positioned for this terminal.
+     * Where the status sidebar sits, which decides where the map starts. The port of C's
+     * {@code sidebar_mode}; {@link #termInit} puts it on the left, as {@code term_init} does, and
+     * nothing here reads it.
+     *
+     * <p>Field sidebarMode coded before 261230, commented in full on 261230.
      */
     private Sidebar sidebarMode;
 
     /**
-     * Whether the terminal accepts complex (multi-key/mouse) input.
+     * Whether the front end tells Enter from {@code ^M} and {@code ^J}, Tab from {@code ^I}, and so
+     * on. The port of C's {@code complex_input}: when it is off, {@code Term_keypress()} in
+     * {@code ui-term.c} turns those control codes into the Enter, Backspace, Tab and Escape keys.
+     *
+     * <p>Field complexInput coded before 261230, commented in full on 261230.
      */
     private boolean complexInput;
 
     /**
-     * The pending input event (key) queue.
+     * The input events waiting to be read, oldest first. C's {@code key_queue} is a fixed ring of
+     * {@code key_size} slots indexed by {@code key_head} and {@code key_tail}, and it forgets every
+     * waiting event when it fills up. This queue grows instead, which was accepted on 261230
+     * ({@code docs/Accepted_Deviations.md}).
+     *
+     * <p>Field keyQueue coded before 261230, changed to an {@link ArrayDeque} and commented in full
+     * on 261230.
      */
-    private ArrayList<Event> keyQueue;
+    private ArrayDeque<Event> keyQueue;
 
-    /**
-     * Index of the next free slot to write into {@link #keyQueue}: C's {@code key_head}, where
-     * {@code Term_keypress()} and {@code Term_mousepress()} in {@code ui-term.c} store a new event.
-     * The queue is empty when this equals {@link #keyTail}.
-     *
-     * <p>Field keyHead coded before 261230, commented in full on 261230.
-     */
-    private int keyHead;
-    /**
-     * Index of the next event to read from {@link #keyQueue}: C's {@code key_tail}, where
-     * {@code Term_inkey()} in {@code ui-term.c} takes the oldest event. {@code Term_event_push()}
-     * steps it back by one to put an event at the front of the queue.
-     *
-     * <p>Field keyTail coded before 261230, commented in full on 261230.
-     */
-    private int keyTail;
     /**
      * The port of C's {@code key_xtra}, which {@code ui-term.h} declares and nothing in C uses.
      *
      * <p>Field keyXtra coded before 261230, commented in full on 261230.
      */
     private int keyXtra;
-    /**
-     * Capacity of the key queue.
-     */
-    private int keySize;
 
     /**
-     * Terminal width in columns.
+     * The terminal's width in columns, the port of C's {@code wid}. {@link #gotoXY} and
+     * {@link #addstr} stop at it.
+     *
+     * <p>Field wid coded before 261230, commented in full on 261230.
      */
     private int wid;
     /**
-     * Terminal height in rows.
+     * The terminal's height in rows, the port of C's {@code hgt}. {@link #gotoXY} and
+     * {@link #clearFrom} stop at it.
+     *
+     * <p>Field hgt coded before 261230, commented in full on 261230.
      */
     private int hgt;
 
     /**
-     * Topmost row of the region changed since the last refresh.
+     * The first row with a change waiting to be drawn, the port of C's {@code y1}.
+     * {@link #termInit} sets it to the top row; the writing methods do not move it, and nothing here
+     * reads it.
+     *
+     * <p>Field y1 coded before 261230, commented in full on 261230.
      */
     private int y1;
     /**
-     * Bottommost row of the region changed since the last refresh.
+     * The last row with a change waiting to be drawn, the port of C's {@code y2}.
+     * {@link #termInit} sets it to the bottom row; the writing methods do not move it, and nothing
+     * here reads it.
+     *
+     * <p>Field y2 coded before 261230, commented in full on 261230.
      */
     private int y2;
 
     /**
-     * Per-row leftmost changed column (parallel to rows).
+     * For each row, the first column with a change waiting to be drawn: the port of C's {@code x1}
+     * array. {@link #termInit} sets every entry to {@code 0}, and nothing here reads it.
+     *
+     * <p>Field x1 coded before 261230, commented in full on 261230.
      */
     private ArrayList<Integer> x1;
     /**
-     * Per-row rightmost changed column (parallel to rows).
+     * For each row, the last column with a change waiting to be drawn: the port of C's {@code x2}
+     * array. {@link #termInit} sets every entry to the last column, and nothing here reads it.
+     *
+     * <p>Field x2 coded before 261230, commented in full on 261230.
      */
     private ArrayList<Integer> x2;
 
     /**
-     * Horizontal display offset of the terminal contents.
+     * The dungeon column shown at the left edge of the map. The port of C's {@code offset_x}.
+     *
+     * <p>Field offsetX coded before 261230, commented in full on 261230.
      */
     private int offsetX;
     /**
-     * Vertical display offset of the terminal contents.
+     * The dungeon row shown at the top edge of the map. The port of C's {@code offset_y}.
+     *
+     * <p>Field offsetY coded before 261230, commented in full on 261230.
      */
     private int offsetY;
 
     /**
-     * The contents as last displayed (used to diff against {@link #scr}).
+     * The port of C's {@code old}, the screen as last drawn, which {@code Term_fresh} compares with
+     * {@code scr}. {@link #termInit} creates it and nothing reads it, because text goes straight to
+     * the {@link Screen}.
+     *
+     * <p>Field old coded before 261230, commented in full on 261230.
      */
     private TermWin old;
     /**
-     * The current working contents to be drawn next refresh.
+     * The holder of the cursor's position and its "unusable" flag. In C, {@code scr} is also the
+     * text waiting to be drawn; here text goes straight to the {@link Screen}, and this buffer's
+     * cells stay blank.
+     *
+     * <p>Field scr coded before 261230, commented in full on 261230.
      */
     private TermWin scr;
 
     /**
-     * Scratch buffer used while building or restoring screens.
+     * The port of C's {@code tmp}, a "temporary" screen image that {@code ui-term.c} describes as
+     * currently unused.
+     *
+     * <p>Field tmp coded before 261230, commented in full on 261230.
      */
     private TermWin tmp;
     /**
-     * Saved buffer used by the screen save/load stack.
+     * The newest saved copy of the screen, the port of C's {@code mem}, the head of the list that
+     * {@code Term_save()} adds to and {@code Term_load()} takes from. {@link #termInit} empties it,
+     * and nothing here reads it.
+     *
+     * <p>Field mem coded before 261230, commented in full on 261230.
      */
     private TermWin mem;
 
     /**
-     * Depth of the saved-screen stack.
+     * How many screen saves are waiting to be loaded, the port of C's {@code saved}.
+     * {@link #termInit} zeroes it, and nothing here reads it.
+     *
+     * <p>Field saved coded before 261230, commented in full on 261230.
      */
     private int saved;
 
     /**
-     * Hook invoked when the terminal is initialized.
+     * The port of C's {@code init_hook}, which {@code Term_activate()} calls the first time a
+     * terminal is activated. It has no setter, so it stays {@code null}.
+     *
+     * <p>Field initHook coded before 261230, commented in full on 261230.
      */
     private Object initHook;
     /**
-     * Hook invoked when the terminal is destroyed.
+     * The port of C's {@code nuke_hook}, which {@code term_nuke()} calls to shut a terminal down. It
+     * has no setter, so it stays {@code null}.
+     *
+     * <p>Field nukeHook coded before 261230, commented in full on 261230.
      */
     private Object nukeHook;
 
     /**
-     * Hook for "extra" platform actions (noise, flush, clear, delay, …).
+     * The hook for the platform's "extra" actions, such as noise, flush, clear and delay, chosen by a
+     * {@code TERM_XTRA_*} code. The port of C's {@code xtra_hook}. Set with {@link #setXtraHook};
+     * this class does not call it.
+     *
+     * <p>Field xtraHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook xtraHook;
     /**
-     * Hook for drawing the cursor.
+     * The hook that moves or draws the cursor, the port of C's {@code curs_hook}. Set with
+     * {@link #setCursHook}; this class does not call it.
+     *
+     * <p>Field cursHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook cursHook;
     /**
-     * Hook for drawing the large (tile-sized) cursor.
+     * The hook that draws the cursor around a big tile, the port of C's {@code bigcurs_hook}. Set
+     * with {@link #setBigcursHook}; this class does not call it.
+     *
+     * <p>Field bigcursHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook bigcursHook;
     /**
-     * Hook for wiping (clearing) a run of cells.
+     * The hook that blanks a run of cells, the port of C's {@code wipe_hook}. Set with
+     * {@link #setWipeHook}; this class does not call it, and blanks through {@link #outputHook}.
+     *
+     * <p>Field wipeHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook wipeHook;
     /**
-     * Hook for drawing a run of text.
+     * The hook that draws a run of text in one colour, the port of C's {@code text_hook}. Set with
+     * {@link #setTextHook}; this class does not call it, and writes through {@link #outputHook}.
+     *
+     * <p>Field textHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook textHook;
     /**
-     * Hook for drawing a run of picture/tile cells.
+     * The hook that draws a run of tiles, the port of C's {@code pict_hook}. Set with
+     * {@link #setPictHook}; this class does not call it.
+     *
+     * <p>Field pictHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook pictHook;
     /**
-     * Hook for drawing the reduced-scale map view.
+     * The front end's own drawing of the map overview, the port of C's {@code view_map_hook}, which
+     * {@code ui-map.c} calls when it is set. Set with {@link #setViewMapHook}; this class does not
+     * call it.
+     *
+     * <p>Field viewMapHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook viewMapHook;
     /**
-     * Hook for double-height/decorated drawing.
+     * Hook that tests whether an attr/char pair is a double-height tile. The port of C's
+     * {@code dblh_hook}, which draws nothing itself; {@code null} means no pair is double-height.
+     *
+     * <p>Field dblhHook coded before 261230, commented in full on 261230.
      */
     private TermEventHook dblhHook;
 
     /**
      * Hook for text output onto the underlying display, installed once by
      * {@link #termInit} as a {@link uk.co.jackoftradesltd.frontend.screen.hooks.TermScreenHook}
-     * wrapping this terminal's {@link Screen}. Backs {@link #cPutStr}, {@link #cPrt}
-     * (via {@link #termErase}), and {@link #addstr} - the boundary through which every
-     * write this class makes actually reaches the screen.
+     * wrapping this terminal's {@link Screen}. {@link #addstr}, {@link #termErase} and
+     * {@link #clearFrom} call it directly, and the other writing methods reach it through those -
+     * the boundary through which every write this class makes actually reaches the screen.
+     *
+     * <p>Field outputHook coded before 261230, commented in full on 261230.
      */
     private TermTextHook outputHook;
 
     /**
-     * The {@link TermData} that owns this terminal, written once by {@link #termInit}. Distinct
-     * from {@link #data}, which the front end attaches later with {@link #setData}; nothing in
-     * this class reads it yet.
+     * Initialize this terminal to the given size: reset every field, create the
+     * {@link #old}/{@link #scr} buffers, the per-row change bounds and an empty key queue, and clear
+     * all the front end's hooks. This is the Java port of the C original's {@code term_init}, which
+     * wipes the whole struct with {@code memset} before filling it in.
      *
-     * <p>Field owner coded before 260929, commented in full on 260929.
-     */
-    private TermData owner;
-
-    /**
-     * initialize this terminal to the given size and key-queue capacity: reset
-     * all behaviour flags, allocate the {@link #old}/{@link #scr} content buffers
-     * and the per-row change bounds, and clear all hooks. This is the Java port
-     * of the C original's {@code term_init}.
-     *
-     * <p>Unlike C, which is handed a {@code term} to fill in, this also takes the two references
-     * the port needs in place of C's implicit globals: the owning {@link TermData}, kept in
-     * {@link #owner}, and the {@link Screen} that {@link #outputHook} is built around. It is the
-     * only place {@link #outputHook} is assigned, so every write this class makes reaches the
+     * <p>Unlike C, this also takes the {@link Screen} that {@link #outputHook} is built around. It is
+     * the only place {@link #outputHook} is assigned, so every write this class makes reaches the
      * screen through the {@link Screen} passed here.
      *
-     * <p>Method termInit coded before 260929, commented in full on 260929.
+     * <p>Method termInit coded before 260929, updated and commented in full on 261230.
      *
      * @param width  terminal width in columns
      * @param height terminal height in rows
-     * @param keys   key-queue capacity
-     * @param owner  the {@link TermData} that owns this terminal
+     * @param keys   the key queue's starting size; unlike C's {@code key_size} it is not a limit
      * @param screen the character grid the output hook draws onto
      */
-    public void termInit(int width, int height, int keys, TermData owner, Screen screen) {
+    public void termInit(int width, int height, int keys, Screen screen) {
         user = null;
-        this.owner = owner;
 
         userFlag = false;
         dataFlag = false;
@@ -310,11 +426,8 @@ public class Term {
         neverFrosh = false;
         sidebarMode = Sidebar.SIDEBAR_LEFT;
         complexInput = false;
-        keyQueue = new ArrayList<>();
-        keyHead = 0;
-        keyTail = 0;
+        keyQueue = new ArrayDeque<>(keys);
         keyXtra = 0;
-        keySize = keys;
         wid = width;
         hgt = height;
         x1 = new ArrayList<>();
@@ -348,10 +461,19 @@ public class Term {
         bigcursHook = null;
         wipeHook = null;
         outputHook = new TermScreenHook(screen);
+
+        data = null;
+        offsetX = 0;
+        offsetY = 0;
+        tmp = null;
+        mem = null;
     }
 
     /**
-     * Enable or disable software cursor drawing.
+     * Set whether the cursor is drawn by the game; see {@link #softCursor}. C front ends assign
+     * {@code soft_cursor} directly, and {@link TermData#termDataLink} switches it on here.
+     *
+     * <p>Function setSoftCursor coded before 261230, commented in full on 261230.
      *
      * @param softCursor true to draw the cursor in software
      */
@@ -360,25 +482,33 @@ public class Term {
     }
 
     /**
-     * Enable or disable preference for the higher (graphics) picture hook.
+     * Set whether special attr/char pairs are drawn with the picture hook; see {@link #higherPict}.
      *
-     * @param higherPict true to prefer graphics tiles
+     * <p>Function setHigherPict coded before 261230, commented in full on 261230.
+     *
+     * @param higherPict true to draw special pairs with the picture hook
      */
     public void setHigherPict(boolean higherPict) {
         this.higherPict = higherPict;
     }
 
     /**
-     * Enable or disable complex (multi-key/mouse) input.
+     * Set whether the front end tells Enter from {@code ^M} and {@code ^J}, Tab from {@code ^I}, and
+     * so on; see {@link #complexInput}.
      *
-     * @param complexInput true to accept complex input
+     * <p>Function setComplexInput coded before 261230, commented in full on 261230.
+     *
+     * @param complexInput true if the front end tells those keys apart itself
      */
     public void setComplexInput(boolean complexInput) {
         this.complexInput = complexInput;
     }
 
     /**
-     * Install the "extra" platform-action hook.
+     * Install the "extra" platform-action hook; see {@link #xtraHook}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code xtra_hook} directly.
+     *
+     * <p>Function setXtraHook coded before 261230, commented in full on 261230.
      *
      * @param xtraHook the hook to install
      */
@@ -387,7 +517,10 @@ public class Term {
     }
 
     /**
-     * Install the cursor-drawing hook.
+     * Install the cursor-drawing hook; see {@link #cursHook}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code curs_hook} directly.
+     *
+     * <p>Function setCursHook coded before 261230, commented in full on 261230.
      *
      * @param cursHook the hook to install
      */
@@ -396,7 +529,10 @@ public class Term {
     }
 
     /**
-     * Install the large-cursor drawing hook.
+     * Install the big-cursor drawing hook; see {@link #bigcursHook}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code bigcurs_hook} directly.
+     *
+     * <p>Function setBigcursHook coded before 261230, commented in full on 261230.
      *
      * @param bigcursHook the hook to install
      */
@@ -405,7 +541,10 @@ public class Term {
     }
 
     /**
-     * Install the cell-wipe hook.
+     * Install the cell-wipe hook; see {@link #wipeHook}. Called by {@link TermData#termDataLink},
+     * where C assigns {@code wipe_hook} directly.
+     *
+     * <p>Function setWipeHook coded before 261230, commented in full on 261230.
      *
      * @param wipeHook the hook to install
      */
@@ -414,7 +553,10 @@ public class Term {
     }
 
     /**
-     * Install the text-drawing hook.
+     * Install the text-drawing hook; see {@link #textHook}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code text_hook} directly.
+     *
+     * <p>Function setTextHook coded before 261230, commented in full on 261230.
      *
      * @param textHook the hook to install
      */
@@ -423,7 +565,10 @@ public class Term {
     }
 
     /**
-     * Install the picture/tile-drawing hook.
+     * Install the tile-drawing hook; see {@link #pictHook}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code pict_hook} directly.
+     *
+     * <p>Function setPictHook coded before 261230, commented in full on 261230.
      *
      * @param pictHook the hook to install
      */
@@ -432,16 +577,21 @@ public class Term {
     }
 
     /**
-     * Install the double-height/decorated drawing hook.
+     * Install the hook that tests whether an attr/char pair is a double-height tile.
      *
-     * @param dblhHook the hook to install
+     * <p>Function setDblhHook coded before 261230, commented in full on 261230.
+     *
+     * @param dblhHook the hook to install, or {@code null} for no double-height tiles
      */
     public void setDblhHook(TermEventHook dblhHook) {
         this.dblhHook = dblhHook;
     }
 
     /**
-     * Install the map-view drawing hook.
+     * Install the map-view drawing hook; see {@link #viewMapHook}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code view_map_hook} directly.
+     *
+     * <p>Function setViewMapHook coded before 261230, commented in full on 261230.
      *
      * @param viewMapHook the hook to install
      */
@@ -450,7 +600,10 @@ public class Term {
     }
 
     /**
-     * Attach the front-end window data to this terminal.
+     * Attach the front end's window data to this terminal; see {@link #data}. Called by
+     * {@link TermData#termDataLink}, where C assigns {@code data} directly.
+     *
+     * <p>Function setData coded before 261230, commented in full on 261230.
      *
      * @param data the window data
      */
@@ -459,7 +612,11 @@ public class Term {
     }
 
     /**
-     * @return the front-end window data attached to this terminal
+     * Get the front end's window data for this terminal, as C reads {@code data} directly.
+     *
+     * <p>Function getTermData coded before 261230, commented in full on 261230.
+     *
+     * @return the window data, or {@code null} if none has been attached since {@link #termInit}
      */
     public TermData getTermData() {
         return data;
@@ -500,21 +657,18 @@ public class Term {
 
     /**
      * Move the cursor to a cell and write a coloured string there, the Java port of the
-     * C original's {@code c_put_str} ({@code [C] src/ui-output.c}). Delegates the move to
-     * {@link #gotoXY} and the write to {@link #outputHook}, matching {@code c_put_str}'s
-     * own delegation to {@code Term_putstr}, which does the same two steps internally
-     * ({@code Term_gotoxy} then {@code Term_addstr}).
+     * C original's {@code c_put_str} ({@code [C] src/ui-output.c}). Makes one call to
+     * {@link #termPutstr}, as {@code c_put_str} does to {@code Term_putstr}.
      *
      * <p>An out-of-range {@code row}/{@code col} leaves the screen untouched and returns
-     * {@code -1}, mirroring {@code Term_putstr} returning early - without reaching
-     * {@code Term_addstr} - when {@code Term_gotoxy} fails. C's {@code c_put_str} is
-     * {@code void} and discards this outcome; the Java port keeps it because
-     * {@link #gotoXY} already produces it.
+     * {@code -1}. C's {@code c_put_str} is {@code void} and discards this outcome; the Java port
+     * keeps it. The positive count {@link #termPutstr} returns when the string reaches the right
+     * edge is not passed on: it is reported as {@code 0}.
      *
      * <p>The string is always written with C's {@code n = -1} ("no explicit length"),
      * matching the fixed {@code -1} that {@code c_put_str} passes to {@code Term_putstr}.
      *
-     * <p>Function cPutStr coded on 260910, commented in full on 260910.
+     * <p>Function cPutStr coded on 260910, updated and commented in full on 261230.
      *
      * @param colour the colour to draw the string in
      * @param str    the string to write
@@ -523,11 +677,9 @@ public class Term {
      * @return {@code 0} on success, {@code -1} if the coordinate is outside the terminal
      */
     public int cPutStr(ColourEnum colour, String str, int row, int col) {
-        int result = gotoXY(col, row);
-        if (result == -1) return -1;
+        int result = termPutstr(col, row, -1, colour, str);
 
-        putstr(col, row, -1, colour, str);
-//        outputHook.putStr(col, row, -1, colour, str);
+        if (result < 0) return -1;
         return 0;
     }
 
@@ -547,12 +699,12 @@ public class Term {
     }
 
     /**
-     * Move the cursor to a cell and write a coloured string there, clearing the rest of
+     * Move the cursor to a cell and write a string there in white, clearing the rest of
      * that row first, the Java port of the C original's {@code prt} ({@code [C] src/ui-output.c}).
      * Delegates entirely to {@link #cPrt} in {@link ColourEnum#COLOUR_WHITE}, matching
      * {@code prt}'s own delegation to {@code c_prt}.
      *
-     * <p>Function prt coded on 260910, commented in full on 260910.
+     * <p>Function prt coded on 260910, commented in full on 261230.
      *
      * @param str the string to write
      * @param row the row to write it on
@@ -567,18 +719,17 @@ public class Term {
      * port of the C original's {@code c_prt} ({@code [C] src/ui-output.c}). C does this in
      * two steps - {@code Term_erase(col, row, 255)} then {@code Term_addstr(-1, attr, str)}
      * - and the Java port keeps exactly that shape, composing {@link #termErase} (the port
-     * of {@code Term_erase}) with {@link #addstr} directly, the same way {@link #cPutStr}
-     * composes {@link #gotoXY} with the text-hook write. Neither step's outcome is
+     * of {@code Term_erase}) with {@link #addstr}. Neither step's outcome is
      * checked before the other runs, matching {@code c_prt} calling both unconditionally.
      *
-     * <p>Unlike {@link #cPutStr}, this has no out-of-range coordinate to report: C's
-     * {@code c_prt} is {@code void}, and nothing along this path returns a failure code
-     * to surface. An out-of-range {@code row}/{@code col} is not rejected up front either -
-     * {@link #termErase} silently does nothing for one (mirroring {@code Term_erase}'s own
-     * {@code Term_gotoxy} guard), after which {@link #addstr} still runs and writes at
-     * whatever cursor position was already current.
+     * <p>Unlike {@link #cPutStr}, this reports nothing: C's {@code c_prt} is {@code void}, and the
+     * value {@link #addstr} returns is ignored, as C ignores it. An out-of-range
+     * {@code row}/{@code col} is not rejected up front either - {@link #termErase} does nothing for
+     * one (mirroring {@code Term_erase}'s own {@code Term_gotoxy} guard), after which
+     * {@link #addstr} still runs and writes at whatever cursor position was already current, or
+     * writes nothing if that cursor is unusable.
      *
-     * <p>Function cPrt coded on 260910, commented in full on 260916.
+     * <p>Function cPrt coded on 260910, commented in full on 261230.
      *
      * @param colour the colour to draw the string in
      * @param str    the string to write
@@ -607,16 +758,26 @@ public class Term {
      * {@code if (x + n > w) n = w - x;} happens inside the hook here instead, not in this
      * method.
      *
-     * <p>{@code void} rather than returning C's {@code errr}: nothing along
-     * {@link #cPrt}, this method's only caller, checks the outcome.
+     * <p>A negative {@code n} moves the cursor and blanks nothing, because C's blanking loop never
+     * starts. It is handled on its own here because {@link String#repeat} throws on a negative
+     * count.
      *
-     * <p>Function termErase coded on 260910, commented in full on 260916.
+     * <p>{@code void} rather than returning C's {@code errr}: neither {@link #cPrt} nor the health
+     * bar in {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder HandlersHolder}
+     * needs the outcome.
+     *
+     * <p>Function termErase coded on 260910, updated and commented in full on 261230.
      *
      * @param col the column to start blanking at
      * @param row the row to blank
-     * @param n   how many characters to blank
+     * @param n   how many characters to blank; negative blanks none
      */
     public void termErase(int col, int row, int n) {
+        if (n < 0) {
+            gotoXY(col, row);
+            return;
+        }
+
         String spaces = " ".repeat(n);
         if (gotoXY(col, row) == -1) return;
         outputHook.putStr(col, row, n, ColourEnum.COLOUR_WHITE, spaces);
@@ -633,12 +794,12 @@ public class Term {
      * <p>Propagates whichever step returns non-zero first, exactly as given.
      * {@link #gotoXY} only ever returns {@code 0} or {@code -1}, so checking it against
      * {@code -1} and returning {@code -1} are equivalent; {@link #addstr}'s result is
-     * returned unchanged - {@code -1} for an already-unusable cursor, or the positive
-     * count of characters actually written when the write was truncated at the right
-     * edge - matching C's {@code if ((res = ...) != 0) return (res);} pattern used for
-     * both steps.
+     * returned unchanged, matching C's {@code if ((res = ...) != 0) return (res);} pattern used for
+     * both steps. {@link #addstr} cannot return its {@code -1} for an unusable cursor here, because
+     * a successful {@link #gotoXY} has just made the cursor usable.
      *
-     * <p>Function putstr coded on 260910, commented in full on 260910.
+     * <p>Function termPutstr coded on 260910, renamed from {@code putstr} and commented in full on
+     * 261230.
      *
      * @param x      the column to start at
      * @param y      the row to write on
@@ -646,11 +807,11 @@ public class Term {
      *               as fit"
      * @param colour the colour to draw the string in
      * @param str    the string to write
-     * @return {@code 0} on success, {@code -1} if the coordinate is out of range or the
-     * cursor is already unusable, or a positive count of characters actually written if
-     * the string was truncated at the terminal's right edge
+     * @return {@code 0} if the string ends short of the right edge, {@code -1} if the coordinate is
+     * out of range, or a positive count of characters written if the string reaches the right edge,
+     * whether or not any of it was cut off
      */
-    public int putstr(int x, int y, int n, ColourEnum colour, String str) {
+    public int termPutstr(int x, int y, int n, ColourEnum colour, String str) {
         int output = gotoXY(x, y);
         if (output == -1) return -1;
 
@@ -679,29 +840,30 @@ public class Term {
      * {@link TermWin#setCu} for next time - matching C's
      * {@code if (cx + n >= w) res = n = w - cx;} followed by {@code if (res) cu = 1;}.
      *
-     * <p>Function addstr coded on 260910, commented in full on 260910.
+     * <p>Function addstr coded on 260910, commented in full on 261230.
      *
      * @param length the maximum number of characters to write; negative means "as many
      *               as fit"
      * @param colour the colour to draw the string in
      * @param str    the string to write
-     * @return {@code 0} on success, {@code -1} if the cursor was already unusable, or a
-     * positive count of characters actually written if the string was truncated at the
-     * terminal's right edge
+     * @return {@code 0} if the string ends short of the right edge, {@code -1} if the cursor was
+     * already unusable, or a positive count of characters written if the string reaches the right
+     * edge, whether or not any of it was cut off
      */
     public int addstr(int length, ColourEnum colour, String str) {
-        // Is the curser useable
+        // Is the cursor usable
         if (scr.getCu()) return -1;
 
         // Get the maximal length
         int k = (length < 0) ? wid + 1 : length;
 
-        // Get the useable string length
+        // Get the usable string length
         int strLength = str.codePointCount(0, str.length());
         int n = Math.min(k, strLength);
 
         int res = 0;
-        // Check we don't overrun the screen
+        // Check we don't overrun the screen. The >= is C's: a string that exactly fills the row also
+        // returns its length and leaves the cursor unusable, though nothing is cut off.
         if (scr.getCx() + n >= wid) {
             n = wid - scr.getCx();
             res = n;
@@ -729,7 +891,12 @@ public class Term {
      * {@code for (y = row; y < Term->hgt; y++) Term_erase(0, y, 255);}. A {@code row} already
      * at or past {@link #hgt} clears nothing.
      *
-     * <p>Function clearFrom coded on 260910, commented in full on 260910.
+     * <p>The cursor ends usable at column {@code 0} of the last row, whichever row the clearing
+     * started from, because each {@code Term_erase} in C's loop moves it. It stays where it was when
+     * there is nothing to clear. {@link TermTextHook#erase} does not move the cursor, so this method
+     * does it with one {@link #gotoXY} after the loop.
+     *
+     * <p>Function clearFrom coded on 260910, updated and commented in full on 261230.
      *
      * @param row the first row to clear; rows above it are left untouched
      */
@@ -737,5 +904,34 @@ public class Term {
         for (int index = row; index < hgt; index++) {
             outputHook.erase(0, index, 255);
         }
+
+        if (row < hgt)
+            gotoXY(0, hgt - 1);
+    }
+
+    /**
+     * Get the terminal's width: the {@code w} half of C's {@code Term_get_size}
+     * ({@code [C] src/ui-term.c}). C answers 80 when there is no terminal, a case that cannot arise
+     * here.
+     *
+     * <p>Function getWid coded on 261230, commented in full on 261230.
+     *
+     * @return the width in columns, as given to {@link #termInit}
+     */
+    public int getWid() {
+        return wid;
+    }
+
+    /**
+     * Get the terminal's height: the {@code h} half of C's {@code Term_get_size}
+     * ({@code [C] src/ui-term.c}). C answers 24 when there is no terminal, a case that cannot arise
+     * here.
+     *
+     * <p>Function getHgt coded on 261230, commented in full on 261230.
+     *
+     * @return the height in rows, as given to {@link #termInit}
+     */
+    public int getHgt() {
+        return hgt;
     }
 }

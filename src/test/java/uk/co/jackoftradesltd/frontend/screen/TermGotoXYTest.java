@@ -27,18 +27,17 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link Term#gotoXY}, checked against C's {@code Term_gotoxy} ({@code [C] src/ui-term.c}):
  * {@code (x < 0) || (x >= w)} and {@code (y < 0) || (y >= h)} reject the request, everything
  * else moves the cursor and clears its "unused" flag.
  *
- * <p>{@link TermWin} has no getters for {@code cx}/{@code cy}/{@code cu} - only the setters
- * {@link Term#gotoXY} itself calls - so cursor state is read and seeded here by reflection,
- * the same pattern {@code PlayerStatValueAccessorTest} uses for {@code Player}'s private
- * fields.
+ * <p>{@link Term} has no getter for its {@code scr} buffer, so that is reached by reflection. The
+ * cursor state is then read and seeded through {@link TermWin}'s own getters and setters.
+ *
+ * <p>Class TermGotoXYTest coded before 261230, comment updated on 261230.
  *
  * @author Rowan Crowther
  */
@@ -60,26 +59,14 @@ class TermGotoXYTest {
     @BeforeEach
     void buildAnEightyByTwentyFourTerm() throws Exception {
         term = new Term();
-        term.termInit(WIDTH, HEIGHT, 1024, null, new Screen(new CellGrid(HEIGHT, WIDTH), new ArrayList<>()));
+        term.termInit(WIDTH, HEIGHT, 1024, new Screen(new CellGrid(HEIGHT, WIDTH), new ArrayList<>()));
         scr = (TermWin) field(term, "scr").get(term);
     }
 
-    private void seedCursor(int x, int y, boolean cu) throws Exception {
-        field(scr, "cx").setInt(scr, x);
-        field(scr, "cy").setInt(scr, y);
-        field(scr, "cu").setBoolean(scr, cu);
-    }
-
-    private int cx() throws Exception {
-        return field(scr, "cx").getInt(scr);
-    }
-
-    private int cy() throws Exception {
-        return field(scr, "cy").getInt(scr);
-    }
-
-    private boolean cu() throws Exception {
-        return field(scr, "cu").getBoolean(scr);
+    private void seedCursor(int x, int y, boolean cu) {
+        scr.setCx(x);
+        scr.setCy(y);
+        scr.setCu(cu);
     }
 
     /**
@@ -88,13 +75,13 @@ class TermGotoXYTest {
      * {@code Term_gotoxy}.
      */
     @Test
-    void anOrdinaryMoveSucceedsAndPositionsTheCursor() throws Exception {
+    void anOrdinaryMoveSucceedsAndPositionsTheCursor() {
         seedCursor(1, 1, true);
 
         assertEquals(0, term.gotoXY(10, 5));
-        assertEquals(10, cx());
-        assertEquals(5, cy());
-        assertFalse(cu(), "gotoXY must clear the cursor's unused flag");
+        assertEquals(10, scr.getCx());
+        assertEquals(5, scr.getCy());
+        assertFalse(scr.getCu(), "gotoXY must clear the cursor's unused flag");
     }
 
     /**
@@ -148,15 +135,19 @@ class TermGotoXYTest {
 
     /**
      * "Illegal requests do not move the cursor" - {@code Term_gotoxy}'s own comment. A
-     * rejected request must leave the previously-seeded cursor state exactly as it was.
+     * rejected request must leave the previously-seeded cursor state exactly as it was, which
+     * includes an unusable cursor staying unusable.
+     *
+     * <p>Function aRejectedRequestLeavesTheCursorWhereItWas coded before 261230, updated on 261230 to
+     * start from an unusable cursor.
      */
     @Test
-    void aRejectedRequestLeavesTheCursorWhereItWas() throws Exception {
-        seedCursor(3, 4, false);
+    void aRejectedRequestLeavesTheCursorWhereItWas() {
+        seedCursor(3, 4, true);
 
         assertEquals(-1, term.gotoXY(-1, -1));
-        assertEquals(3, cx());
-        assertEquals(4, cy());
-        assertFalse(cu());
+        assertEquals(3, scr.getCx());
+        assertEquals(4, scr.getCy());
+        assertTrue(scr.getCu(), "a rejected move must not make the cursor usable");
     }
 }

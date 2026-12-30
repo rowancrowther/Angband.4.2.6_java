@@ -83,7 +83,6 @@ public class Screen {
      * @param hotspots the hotspot list this screen owns and mutates
      */
     public Screen(CellGrid live, List<Hotspot> hotspots) {
-
         this.live = live;
         this.hotspots = hotspots;
         frame = new Frame(live, hotspots);

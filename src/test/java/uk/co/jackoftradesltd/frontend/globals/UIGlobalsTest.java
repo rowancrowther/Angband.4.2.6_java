@@ -20,11 +20,8 @@ package uk.co.jackoftradesltd.frontend.globals;
 import org.junit.jupiter.api.*;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.frontend.screen.TermData;
-import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
-import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 
 import java.awt.*;
-import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -86,7 +83,7 @@ class UIGlobalsTest {
      * @return a new terminal
      */
     private static TermData terminal() {
-        return new TermData(new Screen(new CellGrid(1, 1), new ArrayList<>()));
+        return new TermData();
     }
 
     /**

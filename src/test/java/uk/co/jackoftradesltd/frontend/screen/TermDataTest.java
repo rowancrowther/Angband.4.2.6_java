@@ -20,23 +20,19 @@ package uk.co.jackoftradesltd.frontend.screen;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import uk.co.jackoftradesltd.channel.colour.ColourEnum;
+import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.SwingUI;
-import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
-import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TermXtraWin;
 
-import javax.swing.SwingUtilities;
-import java.awt.GraphicsEnvironment;
+import javax.swing.*;
+import java.awt.*;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
@@ -58,15 +54,6 @@ class TermDataTest {
     }
 
     /**
-     * A fresh 80x24 {@link Screen}, matching {@link SwingUI}'s own grid size - the fixture
-     * {@link TermData}'s constructor now requires, since {@link TermData#termDataLink} builds
-     * a {@code TermScreenHook} from it.
-     */
-    private static Screen newScreen() {
-        return new Screen(new CellGrid(24, 80), new ArrayList<>());
-    }
-
-    /**
      * {@link TermData#getTerm} returns exactly the {@link Term} it was linked to, the same
      * identity C keeps by embedding {@code term t;} in {@code term_data} rather than pointing
      * to a copy.
@@ -74,7 +61,7 @@ class TermDataTest {
     @Test
     void getTermReturnsTheLinkedTerm() {
         Term term = new Term();
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(term);
 
@@ -87,7 +74,7 @@ class TermDataTest {
      */
     @Test
     void getTermReturnsTheSelfBuiltTermWhenLinkedWithNull() {
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(null);
 
@@ -120,7 +107,7 @@ class TermDataTest {
     @Test
     void termDataLinkEnablesSoftCursorComplexInputAndHigherPict() throws Exception {
         Term term = new Term();
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(term);
 
@@ -139,11 +126,31 @@ class TermDataTest {
     @Test
     void termDataLinkLeavesTheDoubleHeightHookNull() throws Exception {
         Term term = new Term();
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(term);
 
         assertNull(termField(term, "dblhHook"), "dblh_hook");
+    }
+
+    /**
+     * The linked terminal is 80 columns by 24 rows, the size {@code init_windows}
+     * ({@code [C] src/main-win.c}) gives the main window before {@code term_data_link} passes it to
+     * {@code term_init}. The last cell takes the cursor and the cells past it are refused.
+     *
+     * <p>Function termDataLinkGivesTheTermEightyColumnsByTwentyFourRows coded on 261230, commented in
+     * full on 261230.
+     */
+    @Test
+    void termDataLinkGivesTheTermEightyColumnsByTwentyFourRows() {
+        TermData termData = new TermData();
+
+        termData.termDataLink(null);
+        Term term = termData.getTerm();
+
+        assertEquals(0, term.gotoXY(79, 23));
+        assertEquals(-1, term.gotoXY(80, 23));
+        assertEquals(-1, term.gotoXY(79, 24));
     }
 
     /**
@@ -156,7 +163,7 @@ class TermDataTest {
     @Test
     void termDataLinkSharesOneHookInstanceAcrossTheDrawingRoles() throws Exception {
         Term term = new Term();
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(term);
 
@@ -180,7 +187,7 @@ class TermDataTest {
     @Test
     void termDataLinkGivesTheExtraHookItsOwnInstance() throws Exception {
         Term term = new Term();
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(term);
 
@@ -198,7 +205,7 @@ class TermDataTest {
     @Test
     void termDataLinkAttachesThisTermDataToTheTerm() {
         Term term = new Term();
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(term);
 
@@ -213,7 +220,7 @@ class TermDataTest {
      */
     @Test
     void termDataLinkWiresTheSelfBuiltTermTheSameWay() throws Exception {
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
 
         termData.termDataLink(null);
         Term term = termData.getTerm();
@@ -229,7 +236,7 @@ class TermDataTest {
      */
     @Test
     void getWindowReturnsWhatWasSet() {
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
         Window window = new Window() {
         };
 
@@ -249,7 +256,7 @@ class TermDataTest {
         Window window = swingUi.getActiveWindow();
         SwingUtilities.invokeAndWait(window::pack);
 
-        TermData termData = new TermData(newScreen());
+        TermData termData = new TermData();
         termData.setWindow(window);
 
         assertTrue(window.isDisplayable(), "the fixture should start with a realised window");
@@ -257,5 +264,53 @@ class TermDataTest {
         SwingUtilities.invokeAndWait(termData::dispose);
 
         assertFalse(window.isDisplayable(), "dispose must dispose the window");
+    }
+
+    /**
+     * Checks that the {@link Term} and the grid behind it have the given size, and that a letter
+     * written in the last cell reaches the grid. C's {@code term_init} ({@code [C] src/ui-term.c})
+     * sizes its text buffers from the same width and height it stores, so there the two always agree.
+     *
+     * <p>Function assertTermAndGridAre coded on 261230, commented in full on 261230.
+     *
+     * @param termData the descriptor to check, not yet linked
+     * @param cols     the expected width
+     * @param rows     the expected height
+     */
+    private static void assertTermAndGridAre(TermData termData, int cols, int rows) {
+        termData.termDataLink(null);
+        Term term = termData.getTerm();
+
+        assertEquals(cols, term.getWid(), "Term width");
+        assertEquals(rows, term.getHgt(), "Term height");
+        assertEquals(cols, termData.getScreen().root().cols(), "grid width");
+        assertEquals(rows, termData.getScreen().root().rows(), "grid height");
+
+        assertEquals(0, term.putStr("Z", rows - 1, cols - 1));
+        assertEquals(new AngbandDisplayCharacter('Z', ColourEnum.COLOUR_WHITE),
+                termData.getScreen().frame().grid().get(rows - 1, cols - 1));
+    }
+
+    /**
+     * With no size given, the terminal and its grid are both the 80 by 24 that {@code init_windows}
+     * ({@code [C] src/main-win.c}) gives every window.
+     *
+     * <p>Function theDefaultSizeGoesToTheTermAndTheGrid coded on 261230, commented in full on 261230.
+     */
+    @Test
+    void theDefaultSizeGoesToTheTermAndTheGrid() {
+        assertTermAndGridAre(new TermData(), 80, 24);
+    }
+
+    /**
+     * A size given to the constructor goes to the terminal and its grid the same way round. Most of
+     * the sizes are not square, because a square hides columns and rows being swapped.
+     *
+     * <p>Function aGivenSizeGoesToTheTermAndTheGrid coded on 261230, commented in full on 261230.
+     */
+    @ParameterizedTest
+    @CsvSource({"80, 24", "60, 20", "24, 80", "1, 1"})
+    void aGivenSizeGoesToTheTermAndTheGrid(int cols, int rows) {
+        assertTermAndGridAre(new TermData(cols, rows), cols, rows);
     }
 }

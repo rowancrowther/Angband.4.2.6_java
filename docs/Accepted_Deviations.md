@@ -2893,6 +2893,27 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Pinned by:** `ScreenTest.splashScreenNoteClipsAnOverwideMessage`. The erase that follows is pinned by
   `aNoteErasesOneTooLongForTheRow` in `UILoopTest`.
 
+## Terminal
+
+### The key queue grows when it is full, where C forgets every waiting event
+
+- **Java:** `Term.keyQueue`, an `ArrayDeque<Event>` that `Term.termInit` creates with room for `keys` events. **C:**
+  `key_queue` in `struct term` (`ui-term.h`), a fixed ring of `key_size` slots with `key_head` and `key_tail` as its
+  indexes, used by `Term_keypress`, `Term_mousepress`, `Term_event_push`, `Term_inkey` and `Term_flush` (`ui-term.c`).
+- **Differs:** in C, `key_head == key_tail` means the queue is empty, and a ring with every slot filled looks the same.
+  The event that fills the last slot makes `Term_keypress` return 1, and every waiting event is forgotten. In Java the
+  `keys` figure is only the starting size: the `ArrayDeque` makes more room and keeps every event.
+  - 1023 events waiting, then one more    C forgets all 1024, Java keeps all 1024
+- **Why:** the `ArrayDeque` covers what C does with the ring (add at the back, push at the front, take or look at the
+  oldest, empty it) without any index arithmetic, and losing the player's keys is a side effect of the ring, not
+  something the game relies on.
+- **Reach:** none today, because the functions that add and take events are not ported. After that, only 1024 events
+  waiting unread in the main window would show it.
+- **Revisit:** when the key functions are ported. C's return of 1 for a full queue has no counterpart: `Term` does not
+  keep the `keys` figure after `termInit`, so there is no limit to compare the queue's size with.
+- **Accepted:** 2026-12-30, from the onceover of `Term.java`.
+- **Pinned by:** nothing yet. There is no method to test until the key functions are ported; add the pin with them.
+
 ## Visuals
 
 ### Text after a colour value on a `cycle-color:` or `flicker-color:` line is refused, where C ignores it

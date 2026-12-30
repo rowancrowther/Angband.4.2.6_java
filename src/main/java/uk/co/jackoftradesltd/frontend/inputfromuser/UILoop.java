@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.ChannelMessage;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
+import uk.co.jackoftradesltd.channel.messages.data.GameEventData;
 import uk.co.jackoftradesltd.channel.uichannel.UIEntrySpec;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
@@ -39,6 +40,7 @@ import uk.co.jackoftradesltd.frontend.ui.globals.UIDataLoader;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import javax.swing.*;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -51,20 +53,29 @@ import java.util.List;
  * {@code docs/primers/producer-consumer.md}), and the reason the core no longer calls the front end
  * at all - it puts a message on a queue and moves on.
  *
- * <p><b>No C counterpart, and there could not be one.</b> C is single-threaded: {@code game-event.c}
- * dispatches straight into the {@code ui-*.c} handler, on the game's own thread, and the drawing
- * happens inside the signal call. This loop is what that arrangement becomes once the two halves are
- * separate threads - the dispatch still happens core-side, but what it produces is a message, and
- * this is where it is picked up again.
+ * <p><b>The loop has no C counterpart, and there could not be one.</b> C is single-threaded:
+ * {@code game-event.c} dispatches straight into the {@code ui-*.c} handler, on the game's own thread,
+ * and the drawing happens inside the signal call. This loop is what that arrangement becomes once the
+ * two halves are separate threads - the dispatch still happens core-side, but what it produces is a
+ * message, and this is where it is picked up again.
+ *
+ * <p>Some of the methods it calls on do port C, all from {@code ui-display.c}:
+ * {@link #doEnterInitEvent()} is {@code show_splashscreen()}, {@link #handleNote} and
+ * {@link #writeInitString(String)} are {@code splashscreen_note()}, {@link #initAngbandAux(String)}
+ * is {@code init_angband_aux()}, and the redraw arms of {@link #handleGameEvent} do the job of the
+ * {@code side_handlers} table. {@link #handlePhase} stands where C's subscriptions to
+ * {@code ui_enter_init()}, {@code ui_leave_world()} and the rest stand.
  *
  * <p><b>Three threads, and this is the middle one.</b> It runs on {@code angband-ui} - the thread
  * {@code main()} starts and {@code SwingUI.startLoop} hands over to - which is neither the game
- * thread nor Swing's event dispatch thread. Both of those matter: {@code receive()} blocks, so running this on the EDT would freeze
- * the window for the whole data load (see {@code docs/primers/edt-and-invokelater.md}), and painting
- * touches Swing components, so every paint below has to hop onto the EDT. That hop is not made here
- * - {@code Window.display} and {@code SplashScreen}'s painting methods each do their own
- * {@code invokeLater}, so the hop is a property of the painting call rather than something this loop
- * has to remember.
+ * thread nor Swing's event dispatch thread (EDT). Both of those matter: {@code receive()} blocks, so
+ * running this on the EDT would freeze the window for the whole data load (see
+ * {@code docs/primers/edt-and-invokelater.md}), and painting touches Swing components, so every
+ * paint below has to hop onto the EDT. The title screen and the notes are written into
+ * {@link #screen} on this thread, and {@code Window.show} then hands the EDT a finished copy with
+ * its own {@code invokeLater}. So the hop is a property of the painting call rather than something
+ * this loop has to remember. The one hop made here is closing the windows, in
+ * {@link #stopSwingUI()}.
  *
  * <p><b>The ordering constraint the bus has, this does not.</b> A message sent before this loop
  * starts simply waits on the queue: the channel buffers, so there is no "was anyone listening yet?"
@@ -77,18 +88,37 @@ import java.util.List;
  * chosen for that half of the job before it existed; the close handler below is its first member,
  * and keypresses join it in Chapter 5.
  *
- * <p>Class UILoop coded before 260916, commented in full on 260916.
+ * <p>Class UILoop coded before 260916, commented in full on 261230.
  *
  * @author Rowan Crowther
  */
 public class UILoop {
     /**
-     * Logger for messages that arrive out of order or on the wrong queue - the failures that are
-     * otherwise invisible, because an unhandled message is simply dropped.
+     * The loop's log. It traces messages as they are taken off the inbox at {@code info}, warns
+     * about one that is out of order or on the wrong queue, and records the two ways the loop can
+     * fail: an interrupt, and a broken {@code lib} directory. The warnings matter most, because a
+     * message nothing handles is otherwise simply dropped.
      *
-     * <p>Field logger coded before 260916, commented in full on 260916.
+     * <p>Field logger coded before 260916, commented in full on 261230.
      */
     private static final Logger logger = LogManager.getLogger();
+
+    /**
+     * Whether the title screen has been read into {@link #screen}, and so whether a progress note
+     * has anything to be painted under. {@link #doEnterInitEvent()} sets it, {@link #handleNote}
+     * reads it, and nothing clears it.
+     *
+     * <p>In C the same job is done by when the handler is registered: {@code ui_enter_init()}
+     * ({@code [C] src/ui-display.c}) adds {@code splashscreen_note} only after the title screen has
+     * been drawn, so an earlier note reaches nobody.
+     *
+     * <p>C's {@code ui_leave_init()} also removes the handler, so no note is painted once loading is
+     * over. The port does that half on the core's side, where {@code InitHandlers} stops forwarding
+     * notes on {@code EVENT_LEAVE_INIT}, which is why this flag does not have to be cleared.
+     *
+     * <p>Field splashScreenShown coded on 261230, commented in full on 261230.
+     */
+    private boolean splashScreenShown = false;
 
     /**
      * This half's pair of channel ends: the receiver the loop blocks on, and the sender it answers
@@ -104,13 +134,14 @@ public class UILoop {
     private UIChannel uiChannel;
 
     /**
-     * The front end this loop paints through, used for its active window.
+     * The front end this loop works on: new frames are shown in its active window, the
+     * {@link SplashScreen} is built from it, and its {@code closeDown} disposes the windows at the
+     * end.
      *
-     * <p>A concrete class rather than a boundary, which is the one thing here stage 5 is expected to
-     * change: with a painting interface in its place, this loop could be tested without a live Swing
-     * window, which is why the message-to-paint hop is the one part of stage 2 that has no test.
+     * <p>A concrete class rather than an interface, so anything that paints or closes needs a real
+     * Swing window. That is why some of {@code UILoopTest} is skipped on a machine with no display.
      *
-     * <p>Field swingUI coded before 260916, commented in full on 260916.
+     * <p>Field swingUI coded before 260916, commented in full on 260916, comment updated on 261230.
      */
     private SwingUI swingUI;
 
@@ -145,16 +176,18 @@ public class UILoop {
 
     /**
      * Report that the {@code lib} directory is unusable and give up. The port of
-     * {@code init_angband_aux()} ({@code [C] src/ui-display.c:2414-2419}), which passes the same
+     * {@code init_angband_aux()} ({@code [C] src/ui-display.c}), which passes the same
      * four lines to {@code quit_fmt} - a fatal, non-returning quit, since C's {@code quit_fmt}
      * ultimately calls {@code exit()}.
      *
      * <p>C can put this on the terminal it started from; the port has no terminal, so it logs and
-     * throws. Nothing catches the exception meaningfully - it surfaces inside
-     * {@code GameConstants.init()}'s handler and is re-reported as a data-load failure - so the
-     * message the player would most want is the one they are least likely to see.
+     * throws. The exception ends {@link #loop()} and reaches the {@code catch} in
+     * {@code Main.startSwingUI}, which logs it again as {@code angband-ui died.}, tells the core to
+     * stop and, unless {@code debug} is set, exits with status -1. Nothing shows the message in the
+     * game window, so a player has to look in the log for it.
      *
-     * <p>Function initAngbandAux coded before 260916, commented in full on 260919.
+     * <p>Function initAngbandAux coded before 260916, commented in full on 260919, comment updated
+     * on 261230.
      *
      * @param why what could not be read, used as the first line of the message
      * @throws RuntimeException always; this method does not return
@@ -169,22 +202,19 @@ public class UILoop {
     }
 
     /**
-     * Block on the inbox and act on each message until one of them ends the loop. The thread's
-     * whole body.
+     * Block on the inbox and act on each message until one of them ends the loop. This is all the UI
+     * thread does once {@code SwingUI.startLoop} has handed it over.
+     *
+     * <p>Each arm of the {@code switch} passes its message to one helper, and this method only
+     * decides when to stop.
      *
      * <p>The {@code switch} is over the sealed {@code ChannelMessage}, so the compiler checks the
      * arms cover the protocol: a new record added to {@code CoreMessage} makes this fail to compile
      * rather than silently doing nothing when the message arrives. That is the whole reason the
-     * protocol is sealed records. The inner switches over {@code GameEventType} are the opposite
-     * case and are deliberately partial - 65 constants, most of which the core never sends here -
-     * so an unrecognized event is ignored rather than being an error.
-     *
-     * <p><b>The splash screen is a local, and that is the protocol.</b> Notes are painted onto the
-     * same character grid the title screen was parsed into, so a note needs the instance that holds
-     * that grid; building a fresh {@code SplashScreen} per note would paint a blank screen with one
-     * bracketed line on it. Holding it as a local rather than a field also says how long it lives -
-     * one run of the loop - and makes "a note before the title screen" a state this method can see
-     * and report, rather than a null field somewhere else.
+     * protocol is sealed records. The switches over {@code GameEventType} in
+     * {@link #handlePhase}, {@link #handleNote} and {@link #handleGameEvent} are the opposite
+     * case and are deliberately partial - 65 events and an end marker, most of which the core never
+     * sends here - so an unrecognized event is ignored rather than being an error.
      *
      * <p><b>Two of the arms are the shutdown handshake, and they are its middle and its end.</b>
      * {@code WindowCloseRequested} is the EDT saying what the player did; this loop turns it into
@@ -203,176 +233,265 @@ public class UILoop {
      *
      * <p>An interrupt ends the loop, which is what a thread being interrupted means anywhere it
      * is not being used as a signal - and nothing interrupts this thread, so reaching it at all is
-     * a bug worth the log line. Note that the windows are not disposed on that path: an interrupt
-     * is a failure, not a shutdown, and the two should not be made to look alike.
+     * a bug worth the log line. This method does not close the windows on that path, but they go
+     * anyway: the loop returns, and the {@code finally} in {@code Main.startSwingUI} queues
+     * {@code closeDown}. Nothing tells the core, which would be left waiting on its own inbox.
      *
-     * <p>Function loop coded before 260916, commented in full on 260916.
+     * <p>Function loop coded before 260916, commented in full on 260916, updated on 261230 when the
+     * arms moved into helpers.
      */
     public void loop() {
-        SplashScreen splashScreen = null;
-
-        while (true) {
-            try {
+        try {
+            while (true) {
                 ChannelMessage message = uiChannel.uiReceiver().receive();
-
                 switch (message) {
+                    case CoreMessage.SimpleCoreMessage m -> handlePhase(m.gameEventType());
+                    case CoreMessage.TextCoreMessage m -> handleNote(m);
                     case CoreMessage.TextCoreCategoryMessage ignored -> {
-                        // TODO: This is currently parked and needs developing
+                        // TODO: parked. This will carry the MSG_BIRTH savefile note, which nothing
+                        // sends until savefile loading is ported. See docs/Parked.md.
                     }
-                    case CoreMessage.GameEventCoreMessage gameEventCoreMessage -> {
-
-                        logger.info("Received game event: " + gameEventCoreMessage.gameEventType() + ": "
-                                + gameEventCoreMessage.data());
-
-                        switch (gameEventCoreMessage.gameEventType()) {
-                            case EVENT_ENTER_BIRTH -> new BirthEvents().enterBirth(gameEventCoreMessage.data());
-                            case EVENT_HP -> RedrawRouter.setHP(gameEventCoreMessage.data());
-                            case EVENT_MANA -> RedrawRouter.setSP(gameEventCoreMessage.data());
-                            case EVENT_RACE_CLASS -> RedrawRouter.setRaceClass(gameEventCoreMessage.data());
-                            case EVENT_PLAYERTITLE -> RedrawRouter.setTitle(gameEventCoreMessage.data());
-                            case EVENT_PLAYER_NAME -> RedrawRouter.setName(gameEventCoreMessage.data());
-                            case EVENT_PLAYERLEVEL -> RedrawRouter.setPlayerLevel(gameEventCoreMessage.data());
-                            case EVENT_EXPERIENCE -> RedrawRouter.setExperience(gameEventCoreMessage.data());
-                            case EVENT_GOLD -> RedrawRouter.setGold(gameEventCoreMessage.data());
-                            case EVENT_EQUIPMENT -> RedrawRouter.setEquippy(gameEventCoreMessage.data());
-                            case EVENT_STATS -> RedrawRouter.setStats(gameEventCoreMessage.data());
-                            case EVENT_AC -> RedrawRouter.setAC(gameEventCoreMessage.data());
-                            case EVENT_MONSTERHEALTH -> RedrawRouter.setMonsterHealth(gameEventCoreMessage.data());
-                            case EVENT_PLAYERSPEED -> RedrawRouter.setPlayerSpeed(gameEventCoreMessage.data());
-                            case EVENT_DUNGEONLEVEL -> RedrawRouter.setPlayerDepth(gameEventCoreMessage.data());
-                            default -> {
-                            }
-                        }
+                    case CoreMessage.GameEventCoreMessage m -> handleGameEvent(m.gameEventType(), m.data());
+                    case CoreMessage.LifecycleCoreMessage m -> {
+                        if (handleLifecycle(m.event())) return;
                     }
-                    
-                    // Protocol rather than gameplay: the core reporting on its own lifecycle.
-                    case CoreMessage.LifecycleCoreMessage lifecycleCoreMessage -> {
-                        CoreLifecycleEvent event = lifecycleCoreMessage.event();
-
-                        logger.info("Received {}", event);
-                        
-                        switch (event) {
-                            // The core has finished and its thread is ending, so the windows may
-                            // now go. The hop onto the EDT is required - dispose() is a Swing call
-                            // and this is not the EDT - and invokeLater rather than invokeAndWait
-                            // because there is nothing left to wait for: returning ends this
-                            // thread, and the disposal runs on its own.
-                            //
-                            // No System.exit follows, deliberately. Once the windows are gone the
-                            // EDT has nothing to keep it alive, so the JVM ends by running out of
-                            // threads rather than by being told to.
-                            case STOPPED -> {
-                                SwingUtilities.invokeLater(() -> {
-                                    swingUI.closeDown();
-                                });
-                                return;
-                            }
-                        }
-                    }
-
-                    // The EDT's report that the player closed the window, turned into the request
-                    // the core understands. This is the one place that translation happens, and it
-                    // happens on this thread because the EDT must not be the one to wait for what
-                    // comes back.
-                    case UIMessage.WindowCloseRequested uiMessage -> {
-                        UILifecycleEvent event = UILifecycleEvent.SAVE_AND_STOP;
-
-                        logger.info("Received {}", uiMessage.toString());
-                        
-                        UIMessage uiMessageToSend = new UIMessage.LifecycleUIMessage(event);
-                        uiChannel.uiSender().send(uiMessageToSend);
-                    }
-
-                    case CoreMessage.SimpleCoreMessage simpleCoreMessage -> {
-                        GameEventType eventType = simpleCoreMessage.gameEventType();
-                        logger.info("Received {}", eventType);
-                        switch (eventType) {
-                            // The data load has started. C's show_splashscreen()
-                            // ([C] src/ui-display.c:2449-2489), reached the same way: the core
-                            // signals, the front end decides that means news.txt on the screen. The
-                            // path is read at call time so a -d override on the command line is
-                            // honoured.
-                            case EVENT_ENTER_INIT -> {
-                                String filename = AngbandDirs.ANGBAND_DIRS.SCREENS.getPath() + "news.txt";
-                                Path path = Paths.get(filename);
-                                if (!Files.exists(path)) {
-                                    initAngbandAux("Cannot access the '" + filename + "' file!");
-                                }
-
-                                splashScreen = new SplashScreen(swingUI);
-                                splashScreen.readAndParse(path, screen);
-
-                                swingUI.getActiveWindow().show(screen.frame());
-
-                                try {
-                                    writeInitString("Initializing UI Entry Renderers...");
-                                    UIDataLoader.loadUIEntryRenderers();
-                                    writeInitString("Initializing UI Entry Bases...");
-                                    UIDataLoader.loadUIEntryBases();         // Dependent on UIEntryRenderers
-                                    writeInitString("Initializing UI Entries...");
-                                    UIDataLoader.loadUIEntries();            // Dependent on the base entries & UIEntryRenderers
-
-                                    List<UIEntrySpec> result = new ArrayList<>();
-
-                                    for (UIEntry entry : UIRegistry.getUIEntries()) {
-                                        result.add(new UIEntrySpec(entry.getName(), entry.getCombineType(),
-                                                entry.getEntryFlag()));
-                                    }
-
-                                    UIMessage.UIEntriesLoaded loadingFinishedMessage = new UIMessage.UIEntriesLoaded(result);
-                                    uiChannel.uiSender().send(loadingFinishedMessage);
-                                } catch (Exception e) {
-                                    throw new RuntimeException(e);
-                                }
-                            }
-                            case EVENT_LEAVE_INIT -> new MainEvents().leaveInit();
-                            case EVENT_ENTER_GAME -> new MainEvents().enterGame();
-                            case EVENT_LEAVE_GAME -> new MainEvents().leaveGame();
-                            case EVENT_ENTER_WORLD -> new MainEvents().enterWorld();
-                            case EVENT_LEAVE_WORLD -> new MainEvents().leaveWorld();
-                            case EVENT_LEAVE_BIRTH -> new BirthEvents().leaveBirth();
-                            default -> {
-                            }
-                        }
-                    }
-
-                    case CoreMessage.TextCoreMessage textCoreMessage -> {
-                        GameEventType eventType = textCoreMessage.gameEventType();
-                        String eventMessage = textCoreMessage.message();
-                        logger.info("Received {}", eventType);
-                        switch (eventType) {
-
-                            // A progress note, one per data file. Painted onto the title screen's
-                            // own grid, so it needs the instance built above - a note that arrives
-                            // first has nowhere to go, and saying so is better than a blank screen
-                            // with one line on it.
-                            case EVENT_INITSTATUS -> {
-                                if (splashScreen == null)
-                                    logger.warn("CoreMessage.EVENT_INITSTATUS received before CoreMessage.EVENT_ENTER_INIT");
-                                else {
-                                    writeInitString(eventMessage);
-                                }
-                            }
-                        }
-                    }
-
-                    // Anything else this half sent is misrouted: it should have gone to the core's
-                    // inbox. Loud rather than ignored - nothing else reads this queue, so a
-                    // dropped message here disappears without trace.
-                    case UIMessage m -> {
-                        logger.info("Received {}", m.toString());
-                        
-                        logger.warn("UI message on the UI inbox: {}", m);
-                        throw new RuntimeException("UI message on the UI inbox");
-                    }
+                    case UIMessage.WindowCloseRequested ignored -> requestSaveAndStop();
+                    case UIMessage m -> rejectMisrouted(m);
                 }
-
-            } catch (InterruptedException e) {
-                // Not a shutdown path: nothing interrupts this thread, so this is a failure. The
-                // windows are left alone - only the STOPPED arm above disposes them.
-                logger.error("Interrupted receive in coreChannel", e);
-                break;
             }
+        } catch (InterruptedException e) {
+                // Not a shutdown path: nothing interrupts this thread, so this is a failure. The
+                // windows are not closed here; Main.startSwingUI does that as the thread ends.
+                logger.error("Interrupted receive in uiChannel", e);
+        }
+    }
+
+    /**
+     * Refuse a message this half sent to itself by mistake: it should have gone to the core's inbox.
+     *
+     * <p>Loud rather than ignored. Nothing else reads this queue, so a message dropped here would
+     * disappear without trace. The exception ends {@link #loop()}, and {@code Main.startSwingUI}
+     * treats it as a crash of the UI half.
+     *
+     * <p>Function rejectMisrouted coded on 261230, commented in full on 261230.
+     *
+     * @param m the misrouted message, named in both the log and the exception
+     * @throws RuntimeException always; this method does not return
+     */
+    private void rejectMisrouted(UIMessage m) {
+        logger.warn("UI message on the UI inbox: {}", m);
+        throw new RuntimeException("UI message on the UI inbox: " + m);
+    }
+
+    /**
+     * Paint a progress note from the core under the title screen. With {@link #writeInitString}, the
+     * port of the ordinary branch of {@code splashscreen_note()} ({@code [C] src/ui-display.c}); the
+     * {@code MSG_BIRTH} branch is parked.
+     *
+     * <p>Only {@code EVENT_INITSTATUS} is acted on. A note that arrives before the title screen is
+     * logged and dropped, because a blank screen with one line on it would say less than the log
+     * does. C drops it too, without saying so: its handler is not registered yet.
+     *
+     * <p>Function handleNote coded on 261230, commented in full on 261230.
+     *
+     * @param message the note, and the event it arrived under
+     */
+    private void handleNote(CoreMessage.TextCoreMessage message) {
+        GameEventType eventType = message.gameEventType();
+        String eventMessage = message.message();
+        logger.info("Received text message: {}", eventMessage);
+        switch (eventType) {
+            case EVENT_INITSTATUS -> {
+                if (!splashScreenShown)
+                    logger.warn("CoreMessage.EVENT_INITSTATUS received before CoreMessage.EVENT_ENTER_INIT");
+                else
+                    writeInitString(eventMessage);
+            }
+            default -> { }
+        }
+    }
+
+    /**
+     * Turn the EDT's report that the player closed the window into the request the core understands,
+     * {@code SAVE_AND_STOP}.
+     *
+     * <p>This is the one place that translation happens. It happens on this thread because the EDT
+     * must not be the one to wait for what comes back. The loop carries on afterwards, and ends when
+     * the core answers with {@code STOPPED}.
+     *
+     * <p>Function requestSaveAndStop coded on 261230, commented in full on 261230.
+     */
+    private void requestSaveAndStop() {
+        UILifecycleEvent event = UILifecycleEvent.SAVE_AND_STOP;
+        logger.info("Requesting save and stop UI channel");
+
+        UIMessage uiMessageToSend = new UIMessage.LifecycleUIMessage(event);
+        uiChannel.uiSender().send(uiMessageToSend);
+    }
+
+    /**
+     * Act on the core reporting on its own lifecycle, which is protocol rather than gameplay, and say
+     * whether the loop should end.
+     *
+     * <p>{@code STOPPED} is the only event there is, and it closes the windows and ends the loop.
+     * Because of the {@code default}, a constant added to {@link CoreLifecycleEvent} later would
+     * leave the loop running until it is given an arm here, and the compiler would not point it out.
+     *
+     * <p>Function handleLifecycle coded on 261230, commented in full on 261230.
+     *
+     * @param event what the core is reporting
+     * @return {@code true} if the loop should end
+     */
+    private boolean handleLifecycle(CoreLifecycleEvent event) {
+        logger.info("Received lifecycle event: {}", event);
+        return switch (event) {
+            case STOPPED -> {
+                stopSwingUI();
+                yield true;
+            }
+            default -> false;
+        };
+    }
+
+    /**
+     * Queue the closing of every window on the EDT, now that the core has finished.
+     *
+     * <p>The hop is required, because {@code dispose()} is a Swing call and this is not the EDT. It
+     * is {@code invokeLater} rather than {@code invokeAndWait} because there is nothing left to wait
+     * for: the loop returns next, and the disposal runs on its own.
+     *
+     * <p>No {@link System#exit} follows here, deliberately. Once the windows are gone the EDT has
+     * nothing to keep it alive, so the JVM can end by running out of threads. The {@code finally} in
+     * {@code Main.startSwingUI} queues {@code closeDown} a second time as this thread ends.
+     *
+     * <p>Function stopSwingUI coded on 261230, commented in full on 261230.
+     */
+    private void stopSwingUI() {
+        SwingUtilities.invokeLater(() -> {
+                swingUI.closeDown();
+        });
+    }
+
+    /**
+     * Pass a game event that carries data to the code that wants it: the start of character creation
+     * to {@link BirthEvents}, and each redraw event to its own method on {@link RedrawRouter}.
+     *
+     * <p>The redraw arms do the job of the {@code side_handlers} table ({@code [C]
+     * src/ui-display.c}), which pairs each event with the function that prints that part of the
+     * sidebar. C's functions read the shared {@code player}; here the values come in the message and
+     * are stored for the drawing code to read. {@code EVENT_PLAYER_NAME} is not in C's table.
+     *
+     * <p>Function handleGameEvent coded on 261230, commented in full on 261230.
+     *
+     * @param type which event occurred; one with no arm here is ignored
+     * @param data the event's payload, passed on unchecked for the receiver to judge
+     */
+    private void handleGameEvent(GameEventType type, GameEventData data) {
+        logger.info("Received game event: {}: {}", type, data);
+
+        switch (type) {
+            case EVENT_ENTER_BIRTH -> new BirthEvents().enterBirth(data);
+            case EVENT_HP -> RedrawRouter.setHP(data);
+            case EVENT_MANA -> RedrawRouter.setSP(data);
+            case EVENT_RACE_CLASS -> RedrawRouter.setRaceClass(data);
+            case EVENT_PLAYERTITLE -> RedrawRouter.setTitle(data);
+            case EVENT_PLAYER_NAME -> RedrawRouter.setName(data);
+            case EVENT_PLAYERLEVEL -> RedrawRouter.setPlayerLevel(data);
+            case EVENT_EXPERIENCE -> RedrawRouter.setExperience(data);
+            case EVENT_GOLD -> RedrawRouter.setGold(data);
+            case EVENT_EQUIPMENT -> RedrawRouter.setEquippy(data);
+            case EVENT_STATS -> RedrawRouter.setStats(data);
+            case EVENT_AC -> RedrawRouter.setAC(data);
+            case EVENT_MONSTERHEALTH -> RedrawRouter.setMonsterHealth(data);
+            case EVENT_PLAYERSPEED -> RedrawRouter.setPlayerSpeed(data);
+            case EVENT_DUNGEONLEVEL -> RedrawRouter.setPlayerDepth(data);
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Pass a change of phase, an event with no data of its own, to the method that stands for it.
+     * The start of the data load is handled here, in {@link #doEnterInitEvent()}; the rest go to
+     * {@link MainEvents} and {@link BirthEvents}, the split C makes between {@code ui-display.c} and
+     * {@code ui-birth.c}.
+     *
+     * <p>{@code EVENT_ENTER_BIRTH} is not here with its partner {@code EVENT_LEAVE_BIRTH}. It
+     * carries the quickstart flag, so it arrives through {@link #handleGameEvent}.
+     *
+     * <p>Function handlePhase coded on 261230, commented in full on 261230.
+     *
+     * @param gameEventType which event occurred; one with no arm here is ignored
+     */
+    private void handlePhase(GameEventType gameEventType) {
+        logger.info("Received simple core message: {}", gameEventType);
+        switch (gameEventType) {
+            // The data load has started. The core only signals; that this means news.txt on the
+            // screen is the front end's decision, as it is in C.
+            case EVENT_ENTER_INIT -> doEnterInitEvent();
+            case EVENT_LEAVE_INIT -> new MainEvents().leaveInit();
+            case EVENT_ENTER_GAME -> new MainEvents().enterGame();
+            case EVENT_LEAVE_GAME -> new MainEvents().leaveGame();
+            case EVENT_ENTER_WORLD -> new MainEvents().enterWorld();
+            case EVENT_LEAVE_WORLD -> new MainEvents().leaveWorld();
+            case EVENT_LEAVE_BIRTH -> new BirthEvents().leaveBirth();
+            default -> { }
+        }
+    }
+
+    /**
+     * Start the data load on this side: show the title screen, load the three UI entry files, and
+     * send the core the entries it needs.
+     *
+     * <p>The first half is the port of {@code show_splashscreen()} ({@code [C] src/ui-display.c}).
+     * The path to {@code news.txt} is looked up when this runs, so a {@code -d} override on the
+     * command line is honoured. C calls {@code Term_clear()} before printing the file. There is no
+     * call for that here, because {@link #screen} is still blank when the one
+     * {@code EVENT_ENTER_INIT} arrives; a second data load in the same run would need one.
+     *
+     * <p>The second half is work C does in {@code init_arrays()} ({@code [C] src/init.c}), among the
+     * core's own files. Here the entries belong to the front end, so it loads them and sends the core
+     * a {@code UIEntriesLoaded}. {@code GameConstants.init} blocks until that arrives, because the
+     * property files it reads next name these entries. The order of the three loads matters: the
+     * bases use the renderers, and the entries use both.
+     *
+     * <p>Function doEnterInitEvent coded on 261230, commented in full on 261230.
+     *
+     * @throws RuntimeException if {@code news.txt} does not exist, or a UI entry file cannot be read
+     *                          or is refused by its parser
+     */
+    private void doEnterInitEvent() {
+        String newsFilename = AngbandDirs.ANGBAND_DIRS.SCREENS.getPath() + "news.txt";
+        Path newsPath = Paths.get(newsFilename);
+        if (!Files.exists(newsPath)) {
+            initAngbandAux("Cannot access the '" + newsFilename + "' file!");
+        }
+
+        SplashScreen splashScreen = new SplashScreen(swingUI);
+        splashScreen.readAndParse(newsPath, screen);
+        splashScreenShown = true;
+
+        swingUI.getActiveWindow().show(screen.frame());
+
+        try {
+            writeInitString("Initializing UI Entry Renderers...");
+            UIDataLoader.loadUIEntryRenderers();
+            writeInitString("Initializing UI Entry Bases...");
+            UIDataLoader.loadUIEntryBases();         // Dependent on UIEntryRenderers
+            writeInitString("Initializing UI Entries...");
+            UIDataLoader.loadUIEntries();            // Dependent on the base entries & UIEntryRenderers
+
+            List<UIEntrySpec> result = new ArrayList<>();
+
+            for (UIEntry entry : UIRegistry.getUIEntries()) {
+                result.add(new UIEntrySpec(entry.getName(), entry.getCombineType(),
+                        entry.getEntryFlag()));
+            }
+
+            UIMessage.UIEntriesLoaded loadingFinishedMessage = new UIMessage.UIEntriesLoaded(result);
+            uiChannel.uiSender().send(loadingFinishedMessage);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -384,7 +503,11 @@ public class UILoop {
      * {@code screen}'s grid is invisible until the active window is told to show it again, which is
      * the one thing this method adds.
      *
-     * <p>Function writeInitString coded before 260916, commented in full on 260916.
+     * <p>Two callers: {@link #handleNote} for the core's notes, and {@link #doEnterInitEvent()} for
+     * the three UI entry files this half loads itself. The title screen must already be on
+     * {@code screen}, which both callers see to.
+     *
+     * <p>Function writeInitString coded before 260916, commented in full on 261230.
      *
      * @param string the progress line to paint, one per data file
      */
@@ -392,19 +515,5 @@ public class UILoop {
         screen.splashScreenNote(string);
 
         swingUI.getActiveWindow().show(screen.frame());
-    }
-
-    /**
-     * Currently does nothing: the body is empty and {@code runnable} is never invoked, and nothing
-     * in this class calls this method either. Despite the name, it is not where the EDT hops
-     * happen - those are made by {@code Window.display} and {@code SplashScreen}'s own painting
-     * methods (see the class Javadoc above) - so this is dead code rather than a working hop onto
-     * the event dispatch thread.
-     *
-     * <p>Function onEventDispatchThread coded before 260916, commented in full on 260916.
-     *
-     * @param runnable a task that is accepted but never run
-     */
-    private void onEventDispatchThread(Runnable runnable) {
     }
 }

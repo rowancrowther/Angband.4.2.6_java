@@ -134,7 +134,12 @@ public class Screen {
      * terminal's actual size, matching C's own assumption of an 80x24 terminal at this call site:
      * {@code (Term->hgt - 23) / 5 + 23} resolves to exactly 23 when {@code Term->hgt == 24}.
      *
-     * <p>Method splashScreenNote coded on 260910, commented in full on 260916.
+     * <p>A note over 80 characters with its brackets is drawn as far as it fits, where C's
+     * {@code Term_putstr} refuses the negative starting column and leaves the row blank. Accepted on
+     * 261230 ({@code docs/Accepted_Deviations.md}).
+     *
+     * <p>Method splashScreenNote coded on 260910, commented in full on 260916, comment updated on
+     * 261230.
      *
      * @param eventMessage the note to display, already unwrapped from its event payload
      */

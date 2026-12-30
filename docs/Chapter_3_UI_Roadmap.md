@@ -38,7 +38,7 @@ a key — the stage machine, `menu_question`,
 
 Three reasons it falls there rather than anywhere else:
 
-1. **Keyboard input was already Chapter 5's.** `UILoop`'s own Javadoc says so (`UILoop.java:72`), and the
+1. **Keyboard input was already Chapter 5's.** `UILoop`'s own class Javadoc says so, and the
    `inputfromuser` package is named for a job it does not yet do. Pulling it forward to satisfy birth would move the
    largest piece of Chapter 5 into Chapter 3 to serve one screen.
 2. **The display half is driven entirely by events.** Every screen below is repainted in response to something the core
@@ -257,7 +257,7 @@ absence from the work order is not read as an oversight.
 `frontend/` is 2,366 lines across 25 files. `Term`, `TermData`, `TermWin`, `Window` and `SwingUI`
 give a grid of coloured characters with `put(row, col, char/String, ColourEnum)`
 (`SwingUI.java:512, 531`) and `Window.display(AngbandDisplayCharacter[][])` (`Window.java:114`).
-`UILoop.loop()` (`UILoop.java:177`) drains the inbox and dispatches on message type.
+`UILoop.loop()` drains the inbox and dispatches on message type.
 
 That is the whole of it. **There is no port of `ui-menu.c`, `ui-player.c`, `ui-input.c` or
 `ui-output.c`** — no menu, no `display_player`, no `inkey`, no `text_out`/textblock. Every screen in this roadmap is
@@ -268,20 +268,14 @@ be needed by any screen the game ever draws.
 
 A grep for `KeyListener`, `KeyEvent`, `keyPressed`, `KeyAdapter` and `InputMap` across `frontend/`
 returns nothing. `UILoop`'s own Javadoc says so explicitly — the `inputfromuser` package was named for a job it does not
-yet do, and its comment at `UILoop.java:72` puts keypresses in Chapter 5. **This is the fact the scoping decision above
+yet do, and its class Javadoc puts keypresses in Chapter 5. **This is the fact the scoping decision above
 is built on.**
-
-### `TextUIHook` — the input boundary, all stubs
-
-`TextUIHook.java` (166 lines) is the port of C's `get_*_hook` indirection: seven methods, every one returning
-`Optional.empty()` with a `TODO`. `getString` (`:144`) is the one birth needs for the name prompt. None of them is wired
-to anything that could answer. All of it is Part 2.
 
 ### The two birth handlers — logging stubs on both sides *(updated 2026-12-25)*
 
 `UIBirth.java` (core side) registers `uiEnterBirthscreen` / `uiLeaveBirthscreen` on the event bus
 (`UIBirth.java:96–97`). Each logs and sends one message: entering goes as a `GameEventCoreMessage` with its payload,
-leaving as a bare `SimpleCoreMessage`. `UILoop` (`UILoop.java:228` and `:333`) passes them to `BirthEvents.java` (UI
+leaving as a bare `SimpleCoreMessage`. `UILoop` (`handleGameEvent` and `handlePhase`) passes them to `BirthEvents.java` (UI
 side), where `enterBirth(GameEventData)` and `leaveBirth()` log and return.
 
 The `quickstart_allowed` flag C carries on the payload now reaches the UI, as the data handed to `enterBirth`. Nothing
@@ -457,11 +451,12 @@ the same thing, and no other core work exists to do while a character is being r
 ## I1 — Keyboard input *(the whole of Chapter 5's front end, not just birth's)*
 
 - [ ] A key listener on the Swing component, producing events on the EDT
-- [ ] EDT → `uiChannel` delivery, the same route `WindowCloseRequested` already takes (`UILoop.java:214`)
+- [ ] EDT → `uiChannel` delivery, the same route `WindowCloseRequested` already takes (`UILoop.loop`)
 - [ ] A `UiEventType`-shaped event record — `EVT_KBRD` and `EVT_ESCAPE` already exist in the enum
 - [ ] `inkey` / `inkey_ex` (`[C] ui-input.c`) — the blocking read the stage machine is written around. Keyboard half
   only; `EVT_MOUSE` is not needed by anything in this file.
-- [ ] Fill in `TextUIHook.getString` (`TextUIHook.java:144`) on top of it
+- [ ] `get_character_name` (`[C] ui-input.c`) on top of it — the prompt `get_name_command` (I7) reads the name with. It is
+  UI code calling UI code, so it does not go through `GameInput`.
 
 ## I2 — The menus, made navigable *(needs I1, D4)*
 

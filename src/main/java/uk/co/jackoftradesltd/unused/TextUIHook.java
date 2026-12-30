@@ -15,12 +15,12 @@
  *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
  */
 
-package uk.co.jackoftradesltd.frontend.inputfromuser;
+package uk.co.jackoftradesltd.unused;
 
+import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum;
 import uk.co.jackoftradesltd.middle.game.enums.CommandCode;
-import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.middle.game.gameengine.GameEngine;
 import uk.co.jackoftradesltd.middle.objects.ItemObject;
 import uk.co.jackoftradesltd.middle.objects.enums.GetItemFlags;
@@ -29,21 +29,32 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * The boundary through which the game engine asks the user interface for an interactive value - the
- * port of C's {@code get_*_hook} indirection in {@code game-input.c}. Each method stands in for one
- * C UI hook that the middle layer calls without knowing which front-end (textui, test harness, …)
- * answers it. Every accessor returns an {@link Optional}: present is the chosen value, empty is the
+ * An early, partial port of C's {@code get_*_hook} indirection in {@code game-input.c}, through which
+ * the game core asks the user interface for a value. Nothing calls it: the middle layer asks through
+ * {@link uk.co.jackoftradesltd.middle.gameinput.GameInputHolder}, which hands out a
+ * {@link uk.co.jackoftradesltd.middle.gameinput.GameInput}. The methods here are static, so this class
+ * cannot be installed there.
+ *
+ * <p>Five of the eight methods match a C hook, and {@code GameInput} declares all five:
+ * {@link #getRepDir}, {@link #getAimDir}, {@link #getQuantity}, {@link #getString} and the
+ * five-argument {@code getItem}. The other three, {@link #getDirection}, {@link #getTarget} and the
+ * two-argument {@code getItem}, have no counterpart in C.
+ *
+ * <p>Every method is an unfinished stub that returns an empty {@link Optional}, which stands for the
  * player aborting (C's {@code false}/{@code CMD_ARG_ABORTED}).
  *
- * <p>The methods are all stubs for now - they log the call and abort - so the middle layer compiles
- * and its non-UI logic can be exercised; the real front-end fills them in later.
+ * <p>Class TextUIHook coded before 261230, updated on 261230 for the deprecation.
  *
  * @author Rowan Crowther
+ * @deprecated unused; {@link uk.co.jackoftradesltd.middle.gameinput.GameInput} replaced it.
  */
+@Deprecated
 public class TextUIHook {
     /**
-     * Asks the UI for a repeated-movement direction - the port of C's {@code get_rep_dir}. Backs
-     * {@link uk.co.jackoftradesltd.middle.game.gameengine.Command#getDirection}.
+     * Asks the UI for a repeated-movement direction - a stub for C's {@code get_rep_dir}. Replaced by
+     * {@link uk.co.jackoftradesltd.middle.gameinput.GameInput#getRepDir}.
+     *
+     * <p>Function getRepDir coded before 261230, updated on 261230 to name its replacement.
      *
      * @param allow5 whether the "5"/self answer is permitted (C's {@code allow_none})
      * @return the chosen direction, or empty if the player aborted
@@ -56,9 +67,11 @@ public class TextUIHook {
     }
 
     /**
-     * Asks the UI to select an item - the port of C's {@code get_item}. Backs {@link
-     * uk.co.jackoftradesltd.middle.game.gameengine.Command#getItem}. C returned the chosen object
+     * Asks the UI to select an item - a stub for C's {@code get_item}. Replaced by {@link
+     * uk.co.jackoftradesltd.middle.gameinput.GameInput#getItem}. C returned the chosen object
      * through a {@code struct object **} out-parameter; here it is the {@link Optional} return.
+     *
+     * <p>Function getItem coded before 261230, updated on 261230 to name its replacement.
      *
      * @param prompt the selection prompt
      * @param string the message shown when nothing eligible exists (C's {@code str})
@@ -76,8 +89,10 @@ public class TextUIHook {
     }
 
     /**
-     * Asks the UI for an aim direction/target - the port of C's {@code get_aim_dir}. Backs {@link
-     * uk.co.jackoftradesltd.middle.game.gameengine.Command#getTarget}.
+     * Asks the UI for an aim direction/target - a stub for C's {@code get_aim_dir}. Replaced by {@link
+     * uk.co.jackoftradesltd.middle.gameinput.GameInput#getAimDir}.
+     *
+     * <p>Function getAimDir coded before 261230, updated on 261230 to name its replacement.
      *
      * @return the aimed target, or empty if the player aborted
      */
@@ -89,9 +104,11 @@ public class TextUIHook {
     }
 
     /**
-     * Asks the UI for a quantity in {@code [1, max]} - the port of C's {@code get_quantity}. Backs
-     * {@link uk.co.jackoftradesltd.middle.game.gameengine.Command#getQuantity}. C signalled cancel by
+     * Asks the UI for a quantity in {@code [1, max]} - a stub for C's {@code get_quantity}. Replaced by
+     * {@link uk.co.jackoftradesltd.middle.gameinput.GameInput#getQuantity}. C signalled cancel by
      * returning {@code 0}; here that is an empty {@link Optional}.
+     *
+     * <p>Function getQuantity coded before 261230, updated on 261230 to name its replacement.
      *
      * @param prompt the prompt to show, or {@code null} for the default (C's {@code NULL})
      * @param max    the largest quantity that may be entered
@@ -103,8 +120,11 @@ public class TextUIHook {
     }
 
     /**
-     * Prompts for a direction, seeded with {@code initial} - the port of C's {@code get_string}
-     * flow specialized to a direction answer.
+     * Prompts for a direction, seeded with {@code initial}. A stub with no counterpart in C, whose
+     * {@code get_rep_dir} and {@code get_aim_dir} take no starting direction.
+     *
+     * <p>Function getDirection coded before 261230, updated on 261230 to record that C has no
+     * counterpart.
      *
      * @param prompt  the prompt label
      * @param initial the direction the field starts on
@@ -119,7 +139,10 @@ public class TextUIHook {
     }
 
     /**
-     * Prompts for an item, seeded with {@code initial}.
+     * Prompts for an item, seeded with {@code initial}. A stub with no counterpart in C, whose
+     * {@code get_item} takes no starting item.
+     *
+     * <p>Function getItem coded before 261230, updated on 261230 to record that C has no counterpart.
      *
      * @param prompt  the prompt label
      * @param initial the item the field starts on
@@ -134,8 +157,11 @@ public class TextUIHook {
     }
 
     /**
-     * Prompts for a line of text, seeded with {@code initial} - the port of C's {@code get_string}.
-     * An accepted empty string is a valid result; only an abort yields empty.
+     * Prompts for a line of text, seeded with {@code initial} - a stub for C's {@code get_string}.
+     * Replaced by {@link uk.co.jackoftradesltd.middle.gameinput.GameInput#getString}. An accepted
+     * empty string is a valid result; only an abort yields empty.
+     *
+     * <p>Function getString coded before 261230, updated on 261230 to name its replacement.
      *
      * @param prompt  the prompt label
      * @param initial the text the input field is pre-filled with
@@ -150,7 +176,11 @@ public class TextUIHook {
     }
 
     /**
-     * Prompts for an aim target, seeded with {@code initial}.
+     * Prompts for an aim target, seeded with {@code initial}. A stub with no counterpart in C, whose
+     * {@code get_aim_dir} takes no starting target.
+     *
+     * <p>Function getTarget coded before 261230, updated on 261230 to record that C has no
+     * counterpart.
      *
      * @param prompt  the prompt label
      * @param initial the target code the field starts on

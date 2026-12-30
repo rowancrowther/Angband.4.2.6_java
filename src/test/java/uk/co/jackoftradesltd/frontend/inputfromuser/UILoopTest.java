@@ -18,32 +18,46 @@
 package uk.co.jackoftradesltd.frontend.inputfromuser;
 
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import uk.co.jackoftradesltd.channel.Channels;
+import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.directories.AngbandDirs;
 import uk.co.jackoftradesltd.channel.enums.CoreLifecycleEvent;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
+import uk.co.jackoftradesltd.channel.enums.MessageType;
 import uk.co.jackoftradesltd.channel.enums.UILifecycleEvent;
 import uk.co.jackoftradesltd.channel.messages.CoreMessage;
 import uk.co.jackoftradesltd.channel.messages.UIMessage;
-import uk.co.jackoftradesltd.channel.messages.data.EventDataStat;
+import uk.co.jackoftradesltd.channel.messages.data.*;
+import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
+import uk.co.jackoftradesltd.channel.uichannel.UIEntrySpec;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 import uk.co.jackoftradesltd.frontend.ui.RedrawRouter;
 import uk.co.jackoftradesltd.frontend.ui.SidebarModel;
+import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import javax.swing.*;
 import java.awt.*;
 import java.io.File;
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.*;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -73,7 +87,8 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * front end deliberately, since an arm that touched it would then fail loudly rather than quietly
  * passing.
  *
- * <p>Class UILoopTest coded before 260916, commented in full on 260916.
+ * <p>Class UILoopTest coded before 260916, commented in full on 260916, updated on 261230 with the
+ * data-load arm and the rest of the redraw arms.
  *
  * @author Rowan Crowther
  */
@@ -158,6 +173,23 @@ class UILoopTest {
     private void coreReportsStopped() {
         channels.coreChannel().coreSender()
                 .send(new CoreMessage.LifecycleCoreMessage(CoreLifecycleEvent.STOPPED));
+    }
+
+    /**
+     * Returns once the loop has dealt with everything sent before this call.
+     *
+     * <p>The inbox is read in order, so a close request goes in behind the messages under test and
+     * its {@code SAVE_AND_STOP} comes back only when they are done. Taking that reply off a queue
+     * is also what makes the loop's writes to {@link SidebarModel}'s plain static fields visible to
+     * this thread, which a sleep would not promise.
+     *
+     * <p>Function waitForTheLoopToCatchUp coded on 261230, commented in full on 261230.
+     */
+    private void waitForTheLoopToCatchUp() throws InterruptedException {
+        clickTheCloseButton();
+
+        assertEquals(new UIMessage.LifecycleUIMessage(UILifecycleEvent.SAVE_AND_STOP),
+                channels.coreChannel().coreReceiver().receive());
     }
 
     /**
@@ -384,8 +416,10 @@ class UILoopTest {
             uiThread.join(SHOULD_FINISH_MILLIS);
 
             assertFalse(uiThread.isAlive(), "the loop carried on after a misrouted message");
-            assertInstanceOf(RuntimeException.class, uiFailure.get(),
+            RuntimeException thrown = assertInstanceOf(RuntimeException.class, uiFailure.get(),
                     "a message on the wrong queue must not be swallowed");
+            assertTrue(thrown.getMessage() != null && thrown.getMessage().contains("UI inbox"),
+                    "the loop must refuse the message by name, not trip over it: " + thrown);
         }
 
         /**
@@ -411,6 +445,88 @@ class UILoopTest {
     }
 
     /**
+     * Messages that paint nothing and end nothing. The front end is {@code null} throughout, so an
+     * arm that painted or closed anything would fail the loop.
+     *
+     * <p>Class TrafficThatDoesNotPaint coded on 261230, commented in full on 261230.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class TrafficThatDoesNotPaint {
+
+        /**
+         * Sends one message and checks that the loop dealt with it and carried on.
+         *
+         * <p>Function assertTheLoopSurvives coded on 261230, commented in full on 261230.
+         *
+         * @param message the core's message
+         */
+        private void assertTheLoopSurvives(CoreMessage message) throws Exception {
+            startLoop(null);
+
+            channels.coreChannel().coreSender().send(message);
+            waitForTheLoopToCatchUp();
+
+            assertNull(uiFailure.get(), "the loop failed on " + message);
+            assertTrue(uiThread.isAlive(), "the loop ended on " + message);
+        }
+
+        /**
+         * The changes of phase C subscribes to in {@code ui-display.c} and {@code ui-birth.c}. Their
+         * bodies are stubs, so this pins only that each one is dispatched without ending the loop.
+         *
+         * <p>Function aChangeOfPhaseLeavesTheLoopRunning coded on 261230, commented in full on
+         * 261230.
+         */
+        @ParameterizedTest
+        @EnumSource(value = GameEventType.class, names = {"EVENT_LEAVE_INIT", "EVENT_ENTER_GAME",
+                "EVENT_LEAVE_GAME", "EVENT_ENTER_WORLD", "EVENT_LEAVE_WORLD", "EVENT_LEAVE_BIRTH",
+                "EVENT_MAP"})
+        void aChangeOfPhaseLeavesTheLoopRunning(GameEventType event) throws Exception {
+            assertTheLoopSurvives(new CoreMessage.SimpleCoreMessage(event));
+        }
+
+        /**
+         * The start of character creation, with the quickstart flag C's
+         * {@code ui_enter_birthscreen()} ({@code [C] ui-birth.c}) reads, and an event no arm wants.
+         *
+         * <p>Function aGameEventWithNoDrawingLeavesTheLoopRunning coded on 261230, commented in
+         * full on 261230.
+         */
+        @ParameterizedTest
+        @EnumSource(value = GameEventType.class, names = {"EVENT_ENTER_BIRTH", "EVENT_MAP"})
+        void aGameEventWithNoDrawingLeavesTheLoopRunning(GameEventType event) throws Exception {
+            assertTheLoopSurvives(
+                    new CoreMessage.GameEventCoreMessage(event, new EventDataBoolean(true)));
+        }
+
+        /**
+         * Only {@code EVENT_INITSTATUS} carries a note for the title screen: C's
+         * {@code splashscreen_note} is added for that event alone.
+         *
+         * <p>Function aNoteUnderAnotherEventIsIgnored coded on 261230, commented in full on 261230.
+         */
+        @Test
+        void aNoteUnderAnotherEventIsIgnored() throws Exception {
+            assertTheLoopSurvives(
+                    new CoreMessage.TextCoreMessage(GameEventType.EVENT_MESSAGE, "note"));
+        }
+
+        /**
+         * The savefile note is parked ({@code docs/Parked.md}): its arm is empty, and must stay
+         * harmless until savefile loading sends one.
+         *
+         * <p>Function aCategorizedNoteIsIgnoredForNow coded on 261230, commented in full on 261230.
+         */
+        @Test
+        void aCategorizedNoteIsIgnoredForNow() throws Exception {
+            assertTheLoopSurvives(new CoreMessage.TextCoreCategoryMessage(
+                    GameEventType.EVENT_INITSTATUS, MessageType.MSG_BIRTH, "note"));
+        }
+    }
+
+    /**
      * The one arm of the switch that writes into shared UI state rather than acting through
      * {@code swingUI} or {@code screen} - a {@code GameEventCoreMessage} carrying redraw data has
      * to reach the model it belongs in, not just be received and discarded.
@@ -421,28 +537,139 @@ class UILoopTest {
     class RoutingGameEvents {
 
         /**
-         * {@link SidebarModel}'s HP and SP pairs before this test ran, restored afterwards through
-         * {@link RedrawRouter#setHP}/{@link RedrawRouter#setSP}: the model's own setters are
-         * package-private to {@code uk.co.jackoftradesltd.frontend.ui}, and this test class is not
-         * in that package, so the public routing methods are the honest way back in.
+         * Every {@link SidebarModel} field as it was before the test, arrays copied, so that it can
+         * be put back afterwards. The model is static and shared by the whole test run. Reflection
+         * is used because its setters are package-private to
+         * {@code uk.co.jackoftradesltd.frontend.ui}.
+         *
+         * <p>Field savedModel coded on 261230, commented in full on 261230.
          */
-        private int savedCurrentHp;
-        private int savedMaxHp;
-        private int savedCurrentSp;
-        private int savedMaxSp;
+        private final Map<Field, Object> savedModel = new LinkedHashMap<>();
+
+        /**
+         * One row per redraw arm the two tests below do not cover: the event, a payload of the
+         * shape its {@link RedrawRouter} method accepts, the values that should land, and how to
+         * read them back. Which event goes with which value is C's {@code side_handlers} table
+         * ({@code [C] ui-display.c}), for example {@code EVENT_GOLD} with {@code prt_gold}.
+         * {@code EVENT_PLAYER_NAME} has no row there, as the name is on the character sheet only.
+         *
+         * <p>Several arms share a payload shape, so each row reads the fields only its own arm
+         * writes. Two crossed arms therefore fail both of their rows.
+         *
+         * <p>Function redrawArms coded on 261230, commented in full on 261230.
+         *
+         * @return the event, payload, expected values and reader for each arm
+         */
+        static Stream<Arguments> redrawArms() {
+            AngbandDisplayCharacter[] equippy = {
+                    new AngbandDisplayCharacter('|', ColourEnum.COLOUR_WHITE)};
+
+            return Stream.of(
+                    arm(GameEventType.EVENT_RACE_CLASS,
+                            new EventDataStrings("Half-Troll", "Blackguard", "true"),
+                            List.of("Half-Troll", "Blackguard", true),
+                            () -> List.of(SidebarModel.getRaceName(), SidebarModel.getClassName(),
+                                    SidebarModel.isPlayerIsShapechanged())),
+                    arm(GameEventType.EVENT_PLAYERTITLE,
+                            new EventDataStrings("Runt", "true", "true", "fox"),
+                            List.of("Runt", true, true, "fox"),
+                            () -> List.of(SidebarModel.getTitle(), SidebarModel.isWizard(),
+                                    SidebarModel.isTotalWinner(), SidebarModel.getShapeName())),
+                    arm(GameEventType.EVENT_PLAYER_NAME,
+                            new EventDataString("Grip the Tester"),
+                            List.of("Grip the Tester"),
+                            () -> List.of(SidebarModel.getName())),
+                    arm(GameEventType.EVENT_PLAYERLEVEL,
+                            new EventDataStat(23, 29),
+                            List.of(23, 29),
+                            () -> List.of(SidebarModel.getLevel(), SidebarModel.getMaxLevel())),
+                    arm(GameEventType.EVENT_EXPERIENCE,
+                            new EventDataLongStat(12_345L, 67_890L),
+                            List.of(12_345L, 67_890L),
+                            () -> List.of(SidebarModel.getExperience(), SidebarModel.getMaxXp())),
+                    arm(GameEventType.EVENT_GOLD,
+                            new EventDataLong(54_321L),
+                            List.of(54_321L),
+                            () -> List.of(SidebarModel.getGold())),
+                    arm(GameEventType.EVENT_EQUIPMENT,
+                            new EventDataColourString(equippy),
+                            List.of(List.of(equippy)),
+                            () -> List.of(List.of(SidebarModel.getEquippyString()))),
+                    arm(GameEventType.EVENT_STATS,
+                            new EventDataFullStat(3, 14, 17, 16),
+                            List.of(14, 17, 16),
+                            () -> List.of(SidebarModel.getCurrentStat(3), SidebarModel.getMaxStat(3),
+                                    SidebarModel.getUseStat(3))),
+                    arm(GameEventType.EVENT_AC,
+                            new EventDataStat(41, 37),
+                            List.of(41, 37),
+                            () -> List.of(SidebarModel.getBaseAc(), SidebarModel.getToAc())),
+                    arm(GameEventType.EVENT_MONSTERHEALTH,
+                            new EventDataMonsterInfo(31, 83, true, true, true, false,
+                                    false, false, false, false, false, false),
+                            List.of(31, 83, true, true, true),
+                            () -> List.of(SidebarModel.getMonHealth(), SidebarModel.getMonMaxHealth(),
+                                    SidebarModel.monExists(), SidebarModel.isMonVisible(),
+                                    SidebarModel.isMonFeared())),
+                    arm(GameEventType.EVENT_PLAYERSPEED,
+                            new EventDataPlayerSpeed(127, true),
+                            List.of(127, true),
+                            () -> List.of(SidebarModel.getPlayerSpeed(),
+                                    SidebarModel.getPlayerEffectiveSpeed())),
+                    arm(GameEventType.EVENT_DUNGEONLEVEL,
+                            new EventDataInt(43),
+                            List.of(43),
+                            () -> List.of(SidebarModel.getPlayerDepth())));
+        }
+
+        /**
+         * Builds one row for {@link #redrawArms()}, so the compiler checks the four columns.
+         *
+         * <p>Function arm coded on 261230, commented in full on 261230.
+         */
+        private static Arguments arm(GameEventType event, GameEventData payload,
+                                     List<?> expected, Supplier<List<?>> modelValues) {
+            return Arguments.of(event, payload, expected, modelValues);
+        }
 
         @BeforeEach
-        void saveSidebarModel() {
-            savedCurrentHp = SidebarModel.getCurrentHP();
-            savedMaxHp = SidebarModel.getMaxHP();
-            savedCurrentSp = SidebarModel.getCurrentSP();
-            savedMaxSp = SidebarModel.getMaxSP();
+        void saveSidebarModel() throws IllegalAccessException {
+            for (Field field : SidebarModel.class.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers()))
+                    continue;
+                field.setAccessible(true);
+                Object value = field.get(null);
+                savedModel.put(field, value instanceof int[] stats ? stats.clone() : value);
+            }
         }
 
         @AfterEach
-        void restoreSidebarModel() {
-            RedrawRouter.setHP(new EventDataStat(savedCurrentHp, savedMaxHp));
-            RedrawRouter.setSP(new EventDataStat(savedCurrentSp, savedMaxSp));
+        void restoreSidebarModel() throws IllegalAccessException {
+            for (Map.Entry<Field, Object> saved : savedModel.entrySet()) {
+                saved.getKey().set(null, saved.getValue());
+            }
+        }
+
+        /**
+         * Each remaining redraw event reaches the model fields that belong to it. The routing
+         * methods themselves are {@code RedrawRouterTest}'s business; this is about which arm of
+         * the loop calls which of them.
+         *
+         * <p>Function aRedrawEventWritesItsOwnModelFields coded on 261230, commented in full on
+         * 261230.
+         */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("redrawArms")
+        void aRedrawEventWritesItsOwnModelFields(GameEventType event, GameEventData payload,
+                                                 List<?> expected, Supplier<List<?>> modelValues)
+                throws Exception {
+            startLoop(null);
+
+            channels.coreChannel().coreSender()
+                    .send(new CoreMessage.GameEventCoreMessage(event, payload));
+            waitForTheLoopToCatchUp();
+
+            assertEquals(expected, modelValues.get(), event + " went to the wrong place");
         }
 
         /**
@@ -481,6 +708,279 @@ class UILoopTest {
             assertEquals(4, SidebarModel.getCurrentSP(), "current SP");
             assertEquals(20, SidebarModel.getMaxSP(), "max SP");
             assertTrue(uiThread.isAlive(), "an EVENT_MANA message must not end the loop");
+        }
+    }
+
+    /**
+     * The {@code EVENT_ENTER_INIT} arm when nothing is wrong: the title screen goes up, the UI entry
+     * files are loaded, and the core is sent the entries it is waiting for. The port of C's
+     * {@code show_splashscreen()} ({@code [C] ui-display.c}), plus the two UI entry parsers that C
+     * runs from {@code init_arrays()} ({@code [C] init.c}).
+     *
+     * <p>These run against the shipped {@code lib} files and a real window, which is built but
+     * never shown, so they are skipped on a machine with no display.
+     *
+     * <p>Class StartingTheDataLoad coded on 261230, commented in full on 261230.
+     *
+     * @author Rowan Crowther
+     */
+    @Nested
+    class StartingTheDataLoad {
+
+        /**
+         * {@link UIRegistry}'s two lists before the test, which the load replaces. Read by
+         * reflection because the getters throw when nothing has been loaded yet.
+         *
+         * <p>Field savedRegistry coded on 261230, commented in full on 261230.
+         */
+        private final Map<Field, Object> savedRegistry = new LinkedHashMap<>();
+
+        /**
+         * The front end the loop paints through, with the character grid that
+         * {@code SwingUI.init} would have added.
+         *
+         * <p>Field swingUI coded on 261230, commented in full on 261230.
+         */
+        private RecordingSwingUI swingUI;
+
+        @BeforeEach
+        void saveRegistryAndBuildTheWindow() throws Exception {
+            requireADisplay();
+
+            for (String name : List.of("uiEntries", "uiEntryRenderers")) {
+                Field field = UIRegistry.class.getDeclaredField(name);
+                field.setAccessible(true);
+                savedRegistry.put(field, field.get(null));
+            }
+
+            swingUI = new RecordingSwingUI();
+            swingUI.getActiveWindow().add(new SwingUI.JPanelArea());
+        }
+
+        @AfterEach
+        void restoreRegistry() throws IllegalAccessException {
+            for (Map.Entry<Field, Object> saved : savedRegistry.entrySet()) {
+                saved.getKey().set(null, saved.getValue());
+            }
+        }
+
+        /**
+         * The core's part: signal that the data load has started.
+         *
+         * <p>Function coreStartsTheLoad coded on 261230, commented in full on 261230.
+         */
+        private void coreStartsTheLoad() {
+            channels.coreChannel().coreSender()
+                    .send(new CoreMessage.SimpleCoreMessage(GameEventType.EVENT_ENTER_INIT));
+        }
+
+        /**
+         * One row of what the window is showing, once every paint queued so far has run. Read from
+         * the window's own grid, not the loop's {@code Screen}, so a write that was never flushed
+         * to the window does not count.
+         *
+         * <p>Function shownRow coded on 261230, commented in full on 261230.
+         *
+         * @param row the row to read, from 0
+         * @return its 80 characters, with a space for each cell nothing has written to
+         */
+        private String shownRow(int row) throws Exception {
+            Field field = SwingUI.JPanelArea.class.getDeclaredField("display");
+            field.setAccessible(true);
+            StringBuilder text = new StringBuilder();
+
+            SwingUtilities.invokeAndWait(() -> {
+                try {
+                    AngbandDisplayCharacter[][] display =
+                            (AngbandDisplayCharacter[][]) field.get(swingUI.getActiveWindow().getArea());
+                    for (AngbandDisplayCharacter cell : display[row]) {
+                        text.appendCodePoint(cell == null ? ' ' : cell.getCharacter());
+                    }
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+
+            return text.toString();
+        }
+
+        /**
+         * The names the two data files should produce. A record with no {@code parameter:} line
+         * gives one entry under its own name. One with {@code parameter:stat} gives an entry for
+         * each stat instead, named {@code name<STR>} and so on, as {@code hatch_last_embryo()}
+         * ({@code [C] ui-entry.c}) does. {@code parameter:element} works the same way, and is left
+         * out here because the file also names thirteen of those entries itself.
+         *
+         * <p>Function namesInTheDataFiles coded on 261230, commented in full on 261230.
+         *
+         * @return every entry name that can be read straight off the files
+         */
+        private Set<String> namesInTheDataFiles() throws Exception {
+            Set<String> names = new HashSet<>();
+
+            for (String file : List.of("ui_entry_base.txt", "ui_entry.txt")) {
+                String name = null;
+                for (String line : Files.readAllLines(
+                        Path.of(AngbandDirs.ANGBAND_DIRS.GAMEDATA.getPath() + file))) {
+                    if (line.startsWith("name:")) {
+                        name = line.substring("name:".length());
+                        names.add(name);
+                    } else if (line.startsWith("parameter:")) {
+                        names.remove(name);
+                        if (line.equals("parameter:stat")) {
+                            for (String stat : List.of("STR", "INT", "WIS", "DEX", "CON")) {
+                                names.add(name + "<" + stat + ">");
+                            }
+                        }
+                    }
+                }
+            }
+
+            return names;
+        }
+
+        /**
+         * The core is sent the loaded entries. {@code GameConstants.init} blocks until this message
+         * arrives, so losing it would hang the game on the title screen.
+         *
+         * <p>Function theLoadedEntriesAreSentToTheCore coded on 261230, commented in full on
+         * 261230.
+         */
+        @Test
+        void theLoadedEntriesAreSentToTheCore() throws Exception {
+            startLoop(swingUI);
+
+            coreStartsTheLoad();
+
+            UIMessage.UIEntriesLoaded loaded = assertInstanceOf(UIMessage.UIEntriesLoaded.class,
+                    channels.coreChannel().coreReceiver().receive());
+            Set<String> sent = new HashSet<>();
+            for (UIEntrySpec spec : loaded.entrySpecs()) {
+                assertTrue(sent.add(spec.entryName()), spec.entryName() + " was sent twice");
+            }
+
+            Set<String> missing = namesInTheDataFiles();
+            assertFalse(missing.isEmpty(), "the data files gave no names to check");
+            missing.removeAll(sent);
+            assertEquals(Set.of(), missing, "entries in the data files that never reached the core");
+            assertFalse(sent.contains("stat_mod_ui_compact_0"),
+                    "a parameterized record is replaced by its entries, not sent as well");
+        }
+
+        /**
+         * The title screen is on the window. The website is on the nineteenth line of
+         * {@code news.txt}, so C's {@code show_splashscreen()} prints it on row 18 of a 24-row
+         * terminal, counting from 0.
+         *
+         * <p>Function theTitleScreenIsShown coded on 261230, commented in full on 261230.
+         */
+        @Test
+        void theTitleScreenIsShown() throws Exception {
+            startLoop(swingUI);
+
+            coreStartsTheLoad();
+            channels.coreChannel().coreReceiver().receive();
+
+            assertEquals("Website: http://rephial.org/", shownRow(18).strip());
+        }
+
+        /**
+         * A progress note that follows the title screen is painted under it, and the title stays.
+         * C's {@code splashscreen_note()} ({@code [C] ui-display.c}) puts the note in brackets on
+         * row 23, starting at {@code (80 - 23) / 2 = 28} for this one's 23 characters.
+         *
+         * <p>The other order, a note with no title screen yet, is
+         * {@code ordinaryCoreTrafficLeavesTheLoopRunning}.
+         *
+         * <p>Function aNoteAfterTheTitleScreenIsPaintedUnderIt coded on 261230, commented in full
+         * on 261230.
+         */
+        @Test
+        void aNoteAfterTheTitleScreenIsPaintedUnderIt() throws Exception {
+            startLoop(swingUI);
+
+            coreStartsTheLoad();
+            channels.coreChannel().coreReceiver().receive();
+            channels.coreChannel().coreSender().send(new CoreMessage.TextCoreMessage(
+                    GameEventType.EVENT_INITSTATUS, "Initializing world..."));
+            waitForTheLoopToCatchUp();
+
+            assertEquals(" ".repeat(28) + "[Initializing world...]" + " ".repeat(29), shownRow(23));
+            assertEquals("Website: http://rephial.org/", shownRow(18).strip(),
+                    "the note must not disturb the title screen");
+        }
+
+        /**
+         * Each note replaces the one before it. C's {@code splashscreen_note()}
+         * ({@code [C] ui-display.c}) calls {@code Term_erase} on the whole row before writing, so a
+         * short note leaves nothing of a longer one behind. {@code [Done]} is 6 characters, so it
+         * starts at {@code (80 - 6) / 2 = 37}.
+         *
+         * <p>Function aShorterNoteErasesTheLongerOne coded on 261230, commented in full on 261230.
+         */
+        @Test
+        void aShorterNoteErasesTheLongerOne() throws Exception {
+            startLoop(swingUI);
+
+            coreStartsTheLoad();
+            channels.coreChannel().coreReceiver().receive();
+            for (String note : List.of("Initializing world...", "Done")) {
+                channels.coreChannel().coreSender().send(new CoreMessage.TextCoreMessage(
+                        GameEventType.EVENT_INITSTATUS, note));
+            }
+            waitForTheLoopToCatchUp();
+
+            assertEquals(" ".repeat(37) + "[Done]" + " ".repeat(37), shownRow(23));
+        }
+
+        /**
+         * A note too long for the row leaves nothing behind either. C's {@code splashscreen_note()}
+         * ({@code [C] ui-display.c}) erases the row before every note, whatever was on it, so only
+         * {@code [Done]} is left. Rows 0 to 22 are compared before and after, because a long note must
+         * not run on to another row.
+         *
+         * <p>What the long note itself looks like is not checked: C draws nothing for it, and the
+         * port draws as much as fits.
+         *
+         * <p>Function aNoteErasesOneTooLongForTheRow coded on 261230, commented in full on 261230.
+         */
+        @Test
+        void aNoteErasesOneTooLongForTheRow() throws Exception {
+            startLoop(swingUI);
+
+            coreStartsTheLoad();
+            channels.coreChannel().coreReceiver().receive();
+            List<String> titleBefore = new ArrayList<>();
+            for (int row = 0; row < 23; row++) titleBefore.add(shownRow(row));
+
+            for (String note : List.of("x".repeat(100), "Done")) {
+                channels.coreChannel().coreSender().send(new CoreMessage.TextCoreMessage(
+                        GameEventType.EVENT_INITSTATUS, note));
+            }
+            waitForTheLoopToCatchUp();
+
+            assertEquals(" ".repeat(37) + "[Done]" + " ".repeat(37), shownRow(23));
+            for (int row = 0; row < 23; row++) {
+                assertEquals(titleBefore.get(row), shownRow(row),
+                        "the long note must stay on its own row, but changed row " + row);
+            }
+        }
+
+        /**
+         * Loading is not stopping: the loop is still there for the rest of the session.
+         *
+         * <p>Function theLoopKeepsRunningAfterTheLoad coded on 261230, commented in full on 261230.
+         */
+        @Test
+        void theLoopKeepsRunningAfterTheLoad() throws Exception {
+            startLoop(swingUI);
+
+            coreStartsTheLoad();
+            channels.coreChannel().coreReceiver().receive();
+            waitForTheLoopToCatchUp();
+
+            assertTrue(uiThread.isAlive(), "the data load must not end the loop");
+            assertNull(uiFailure.get(), "the loop failed during the load");
         }
     }
 

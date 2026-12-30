@@ -283,16 +283,18 @@ public class SplashScreen {
      * makes the write visible ({@link Window#show}) does its own {@code invokeLater} afterwards, on
      * the caller's side, not this method's.
      *
-     * <p><b>The live path:</b> {@code GameConstants.init()} signals {@code EVENT_INITSTATUS},
-     * {@code InitHandlers.splashScreenNote} turns it into a {@code TextCoreMessage} on the core
-     * channel, and {@code UILoop} takes it off the inbox and calls this with the text. Every note in
-     * the data load comes through here.
+     * <p><b>Not on the live path.</b> {@code GameConstants.init()} signals {@code EVENT_INITSTATUS},
+     * {@code InitHandlers.splashScreenNote} turns it into a {@code TextCoreMessage}, and
+     * {@code UILoop} takes it off the inbox and paints it with
+     * {@link Screen#splashScreenNote(String)}, which does the same job as this method. Only
+     * {@code SplashScreenTest} calls this one.
      *
-     * <p>Its birth counterpart {@link #splashScreenBirthNote(String)} is still unreached, because
-     * nothing on the wire distinguishes the two kinds of note - which is the whole reason the split
-     * exists. Chapter 3 supplies the distinction.
+     * <p>Its birth counterpart {@link #splashScreenBirthNote(String)} has no caller either. The
+     * channel has a record that can carry a birth note, {@code CoreMessage.TextCoreCategoryMessage},
+     * but nothing sends it: that is parked in {@code docs/Parked.md}.
      *
-     * <p>Method splashScreenNote coded on 260909, commented in full on 260916.
+     * <p>Method splashScreenNote coded on 260909, commented in full on 260916, comment updated on
+     * 261230.
      *
      * @param message the progress note to show, unbracketed; the brackets are added here
      * @param screen  the screen whose grid this paints into

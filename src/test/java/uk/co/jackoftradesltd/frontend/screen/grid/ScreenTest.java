@@ -212,7 +212,9 @@ class ScreenTest {
         // "[" + 88 'x's + "]" is 90 characters; (80 - 90) / 2 == -5, so GridRegion's negative-column
         // rule drops the bracketed string's first 5 characters ('[' plus four 'x's) and its
         // right-edge rule then clips the remainder to the row's 80 columns - all 'x', with
-        // neither bracket surviving. This mirrors C's Term_putstr silently clipping to Term->wid.
+        // neither bracket surviving. C draws nothing here: Term_gotoxy refuses the negative column,
+        // so Term_putstr returns before writing. The difference is accepted (261230,
+        // docs/Accepted_Deviations.md).
         screen.splashScreenNote("x".repeat(88));
 
         assertEquals("x".repeat(80), rowText(live, 23));

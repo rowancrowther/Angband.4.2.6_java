@@ -2854,6 +2854,45 @@ This entry covers every data file reader, not one: it is about how the file is r
   on, and Java's reading is the one that keeps it whole.
 - **Accepted:** 2026-12-03. Pinned by `MainTest.aPathContainingAnEqualsSignIsAccepted`.
 
+## Startup progress notes
+
+### The notes shown while the game loads are worded differently, and there is one more for the UI entries
+
+- **Java:** the "Initializing ..." notes in `GameConstants.init` and `UILoop.doEnterInitEvent`. **C:** `init_arrays`
+  and the `pl[]` table of names (`init.c`), and the notes signalled by hand, such as "Initializing constants" (`init.c`).
+- **Differs:** the text in brackets under the title screen. C builds each note from the name in `pl[]`; Java spells
+  each one out, often more fully.
+  - `terrain.txt`    C "Initializing features...", Java "Initializing terrain features..."
+  - `slay.txt`    C "Initializing slays...", Java "Initializing object slays..."
+  - `ui_entry_renderer.txt`    C "Initializing ui renderers...", Java "Initializing UI Entry Renderers..."
+  - `ui_entry_base.txt` and `ui_entry.txt`    C one note, "Initializing ui entries...", Java two, "Initializing UI
+    Entry Bases..." and "Initializing UI Entries...", because it loads them in two steps
+- **Covers:** the wording and the number of the notes, in every file that sends one. It does not cover a note that names
+  the wrong file, or one that is never shown.
+- **Why:** the Java wording is clearer, and nothing reads the notes except the player.
+- **Reach:** every start of the game. Each note is on the screen only until the next one replaces it.
+- **Revisit:** no need, unless something starts to act on the text of a note.
+- **Accepted:** 2026-12-30, from the `/onceover UILoop.java` pass (finding 4).
+- **Pinned by:** nothing. The wording is free to change, so a test would only get in the way.
+
+### A note too wide for its row is drawn as far as it fits, where C draws nothing
+
+- **Java:** `Screen.splashScreenNote`, which writes through `GridRegion.put`. **C:** the ordinary branch of
+  `splashscreen_note` (`ui-display.c`), which writes through `Term_putstr` (`ui-term.c`).
+- **Differs:** both erase the row first, and both work out the starting column from the note's length with its brackets.
+  Past 80 characters that column goes negative. C's `Term_gotoxy` refuses it, so `Term_putstr` writes nothing and the
+  row stays blank. Java drops what falls off either end and draws the rest.
+  - 78 characters, 80 with brackets    C draws it whole, Java draws it whole
+  - 79 characters, 81 with brackets    C draws nothing, Java draws all but the closing bracket
+  - 100 characters, 102 with brackets    C draws nothing, Java fills the row, with both ends cut off
+- **Why:** part of a note tells the player more than a blank row does.
+- **Reach:** none today. The longest note the port sends is "Initializing arrays... (dungeon profiles)", 41 characters.
+  The next note erases the row in both, so the difference lasts only while the long note is showing.
+- **Revisit:** if a note is ever built from text of no fixed length, such as a file name.
+- **Accepted:** 2026-12-30, after the `UILoop.java` port pass.
+- **Pinned by:** `ScreenTest.splashScreenNoteClipsAnOverwideMessage`. The erase that follows is pinned by
+  `aNoteErasesOneTooLongForTheRow` in `UILoopTest`.
+
 ## Visuals
 
 ### Text after a colour value on a `cycle-color:` or `flicker-color:` line is refused, where C ignores it

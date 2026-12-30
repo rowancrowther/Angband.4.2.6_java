@@ -576,7 +576,7 @@ public class GameConstants {
             }
 
             file = "player_timed.txt";
-            bus.eventSignalString(GameEventType.EVENT_INITSTATUS, "Initializing player times properties...");
+            bus.eventSignalString(GameEventType.EVENT_INITSTATUS, "Initializing player timed properties...");
             PlayerDataLoader.loadPlayerTimedProperties();
             file = "blow_methods.txt";
             bus.eventSignalString(GameEventType.EVENT_INITSTATUS, "Initializing blow methods...");

@@ -237,8 +237,8 @@ blur it, since `Window` there is a `JFrame` and the package already mixes Swing 
 `ScreenPanel` is a `JPanel` and belongs with the Swing types. The dependency runs one way only:
 `ScreenPanel` imports `Frame`, and nothing in `grid` imports the panel.
 
-`frontend/inputfromuser/UILoop.java:76` is the UI thread's body and already holds the `UIChannel`
-(`UILoop.java:92`), which makes it the natural owner of the `Screen` instance and the place the flush goes.
+`frontend/inputfromuser/UILoop.java` is the UI thread's body and already holds the `UIChannel`
+(the `uiChannel` field), which makes it the natural owner of the `Screen` instance and the place the flush goes.
 
 ## `AngbandDisplayCharacter` is already immutable
 
@@ -404,7 +404,7 @@ is closer to a subset of `GridRegion`'s clip contract — drop the whole call ra
 accessor — otherwise `SplashScreen` keeps a live route around the new architecture.
 
 **8. `Screen` ownership belongs on the UI thread, not on `Window`.** Per §"Where the classes live",
-`UILoop.java:76` (holding `UIChannel`) is the intended owner of the `Screen` instance and the flush point, not `Window`.
+`UILoop` (holding `UIChannel`) is the intended owner of the `Screen` instance and the flush point, not `Window`.
 Not just "swap the method bodies inside `Window`" — `Window`'s role likely shrinks to holding the panel and receiving a
 `Frame` to show, while the grid-building logic `Window.clear()`
 does inline today (`Window.java:146-151`) moves up to wherever `Screen` lives.

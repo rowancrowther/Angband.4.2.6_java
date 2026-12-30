@@ -46,11 +46,11 @@ import org.apache.logging.log4j.Logger;
  * <p><b>No state yet, and one consequence.</b> {@code UILoop} currently builds a fresh instance per
  * message. That is harmless only while these methods are stateless; the first one that has to
  * remember something between events makes the per-message construction wrong, and one instance has
- * to outlive the message. {@code UILoop.loop} already does that for the splash screen, which it
- * holds as a local for the length of the loop. Worth knowing before adding the first field rather
- * than after.
+ * to outlive the message. A field of {@code UILoop} would do that, as {@code splashScreenShown}
+ * already does for whether the title screen is up. Worth knowing before adding the first field
+ * rather than after.
  *
- * <p>Class MainEvents coded before 261230, commented in full on 261230.
+ * <p>Class MainEvents coded before 261230, commented in full on 261230, comment updated on 261230.
  *
  * @author Rowan Crowther
  */

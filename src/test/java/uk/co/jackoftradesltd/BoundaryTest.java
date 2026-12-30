@@ -57,12 +57,13 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <h2>The baselines, and why they are ratchets rather than exceptions</h2>
  *
- * <p>None of the three rules is green yet, and every crossing that remains is blocked on a chapter
- * that has not been written — the input boundary is Chapter 3's set piece, and the {@code UIEntry}
- * cluster waits on the character screen. Asserting three plain negatives would therefore mean a red
- * build for months, which trains a person to stop reading the failure. Each rule instead carries a
- * baseline of the crossings that exist today, and asserts two things about it: <b>no crossing
- * outside the baseline</b>, and <b>no baseline entry without a crossing</b>.
+ * <p>Rule 1 is green: its baseline emptied on 2026-12-30, so it is a plain negative with no
+ * exceptions. Rules 2 and 3 are not green yet. Every crossing they have left comes from
+ * {@code visuals.txt}, whose colour cycles and flickers are front-end types loaded core-side.
+ * Asserting plain negatives for those two would mean a red build until that moves, which trains a
+ * person to stop reading the failure. Each instead carries a baseline of the crossings that exist
+ * today, and asserts two things about it: <b>no crossing outside the baseline</b>, and <b>no
+ * baseline entry without a crossing</b>.
  *
  * <p>The second half is the whole point, and it is what separates this from a suppression list. A
  * baseline that only ever hid failures would keep listing crossings long after they were fixed, and
@@ -103,6 +104,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * needs no qualified name at all, so it is invisible to any textual scan; that costs nothing here,
  * since a same-package reference is by definition within one half.
  *
+ * <p>Class BoundaryTest coded before 261230, updated on 261230 when rule 1's baseline was deleted.
+ *
  * @author Rowan Crowther
  */
 class BoundaryTest {
@@ -131,31 +134,6 @@ class BoundaryTest {
     private static final Pattern REFERENCE = Pattern.compile(
             Pattern.quote(OURS.substring(0, OURS.length() - 1))
                     + "(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)+");
-
-    /**
-     * Rule 1's known crossings: the front end naming something of ours outside {@code channel}.
-     *
-     * <p>Both groups are blocked on a chapter rather than on anyone's willingness to fix them.
-     *
-     * <p>{@code TextUIHook} is the input boundary — stage 5 of the migration document parks it by
-     * name, because {@code CommandGetterHolder} and friends are still holder-shaped and still
-     * uncalled. Their CSP form is Chapter 3's design set piece, and porting them against no caller
-     * is what the document repeatedly refuses to do.
-     *
-     * <p>{@code UIEntry}'s element is waiting on the second character screen (C's
-     * {@code ui-player.c}), which is what would first read it. C keeps {@code int param_index} on
-     * {@code struct ui_entry} and resolves the name through a front-end-local
-     * {@code element_names[]} table, so the port's typed field should flatten rather than
-     * {@code ElementEnum} moving to {@code channel} — but the right flattened shape is a guess
-     * until something renders it. {@code getParameter()} has no caller in {@code src/main} today.
-     */
-    private static final Set<String> FRONTEND_BASELINE = Set.of(
-            "frontend/inputfromuser/TextUIHook.java -> uk.co.jackoftradesltd.middle.cave.enums.DirectionEnum",
-            "frontend/inputfromuser/TextUIHook.java -> uk.co.jackoftradesltd.middle.game.enums.CommandCode",
-            "frontend/inputfromuser/TextUIHook.java -> uk.co.jackoftradesltd.middle.game.gameengine.GameEngine",
-            "frontend/inputfromuser/TextUIHook.java -> uk.co.jackoftradesltd.middle.objects.ItemObject",
-            "frontend/inputfromuser/TextUIHook.java -> uk.co.jackoftradesltd.middle.objects.enums.GetItemFlags"
-    );
 
     /**
      * Rule 2's known crossings: core code naming the front end.
@@ -833,8 +811,7 @@ class BoundaryTest {
          */
         @Test
         void everyBaselineEntryIsWellFormed() {
-            for (Set<String> baseline : List.of(FRONTEND_BASELINE, MIDDLE_BASELINE,
-                    BACKEND_BASELINE)) {
+            for (Set<String> baseline : List.of(MIDDLE_BASELINE, BACKEND_BASELINE)) {
                 for (String entry : baseline) {
                     String[] halves = entry.split(" -> ", -1);
 
@@ -862,14 +839,24 @@ class BoundaryTest {
     @Nested
     class TheFrontEndSeesOnlyTheChannel {
 
+        /**
+         * The rule with no baseline: any crossing at all is a failure, listed as
+         * {@code path:line  name} so an IDE turns it into a link.
+         *
+         * <p>Function frontendNamesNothingOfOursOutsideChannel coded before 261230, updated on
+         * 261230 to a plain negative once its baseline emptied.
+         */
         @Test
-        void frontendNamesNothingOfOursOutsideChannelBeyondTheBaseline() {
-            assertOnlyBaselineCrossings(
-                    "frontend may name channel and nothing else of ours",
-                    "frontend",
-                    half -> half.equals("frontend") || half.equals("channel"),
-                    FRONTEND_BASELINE,
-                    "FRONTEND_BASELINE");
+        void frontendNamesNothingOfOursOutsideChannel() {
+            List<Violation> crossings = violations("frontend",
+                    half -> half.equals("frontend") || half.equals("channel"));
+
+            assertTrue(crossings.isEmpty(), () -> crossings.stream()
+                    .map(crossing -> "    " + crossing.path() + ":" + crossing.reference().line()
+                            + "  " + crossing.reference().name())
+                    .collect(Collectors.joining(System.lineSeparator(),
+                            "frontend may name channel and nothing else of ours:"
+                                    + System.lineSeparator(), "")));
         }
     }
 

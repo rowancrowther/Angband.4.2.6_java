@@ -5,8 +5,14 @@ the C original: the question asked was "how should this be architected", not "ho
 `ui-term.c` do it". C is referenced below only where it is instructive, and in one place the design deliberately departs
 from it.
 
-**Status: agreed, not yet built.** Decisions marked *settled* were taken during the discussion. Open items are listed at
-the foot.
+**Status: agreed, partly built (checked 261231).** Decisions marked *settled* were taken during the discussion. Open
+items are listed towards the foot.
+
+- **Built:** `CellGrid`, `GridRegion`, `Frame`, `Screen` and the `Hotspot` record. `UILoop` takes a frame and shows it
+  for the title screen and for each loading note.
+- **Not built:** hit-testing. Nothing creates a `Hotspot`, reads `Frame.hotspots()` or listens for the mouse.
+- **Part done:** the panel. `JPanelArea` is still handed a raw array by `Window.show` rather than holding a `Frame`, and
+  it still has its own `setChars` and `put`.
 
 ## The problem as posed
 

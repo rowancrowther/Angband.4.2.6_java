@@ -76,18 +76,18 @@
 
 ### **`Frame`** — *public record (top-level)*
   - Outline: An immutable snapshot of the screen, handed from the UI thread to the event dispatch thread - the boundary crossing this drawing architecture is built around, set out in `docs/UIPanelArchitecture.md`.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Frame components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `CellGrid grid, List<Hotspot> hotspots`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`GridRegion.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/grid/GridRegion.java)
 

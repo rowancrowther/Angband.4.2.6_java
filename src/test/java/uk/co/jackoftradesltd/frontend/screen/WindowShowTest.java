@@ -25,6 +25,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Frame;
+import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 
 import javax.swing.*;
 import java.awt.*;
@@ -49,7 +50,8 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * <p>{@code display} has no public accessor, so it is read here by reflection, the same pattern
  * {@code JPanelAreaPutTest} uses.
  *
- * <p>Class WindowShowTest coded before 261231, updated on 261231 with the thread and repaint check.
+ * <p>Class WindowShowTest coded before 261231, updated on 261231 with the thread and repaint check
+ * and the panel write check.
  *
  * @author Rowan Crowther
  */
@@ -170,6 +172,28 @@ class WindowShowTest {
         flushEventQueue();
 
         assertEquals('b', display(window.getArea())[3][4].getCharacter());
+    }
+
+    /**
+     * A frame from {@link Screen#frame()} is cut off from the live grid but not from the panel that
+     * shows it, as {@link Frame}'s Javadoc says: a {@code put} on the panel after {@code show}
+     * writes into the frame's grid, and the live grid keeps what it had.
+     *
+     * <p>Function aPanelWriteAfterShowReachesTheFrameButNotTheLiveGrid coded on 261231, commented
+     * in full on 261231.
+     */
+    @Test
+    void aPanelWriteAfterShowReachesTheFrameButNotTheLiveGrid() throws Exception {
+        CellGrid live = new CellGrid(24, 80);
+        live.set(2, 3, new AngbandDisplayCharacter('a', ColourEnum.COLOUR_WHITE));
+        Frame frame = new Screen(live, new ArrayList<>()).frame();
+
+        window.show(frame);
+        flushEventQueue();
+        window.getArea().put(2, 3, 'b', ColourEnum.COLOUR_WHITE);
+
+        assertEquals('b', frame.grid().get(2, 3).getCharacter());
+        assertEquals('a', live.get(2, 3).getCharacter());
     }
 
     /**

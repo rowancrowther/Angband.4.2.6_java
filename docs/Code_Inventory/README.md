@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7305 items.
-- Checked (every one of the four boxes ticked): 276 of 633 files, 2284 of 7305 items.
+- Checked (every one of the four boxes ticked): 277 of 633 files, 2286 of 7305 items.
 
 ## Packages
 
@@ -149,18 +149,10 @@
 
 ## Last merge
 
-- 9139 ticked boxes carried over onto matching items.
+- 9147 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_screen_grid.md → CellGrid.java → CellGrid
-- frontend_screen_grid.md → CellGrid.java → CellGrid.cells
-- frontend_screen_grid.md → CellGrid.java → CellGrid.CellGrid(int, int)
-- frontend_screen_grid.md → CellGrid.java → CellGrid.rows()
-- frontend_screen_grid.md → CellGrid.java → CellGrid.cols()
-- frontend_screen_grid.md → CellGrid.java → CellGrid.get(int, int)
-- frontend_screen_grid.md → CellGrid.java → CellGrid.set(int, int, AngbandDisplayCharacter)
-- frontend_screen_grid.md → CellGrid.java → CellGrid.copy()
-- frontend_screen_grid.md → CellGrid.java → CellGrid.getCells()
+- frontend_screen_grid.md → Frame.java → Frame

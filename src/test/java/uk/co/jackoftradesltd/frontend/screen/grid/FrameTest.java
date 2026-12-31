@@ -22,11 +22,11 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
+import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Frame} against the boundary-crossing contract set out in
@@ -61,10 +61,18 @@ class FrameTest {
         assertSame(grid, frame.grid());
     }
 
+    /**
+     * The list is an {@link ArrayList} on purpose. {@link List#copyOf} hands an immutable list
+     * straight back, so with {@code List.of} here this test would pass even if the constructor
+     * did copy.
+     *
+     * <p>Function hotspotsAccessorReturnsThePassedList coded on 260909, updated on 261231 to pass
+     * a mutable list, commented in full on 261231.
+     */
     @Test
     @DisplayName("hotspots() returns exactly the list passed in, not a copy")
     void hotspotsAccessorReturnsThePassedList() {
-        List<Hotspot> hotspots = List.of(new Hotspot(0, 0, 1, 1, "event"));
+        List<Hotspot> hotspots = new ArrayList<>(List.of(new Hotspot(0, 0, 1, 1, "event")));
 
         Frame frame = new Frame(aOneCellGrid('X'), hotspots);
 
@@ -107,5 +115,24 @@ class FrameTest {
         Frame second = new Frame(grid, List.of(new Hotspot(0, 0, 1, 1, "two")));
 
         assertNotEquals(first, second);
+    }
+
+    /**
+     * The list comparison is {@link List#equals}, so two frames agree when their hotspots hold
+     * equal elements in the same order, whatever kind of list holds them.
+     *
+     * <p>Function framesOverEqualHotspotsInDifferentKindsOfListAreEqual coded on 261231, commented
+     * in full on 261231.
+     */
+    @Test
+    @DisplayName("equal hotspots held in different kinds of list give equal frames")
+    void framesOverEqualHotspotsInDifferentKindsOfListAreEqual() {
+        CellGrid grid = aOneCellGrid('X');
+
+        Frame first = new Frame(grid, new ArrayList<>(List.of(new Hotspot(0, 0, 1, 1, "event"))));
+        Frame second = new Frame(grid, new LinkedList<>(List.of(new Hotspot(0, 0, 1, 1, "event"))));
+
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
     }
 }

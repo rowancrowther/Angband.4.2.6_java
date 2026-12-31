@@ -339,18 +339,18 @@
 
 ### **`TermXtraWinDelay`** — *public class (top-level)*
   - Outline: A `TermEventHook` implementation dedicated to delay handling only, the Java counterpart to C's `Term_xtra_win_delay(int v)` (`[C] src/main-win.c`), the handler `Term_xtra_win` dispatches to for `TERM_XTRA_DELAY`.
-  - Coded: on 260916 · Commented: in full 260916 · Later edits: 261231
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260916 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWinDelay.termXtra(TermXtraEventEnum, int)`** → `void` — *public method*
-  - Outline: Pause the calling thread for `value` milliseconds.
-  - Coded: on 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Pause the calling thread for `value` milliseconds, as C's `Term_xtra_win_delay` (`[C] src/main-win.c`) does with `if (v > 0) Sleep(v)`.
+  - Coded: on 260916 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TextOutHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TextOutHook.java)
 

@@ -25,30 +25,33 @@ import uk.co.jackoftradesltd.frontend.screen.enums.TermXtraEventEnum;
  * the handler {@code Term_xtra_win} dispatches to for {@code TERM_XTRA_DELAY}. The
  * {@link TermXtraEventEnum} passed to {@link #termXtra} is never looked at: this hook
  * delays whichever action it is given, so {@code TERM_XTRA_NOISE} with a value of 100 also
- * sleeps for 100 milliseconds.
+ * sleeps for 100 milliseconds. In C the choice of action is made before the handler is reached,
+ * which is why the handler is given only the value; here {@link TermXtraWin} makes that choice and
+ * hands the action on with it. The hook holds no state.
  *
- * <p>Class TermXtraWinDelay coded on 260916, commented in full on 260916, updated on 261231 to
- * say that the action is not checked.
+ * <p>Class TermXtraWinDelay coded on 260916, commented in full on 261231.
  *
  * @author Rowan Crowther
  */
 public class TermXtraWinDelay implements TermEventHook {
 
     /**
-     * Pause the calling thread for {@code value} milliseconds. The C original
-     * guards its call to {@code Sleep(v)} with {@code if (v > 0)}; here a negative
-     * {@code value} returns immediately without sleeping, matching that guard,
-     * while {@code value == 0} falls through to {@link Thread#sleep(long)}, itself
-     * a near no-op. An {@link InterruptedException} raised mid-sleep is caught and
-     * its interrupt status is restored via {@link Thread#interrupt()} rather than
-     * swallowed, so a caller further up the stack can still observe the interrupt -
-     * C has no equivalent concept, since {@code Sleep()} on Windows isn't
-     * interruptible the same way. {@code event} itself is never consulted.
+     * Pause the calling thread for {@code value} milliseconds, as C's
+     * {@code Term_xtra_win_delay} ({@code [C] src/main-win.c}) does with
+     * {@code if (v > 0) Sleep(v)}. A negative {@code value} returns at once. A {@code value} of
+     * zero, which C's guard also excludes, reaches {@link Thread#sleep(long)} and returns without
+     * any meaningful pause. C's handler returns 0 for success; this returns nothing (see
+     * {@link TermEventHook#termXtra}).
      *
-     * <p>Function termXtra coded on 260916, commented in full on 260916.
+     * <p>Unlike {@code Sleep()}, {@link Thread#sleep(long)} can be interrupted. An interrupt during
+     * the pause ends it early, and one already pending when the method is called skips the pause
+     * altogether. Either way the {@link InterruptedException} is caught and the thread's interrupt
+     * status is set again with {@link Thread#interrupt()}, so the caller can still see it.
+     *
+     * <p>Function termXtra coded on 260916, commented in full on 261231.
      *
      * @param event the requested action (ignored; this hook always delays)
-     * @param value the delay in milliseconds; non-positive values are a no-op
+     * @param value the delay in milliseconds; zero or less gives no pause
      */
     @Override
     public void termXtra(TermXtraEventEnum event, int value) {

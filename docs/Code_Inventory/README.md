@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7323 items.
-- Checked (every one of the four boxes ticked): 292 of 642 files, 2385 of 7323 items.
+- Checked (every one of the four boxes ticked): 293 of 642 files, 2387 of 7323 items.
 
 ## Packages
 
@@ -149,11 +149,11 @@
 
 ## Last merge
 
-- 9543 ticked boxes carried over onto matching items.
+- 9551 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_screen_hooks.md → TermXtraWin.java → TermXtraWin
-- frontend_screen_hooks.md → TermXtraWin.java → TermXtraWin.termXtra(TermXtraEventEnum, int)
+- frontend_screen_hooks.md → TermXtraWinDelay.java → TermXtraWinDelay
+- frontend_screen_hooks.md → TermXtraWinDelay.java → TermXtraWinDelay.termXtra(TermXtraEventEnum, int)

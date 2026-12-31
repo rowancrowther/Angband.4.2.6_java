@@ -193,19 +193,19 @@
 ## [`Hotspot.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/grid/Hotspot.java)
 
 ### **`Hotspot`** — *public record (top-level)*
-  - Outline: A clickable rectangle on the screen, published alongside the `Frame` it was drawn into.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: A clickable rectangle on the screen and what a click there means, held in the `Frame` whose grid shows it.
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Hotspot components`** — *record components (5)*
   - Outline: 5 of 5 have an `@param` in the record's Javadoc. Components: `int top, int left, int rows, int cols, Object event`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`Screen.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/grid/Screen.java)
 

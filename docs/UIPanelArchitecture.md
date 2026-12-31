@@ -287,8 +287,6 @@ Steps 1 and 2 are testable with no display at all, which is the payoff for keepi
   claims the opposite of what the class does, and `logger` at `:31` appears unused.
 - Where this design leaves the existing `Term` / `TermWin` / `TermData` / `Window` / `JPanelArea` group is undecided.
   The grid layer displaces some of what they do, and the overlap has not been mapped.
-- `Rect` already exists at `frontend/screen/Rect.java` with `long` left/top/right/bottom — a candidate for `Hotspot`'s
-  bounds rather than four loose `int` fields, when hotspots are built.
 - Nesting and frame diffing are both deferred, not rejected.
 
 ## `CellGrid.rows()` / `cols()` and `copy()` (260909)

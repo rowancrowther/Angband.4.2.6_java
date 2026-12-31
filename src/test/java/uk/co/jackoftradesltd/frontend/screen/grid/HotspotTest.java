@@ -20,9 +20,7 @@ package uk.co.jackoftradesltd.frontend.screen.grid;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link Hotspot} against the boundary-crossing contract set out in
@@ -125,5 +123,21 @@ class HotspotTest {
         Hotspot second = new Hotspot(0, 0, 1, 1, new Object());
 
         assertNotEquals(first, second);
+    }
+
+    /**
+     * C's {@code region_calculate} ({@code ui-output.c}) reads a negative position or a
+     * non-positive size as relative to the terminal's edges. A hotspot has no such convention, so
+     * each of these values has to come back exactly as it went in.
+     */
+    @Test
+    @DisplayName("zero and negative numbers are held as given, not resolved against the screen")
+    void zeroAndNegativeNumbersAreHeldAsGiven() {
+        Hotspot hotspot = new Hotspot(-1, -2, 0, -3, "event");
+
+        assertEquals(-1, hotspot.top());
+        assertEquals(-2, hotspot.left());
+        assertEquals(0, hotspot.rows());
+        assertEquals(-3, hotspot.cols());
     }
 }

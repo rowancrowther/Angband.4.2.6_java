@@ -112,6 +112,8 @@ The game loop runs; a `@` moves; you can see. C: `game-world.c`, `cmd-core.c`, `
   is in a game in progress and `inkey_flag` is unset (the game is not waiting for a command), and tells the player to
   exit any open menus first. `UILoop.java` turns every `WindowCloseRequested` into `SAVE_AND_STOP`. Decided 2026-12-25:
   Chapter 5, because it needs the port's equivalent of `inkey_flag`.
+- [ ] Full level map: port `do_cmd_view_map` (`ui-map.c`), and the half of `TermViewMapWin.viewMap` that shows the
+  ordinary map when graphics are off (`term_view_map_hook`, `main-win.c`)
 - [ ] Field of view / light
 
 ## Chapter 6 — Monsters live and combat works
@@ -211,6 +213,7 @@ in `main-win.c`.
 - [ ] Map: tile graphics
 - [ ] Graphics modes: read `lib/tiles/list.txt` and keep track of the mode in use (`grafmode.c`)
 - [ ] Draw the tiles: `TermPictWin.drawTiles` is a stub
+- [ ] Full level map in tiles: the graphics half of `TermViewMapWin.viewMap`, which is a stub (`windows_map`, `main-win.c`)
 - [ ] Double-height tiles: `TermDoubleHeightWin.isDoubleHeight` is a stub for `is_dh_tile` (`grafmode.c`), and nothing
   installs it as a hook yet
 - [ ] Equipment row in the sidebar: C's `prt_equippy` (`ui-display.c`) draws blanks when a tile is wider or taller than one

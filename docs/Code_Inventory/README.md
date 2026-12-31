@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7323 items.
-- Checked (every one of the four boxes ticked): 288 of 642 files, 2371 of 7323 items.
+- Checked (every one of the four boxes ticked): 291 of 642 files, 2376 of 7323 items.
 
 ## Packages
 
@@ -149,30 +149,6 @@
 
 ## Last merge
 
-- 9487 ticked boxes carried over onto matching items.
+- 9507 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 21 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler
-- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.assemble(List\<ObjectBaseParseRecord\>, String)
-- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler.resolveColour(String)
-- channel_colour.md → ColourEnum.java → ColourEnum
-- channel_colour.md → ColourEnum.java → ColourEnum constants
-- channel_colour.md → ColourEnum.java → ColourEnum.basicColours
-- channel_colour.md → ColourEnum.java → ColourEnum.attributeToString(ColourEnum)
-- channel_colour.md → ColourEnum.java → ColourEnum.lookup(String)
-- channel_colour.md → ColourEnum.java → ColourEnum.lookup(char)
-- channel_colour.md → ColourEnum.java → ColourEnum.forTranslation(ColourTranslation)
-- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter
-- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.AngbandDisplayCharacter(int, ColourEnum)
-- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.getAttributeColour()
-- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.equals(Object)
-- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.hashCode()
-- frontend.md → SwingUI.java → SwingUI.JPanelArea.paintComponent(Graphics)
-- frontend_colour.md → Colour.java → Colour.colourTable
-- frontend_colour.md → Colour.java → Colour.currentColours
-- frontend_screen_grid.md → GridRegion.java → GridRegion.put(int, int, String, ColourEnum)
-- frontend_screen_hooks.md → TermTextHook.java → TermTextHook
-- frontend_screen_hooks.md → TermTextHook.java → TermTextHook.putStr(int, int, int, ColourEnum, String)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

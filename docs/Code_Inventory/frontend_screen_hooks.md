@@ -223,10 +223,10 @@
 ### **`TermTextHook.putStr(int, int, int, ColourEnum, ColourEnum, String)`** → `void` — *method*
   - Outline: Draw up to `n` characters of `string` at (`x`, `y`) on a background of the caller's choosing.
   - Coded: on 261231 · Commented: in full 261231
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermTextHook.erase(int, int, int)`** → `void` — *method*
   - Outline: Blank `n` columns of a row starting at `(col, row)`, the counterpart to C's `wipe_hook` function pointer.
   - Coded: on 260910 · Commented: in full 260916 · Later edits: 261231
@@ -238,36 +238,36 @@
 ## [`TermViewMapHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermViewMapHook.java)
 
 ### **`TermViewMapHook`** — *public interface (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Shows the player a map of the whole level in the front end's own way, such as with tiles shrunk to fit the window.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermViewMapHook.viewMap(Term)`** → `void` — *method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Show the map on the given terminal, wait for the player to press a key, and leave the screen ready for play to go on.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermViewMapWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermViewMapWin.java)
 
 ### **`TermViewMapWin`** — *public class (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The main front end's map view, for C's `term_view_map_hook` (`[C] src/main-win.c`), which shows the whole level in tiles shrunk to fit the main window.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermViewMapWin.viewMap(Term)`** → `void` — *public method*
-  - Outline: No Javadoc of its own (override).
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Show the map, wait for a key or a mouse click and put the screen back.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermXtraWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermXtraWin.java)
 

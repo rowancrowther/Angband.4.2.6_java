@@ -17,7 +17,6 @@
 
 package uk.co.jackoftradesltd.frontend.screen;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TextOutHook;
@@ -26,7 +25,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
  * {@link TextOut#textOutE}, checked against C's {@code text_out_e} ({@code [C] src/z-textblock.c}).
@@ -58,8 +56,8 @@ class TextOutETest {
 
     /**
      * A well-formed {@code {tag}...{/}} at the very start of the buffer is one section, in
-     * the tag's colour - regression coverage for the fix at {@code TextOut.java:95-96}: before
-     * it, {@code start} began as {@code ""} instead of {@code buf}, so {@code textOutE} never
+     * the tag's colour - regression coverage for a fix to the first line of the scan in
+     * {@link TextOut#textOutE}: before it, {@code start} began as {@code ""} instead of {@code buf}, so {@code textOutE} never
      * reached the loop body and made no hook calls at all.
      */
     @Test
@@ -111,10 +109,9 @@ class TextOutETest {
 
     /**
      * C looks a tag up by name only, and no colour is named "r", so {@code color_text_to_attr}
-     * answers white. Java's {@code lookup} reads the one character as Red's index code.
+     * answers white. {@code ColourEnum.lookup} would read the one character as Red's index code.
      */
     @Test
-    @Disabled("textOutE reads a one-letter tag as an index code; C's text_out_e prints white")
     void aOneLetterTagIsWhite() {
         textOut.textOutE("{r}text{/}");
 
@@ -123,10 +120,9 @@ class TextOutETest {
 
     /**
      * {@code next_section} accepts a space in a tag, and no colour is named " ", so C prints
-     * white. Java's {@code lookup} answers Dark for a space.
+     * white. {@code ColourEnum.lookup} would answer Dark for a space.
      */
     @Test
-    @Disabled("textOutE reads a one-space tag as Dark; C's text_out_e prints white")
     void aOneSpaceTagIsWhite() {
         textOut.textOutE("{ }text{/}");
 
@@ -135,17 +131,38 @@ class TextOutETest {
 
     /**
      * An empty tag matches the empty name of {@code color_table} row 28, so C prints in
-     * {@code COLOUR_SHADE}. {@link ColourEnum} has no such constant, so this can only pin that the
-     * answer is not white.
+     * {@code COLOUR_SHADE}. {@link ColourEnum} has no such constant, and white is an accepted
+     * deviation: see {@code docs/Accepted_Deviations.md}, section "Coloured text".
      */
     @Test
-    @Disabled("textOutE prints an empty tag in white; C uses colour 28 (Shade), which has no ColourEnum constant")
-    void anEmptyTagIsNotWhite() {
+    void anEmptyTagIsWhiteHereWhereCUsesShade() {
         textOut.textOutE("{}text{/}");
 
-        assertEquals(1, hook.calls.size());
-        assertEquals("text", hook.calls.get(0).string());
-        assertNotEquals(ColourEnum.COLOUR_WHITE, hook.calls.get(0).colour());
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "text")), hook.calls);
+    }
+
+    /**
+     * C copies the tag into a {@code char tagbuffer[16]} after {@code assert(taglen < 16)}, so a
+     * tag of 16 letters stops the game. White is an accepted deviation: see
+     * {@code docs/Accepted_Deviations.md}, section "Coloured text".
+     */
+    @Test
+    void aTagOfSixteenLettersIsWhiteHereWhereCCrashes() {
+        textOut.textOutE("{abcdefghijklmnop}text{/}");
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "text")), hook.calls);
+    }
+
+    /**
+     * A tag with nothing between it and its {@code {/}}: {@code next_section} finds a section of
+     * length zero and still returns true, so C makes one {@code text_out_hook} call, in the tag's
+     * colour, with an empty string.
+     */
+    @Test
+    void aTagAroundNothingStillMakesOneCall() {
+        textOut.textOutE("{red}{/}");
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_RED, "")), hook.calls);
     }
 
     /**
@@ -176,6 +193,124 @@ class TextOutETest {
         assertEquals(ColourEnum.COLOUR_WHITE, hook.calls.get(0).colour());
         assertEquals(1023, hook.calls.get(0).string().length());
         assertEquals(input.substring(0, 1023), hook.calls.get(0).string());
+    }
+
+    /**
+     * {@code next_section} returns false for an empty buffer, so {@code text_out_e} never reaches
+     * {@code text_out_hook}, unlike {@code text_out_c}.
+     */
+    @Test
+    void anEmptyStringMakesNoCall() {
+        textOut.textOutE("");
+
+        assertEquals(List.of(), hook.calls);
+    }
+
+    /**
+     * {@code color_text_to_attr} compares with {@code my_stricmp}, so case does not matter.
+     */
+    @Test
+    void aColourNameIsMatchedWhateverItsCase() {
+        textOut.textOutE("{LIGHT GREEN}a{/}{rEd}b{/}");
+
+        assertEquals(List.of(
+                new Call(ColourEnum.COLOUR_LIGHT_GREEN, "a"),
+                new Call(ColourEnum.COLOUR_RED, "b")), hook.calls);
+    }
+
+    /**
+     * The whole tag is compared, spaces included, so a space beside a colour name leaves it
+     * unknown and white.
+     */
+    @Test
+    void aSpaceBesideAColourNameMakesItUnknown() {
+        textOut.textOutE("{red }a{/}{ red}b{/}");
+
+        assertEquals(List.of(
+                new Call(ColourEnum.COLOUR_WHITE, "a"),
+                new Call(ColourEnum.COLOUR_WHITE, "b")), hook.calls);
+    }
+
+    /**
+     * Every name in {@code color_table} ({@code [C] src/z-color.c}) made only of letters and spaces
+     * gives its own row number. The names are listed here in the order of that table.
+     */
+    @Test
+    void everyColourNameGivesItsRowInCsTable() {
+        List<String> names = List.of("Dark", "White", "Slate", "Orange", "Red", "Green", "Blue", "Umber",
+                "Light Dark", "Light Slate", "Light Purple", "Yellow", "Light Red", "Light Green", "Light Blue",
+                "Light Umber", "Purple", "Violet", "Teal", "Mud", "Light Yellow", "Magenta-Pink", "Light Teal",
+                "Light Violet", "Light Pink", "Mustard", "Blue Slate", "Deep Light Blue");
+
+        for (int row = 0; row < names.size(); row++) {
+            String name = names.get(row);
+            if (name.contains("-")) continue; // not a tag at all: see aHyphenatedColourNameIsNotATag
+
+            hook.calls.clear();
+            textOut.textOutE("{%s}x{/}", name);
+
+            assertEquals(1, hook.calls.size(), name);
+            assertEquals(row, hook.calls.get(0).colour().ordinal(), name);
+        }
+    }
+
+    /**
+     * The hyphen is neither a letter nor a space, so {@code next_section} does not take
+     * {@code {magenta-pink}} as a tag, and the markup is printed as it stands.
+     */
+    @Test
+    void aHyphenatedColourNameIsNotATag() {
+        textOut.textOutE("{magenta-pink}a{/}");
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "{magenta-pink}a{/}")), hook.calls);
+    }
+
+    /**
+     * {@code strstr} finds the first {@code {/}}, so a tag inside a tag is text, and the second
+     * {@code {/}} is left over as plain text.
+     */
+    @Test
+    void tagsDoNotNest() {
+        textOut.textOutE("{red}a{blue}b{/}c{/}");
+
+        assertEquals(List.of(
+                new Call(ColourEnum.COLOUR_RED, "a{blue}b"),
+                new Call(ColourEnum.COLOUR_WHITE, "c{/}")), hook.calls);
+    }
+
+    /**
+     * The tags are read from the formatted buffer, so markup passed in an argument is obeyed.
+     */
+    @Test
+    void markupInAnArgumentIsObeyed() {
+        textOut.textOutE("a %s c", "{red}b{/}");
+
+        assertEquals(List.of(
+                new Call(ColourEnum.COLOUR_WHITE, "a "),
+                new Call(ColourEnum.COLOUR_RED, "b"),
+                new Call(ColourEnum.COLOUR_WHITE, " c")), hook.calls);
+    }
+
+    /**
+     * {@code {red}}, 1015 letters and {@code {/}} make 1023 bytes, which is the most the buffer
+     * holds, so the closing tag survives.
+     */
+    @Test
+    void aTaggedTextThatJustFitsKeepsItsColour() {
+        textOut.textOutE("{red}%s{/}", "A".repeat(1015));
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_RED, "A".repeat(1015))), hook.calls);
+    }
+
+    /**
+     * One letter more and the cut takes the last brace of {@code {/}}. With no closing tag left,
+     * the whole buffer is one white section, markup and all.
+     */
+    @Test
+    void aTaggedTextOneByteTooLongLosesItsColour() {
+        textOut.textOutE("{red}%s{/}", "A".repeat(1016));
+
+        assertEquals(List.of(new Call(ColourEnum.COLOUR_WHITE, "{red}" + "A".repeat(1016) + "{/")), hook.calls);
     }
 
     private record Call(ColourEnum colour, String string) {

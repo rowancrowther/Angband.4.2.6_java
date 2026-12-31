@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-30
+**Date:** 2026-12-31
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7310 items.
-- Checked (every one of the four boxes ticked): 270 of 633 files, 2237 of 7310 items.
+- 633 files, 7306 items.
+- Checked (every one of the four boxes ticked): 271 of 633 files, 2262 of 7306 items.
 
 ## Packages
 
@@ -88,7 +88,7 @@
 - [x] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [x] [`frontend/globals`](frontend_globals.md) — 1 files, 11 items
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
-- [ ] [`frontend/screen`](frontend_screen.md) — 5 files, 154 items
+- [ ] [`frontend/screen`](frontend_screen.md) — 5 files, 150 items
 - [ ] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [ ] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 36 items
 - [ ] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 3 files, 46 items
@@ -149,15 +149,24 @@
 
 ## Last merge
 
-- 8951 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 9051 ticked boxes carried over onto matching items.
+- 3 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- frontend_screen.md → TextOut.java → TextOut.nextSection(String, int, String)#1
+- frontend_screen.md → TextOut.java → TextOut.TagState#1
+- frontend_screen.md → TextOut.java → TextOut.TagState constants#1
 
 ### Ticked but changed since
 
-- frontend_screen.md → TermData.java → TermData.sizeWidth
-- frontend_screen.md → TermData.java → TermData.sizeHeight
-- frontend_screen.md → TermData.java → TermData.maximized
-- frontend_screen.md → TermData.java → TermData.termDataLink(Term)
-- frontend_screen.md → TermData.java → TermData.getTerm()
-- frontend_screen.md → TermData.java → TermData.getWindow()
+- frontend_colour.md → Colour.java → Colour.colourTable
+- frontend_screen.md → TextOut.java → TextOut
+- frontend_screen.md → TextOut.java → TextOut.term
+- frontend_screen.md → TextOut.java → TextOut.textOutHook
+- frontend_screen.md → TextOut.java → TextOut.TextOut(Term, TextOutHook)
+- frontend_screen.md → TextOut.java → TextOut.textOut(String, Object...)
+- frontend_screen.md → TextOut.java → TextOut.textOutC(ColourEnum, String, Object...)
+- frontend_screen.md → TextOut.java → TextOut.textOutE(String, Object...)
+- frontend_screen.md → TextOut.java → TextOut.SectionDetails

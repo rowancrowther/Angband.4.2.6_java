@@ -2954,6 +2954,39 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Accepted:** 2026-12-23, from the `/onceover VisualsCycleAssembler.java` pass (finding 1). Pinned by
   `VisualsCycleAssemblerTest.aFullGroupHoldsOnlyItsOwnNamesHereWhereCAddsTheNextGroupsCycles`.
 
+## Coloured text
+
+### An empty colour tag prints in white, where C uses Shade
+
+- **Java:** `TextOut.textOutE`. **C:** `text_out_e` (`z-textblock.c`), which looks the tag up with `color_text_to_attr`
+  (`z-color.c`).
+- **Differs:** C compares the empty tag with every name in `color_table`. Rows 28 to 31 have an empty name, so it matches
+  row 28, `COLOUR_SHADE`, a very dark grey. Java uses an empty tag to mean "no tag", which is white, and `ColourEnum`
+  has no Shade constant.
+  - `{}text{/}`    C prints in Shade, Java prints in white
+  - `{r}text{/}`    C prints in white, Java prints in white
+- **Why:** the match is an accident of the unfilled rows, not a colour anyone asked for, and Shade is almost unreadable
+  on black.
+- **Reach:** none from shipped text. No tag in `lib/screens` or in the C source's own text is empty.
+- **Revisit:** if `ColourEnum` ever gains a Shade constant.
+- **Accepted:** 2026-12-31, from the `/onceover TextOut.java` pass (finding 2). Pinned by
+  `TextOutETest.anEmptyTagIsWhiteHereWhereCUsesShade`.
+
+### A colour tag of 16 letters or more prints in white, where C stops the game
+
+- **Java:** `TextOut.textOutE`. **C:** `text_out_e` (`z-textblock.c`).
+- **Differs:** C copies the tag into a `char tagbuffer[16]`, after `assert(taglen < 16)`, so a longer tag ends the game.
+  With asserts compiled out, the copy runs past the end of the buffer. Java has no limit, and a tag that names no colour
+  is white.
+  - `{abcdefghijklmno}text{/}`, 15 letters    C prints in white, Java prints in white
+  - `{abcdefghijklmnop}text{/}`, 16 letters    C stops, Java prints in white
+- **Why:** a wrong colour name should not stop the display, and white is what every other unknown name gets. This is an
+  exception to "Where C crashes, Java throws" below.
+- **Reach:** none from shipped text. The longest colour name, "Deep Light Blue", has 15 letters and spaces.
+- **Revisit:** no need, unless a longer colour name is added.
+- **Accepted:** 2026-12-31, from the `/onceover TextOut.java` pass (finding 3). Pinned by
+  `TextOutETest.aTagOfSixteenLettersIsWhiteHereWhereCCrashes`. Also in `docs/C_Crashes_Java_Throws.md`.
+
 ## String formatting
 
 ### A formatted value over 1023 characters is kept whole, where C cuts it to 1023 bytes
@@ -3068,7 +3101,8 @@ This entry covers every data file reader, not one: it is about how the file is r
   `chest_trap.txt` (see "Chest trap").
 - **Not covered:** an unresolved `fallback:` in `summon.txt`, which is "Summon" above. C's `strcmp(name, NULL)` is
   undefined behaviour and Java keeps the record instead of throwing. That entry predates this rule; decide whether to
-  make it throw.
+  make it throw. Also a colour tag of 16 letters or more, which is "Coloured text" above: Java prints it in white, by a
+  ruling of 2026-12-31.
 - **Reach:** none from shipped data, by definition: the shipped files load in C.
 - **Accepted:** 2026-11-18.
 

@@ -29,12 +29,14 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * {@link TermWin#setCx}, {@link TermWin#setCy} and {@link TermWin#setCu}: blind field writes,
  * the port of C directly assigning {@code scr->cx}/{@code cy}/{@code cu}
- * ({@code [C] src/z-term.h}). Unlike {@link Term#gotoXY}, which is the caller that validates
+ * ({@code [C] src/ui-term.h}). Unlike {@link Term#gotoXY}, which is the caller that validates
  * a coordinate before reaching these, {@code term_win} itself performs no bounds check - so
  * these accept any {@code int}, in or out of any terminal's range.
  *
- * <p>Read back by reflection, since {@link TermWin} has no getters of its own -
- * {@link TermGotoXYTest} uses the same helper shape.
+ * <p>Read back by reflection, so that a setter is checked without relying on its getter;
+ * {@link TermWinGettersTest} covers the getters.
+ *
+ * <p>Class TermWinCursorTest coded before 261231, comment updated on 261231.
  *
  * @author Rowan Crowther
  */

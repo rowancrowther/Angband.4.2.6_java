@@ -24,37 +24,40 @@ import uk.co.jackoftradesltd.frontend.screen.hooks.TextOutHook;
 /**
  * Formats and colours text before handing it to a {@link TextOutHook} sink, the Java port of
  * the C original's {@code text_out}, {@code text_out_c} and {@code text_out_e}
- * ({@code z-textblock.c}), and of the {@code next_section} helper the last of them uses. C
- * dispatches through a single raw function pointer, {@code text_out_hook}, that the front end
- * points at either a screen writer or {@code text_out_to_file}; this wraps that pointer as an
- * injected {@link TextOutHook} instead, so the destination is fixed per {@code TextOut} instance
- * rather than swapped globally. {@code text_out_to_file}'s own line-wrapping is the concern of
- * whichever {@link TextOutHook} writes to a file, not of this class.
+ * ({@code z-textblock.c}), and of the {@code next_section} helper the last of them uses.
+ *
+ * <p>C writes through one global function pointer, {@code text_out_hook}, which it re-points at
+ * {@code text_out_to_screen} or {@code text_out_to_file} as the destination changes. Here each
+ * {@code TextOut} is given its own {@link TextOutHook} when it is made. Wrapping and indenting,
+ * which C does inside those two writers, belong to the hook and not to this class.
  *
  * <p>All three output methods first format the text and cut it to fit a 1024-byte buffer, as C
- * does, and then write one or more pieces to the hook. {@link #textOut} and {@link #textOutC}
- * write the whole text in one colour; {@link #textOutE} splits it at {@code {colour}...{/}} markup
- * and writes each piece in its own colour.
+ * does, and then write to the hook. {@link #textOut} and {@link #textOutC} write the whole text
+ * once, in one colour; {@link #textOutE} splits it at {@code {colour}...{/}} markup and writes
+ * each piece in its own colour. The format string is a Java one, read by {@link String#format},
+ * so a conversion that only C knows, such as {@code %lu}, throws.
  *
- * <p>Class TextOut coded on 260910, commented in full on 261011, updated on 261229 to give the
+ * <p>Class TextOut coded on 260910, commented in full on 261231, updated on 261229 to give the
  * limit in bytes.
  *
  * @author Rowan Crowther
  */
 public class TextOut {
     /**
-     * The terminal this instance is attached to. Not yet read by {@link #textOut}, {@link #textOutC}
-     * or {@link #textOutE} - all three write only through {@link #textOutHook}.
+     * The terminal this instance is attached to. C has no such field: its writers draw on the
+     * global {@code Term}. No method here reads it, and all output goes through
+     * {@link #textOutHook}.
      *
-     * <p>Field term coded on 260910, commented in full on 261011.
+     * <p>Field term coded on 260910, commented in full on 261231.
      */
     private Term term;
 
     /**
      * The sink formatted, coloured text is written to, the Java port of C's
-     * {@code text_out_hook} function pointer ({@code z-textblock.c}).
+     * {@code text_out_hook} function pointer ({@code z-textblock.c}). C has one for the whole
+     * game; here each instance holds its own, set by the constructor.
      *
-     * <p>Field textOutHook coded on 260910, commented in full on 261011.
+     * <p>Field textOutHook coded on 260910, commented in full on 261231.
      */
     private TextOutHook textOutHook;
 
@@ -62,7 +65,7 @@ public class TextOut {
      * Attaches the output to a terminal and a sink. The sink is fixed for the life of the instance,
      * where C re-points one global {@code text_out_hook} as the destination changes.
      *
-     * <p>Constructor TextOut coded on 260910, commented in full on 261011.
+     * <p>Constructor TextOut coded on 260910, commented in full on 261231.
      *
      * @param term        the terminal this output is attached to
      * @param textOutHook the sink to write formatted, coloured text to
@@ -74,11 +77,11 @@ public class TextOut {
 
     /**
      * Format {@code fmt} with {@code args} and write it in {@link ColourEnum#COLOUR_WHITE}, the
-     * Java port of the C original's {@code text_out} ({@code z-textblock.c}). Delegates entirely
-     * to {@link #textOutC}, which reaches the same result as {@code text_out}'s own call to
-     * {@code text_out_hook(COLOUR_WHITE, buf)}.
+     * Java port of the C original's {@code text_out} ({@code z-textblock.c}). The formatting, the
+     * cut to 1023 bytes and the single call to the hook are those of {@link #textOutC}. Colour
+     * markup is not read, so {@code {red}} is written as it stands.
      *
-     * <p>Function textOut coded on 260910, commented in full on 261011.
+     * <p>Function textOut coded on 260910, commented in full on 261231.
      *
      * @param fmt  the format string
      * @param args the objects to format {@code fmt} with
@@ -94,9 +97,14 @@ public class TextOut {
      * {@code vstrnfmt(buf, sizeof(buf), fmt, vp)}, which leaves output shorter than the buffer
      * untouched and truncates only text that would overrun it, to 1023 bytes; this calls
      * {@link StringUtils#vstrnfmt(String, int, Object...)} with the same 1024 bound to match. An
-     * accented letter takes two bytes or more, so text with accents holds fewer characters.
+     * accented letter takes two bytes or more, so text with accents holds fewer characters. Where
+     * the cut falls inside such a letter it is dropped whole, and C keeps its first bytes; see
+     * {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Function textOutC coded on 260910, commented in full on 261011, updated on 261229 to give
+     * <p>Colour markup is not read. An empty result is still written, as one call with an empty
+     * string.
+     *
+     * <p>Function textOutC coded on 260910, commented in full on 261231, updated on 261229 to give
      * the limit in bytes.
      *
      * @param colour the colour to write {@code fmt} in
@@ -123,28 +131,34 @@ public class TextOut {
      * {@link #nextSection}: {@code start} is seeded with the freshly formatted {@code buf},
      * each {@link SectionDetails} in turn supplies the colour (via
      * {@link ColourEnum#lookup(String)}, falling back to {@link ColourEnum#COLOUR_WHITE}
-     * for an empty or unrecognized tag) and text for one {@link #textOutHook} call, and the
-     * loop re-enters on {@link SectionDetails#next} until {@link SectionDetails#found} is
+     * for an empty, one-character or unrecognized tag) and text for one {@link #textOutHook} call,
+     * and the loop re-enters on {@link SectionDetails#next} until {@link SectionDetails#found} is
      * {@code false}.
      *
-     * <p>C asserts that a tag is shorter than 16 characters before looking its colour up; the port
-     * has no such limit, and a tag it cannot name is simply white.
+     * <p>C looks every tag up by name only, with {@code color_text_to_attr()} ({@code z-color.c}).
+     * No colour has a one-character name, so a tag such as <code>{r}</code>, or one holding a single
+     * space, is white. {@link ColourEnum#lookup(String)} would read that character as an index code,
+     * so a one-character tag never reaches it. A longer name is matched whatever its case, and
+     * must match in full. A tag holds only letters and whitespace, so {@code Magenta-Pink}, with
+     * its hyphen, cannot be named: the whole markup prints as plain text.
      *
-     * <p>Very short tags differ from C, which looks every tag up by name only, with
-     * {@code color_text_to_attr()} ({@code z-color.c}):
+     * <p>The markup is read after the text is formatted and cut, so a tag inside an argument is
+     * obeyed, and a long text that loses its {@code {/}} to the cut prints in white with the
+     * opening tag showing. An empty result makes no call to the hook at all, unlike
+     * {@link #textOutC}.
+     *
+     * <p>Two tags differ from C. Both are accepted, and are recorded in
+     * {@code docs/Accepted_Deviations.md}:
      * <ul>
-     *     <li>A one-letter tag, such as <code>{r}</code>: no colour has that name, so C prints
-     *     white. {@link ColourEnum#lookup(String)} reads one character as an index code, so this
-     *     prints red.</li>
-     *     <li>A tag holding one space: C prints white. {@code lookup} answers
-     *     {@link ColourEnum#COLOUR_DARK}, so this prints in Dark.</li>
      *     <li>An empty tag, <code>{}</code>: C matches the empty name of {@code color_table} row 28
      *     and prints in {@code COLOUR_SHADE}. This prints white, as {@link SectionDetails#tag} uses
      *     the empty string for "no tag", and {@link ColourEnum} has no Shade constant.</li>
+     *     <li>A tag of 16 characters or more: C fails an {@code assert} and stops the game. This
+     *     prints white, as for any other tag that names no colour.</li>
      * </ul>
      *
-     * <p>Function textOutE coded on 260910, commented in full on 261011, updated on 261224 for the
-     * tags that differ from C.
+     * <p>Function textOutE coded on 260910, commented in full on 261231, updated on 261224 for the
+     * tags that differ from C, and on 261231 for one-character tags and the accepted deviations.
      *
      * @param fmt  the format string
      * @param args the objects to format {@code fmt} with
@@ -154,7 +168,7 @@ public class TextOut {
         String buf = StringUtils.vstrnfmt(fmt, 1024, args);
 
         String start = buf;
-        SectionDetails currentSection = nextSection(start, 0, "");
+        SectionDetails currentSection = nextSection(start, 0);
         while (currentSection.found) {
             ColourEnum colourAttr = ColourEnum.COLOUR_WHITE;
             String smallBuf = currentSection.text();
@@ -162,7 +176,11 @@ public class TextOut {
             String next = currentSection.next();
 
             if (!tag.isEmpty()) {
-                colourAttr = ColourEnum.lookup(tag);
+                // C looks tags up by name only; lookup() would read one character as an index code
+                if (tag.length() == 1)
+                    colourAttr = ColourEnum.COLOUR_WHITE;
+                else
+                    colourAttr = ColourEnum.lookup(tag);
             }
             
             if (colourAttr == null)
@@ -172,86 +190,88 @@ public class TextOut {
 
             start = next;
 
-            currentSection = nextSection(start, 0, next);
+            currentSection = nextSection(start, 0);
         }
     }
 
     /**
-     * Finds the next printable section of {@code source} starting at {@code init}, splitting off
-     * any {@code {tagName}...{/}} markup as it goes, the Java port of the C original's
-     * {@code next_section} ({@code z-textblock.c}). C's {@code static bool next_section(...)}
-     * hands its result back through a set of {@code char **} out-parameters
-     * ({@code text}/{@code len}/{@code tag}/{@code taglen}/{@code end}); this bundles the same
-     * information into a {@link SectionDetails} record instead, one section per call.
+     * Finds the next printable section of {@code source}, starting at {@code init} and splitting
+     * off any {@code {tagName}...{/}} markup, the Java port of the C original's
+     * {@code next_section} ({@code z-textblock.c}). C hands its result back through
+     * out-parameters ({@code text}/{@code len}/{@code tag}/{@code taglen}/{@code end}); this
+     * returns one {@link SectionDetails} record for each call.
      *
-     * <p>{@code end} exists only for symmetry with the C signature's out-parameter shape - every
-     * return path overwrites it before it is read, so whatever the caller passes in is discarded.
+     * <p>A tag is an opening brace, then ASCII letters and whitespace (or nothing), then a closing
+     * brace. It counts only if a {@code {/}} follows it somewhere.
+     * <ul>
+     *     <li>A tag at the start of the text: the section runs to the first {@code {/}} after it,
+     *     {@link SectionDetails#tag} holds the name, and {@link SectionDetails#next} is what
+     *     follows the {@code {/}}. Tags do not nest, so a second opening tag before that
+     *     {@code {/}} is part of the text.</li>
+     *     <li>A tag further in: the section is the plain text before it, and
+     *     {@link SectionDetails#next} starts at its opening brace, so the following call reads it
+     *     again.</li>
+     * </ul>
      *
-     * <p>Mirrors C's outcomes clause for clause. A well-formed {@code {tag}} at the very start of
-     * the remaining text clips the section to run up to (not including) the matching {@code {/}},
-     * fills {@link SectionDetails#tag} with the name between the braces, and points
-     * {@link SectionDetails#next} past the {@code {/}}. A {@code {tag}} found further into the
-     * text instead returns only the plain text before it, with an empty tag, and
-     * {@link SectionDetails#next} pointing at the opening brace itself so the following call
-     * re-parses it.
+     * <p>The whole of the text comes back untagged, with {@link SectionDetails#next} empty, when
+     * the first tag has no {@code {/}} after it, when an opening brace is followed by nothing but
+     * letters and whitespace to the end, and when no tag is found at all.
      *
-     * <p>Three cases hand back the whole remaining text untagged, with {@link SectionDetails#next}
-     * empty: an opening tag with no matching {@code {/}} anywhere after it, an opening brace whose
-     * body runs off the end of {@code source} before a closing brace, and a source in which no
-     * valid tag is found at all. A tag body is valid only if it is made of letters and spaces up
-     * to the closing brace. An <em>invalid</em> body is not itself one of the three cases: the
-     * opening brace is skipped and the scan carries on to the next one, so a valid tag later in the
-     * text is still found, and the section returned is the plain text before it. An empty {@code
-     * source} substring returns {@link SectionDetails#found} {@code false}, matching C's
-     * {@code if (*text[0] == '\0') return false;}.
+     * <p>A brace followed by anything else is not a tag. The scan steps past that one brace and
+     * goes on, so a later tag is still found. A {@code {/}} with no tag before it is such a brace,
+     * and stays in the plain text.
      *
-     * <p>Function nextSection coded on 260910, commented in full on 261011.
+     * <p>Function nextSection coded on 260910, commented in full on 261231, updated on 261231 when
+     * the unused {@code end} parameter was removed.
      *
-     * @param source the full formatted string being scanned
-     * @param init   the offset into {@code source} to start scanning from
-     * @param end    unused as input - every return path overwrites it before it can be read
-     * @return the next section found; {@link SectionDetails#found} is {@code false} only when
-     * {@code source.substring(init)} is empty
+     * @param source the text to scan; {@link #textOutE} passes what is left of the formatted string
+     * @param init   the offset into {@code source} to start at; {@link #textOutE} always passes 0,
+     *               as C's {@code text_out_e} does
+     * @return the next section; {@link SectionDetails#found} is {@code false} only when there is
+     * nothing from {@code init} onwards
+     * @throws IndexOutOfBoundsException if {@code init} is negative or past the end of
+     *                                   {@code source}
      */
-    public SectionDetails nextSection(String source, int init, String end) {
+    private SectionDetails nextSection(String source, int init) {
         String tag = "";
         String text = source.substring(init);
 
         if (text.isEmpty())
             return new SectionDetails(false, text, tag, text);
 
-        // Does a '{' exist here ar all
-        int next = text.indexOf('{');
-        int lastOpenBrace = next;
+        // Does a '{' exist here at all?
+        int scanPosition = text.indexOf('{');
+        int lastOpenBrace = scanPosition;
 
-        while (next > -1 && next <= text.length()) {
-            next++;
-            if (next >= text.length())
+        while (scanPosition > -1 && scanPosition <= text.length()) {
+            scanPosition++;
+            if (scanPosition >= text.length())
                 return new SectionDetails(true, text, tag, "");
-            char character = text.charAt(next);
+            char character = text.charAt(scanPosition);
 
             // Loop through normal characters
             while (StringUtils.isAlpha(character) || StringUtils.isSpace(character)) {
-                next++;
-                if (next >= text.length()) {
+                scanPosition++;
+                if (scanPosition >= text.length()) {
                     // Tag runs out before closing brace, return up to the end of the line
                     return new SectionDetails(true, text, tag, "");
                 }
 
-                character = text.charAt(next);
+                character = text.charAt(scanPosition);
             }
 
             if (character == '}') {
                 // Check for a closing tag
-                boolean close = text.substring(next + 1).contains("{/}");
+                boolean close = text.substring(scanPosition + 1).contains("{/}");
 
                 if (close) {
                     // There is a closing tag - it's valid
+                    String end;
                     if (lastOpenBrace == 0) {
                         // The tag is at the start of the fragment
-                        tag = text.substring(lastOpenBrace + 1, next - lastOpenBrace);
+                        tag = text.substring(lastOpenBrace + 1, scanPosition - lastOpenBrace);
                         end = text.substring(text.indexOf("{/}") + 3);
-                        text = text.substring(next + 1, text.indexOf("{/}"));
+                        text = text.substring(scanPosition + 1, text.indexOf("{/}"));
                         return new SectionDetails(true, text, tag, end);
                     } else {
                         // Return the chunk up to this point
@@ -265,12 +285,13 @@ public class TextOut {
                     return new SectionDetails(true, text, tag, "");
                 }
             } else {
-                // Skip the invalid tag and move to the start of the next tag
-                next = lastOpenBrace + 1;
+                // Invalid tag: carry on from just past its '{'. Without the + 1 the search below
+                // finds the same '{' again and never ends
+                scanPosition = lastOpenBrace + 1;
             }
 
-            next = text.indexOf('{', next);
-            lastOpenBrace = next;
+            scanPosition = text.indexOf('{', scanPosition);
+            lastOpenBrace = scanPosition;
         }
 
         // Fell off the end of the string
@@ -278,65 +299,21 @@ public class TextOut {
     }
 
     /**
-     * States for a character-by-character walk over {@code {tag}...{/}} markup: whether the scan
-     * is currently inside an opening {@code {tag}}, inside a closing {@code {/}}, inside the
-     * tagged text between them, or in plain text outside any tag. Declared alongside
-     * {@link #nextSection} but not read or assigned anywhere in this class - {@link #nextSection}
-     * scans with plain string-index arithmetic (tracking {@code next} and {@code lastOpenBrace}
-     * directly) instead of stepping through named states, so this enum is currently unused dead
-     * code with no C cross-reference of its own; {@code next_section} ({@code z-textblock.c}) has
-     * no equivalent state enumeration either, since it too works by pointer arithmetic rather than
-     * an explicit state machine.
+     * One section of text found by {@link #nextSection}. It carries what C's {@code next_section}
+     * ({@code z-textblock.c}) writes through five out-parameters: {@code text}, {@code len},
+     * {@code tag}, {@code taglen} and {@code end}.
      *
-     * <p>Enum TagState coded on 260910, commented in full on 261011.
-     */
-    private enum TagState {
-        /**
-         * Scanning the body of an opening tag, between its <code>{</code> and its <code>}</code>.
-         *
-         * <p>Constant START_TAG coded on 260910, commented in full on 261011.
-         */
-        START_TAG,
-        /**
-         * Scanning a closing {@code {/}} marker.
-         *
-         * <p>Constant END_TAG coded on 260910, commented in full on 261011.
-         */
-        END_TAG,
-        /**
-         * Scanning the tagged text between a well-formed opening tag and its {@code {/}}.
-         *
-         * <p>Constant IN_TAG_TEXT coded on 260910, commented in full on 261011.
-         */
-        IN_TAG_TEXT,
-        /**
-         * Scanning plain text that falls outside any tag.
-         *
-         * <p>Constant IN_NORMAL_TEXT coded on 260910, commented in full on 261011.
-         */
-        IN_NORMAL_TEXT
-    }
-
-    /**
-     * One section of scanned text returned by {@link #nextSection}, the Java replacement for the
-     * cluster of {@code char **}/{@code size_t *} out-parameters C's {@code next_section}
-     * ({@code z-textblock.c}) writes its result through ({@code text}/{@code len}/
-     * {@code tag}/{@code taglen}/{@code end}), bundled here as a single return value instead of
-     * five separate out-parameters.
+     * <p>Record SectionDetails coded on 260910, commented in full on 261231.
      *
-     * <p>Record SectionDetails coded on 260910, commented in full on 261011.
-     *
-     * @param found whether a section was found at all; {@code false} only when the source scanned
-     *              was empty, matching C's {@code if (*text[0] == '\0') return false;}
-     * @param text  the printable text of this section, with any surrounding {@code {tag}...{/}}
-     *              markup already stripped off - C's {@code text}/{@code len} pair
-     * @param tag   the tag name found between the braces when this section opened with a
-     *              well-formed {@code {tag}}, or the empty string when the section is untagged -
-     *              C's {@code tag}/{@code taglen} pair, with C's {@code NULL} represented here as
-     *              {@code ""}
-     * @param next  the remaining unscanned text to resume scanning from on the following call -
-     *              C's {@code end} pointer, represented here as the substring it would point into
-     *              rather than as a pointer
+     * @param found whether a section was found; {@code false} only when there was nothing left to
+     *              scan
+     * @param text  the text to print, C's {@code text} and {@code len}. A tagged section has its
+     *              own tag and {@code {/}} removed; an untagged one can still hold braces
+     * @param tag   the name between the braces of the tag that opened this section, C's
+     *              {@code tag} and {@code taglen}. The empty string stands for C's {@code NULL},
+     *              so an untagged section and an empty <code>{}</code> tag look the same
+     * @param next  what is left to scan, C's {@code end} pointer held as the substring it would
+     *              point to
      */
     private record SectionDetails(boolean found, String text, String tag, String next) {
     }

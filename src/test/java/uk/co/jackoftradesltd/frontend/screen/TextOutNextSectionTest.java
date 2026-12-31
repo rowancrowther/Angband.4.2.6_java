@@ -18,12 +18,11 @@
 package uk.co.jackoftradesltd.frontend.screen;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.lang.reflect.Method;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link TextOut#nextSection}, checked against C's {@code next_section}
@@ -31,9 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * function directly, not from the Java port, so a test passing only proves the port matches the
  * original - not that the port is internally consistent.
  *
- * <p>{@code nextSection} returns a private {@code TextOut.SectionDetails} record, so its four
- * components ({@code found}/{@code text}/{@code tag}/{@code next}) are read back through
- * reflection rather than named directly.
+ * <p>{@code nextSection} is private and returns a private {@code TextOut.SectionDetails} record, so
+ * it is called, and the record's four components ({@code found}/{@code text}/{@code tag}/
+ * {@code next}) are read back, through reflection.
+ *
+ * <p>The tests with an invalid tag have a time limit, because a search that restarts on the
+ * invalid tag's own brace never ends. They run on a thread of their own, as the endless loop does
+ * not answer an interrupt.
  *
  * @author Rowan Crowther
  */
@@ -155,11 +158,27 @@ class TextOutNextSectionTest {
     }
 
     /**
+     * A {@code {tag}} with no {@code {/}} after it, found after some plain text: C's
+     * {@code close == NULL} branch does not look at where the tag starts, so the text before it
+     * is not split off.
+     */
+    @Test
+    void aTagWithNoClosingTagAfterPlainTextIsOneWholeChunk() {
+        Section s = section("abc {red}def");
+
+        assertTrue(s.found);
+        assertEquals("abc {red}def", s.text);
+        assertEquals("", s.tag);
+        assertEquals("", s.next);
+    }
+
+    /**
      * A {@code {} followed by something other than a letter or space before any closing
      * {@code }} is an invalid tag - C skips past it and keeps scanning for another
      * {@code {}. With none left, this falls through to the same default as plain text.
      */
     @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void anInvalidTagBodyIsSkippedAndTreatedAsPlainText() {
         Section s = section("{1red} rest");
 
@@ -176,6 +195,7 @@ class TextOutNextSectionTest {
      * plain text.
      */
     @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void anInvalidTagIsSkippedAndScanningContinuesToTheNextBrace() {
         Section s = section("{1x}{ok}there{/}rest");
 
@@ -188,12 +208,12 @@ class TextOutNextSectionTest {
     /**
      * An invalid tag whose body consumes letters before running into another {@code {}
      * (rather than an immediate non-letter): C resumes its {@code {} search from just past
-     * the discarded tag's own opening brace, not from wherever the letter scan stopped, so
-     * the second {@code {} is still found and re-parsed as a fresh candidate - regression
-     * coverage for the fix at {@code TextOut.java:227}, where resuming from the scan-stop
-     * position instead skipped straight past the second {@code {} and lost the tag.
+     * the discarded tag's own opening brace, so the second {@code {} is still found and
+     * re-parsed as a fresh candidate - regression coverage for a fix to the invalid-tag branch
+     * of {@link TextOut#nextSection}, which once resumed too far on and lost the tag.
      */
     @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void anInvalidTagWithLettersBeforeAnotherBraceStillFindsThatBrace() {
         Section s = section("{ab{ok}text{/}");
 
@@ -201,6 +221,22 @@ class TextOutNextSectionTest {
         assertEquals("{ab", s.text);
         assertEquals("", s.tag);
         assertEquals("{ok}text{/}", s.next);
+    }
+
+    /**
+     * A {@code {/}} with no tag open before it: the {@code /} is neither a letter nor a space, so
+     * C skips it as an invalid tag, and it is printed as part of the plain text before the next
+     * valid one.
+     */
+    @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void aStrayClosingTagIsPlainText() {
+        Section s = section("a{/}b {red}c{/}");
+
+        assertTrue(s.found);
+        assertEquals("a{/}b ", s.text);
+        assertEquals("", s.tag);
+        assertEquals("{red}c{/}", s.next);
     }
 
     private boolean found(String source) {
@@ -213,9 +249,9 @@ class TextOutNextSectionTest {
 
     private Section invoke(String source) {
         try {
-            Method nextSection = TextOut.class.getDeclaredMethod("nextSection", String.class, int.class, String.class);
+            Method nextSection = TextOut.class.getDeclaredMethod("nextSection", String.class, int.class);
             nextSection.setAccessible(true);
-            Object details = nextSection.invoke(textOut, source, 0, "");
+            Object details = nextSection.invoke(textOut, source, 0);
 
             return new Section(
                     (boolean) component(details, "found"),

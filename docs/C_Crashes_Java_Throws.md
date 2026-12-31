@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`; amended 2026-12-22: added the missing `spell-noun:` case in `realm.txt`; amended 2026-12-22: added the template with no `D:` line in `room_template.txt`)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`; amended 2026-12-22: added the missing `spell-noun:` case in `realm.txt`; amended 2026-12-22: added the template with no `D:` line in `room_template.txt`; amended 2026-12-31: added the colour tag of 16 letters or more in `TextOut.textOutE`)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -155,6 +155,16 @@
 - **Reach:** none in the shipped `room_template.txt`. Hand-edited and modded files only.
 - **Pin:** `noLayoutWithRowsIsRefusedHereWhereCCrashes` in `RoomProfileAssemblerTest` and `aRecordWithNoMapIsRefusedHereWhereCCrashes` in `RoomProfileReaderTest`.
 - **Write-up:** the class Javadoc in `RoomProfileAssembler.java`, and `docs/Accepted_Deviations.md`, section "Room template", for the row count of 0.
+
+### A colour tag of 16 letters or more, in `TextOut.textOutE`
+
+- **C:** `text_out_e` (`z-textblock.c`) copies the tag into a `char tagbuffer[16]` after `assert(taglen < 16)`, so a longer tag ends the game. With asserts compiled out, the copy runs past the end of the buffer. Read from the source, not run.
+  - `{abcdefghijklmnop}text{/}`    C stops, Java prints "text" in white
+- **Java:** `TextOut.textOutE` has no limit on the length of a tag. A tag that names no colour is white.
+- **Ruling:** do not throw; print in white. Decided 2026-12-31, on the onceover of `TextOut.java`: a wrong colour name should not stop the display.
+- **Reach:** none in the shipped text. Hand-edited and modded files only.
+- **Pin:** `aTagOfSixteenLettersIsWhiteHereWhereCCrashes` in `TextOutETest`.
+- **Write-up:** `docs/Accepted_Deviations.md`, section "Coloured text".
 
 ## Cases where C does not crash in Java's terms yet
 

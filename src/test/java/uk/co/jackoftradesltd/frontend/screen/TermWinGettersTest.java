@@ -23,9 +23,7 @@ import org.junit.jupiter.api.Timeout;
 
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link TermWin#getCu}, {@link TermWin#getCx} and {@link TermWin#getCy}: the port of
@@ -35,9 +33,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>The default-state test is derived from C, not the Java implementation: {@code Term->scr}
  * is allocated with {@code mem_zalloc(sizeof(term_win))} and {@code term_win_init} never
- * touches {@code cu}/{@code cx}/{@code cy}/{@code cnx}/{@code cny} ({@code [C] src/ui-term.c}
- * lines 2919-2928 and 353-372), so a freshly initialised window is zeroed - cursor at
- * {@code (0, 0)}, usable.
+ * touches {@code cu}/{@code cx}/{@code cy}/{@code cnx}/{@code cny} ({@code [C] src/ui-term.c}),
+ * so a freshly initialized window is zeroed - cursor at {@code (0, 0)}, usable.
+ *
+ * <p>Class TermWinGettersTest coded before 261231, comment updated on 261231.
  *
  * @author Rowan Crowther
  */
@@ -53,8 +52,11 @@ class TermWinGettersTest {
     }
 
     /**
-     * A freshly initialised window has its cursor at {@code (0, 0)} and usable - C never
-     * writes these fields itself, relying on {@code mem_zalloc} zeroing them.
+     * A freshly initialized window has its cursor at {@code (0, 0)} and usable - C's
+     * {@code term_win_init} never writes these fields, relying on {@code mem_zalloc} zeroing them.
+     *
+     * <p>Function aFreshWindowHasTheCursorAtOriginAndUsable coded before 261231, comment updated on
+     * 261231.
      */
     @Test
     void aFreshWindowHasTheCursorAtOriginAndUsable() {

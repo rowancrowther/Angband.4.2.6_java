@@ -28,9 +28,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * and {@code text_out_c} ({@code [C] src/z-textblock.c}): both format into a fixed
  * {@code char buf[1024]} via {@code vstrnfmt(buf, sizeof(buf), fmt, vp)}, which leaves output
  * shorter than the buffer untouched and truncates only text that would overrun it, to 1023
- * characters ({@code max - 1} per {@code [C] src/z-form.c}'s own doc comment for
+ * bytes ({@code max - 1} per {@code [C] src/z-form.c}'s own doc comment for
  * {@code vstrnfmt}), before making a single {@code text_out_hook} call - {@code text_out}
  * always in {@code COLOUR_WHITE}, {@code text_out_c} in whichever colour it is given.
+ *
+ * <p>The limits here are tested with ASCII text, where one character is one byte.
+ * {@code StringUtilsTest} covers accented letters, which take two bytes or more.
  *
  * @author Rowan Crowther
  */
@@ -40,7 +43,7 @@ class TextOutTest {
     private final TextOut textOut = new TextOut(null, hook);
 
     /**
-     * An ordinary formatted string, well under the 1024-character buffer, is written
+     * An ordinary formatted string, well under the 1024-byte buffer, is written
      * unchanged and in exactly one hook call - matching C leaving a short
      * {@code vstrnfmt} result untouched.
      */
@@ -78,7 +81,7 @@ class TextOutTest {
     }
 
     /**
-     * A formatted string of exactly 1023 characters - {@code max - 1} for the 1024-byte
+     * A formatted string of exactly 1023 bytes - {@code max - 1} for the 1024-byte
      * buffer - is the longest string that still passes through whole.
      */
     @Test
@@ -92,8 +95,8 @@ class TextOutTest {
     }
 
     /**
-     * A formatted string of exactly 1024 characters is one over the limit and loses its
-     * last character - C's {@code vstrnfmt} keeps {@code min(max - 1, strlen(str))} bytes.
+     * A formatted string of exactly 1024 bytes is one over the limit and loses its
+     * last one - C's {@code vstrnfmt} keeps {@code min(max - 1, strlen(str))} bytes.
      */
     @Test
     void aStringOfMaxCharactersLosesItsLastCharacter() {
@@ -106,7 +109,7 @@ class TextOutTest {
     }
 
     /**
-     * A formatted string well past the limit is truncated to the same 1023 characters,
+     * A formatted string well past the limit is truncated to the same 1023 bytes,
      * not merely clipped by however much it overran.
      */
     @Test
@@ -117,6 +120,31 @@ class TextOutTest {
 
         assertEquals(1023, hook.string.length());
         assertEquals(input.substring(0, 1023), hook.string);
+    }
+
+    /**
+     * {@code text_out_c} hands the buffer straight to the hook, so only {@code text_out_e} reads
+     * colour markup.
+     */
+    @Test
+    void colourMarkupIsNotReadOutsideTextOutE() {
+        textOut.textOut("{red}x{/}");
+
+        assertEquals(1, hook.callCount);
+        assertEquals(ColourEnum.COLOUR_WHITE, hook.colour);
+        assertEquals("{red}x{/}", hook.string);
+    }
+
+    /**
+     * {@code text_out_c} calls the hook whatever the buffer holds, so an empty string is still one
+     * call.
+     */
+    @Test
+    void anEmptyStringIsStillOneCall() {
+        textOut.textOutC(ColourEnum.COLOUR_RED, "");
+
+        assertEquals(1, hook.callCount);
+        assertEquals("", hook.string);
     }
 
     private static class RecordingTextOutHook implements TextOutHook {

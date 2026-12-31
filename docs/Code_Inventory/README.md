@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7305 items.
-- Checked (every one of the four boxes ticked): 273 of 633 files, 2271 of 7305 items.
+- Checked (every one of the four boxes ticked): 274 of 633 files, 2273 of 7305 items.
 
 ## Packages
 
@@ -88,7 +88,7 @@
 - [x] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [x] [`frontend/globals`](frontend_globals.md) — 1 files, 11 items
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
-- [ ] [`frontend/screen`](frontend_screen.md) — 5 files, 149 items
+- [x] [`frontend/screen`](frontend_screen.md) — 5 files, 149 items
 - [ ] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [ ] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 36 items
 - [ ] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 3 files, 46 items
@@ -149,15 +149,11 @@
 
 ## Last merge
 
-- 9087 ticked boxes carried over onto matching items.
+- 9095 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_screen.md → Window.java → Window.area
-- frontend_screen.md → Window.java → Window.Window()
-- frontend_screen.md → Window.java → Window.getArea()
-- frontend_screen.md → Window.java → Window.show(Frame)
-- frontend_screen.md → Window.java → Window.getCharacterWidth()
-- frontend_screen.md → Window.java → Window.getCharacterHeight()
+- frontend_screen_enums.md → Sidebar.java → Sidebar
+- frontend_screen_enums.md → Sidebar.java → Sidebar constants

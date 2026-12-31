@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 633 files, 7306 items.
-- Checked (every one of the four boxes ticked): 271 of 633 files, 2262 of 7306 items.
+- 633 files, 7305 items.
+- Checked (every one of the four boxes ticked): 273 of 633 files, 2271 of 7305 items.
 
 ## Packages
 
@@ -88,7 +88,7 @@
 - [x] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [x] [`frontend/globals`](frontend_globals.md) — 1 files, 11 items
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
-- [ ] [`frontend/screen`](frontend_screen.md) — 5 files, 150 items
+- [ ] [`frontend/screen`](frontend_screen.md) — 5 files, 149 items
 - [ ] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [ ] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 36 items
 - [ ] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 3 files, 46 items
@@ -149,24 +149,15 @@
 
 ## Last merge
 
-- 9051 ticked boxes carried over onto matching items.
-- 3 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticks dropped
-
-- frontend_screen.md → TextOut.java → TextOut.nextSection(String, int, String)#1
-- frontend_screen.md → TextOut.java → TextOut.TagState#1
-- frontend_screen.md → TextOut.java → TextOut.TagState constants#1
+- 9087 ticked boxes carried over onto matching items.
+- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_colour.md → Colour.java → Colour.colourTable
-- frontend_screen.md → TextOut.java → TextOut
-- frontend_screen.md → TextOut.java → TextOut.term
-- frontend_screen.md → TextOut.java → TextOut.textOutHook
-- frontend_screen.md → TextOut.java → TextOut.TextOut(Term, TextOutHook)
-- frontend_screen.md → TextOut.java → TextOut.textOut(String, Object...)
-- frontend_screen.md → TextOut.java → TextOut.textOutC(ColourEnum, String, Object...)
-- frontend_screen.md → TextOut.java → TextOut.textOutE(String, Object...)
-- frontend_screen.md → TextOut.java → TextOut.SectionDetails
+- frontend_screen.md → Window.java → Window.area
+- frontend_screen.md → Window.java → Window.Window()
+- frontend_screen.md → Window.java → Window.getArea()
+- frontend_screen.md → Window.java → Window.show(Frame)
+- frontend_screen.md → Window.java → Window.getCharacterWidth()
+- frontend_screen.md → Window.java → Window.getCharacterHeight()

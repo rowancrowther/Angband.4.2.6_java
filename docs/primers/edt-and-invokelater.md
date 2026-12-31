@@ -30,8 +30,8 @@ what actually ends the process (`thread-lifecycle-and-shutdown.md`'s territory).
 
 ## Direction 1: painting must hop
 
-Every Swing method that reads or writes component state must be called on the EDT. `Window.clear()`, laying the frame
-out again, setting the character grid on a panel — all of it.
+Every Swing method that reads or writes component state must be called on the EDT. Setting a window's title, laying the
+frame out again, setting the character grid on a panel — all of it.
 
 `SplashScreen`'s own Javadoc already confesses the problem:
 

@@ -58,8 +58,9 @@ It assumes that it can be launched from a terminal.
     4. On "stopped" it queues the window disposal onto the EDT and returns, ending the thread.
     5. A UIMessage that is not a close request means the wiring is wrong, so it throws rather than being dropped
        silently.
-    6. The painting is not done here. Window.display and SplashScreen's methods each do their own invokeLater, so the
-       hop onto the EDT is a property of the painting call rather than something this loop has to remember.
+    6. The painting is not done here. The title screen and the notes are written into the Screen on this thread, and
+       Window.show hands the EDT a finished copy with its own invokeLater, so the hop onto the EDT is a property of the
+       painting call rather than something this loop has to remember.
 13. If building the front end, init or the loop throws a RuntimeException, or init fails in any way, the UI body catches
     it, sends "saveAndStop" so the core is not left waiting for a front end that no longer exists, and calls System.exit:
     status 0 for a clean quit, -1 for anything else. A finally disposes the windows on the ordinary path, and after a

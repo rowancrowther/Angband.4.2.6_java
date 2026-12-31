@@ -29,6 +29,7 @@ import uk.co.jackoftradesltd.frontend.screen.grid.Frame;
 import javax.swing.*;
 import java.awt.*;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -47,6 +48,8 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  *
  * <p>{@code display} has no public accessor, so it is read here by reflection, the same pattern
  * {@code JPanelAreaPutTest} uses.
+ *
+ * <p>Class WindowShowTest coded before 261231, updated on 261231 with the thread and repaint check.
  *
  * @author Rowan Crowther
  */
@@ -126,5 +129,97 @@ class WindowShowTest {
         AngbandDisplayCharacter[][] gridCells = cellsOf(grid);
         AngbandDisplayCharacter[][] painted = display(window.getArea());
         assertSame(gridCells[0], painted[0]);
+    }
+
+    /**
+     * {@code show} called off the EDT installs the grid and then asks for a repaint, both on the
+     * EDT. The repaint is what makes the new grid visible, as {@code Term_fresh()} does at the end
+     * of C's {@code splashscreen_note()} ({@code [C] src/ui-display.c}).
+     *
+     * <p>Function showInstallsTheGridAndRepaintsOnTheEdt coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void showInstallsTheGridAndRepaintsOnTheEdt() throws Exception {
+        RecordingPanel panel = new RecordingPanel();
+        window.add(panel);
+        flushEventQueue();
+        panel.calls.clear();
+
+        window.show(new Frame(new CellGrid(24, 80), List.of()));
+        flushEventQueue();
+
+        assertEquals(List.of("setChars on the EDT", "repaint on the EDT"), panel.calls);
+    }
+
+    /**
+     * Two frames shown one after the other leave the second on screen, as the last
+     * {@code Term_fresh()} does in C.
+     *
+     * <p>Function theLastFrameShownWins coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void theLastFrameShownWins() throws Exception {
+        CellGrid first = new CellGrid(24, 80);
+        first.set(3, 4, new AngbandDisplayCharacter('a', ColourEnum.COLOUR_WHITE));
+        CellGrid second = new CellGrid(24, 80);
+        second.set(3, 4, new AngbandDisplayCharacter('b', ColourEnum.COLOUR_WHITE));
+
+        window.show(new Frame(first, List.of()));
+        window.show(new Frame(second, List.of()));
+        flushEventQueue();
+
+        assertEquals('b', display(window.getArea())[3][4].getCharacter());
+    }
+
+    /**
+     * A panel that notes each {@code setChars} and {@code repaint} call, and which thread made it.
+     *
+     * <p>Class RecordingPanel coded on 261231, commented in full on 261231.
+     */
+    private static class RecordingPanel extends SwingUI.JPanelArea {
+        /**
+         * The calls seen, oldest first. Null while the superclass constructor runs, which may itself
+         * ask for a repaint.
+         *
+         * <p>Field calls coded on 261231, commented in full on 261231.
+         */
+        private final List<String> calls = new ArrayList<>();
+
+        /**
+         * Notes one call.
+         *
+         * <p>Function note coded on 261231, commented in full on 261231.
+         *
+         * @param call the name of the method called
+         */
+        private void note(String call) {
+            if (calls != null)
+                calls.add(call + (SwingUtilities.isEventDispatchThread() ? " on the EDT" : " off the EDT"));
+        }
+
+        /**
+         * Notes the call, then installs the grid as usual.
+         *
+         * <p>Function setChars coded on 261231, commented in full on 261231.
+         *
+         * @param display the replacement grid
+         */
+        @Override
+        public void setChars(AngbandDisplayCharacter[][] display) {
+            note("setChars");
+            super.setChars(display);
+        }
+
+        /**
+         * Notes the call, then repaints as usual.
+         *
+         * <p>Function repaint coded on 261231, commented in full on 261231.
+         */
+        @Override
+        public void repaint() {
+            note("repaint");
+            super.repaint();
+        }
     }
 }

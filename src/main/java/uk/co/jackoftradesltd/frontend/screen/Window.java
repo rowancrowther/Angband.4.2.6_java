@@ -23,49 +23,49 @@ import uk.co.jackoftradesltd.frontend.screen.grid.Frame;
 import javax.swing.*;
 import java.awt.*;
 
-/// One game window: a frame wrapped around a single character grid. This is the Java counterpart
-/// of the native window handle a C front end's `term_data` holds beside its `term` -
-/// `HWND w` for the Windows front end (`[C] src/win/win-term.h`), or
-/// `WINDOW *win` for curses (`[C] src/main-gcu.c`). [TermData] is where a
-/// `Window` and a [Term] meet, each in its own field; this class is not a stand-in
-/// for [Term] and holds no reference back to one.
-///
-/// The frame holds exactly one `JPanelArea`, captured by [#add] as it goes in so the
-/// rest of the front end can reach the grid without walking the component tree. C's
-/// `term_data` array is a fixed eight (`ANGBAND_TERM_MAX`) - a main window plus
-/// subwindows - so more of these are expected; nothing here assumes it is the only one.
-///
-/// Everything on this class is Swing, so every method belongs on the event dispatch thread.
-/// {@code clear()} in particular is currently reached from the game thread through
-/// `SplashScreen`, which is a bug in the caller rather than here.
-///
-/// @author Rowan Crowther
+/**
+ * One game window: a frame wrapped around a single character grid. This is the Java counterpart of
+ * the native window handle a C front end's {@code term_data} holds beside its {@code term}:
+ * {@code HWND w} for Windows ({@code [C] src/win/win-term.h}), or {@code WINDOW *win} for curses
+ * ({@code [C] src/main-gcu.c}). {@link TermData} is where a {@code Window} and a {@link Term} meet,
+ * each in its own field; this class is not a stand-in for {@link Term} and holds no reference back
+ * to one.
+ *
+ * <p>The frame holds one {@code JPanelArea}, captured by {@link #add(Component)} as it goes in, so
+ * the front end can reach the grid without walking the component tree.
+ *
+ * <p>A C front end keeps its {@code term_data} in a fixed array of {@code MAX_TERM_DATA}, a main
+ * window plus subwindows. The size is the front end's own: eight for Windows and X11, six for
+ * curses. So more of these are expected, and nothing here assumes it is the only one.
+ *
+ * <p>This is a Swing component, so its methods belong on the event dispatch thread (EDT).
+ * {@link #show} is the exception: it is called from the UI thread and hops to the EDT itself.
+ *
+ * <p>Class Window coded before 261231, comment updated on 261231.
+ *
+ * @author Rowan Crowther
+ */
 public class Window extends JFrame {
     /**
      * The character grid this window displays, captured by {@link #add}. Null until a
      * {@code JPanelArea} has been added, which {@code SwingUI.init} does during start-up.
+     *
+     * <p>{@link #show}, {@link #getCharacterWidth()} and {@link #getCharacterHeight()} all read it
+     * without a null check, so each depends on that addition having happened.
+     *
+     * <p>Field area coded before 261231, commented in full on 261231.
      */
     private SwingUI.JPanelArea area;
 
     /**
      * Build an empty window with a placeholder title. Nothing is sized, laid out or shown here -
-     * {@code SwingUI.init} does all of that once it has measured the font.
+     * {@code SwingUI.init} does all of that once it has measured the font, and replaces the title
+     * with the game's build identifier. The new window has no character grid.
+     *
+     * <p>Constructor Window coded before 261231, commented in full on 261231.
      */
     public Window() {
         super("Welcome");
-    }
-
-    /**
-     * Put a string in the window's title bar.
-     *
-     * <p>Chrome, not game display - the grid is where the game is drawn. Named for what it will
-     * eventually be rather than what it does: this is the hook C's {@code Term_xtra(TERM_XTRA_TITLE)}
-     * fills in.
-     *
-     * @param string the title to show
-     */
-    public void displayString(String string) {
-        super.setTitle(string);
     }
 
     /**
@@ -78,6 +78,12 @@ public class Window extends JFrame {
      * <p>Only the last grid added is kept: a second one silently replaces the reference, though the
      * component itself is still added. That is fine while a window holds exactly one grid, which is
      * the arrangement {@code SwingUI.init} builds.
+     *
+     * <p>Only this one-argument form captures the grid. A grid added through another overload, such
+     * as {@code add(grid, BorderLayout.CENTER)}, goes into the window but leaves {@link #getArea()}
+     * unchanged, so a first grid added that way leaves it {@code null} and {@link #show} fails.
+     *
+     * <p>Function add coded before 261231, comment updated on 261231.
      *
      * @param comp the component to add; kept as this window's grid if it is a {@code JPanelArea}
      * @return the component argument, as {@code Container.add} contracts
@@ -92,9 +98,15 @@ public class Window extends JFrame {
     }
 
     /**
-     * The character grid this window displays.
+     * The character grid this window displays, for a caller that writes into it directly rather
+     * than handing over a whole {@link Frame} - {@code SplashScreen.splashScreenBirthNote} does.
+     * This is the live panel, not a copy. It has no C function behind it: a C front end reads the
+     * window handle out of its {@code term_data} directly.
      *
-     * @return the grid, or {@code null} if none has been added yet
+     * <p>Function getArea coded before 261231, commented in full on 261231.
+     *
+     * @return the grid last added through {@link #add(Component)}, or {@code null} if there has
+     *         been none
      */
     public SwingUI.JPanelArea getArea() {
         return area;
@@ -112,9 +124,18 @@ public class Window extends JFrame {
      * written to again once published ({@code CellGrid.getCells()}'s own Javadoc names this method
      * as the one caller that discipline covers). Deferred onto the event dispatch thread with
      * {@link SwingUtilities#invokeLater}, since every caller today runs on a channel-processing
-     * thread, not the EDT - the hop {@code clear()}'s caller skips.
+     * thread, not the EDT. The call therefore returns before anything is painted.
      *
-     * <p>Function show coded before 260916, commented in full on 260916.
+     * <p>The whole grid is replaced and repainted on every call. C's {@code Term_fresh()}
+     * ({@code [C] src/ui-term.c}) instead returns early when nothing has changed and otherwise
+     * redraws only what has; none of that is carried over. Calls made from one thread are applied
+     * in the order they were made, so the last frame shown is the one left on screen.
+     *
+     * <p>A failure happens later, on the event dispatch thread, and never reaches the caller: a
+     * {@link NullPointerException} if no grid has been added, or the
+     * {@link IllegalStateException} that {@code setChars} throws for a grid of the wrong size.
+     *
+     * <p>Function show coded before 260916, commented in full on 261231.
      *
      * @param frame the screen snapshot to paint; its grid replaces the window's current one
      */
@@ -137,9 +158,13 @@ public class Window extends JFrame {
      * reads the {@link Term} fields set by {@link Term#termInit} rather than asking the
      * window. Currently has no caller of its own.
      *
-     * <p>Function getCharacterWidth coded on 260909, commented in full on 260909.
+     * <p>C answers {@code 80} when its global {@code Term} pointer is unset. There is no such
+     * fallback here: a window with no grid added has nothing to ask, and the call throws.
+     *
+     * <p>Function getCharacterWidth coded on 260909, commented in full on 261231.
      *
      * @return the number of character columns in this window's grid
+     * @throws NullPointerException if no grid has been added
      */
     public int getCharacterWidth() {
         return area.getDisplayWidth();
@@ -148,11 +173,14 @@ public class Window extends JFrame {
     /**
      * This window's character grid height, in rows - the counterpart
      * {@link #getCharacterWidth()} describes, delegating to
-     * {@link SwingUI.JPanelArea#getDisplayHeight()}.
+     * {@link SwingUI.JPanelArea#getDisplayHeight()}. It is the other half of
+     * {@code Term_get_size} ({@code [C] src/ui-term.c}), whose fallback of {@code 24} for an unset
+     * {@code Term} has no counterpart here either. Currently has no caller of its own.
      *
-     * <p>Function getCharacterHeight coded on 260909, commented in full on 260909.
+     * <p>Function getCharacterHeight coded on 260909, commented in full on 261231.
      *
      * @return the number of character rows in this window's grid
+     * @throws NullPointerException if no grid has been added
      */
     public int getCharacterHeight() {
         return area.getDisplayHeight();

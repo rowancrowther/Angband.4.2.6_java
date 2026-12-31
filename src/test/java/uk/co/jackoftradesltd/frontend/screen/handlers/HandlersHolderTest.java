@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code prt_str}/{@code prt_int}/{@code prt_wis}/{@code prt_dex}/{@code prt_con} wrappers, and the
  * {@code side_handlers[]} initializer). All of these are private static
  * methods with no public
- * entry point yet - {@link SideHandler#getResult} is never invoked from anywhere in the port today
+ * entry point yet - {@link SideHandler#draw} is never invoked from anywhere in the port today
  * - so this test reaches them the same way {@code PlayerIsImmuneTest} reaches
  * {@link uk.co.jackoftradesltd.middle.player.Player}'s private fields: reflectively, with
  * {@code setAccessible(true)}.
@@ -588,7 +588,7 @@ class HandlersHolderTest {
             if (expected[index] == null) {
                 assertNull(hook.get(handler), "row " + index + " has no hook in C");
             } else {
-                handler.getResult(index, 0);
+                handler.draw(index, 0);
                 assertEquals(expected[index], text(index, 0, expected[index].length()), "row " + index);
             }
         }

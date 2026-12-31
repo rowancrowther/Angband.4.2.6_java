@@ -271,58 +271,58 @@
 ## [`SideHandler.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/handlers/SideHandler.java)
 
 ### **`SideHandler`** — *public class (top-level)*
-  - Outline: The Java port of C's anonymous `side_handler_t` struct (`[C] ui-display.c`), which pairs a sidebar-row drawing hook with the priority that decides whether it is drawn when space is tight and the `game_event_type` that triggers it.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`SideHandler.hook`** → `HandlersHolder.PrtFunction<Integer,Integer>` — *private field*
+  - Outline: The Java port of C's `side_handler_t` struct (`[C] ui-display.c`), which pairs a sidebar-row drawing hook with the priority that decides whether it is drawn when space is tight and the `game_event_type` that triggers it.
+  - Coded: on 260927 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`SideHandler.hook`** → `HandlersHolder.PrtFunction<Integer,Integer>` — *private final field*
   - Outline: The drawing hook itself - the port of C's `void (*hook)(int, int)` function pointer.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`SideHandler.priority`** → `int` — *private field*
+  - Coded: on 260927 · Commented: in full 260927 · Later edits: 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`SideHandler.priority`** → `int` — *private final field*
   - Outline: The display priority - the port of C's `int priority`.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`SideHandler.type`** → `GameEventType` — *private field*
-  - Outline: The redraw event this hook answers - the port of C's `game_event_type type`, the `PR_*` flag `side_handlers[]`'s row corresponds to.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260927 · Commented: in full 260927 · Later edits: 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`SideHandler.type`** → `GameEventType` — *private final field*
+  - Outline: The redraw event this hook answers - the port of C's `game_event_type type`, one of the `EVENT_*` values.
+  - Coded: on 260927 · Commented: in full 260927 · Later edits: 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SideHandler.SideHandler(HandlersHolder.PrtFunction<Integer,Integer>, int, GameEventType)`** — *public constructor*
   - Outline: Builds one row of the sidebar handler table - the port of populating one entry of C's `side_handlers[]` initializer (`[C] ui-display.c`), in the same (hook, priority, type) order the C struct literal lists them in.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260927 · Commented: in full 260927 · Later edits: 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SideHandler.getPriority()`** → `int` — *public method*
-  - Outline: Reads the display priority last set by the constructor.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`SideHandler.getResult(Integer, Integer)`** → `void` — *public method*
-  - Outline: Invokes this row's drawing hook at the given row and column, for its side effect of writing to the terminal - the port of C's `side_handlers[i].hook(row, col)` dispatch (`[C] ui-display.c`).
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reads this row's display priority, the port of reading C's `hnd->priority` in `update_sidebar` (`[C] ui-display.c`).
+  - Coded: on 260927 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`SideHandler.draw(Integer, Integer)`** → `void` — *public method*
+  - Outline: Invokes this row's drawing hook at the given row and column, for its side effect of writing to the terminal - the port of the `hnd->hook(row, 0)` call in C's `update_sidebar` (`[C] ui-display.c`), which always passes column `0`.
+  - Coded: on 260927 · Commented: in full 260927 · Later edits: 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`SideHandler.getType()`** → `GameEventType` — *public method*
-  - Outline: Reads the redraw event type last set by the constructor.
-  - Coded: on 260927 · Commented: in full 260927
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Reads the event this row redraws on, the port of reading C's `hnd->type`.
+  - Coded: on 260927 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

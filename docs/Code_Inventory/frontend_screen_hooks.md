@@ -111,19 +111,19 @@
 ## [`TermNukeHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermNukeHook.java)
 
 ### **`TermNukeHook`** — *public interface (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Does whatever a front end needs done when a terminal is shut down, such as removing its window or restoring the display.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermNukeHook.termNuke(Term)`** → `void` — *method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Clean up the front end's side of the given terminal.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermPictHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermPictHook.java)
 

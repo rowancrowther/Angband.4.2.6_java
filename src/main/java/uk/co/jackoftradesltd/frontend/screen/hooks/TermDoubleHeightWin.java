@@ -19,7 +19,7 @@ package uk.co.jackoftradesltd.frontend.screen.hooks;
 
 public class TermDoubleHeightWin implements TermDoubleHeightHook {
     @Override
-    public boolean isDoubleHeight(int attr, char character) {
+    public boolean isDoubleHeight(int attr, int character) {
         return false;
     }
 }

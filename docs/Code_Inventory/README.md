@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7317 items.
-- Checked (every one of the four boxes ticked): 282 of 642 files, 2347 of 7317 items.
+- Checked (every one of the four boxes ticked): 284 of 642 files, 2351 of 7317 items.
 
 ## Packages
 
@@ -149,11 +149,6 @@
 
 ## Last merge
 
-- 9391 ticked boxes carried over onto matching items.
+- 9407 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_screen_hooks.md → TermCursorHook.java → TermCursorHook
-- frontend_screen_hooks.md → TermCursorHook.java → TermCursorHook.drawCursor(int, int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

@@ -17,9 +17,9 @@ written, not before.
 
 ---
 
-## Chapter 0 — The big map ⬅ *next*
+## Chapter 0 — The big map  *DONE*
 
-The whole-game view everything else hangs off. How does C Angband actually run?
+The whole-game view everything else hangs off. How does C Angband actually run? *DONE*
 
 - [x] **The big map**: Rowan writes it — init chain (`main` → `init_angband` → the parsers), the main loop
   (`play_game` / `run_game_loop` in `game-world.c`), the event system (`game-event.c`), how UI and core talk
@@ -28,11 +28,11 @@ The whole-game view everything else hangs off. How does C Angband actually run?
 - [x] Java-side counterpart: one page on how *this* port boots (`Angband.java`, loaders, registries) and where it
   diverges
 
-## Chapter 0.5 — the architecture is amended ##
+## Chapter 0.5 — the architecture is amended  *DONE*
 
-The whole architecture is re-written as per Architecture.md & Architecture_migration.md.
+The whole architecture is re-written as per Architecture.md & Architecture_migration.md. (DONE)
 
-## Chapter 1 — The game loads its data *(mostly done)*
+## Chapter 1 — The game loads its data *DONE*
 
 Every data file in `../lib/gamedata` parses into a registry. C: `parser.c`, `init.c`, `datafile.c`,
 `*-init.c`.
@@ -56,7 +56,7 @@ Every data file in `../lib/gamedata` parses into a registry. C: `parser.c`, `ini
 - [x] Prune this list against reality — audited against the C `pl[]` table 2026-08-13; out of Chapter-1 scope:
   `store.txt` (Ch 8), `ui_knowledge.txt` (UI-side in C), `old_class.txt` (unparsed even by C)
 
-## Chapter 2 — Object knowledge (the rune system) *(in progress)*
+## Chapter 2 — Object knowledge (the rune system) *DONE*
 
 C: `obj-knowledge.c`. Finished 260817. Fine detail and the 2026-08-13 audit live in
 `docs/Chapter_2_Roadmap.md`.
@@ -78,7 +78,7 @@ C: `obj-knowledge.c`. Finished 260817. Fine detail and the 2026-08-13 audit live
 - [X] Canonical-representative lookup (`player_learn_brand`/`_slay`'s scan)
 - [x] `player_knows_rune` and the knowledge-application half (needs player object — may defer to Chapter 5)
 
-## Chapter 3 — A character exists
+## Chapter 3 — A character exists *(In progress)*
 
 Roll a character; see their stats. C: `player-birth.c`, `player-calcs.c`, `player.c`,
 `player-util.c`, `player-history.c`. *(Map before detail — a pre-map inventory of the existing

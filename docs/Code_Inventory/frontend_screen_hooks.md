@@ -26,36 +26,36 @@
 ## [`TermCursorWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermCursorWin.java)
 
 ### **`TermCursorWin`** — *public class (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The main front end's cursor hook, for C's `Term_curs_win` (`[C] src/main-win.c`), which draws the cursor as a yellow box around one grid.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermCursorWin.drawCursor(int, int)`** → `void` — *public method*
-  - Outline: No Javadoc of its own (override).
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Draw the cursor at (`x`, `y`).
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermDoubleHeightHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermDoubleHeightHook.java)
 
 ### **`TermDoubleHeightHook`** — *public interface (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`TermDoubleHeightHook.isDoubleHeight(int, char)`** → `boolean` — *method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Tests whether an attribute and character pair is a double-height tile, one whose picture also covers the row of tiles above it.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`TermDoubleHeightHook.isDoubleHeight(int, int)`** → `boolean` — *method*
+  - Outline: Whether this pair is a double-height tile.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermDoubleHeightWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermDoubleHeightWin.java)
 
@@ -66,7 +66,7 @@
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
-### **`TermDoubleHeightWin.isDoubleHeight(int, char)`** → `boolean` — *public method*
+### **`TermDoubleHeightWin.isDoubleHeight(int, int)`** → `boolean` — *public method*
   - Outline: No Javadoc of its own (override).
   - Coded: no stamp · Commented: no Javadoc
   - [ ] Onceover by Claude

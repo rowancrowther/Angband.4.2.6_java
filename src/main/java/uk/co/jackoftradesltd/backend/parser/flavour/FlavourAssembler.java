@@ -54,12 +54,14 @@ import java.util.List;
  *       {@code color_table[]}, whose {@code name} is a {@code char[32]}, empty in the unfilled
  *       rows 28 to 31 so that it never matches, and then answers white ({@code "Default to
  *       white"}). The flavour is kept and painted white. The name {@code Shade} is one such name:
- *       {@link ColourEnum} has no constant for it and the C table has no row for it.</li>
+ *       the C table has no row of that name, and {@link ColourEnum#COLOUR_SHADE} has an empty name,
+ *       as its row does in C.</li>
  * </ul>
  *
  * <p>Class FlavourAssembler coded before 260915, commented in full on 261217, updated on 261105 for
- * the removal of the soft-error path, on 261120 for the removal of {@code COLOUR_SHADE}, and on
- * 261217 to remove the throw on an unmatched colour name, which C does not make.
+ * the removal of the soft-error path, on 261120 for the removal of {@code COLOUR_SHADE}, on
+ * 261217 to remove the throw on an unmatched colour name, which C does not make, and on 261231 for
+ * the return of {@code COLOUR_SHADE}.
  *
  * @author Rowan Crowther
  */

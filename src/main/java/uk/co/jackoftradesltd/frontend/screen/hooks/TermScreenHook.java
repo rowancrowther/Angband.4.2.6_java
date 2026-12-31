@@ -95,7 +95,12 @@ public class TermScreenHook implements TermTextHook {
      * outside the grid is clipped by {@link GridRegion#put}, where {@code Term_queue_chars} assumes
      * that every location it is given is on the screen.
      *
-     * <p>Function putStr coded on 260910, commented in full on 261231.
+     * <p>The background is {@link ColourEnum#COLOUR_DARK}, so writing over a cell that had another
+     * background puts it back to the ordinary one. The drawing itself is done by
+     * {@link #putStr(int, int, int, ColourEnum, ColourEnum, String)}.
+     *
+     * <p>Function putStr(int, int, int, ColourEnum, String) coded on 260910, commented in full on
+     * 261231, updated on 261231 when it began handing over to the other {@code putStr}.
      *
      * @param x      the column to draw at
      * @param y      the row to draw at
@@ -106,12 +111,40 @@ public class TermScreenHook implements TermTextHook {
      */
     @Override
     public void putStr(int x, int y, int n, ColourEnum colour, String string) {
+        putStr(x, y, n, colour, ColourEnum.COLOUR_DARK, string);
+    }
+
+    /**
+     * Draw up to {@code n} characters of {@code string}, starting at column {@code x} of row
+     * {@code y}, in one colour and on one background. {@code n} is counted, and the string clipped,
+     * as {@link #putStr(int, int, int, ColourEnum, String)} describes.
+     *
+     * <p>C's {@code Term_queue_chars} ({@code [C] src/ui-term.c}) stores the background as part of
+     * the cell's colour number, and the front end takes the two apart when it draws. Here
+     * the cell holds them as two colours, and {@code SwingUI.JPanelArea} paints them.
+     *
+     * <p>Nothing but the shorter {@code putStr} calls this yet. It is for the port of C's map
+     * drawing, which gives walls a background.
+     *
+     * <p>Function putStr(int, int, int, ColourEnum, ColourEnum, String) coded on 261231, commented in
+     * full on 261231.
+     *
+     * @param x                the column to draw at
+     * @param y                the row to draw at
+     * @param n                the maximum number of characters to draw, in code points; negative
+     *                         means no limit
+     * @param colour           the colour to draw the string in
+     * @param backgroundColour the colour to fill each character's cell with, behind it
+     * @param string           the string to draw
+     */
+    @Override
+    public void putStr(int x, int y, int n, ColourEnum colour, ColourEnum backgroundColour, String string) {
         // Counted in code points, as C counts wchar_ts. Both tests are needed: offsetByCodePoints
         // throws for a negative n, and for an n longer than the string
         if (n >= 0 && string.codePointCount(0, string.length()) > n)
             string = string.substring(0, string.offsetByCodePoints(0, n));
 
-        screen.root().put(y, x, string, colour);
+        screen.root().put(y, x, string, colour, backgroundColour);
     }
 
     /**

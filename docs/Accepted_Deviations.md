@@ -2961,14 +2961,14 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Java:** `TextOut.textOutE`. **C:** `text_out_e` (`z-textblock.c`), which looks the tag up with `color_text_to_attr`
   (`z-color.c`).
 - **Differs:** C compares the empty tag with every name in `color_table`. Rows 28 to 31 have an empty name, so it matches
-  row 28, `COLOUR_SHADE`, a very dark grey. Java uses an empty tag to mean "no tag", which is white, and `ColourEnum`
-  has no Shade constant.
+  row 28, `COLOUR_SHADE`, a very dark grey. Java uses an empty tag to mean "no tag", which is white. `ColourEnum` has
+  had a Shade constant since 2026-12-31, but `ColourEnum.lookup("")` still answers `null` and never finds it.
   - `{}text{/}`    C prints in Shade, Java prints in white
   - `{r}text{/}`    C prints in white, Java prints in white
 - **Why:** the match is an accident of the unfilled rows, not a colour anyone asked for, and Shade is almost unreadable
   on black.
 - **Reach:** none from shipped text. No tag in `lib/screens` or in the C source's own text is empty.
-- **Revisit:** if `ColourEnum` ever gains a Shade constant.
+- **Revisited:** 2026-12-31, when `ColourEnum` gained `COLOUR_SHADE` for shaded backgrounds. The deviation stands.
 - **Accepted:** 2026-12-31, from the `/onceover TextOut.java` pass (finding 2). Pinned by
   `TextOutETest.anEmptyTagIsWhiteHereWhereCUsesShade`.
 

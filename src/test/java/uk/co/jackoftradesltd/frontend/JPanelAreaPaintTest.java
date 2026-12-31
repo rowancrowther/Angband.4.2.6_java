@@ -47,7 +47,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
  * <p>The panel is built on its own and painted into an image, so none of this needs a display.
  *
  * <p>Class JPanelAreaPaintTest coded on 261228, commented in full on 261228, updated on 261230 with
- * the edge, null-cell and wrong-size cases.
+ * the edge, null-cell and wrong-size cases, and on 261231 with the background cases.
  *
  * @author Rowan Crowther
  */
@@ -262,5 +262,112 @@ class JPanelAreaPaintTest {
         }
 
         assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE), painted());
+    }
+
+    /**
+     * A black screen with one cell filled in the given colour.
+     */
+    private int[] blackScreenWithBlock(ColourEnum colour, int row, int col) {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(Colour.getColour(colour));
+        g.fillRect(col * SwingUI.JPanelArea.charWidth, row * SwingUI.JPanelArea.charHeight,
+                SwingUI.JPanelArea.charWidth, SwingUI.JPanelArea.charHeight);
+        g.dispose();
+        return pixels(image);
+    }
+
+    private void showOnly(AngbandDisplayCharacter cell, int row, int col) {
+        AngbandDisplayCharacter[][] cells = blankCells();
+        cells[row][col] = cell;
+        area.setChars(cells);
+    }
+
+    /**
+     * A background fills its own cell and nothing else, on the first row, the last and between. C's
+     * {@code term_text_hook} ({@code [C] src/main-sdl2.c}) fills the rectangle that starts
+     * {@code row * font_height} down and is one font height tall. The ascent plays no part in it.
+     *
+     * <p>Function aBackgroundFillsExactlyItsOwnCell coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void aBackgroundFillsExactlyItsOwnCell() {
+        for (int[] cell : new int[][]{{0, 0}, {0, 79}, {1, 5}, {ROW, COL}, {10, 20}, {23, 0}, {23, 79}}) {
+            for (ColourEnum background : new ColourEnum[]{ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE}) {
+                showOnly(new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_WHITE, background), cell[0], cell[1]);
+
+                assertArrayEquals(blackScreenWithBlock(background, cell[0], cell[1]), painted(),
+                        background + " at row " + cell[0] + ", column " + cell[1]);
+            }
+        }
+    }
+
+    /**
+     * A solid wall is C's {@code BG_SAME}: the glyph has the colour of its background, so only a full
+     * block shows.
+     *
+     * <p>Function aSolidWallIsABlock coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void aSolidWallIsABlock() {
+        showOnly(new AngbandDisplayCharacter('#', ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_WHITE), ROW, COL);
+
+        assertArrayEquals(blackScreenWithBlock(ColourEnum.COLOUR_WHITE, ROW, COL), painted());
+    }
+
+    /**
+     * A hybrid wall is C's {@code BG_DARK}: the glyph shows on top of the shaded cell.
+     *
+     * <p>Function aHybridWallIsDrawnOverItsShade coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void aHybridWallIsDrawnOverItsShade() {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        int top = ROW * SwingUI.JPanelArea.charHeight;
+        int left = COL * SwingUI.JPanelArea.charWidth;
+        g.setColor(Colour.getColour(ColourEnum.COLOUR_SHADE));
+        g.fillRect(left, top, SwingUI.JPanelArea.charWidth, SwingUI.JPanelArea.charHeight);
+        g.setFont(SwingUI.JPanelArea.font);
+        g.setColor(Colour.getColour(ColourEnum.COLOUR_WHITE));
+        BasicGraphicsUtils.drawString(g, "#", -1, left, top + SwingUI.JPanelArea.charAscent);
+        g.dispose();
+
+        showOnly(new AngbandDisplayCharacter('#', ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE), ROW, COL);
+
+        assertArrayEquals(pixels(image), painted());
+    }
+
+    /**
+     * One row's backgrounds, Dark ones included, do not cover another row's text.
+     *
+     * <p>Function textIsWholeOnEveryRow coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void textIsWholeOnEveryRow() {
+        for (int row = 0; row < 24; row++) {
+            showOnly(new AngbandDisplayCharacter('H', ColourEnum.COLOUR_WHITE), row, COL);
+
+            assertArrayEquals(blackScreenWith("H", ColourEnum.COLOUR_WHITE, row, COL), painted(), "row " + row);
+        }
+    }
+
+    /**
+     * A cell that does not fit the panel gets no background either.
+     *
+     * <p>Function aCellOffThePanelGetsNoBackground coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void aCellOffThePanelGetsNoBackground() {
+        AngbandDisplayCharacter wall =
+                new AngbandDisplayCharacter('#', ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_WHITE);
+
+        showOnly(wall, ROW, 79);
+        area.setSize(width - 1, height);
+        assertArrayEquals(new int[]{0xFF000000}, Arrays.stream(painted()).distinct().toArray());
+
+        showOnly(wall, 23, COL);
+        area.setSize(width, height - 1);
+        assertArrayEquals(new int[]{0xFF000000}, Arrays.stream(painted()).distinct().toArray());
     }
 }

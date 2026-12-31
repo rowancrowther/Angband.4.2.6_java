@@ -260,4 +260,76 @@ class TermScreenHookTest {
         assertEquals('0', grid.get(3, 0).getCharacter(), "the longer run must not wrap");
         assertEquals('9', grid.get(3, 9).getCharacter());
     }
+
+    /**
+     * Without a background the cell gets Dark, C's {@code BG_BLACK}, whose set number of 0 leaves the
+     * colour number as it was. Writing over a cell that had another background resets it, as storing a
+     * plain colour number does in C.
+     *
+     * <p>Function textWithoutABackgroundIsOnDark coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void textWithoutABackgroundIsOnDark() {
+        hook.putStr(0, 0, 1, ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE, "#");
+
+        hook.putStr(0, 0, 1, ColourEnum.COLOUR_WHITE, "a");
+
+        assertEquals(ColourEnum.COLOUR_DARK, grid.get(0, 0).getBackgroundColour());
+    }
+
+    /**
+     * The three walls {@code grid_get_attr} ({@code [C] src/ui-map.c}) can ask for, in white: 1 on
+     * {@code BG_BLACK}, 257 on {@code BG_SAME} and 513 on {@code BG_DARK}. Each is one white
+     * {@code #}, and the front ends draw them on black, on white and on {@code COLOUR_SHADE}.
+     *
+     * <p>Function eachWallKeepsItsOwnBackground coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void eachWallKeepsItsOwnBackground() {
+        ColourEnum[] backgrounds = {ColourEnum.COLOUR_DARK, ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE};
+
+        for (int col = 0; col < backgrounds.length; col++) {
+            hook.putStr(col, 0, 1, ColourEnum.COLOUR_WHITE, backgrounds[col], "#");
+        }
+
+        for (int col = 0; col < backgrounds.length; col++) {
+            assertEquals('#', grid.get(0, col).getCharacter());
+            assertEquals(ColourEnum.COLOUR_WHITE, grid.get(0, col).getAttributeColour());
+            assertEquals(backgrounds[col], grid.get(0, col).getBackgroundColour());
+        }
+    }
+
+    /**
+     * The background goes to exactly the {@code n} cells written, a wide glyph counting as one, since
+     * C stores it with each cell's colour.
+     *
+     * <p>Function theBackgroundStopsAtN coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void theBackgroundStopsAtN() {
+        String text = Character.toString(0x1F5E1) + "bc";
+
+        hook.putStr(0, 0, 2, ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE, text);
+
+        assertEquals(new AngbandDisplayCharacter(0x1F5E1, ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE),
+                grid.get(0, 0));
+        assertEquals(new AngbandDisplayCharacter('b', ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE),
+                grid.get(0, 1));
+        assertNull(grid.get(0, 2));
+    }
+
+    /**
+     * C's {@code Term_erase} stores plain {@code COLOUR_WHITE}, with no background set added, so an
+     * erased wall leaves no shading behind.
+     *
+     * <p>Function eraseRemovesTheBackground coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void eraseRemovesTheBackground() {
+        hook.putStr(0, 0, 1, ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_WHITE, "#");
+
+        hook.erase(0, 0, 1);
+
+        assertEquals(new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_DARK), grid.get(0, 0));
+    }
 }

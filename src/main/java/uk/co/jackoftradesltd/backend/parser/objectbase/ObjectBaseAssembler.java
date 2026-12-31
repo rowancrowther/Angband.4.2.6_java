@@ -106,8 +106,8 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      * which is the dark colour, and this method gives {@link ColourEnum#COLOUR_DARK} too.
      *
      * <p>The name {@code Shade} is an unknown colour like any other, so it is white, as in C:
-     * C's {@code color_table} has no row of that name, and {@link ColourEnum} has no such
-     * constant.
+     * C's {@code color_table} has no row of that name, and {@link ColourEnum#COLOUR_SHADE} has an
+     * empty name, as its row does in C.
      *
      * <p><b>Flags.</b> {@code parse_object_base_flags} offers each token to three tables, the
      * object flags, the kind flags and the element flags, and the token is valid if any of them
@@ -161,7 +161,8 @@ public class ObjectBaseAssembler implements Assembler<ObjectBaseParseRecord, Lis
      * <p>Function assemble coded before 260915, commented in full on 261028, colour and flag
      * paragraphs corrected on 261107, updated on 261120 for the removal of {@code COLOUR_SHADE},
      * flag paragraphs rewritten on 261219 for the exact-match, three-table flag lookups, element
-     * lookup made exact on 261224.
+     * lookup made exact on 261224, comment updated on 261231 for the return of
+     * {@code COLOUR_SHADE}.
      *
      * @param records  the raw object-base records from the grammar, in file order, with the
      *                 {@code default:} values already folded in

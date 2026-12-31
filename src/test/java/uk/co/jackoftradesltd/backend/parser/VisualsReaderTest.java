@@ -1289,12 +1289,13 @@ class VisualsReaderTest {
         }
 
         @Test
-        void realFileGivesACycleForEveryColour() throws IOException {
+        void realFileGivesACycleForEveryNamedColour() throws IOException {
             // visuals.txt has one flicker: block for each of the 28 colours color_table names, so
-            // every ColourEnum constant keys a row.
+            // every ColourEnum constant but COLOUR_SHADE, which has no code to write, keys a row.
             FlickerTable t = new VisualsReader().parseFlicker(REAL_FILE);
 
-            assertEquals(EnumSet.allOf(ColourEnum.class), EnumSet.copyOf(byAttr(t).keySet()));
+            assertEquals(EnumSet.complementOf(EnumSet.of(ColourEnum.COLOUR_SHADE)),
+                    EnumSet.copyOf(byAttr(t).keySet()));
         }
 
         @Test

@@ -25,8 +25,8 @@ import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 
 /**
- * Immutable pairing of a display glyph and the colour it is drawn in - one screen cell's
- * worth of data.
+ * Immutable pairing of a display glyph and the colour it is drawn in, with the colour behind it -
+ * one screen cell's worth of data.
  * <p>
  * The C original has no struct for this pairing: it threads {@code attr} and {@code char}
  * as sibling fields or parser arguments instead, for example the {@code int attr int char}
@@ -52,8 +52,14 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
  * <p>The colour arrives already resolved. A caller holding a data file's spelling of one asks
  * {@link ColourEnum#lookup(String)} first, and decides there what an unrecognized colour means.
  *
+ * <p>The background is a second colour here. C has no separate member for it: it adds
+ * {@code MULT_BG} times a set number ({@code [C] src/z-color.h}) to the colour number of a cell on
+ * the screen, and the front end takes the two apart. No data file gives a background, so a cell built
+ * without one has the ordinary {@link ColourEnum#COLOUR_DARK}.
+ *
  * <p>Class AngbandDisplayCharacter coded before 260915, commented in full on 261228, updated on
- * 261228 when the glyph became one {@code int} and the colour-resolving constructors went.
+ * 261228 when the glyph became one {@code int} and the colour-resolving constructors went, and on
+ * 261231 for the background colour.
  *
  * @author Rowan Crowther
  */
@@ -87,6 +93,16 @@ public final class AngbandDisplayCharacter {
     private final ColourEnum attributeColour;
 
     /**
+     * The colour the cell is filled with behind the glyph. {@link ColourEnum#COLOUR_DARK} is the
+     * ordinary background, C's {@code BG_BLACK}. C's {@code BG_SAME} is the glyph's own colour here,
+     * and its {@code BG_DARK} is {@link ColourEnum#COLOUR_SHADE}. The constructor asks for a
+     * non-{@code null} colour but does not check.
+     *
+     * <p>Field backgroundColour coded on 261231, commented in full on 261231.
+     */
+    private final ColourEnum backgroundColour;
+
+    /**
      * The shared empty cell: a space drawn in {@link ColourEnum#COLOUR_DARK}. Safe to hand out
      * by reference because instances are immutable.
      *
@@ -99,22 +115,39 @@ public final class AngbandDisplayCharacter {
     public static final AngbandDisplayCharacter blank = new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_DARK);
 
     /**
-     * Builds a display cell from a code point and an already-resolved colour. A {@code char} can be
-     * passed as it is, since Java widens it to the same number.
-     *
-     * <p>A value outside {@code 0..0x10FFFF} is logged as fatal and refused, where C would store it
-     * in a {@code wchar_t} unchecked. {@code 0} is accepted, because it is C's glyph for a record
-     * that gives none. So is a lone surrogate such as {@code 0xD800}, which C's {@code wchar_t}
-     * would hold too.
+     * Builds a display cell from a code point and an already-resolved colour, on the ordinary
+     * {@link ColourEnum#COLOUR_DARK} background. A {@code char} can be passed as it is, since Java
+     * widens it to the same number. The number is checked as
+     * {@link #AngbandDisplayCharacter(int, ColourEnum, ColourEnum)} describes.
      *
      * <p>Constructor AngbandDisplayCharacter(int, ColourEnum) coded before 261025, commented in full
-     * on 261228, updated on 261228 when it became the only constructor.
+     * on 261231, updated on 261231 when it began handing over to the other constructor.
      *
      * @param character the code point of the glyph to display
      * @param colour    the colour to draw it in
      * @throws IllegalArgumentException if {@code character} is not in {@code 0..0x10FFFF}
      */
     public AngbandDisplayCharacter(int character, @NotNull ColourEnum colour) {
+        this(character, colour, ColourEnum.COLOUR_DARK);
+    }
+
+    /**
+     * Builds a display cell from a code point, the colour to draw it in and the colour behind it.
+     *
+     * <p>A value outside {@code 0..0x10FFFF} is logged as fatal and refused, where C would store it
+     * in a {@code wchar_t} unchecked. {@code 0} is accepted, because it is C's glyph for a record
+     * that gives none. So is a lone surrogate such as {@code 0xD800}, which C's {@code wchar_t}
+     * would hold too.
+     *
+     * <p>Constructor AngbandDisplayCharacter(int, ColourEnum, ColourEnum) coded on 261231, commented
+     * in full on 261231.
+     *
+     * @param character        the code point of the glyph to display
+     * @param colour           the colour to draw it in
+     * @param backgroundColour the colour to fill the cell with, behind the glyph
+     * @throws IllegalArgumentException if {@code character} is not in {@code 0..0x10FFFF}
+     */
+    public AngbandDisplayCharacter(int character, @NotNull ColourEnum colour, @NotNull ColourEnum backgroundColour) {
         if (!Character.isValidCodePoint(character)) {
             String message = "Invalid character code in AngbandDisplayCharacter: " + character;
             logger.fatal(message);
@@ -122,6 +155,7 @@ public final class AngbandDisplayCharacter {
         }
         this.character = character;
         this.attributeColour = colour;
+        this.backgroundColour = backgroundColour;
     }
 
     /**
@@ -156,9 +190,11 @@ public final class AngbandDisplayCharacter {
     }
 
     /**
-     * The colour this cell is drawn in, the port of reading C's {@code d_attr}.
+     * The colour the glyph is drawn in, the port of reading C's {@code d_attr}. The colour behind it
+     * is {@link #getBackgroundColour()}.
      *
-     * <p>Function getAttributeColour coded before 260915, commented in full on 261228.
+     * <p>Function getAttributeColour coded before 260915, commented in full on 261228, comment
+     * updated on 261231 for the background colour.
      *
      * @return the colour given at construction
      */
@@ -170,18 +206,20 @@ public final class AngbandDisplayCharacter {
 
     /**
      * Value equality: two display cells are equal when they are the same runtime class and
-     * carry the same glyph and the same colour.
+     * carry the same glyph, the same colour and the same background. In C the background is part of the
+     * colour number, so two cells that differ only in it have different numbers there too.
      *
      * <p>The glyphs are compared as text, through {@link #toString()}. Each is exactly one code
      * point, so that gives the same answer as comparing the numbers: {@code 'a'} and {@code 97} make
      * equal cells, as C's single {@code wchar_t} would. The colours are compared by identity, which
      * is value comparison for an enum.
      *
-     * <p>Function equals coded before 260915, commented in full on 261228.
+     * <p>Function equals coded before 260915, commented in full on 261228, updated on 261231 to
+     * compare the background.
      *
      * @param o the reference object with which to compare
      * @return {@code true} if {@code o} is an {@code AngbandDisplayCharacter} with the same
-     * glyph and colour as this one
+     * glyph, colour and background as this one
      */
     @CheckReturnValue
     @Contract(value = "null -> false", pure = true)
@@ -191,20 +229,35 @@ public final class AngbandDisplayCharacter {
 
         AngbandDisplayCharacter that = (AngbandDisplayCharacter) o;
         return toString().equals(that.toString())
-                && getAttributeColour() == that.getAttributeColour();
+                && getAttributeColour() == that.getAttributeColour()
+                && getBackgroundColour() == that.getBackgroundColour();
     }
 
     /**
-     * Hash consistent with {@link #equals(Object)}: the glyph's code point and the colour both
-     * contribute, so equal cells always hash alike and can be used safely as set/map keys.
+     * The colour the cell is filled with behind the glyph. C has no member to read for this: a front
+     * end works it out by dividing the colour number by {@code MULT_BG} ({@code [C] src/z-color.h}).
+     *
+     * <p>Function getBackgroundColour coded on 261231, commented in full on 261231.
+     *
+     * @return the background given at construction, {@link ColourEnum#COLOUR_DARK} if none was
+     */
+    public ColourEnum getBackgroundColour() {
+        return backgroundColour;
+    }
+
+    /**
+     * Hash consistent with {@link #equals(Object)}: the glyph's code point, the colour and the
+     * background all contribute, so equal cells always hash alike and can be used safely as set/map
+     * keys.
      *
      * <p>The colour is checked for {@code null} first, and a cell without one hashes on its glyph
      * alone. The constructor asks for a non-{@code null} colour, so this covers only a caller that
-     * ignored it, and such a cell still agrees with {@link #equals(Object)}.
+     * ignored it, and such a cell still agrees with {@link #equals(Object)}. The background has no
+     * such check, so a {@code null} one throws here.
      *
      * <p>Function hashCode coded before 260915, commented in full on 261228, updated on 260915 to
-     * null-check {@link #attributeColour} rather than throwing {@link NullPointerException}, and on
-     * 261228 for the single {@code int} glyph.
+     * null-check {@link #attributeColour} rather than throwing {@link NullPointerException}, on
+     * 261228 for the single {@code int} glyph, and on 261231 for the background.
      *
      * @return a hash code for this instance
      */
@@ -215,6 +268,7 @@ public final class AngbandDisplayCharacter {
         int result = getCharacter();
         if (getAttributeColour() != null) {
             result = 31 * result + getAttributeColour().hashCode();
+            result = 31 * result + getBackgroundColour().hashCode();
         }
         
         return result;

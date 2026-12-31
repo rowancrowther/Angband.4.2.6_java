@@ -24,7 +24,7 @@
   - [x] Class javadoc created and checked
 ### **`Colour.colourTable`** → `Color[]` — *private static final field*
   - Outline: The 29 default RGB triples, in `ColourEnum` declaration order - the Java form of the C original's `angband_color_table[MAX_COLORS][4]` (`[C] src/z-color.c`), read there as `{k, r, g, b}` per row.
-  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261120, 261230
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261120, 261230, 261231
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked
@@ -38,7 +38,7 @@
   - [x] Class javadoc created and checked
 ### **`Colour.currentColours`** → `EnumMap<ColourEnum,Color>` — *private static final field*
   - Outline: The colours currently in effect, indexed by `ColourEnum` - the Java form of the C original's `angband_color_table` (`[C] src/z-color.c`), which C's palette editor and preference-file loader write into directly.
-  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261230
+  - Coded: on 260902 · Commented: in full 260916 · Later edits: 261230, 261231
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

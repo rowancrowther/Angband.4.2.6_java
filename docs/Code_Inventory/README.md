@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 642 files, 7317 items.
-- Checked (every one of the four boxes ticked): 291 of 642 files, 2368 of 7317 items.
+- 642 files, 7323 items.
+- Checked (every one of the four boxes ticked): 288 of 642 files, 2371 of 7323 items.
 
 ## Packages
 
@@ -77,7 +77,7 @@
 - [x] [`channel/messages`](channel_messages.md) — 3 files, 20 items
 - [x] [`channel/messages/data`](channel_messages_data.md) — 22 files, 119 items
 - [x] [`channel/parser`](channel_parser.md) — 7 files, 55 items
-- [x] [`channel/strings`](channel_strings.md) — 1 files, 11 items
+- [x] [`channel/strings`](channel_strings.md) — 1 files, 14 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
 - [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
 - [x] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
@@ -90,9 +90,9 @@
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
 - [x] [`frontend/screen`](frontend_screen.md) — 5 files, 145 items
 - [x] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
-- [x] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 34 items
+- [x] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 35 items
 - [x] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
-- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 16 files, 45 items
+- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 16 files, 47 items
 - [ ] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 11 items
 - [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
@@ -149,14 +149,30 @@
 
 ## Last merge
 
-- 9475 ticked boxes carried over onto matching items.
+- 9487 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 21 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook
-- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.screen
-- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.TermScreenHook(Screen)
-- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.putStr(int, int, int, ColourEnum, String)
-- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.erase(int, int, int)
+- backend_parser_flavour.md → FlavourAssembler.java → FlavourAssembler
+- backend_parser_objectbase.md → ObjectBaseAssembler.java → ObjectBaseAssembler.assemble(List\<ObjectBaseParseRecord\>, String)
+- backend_parser_projection.md → ProjectionAssembler.java → ProjectionAssembler.resolveColour(String)
+- channel_colour.md → ColourEnum.java → ColourEnum
+- channel_colour.md → ColourEnum.java → ColourEnum constants
+- channel_colour.md → ColourEnum.java → ColourEnum.basicColours
+- channel_colour.md → ColourEnum.java → ColourEnum.attributeToString(ColourEnum)
+- channel_colour.md → ColourEnum.java → ColourEnum.lookup(String)
+- channel_colour.md → ColourEnum.java → ColourEnum.lookup(char)
+- channel_colour.md → ColourEnum.java → ColourEnum.forTranslation(ColourTranslation)
+- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter
+- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.AngbandDisplayCharacter(int, ColourEnum)
+- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.getAttributeColour()
+- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.equals(Object)
+- channel_strings.md → AngbandDisplayCharacter.java → AngbandDisplayCharacter.hashCode()
+- frontend.md → SwingUI.java → SwingUI.JPanelArea.paintComponent(Graphics)
+- frontend_colour.md → Colour.java → Colour.colourTable
+- frontend_colour.md → Colour.java → Colour.currentColours
+- frontend_screen_grid.md → GridRegion.java → GridRegion.put(int, int, String, ColourEnum)
+- frontend_screen_hooks.md → TermTextHook.java → TermTextHook
+- frontend_screen_hooks.md → TermTextHook.java → TermTextHook.putStr(int, int, int, ColourEnum, String)

@@ -176,7 +176,7 @@ public final class CellGrid {
      *
      * <p>Structural, not deep: a new outer array and a new array per row, but the same
      * {@link AngbandDisplayCharacter} references inside them. That is enough because
-     * {@code AngbandDisplayCharacter} is itself immutable — both its fields are {@code final} with no
+     * {@code AngbandDisplayCharacter} is itself immutable — all its fields are {@code final} with no
      * setters — so sharing an instance between two grids can never let a mutation on one reach the
      * other. Cloning the cells themselves would only add cost for no extra safety.
      *

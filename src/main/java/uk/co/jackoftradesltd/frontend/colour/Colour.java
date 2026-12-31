@@ -68,13 +68,12 @@ public class Colour {
      * here; C's array is sized to {@link #maxColours} but leaves the remaining
      * rows zeroed.
      * <p>
-     * The last row, {@code (40, 40, 40)}, is C's {@code COLOUR_SHADE}.
-     * {@link ColourEnum} has 28 constants and no Shade, so {@link #init()},
-     * which walks the constants, never reads this row.
+     * The last row, {@code (40, 40, 40)}, is {@link ColourEnum#COLOUR_SHADE},
+     * the background C puts behind walls when {@code hybrid_walls} is on.
      *
      * <p>Field colourTable coded on 260902, commented in full on 260916,
      * updated on 261120 for the removal of {@code COLOUR_SHADE}, comment updated
-     * on 261230.
+     * on 261230, and on 261231 for the return of {@code COLOUR_SHADE}.
      */
     private static final Color colourTable[] = {
             new Color(0, 0, 0),         // 0  COLOUR_DARK
@@ -105,7 +104,7 @@ public class Colour {
             new Color(180, 180, 0),     // 25 COLOUR_MUSTARD
             new Color(160, 192, 208),   // 26 COLOUR_BLUE_SLATE
             new Color(0, 176, 255),     // 27 COLOUR_DEEP_LIGHT_BLUE
-            new Color(40, 40, 40)};     // 28 C's COLOUR_SHADE: no ColourEnum constant, never read
+            new Color(40, 40, 40)};     // 28 COLOUR_SHADE
     /**
      * The colours as originally defined, indexed by {@link ColourEnum} and
      * kept so that customized colours can be reset once that is ported; nothing
@@ -126,11 +125,12 @@ public class Colour {
      * writes to it so far. {@link #getColour(ColourEnum)} always reads from
      * here, never from {@link #originalColours}.
      * <p>
-     * C can set any of its 32 rows. Rows 28 to 31 have no {@link ColourEnum}
+     * C can set any of its 32 rows. Rows 29 to 31 have no {@link ColourEnum}
      * constant, so this map has no place for them.
      *
      * <p>Field currentColours coded on 260902, commented in full on 260916,
-     * comment updated on 261230.
+     * comment updated on 261230, and on 261231 for the return of
+     * {@code COLOUR_SHADE}.
      */
     private static final EnumMap<ColourEnum, Color> currentColours = new EnumMap<>(ColourEnum.class);
 

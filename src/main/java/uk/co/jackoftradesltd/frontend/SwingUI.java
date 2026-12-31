@@ -616,10 +616,15 @@ public class SwingUI {
         }
 
         /**
-         * Repaint the whole screen from {@link #display}: black the panel out, then draw every
-         * cell's glyph in its own colour. The port of the {@code text_hook} a {@code main-*.c}
-         * module installs ({@code [C] src/ui-term.c} calls it), except that C is handed only the
-         * runs that changed and this redraws everything.
+         * Repaint the whole screen from {@link #display}: black the panel out, fill every cell with
+         * its background colour, then draw every glyph in its own colour. The port of the
+         * {@code text_hook} a {@code main-*.c} module installs ({@code [C] src/ui-term.c} calls it),
+         * except that C is handed only the runs that changed and this redraws everything.
+         *
+         * <p>All the backgrounds are filled before any glyph is drawn, because a glyph can be wider
+         * than its cell. Filling and drawing one cell at a time would let the next cell's background
+         * cover the part that sticks out. {@code term_text_hook} ({@code [C] src/main-sdl2.c}) does the
+         * same for each run it is given: one filled rectangle, then the glyphs.
          *
          * <p>One {@code drawString} per cell - 1,920 of them - which is more calls than needed but
          * not enough to matter at this size. The optimization, when it is wanted, is the one C's
@@ -629,13 +634,14 @@ public class SwingUI {
          * {@link #setChars} that was not fully populated - {@code SplashScreen} leaves every cell
          * past the end of a news line unset.
          *
-         * <p>A cell that would cross the panel's edge is not drawn, and neither is the rest of its
-         * row; the next row is then tried as usual. So a panel one pixel too narrow loses only its
-         * last column and one a pixel too short loses only its last row. At the exact size,
-         * {@code 80 * charWidth} by {@code 24 * charHeight}, every cell fits. Each row cut short
-         * logs one warning per repaint.
+         * <p>A cell that would cross the panel's edge gets no background and no glyph, and neither does
+         * the rest of its row; the next row is then tried as usual. So a panel one pixel too narrow
+         * loses only its last column and one a pixel too short loses only its last row. At the exact
+         * size, {@code 80 * charWidth} by {@code 24 * charHeight}, every cell fits. Each row cut
+         * short logs one warning per repaint.
          *
-         * <p>Function paintComponent coded before 261229, comment updated on 261230.
+         * <p>Function paintComponent coded before 261229, comment updated on 261230, updated on 261231
+         * to paint the backgrounds.
          *
          * @param g the graphics context, which Swing may pass as {@code null} before the panel is
          *          realized
@@ -650,6 +656,25 @@ public class SwingUI {
 
             g.setFont(font);
 
+            // Backgrounds
+            for (int row = 0; row < display.length; row++) {
+                for (int col = 0; col < display[0].length; col++) {
+                    AngbandDisplayCharacter character = display[row][col];
+                    if (character == null)
+                        character = new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_DARK);
+                    int testTop = (row + 1) * charHeight;
+                    int testLeft = (col + 1) * charWidth;
+
+                    if (testTop <= this.getHeight() && testLeft <= this.getWidth()) {
+                        int top = (row * charHeight);
+                        int drawLeft = col * charWidth;
+                        g.setColor(Colour.getColour(character.getBackgroundColour()));
+                        g.fillRect(drawLeft, top, charWidth, charHeight);
+                    }
+                }
+            }
+
+            // Characters
             for (int row = 0; row < display.length; row++) {
                 for (int col = 0; col < display[0].length; col++) {
                     AngbandDisplayCharacter character = display[row][col];
@@ -662,7 +687,8 @@ public class SwingUI {
                         logger.warn("Character attempted to be drawn outside the window.");
                         break;
                     } else {
-                        int drawTop = (row * charHeight) + charAscent;
+                        int top = (row * charHeight);
+                        int drawTop = top + charAscent;
                         int drawLeft = col * charWidth;
                         g.setColor(Colour.getColour(character.getAttributeColour()));
                         BasicGraphicsUtils.drawString(g, character.toString(), -1,

@@ -151,14 +151,16 @@ public class TextOut {
      * {@code docs/Accepted_Deviations.md}:
      * <ul>
      *     <li>An empty tag, <code>{}</code>: C matches the empty name of {@code color_table} row 28
-     *     and prints in {@code COLOUR_SHADE}. This prints white, as {@link SectionDetails#tag} uses
-     *     the empty string for "no tag", and {@link ColourEnum} has no Shade constant.</li>
+     *     and prints in {@link ColourEnum#COLOUR_SHADE}. This prints white, as
+     *     {@link SectionDetails#tag} uses the empty string for "no tag", so no colour is looked
+     *     up.</li>
      *     <li>A tag of 16 characters or more: C fails an {@code assert} and stops the game. This
      *     prints white, as for any other tag that names no colour.</li>
      * </ul>
      *
      * <p>Function textOutE coded on 260910, commented in full on 261231, updated on 261224 for the
-     * tags that differ from C, and on 261231 for one-character tags and the accepted deviations.
+     * tags that differ from C, and on 261231 for one-character tags, the accepted deviations and the
+     * return of {@code COLOUR_SHADE}.
      *
      * @param fmt  the format string
      * @param args the objects to format {@code fmt} with

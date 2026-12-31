@@ -578,11 +578,13 @@ public class ProjectionAssembler implements Assembler<ProjectionParseRecord, Lis
      * the message. {@code resolveMsgt} refuses the same value through its failed lookup.
      *
      * <p>The name {@code Shade} falls back to white like any unknown one: C's colour table has no
-     * row of that name, and {@link ColourEnum} has no such constant. The method never throws.
+     * row of that name, and {@link ColourEnum#COLOUR_SHADE} has an empty name, as its row does in C.
+     * The method never throws.
      *
      * <p>Function resolveColour coded before 260915, commented in full on 261029, updated on 261105
      * for the removal of the soft-error path, on 261120 for the removal of
-     * {@code COLOUR_SHADE}, and on 261221 for the colon cut and the colons-only refusal.
+     * {@code COLOUR_SHADE}, on 261221 for the colon cut and the colons-only refusal, and on 261231
+     * for the return of {@code COLOUR_SHADE}.
      *
      * @param colour the value from the {@code color:} line, or {@code null} if the record has none
      * @return the matching colour, {@code COLOUR_DARK} for a {@code null} or empty value or a

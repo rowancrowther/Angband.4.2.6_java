@@ -63,14 +63,15 @@ class ColourEnumTest {
     }
 
     @Test
-    void theColoursAreCsTwentyEightNamedColorTableRows() {
-        // color_table in z-color.c fills rows 0 ('d', Dark) to 27 ('Z', Deep Light Blue) and
-        // leaves the rest for later. basicColours counts the constants, so it is 28.
+    void theColoursAreCsTwentyNineBasicColours() {
+        // BASIC_COLORS in z-color.h is 29: rows 0 (Dark) to 27 (Deep Light Blue) of color_table,
+        // which have names, and 28 (COLOUR_SHADE), which does not.
         ColourEnum[] all = ColourEnum.values();
-        assertEquals(28, all.length);
+        assertEquals(29, all.length);
         assertEquals(ColourEnum.basicColours, all.length);
         assertSame(ColourEnum.COLOUR_DARK, all[0]);
-        assertSame(ColourEnum.COLOUR_DEEP_LIGHT_BLUE, all[all.length - 1]);
+        assertSame(ColourEnum.COLOUR_DEEP_LIGHT_BLUE, all[27]);
+        assertSame(ColourEnum.COLOUR_SHADE, all[28]);
     }
 
     /**
@@ -152,10 +153,10 @@ class ColourEnumTest {
         }
 
         @Test
-        void theEmptyStringTakesTheNameRouteAndFindsNothing() {
-            // Length 0 is not length 1, so it falls through to the name search rather than
-            // reading a character that is not there. C's color_text_to_attr("") matches the empty
-            // name of row 28 and answers 28 (COLOUR_SHADE), which has no constant here. C's
+        void theEmptyStringIsAMissAndNotShade() {
+            // C's color_text_to_attr("") matches the empty name of row 28 and answers 28
+            // (COLOUR_SHADE). Here it is a miss: ObjectBaseAssembler reads the null as "no
+            // graphics: line" and gives Dark, as C's zeroed record does. C's
             // data-file handlers never pass it an empty name, because parser_parse() splits fields
             // with strtok(), which never returns an empty one.
             assertNull(ColourEnum.lookup(""));
@@ -177,8 +178,8 @@ class ColourEnumTest {
         }
 
         @ParameterizedTest
-        @EnumSource(ColourEnum.class)
-        void everyColourIsFoundByItsOwnDisplayName(ColourEnum colour) {
+        @EnumSource(value = ColourEnum.class, mode = EnumSource.Mode.EXCLUDE, names = "COLOUR_SHADE")
+        void everyNamedColourIsFoundByItsOwnDisplayName(ColourEnum colour) {
             assertSame(colour, ColourEnum.lookup(ColourEnum.attributeToString(colour)));
         }
     }
@@ -190,7 +191,7 @@ class ColourEnumTest {
     class TranslationTables {
 
         /**
-         * Compares every constant with its row of C's {@code color_table} ({@code z-color.c}). The
+         * Compares every named constant with its row of C's {@code color_table} ({@code z-color.c}). The
          * rows below were printed from the compiled C table, with each {@code color_translate}
          * number shown as the {@code index_char} of the row it points at.
          *
@@ -245,6 +246,30 @@ class ColourEnumTest {
             assertEquals(expected, new String((char[]) rowField.get(colour)));
         }
 
+        /**
+         * C leaves row 28 of {@code color_table} ({@code z-color.c}) unfilled, so its
+         * {@code index_char} is NUL, its name is empty and every translation is 0, Dark. No lookup
+         * reaches it: {@code color_char_to_attr} answers Dark for NUL before it searches.
+         *
+         * <p>Function shadeIsCsUnfilledRow coded on 261231, commented in full on 261231.
+         *
+         * @throws Exception if the private code field cannot be read
+         */
+        @Test
+        void shadeIsCsUnfilledRow() throws Exception {
+            Field code = ColourEnum.class.getDeclaredField("colourCharacter");
+            code.setAccessible(true);
+
+            assertEquals('\0', code.getChar(ColourEnum.COLOUR_SHADE));
+            assertEquals("", ColourEnum.attributeToString(ColourEnum.COLOUR_SHADE));
+            assertSame(ColourEnum.COLOUR_DARK, ColourEnum.lookup('\0'));
+            for (ColourTranslation translation : ColourTranslation.values()) {
+                ColourEnum expected = translation == ColourTranslation.ATTR_FULL
+                        ? ColourEnum.COLOUR_SHADE : ColourEnum.COLOUR_DARK;
+                assertSame(expected, ColourEnum.COLOUR_SHADE.forTranslation(translation), "under " + translation);
+            }
+        }
+
         @Test
         void everyColourHasADistinctDisplayName() {
             Set<String> names = new HashSet<>();
@@ -275,8 +300,8 @@ class ColourEnumTest {
         }
 
         @ParameterizedTest
-        @EnumSource(ColourEnum.class)
-        void everyColourIsFoundByItsOwnCode(ColourEnum colour) throws Exception {
+        @EnumSource(value = ColourEnum.class, mode = EnumSource.Mode.EXCLUDE, names = "COLOUR_SHADE")
+        void everyNamedColourIsFoundByItsOwnCode(ColourEnum colour) throws Exception {
             // lookup returns the first match, so if two colours shared a code the later one
             // could never round-trip back to itself here - this is the uniqueness check on the
             // codes.
@@ -382,7 +407,8 @@ class ColourEnumTest {
          * {@code ATTR_DARK} twice is what {@code ui-map.c} does for a dark grid.
          *
          * <p>Function repeatedTranslationMatchesCsGetColor coded on 261224, commented in full on
-         * 261224.
+         * 261224, updated on 261231 with a last column for {@code COLOUR_SHADE}, which C turns into
+         * Dark on the first step.
          *
          * @param translation the display mode
          * @param times       C's {@code n}
@@ -391,10 +417,10 @@ class ColourEnumTest {
          */
         @ParameterizedTest
         @CsvSource({
-                "ATTR_LIGHT, 2, sYwYyyyyWyYwYYYYyyyyyyYYYYBy",
-                "ATTR_LIGHT, 3, WwywYYYYwYwywwwwYYYYYYwwwwyY",
-                "ATTR_DARK, 2, dsDDDDDDDDDssssDDDDDWsssrDDs",
-                "ATTR_DARK, 3, dDDDDDDDDDDDDDDDDDDDsDDDsDDD"
+                "ATTR_LIGHT, 2, sYwYyyyyWyYwYYYYyyyyyyYYYYByD",
+                "ATTR_LIGHT, 3, WwywYYYYwYwywwwwYYYYYYwwwwyYs",
+                "ATTR_DARK, 2, dsDDDDDDDDDssssDDDDDWsssrDDsd",
+                "ATTR_DARK, 3, dDDDDDDDDDDDDDDDDDDDsDDDsDDDd"
         })
         void repeatedTranslationMatchesCsGetColor(ColourTranslation translation, int times,
                                                   String expected) throws Exception {

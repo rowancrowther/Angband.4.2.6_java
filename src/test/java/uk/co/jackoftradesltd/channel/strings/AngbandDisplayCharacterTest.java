@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * in {@code ColourEnumTest}.
  *
  * <p>Class AngbandDisplayCharacterTest coded before 261228, commented in full on 261228, updated on
- * 261228 when the glyph became one {@code int}.
+ * 261228 when the glyph became one {@code int}, and on 261231 for the background colour.
  *
  * @author Rowan Crowther
  */
@@ -173,6 +173,42 @@ class AngbandDisplayCharacterTest {
             Set<AngbandDisplayCharacter> glyphs = new HashSet<>();
             for (ColourEnum colour : ColourEnum.values()) {
                 glyphs.add(new AngbandDisplayCharacter('k', colour));
+            }
+
+            assertEquals(ColourEnum.values().length, glyphs.size());
+        }
+
+        /**
+         * A cell built without a background is on Dark, C's {@code BG_BLACK}, and is the same value as
+         * one that asks for Dark.
+         *
+         * <p>Function theDefaultBackgroundIsDark coded on 261231, commented in full on 261231.
+         */
+        @Test
+        void theDefaultBackgroundIsDark() {
+            AngbandDisplayCharacter plain = new AngbandDisplayCharacter('#', RED);
+            AngbandDisplayCharacter onDark = new AngbandDisplayCharacter('#', RED, ColourEnum.COLOUR_DARK);
+
+            assertEquals(ColourEnum.COLOUR_DARK, plain.getBackgroundColour());
+            assertEquals(plain, onDark);
+            assertEquals(plain.hashCode(), onDark.hashCode());
+        }
+
+        /**
+         * In C the background is part of the colour number, so white on black (1), white on white (257)
+         * and white on shade (513) are three different values.
+         *
+         * <p>Function everyBackgroundOfOneGlyphIsADistinctValue coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        void everyBackgroundOfOneGlyphIsADistinctValue() {
+            Set<AngbandDisplayCharacter> glyphs = new HashSet<>();
+            for (ColourEnum background : ColourEnum.values()) {
+                AngbandDisplayCharacter glyph = new AngbandDisplayCharacter('#', RED, background);
+                assertSame(background, glyph.getBackgroundColour());
+                assertSame(RED, glyph.getAttributeColour());
+                glyphs.add(glyph);
             }
 
             assertEquals(ColourEnum.values().length, glyphs.size());

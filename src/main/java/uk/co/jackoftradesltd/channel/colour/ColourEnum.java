@@ -44,16 +44,13 @@ import org.jetbrains.annotations.Nullable;
  * The RGB values live elsewhere: in the frontend's {@code Colour} class, the Java form of C's
  * {@code angband_color_table[][]}.
  * <p>
- * There are 28 constants, one for each {@code color_table[]} row C fills, {@code 'd'} (Dark) to
- * {@code 'Z'} (Deep Light Blue). C's colour 28, {@code COLOUR_SHADE}, has an RGB row in
- * {@code angband_color_table} but no {@code color_table[]} name or index character, so no data file
- * can name it and it has no constant here. C uses it by name as the background of the
- * {@code BG_DARK} glyph set, in the front ends and in the screenshot code of {@code ui-command.c}.
- * It can also turn up by number, as {@link #basicColours} describes.
+ * There are 29 constants, C's {@code BASIC_COLORS}. The first 28 are the {@code color_table[]} rows
+ * C fills, {@code 'd'} (Dark) to {@code 'Z'} (Deep Light Blue). The last is {@link #COLOUR_SHADE},
+ * which has RGB values in C but no name or index character, so no data file can name it.
  *
  * <p>Class ColourEnum coded before 261020, commented in full on 261020, updated on 261120
- * for the removal of {@code COLOUR_SHADE}, and on 261224 for where C uses that colour and what a
- * mistyped translation code does.
+ * for the removal of {@code COLOUR_SHADE}, on 261224 for where C uses that colour and what a
+ * mistyped translation code does, and on 261231 for the return of {@code COLOUR_SHADE}.
  *
  * @author Rowan Crowther
  */
@@ -257,27 +254,41 @@ public enum ColourEnum {
      * <p>Constant COLOUR_DEEP_LIGHT_BLUE coded before 261224, commented in full on 261224.
      */
     COLOUR_DEEP_LIGHT_BLUE('Z', "Deep Light Blue",
-            new char[]{'Z', 'w', 'B', 'W', 'B', 'z', 'B', 'B', 'B'});
+            new char[]{'Z', 'w', 'B', 'W', 'B', 'z', 'B', 'B', 'B'}),
+
 
     /**
-     * The number of named colours, 28. It counts every constant in this enum, so the largest
-     * valid {@link #ordinal()} is {@code basicColours - 1}.
+     * Shade, colour 28: C's {@code COLOUR_SHADE}, a very dark grey "for shaded backgrounds". C uses
+     * it by name as the background of the {@code BG_DARK} glyph set, in the front ends and in the
+     * screenshot code of {@code ui-command.c}. That set draws walls when the {@code hybrid_walls}
+     * option is on. The colour can also turn up by number, as {@link #basicColours} describes.
+     *
+     * <p>C leaves row 28 of {@code color_table[]} unfilled, so its index character is {@code '\0'},
+     * its name is empty and all its translations are 0, Dark. The values here say the same, since
+     * {@link #lookup(char)} answers Dark for {@code '\0'}. Neither {@code lookup} method ever
+     * returns this constant.
+     *
+     * <p>Constant COLOUR_SHADE coded on 261231, commented in full on 261231.
+     */
+    COLOUR_SHADE('\0', "",
+            new char[]{'\0', '\0', '\0', '\0', '\0', '\0', '\0', '\0', '\0'});
+
+    /**
+     * The number of colours, 29: C's {@code BASIC_COLORS} ({@code [C] src/z-color.h}). It counts
+     * every constant in this enum, {@link #COLOUR_SHADE} included, so the largest valid
+     * {@link #ordinal()} is {@code basicColours - 1}. The RGB table in the frontend's {@code Colour}
+     * class has the same 29 rows.
      * <p>
-     * This is one less than C's {@code BASIC_COLORS} ({@code [C] src/z-color.h}), which is 29
-     * because it also counts {@code COLOUR_SHADE}, a colour with RGB values but no name. The
-     * RGB table in the frontend's {@code Colour} class keeps the Shade row, so it has 29 rows, but
-     * nothing reads that one.
-     * <p>
-     * The difference matters when porting C that does sums with {@code BASIC_COLORS}. For a
+     * C that does sums with {@code BASIC_COLORS} can be ported with this field as it stands. For a
      * shimmering monster, {@code mon-make.c} and {@code ui-display.c} pick a colour with
-     * {@code randint1(BASIC_COLORS - 1)}, which is 1 to 28 and so can be {@code COLOUR_SHADE}; the
-     * same sum on this field gives 1 to 27.
+     * {@code randint1(BASIC_COLORS - 1)}, which is 1 to 28 and so can be {@link #COLOUR_SHADE}.
      *
      * <p>Field basicColours coded before 261020, commented in full on 261020, updated on
-     * 261120 for the removal of {@code COLOUR_SHADE}, on 261224 for C's random colours, and on
-     * 261230 for the removal of {@code Colour.basicColours}.
+     * 261120 for the removal of {@code COLOUR_SHADE}, on 261224 for C's random colours, on
+     * 261230 for the removal of {@code Colour.basicColours}, and on 261231, when it went back to 29,
+     * for the return of {@code COLOUR_SHADE}.
      */
-    public final static int basicColours = 28;
+    public final static int basicColours = 29;
     /**
      * Single-character code identifying this colour in data files and preferences - C's
      * {@code index_char}. Searched, case-sensitively, by {@link #lookup(char)}.
@@ -326,14 +337,14 @@ public enum ColourEnum {
      *
      * <p>C's version takes a colour number and answers {@code "Icky"} for one past
      * {@code BASIC_COLORS}; an enum constant cannot be out of range, so that branch has no
-     * Java counterpart. Nor does C's colour 28, {@code COLOUR_SHADE}, whose empty name C would
-     * return: it has no constant here.
+     * Java counterpart. {@link #COLOUR_SHADE} has an empty name in both.
      *
      * <p>Function attributeToString coded before 261020, commented in full on 261020,
-     * updated on 261120 for the removal of {@code COLOUR_SHADE}.
+     * updated on 261120 for the removal of {@code COLOUR_SHADE} and on 261231 for its return.
      *
      * @param colour the colour to name
-     * @return its display name, e.g. {@code "Light Green"}
+     * @return its display name, e.g. {@code "Light Green"}, or an empty string for
+     *         {@link #COLOUR_SHADE}
      */
     @NotNull
     @Contract(pure = true)
@@ -357,8 +368,10 @@ public enum ColourEnum {
      * miss means. {@code FlavourAssembler}, for one, turns it into white, so its result equals C's;
      * {@code color_char_to_attr()} answers white for a one-character miss in the same way.
      *
-     * <p>An empty string is a miss here and yields {@code null}. In C it matches the empty name of
-     * row 28, so {@code color_text_to_attr("")} answers 28, {@code COLOUR_SHADE}. C's data-file and
+     * <p>An empty string is a miss here and yields {@code null}. It is tested for first, because it
+     * would otherwise match the empty name of {@link #COLOUR_SHADE}, and {@code ObjectBaseAssembler}
+     * relies on the {@code null} for a record with no {@code graphics:} line. In C it does match that
+     * name, so {@code color_text_to_attr("")} answers 28, {@code COLOUR_SHADE}. C's data-file and
      * preference handlers never ask: {@code parser_parse()} ({@code [C] src/parser.c}) splits
      * fields with {@code strtok()}, which never returns an empty one. The one caller that can is
      * {@code text_out_e()} ({@code [C] src/z-textblock.c}), given an empty <code>{}</code> tag.
@@ -374,7 +387,8 @@ public enum ColourEnum {
      * 261217 for what C's {@code color_text_to_attr()} does on a miss, corrected on 261217
      * because C answers white there and does not crash, and updated on 261224 for the empty string
      * and for its new name, which was {@code fromCode} until then. Updated on 261224 for
-     * single letters given to {@code color_text_to_attr()}.
+     * single letters given to {@code color_text_to_attr()}, and on 261231 for the test for an empty
+     * string that the return of {@code COLOUR_SHADE} needs.
      *
      * @param code a one-character index code, or a full display name
      * @return the matching colour, or {@code null} if the code names none
@@ -383,6 +397,9 @@ public enum ColourEnum {
     @CheckReturnValue
     @Contract(pure = true)
     public static ColourEnum lookup(@NotNull String code) {
+        if (code.isEmpty())
+            return null;
+
         if (code.length() == 1) {
             return lookup(code.charAt(0));
         }
@@ -399,10 +416,9 @@ public enum ColourEnum {
      * Slate, {@code 'v'} is Violet but {@code 'V'} is Light Violet.
      *
      * <p>Like C, a space or a {@code '\0'} answers {@link #COLOUR_DARK} without searching, so
-     * a blank colour field means "no colour" rather than failing. In C that early return also
-     * stops {@code '\0'} matching row 28 of {@code color_table[]}, which is unfilled and so has
-     * {@code '\0'} as its index character. The search covers the first {@code BASIC_COLORS} rows, 0
-     * to 28, and never reaches rows 29 to 31.
+     * a blank colour field means "no colour" rather than failing. In both, that early return also
+     * stops {@code '\0'} matching colour 28, {@link #COLOUR_SHADE}, whose index character it is. C's
+     * search covers the first {@code BASIC_COLORS} rows, 0 to 28, which are the constants here.
      *
      * <p>Unlike C, whose version ends with {@code "we assume white"}, a character that matches
      * no colour yields {@code null} so the caller can tell a miss from a match - see
@@ -415,9 +431,9 @@ public enum ColourEnum {
      * is an accepted deviation: see the high-bit colour entry in {@code docs/Accepted_Deviations.md}.
      *
      * <p>Function lookup(char) coded before 261020, commented in full on 261020, updated
-     * on 261120 for the removal of {@code COLOUR_SHADE}, and on 261224 for the rows C searches, the
+     * on 261120 for the removal of {@code COLOUR_SHADE}, on 261224 for the rows C searches, the
      * name of {@code 'V'}, the high-bit characters and its new name, which was {@code fromCode}
-     * until then.
+     * until then, and on 261231 for the return of {@code COLOUR_SHADE}.
      *
      * @param colourChar the index character from a data file
      * @return the matching colour, {@link #COLOUR_DARK} for a space or {@code '\0'}, or
@@ -442,14 +458,14 @@ public enum ColourEnum {
      * {@link ColourTranslation#ATTR_FULL} answers this colour unchanged without consulting the
      * table, as {@code get_color()} does for a zero {@code attr}. Every other mode looks up the
      * target's index code in {@link #colourTranslate} and resolves it with
-     * {@link #lookup(char)}, so a row entry of {@code ' '} or {@code '\0'} would come back as
-     * {@link #COLOUR_DARK}.
+     * {@link #lookup(char)}, so a row entry of {@code '\0'} comes back as {@link #COLOUR_DARK}. Every
+     * entry in the row of {@link #COLOUR_SHADE} is one, which matches the zeros in C's row 28.
      * <p>
      * C's {@code get_color()} also returns a graphical attr (high bit set) untouched; there is
      * no Java counterpart, since the high bit is not part of this enum.
      *
      * <p>Function forTranslation coded before 261020, commented in full on 261020,
-     * updated on 261120 for the removal of {@code COLOUR_SHADE}.
+     * updated on 261120 for the removal of {@code COLOUR_SHADE} and on 261231 for its return.
      *
      * @param index the display mode to translate for
      * @return the translated colour, or {@code null} if the table row holds a code that names no

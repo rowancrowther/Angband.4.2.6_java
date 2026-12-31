@@ -131,7 +131,7 @@ class TextOutETest {
 
     /**
      * An empty tag matches the empty name of {@code color_table} row 28, so C prints in
-     * {@code COLOUR_SHADE}. {@link ColourEnum} has no such constant, and white is an accepted
+     * {@link ColourEnum#COLOUR_SHADE}. Here an empty tag means "no tag", and white is an accepted
      * deviation: see {@code docs/Accepted_Deviations.md}, section "Coloured text".
      */
     @Test

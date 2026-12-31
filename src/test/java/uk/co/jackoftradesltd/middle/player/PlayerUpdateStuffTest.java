@@ -43,6 +43,7 @@ import uk.co.jackoftradesltd.middle.player.enums.PlayerSkill;
 import uk.co.jackoftradesltd.middle.player.enums.PlayerUpdateEnum;
 import uk.co.jackoftradesltd.testsupport.CalcBonusesFixture;
 import uk.co.jackoftradesltd.testsupport.SeededPlayerRegistry;
+import uk.co.jackoftradesltd.testsupport.SeededTerrainRegistry;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -97,11 +98,12 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Class PlayerUpdateStuffTest coded on 260828, commented in full on 260828, reworked on 260901
  * for the move of the calculations to {@link PlayerCalcs} and of the monster pass to
- * {@link MonsterUtils}.
+ * {@link MonsterUtils}, updated on 261231 to load the terrain that a {@link Chunk} needs, so that it
+ * passes when run alone.
  *
  * @author Rowan Crowther
  */
-@ExtendWith(SeededPlayerRegistry.class)
+@ExtendWith({SeededTerrainRegistry.class, SeededPlayerRegistry.class})
 class PlayerUpdateStuffTest {
 
     /**

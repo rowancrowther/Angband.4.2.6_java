@@ -290,6 +290,29 @@ class GridRegionTest {
         }
 
         /**
+         * The background goes to every cell the string reaches and to no other, however the string is
+         * clipped. Here both ends are cut.
+         *
+         * <p>Function theBackgroundIsClippedWithTheString coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("the background covers exactly the cells the clipped string reaches")
+        void theBackgroundIsClippedWithTheString() {
+            region.put(1, -1, "abcdefgh", ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE);
+
+            assertGridMatches(Map.of(
+                    new Coord(TOP + 1, LEFT), shaded('b'),
+                    new Coord(TOP + 1, LEFT + 1), shaded('c'),
+                    new Coord(TOP + 1, LEFT + 2), shaded('d'),
+                    new Coord(TOP + 1, LEFT + 3), shaded('e'),
+                    new Coord(TOP + 1, LEFT + 4), shaded('f')));
+        }
+
+        private AngbandDisplayCharacter shaded(char glyph) {
+            return new AngbandDisplayCharacter(glyph, ColourEnum.COLOUR_WHITE, ColourEnum.COLOUR_SHADE);
+        }
+
+        /**
          * The negative-column rule and the right-edge rule apply to the same call in sequence:
          * dropping the first 3 characters of an 11-character string still leaves 8, which still
          * overruns a 5-wide region and is truncated a second time down to 5.

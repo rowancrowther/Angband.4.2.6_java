@@ -164,8 +164,9 @@ public final class GridRegion {
     }
 
     /**
-     * Writes a string starting at ({@code row}, {@code col}), clipping it to this region's
-     * rectangle rather than rejecting the call. The clip contract, in full:
+     * Writes a string starting at ({@code row}, {@code col}), in one colour and on one background,
+     * clipping it to this region's rectangle rather than rejecting the call. Every cell it writes gets
+     * the background, and a cell it clips keeps the one it had. The clip contract, in full:
      *
      * <ul>
      *     <li>A bad {@code row} - negative, or at or past {@link #rows} - draws nothing at all.
@@ -191,14 +192,16 @@ public final class GridRegion {
      * string ends at its first NUL, where a NUL in {@code s} is written to a cell like any other
      * character.
      *
-     * <p>Function put coded on 260909, commented in full on 261231.
+     * <p>Function put coded on 260909, commented in full on 261231, updated on 261231 to take the
+     * background colour.
      *
-     * @param row    the row to write to, in this region's own coordinates
-     * @param col    the column the string starts at, in this region's own coordinates
-     * @param s      the string to write
-     * @param colour the colour to display it in
+     * @param row              the row to write to, in this region's own coordinates
+     * @param col              the column the string starts at, in this region's own coordinates
+     * @param s                the string to write
+     * @param colour           the colour to display it in
+     * @param backgroundColour the colour to fill each cell with, behind the character
      */
-    public void put(int row, int col, String s, ColourEnum colour) {
+    public void put(int row, int col, String s, ColourEnum colour, ColourEnum backgroundColour) {
         int [] codePoints = s.codePoints().toArray();
 
         // Is it out of bounds vertically
@@ -221,9 +224,25 @@ public final class GridRegion {
         }
 
         for (int index = 0; index < codePoints.length; index++) {
-            AngbandDisplayCharacter character = new AngbandDisplayCharacter(codePoints[index], colour);
+            AngbandDisplayCharacter character = new AngbandDisplayCharacter(codePoints[index], colour, backgroundColour);
             put(row, col + index, character);
         }
+    }
+
+    /**
+     * Writes a string on the ordinary {@link ColourEnum#COLOUR_DARK} background. It is clipped as
+     * {@link #put(int, int, String, ColourEnum, ColourEnum)} describes, which does the work.
+     *
+     * <p>Function put coded on 260909, commented in full on 261231, updated on 261231 when it began
+     * handing over to the method that takes a background.
+     *
+     * @param row    the row to write to, in this region's own coordinates
+     * @param col    the column the string starts at, in this region's own coordinates
+     * @param s      the string to write
+     * @param colour the colour to display it in
+     */
+    public void put(int row, int col, String s, ColourEnum colour) {
+        put(row, col, s, colour, ColourEnum.COLOUR_DARK);
     }
 
     /**

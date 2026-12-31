@@ -23,10 +23,13 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
+import uk.co.jackoftradesltd.channel.messages.data.*;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.screen.Term;
+import uk.co.jackoftradesltd.frontend.screen.TermData;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
+import uk.co.jackoftradesltd.frontend.ui.RedrawRouter;
 import uk.co.jackoftradesltd.frontend.ui.SidebarModel;
 
 import java.lang.reflect.Field;
@@ -34,14 +37,15 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link HandlersHolder}'s {@code prt_field}/{@code prt_race}/{@code prt_class}/{@code prt_level}/
- * {@code prt_title}/{@code fmt_title}/{@code prt_gold}/{@code prt_stat}/{@code prt_ac} port and its
+ * {@code prt_title}/{@code fmt_title}/{@code prt_exp}/{@code prt_gold}/{@code prt_stat}/
+ * {@code prt_ac} port and its
  * {@code side_handlers[]} table, checked against C's originals ({@code [C] ui-display.c},
  * functions {@code prt_field}, {@code prt_race}, {@code prt_class}, {@code prt_level},
- * {@code prt_title}, {@code fmt_title}, {@code prt_gold}, {@code prt_stat}, {@code prt_ac} and its
+ * {@code prt_title}, {@code fmt_title}, {@code prt_exp}, {@code prt_gold}, {@code prt_stat}, {@code prt_ac} and its
  * {@code prt_str}/{@code prt_int}/{@code prt_wis}/{@code prt_dex}/{@code prt_con} wrappers, and the
  * {@code side_handlers[]} initializer). All of these are private static
  * methods with no public
@@ -55,7 +59,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@link HandlersHolder}, not {@link SidebarModel} (which has its own test).
  *
  * <p>Class HandlersHolderTest coded on 260927, commented in full on 260928, updated on 261227 for the
- * armour class held as two figures.
+ * armour class held as two figures, and on 261231 to cover {@code prt_exp}, the hook on every row of
+ * the table, the title's length and {@link HandlersHolder#setTermData}.
  *
  * @author Rowan Crowther
  */
@@ -340,6 +345,30 @@ class HandlersHolderTest {
             setMaxStatMethod().invoke(null, index, savedMaxStats[index]);
             setUseStatMethod().invoke(null, index, savedUseStats[index]);
         }
+
+        // The rest of the model, back to the values it starts with
+        RedrawRouter.setExperience(new EventDataLongStat(0, 0));
+        RedrawRouter.setExperience(new EventDataLong(0));
+        RedrawRouter.setHP(new EventDataStat(0, 0));
+        RedrawRouter.setHP(new EventDataInt(0));
+        RedrawRouter.setSP(new EventDataStat(0, 0));
+        RedrawRouter.setSP(new EventDataInt(0));
+        RedrawRouter.setSP(new EventDataBoolean(false));
+        RedrawRouter.setMonsterHealth(new EventDataMonsterInfo(0, 0, false, false,
+                false, false, false, false, false, false, false, false));
+        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(0, false));
+        RedrawRouter.setPlayerDepth(new EventDataInt(0));
+    }
+
+    /**
+     * Reads a run of cells back as text.
+     */
+    private String text(int row, int col, int length) {
+        StringBuilder sb = new StringBuilder();
+        for (int index = 0; index < length; index++) {
+            sb.appendCodePoint(cell(row, col + index).getCharacter());
+        }
+        return sb.toString();
     }
 
     /**
@@ -397,9 +426,8 @@ class HandlersHolderTest {
     /**
      * The shapechanged branch: C's {@code prt_race} blanks the field with {@code prt_field("",
      * row, col)} rather than showing the race name, when {@code player_is_shapechanged(player)}
-     * is true. {@link SidebarModel#isPlayerIsShapechanged()} has no writer wired up in the port
-     * yet (see that field's own Javadoc), but the branch itself, once the flag is set directly,
-     * behaves exactly as C's does.
+     * is true. In the running game {@code RedrawRouter.setRaceClass} writes the flag; here it is set
+     * directly.
      */
     @Test
     void prtRaceBlanksTheFieldWhenShapechanged() throws Exception {
@@ -415,31 +443,15 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@link HandlersHolder#initHandlers()} - the port of C's {@code side_handlers[]}
-     * initializer - registers all fourteen rows built so far, in C's table order: {@code prt_race}
-     * at priority {@code 19} against {@code EVENT_RACE_CLASS}, {@code prt_title} at {@code 18}
-     * against {@code EVENT_PLAYERTITLE}, {@code prt_class} at {@code 22} against
-     * {@code EVENT_RACE_CLASS}, {@code prt_level} at {@code 10} against
-     * {@code EVENT_PLAYERLEVEL}, {@code prt_exp} at {@code 16} against
-     * {@code EVENT_EXPERIENCE}, {@code prt_gold} at {@code 11} against {@code EVENT_GOLD},
-     * {@code prt_equippy} at {@code 17} against {@code EVENT_EQUIPMENT}, the five stat rows
-     * {@code prt_str}, {@code prt_int}, {@code prt_wis}, {@code prt_dex} and {@code prt_con} at
-     * {@code 6}, {@code 5}, {@code 4}, {@code 3} and {@code 2} respectively, all against
-     * {@code EVENT_STATS}, C's {@code { NULL, 15, 0 }} placeholder row, and {@code prt_ac} at
-     * {@code 7} against {@code EVENT_AC} - matching C's {@code { prt_race, 19, EVENT_RACE_CLASS },
-     * { prt_title, 18, EVENT_PLAYERTITLE }, { prt_class, 22, EVENT_RACE_CLASS },
-     * { prt_level, 10, EVENT_PLAYERLEVEL }, { prt_exp, 16, EVENT_EXPERIENCE },
-     * { prt_gold, 11, EVENT_GOLD }, { prt_equippy, 17, EVENT_EQUIPMENT },
-     * { prt_str, 6, EVENT_STATS }, { prt_int, 5, EVENT_STATS }, { prt_wis, 4, EVENT_STATS },
-     * { prt_dex, 3, EVENT_STATS }, { prt_con, 2, EVENT_STATS }, { NULL, 15, 0 },
-     * { prt_ac, 7, EVENT_AC }} entries exactly. Every row built by
-     * {@link HandlersHolder#initHandlers()} must reach {@link #sideHandlers} - a handler built but
-     * never added, as {@code prt_gold}'s once was, is registered in name only and is never invoked
-     * by anything that walks the table.
+     * {@code HandlersHolder.initHandlers} registers all twenty-two rows of C's
+     * {@code side_handlers[]} ({@code [C] ui-display.c}), each at the priority and against the event
+     * C gives it, and in C's order. The four {@code NULL} rows carry no event; C writes theirs as
+     * {@code 0}. Which hook each row holds is checked by
+     * {@link #everyTableRowDrawsWithItsOwnHook()}.
      */
     @Test
     @SuppressWarnings("unchecked")
-    void initHandlersRegistersAllFourteenRowsInTableOrder() throws Exception {
+    void initHandlersRegistersAllTwentyTwoRowsInTableOrder() throws Exception {
         Field field = HandlersHolder.class.getDeclaredField("sideHandlers");
         field.setAccessible(true);
         List<SideHandler> handlers = (List<SideHandler>) field.get(null);
@@ -514,31 +526,72 @@ class HandlersHolderTest {
         // C: { prt_depth, 14, EVENT_DUNGEONLEVEL } closes the table
         assertEquals(14, handlers.get(21).getPriority());
         assertEquals(GameEventType.EVENT_DUNGEONLEVEL, handlers.get(21).getType());
+    }
 
+    /**
+     * Every row of the table holds the hook C's {@code side_handlers[]} ({@code [C] ui-display.c})
+     * names there. The model is filled so that no two hooks draw the same text, then each row is
+     * drawn through the table and read back, so two hooks swapped in the table would show.
+     *
+     * <p>Function everyTableRowDrawsWithItsOwnHook coded on 261231, commented in full on 261231.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void everyTableRowDrawsWithItsOwnHook() throws Exception {
+        ChannelRegistry.setPYMaxLevel(50);
+        setWizardMethod().invoke(null, false);
+        setTotalWinnerMethod().invoke(null, false);
         setShapechangedMethod().invoke(null, false);
         setRaceNameMethod().invoke(null, "Dwarf");
-        handlers.get(0).getResult(6, 0);
-        assertEquals('D', cell(6, 0).getCharacter());
-
+        setTitleMethod().invoke(null, "Cutpurse");
+        setClassNameMethod().invoke(null, "Mage");
+        setLevelMethod().invoke(null, 10);
+        setMaxLevelMethod().invoke(null, 10);
         setGoldMethod().invoke(null, 42L);
-        handlers.get(5).getResult(9, 0);
-        assertEquals('A', cell(9, 0).getCharacter());
-
         setEquippyStringMethod().invoke(null, (Object) new AngbandDisplayCharacter[]{
                 new AngbandDisplayCharacter('/', ColourEnum.COLOUR_WHITE)
         });
-        handlers.get(6).getResult(10, 0);
-        assertEquals('/', cell(10, 0).getCharacter());
-
-        setCurrentStatMethod().invoke(null, 0, 18);
-        setMaxStatMethod().invoke(null, 0, 18);
-        setUseStatMethod().invoke(null, 0, 18);
-        handlers.get(7).getResult(12, 0);
-        assertEquals('S', cell(12, 0).getCharacter());
-
+        for (int index = 0; index < 5; index++) {
+            setCurrentStatMethod().invoke(null, index, 18);
+            setMaxStatMethod().invoke(null, index, 18);
+            setUseStatMethod().invoke(null, index, 18);
+        }
         setArmour(12, 3);
-        handlers.get(13).getResult(13, 0);
-        assertEquals('C', cell(13, 0).getCharacter());
+        RedrawRouter.setExperience(new EventDataLongStat(90, 90));
+        RedrawRouter.setExperience(new EventDataLong(25));
+        RedrawRouter.setHP(new EventDataStat(20, 20));
+        RedrawRouter.setSP(new EventDataStat(7, 7));
+        RedrawRouter.setSP(new EventDataInt(1));
+        RedrawRouter.setSP(new EventDataBoolean(true));
+        RedrawRouter.setMonsterHealth(new EventDataMonsterInfo(100, 100, true, true,
+                false, false, false, false, false, false, false, false));
+        RedrawRouter.setPlayerSpeed(new EventDataPlayerSpeed(120, false));
+        RedrawRouter.setPlayerDepth(new EventDataInt(1));
+
+        // In C's table order; null is a row with no hook
+        String[] expected = {
+                "Dwarf", "Cutpurse", "Mage", "LEVEL ", "NXT", "AU ", "/",
+                "STR: ", "INT: ", "WIS: ", "DEX: ", "CON: ", null,
+                "Cur AC ", "HP ", "SP ", null, "[**********]", null, null,
+                "Fast (+10)", "50' (L1)"
+        };
+
+        Field field = HandlersHolder.class.getDeclaredField("sideHandlers");
+        field.setAccessible(true);
+        List<SideHandler> handlers = (List<SideHandler>) field.get(null);
+        assertEquals(expected.length, handlers.size());
+
+        Field hook = SideHandler.class.getDeclaredField("hook");
+        hook.setAccessible(true);
+        for (int index = 0; index < expected.length; index++) {
+            SideHandler handler = handlers.get(index);
+            if (expected[index] == null) {
+                assertNull(hook.get(handler), "row " + index + " has no hook in C");
+            } else {
+                handler.getResult(index, 0);
+                assertEquals(expected[index], text(index, 0, expected[index].length()), "row " + index);
+            }
+        }
     }
 
     /**
@@ -720,11 +773,11 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code fmt_title}: the shapechanged branch capitalises the shape name's first letter, the
+     * {@code fmt_title}: the shapechanged branch capitalizes the shape name's first letter, the
      * port of C's {@code my_strcap(buf)}, and leaves the rest of the name as given.
      */
     @Test
-    void fmtTitleCapitalisesTheShapeNameWhenShapechanged() throws Exception {
+    void fmtTitleCapitalizesTheShapeNameWhenShapechanged() throws Exception {
         setWizardMethod().invoke(null, false);
         setTotalWinnerMethod().invoke(null, false);
         ChannelRegistry.setPYMaxLevel(50);
@@ -738,10 +791,8 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code fmt_title}: a shape name shorter than {@code size} must round-trip unchanged rather
-     * than throw - C's {@code my_strcpy(buf, src, max)} copies a short {@code src} unchanged, and a
-     * bare {@code substring(0, size)} would instead throw
-     * {@code StringIndexOutOfBoundsException} here.
+     * {@code fmt_title}: a shape name shorter than the buffer is copied whole, as C's
+     * {@code my_strcpy} ({@code [C] z-util.c}) copies it.
      */
     @Test
     void fmtTitleDoesNotThrowWhenShapeNameIsShorterThanSize() throws Exception {
@@ -759,8 +810,7 @@ class HandlersHolderTest {
 
     /**
      * {@code fmt_title}: with none of wizard, winner or shapechanged, and {@code short_mode}
-     * false, the plain class title is returned - here, shorter than {@code size}, which must not
-     * throw for the same reason as the shapechanged case.
+     * false, the plain class title is returned. One shorter than the buffer is copied whole.
      */
     @Test
     void fmtTitleReturnsThePlainTitleWhenNoOtherCaseApplies() throws Exception {
@@ -779,7 +829,7 @@ class HandlersHolderTest {
     /**
      * {@code fmt_title}: with {@code short_mode} true and none of the first three cases applying,
      * C's {@code if}/{@code else if} chain never reaches its last clause, so {@code buf} stays the
-     * empty string it was initialised to - this returns {@code ""} for the same case.
+     * empty string it was initialized to - this returns {@code ""} for the same case.
      */
     @Test
     void fmtTitleReturnsEmptyStringInShortModeWhenNoOtherCaseApplies() throws Exception {
@@ -883,7 +933,7 @@ class HandlersHolderTest {
     }
 
     /**
-     * {@code prt_stat} ({@code [C] ui-display.c:158-176}): the drained path (current below max)
+     * {@code prt_stat} ({@code [C] ui-display.c}): the drained path (current below max)
      * writes the reduced/lowercase name in yellow and displays the stat's <em>use</em> value, not
      * its current value - matching C's {@code cnv_stat(player->state.stat_use[stat], ...)} call,
      * which reads {@code state.stat_use}, not {@code stat_cur}, in both branches.
@@ -923,7 +973,7 @@ class HandlersHolderTest {
 
     /**
      * {@code prt_stat}: a recorded maximum of {@code 18 + 100} draws the natural-maximum "!"
-     * marker three columns after the label, matching C's
+     * marker at {@code col + 3}, over the label's colon, matching C's
      * {@code player->stat_max[stat] == 18+100} check.
      */
     @Test
@@ -976,5 +1026,189 @@ class HandlersHolderTest {
             assertEquals(expectedDigit, cell(6 + index, 11).getCharacter(),
                     "wrapper at index " + index + " must read SidebarModel's stat " + index);
         }
+    }
+
+    /**
+     * {@code fmt_title}: C's {@code prt_title} passes the size of its {@code char buf[32]}, and
+     * {@code my_strcpy} ({@code [C] z-util.c}) keeps one byte less, for the terminating NUL. So 31
+     * letters are copied whole and a 32nd is cut, for a class title and for a shape name alike.
+     *
+     * <p>Function fmtTitleKeepsOneLetterLessThanTheBuffer coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void fmtTitleKeepsOneLetterLessThanTheBuffer() throws Exception {
+        String letters31 = "abcdefghijklmnopqrstuvwxyzabcde";
+        assertEquals(31, letters31.length());
+        setWizardMethod().invoke(null, false);
+        setTotalWinnerMethod().invoke(null, false);
+        ChannelRegistry.setPYMaxLevel(50);
+        setLevelMethod().invoke(null, 10);
+
+        setShapechangedMethod().invoke(null, false);
+        setTitleMethod().invoke(null, letters31);
+        assertEquals(letters31, fmtTitleMethod().invoke(null, 32, false));
+        setTitleMethod().invoke(null, letters31 + "f");
+        assertEquals(letters31, fmtTitleMethod().invoke(null, 32, false));
+
+        setShapechangedMethod().invoke(null, true);
+        setShapeNameMethod().invoke(null, letters31 + "f");
+        assertEquals("A" + letters31.substring(1), fmtTitleMethod().invoke(null, 32, false));
+    }
+
+    /**
+     * {@code fmt_title}: C tests {@code player->lev > PY_MAX_LEVEL}, so a character at level 50, the
+     * cap itself, still has their ordinary title.
+     *
+     * <p>Function fmtTitleReturnsThePlainTitleAtTheLevelCap coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void fmtTitleReturnsThePlainTitleAtTheLevelCap() throws Exception {
+        setWizardMethod().invoke(null, false);
+        setTotalWinnerMethod().invoke(null, false);
+        ChannelRegistry.setPYMaxLevel(50);
+        setLevelMethod().invoke(null, 50);
+        setShapechangedMethod().invoke(null, false);
+        setTitleMethod().invoke(null, "Rogue");
+
+        assertEquals("Rogue", fmtTitleMethod().invoke(null, 32, false));
+    }
+
+    /**
+     * Draws the experience row and checks its label and figure, and the figure's colour.
+     *
+     * @param level  the character's level
+     * @param exp    current experience
+     * @param maxExp the most experience the character has had
+     * @param shown  the figure the core sends to be printed
+     * @param label  the label C draws in white at {@code col}
+     * @param figure the figure as C's {@code "%8ld"} prints it, at {@code col + 4}
+     * @param colour the colour C draws the figure in
+     */
+    private void checkExp(int level, long exp, long maxExp, long shown,
+                          String label, String figure, ColourEnum colour) throws Exception {
+        setLevelMethod().invoke(null, level);
+        RedrawRouter.setExperience(new EventDataLongStat(exp, maxExp));
+        RedrawRouter.setExperience(new EventDataLong(shown));
+
+        Method prtExp = HandlersHolder.class.getDeclaredMethod("prtExp", int.class, int.class);
+        prtExp.setAccessible(true);
+        prtExp.invoke(null, 5, 0);
+
+        assertEquals(label, text(5, 0, 3));
+        assertEquals(ColourEnum.COLOUR_WHITE, cell(5, 0).getAttributeColour());
+        assertEquals(figure, text(5, 4, 8));
+        for (int col = 4; col < 12; col++) {
+            assertEquals(colour, cell(5, col).getAttributeColour(), "col " + col);
+        }
+    }
+
+    /**
+     * {@code prt_exp} ({@code [C] ui-display.c}): the label is "NXT" below level 50 and "EXP" at it,
+     * in capitals with a light green figure when {@code exp >= max_exp}, and in lower case with a
+     * yellow one when experience has been drained.
+     *
+     * <p>Function prtExpLabelAndColourFollowLevelAndDrain coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void prtExpLabelAndColourFollowLevelAndDrain() throws Exception {
+        checkExp(49, 90, 90, 25, "NXT", "      25", ColourEnum.COLOUR_LIGHT_GREEN);
+        checkExp(49, 89, 90, 26, "Nxt", "      26", ColourEnum.COLOUR_YELLOW);
+        checkExp(50, 5000000, 5000000, 5000000, "EXP", " 5000000", ColourEnum.COLOUR_LIGHT_GREEN);
+        checkExp(50, 4999999, 5000000, 4999999, "Exp", " 4999999", ColourEnum.COLOUR_YELLOW);
+    }
+
+    /**
+     * {@link HandlersHolder#setTermData} hands the hooks the {@link Term} inside the
+     * {@link TermData}, the one C's drawing calls find through their global {@code Term}.
+     *
+     * <p>Function setTermDataSetsTheTermTheHooksDrawTo coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void setTermDataSetsTheTermTheHooksDrawTo() throws Exception {
+        Term term = new Term();
+        TermData termData = new TermData();
+        Field t = TermData.class.getDeclaredField("t");
+        t.setAccessible(true);
+        t.set(termData, term);
+
+        HandlersHolder.setTermData(termData);
+
+        assertSame(term, termField().get(null));
+    }
+
+    /**
+     * {@code prt_field} ({@code [C] ui-display.c}) blanks thirteen cells and then writes the text
+     * with {@code c_put_str}, which does not cut it, so a longer text runs past the field.
+     *
+     * <p>Function prtFieldDoesNotCutTextLongerThanTheField coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void prtFieldDoesNotCutTextLongerThanTheField() throws Exception {
+        String text = "abcdefghijklmnop";
+
+        prtFieldMethod().invoke(null, text, 3, 0);
+
+        assertEquals(text, text(3, 0, text.length()));
+        for (int col = 0; col < text.length(); col++) {
+            assertEquals(ColourEnum.COLOUR_LIGHT_BLUE, cell(3, col).getAttributeColour(), "col " + col);
+        }
+    }
+
+    /**
+     * {@code prt_stat} ({@code [C] ui-display.c}) tests {@code stat_max == 18+100} outside the
+     * drained/full branches, so a drained stat with a natural maximum keeps the white "!" beside
+     * its yellow value. {@code cnv_stat} of 100 is {@code " 18/82"}.
+     *
+     * <p>Function prtStatMarksADrainedStatAtNaturalMaximum coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void prtStatMarksADrainedStatAtNaturalMaximum() throws Exception {
+        setCurrentStatMethod().invoke(null, 4, 100);
+        setMaxStatMethod().invoke(null, 4, 18 + 100);
+        setUseStatMethod().invoke(null, 4, 100);
+
+        prtStatMethod().invoke(null, 4, 6, 0);
+
+        assertEquals("Con! ", text(6, 0, 5));
+        assertEquals(ColourEnum.COLOUR_WHITE, cell(6, 3).getAttributeColour());
+        assertEquals(" 18/82", text(6, 6, 6));
+        assertEquals(ColourEnum.COLOUR_YELLOW, cell(6, 7).getAttributeColour());
+    }
+
+    /**
+     * {@code prt_level} ({@code [C] ui-display.c}) tests {@code lev >= max_lev}, not equality.
+     *
+     * <p>Function prtLevelTreatsALevelAboveTheMaximumAsFull coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void prtLevelTreatsALevelAboveTheMaximumAsFull() throws Exception {
+        setLevelMethod().invoke(null, 13);
+        setMaxLevelMethod().invoke(null, 12);
+
+        prtLevelMethod().invoke(null, 7, 0);
+
+        assertEquals("LEVEL     13", text(7, 0, 12));
+        assertEquals(ColourEnum.COLOUR_LIGHT_GREEN, cell(7, 11).getAttributeColour());
+    }
+
+    /**
+     * {@code prt_ac} ({@code [C] ui-display.c}) prints the sum with {@code "%5d"}, so a penalty
+     * larger than the base armour shows its sign inside the five-wide field.
+     *
+     * <p>Function prtAcShowsANegativeTotal coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void prtAcShowsANegativeTotal() throws Exception {
+        setArmour(2, -5);
+
+        prtAcMethod().invoke(null, 9, 0);
+
+        assertEquals("Cur AC    -3", text(9, 0, 12));
     }
 }

@@ -3024,8 +3024,9 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Why accepted:** half a character is not valid text, and a Java `String` cannot hold it. `FileHandler.getLine` and
   `AngFile.putFormattedLine` already do the same.
 - **Reach:** possible with shipped data. C builds object names in buffers as small as 80 bytes, and names such as
-  `'Andúril'` have accents. No Java code does that yet: the only callers are the two `vstrnfmt` calls in `TextOut.java`,
-  with a size of 1024.
+  `'Andúril'` have accents. No Java code does that yet. `TextOut.java` calls `vstrnfmt` twice, with a size of 1024, and
+  `HandlersHolder.fmtTitle` calls `strCpy` on the class title and the shape name, with a size of 32. The longest of those
+  in the shipped data is 12 letters.
 - **Revisit:** if a caller ever needs exactly the bytes C keeps.
 - **Pinned by:** `StringUtilsTest.aCharacterThatDoesNotFitIsDroppedHereWhereCKeepsHalf`, and
   `theBoundsCountBytesNotCharacters` for the cases that agree.
@@ -3060,8 +3061,8 @@ This entry covers every data file reader, not one: it is about how the file is r
   - `strCap("ea")`    C `Ea`, Java `Ea`
 - **Checked:** the C results by compiling and running the real function in a UTF-8 locale on 2026-12-29.
 - **Why accepted:** a capital is what the method is for. C misses it only because it works a byte at a time.
-- **Reach:** none today. The one caller is `NameCreator.playerRandomName`, whose names are made of `a` to `z`, and no
-  name in the shipped data starts with a lower-case accented letter. C also capitalizes the login name, in `main.c`,
+- **Reach:** none today. There are two callers. `NameCreator.playerRandomName` makes its names of `a` to `z`, and
+  `HandlersHolder.fmtTitle` capitalizes the shape name, which is ASCII for every shape in `shape.txt`. C also capitalizes the login name, in `main.c`,
   which could start with one.
 - **Revisit:** when the default player name is ported, as it is also used for the savefile name.
 - **Pinned by:** `StringUtilsTest.strCapCapitalizesAnAccentedLetterHereWhereCLeavesIt`.

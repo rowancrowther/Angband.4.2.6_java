@@ -322,12 +322,20 @@ class HealthBarTest {
 
     /**
      * Where two effects are active the later line in C wins: fear then disenchant gives light
-     * umber, confuse then stun gives light blue, and everything then sleep gives blue.
+     * umber, disenchant then command light purple, command then confuse umber, confuse then stun
+     * light blue, and everything then sleep gives blue.
+     *
+     * <p>Function laterEffectWinsOverEarlier coded on 260929, commented in full on 260929, updated on
+     * 261231 to add the two pairs with command.
      */
     @Test
     void laterEffectWinsOverEarlier() throws Exception {
         trackWith(100, 100, true, true, true, false, false, false, false, false, false);
         assertEquals(ColourEnum.COLOUR_LIGHT_UMBER, attr());
+        trackWith(100, 100, true, false, true, true, false, false, false, false, false);
+        assertEquals(ColourEnum.COLOUR_LIGHT_PURPLE, attr());
+        trackWith(100, 100, true, false, false, true, true, false, false, false, false);
+        assertEquals(ColourEnum.COLOUR_UMBER, attr());
         trackWith(100, 100, true, false, false, false, true, true, false, false, false);
         assertEquals(ColourEnum.COLOUR_LIGHT_BLUE, attr());
         trackWith(100, 100, true, true, true, true, true, true, true, false, false);

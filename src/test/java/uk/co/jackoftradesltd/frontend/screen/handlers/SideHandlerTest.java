@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * {@link SideHandler} holding exactly what its constructor was given and invoking its hook - the
  * Java stand-in for C's anonymous {@code side_handler_t} struct literal ({@code [C]
  * ui-display.c}), which has no behaviour of its own beyond storing the three values a
- * {@code side_handlers[]} row is initialised with and calling through the function pointer.
+ * {@code side_handlers[]} row is initialized with and calling through the function pointer.
  *
  * <p>Class SideHandlerTest coded on 260927, commented in full on 260927.
  *
@@ -47,22 +47,24 @@ class SideHandlerTest {
     }
 
     /**
-     * {@code getResult} calls through to the wrapped hook with the given column and row, in
-     * that order - there is no C {@code side_handlers[]} dispatch to compare this against, since
-     * C's hooks are {@code void} and so is the wrapped hook here.
+     * {@code getResult} passes its row and column to the hook in that order, as C's
+     * {@code update_sidebar} ({@code [C] ui-display.c}) does with {@code hnd->hook(row, 0)}.
+     *
+     * <p>Function getResultInvokesTheHookWithTheGivenCoordinates coded before 261231, commented in
+     * full on 261231.
      */
     @Test
     void getResultInvokesTheHookWithTheGivenCoordinates() {
-        int[] seenX = new int[1];
-        int[] seenY = new int[1];
-        SideHandler handler = new SideHandler((x, y) -> {
-            seenX[0] = x;
-            seenY[0] = y;
+        int[] seenRow = new int[1];
+        int[] seenCol = new int[1];
+        SideHandler handler = new SideHandler((row, col) -> {
+            seenRow[0] = row;
+            seenCol[0] = col;
         }, 1, GameEventType.EVENT_RACE_CLASS);
 
         handler.getResult(7, 3);
 
-        assertEquals(7, seenX[0]);
-        assertEquals(3, seenY[0]);
+        assertEquals(7, seenRow[0]);
+        assertEquals(3, seenCol[0]);
     }
 }

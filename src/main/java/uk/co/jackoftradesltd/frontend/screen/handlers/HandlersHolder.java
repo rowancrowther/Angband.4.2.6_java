@@ -21,6 +21,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
+import uk.co.jackoftradesltd.channel.utils.StringUtils;
 import uk.co.jackoftradesltd.frontend.screen.Term;
 import uk.co.jackoftradesltd.frontend.screen.TermData;
 import uk.co.jackoftradesltd.frontend.ui.SidebarModel;
@@ -43,16 +44,24 @@ import java.util.List;
  * {@code NULL}-hooked placeholder rows (priorities 15, 21, 20 and 22), in the same order C's table
  * lists them.
  *
- * <p>Class HandlersHolder coded on 260927, commented in full on 260929.
+ * <p>Only the table and the hooks are here. C's {@code update_sidebar} ({@code [C] ui-display.c}),
+ * which walks the table, drops the rows whose priority is too high for the screen and calls the
+ * hooks for the event just signalled, is not ported: nothing reads {@link #sideHandlers} yet.
+ *
+ * <p>Class HandlersHolder coded on 260927, commented in full on 260929, updated on 261231 to say
+ * that the dispatcher is not ported.
  *
  * @author Rowan Crowther
  */
 public class HandlersHolder {
     /**
-     * The Java equivalent of C's {@code side_handlers[]} array - one {@link SideHandler} per row
-     * that has been ported, built once by the static initializer calling {@link #initHandlers()}.
+     * The Java equivalent of C's {@code side_handlers[]} array - one {@link SideHandler} per row of
+     * C's table, placeholders included, in C's order, built once by the static initializer calling
+     * {@link #initHandlers()}. The order matters: a row's place on screen is the count of rows
+     * before it that fit the screen.
      *
-     * <p>Field sideHandlers coded on 260927, commented in full on 260927.
+     * <p>Field sideHandlers coded on 260927, commented in full on 260927, updated on 261231 to cover
+     * all of C's rows.
      */
     private static List<SideHandler> sideHandlers;
 
@@ -89,15 +98,20 @@ public class HandlersHolder {
      * after {@code prt_sp}, and twice after {@code prt_health}, {@code null}-hooked entries at
      * priorities {@code 15}, {@code 21}, {@code 20} and {@code 22} stand in for C's own
      * {@code { NULL, 15, 0 }}, {@code { NULL, 21, 0 }}, {@code { NULL, 20, 0 }} and
-     * {@code { NULL, 22, 0 }} placeholder rows, keeping the priority numbering aligned with C's
-     * table even though nothing is drawn for them (C's second priority-22 row is a genuine
-     * duplicate of {@code prt_class}'s). {@code prt_speed} follows, at {@code 13} against
+     * {@code { NULL, 22, 0 }} placeholder rows (C's second priority-22 row is a genuine duplicate of
+     * {@code prt_class}'s). C gives those four rows an event type of {@code 0}; here it is
+     * {@code null}. {@code prt_speed} follows, at {@code 13} against
      * {@code EVENT_PLAYERSPEED}, straight after those placeholders as C's table has it, and
      * {@code prt_depth} closes the table at {@code 14} against {@code EVENT_DUNGEONLEVEL}.
      *
-     * <p>Method initHandlers coded on 260927, commented in full on 260929.
+     * <p>The placeholders are the sidebar's blank lines. C's {@code update_sidebar} draws nothing for
+     * a row with no hook, but still moves on to the next screen line when the row's priority fits,
+     * so taking one out would move every row below it up by one.
+     *
+     * <p>Method initHandlers coded on 260927, commented in full on 260929, updated on 261231 to
+     * correct what the placeholder rows are for, and to record their event type.
      */
-    public static void initHandlers() {
+    private static void initHandlers() {
         SideHandler handler = new SideHandler(HandlersHolder::prtRace, 19, GameEventType.EVENT_RACE_CLASS);
         sideHandlers.add(handler);
         handler = new SideHandler(HandlersHolder::prtTitle, 18, GameEventType.EVENT_PLAYERTITLE);
@@ -122,6 +136,7 @@ public class HandlersHolder {
         sideHandlers.add(handler);
         handler = new SideHandler(HandlersHolder::prtCon, 2, GameEventType.EVENT_STATS);
         sideHandlers.add(handler);
+        // A row with no hook is a blank line on screen, so this one and the three below must stay
         handler = new SideHandler(null, 15, null);
         sideHandlers.add(handler);
         handler = new SideHandler(HandlersHolder::prtAc, 7, GameEventType.EVENT_AC);
@@ -422,17 +437,19 @@ public class HandlersHolder {
      * <p>C shows nothing unless the class has spells at all ({@code magic.total_spells}) and the
      * character has reached {@code magic.spell_first}; this tests
      * {@link SidebarModel#hasMagic()} and {@link SidebarModel#getLevel()} against
-     * {@link SidebarModel#getFirstSpell()}, all three carried in by the {@code EVENT_MANA} signals
-     * {@code PlayerCalcs.redrawStuff}'s {@code PR_MANA} arm sends. When that test fails the method
-     * returns without drawing, except for C's level-drain case: a class with spells whose current
-     * experience has fallen below its maximum has the twelve-character field blanked, in case
-     * drain left no points where there used to be some.
+     * {@link SidebarModel#getFirstSpell()}. The has-spells flag and the first-spell level come from
+     * the {@code EVENT_MANA} signals {@code PlayerCalcs.redrawStuff}'s {@code PR_MANA} arm sends. The
+     * character's level comes from {@code EVENT_PLAYERLEVEL}, which its {@code PR_LEV} arm sends.
+     * When that test fails the method returns without drawing, except for C's level-drain case: a
+     * class with spells whose current experience has fallen below its maximum has the
+     * twelve-character field blanked, in case drain left no points where there used to be some.
      *
      * <p>The current figure takes its colour from {@link #playerSPAttr()}; the "/" is white and the
      * maximum light green, matching C's three {@code c_put_str} calls at {@code col + 3},
      * {@code col + 7} and {@code col + 8}.
      *
-     * <p>Method prtSp coded on 260928, commented in full on 260928.
+     * <p>Method prtSp coded on 260928, commented in full on 260928, updated on 261231 to correct
+     * where the level comes from.
      *
      * @param row the row to draw at
      * @param col the column to draw at
@@ -629,7 +646,7 @@ public class HandlersHolder {
 
     /**
      * Draws one sidebar stat row - the port of C's {@code prt_stat} ({@code [C]
-     * ui-display.c:158-176}), called once per stat by {@link #prtStr}, {@link #prtInt},
+     * ui-display.c}), called once per stat by {@link #prtStr}, {@link #prtInt},
      * {@link #prtWis}, {@link #prtDex} and {@link #prtCon}.
      *
      * <p>Reads the stat's current and maximum values from {@link SidebarModel#getCurrentStat(int)}
@@ -644,11 +661,12 @@ public class HandlersHolder {
      * matching C's own {@code cnv_stat(player->state.stat_use[stat], ...)} call in both branches -
      * the drained test only picks the label and colour, not which value is shown.
      *
-     * <p>A recorded maximum of {@code 18 + 100} (C's natural-maximum sentinel) draws an extra
-     * {@code "!"} marker three columns after the label, matching C's
+     * <p>A recorded maximum of {@code 18 + 100} (C's natural-maximum sentinel) draws a white
+     * {@code "!"} at {@code col + 3}, over the colon of the label, matching C's
      * {@code player->stat_max[stat] == 18+100} check exactly.
      *
-     * <p>Method prtStat coded on 260927, commented in full on 260928.
+     * <p>Method prtStat coded on 260927, commented in full on 260928, updated on 261231 to drop the C
+     * line numbers and to say where the {@code "!"} goes.
      *
      * @param statIndex the stat to draw, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @param row       the row to draw at
@@ -847,28 +865,27 @@ public class HandlersHolder {
      * C reaches with neither a {@code my_strcpy} nor a fall-through: when {@code shortMode} is
      * {@code true} and none of the first three apply, C's chain never reaches its last
      * {@code else if (!short_mode)} clause, so {@code buf} stays the empty string it was
-     * initialized to; this returns {@code ""} for the same case, since the port has no callers that
-     * pass {@code true} today.
+     * initialized to; this returns {@code ""} for the same case.
      *
      * <p>The winner check ORs in {@code SidebarModel.getLevel() > ChannelRegistry.getPYMaxLevel()},
      * matching C's {@code player->total_winner || (player->lev > PY_MAX_LEVEL)} - a character can be
      * a winner either by the flag or by having somehow exceeded the level cap.
      *
      * <p>The shapechanged branch capitalizes the shape name's first letter with
-     * {@code toUpperCase()}, the port of C's {@code my_strcap(buf)} ({@code z-util.c}), which
-     * uppercases {@code buf[0]} and leaves the rest of the string untouched.
+     * {@link StringUtils#strCap}, the port of C's {@code my_strcap} ({@code z-util.c}), and leaves
+     * the rest of the name untouched.
      *
-     * <p>Both the shapechanged and plain-title branches clamp {@code size} down to the string's own
-     * length before calling {@code substring(0, size)}. C's {@code my_strcpy(buf, src, max)} simply
-     * copies a {@code src} shorter than {@code max} unchanged; a bare {@code substring(0, size)}
-     * would instead throw {@code StringIndexOutOfBoundsException} whenever the shape name or class
-     * title (routinely under the 32-character {@code size} {@link #prtTitle} passes) is shorter than
-     * {@code size} - the clamp is what makes the port behave like C's safe copy rather than crash.
+     * <p>Both the shapechanged and plain-title branches copy their text with
+     * {@link StringUtils#strCpy}, the port of C's {@code my_strcpy} ({@code z-util.c}). It takes the
+     * size of the buffer C fills and keeps at most one byte less, the last place being C's
+     * terminating NUL. The 32 that {@link #prtTitle} passes is C's {@code char buf[32]}, so a title
+     * of 32 letters is cut to 31 and a shorter one is copied whole.
      *
-     * <p>Method fmtTitle coded on 260927, commented in full on 260927.
+     * <p>Method fmtTitle coded on 260927, commented in full on 260927, updated on 261231 when the
+     * cut and the capital letter went to {@link StringUtils}.
      *
-     * @param size      the maximum length of the returned text, before the length is clamped down to
-     *                  what the underlying string actually holds
+     * @param size      the size of the buffer in C, C's {@code max}: one more than the longest shape
+     *                  name or class title returned, in bytes
      * @param shortMode {@code true} to omit the ordinary class title when none of the other three
      *                  cases apply, matching C's {@code short_mode} parameter; no caller passes
      *                  {@code true} today
@@ -882,14 +899,11 @@ public class HandlersHolder {
             return "***WINNER***";
         }
         if (SidebarModel.isPlayerIsShapechanged()) {
-            size = Math.min(size, SidebarModel.getShapeName().length());
-            String shapeName = SidebarModel.getShapeName().substring(0, size);
-            shapeName = shapeName.substring(0, 1).toUpperCase() + shapeName.substring(1);
-            return shapeName;
+            String name = StringUtils.strCpy(SidebarModel.getShapeName(), size);
+            return StringUtils.strCap(name);
         }
         if (!shortMode) {
-            size = Math.min(size, SidebarModel.getTitle().length());
-            return SidebarModel.getTitle().substring(0, size);
+            return StringUtils.strCpy(SidebarModel.getTitle(), size);
         }
         return "";
     }
@@ -924,7 +938,11 @@ public class HandlersHolder {
      * ui-display.c}), which blanks the field with 13 spaces before writing the new text over it, so
      * a shorter replacement value never leaves stray characters from a longer previous one.
      *
-     * <p>Method prtField coded on 260927, commented in full on 260927.
+     * <p>The blanking is in white and the text in light blue. The text is neither cut nor padded to
+     * the field, so one longer than 13 characters runs past it, as in C.
+     *
+     * <p>Method prtField coded on 260927, commented in full on 260927, updated on 261231 to record
+     * the colours and that long text is not cut.
      *
      * @param text the text to write, or {@code ""} to leave the field blank
      * @param row  the row to draw at
@@ -939,11 +957,12 @@ public class HandlersHolder {
     }
 
     /**
-     * Writes the {@link Term} that {@link #prtField(String, int, int)} draws to. Has no single C
+     * Sets the {@link Term} that every sidebar hook in this class draws to. Has no single C
      * counterpart - C's drawing calls reach the active {@code Term} directly, with nothing to hand
      * it in.
      *
-     * <p>Method setTermData coded on 260927, commented in full on 260927.
+     * <p>Method setTermData coded on 260927, commented in full on 260927, updated on 261231 to name
+     * every hook and not only {@link #prtField(String, int, int)}.
      *
      * @param termData the wrapper this holder reads its {@link Term} out of
      */
@@ -976,13 +995,24 @@ public class HandlersHolder {
      * same shape; this predates a check of whether the JDK's own two-argument, void-returning
      * interface would have done as well.
      *
-     * <p>Interface prtFunction coded on 260927, commented in full on 260928.
+     * <p>Interface PrtFunction coded on 260927, commented in full on 260928, renamed from
+     * {@code prtFunction} on 261231.
      *
      * @param <T> the type of the first argument (row)
      * @param <U> the type of the second argument (column)
      */
     @FunctionalInterface
-    public interface prtFunction<T, U> {
+    public interface PrtFunction<T, U> {
+        /**
+         * Draws one sidebar row at a place on screen, C's call through {@code hook} in
+         * {@code update_sidebar} ({@code [C] ui-display.c}). The row comes first and the column
+         * second, as in C.
+         *
+         * <p>Method apply coded before 261231, commented in full on 261231.
+         *
+         * @param t the row to draw at
+         * @param u the column to draw at
+         */
         void apply(T t, U u);
     }
 }

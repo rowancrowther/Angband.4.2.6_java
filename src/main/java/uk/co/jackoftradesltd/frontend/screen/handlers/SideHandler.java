@@ -19,8 +19,6 @@ package uk.co.jackoftradesltd.frontend.screen.handlers;
 
 import uk.co.jackoftradesltd.channel.enums.GameEventType;
 
-import java.util.function.BiFunction;
-
 /**
  * The Java port of C's anonymous {@code side_handler_t} struct ({@code [C] ui-display.c}), which
  * pairs a sidebar-row drawing hook with the priority that decides whether it is drawn when space is
@@ -35,14 +33,14 @@ import java.util.function.BiFunction;
 public class SideHandler {
     /**
      * The drawing hook itself - the port of C's {@code void (*hook)(int, int)} function pointer.
-     * Typed as {@link HandlersHolder.prtFunction}, a bespoke functional interface whose
+     * Typed as {@link HandlersHolder.PrtFunction}, a bespoke functional interface whose
      * {@code apply(T, U)} returns {@code void}, so the wrapped hook is called purely for its side
      * effect of writing to the terminal, exactly as every C hook it stands in for is; see
      * {@link #getResult(Integer, Integer)}.
      *
      * <p>Field hook coded on 260927, commented in full on 260927.
      */
-    private HandlersHolder.prtFunction<Integer, Integer> hook;
+    private HandlersHolder.PrtFunction<Integer, Integer> hook;
 
     /**
      * The display priority - the port of C's {@code int priority}. A lower number is more
@@ -72,7 +70,7 @@ public class SideHandler {
      * @param priority the display priority, lower is more important
      * @param type     the redraw event that triggers this hook
      */
-    public SideHandler(HandlersHolder.prtFunction<Integer, Integer> hook, int priority, GameEventType type) {
+    public SideHandler(HandlersHolder.PrtFunction<Integer, Integer> hook, int priority, GameEventType type) {
         this.hook = hook;
         this.priority = priority;
         this.type = type;
@@ -93,15 +91,15 @@ public class SideHandler {
      * Invokes this row's drawing hook at the given row and column, for its side effect of writing to
      * the terminal - the port of C's {@code side_handlers[i].hook(row, col)} dispatch
      * ({@code [C] ui-display.c}). C's hooks are all {@code void (int, int)}, and so is
-     * {@link HandlersHolder.prtFunction#apply}; nothing is returned or read back on either side.
+     * {@link HandlersHolder.PrtFunction#apply}; nothing is returned or read back on either side.
      *
      * <p>Method getResult coded on 260927, commented in full on 260927.
      *
-     * @param x the column to draw at
-     * @param y the row to draw at
+     * @param row the row to draw at
+     * @param col the column to draw at
      */
-    public void getResult(Integer x, Integer y) {
-        hook.apply(x, y);
+    public void getResult(Integer row, Integer col) {
+        hook.apply(row, col);
     }
 
     /**

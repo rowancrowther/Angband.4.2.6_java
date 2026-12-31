@@ -37,29 +37,29 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * Tests {@link SplashScreen} against the two halves of {@code show_splashscreen()}/
- * {@code splashscreen_note()} ({@code [C] src/ui-init.c}, {@code [C] src/ui-display.c}) it ports:
- * {@link SplashScreen#readAndParse} turning {@code news.txt} into a painted grid,
- * {@link SplashScreen#splashScreenNote(String, Screen)} bracketing and centring a progress note,
- * and {@link SplashScreen#splashScreenBirthNote(String)} stacking birth notes down the screen.
+ * Tests {@link SplashScreen} against the parts of {@code show_splashscreen()} and
+ * {@code splashscreen_note()} ({@code [C] src/ui-display.c}) it ports:
+ * {@link SplashScreen#readAndParse} turning {@code news.txt} into a painted grid, and
+ * {@link SplashScreen#splashScreenBirthNote(String)} stacking birth notes down the screen. The
+ * other branch of {@code splashscreen_note()}, the bracketed load note, is
+ * {@link Screen#splashScreenNote(String)}, and {@code ScreenTest} covers it.
  *
  * <p>Expected values are worked out from the C source directly - {@code next_section}/
  * {@code text_out_e} ({@code [C] src/z-textblock.c}), {@code color_text_to_attr}
  * ({@code [C] src/z-color.c}), and {@code strnfmt} ({@code [C] src/z-form.c}) for the parsing
- * half, {@code format}/{@code Term_erase}/{@code Term_putstr} for the load-note half, and the
- * {@code ++y >= 24} wrap in {@code splashscreen_note}'s {@code MSG_BIRTH} branch for the birth-note
- * half - not from re-reading the port, so a bug shared between the two would still show up here.
+ * half, and the {@code ++y >= 24} wrap in {@code splashscreen_note}'s {@code MSG_BIRTH} branch for
+ * the birth-note half - not from re-reading the port, so a bug shared between the two would still
+ * show up here.
  *
  * <p>Constructing a {@link SplashScreen} means constructing a {@link SwingUI}, the same reason
- * {@code JPanelAreaPutTest} needs a display; the {@code readAndParse}/{@code splashScreenNote}
- * tests below never touch the window that builds, but there is no other way to obtain a
- * {@code SplashScreen} to call them on.
+ * {@code JPanelAreaPutTest} needs a display; the {@code readAndParse} tests below never touch the
+ * window that builds, but there is no other way to obtain a {@code SplashScreen} to call them on.
  *
- * <p>Class SplashScreenTest coded on 260916, commented in full on 260916.
+ * <p>Class SplashScreenTest coded on 260916, commented in full on 260916, updated on 261231 when the
+ * load-note tests were removed with the method they covered.
  *
  * @author Rowan Crowther
  */
@@ -222,65 +222,6 @@ class SplashScreenTest {
         newSplashScreen().readAndParse(path, screen);
 
         assertEquals("x".repeat(80), rowText(live, 0));
-    }
-
-    // splashScreenNote() ports the non-birth branch of splashscreen_note() ([C] src/ui-display.c):
-    // format("[%s]", msg), erase row (Term->hgt - 23) / 5 + 23 (== 23 for the standard 24-row
-    // terminal this port assumes), then Term_putstr the bracketed string centred on
-    // (Term->wid - strlen(s)) / 2, in COLOUR_WHITE.
-
-    @Test
-    @DisplayName("splashScreenNote() brackets the message and centres it on row 23")
-    void splashScreenNoteBracketsAndCentresTheMessage() {
-        CellGrid live = new CellGrid(24, 80);
-        Screen screen = new Screen(live, List.of());
-
-        newSplashScreen().splashScreenNote("Initializing", screen);
-
-        assertEquals(" ".repeat(33) + "[Initializing]" + " ".repeat(33), rowText(live, 23));
-        assertEquals(ColourEnum.COLOUR_WHITE, live.get(23, 33).getAttributeColour());
-    }
-
-    @Test
-    @DisplayName("splashScreenNote() erases the previous contents of row 23 before writing")
-    void splashScreenNoteErasesRowBeforeWriting() {
-        CellGrid live = new CellGrid(24, 80);
-        Screen screen = new Screen(live, List.of());
-        screen.root().put(23, 5, 'Q', ColourEnum.COLOUR_RED);
-
-        newSplashScreen().splashScreenNote("Initializing", screen);
-
-        // Column 5 falls outside "[Initializing]"'s centred span (columns 33-46), so surviving
-        // there would mean the erase - Term_erase(0, y, 255) in C - never happened.
-        assertEquals(' ', live.get(23, 5).getCharacter());
-    }
-
-    @Test
-    @DisplayName("splashScreenNote() leaves other rows untouched")
-    void splashScreenNoteLeavesOtherRowsUntouched() {
-        CellGrid live = new CellGrid(24, 80);
-        Screen screen = new Screen(live, List.of());
-        screen.root().put(2, 0, 'Y', ColourEnum.COLOUR_WHITE);
-
-        newSplashScreen().splashScreenNote("Initializing", screen);
-
-        assertEquals('Y', live.get(2, 0).getCharacter());
-        assertNull(live.get(22, 33));
-    }
-
-    @Test
-    @DisplayName("splashScreenNote() clips a message too wide for the row instead of throwing")
-    void splashScreenNoteClipsAnOverwideMessage() {
-        CellGrid live = new CellGrid(24, 80);
-        Screen screen = new Screen(live, List.of());
-
-        // Regression test: before this session's fix, this method wrote straight into a raw
-        // display[][] array with no bounds checking, so a message this wide drove the centring
-        // column negative and threw ArrayIndexOutOfBoundsException instead of clipping the way
-        // C's Term_putstr does.
-        newSplashScreen().splashScreenNote("x".repeat(88), screen);
-
-        assertEquals("x".repeat(80), rowText(live, 23));
     }
 
     // splashScreenBirthNote() ports the MSG_BIRTH branch of splashscreen_note()

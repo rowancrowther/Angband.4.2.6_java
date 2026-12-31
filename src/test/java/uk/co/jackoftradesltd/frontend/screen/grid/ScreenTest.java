@@ -19,6 +19,8 @@ package uk.co.jackoftradesltd.frontend.screen.grid;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
@@ -37,9 +39,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link Screen#frame()} publishes a snapshot that is independent of whatever this screen goes
  * on to do to its live state afterwards - the invariant the whole design rests on; and that
  * {@link Screen#splashScreenNote(String)} brackets, centres, and erases the way C's
- * {@code format}/{@code Term_erase}/{@code Term_putstr} sequence does for an 80x24 terminal.
+ * {@code format}/{@code Term_erase}/{@code Term_putstr} sequence does, on the game's 80x24
+ * screen and on other sizes.
  *
- * <p>Class ScreenTest coded on 260909, commented in full on 260916.
+ * <p>Class ScreenTest coded on 260909, commented in full on 260916, updated on 261231.
  *
  * @author Rowan Crowther
  */
@@ -119,6 +122,28 @@ class ScreenTest {
     }
 
     /**
+     * A frame has to hold what was drawn, not only be a separate object: a {@code frame()} that
+     * returned a blank grid would pass the tests above.
+     *
+     * <p>Function frameHoldsWhatWasDrawn coded on 261231, commented in full on 261231.
+     */
+    @Test
+    @DisplayName("frame() holds the cells drawn and the hotspots present when it was taken")
+    void frameHoldsWhatWasDrawn() {
+        Hotspot hotspot = new Hotspot(1, 2, 1, 1, "one");
+        Screen screen = new Screen(new CellGrid(2, 3), List.of(hotspot));
+        screen.root().put(1, 2, 'X', ColourEnum.COLOUR_RED);
+
+        Frame frame = screen.frame();
+
+        assertEquals(2, frame.grid().rows());
+        assertEquals(3, frame.grid().cols());
+        assertEquals(new AngbandDisplayCharacter('X', ColourEnum.COLOUR_RED), frame.grid().get(1, 2));
+        assertNull(frame.grid().get(0, 0));
+        assertEquals(List.of(hotspot), frame.hotspots());
+    }
+
+    /**
      * Reads row {@code row} of {@code grid}, columns {@code 0} to {@code grid.cols() - 1}, as a
      * plain string - blank cells (still {@code null}, never written) come back as a space so a
      * freshly erased row reads the same as one filled with literal spaces.
@@ -133,9 +158,9 @@ class ScreenTest {
     }
 
     // splashScreenNote() ports the non-birth branch of splashscreen_note() ([C] src/ui-display.c):
-    // format("[%s]", msg), erase row (Term->hgt - 23) / 5 + 23 (== 23 for the standard 24-row
-    // terminal this port assumes), then Term_putstr the bracketed string centred on
-    // (Term->wid - strlen(s)) / 2 (== 80-column centring here), in COLOUR_WHITE.
+    // format("[%s]", msg), erase the whole of row (Term->hgt - 23) / 5 + 23 (== 23 for the game's
+    // 24-row screen), then Term_putstr the bracketed string at column (Term->wid - strlen(s)) / 2,
+    // in COLOUR_WHITE.
 
     @Test
     @DisplayName("splashScreenNote() brackets the message and centres it on row 23")
@@ -218,5 +243,119 @@ class ScreenTest {
         screen.splashScreenNote("x".repeat(88));
 
         assertEquals("x".repeat(80), rowText(live, 23));
+    }
+
+    /**
+     * The widths either side of the screen's edge. C's {@code (Term->wid - strlen(s)) / 2} gives
+     * column 0 for bracketed notes of 79 and 80 characters, and C draws both from there. At 81 it
+     * gives {@code -1}, which {@code Term_gotoxy} refuses, so C's row is blank; Java draws all but the
+     * closing bracket, an accepted deviation ({@code docs/Accepted_Deviations.md}).
+     *
+     * <p>Function splashScreenNoteAtTheEdgeOfTheScreen coded on 261231, commented in full on 261231.
+     */
+    @Test
+    @DisplayName("splashScreenNote() at one under, exactly, and one over the screen's width")
+    void splashScreenNoteAtTheEdgeOfTheScreen() {
+        CellGrid live = new CellGrid(24, 80);
+        Screen screen = new Screen(live, List.of());
+
+        screen.splashScreenNote("x".repeat(77));
+        assertEquals("[" + "x".repeat(77) + "] ", rowText(live, 23));
+
+        screen.splashScreenNote("y".repeat(78));
+        assertEquals("[" + "y".repeat(78) + "]", rowText(live, 23));
+
+        screen.splashScreenNote("z".repeat(79));
+        assertEquals("[" + "z".repeat(79), rowText(live, 23));
+    }
+
+    /**
+     * C passes the note to {@code format} as the argument of a {@code %s}, so a {@code %} in it is
+     * ordinary text.
+     *
+     * <p>Function splashScreenNoteKeepsAPercentSign coded on 261231, commented in full on 261231.
+     */
+    @Test
+    @DisplayName("splashScreenNote() writes a percent sign as it stands")
+    void splashScreenNoteKeepsAPercentSign() {
+        CellGrid live = new CellGrid(24, 80);
+
+        new Screen(live, List.of()).splashScreenNote("100%s %d");
+
+        // "[100%s %d]" is 10 characters; (80 - 10) / 2 == 35.
+        assertEquals(" ".repeat(35) + "[100%s %d]" + " ".repeat(35), rowText(live, 23));
+    }
+
+    /**
+     * The note follows the screen's size. The expected row and column are worked out by hand from
+     * C's {@code (Term->hgt - 23) / 5 + 23} and {@code (Term->wid - strlen(s)) / 2}, both integer
+     * divisions, for the 14 characters of {@code [Initializing]}. 27 and 28 rows sit either side of
+     * the first change of row.
+     *
+     * <p>Function splashScreenNoteFollowsTheScreenSize coded on 261231, commented in full on 261231.
+     */
+    @ParameterizedTest(name = "{0} columns by {1} rows: row {2}, column {3}")
+    @CsvSource({
+            "80, 24, 23, 33",
+            "81, 24, 23, 33",
+            "100, 24, 23, 43",
+            "80, 27, 23, 33",
+            "80, 28, 24, 33",
+            "100, 30, 24, 43",
+            "80, 50, 28, 33",
+            "132, 43, 27, 59"})
+    @DisplayName("splashScreenNote() takes its row and column from the screen's size")
+    void splashScreenNoteFollowsTheScreenSize(int cols, int rows, int noteRow, int noteCol) {
+        CellGrid live = new CellGrid(rows, cols);
+
+        new Screen(live, List.of()).splashScreenNote("Initializing");
+
+        for (int row = 0; row < rows; row++) {
+            String expected = row == noteRow ? " ".repeat(noteCol) + "[Initializing]" : "";
+            assertEquals(expected, rowText(live, row).stripTrailing(), "row " + row);
+        }
+    }
+
+    /**
+     * With fewer than 24 rows C's formula names a row past the bottom, and {@code Term_gotoxy}
+     * ({@code [C] src/ui-term.c}) refuses it for the erase and the text alike.
+     *
+     * <p>Function splashScreenNoteDrawsNothingOnAShortScreen coded on 261231, commented in full on
+     * 261231.
+     */
+    @ParameterizedTest(name = "{0} rows")
+    @CsvSource({"23", "20", "10", "1"})
+    @DisplayName("splashScreenNote() draws nothing on a screen with fewer than 24 rows")
+    void splashScreenNoteDrawsNothingOnAShortScreen(int rows) {
+        CellGrid live = new CellGrid(rows, 80);
+
+        new Screen(live, List.of()).splashScreenNote("Initializing");
+
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < 80; col++) {
+                assertNull(live.get(row, col), "row " + row + ", column " + col);
+            }
+        }
+    }
+
+    /**
+     * C passes 255 to {@code Term_erase}, which cuts it to the terminal's width, so the whole row
+     * goes. The first note here reaches column 84 of 100; an erase of only 80 columns would leave
+     * its last five characters behind.
+     *
+     * <p>Function splashScreenNoteErasesTheWholeWidthOfAWideScreen coded on 261231, commented in
+     * full on 261231.
+     */
+    @Test
+    @DisplayName("splashScreenNote() erases the whole row on a screen wider than 80 columns")
+    void splashScreenNoteErasesTheWholeWidthOfAWideScreen() {
+        CellGrid live = new CellGrid(24, 100);
+        Screen screen = new Screen(live, List.of());
+
+        screen.splashScreenNote("x".repeat(68));
+        assertEquals(" ".repeat(15) + "[" + "x".repeat(68) + "]" + " ".repeat(15), rowText(live, 23));
+
+        screen.splashScreenNote("Done");
+        assertEquals(" ".repeat(47) + "[Done]" + " ".repeat(47), rowText(live, 23));
     }
 }

@@ -51,12 +51,13 @@ import java.util.Scanner;
  * reasoning changed - it is still not the EDT - but the name in a stack trace did.)
  *
  * <p><b>Writes straight into a caller-supplied {@link Screen} now, and no longer hops to the EDT
- * itself.</b> {@link #readAndParse} and {@link #splashScreenNote(String, Screen)} both take a
- * {@code Screen} and mutate its live grid synchronously through {@link GridRegion}, on whatever thread
- * calls them. The EDT hop that used to happen inside this class, via {@link #onEventDispatchThread},
- * has moved to {@link Window#show} instead, which every caller already goes through afterwards to
- * make a write visible - so {@code onEventDispatchThread} and the per-instance {@link #display}
- * grid it used to protect are dead code, left over from before that move.
+ * itself.</b> {@link #readAndParse} takes a {@code Screen} and mutates its live grid synchronously
+ * through {@link GridRegion}, on whatever thread calls it. The progress notes under the title are
+ * not drawn by this class: {@link Screen#splashScreenNote(String)} does that. The EDT hop that used
+ * to happen inside this class, via {@link #onEventDispatchThread}, has moved to {@link Window#show}
+ * instead, which every caller already goes through afterwards to make a write visible - so
+ * {@code onEventDispatchThread} and the per-instance {@link #display} grid it used to protect are
+ * dead code, left over from before that move.
  * {@link #splashScreenBirthNote(String)} is the one method still on the old path: it writes to
  * {@code activeWindow}'s own {@link SwingUI.JPanelArea} directly, with no EDT hop of its own either.
  *
@@ -66,7 +67,7 @@ import java.util.Scanner;
  * initialized it - {@code null}, since nothing paints anything before this runs - so a short news
  * line does not need padding.
  *
- * <p>Class SplashScreen coded on 260813, commented in full on 260917.
+ * <p>Class SplashScreen coded on 260813, commented in full on 260917, comment updated on 261231.
  *
  * @author Rowan Crowther
  */
@@ -99,15 +100,15 @@ public class SplashScreen {
     private Window activeWindow;
     /**
      * A 24x80 grid of coloured characters, C's term dimensions - built when this class painted its
-     * own per-instance grid, before {@link #readAndParse} and {@link #splashScreenNote(String, Screen)}
-     * moved onto the {@link Screen}/{@link GridRegion} pair those methods now take as a parameter instead.
+     * own per-instance grid, before {@link #readAndParse} moved onto the {@link Screen} it now takes
+     * as a parameter.
      *
-     * <p>Currently unused: nothing in this class reads or writes it any longer, since both methods
-     * that once shared it now write straight into the {@code Screen} handed to them. Left in place
-     * rather than removed here, since that is a code change and not a comment - whether it, and the
-     * now-unused {@link CellGrid} and {@code java.util.ArrayList} imports, should go is Rowan's call.
+     * <p>Currently unused: nothing in this class reads or writes it any longer. The title is written
+     * straight into the {@code Screen}, and {@link Screen#splashScreenNote(String)} draws the notes
+     * that once shared this grid. Left in place rather than removed here, since that is a code change
+     * and not a comment - whether it should go is Rowan's call.
      *
-     * <p>Field display coded on 260813, commented in full on 260916.
+     * <p>Field display coded on 260813, commented in full on 260916, comment updated on 261231.
      */
     private AngbandDisplayCharacter[][] display = new AngbandDisplayCharacter[24][80];
 
@@ -238,13 +239,14 @@ public class SplashScreen {
      * how it would deadlock if the EDT ever came to need something from it.
      *
      * <p><b>Currently unused.</b> No method in this class calls it any longer -
-     * {@link #readAndParse} and {@link #splashScreenNote(String, Screen)} write synchronously into
-     * a caller-supplied {@link Screen} instead, and {@link Window#show} does the equivalent
-     * {@code invokeLater} hop on the caller's behalf once painting is done.
+     * {@link #readAndParse} writes synchronously into a caller-supplied {@link Screen} instead, and
+     * {@link Window#show} does the equivalent {@code invokeLater} hop on the caller's behalf once
+     * painting is done.
      * {@link #splashScreenBirthNote(String)} paints with no EDT hop at all. Left in place as a
      * private method rather than removed here, since that is a code change and not a comment.
      *
-     * <p>Method onEventDispatchThread coded on 260813, commented in full on 260916.
+     * <p>Method onEventDispatchThread coded on 260813, commented in full on 260916, comment updated
+     * on 261231.
      *
      * @param event the block to run on the EDT
      */
@@ -253,67 +255,10 @@ public class SplashScreen {
     }
 
     /**
-     * Show a progress note under the title screen while the data files load: bracketed, centred, on
-     * the bottom row. The port of {@code splashscreen_note}'s non-birth branch
-     * ({@code [C] src/ui-display.c}).
-     *
-     * <p>Row 23 is where C puts it too - {@code (Term->hgt - 23) / 5 + 23}, which is 23 on a
-     * 24-row term. It is the one row the title artwork leaves free, and later the row the status
-     * line and message prompt live on. Note that the row is written as a literal here while C
-     * derives it from the term's height, so a taller window would put the note in the wrong place;
-     * the whole class assumes 80x24, so this is one of several places that would need the real
-     * dimensions rather than a special case.
-     *
-     * <p><b>The row is blanked before the note is written</b>, which is C's {@code Term_erase} and
-     * is not optional. These notes arrive in a stream - one per data file - each a different length
-     * and each centred on its own length, so writing one over another without erasing would leave
-     * both ends of every note that was ever longer than the current one lying on the row.
-     *
-     * <p>The brackets are part of the format C chose, not decoration: they mark the text as a
-     * transient status line rather than as part of the artwork it is sitting under. They are
-     * included in the length the centring is computed from, as in C.
-     *
-     * <p>A note wider than the screen would be centred to a negative column. Nothing here rejects
-     * that, and nothing needs to - {@link GridRegion#put(int, int, String, ColourEnum)} drops the
-     * overhanging characters at both ends rather than throwing - but the note would lose its
-     * beginning as well as its end.
-     *
-     * <p>Writes straight into {@code screen}'s live grid, synchronously, on whatever thread this is
-     * called from - there is no EDT hop here, or anywhere else in this class any more. Whatever
-     * makes the write visible ({@link Window#show}) does its own {@code invokeLater} afterwards, on
-     * the caller's side, not this method's.
-     *
-     * <p><b>Not on the live path.</b> {@code GameConstants.init()} signals {@code EVENT_INITSTATUS},
-     * {@code InitHandlers.splashScreenNote} turns it into a {@code TextCoreMessage}, and
-     * {@code UILoop} takes it off the inbox and paints it with
-     * {@link Screen#splashScreenNote(String)}, which does the same job as this method. Only
-     * {@code SplashScreenTest} calls this one.
-     *
-     * <p>Its birth counterpart {@link #splashScreenBirthNote(String)} has no caller either. The
-     * channel has a record that can carry a birth note, {@code CoreMessage.TextCoreCategoryMessage},
-     * but nothing sends it: that is parked in {@code docs/Parked.md}.
-     *
-     * <p>Method splashScreenNote coded on 260909, commented in full on 260916, comment updated on
-     * 261230.
-     *
-     * @param message the progress note to show, unbracketed; the brackets are added here
-     * @param screen  the screen whose grid this paints into
-     */
-    public void splashScreenNote(@NotNull String message, Screen screen) {
-        screen.root().erase(23, 0, 255);
-
-        int row = 23;
-
-        String toWrite = String.format("[%s]", message);
-        int col = (80 - toWrite.length()) / 2;
-        screen.root().put(row, col, toWrite, ColourEnum.COLOUR_WHITE);
-    }
-
-    /**
      * Show a character-creation note, stacking down the screen from row 2. The port of
      * {@code splashscreen_note}'s {@code MSG_BIRTH} branch ({@code [C] src/ui-display.c}).
      *
-     * <p>These behave oppositely to {@link #splashScreenNote(String, Screen)} and that is the point of the
+     * <p>These behave oppositely to {@link Screen#splashScreenNote(String)} and that is the point of the
      * split: a load note is one row rewritten over and over, while birth notes accumulate, each on
      * its own row, so the player can read the sequence. So this one neither erases nor centres -
      * it writes from column 0 and leaves everything above it alone.
@@ -337,10 +282,10 @@ public class SplashScreen {
      * {@code pause_line(Term)} after each birth note, so the player reads them one at a time; these
      * will all appear at once. Closing that gap needs the input boundary, since a pause is a read.
      *
-     * <p><b>Still on the old {@link SwingUI.JPanelArea} path</b>, unlike its neighbour: this writes
+     * <p><b>Still on the old {@link SwingUI.JPanelArea} path</b>, unlike the load note: this writes
      * to {@code activeWindow}'s panel directly and calls {@code repaint()} with no EDT hop at all,
-     * where {@link #splashScreenNote(String, Screen)} now writes into a caller-supplied
-     * {@link Screen} instead. Migrating this one too needs a birth-note path on the wire first,
+     * where {@link Screen#splashScreenNote(String)} writes into that {@link Screen}'s own grid, to
+     * be shown afterwards. Migrating this one too needs a birth-note path on the wire first,
      * since nothing calls it yet - see below.
      *
      * <p>No caller yet, and the reason is on the wire rather than here: nothing in the message says
@@ -348,7 +293,8 @@ public class SplashScreen {
      * dispatch on. C's discriminator is {@code MSG_BIRTH} on the message payload, which is the shape
      * the port will probably follow. The painting below is written and waiting.
      *
-     * <p>Method splashScreenBirthNote coded on 260813, commented in full on 260916.
+     * <p>Method splashScreenBirthNote coded on 260813, commented in full on 260916, comment updated
+     * on 261231.
      *
      * @param message the note to show, written from column 0 as given
      */

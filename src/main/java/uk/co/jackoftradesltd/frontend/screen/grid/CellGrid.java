@@ -214,10 +214,9 @@ public final class CellGrid {
      * reads it off a {@link Frame}'s grid, and every frame that reaches it is built by
      * {@code Screen#frame()} with {@link #copy} and never passed to {@link #set} again once
      * published — so the rows this method hands out are never live rows some other thread might
-     * still be writing. ({@code Screen}'s constructor also builds a {@code Frame}, around the live
-     * grid itself, but nothing reads it.) That safety is the caller's discipline, not a guarantee
-     * this method makes itself. C has no counterpart: the code in {@code ui-term.c} reaches a
-     * {@code term_win}'s arrays directly.
+     * still be writing. That safety is the caller's discipline, not a guarantee this method makes
+     * itself. C has no counterpart: the code in {@code ui-term.c} reaches a {@code term_win}'s
+     * arrays directly.
      *
      * <p>The sharing runs the other way too: {@code JPanelArea.put} writes into whichever rows were
      * last installed, so it changes the shown {@code Frame}'s grid. It cannot reach the live grid.

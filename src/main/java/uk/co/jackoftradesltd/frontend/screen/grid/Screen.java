@@ -19,15 +19,19 @@ package uk.co.jackoftradesltd.frontend.screen.grid;
 
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 
-import javax.swing.*;
 import java.util.List;
 
 /**
- * The owner of the screen's live state, and the only route out of it — the third of the three
- * concerns recorded in {@code docs/UIPanelArchitecture.md}: {@link CellGrid} is the data,
- * {@link GridRegion} is the operations, and this class is the boundary between the thread that
- * composes a screen and the thread that paints it. No C original: this class is new
- * architecture, not a port.
+ * The owner of the screen's live state, and the only route out of it: the boundary between the
+ * thread that composes a screen and the thread that paints it. The class as a whole has no C
+ * original: it is new architecture. The one method ported from C is
+ * {@link #splashScreenNote(String)}, from {@code splashscreen_note} ({@code ui-display.c}).
+ *
+ * <p>{@code docs/UIPanelArchitecture.md} splits the drawing layer into three concerns: the data
+ * ({@link CellGrid}), the operations ({@link GridRegion}) and the presentation (a Swing panel).
+ * This class is none of the three. It holds the data, hands out the operations through
+ * {@link #root()}, and publishes a {@link Frame} for the presentation to paint. It also draws the
+ * start-up progress note, through those same operations.
  *
  * <p>{@link #live} is mutated freely by whatever holds this {@code Screen} — through
  * {@link #root()} and the {@link GridRegion} it returns — on the composing thread only. Nothing
@@ -40,7 +44,7 @@ import java.util.List;
  * must never touch that grid again" is enforced here in one place rather than trusted at
  * every call site.
  *
- * <p>Class Screen coded on 260909, commented in full on 260909.
+ * <p>Class Screen coded on 260909, commented in full on 261231.
  *
  * @author Rowan Crowther
  */
@@ -53,49 +57,39 @@ public class Screen {
      */
     private final CellGrid live;
     /**
-     * The clickable regions currently live on {@link #live}, mutated in place the same way.
-     * Never handed out directly — {@link #frame()} always hands out a copy via
-     * {@link List#copyOf}.
+     * The clickable regions that go with {@link #live}. Never handed out directly:
+     * {@link #frame()} always hands out a copy via {@link List#copyOf}.
      *
-     * <p>Field hotspots coded on 260909, commented in full on 260909.
+     * <p>Nothing in this class adds to the list or changes it, and nothing creates a
+     * {@link Hotspot} yet, so it is empty in the running game.
+     *
+     * <p>Field hotspots coded on 260909, commented in full on 260909, comment updated on 261231.
      */
     private final List<Hotspot> hotspots;
-
-    /**
-     * A {@link Frame} built once, in the constructor, around {@link #live} and {@link #hotspots}
-     * themselves. Neither is copied, so this is not a snapshot: every later write to the live
-     * grid or list shows through it, and it is not safe to hand to the event dispatch thread.
-     *
-     * <p>Nothing reads it. {@link #frame()} builds a fresh frame from copies on every call
-     * rather than returning this one.
-     *
-     * <p>Field frame coded on 260910, commented in full on 261231.
-     */
-    private Frame frame;
 
     /**
      * Wraps an existing grid and hotspot list as the live screen. Neither argument is copied —
      * this constructor trusts the caller to hand over ownership, not merely a reference it
      * intends to keep mutating from elsewhere.
      *
-     * <p>Constructor Screen coded on 260909, commented in full on 260909.
+     * <p>Constructor Screen coded on 260909, commented in full on 260909, comment updated on
+     * 261231.
      *
      * @param live     the grid this screen owns and mutates
-     * @param hotspots the hotspot list this screen owns and mutates
+     * @param hotspots the hotspot list this screen owns and copies into each frame
      */
     public Screen(CellGrid live, List<Hotspot> hotspots) {
         this.live = live;
         this.hotspots = hotspots;
-        frame = new Frame(live, hotspots);
     }
 
     /**
      * A region spanning the whole of {@link #live}, at offset {@code (0, 0)} and sized to
      * exactly match the grid. This is the entry point the composing thread draws through —
-     * every write to the screen passes through the {@link GridRegion} this returns, or a
-     * sub-rectangle built from it elsewhere.
+     * every write to the screen passes through a {@link GridRegion} this returned. Each call
+     * builds a new region over the same grid.
      *
-     * <p>Method root coded on 260909, commented in full on 260909.
+     * <p>Method root coded on 260909, commented in full on 260909, comment updated on 261231.
      *
      * @return a region covering the entire live grid
      */
@@ -124,48 +118,46 @@ public class Screen {
 
     /**
      * The port of the non-birth branch of {@code splashscreen_note} ({@code [C] src/ui-display.c}):
-     * clears row 23, brackets {@code eventMessage} as {@code [message]}, and writes it centred on
-     * that row in white while game data loads. C's other branch, taken when the message carries
-     * {@code MSG_BIRTH}, prints incrementally down lines 2 to 23 with a pause after each line
-     * instead of overwriting row 23; this method has no equivalent for it, matching the caller —
-     * {@code InitHandlers.splashScreenNote} — which has no birth-note path yet either.
+     * clears the note row, brackets {@code eventMessage} as {@code [message]}, and writes it centred
+     * on that row in white while game data loads. C's other branch, taken when the message carries
+     * {@code MSG_BIRTH}, prints down lines 2 to 23 with a pause after each line instead of
+     * overwriting one row. This method has no equivalent for it: the birth note is parked
+     * ({@code docs/Parked.md}).
      *
-     * <p>Row 23 and the 80-column centring width are hardcoded rather than read from the
-     * terminal's actual size, matching C's own assumption of an 80x24 terminal at this call site:
-     * {@code (Term->hgt - 23) / 5 + 23} resolves to exactly 23 when {@code Term->hgt == 24}.
+     * <p>The one caller is {@code UILoop.writeInitString}, which shows a new frame afterwards. That
+     * does the job of the {@code Term_fresh} call at the end of C's function; nothing drawn here is
+     * visible before it.
      *
-     * <p>A note over 80 characters with its brackets is drawn as far as it fits, where C's
+     * <p>The position comes from the size of {@link #live}, as C's comes from {@code Term->hgt} and
+     * {@code Term->wid}. The row is C's {@code (Term->hgt - 23) / 5 + 23}, which is 23, the bottom
+     * row, on the game's 80x24 screen. With fewer than 24 rows it falls off the bottom, and nothing
+     * is drawn in either.
+     *
+     * <p>A note wider than the screen, counting its brackets, is drawn as far as it fits, where C's
      * {@code Term_putstr} refuses the negative starting column and leaves the row blank. Accepted on
-     * 261230 ({@code docs/Accepted_Deviations.md}).
+     * 261230 ({@code docs/Accepted_Deviations.md}). C works the column out in unsigned arithmetic,
+     * because {@code strlen} returns a {@code size_t}, so a note one column too wide starts at
+     * {@code -1} there. Java's signed division gives {@code 0} for it, and only the closing bracket
+     * is lost.
      *
-     * <p>Method splashScreenNote coded on 260910, commented in full on 260916, comment updated on
-     * 261230.
+     * <p>C measures the note in bytes and this measures it in {@code char}s. The two agree for
+     * ASCII text.
+     *
+     * <p>Method splashScreenNote coded on 260910, commented in full on 261231.
      *
      * @param eventMessage the note to display, already unwrapped from its event payload
      */
     public void splashScreenNote(String eventMessage) {
-        int row = 23;
+        int row = (live.rows() - 23) / 5 + 23;
 
-        // clear the status line
-        this.root().erase(row, 0, 80);
+        // Without this, the ends of a longer earlier note would show either side of this one
+        this.root().erase(row, 0, live.cols());
 
         String toWrite = String.format("[%s]", eventMessage);
-        int col = (80 - toWrite.length()) / 2;
+        // 0 for a note one column too wide, negative for anything wider. put clips what overhangs,
+        // where C draws nothing: an accepted deviation, see docs/Accepted_Deviations.md
+        int col = (live.cols() - toWrite.length()) / 2;
 
         this.root().put(row, col, toWrite, ColourEnum.COLOUR_WHITE);
-    }
-
-    /**
-     * Queue a block to run on Swing's event dispatch thread.
-     *
-     * <p>A named wrapper over {@code SwingUtilities.invokeLater} rather than the call itself, so the
-     * painting methods read as a statement of where the work goes. {@code invokeLater} and not
-     * {@code invokeAndWait}: the UI thread has no reason to wait for a repaint, and waiting is
-     * how it would deadlock if the EDT ever came to need something from it.
-     *
-     * @param event the block to run on the EDT
-     */
-    private void onEventDispatchThread(Runnable event) {
-        SwingUtilities.invokeLater(event);
     }
 }

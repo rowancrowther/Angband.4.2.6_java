@@ -23,7 +23,7 @@ import uk.co.jackoftradesltd.frontend.screen.enums.TermXtraEventEnum;
  * A {@link TermEventHook} implementation dedicated to delay handling only, the Java
  * counterpart to C's {@code Term_xtra_win_delay(int v)} ({@code [C] src/main-win.c}),
  * the handler {@code Term_xtra_win} dispatches to for {@code TERM_XTRA_DELAY}. The
- * {@link TermXtraEventEnum} passed to {@link #doSomething} is never looked at: this hook
+ * {@link TermXtraEventEnum} passed to {@link #termXtra} is never looked at: this hook
  * delays whichever action it is given, so {@code TERM_XTRA_NOISE} with a value of 100 also
  * sleeps for 100 milliseconds.
  *
@@ -51,7 +51,7 @@ public class TermXtraWinDelay implements TermEventHook {
      * @param value the delay in milliseconds; non-positive values are a no-op
      */
     @Override
-    public void doSomething(TermXtraEventEnum event, int value) {
+    public void termXtra(TermXtraEventEnum event, int value) {
         if (value < 0) return;
 
         try {

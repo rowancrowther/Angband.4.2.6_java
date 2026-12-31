@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
  * {@link TermXtraWin#termXtraWinNoise(uk.co.jackoftradesltd.frontend.sounds.MessageBoxFlags)},
- * reached only through {@link TermXtraWin#doSomething}. C's {@code Term_xtra_win_noise}
+ * reached only through {@link TermXtraWin#termXtra}. C's {@code Term_xtra_win_noise}
  * ({@code [C] src/main-win.c}) calls {@code MessageBeep(MB_ICONASTERISK)} and always
  * returns {@code 0} without inspecting {@code MessageBeep}'s result, so a beep failure
  * (missing sound device, unreadable file, …) must never be visible to the caller - the
@@ -53,7 +53,7 @@ class TermXtraWinTest {
      */
     @Test
     void noiseEventNeverThrowsRegardlessOfAudioAvailability() {
-        assertDoesNotThrow(() -> hook.doSomething(TermXtraEventEnum.TERM_XTRA_NOISE, 0));
+        assertDoesNotThrow(() -> hook.termXtra(TermXtraEventEnum.TERM_XTRA_NOISE, 0));
     }
 
     /**
@@ -63,7 +63,7 @@ class TermXtraWinTest {
      */
     @Test
     void noiseEventIgnoresItsValueParameter() {
-        assertDoesNotThrow(() -> hook.doSomething(TermXtraEventEnum.TERM_XTRA_NOISE, -1));
-        assertDoesNotThrow(() -> hook.doSomething(TermXtraEventEnum.TERM_XTRA_NOISE, 42));
+        assertDoesNotThrow(() -> hook.termXtra(TermXtraEventEnum.TERM_XTRA_NOISE, -1));
+        assertDoesNotThrow(() -> hook.termXtra(TermXtraEventEnum.TERM_XTRA_NOISE, 42));
     }
 }

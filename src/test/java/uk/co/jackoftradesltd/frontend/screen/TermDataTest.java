@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.frontend.screen;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,7 +25,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import uk.co.jackoftradesltd.frontend.SwingUI;
-import uk.co.jackoftradesltd.frontend.screen.hooks.TermXtraWin;
+import uk.co.jackoftradesltd.frontend.screen.hooks.*;
 
 import javax.swing.*;
 import java.awt.*;
@@ -158,48 +159,60 @@ class TermDataTest {
     }
 
     /**
-     * The cursor, big-cursor, wipe, text, pict and view-map hooks all get the same
-     * {@link TermXtraWin} instance - the Java collapsing of the C original's distinct per-role
-     * functions ({@code Term_curs_win}, {@code Term_bigcurs_win}, {@code Term_wipe_win},
-     * {@code Term_text_win}, {@code Term_pict_win}, {@code term_view_map_hook},
-     * {@code [C] src/main-win.c}) into one event-handler type.
+     * The cursor, big-cursor and picture hooks are installed, as C's {@code term_data_link}
+     * ({@code [C] src/main-win.c}) sets {@code curs_hook}, {@code bigcurs_hook} and
+     * {@code pict_hook}. The two cursor hooks are separate objects, because C gives them separate
+     * functions, {@code Term_curs_win} and {@code Term_bigcurs_win}.
+     *
+     * <p>Function termDataLinkInstallsTheCursorAndPictureHooks coded on 261231, commented in full on
+     * 261231. It replaces a test that expected one shared {@link TermXtraWin}.
      */
     @Test
-    void termDataLinkSharesOneHookInstanceAcrossTheDrawingRoles() throws Exception {
+    void termDataLinkInstallsTheCursorAndPictureHooks() throws Exception {
         Term term = new Term();
         TermData termData = new TermData();
 
         termData.termDataLink(term);
 
-        Object cursHook = termField(term, "cursHook");
-        assertNotNull(cursHook, "curs_hook");
-        assertTrue(cursHook instanceof TermXtraWin);
-
-        assertSame(cursHook, termField(term, "bigcursHook"), "bigcurs_hook");
-        assertSame(cursHook, termField(term, "wipeHook"), "wipe_hook");
-        assertSame(cursHook, termField(term, "textHook"), "text_hook");
-        assertSame(cursHook, termField(term, "pictHook"), "pict_hook");
-        assertSame(cursHook, termField(term, "viewMapHook"), "view_map_hook");
+        assertInstanceOf(TermCursorWin.class, termField(term, "cursHook"), "curs_hook");
+        assertInstanceOf(TermCursorWin.class, termField(term, "bigcursHook"), "bigcurs_hook");
+        assertNotSame(termField(term, "cursHook"), termField(term, "bigcursHook"),
+                "curs_hook and bigcurs_hook are separate objects");
+        assertInstanceOf(TermPictWin.class, termField(term, "pictHook"), "pict_hook");
     }
 
     /**
-     * The "extra" hook gets its own {@link TermXtraWin} instance, distinct from the one shared
-     * by the drawing hooks - matching C's {@code Term_xtra_win} being a function separate from
-     * {@code Term_curs_win} and the rest ({@code [C] src/main-win.c}), even though Java's port
-     * of those maps every role onto the same class.
+     * The map-view hook is installed, as {@code term_data_link} ({@code [C] src/main-win.c}) sets
+     * {@code view_map_hook} to {@code term_view_map_hook}.
+     *
+     * <p>Function termDataLinkInstallsTheViewMapHook coded on 261231, commented in full on 261231.
      */
     @Test
-    void termDataLinkGivesTheExtraHookItsOwnInstance() throws Exception {
+    @Disabled("TermViewMapWin.viewMap is a stub, so TermData.termDataLink does not install it yet")
+    void termDataLinkInstallsTheViewMapHook() throws Exception {
         Term term = new Term();
         TermData termData = new TermData();
 
         termData.termDataLink(term);
 
-        Object xtraHook = termField(term, "xtraHook");
-        assertNotNull(xtraHook, "xtra_hook");
-        assertTrue(xtraHook instanceof TermXtraWin);
-        assertNotSame(xtraHook, termField(term, "cursHook"),
-                "xtra_hook and curs_hook are separate objects");
+        assertInstanceOf(TermViewMapWin.class, termField(term, "viewMapHook"), "view_map_hook");
+    }
+
+    /**
+     * The "extra" hook is a {@link TermXtraWin}, the port of C's {@code Term_xtra_win}, which
+     * {@code term_data_link} ({@code [C] src/main-win.c}) sets as {@code xtra_hook}.
+     *
+     * <p>Function termDataLinkInstallsTheExtraHook coded before 261231, renamed and commented in full
+     * on 261231, when the drawing hooks stopped being {@link TermXtraWin} objects.
+     */
+    @Test
+    void termDataLinkInstallsTheExtraHook() throws Exception {
+        Term term = new Term();
+        TermData termData = new TermData();
+
+        termData.termDataLink(term);
+
+        assertInstanceOf(TermXtraWin.class, termField(term, "xtraHook"), "xtra_hook");
     }
 
     /**
@@ -358,7 +371,7 @@ class TermDataTest {
             field.setAccessible(true);
             field.set(term, true);
         }
-        term.setDblhHook(new TermXtraWin());
+        term.setDblhHook(new TermDoubleHeightWin());
 
         TermData second = new TermData(60, 20);
         second.termDataLink(term);

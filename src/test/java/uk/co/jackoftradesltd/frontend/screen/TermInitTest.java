@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Timeout;
 import uk.co.jackoftradesltd.frontend.screen.enums.Sidebar;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
-import uk.co.jackoftradesltd.frontend.screen.hooks.TermXtraWin;
+import uk.co.jackoftradesltd.frontend.screen.hooks.*;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -60,13 +60,15 @@ class TermInitTest {
             "alwaysText", "neverBored", "neverFrosh", "complexInput");
 
     /**
-     * The pointers that C's {@code memset} leaves null.
+     * The pointers that C's {@code memset} leaves null. C's {@code wipe_hook} and {@code text_hook}
+     * are not here: {@link Term} has no fields for them, because its {@code outputHook} does both
+     * jobs and {@link Term#termInit} always installs one.
      *
-     * <p>Field NULL_FIELDS coded on 261230, commented in full on 261230.
+     * <p>Field NULL_FIELDS coded on 261230, commented in full on 261230, updated on 261231 when
+     * {@link Term} lost its wipe and text hooks.
      */
     private static final List<String> NULL_FIELDS = List.of("user", "data", "tmp", "mem", "initHook",
-            "nukeHook", "xtraHook", "cursHook", "bigcursHook", "wipeHook", "textHook", "pictHook",
-            "viewMapHook", "dblhHook");
+            "nukeHook", "xtraHook", "cursHook", "bigcursHook", "pictHook", "viewMapHook", "dblhHook");
 
     /**
      * The numbers that C's {@code memset} leaves 0 and nothing afterwards changes.
@@ -181,14 +183,23 @@ class TermInitTest {
     /**
      * Any non-null value that a field of the given type can hold.
      *
-     * <p>Function somethingFor coded on 261230, commented in full on 261230.
+     * <p>Function somethingFor coded on 261230, commented in full on 261230, updated on 261231 to
+     * give each hook type its own value.
      *
      * @param type the field's type
      * @return a value to put in the field
      */
     private static Object somethingFor(Class<?> type) {
+        if (type == Object.class) return new Object();
         if (type == TermWin.class) return new TermWin();
         if (type == TermData.class) return new TermData();
-        return new TermXtraWin();
+        if (type == TermInitHook.class) return (TermInitHook) t -> { };
+        if (type == TermNukeHook.class) return (TermNukeHook) t -> { };
+        if (type == TermEventHook.class) return new TermXtraWin();
+        if (type == TermCursorHook.class) return new TermCursorWin();
+        if (type == TermPictHook.class) return new TermPictWin();
+        if (type == TermViewMapHook.class) return new TermViewMapWin();
+        if (type == TermDoubleHeightHook.class) return new TermDoubleHeightWin();
+        throw new IllegalArgumentException("no value for a field of type " + type);
     }
 }

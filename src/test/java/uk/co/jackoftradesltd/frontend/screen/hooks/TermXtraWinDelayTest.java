@@ -53,7 +53,7 @@ class TermXtraWinDelayTest {
     void positiveValueSleepsForAtLeastThatManyMilliseconds() {
         long start = System.nanoTime();
 
-        hook.doSomething(TermXtraEventEnum.TERM_XTRA_DELAY, 100);
+        hook.termXtra(TermXtraEventEnum.TERM_XTRA_DELAY, 100);
 
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
         assertTrue(elapsedMillis >= 100, "expected at least a 100ms pause, took " + elapsedMillis + "ms");
@@ -68,7 +68,7 @@ class TermXtraWinDelayTest {
     void zeroValueReturnsWithoutAnyMeaningfulDelay() {
         long start = System.nanoTime();
 
-        hook.doSomething(TermXtraEventEnum.TERM_XTRA_DELAY, 0);
+        hook.termXtra(TermXtraEventEnum.TERM_XTRA_DELAY, 0);
 
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
         assertTrue(elapsedMillis < 100, "expected no meaningful pause, took " + elapsedMillis + "ms");
@@ -84,7 +84,7 @@ class TermXtraWinDelayTest {
     void negativeValueReturnsImmediatelyWithoutSleepingOrThrowing() {
         long start = System.nanoTime();
 
-        hook.doSomething(TermXtraEventEnum.TERM_XTRA_DELAY, -1);
+        hook.termXtra(TermXtraEventEnum.TERM_XTRA_DELAY, -1);
 
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
         assertTrue(elapsedMillis < 100, "expected no delay, took " + elapsedMillis + "ms");
@@ -92,7 +92,7 @@ class TermXtraWinDelayTest {
 
     /**
      * Interrupting the sleep must leave the calling thread's interrupt status set once
-     * {@link TermXtraWinDelay#doSomething} returns, rather than swallowing it - C has no
+     * {@link TermXtraWinDelay#termXtra} returns, rather than swallowing it - C has no
      * equivalent, since {@code Sleep()} on Windows is not interruptible the same way.
      * The delay under test is deliberately long, so the interrupt (sent after the worker
      * has had time to enter the sleep) is what ends the wait, not the delay elapsing on
@@ -100,7 +100,7 @@ class TermXtraWinDelayTest {
      */
     @Test
     void interruptedSleepLeavesTheThreadsInterruptStatusSet() throws InterruptedException {
-        Thread worker = new Thread(() -> hook.doSomething(TermXtraEventEnum.TERM_XTRA_DELAY, 5_000));
+        Thread worker = new Thread(() -> hook.termXtra(TermXtraEventEnum.TERM_XTRA_DELAY, 5_000));
         worker.start();
         Thread.sleep(100);
         worker.interrupt();

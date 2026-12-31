@@ -285,4 +285,31 @@ class TermAddstrTest {
         assertEquals(3, term.termPutstr(7, 1, 8, ColourEnum.COLOUR_RED, "ABCDEF"));
         assertEquals(new AngbandDisplayCharacter('C', ColourEnum.COLOUR_RED), cell(1, 9));
     }
+
+    /**
+     * Any negative length means "as many as fit", not only {@code -1}: {@code Term_addstr} tests
+     * {@code n < 0}.
+     *
+     * <p>Function anyNegativeLengthMeansAsManyAsFit coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void anyNegativeLengthMeansAsManyAsFit() {
+        assertEquals(0, term.addstr(-7, ColourEnum.COLOUR_RED, "ABC"));
+
+        assertEquals('C', cell(0, 2).getCharacter());
+    }
+
+    /**
+     * A length longer than the row is still cut to the columns left, {@code w - cx}.
+     *
+     * <p>Function aLengthLongerThanTheRowIsCutToTheColumnsLeft coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void aLengthLongerThanTheRowIsCutToTheColumnsLeft() {
+        assertEquals(WIDTH, term.addstr(100, ColourEnum.COLOUR_RED, "ABCDEFGHIJKL"));
+
+        assertEquals('J', cell(0, WIDTH - 1).getCharacter());
+        assertNull(cell(1, 0));
+    }
 }

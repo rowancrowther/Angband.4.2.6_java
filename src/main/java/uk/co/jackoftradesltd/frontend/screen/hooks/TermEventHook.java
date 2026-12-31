@@ -34,8 +34,10 @@ public interface TermEventHook {
     /**
      * Perform the action associated with the given terminal event.
      *
+     * <p>Function doSomething coded before 261231.
+     *
      * @param event the kind of action requested
      * @param value an event-specific parameter (e.g. a delay in milliseconds)
      */
-    public void doSomething(TermXtraEventEnum event, int value);
+    void termXtra(TermXtraEventEnum event, int value);
 }

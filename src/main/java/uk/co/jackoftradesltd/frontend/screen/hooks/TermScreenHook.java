@@ -91,19 +91,20 @@ public class TermScreenHook implements TermTextHook {
 
     /**
      * Blank {@code n} columns of a row, the boundary this hook implements for
-     * {@link uk.co.jackoftradesltd.frontend.screen.Term#clearFrom}, standing in for C's
-     * {@code Term_erase} call inside {@code clear_from} ({@code [C] src/ui-input.c}). The
-     * {@code 255} that {@code clearFrom} passes as {@code n} is, as in C, deliberately larger
-     * than any real row width -
-     * {@link GridRegion#erase} clips it to the row's
-     * remaining columns rather than needing the exact count.
+     * {@link uk.co.jackoftradesltd.frontend.screen.Term#termErase}, standing in for the loop in C's
+     * {@code Term_erase} ({@code [C] src/ui-term.c}) that writes the blanks. Moving the cursor and
+     * refusing a position off the screen are {@code termErase}'s job, not this method's. The
+     * {@code 255} that {@link uk.co.jackoftradesltd.frontend.screen.Term#cPrt} and
+     * {@link uk.co.jackoftradesltd.frontend.screen.Term#clearFrom} ask for is, as in C, deliberately
+     * larger than any real row width - {@link GridRegion#erase} clips it to the row's remaining
+     * columns rather than needing the exact count. A zero or negative {@code n} blanks nothing.
      *
      * <p>This method's own parameter order is {@code (col, row, n)}, matching the rest of
      * {@link TermTextHook}, but {@link GridRegion#erase}
      * takes {@code (row, col, n)} - the call below swaps them rather than passing straight
      * through.
      *
-     * <p>Function erase coded on 260910, commented in full on 260910.
+     * <p>Function erase coded on 260910, commented in full on 260910, comment updated on 261231.
      *
      * @param col the column the blanked run starts at
      * @param row the row to blank

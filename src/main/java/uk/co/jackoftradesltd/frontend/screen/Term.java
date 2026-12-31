@@ -21,9 +21,7 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.frontend.events.Event;
 import uk.co.jackoftradesltd.frontend.screen.enums.Sidebar;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
-import uk.co.jackoftradesltd.frontend.screen.hooks.TermEventHook;
-import uk.co.jackoftradesltd.frontend.screen.hooks.TermScreenHook;
-import uk.co.jackoftradesltd.frontend.screen.hooks.TermTextHook;
+import uk.co.jackoftradesltd.frontend.screen.hooks.*;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -41,13 +39,17 @@ import java.util.ArrayList;
  * {@link #y1}, {@link #y2}, {@link #x1} and {@link #x2} are set up by {@link #termInit} and not
  * read.
  *
+ * <p>C's {@code unused_flag}, which {@code ui-term.h} marks as reserved for future use, has no field
+ * here. The key queue's {@code key_head}, {@code key_tail} and {@code key_size} have none either,
+ * because {@link #keyQueue} keeps track of its own ends and size.
+ *
  * <p>Deliberately holds no reference to a platform window. C's {@code term.data} is a
  * {@code void*} the owning front end fills in with its own struct - for the Windows front end,
  * {@code term_data} ({@code [C] src/win/win-term.h}, {@code struct _term_data}), which pairs
  * the {@code term} with an {@code HWND}. {@link #data}, typed {@link TermData}, is the port of
  * that pointer; a {@link Window} belongs on {@link TermData}, not here.
  *
- * <p>Class Term coded before 261230, commented in full on 261230.
+ * <p>Class Term coded before 261230, commented in full on 261231.
  *
  * @author Rowan Crowther
  */
@@ -146,10 +148,12 @@ public class Term {
      */
     private boolean higherPict;
     /**
-     * Whether black text, which includes blanked cells, is drawn with the text hook instead of being
-     * cleared with the wipe hook. The port of C's {@code always_text}.
+     * Whether black text, attr 0, is drawn with the text hook instead of being cleared with the wipe
+     * hook. The port of C's {@code always_text}, which {@code Term_fresh()} in {@code ui-term.c} acts
+     * on. Cells blanked by {@code Term_erase} are white spaces, so it does not affect them. Only
+     * {@link #termInit} writes it here.
      *
-     * <p>Field alwaysText coded before 261230, commented in full on 261230.
+     * <p>Field alwaysText coded before 261230, commented in full on 261231.
      */
     private boolean alwaysText;
     /**
@@ -310,16 +314,16 @@ public class Term {
      * The port of C's {@code init_hook}, which {@code Term_activate()} calls the first time a
      * terminal is activated. It has no setter, so it stays {@code null}.
      *
-     * <p>Field initHook coded before 261230, commented in full on 261230.
+     * <p>Field initHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private Object initHook;
+    private TermInitHook initHook;
     /**
      * The port of C's {@code nuke_hook}, which {@code term_nuke()} calls to shut a terminal down. It
      * has no setter, so it stays {@code null}.
      *
-     * <p>Field nukeHook coded before 261230, commented in full on 261230.
+     * <p>Field nukeHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private Object nukeHook;
+    private TermNukeHook nukeHook;
 
     /**
      * The hook for the platform's "extra" actions, such as noise, flush, clear and delay, chosen by a
@@ -333,61 +337,50 @@ public class Term {
      * The hook that moves or draws the cursor, the port of C's {@code curs_hook}. Set with
      * {@link #setCursHook}; this class does not call it.
      *
-     * <p>Field cursHook coded before 261230, commented in full on 261230.
+     * <p>Field cursHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private TermEventHook cursHook;
+    private TermCursorHook cursHook;
     /**
      * The hook that draws the cursor around a big tile, the port of C's {@code bigcurs_hook}. Set
      * with {@link #setBigcursHook}; this class does not call it.
      *
-     * <p>Field bigcursHook coded before 261230, commented in full on 261230.
+     * <p>Field bigcursHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private TermEventHook bigcursHook;
-    /**
-     * The hook that blanks a run of cells, the port of C's {@code wipe_hook}. Set with
-     * {@link #setWipeHook}; this class does not call it, and blanks through {@link #outputHook}.
-     *
-     * <p>Field wipeHook coded before 261230, commented in full on 261230.
-     */
-    private TermEventHook wipeHook;
-    /**
-     * The hook that draws a run of text in one colour, the port of C's {@code text_hook}. Set with
-     * {@link #setTextHook}; this class does not call it, and writes through {@link #outputHook}.
-     *
-     * <p>Field textHook coded before 261230, commented in full on 261230.
-     */
-    private TermEventHook textHook;
+    private TermCursorHook bigcursHook;
     /**
      * The hook that draws a run of tiles, the port of C's {@code pict_hook}. Set with
      * {@link #setPictHook}; this class does not call it.
      *
-     * <p>Field pictHook coded before 261230, commented in full on 261230.
+     * <p>Field pictHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private TermEventHook pictHook;
+    private TermPictHook pictHook;
     /**
      * The front end's own drawing of the map overview, the port of C's {@code view_map_hook}, which
      * {@code ui-map.c} calls when it is set. Set with {@link #setViewMapHook}; this class does not
      * call it.
      *
-     * <p>Field viewMapHook coded before 261230, commented in full on 261230.
+     * <p>Field viewMapHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private TermEventHook viewMapHook;
+    private TermViewMapHook viewMapHook;
     /**
      * Hook that tests whether an attr/char pair is a double-height tile. The port of C's
      * {@code dblh_hook}, which draws nothing itself; {@code null} means no pair is double-height.
      *
-     * <p>Field dblhHook coded before 261230, commented in full on 261230.
+     * <p>Field dblhHook coded before 261230, commented in full on 261230, retyped on 261231.
      */
-    private TermEventHook dblhHook;
+    private TermDoubleHeightHook dblhHook;
 
     /**
-     * Hook for text output onto the underlying display, installed once by
-     * {@link #termInit} as a {@link uk.co.jackoftradesltd.frontend.screen.hooks.TermScreenHook}
-     * wrapping this terminal's {@link Screen}. {@link #addstr}, {@link #termErase} and
-     * {@link #clearFrom} call it directly, and the other writing methods reach it through those -
-     * the boundary through which every write this class makes actually reaches the screen.
+     * The hook that draws text and blanks cells on the underlying display. It does the work of two C
+     * hooks, {@code text_hook} and {@code wipe_hook}, which have no fields of their own here.
+     * {@link #termInit} installs it as a
+     * {@link uk.co.jackoftradesltd.frontend.screen.hooks.TermScreenHook} wrapping this terminal's
+     * {@link Screen}. {@link #addstr} and {@link #termErase} call it directly, and the other writing
+     * methods reach it through those two - the boundary through which every write this class makes
+     * actually reaches the screen.
      *
-     * <p>Field outputHook coded before 261230, commented in full on 261230.
+     * <p>Field outputHook coded before 261230, commented in full on 261230, comment updated on
+     * 261231.
      */
     private TermTextHook outputHook;
 
@@ -401,12 +394,17 @@ public class Term {
      * the only place {@link #outputHook} is assigned, so every write this class makes reaches the
      * screen through the {@link Screen} passed here.
      *
-     * <p>Method termInit coded before 260929, updated and commented in full on 261230.
+     * <p>The {@link Screen}'s grid must be {@code width} by {@code height}. C sizes its own buffers
+     * from the same two numbers, so the two cannot differ there. Here nothing checks it, and
+     * {@link #termErase} leaves the cut at the right edge to the grid. {@link TermData#termDataLink}
+     * passes a matching pair.
+     *
+     * <p>Method termInit coded before 260929, updated and commented in full on 261231.
      *
      * @param width  terminal width in columns
      * @param height terminal height in rows
      * @param keys   the key queue's starting size; unlike C's {@code key_size} it is not a limit
-     * @param screen the character grid the output hook draws onto
+     * @param screen the screen the output hook draws onto, with a grid of the same size
      */
     public void termInit(int width, int height, int keys, Screen screen) {
         user = null;
@@ -452,14 +450,12 @@ public class Term {
 
         initHook = null;
         nukeHook = null;
-        textHook = null;
         pictHook = null;
         viewMapHook = null;
         dblhHook = null;
         xtraHook = null;
         cursHook = null;
         bigcursHook = null;
-        wipeHook = null;
         outputHook = new TermScreenHook(screen);
 
         data = null;
@@ -520,11 +516,11 @@ public class Term {
      * Install the cursor-drawing hook; see {@link #cursHook}. Called by
      * {@link TermData#termDataLink}, where C assigns {@code curs_hook} directly.
      *
-     * <p>Function setCursHook coded before 261230, commented in full on 261230.
+     * <p>Function setCursHook coded before 261230, commented in full on 261230, retyped on 261231.
      *
      * @param cursHook the hook to install
      */
-    public void setCursHook(TermEventHook cursHook) {
+    public void setCursHook(TermCursorHook cursHook) {
         this.cursHook = cursHook;
     }
 
@@ -532,70 +528,48 @@ public class Term {
      * Install the big-cursor drawing hook; see {@link #bigcursHook}. Called by
      * {@link TermData#termDataLink}, where C assigns {@code bigcurs_hook} directly.
      *
-     * <p>Function setBigcursHook coded before 261230, commented in full on 261230.
+     * <p>Function setBigcursHook coded before 261230, commented in full on 261230, retyped on 261231.
      *
      * @param bigcursHook the hook to install
      */
-    public void setBigcursHook(TermEventHook bigcursHook) {
+    public void setBigcursHook(TermCursorHook bigcursHook) {
         this.bigcursHook = bigcursHook;
-    }
-
-    /**
-     * Install the cell-wipe hook; see {@link #wipeHook}. Called by {@link TermData#termDataLink},
-     * where C assigns {@code wipe_hook} directly.
-     *
-     * <p>Function setWipeHook coded before 261230, commented in full on 261230.
-     *
-     * @param wipeHook the hook to install
-     */
-    public void setWipeHook(TermEventHook wipeHook) {
-        this.wipeHook = wipeHook;
-    }
-
-    /**
-     * Install the text-drawing hook; see {@link #textHook}. Called by
-     * {@link TermData#termDataLink}, where C assigns {@code text_hook} directly.
-     *
-     * <p>Function setTextHook coded before 261230, commented in full on 261230.
-     *
-     * @param textHook the hook to install
-     */
-    public void setTextHook(TermEventHook textHook) {
-        this.textHook = textHook;
     }
 
     /**
      * Install the tile-drawing hook; see {@link #pictHook}. Called by
      * {@link TermData#termDataLink}, where C assigns {@code pict_hook} directly.
      *
-     * <p>Function setPictHook coded before 261230, commented in full on 261230.
+     * <p>Function setPictHook coded before 261230, commented in full on 261230, retyped on 261231.
      *
      * @param pictHook the hook to install
      */
-    public void setPictHook(TermEventHook pictHook) {
+    public void setPictHook(TermPictHook pictHook) {
         this.pictHook = pictHook;
     }
 
     /**
      * Install the hook that tests whether an attr/char pair is a double-height tile.
      *
-     * <p>Function setDblhHook coded before 261230, commented in full on 261230.
+     * <p>Function setDblhHook coded before 261230, commented in full on 261230, retyped on 261231.
      *
      * @param dblhHook the hook to install, or {@code null} for no double-height tiles
      */
-    public void setDblhHook(TermEventHook dblhHook) {
+    public void setDblhHook(TermDoubleHeightHook dblhHook) {
         this.dblhHook = dblhHook;
     }
 
     /**
-     * Install the map-view drawing hook; see {@link #viewMapHook}. Called by
-     * {@link TermData#termDataLink}, where C assigns {@code view_map_hook} directly.
+     * Install the map-view drawing hook; see {@link #viewMapHook}. Nothing calls it yet. C assigns
+     * {@code view_map_hook} in {@code term_data_link} ({@code [C] src/main-win.c}), but the matching
+     * line in {@link TermData#termDataLink} is commented out until the map view is written.
      *
-     * <p>Function setViewMapHook coded before 261230, commented in full on 261230.
+     * <p>Function setViewMapHook coded before 261230, commented in full on 261230, retyped and
+     * comment updated on 261231.
      *
      * @param viewMapHook the hook to install
      */
-    public void setViewMapHook(TermEventHook viewMapHook) {
+    public void setViewMapHook(TermViewMapHook viewMapHook) {
         this.viewMapHook = viewMapHook;
     }
 
@@ -752,35 +726,31 @@ public class Term {
      * call meant to touch nothing; {@code uk.co.jackoftradesltd.frontend.screen.TermPrtTest}
      * caught it and the guard was added on 260916.
      *
-     * <p>On success, writes {@code n} spaces in {@link ColourEnum#COLOUR_WHITE} through
-     * {@link #outputHook}, the port of C filling {@code Term->scr->a}/{@code c} with the
-     * blank attr/char pair for that run. The right-edge clipping C does itself with
+     * <p>On success, blanks {@code n} cells through {@link TermTextHook#erase}, which writes spaces
+     * in {@link ColourEnum#COLOUR_WHITE}: the port of C filling {@code Term->scr->a}/{@code c} with
+     * the blank attr/char pair for that run. The right-edge clipping C does itself with
      * {@code if (x + n > w) n = w - x;} happens inside the hook here instead, not in this
-     * method.
+     * method. The hook cuts at the {@link Screen}'s width, which {@link #termInit} expects to be
+     * {@link #wid}.
      *
-     * <p>A negative {@code n} moves the cursor and blanks nothing, because C's blanking loop never
-     * starts. It is handled on its own here because {@link String#repeat} throws on a negative
-     * count.
+     * <p>A zero or negative {@code n} moves the cursor and blanks nothing, because C's blanking loop
+     * never starts. The hook ignores such a count, so there is no check for it here.
      *
      * <p>{@code void} rather than returning C's {@code errr}: neither {@link #cPrt} nor the health
      * bar in {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder HandlersHolder}
      * needs the outcome.
      *
-     * <p>Function termErase coded on 260910, updated and commented in full on 261230.
+     * <p>Function termErase coded on 260910, updated to blank through {@link TermTextHook#erase} and
+     * commented in full on 261231.
      *
      * @param col the column to start blanking at
      * @param row the row to blank
-     * @param n   how many characters to blank; negative blanks none
+     * @param n   how many characters to blank; zero or negative blanks none
      */
     public void termErase(int col, int row, int n) {
-        if (n < 0) {
-            gotoXY(col, row);
-            return;
-        }
-
-        String spaces = " ".repeat(n);
         if (gotoXY(col, row) == -1) return;
-        outputHook.putStr(col, row, n, ColourEnum.COLOUR_WHITE, spaces);
+
+        outputHook.erase(col, row, n);
     }
 
     /**
@@ -840,7 +810,11 @@ public class Term {
      * {@link TermWin#setCu} for next time - matching C's
      * {@code if (cx + n >= w) res = n = w - cx;} followed by {@code if (res) cu = 1;}.
      *
-     * <p>Function addstr coded on 260910, commented in full on 261230.
+     * <p>The length is counted in code points, as C counts {@code wchar_t}s. C's count also stops at
+     * a NUL, which ends a C string. This one does not: a NUL in {@code str} would be counted and
+     * written to a cell like any other character. No caller passes one.
+     *
+     * <p>Function addstr coded on 260910, commented in full on 261231.
      *
      * @param length the maximum number of characters to write; negative means "as many
      *               as fit"
@@ -885,28 +859,25 @@ public class Term {
      * not any front end's live window size, for the same reason given on {@link #gotoXY}.
      *
      * <p>Each row from {@code row} up to but not including {@link #hgt} is erased through
-     * {@link TermTextHook#erase}, called with a column count of {@code 255} - deliberately
-     * larger than any real row width, as in C, since the boundary this hook implements clips
-     * it to the row's remaining columns rather than needing the exact count - matching C's
+     * {@link #termErase}, called with a column count of {@code 255} - deliberately larger than
+     * any real row width, as in C, since the erase is clipped to the row's remaining columns
+     * rather than needing the exact count - matching C's
      * {@code for (y = row; y < Term->hgt; y++) Term_erase(0, y, 255);}. A {@code row} already
      * at or past {@link #hgt} clears nothing.
      *
      * <p>The cursor ends usable at column {@code 0} of the last row, whichever row the clearing
-     * started from, because each {@code Term_erase} in C's loop moves it. It stays where it was when
-     * there is nothing to clear. {@link TermTextHook#erase} does not move the cursor, so this method
-     * does it with one {@link #gotoXY} after the loop.
+     * started from, because each {@link #termErase} moves it, as each {@code Term_erase} in C's loop
+     * does. It stays where it was when there is nothing to clear.
      *
-     * <p>Function clearFrom coded on 260910, updated and commented in full on 261230.
+     * <p>Function clearFrom coded on 260910, updated and commented in full on 261230, updated on
+     * 261231 to loop over {@link #termErase}.
      *
      * @param row the first row to clear; rows above it are left untouched
      */
     public void clearFrom(int row) {
         for (int index = row; index < hgt; index++) {
-            outputHook.erase(0, index, 255);
+            termErase(0, index, 255);
         }
-
-        if (row < hgt)
-            gotoXY(0, hgt - 1);
     }
 
     /**

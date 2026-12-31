@@ -20,7 +20,9 @@ package uk.co.jackoftradesltd.frontend.screen;
 import uk.co.jackoftradesltd.frontend.SwingUI;
 import uk.co.jackoftradesltd.frontend.screen.grid.CellGrid;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
-import uk.co.jackoftradesltd.frontend.screen.hooks.TermEventHook;
+import uk.co.jackoftradesltd.frontend.screen.hooks.TermCursorWin;
+import uk.co.jackoftradesltd.frontend.screen.hooks.TermPictWin;
+import uk.co.jackoftradesltd.frontend.screen.hooks.TermViewMapWin;
 import uk.co.jackoftradesltd.frontend.screen.hooks.TermXtraWin;
 
 import java.util.ArrayList;
@@ -492,7 +494,7 @@ public class TermData {
      * Bind a logical {@link Term} to this window and wire up its hooks. Uses {@code term} if
      * one is given, or creates a fresh {@link Term} otherwise, initializes it to this window's
      * column/row/key sizes, enables soft-cursor / complex-input / higher-pict modes, and
-     * installs the {@link TermXtraWin} event handlers for the drawing hooks. This is the Java
+     * installs the "extra", cursor, big-cursor and picture hooks. This is the Java
      * port of the C original's {@code term_data_link} ({@code [C] src/main-win.c}), which always
      * links the {@code term} embedded in its own {@code term_data}; the {@code term} parameter
      * here exists only because Java has no equivalent embedded field to take the address of.
@@ -500,18 +502,23 @@ public class TermData {
      * <p>The double-height hook is left {@code null}, matching {@code t->dblh_hook = NULL} in
      * the C original - this front end installs no double-height hook at link time; C only wires
      * one up later, conditionally on the "overdraw" graphics setting, elsewhere in
-     * {@code src/main-win.c}. Every other hook (cursor, big cursor, wipe, text, pict, view-map)
-     * is bound to a shared {@link TermXtraWin} instance, and the "extra" hook to a second,
-     * separate instance of the same class - the Java collapsing of the C original's distinct
-     * per-role functions ({@code Term_curs_win}, {@code Term_xtra_win}, and so on) into one
-     * event-handler type.
+     * {@code src/main-win.c}.
+     *
+     * <p>The "extra" hook is a {@link TermXtraWin}, for C's {@code Term_xtra_win}. The cursor and
+     * big-cursor hooks are two separate {@link TermCursorWin} objects, for {@code Term_curs_win} and
+     * {@code Term_bigcurs_win}, and the picture hook is a {@link TermPictWin}, for
+     * {@code Term_pict_win}. C's {@code text_hook} and {@code wipe_hook} are not set here, because
+     * {@link Term#termInit} installs one hook that does both jobs. C also sets
+     * {@code view_map_hook}; that line is commented out here until {@link TermViewMapWin} draws
+     * something, so the hook stays {@code null}.
      *
      * <p>Last, the {@link Term} is pointed back at this object, as C sets {@code t->data = td}.
      *
      * <p>Each call with {@code null} builds another {@link Term} and drops the one bound before,
      * where C would initialize the same embedded {@code term} again.
      *
-     * <p>Function termDataLink coded on 260916, commented in full on 261230.
+     * <p>Function termDataLink coded on 260916, commented in full on 261230, updated on 261231 to
+     * give each hook its own class.
      *
      * @param term the terminal to link, or {@code null} to create a new one
      */
@@ -526,17 +533,15 @@ public class TermData {
         t.setComplexInput(true);
         t.setHigherPict(true);
 
-        TermEventHook drawHook = new TermXtraWin();
-        TermXtraWin xtraHook = new TermXtraWin();
+        t.setXtraHook(new TermXtraWin());
+        t.setCursHook(new TermCursorWin());
+        t.setBigcursHook(new TermCursorWin());
+        t.setPictHook(new TermPictWin());
 
-        t.setXtraHook(xtraHook);
-        t.setCursHook(drawHook);
-        t.setBigcursHook(drawHook);
-        t.setWipeHook(drawHook);
-        t.setTextHook(drawHook);
-        t.setPictHook(drawHook);
+        // Purposefully null - will be installed later if the graphics mode changes.
         t.setDblhHook(null);
-        t.setViewMapHook(drawHook);
+        // TODO: replace this line once TermViewMapWin.viewMap() does something
+        // t.setViewMapHook(new TermViewMapWin());
 
         t.setData(this);
     }

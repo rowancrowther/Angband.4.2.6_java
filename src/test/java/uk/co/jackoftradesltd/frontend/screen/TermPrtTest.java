@@ -206,4 +206,42 @@ class TermPrtTest {
 
         assertNull(cell(5, 0));
     }
+
+    /**
+     * A string too long for the row is cut at the right edge by {@code Term_addstr}, which then marks
+     * the cursor unusable.
+     *
+     * <p>Function aStringTooLongForTheRowIsCut coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void aStringTooLongForTheRowIsCut() {
+        term.cPrt(ColourEnum.COLOUR_RED, "Hello", 5, WIDTH - 2);
+
+        assertEquals('H', cell(5, WIDTH - 2).getCharacter());
+        assertEquals('e', cell(5, WIDTH - 1).getCharacter());
+        assertNull(cell(6, 0), "nothing wraps to the next row");
+        assertEquals(-1, term.addstr(-1, ColourEnum.COLOUR_RED, "X"));
+    }
+
+    /**
+     * With the position off the screen, {@code Term_erase} leaves an unusable cursor as it was, so
+     * {@code Term_addstr} then refuses too and nothing is drawn.
+     *
+     * <p>Function anOffScreenPrtWithAnUnusableCursorDrawsNothing coded on 261231, commented in full on
+     * 261231.
+     */
+    @Test
+    void anOffScreenPrtWithAnUnusableCursorDrawsNothing() {
+        term.cPrt(ColourEnum.COLOUR_RED, "Hello", 5, WIDTH - 2);
+
+        term.cPrt(ColourEnum.COLOUR_BLUE, "Z", HEIGHT, 0);
+
+        for (int r = 0; r < HEIGHT; r++) {
+            for (int c = 0; c < WIDTH; c++) {
+                if (cell(r, c) != null) {
+                    assertEquals(ColourEnum.COLOUR_RED, cell(r, c).getAttributeColour());
+                }
+            }
+        }
+    }
 }

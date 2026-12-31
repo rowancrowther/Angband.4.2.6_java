@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 632 files, 7301 items.
-- Checked (every one of the four boxes ticked): 282 of 632 files, 2354 of 7301 items.
+- 642 files, 7317 items.
+- Checked (every one of the four boxes ticked): 281 of 642 files, 2345 of 7317 items.
 
 ## Packages
 
@@ -88,11 +88,11 @@
 - [x] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [x] [`frontend/globals`](frontend_globals.md) — 1 files, 11 items
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
-- [x] [`frontend/screen`](frontend_screen.md) — 5 files, 149 items
+- [x] [`frontend/screen`](frontend_screen.md) — 5 files, 145 items
 - [x] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [x] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 34 items
-- [X] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
-- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 6 files, 25 items
+- [x] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
+- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 16 files, 45 items
 - [ ] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 11 items
 - [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
@@ -149,6 +149,36 @@
 
 ## Last merge
 
-- 9419 ticked boxes carried over onto matching items.
-- 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 9383 ticked boxes carried over onto matching items.
+- 9 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
+- 15 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticks dropped
+
+- frontend_screen.md → Term.java → Term.wipeHook#1
+- frontend_screen.md → Term.java → Term.textHook#1
+- frontend_screen.md → Term.java → Term.setCursHook(TermEventHook)#1
+- frontend_screen.md → Term.java → Term.setBigcursHook(TermEventHook)#1
+- frontend_screen.md → Term.java → Term.setWipeHook(TermEventHook)#1
+- frontend_screen.md → Term.java → Term.setTextHook(TermEventHook)#1
+- frontend_screen.md → Term.java → Term.setPictHook(TermEventHook)#1
+- frontend_screen.md → Term.java → Term.setDblhHook(TermEventHook)#1
+- frontend_screen.md → Term.java → Term.setViewMapHook(TermEventHook)#1
+
+### Ticked but changed since
+
+- frontend_screen.md → Term.java → Term
+- frontend_screen.md → Term.java → Term.alwaysText
+- frontend_screen.md → Term.java → Term.initHook
+- frontend_screen.md → Term.java → Term.nukeHook
+- frontend_screen.md → Term.java → Term.cursHook
+- frontend_screen.md → Term.java → Term.bigcursHook
+- frontend_screen.md → Term.java → Term.pictHook
+- frontend_screen.md → Term.java → Term.viewMapHook
+- frontend_screen.md → Term.java → Term.dblhHook
+- frontend_screen.md → Term.java → Term.outputHook
+- frontend_screen.md → Term.java → Term.termInit(int, int, int, Screen)
+- frontend_screen.md → Term.java → Term.termErase(int, int, int)
+- frontend_screen.md → Term.java → Term.addstr(int, ColourEnum, String)
+- frontend_screen.md → Term.java → Term.clearFrom(int)
+- frontend_screen.md → TermData.java → TermData.termDataLink(Term)

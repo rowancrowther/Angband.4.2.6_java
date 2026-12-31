@@ -56,7 +56,7 @@ public class TermXtraWin implements TermEventHook {
      * @param event the requested action
      * @param value an event-specific parameter (e.g. delay length)
      */
-    public void doSomething(@NotNull TermXtraEventEnum event, int value) {
+    public void termXtra(@NotNull TermXtraEventEnum event, int value) {
         switch (event) {
             case TERM_XTRA_NOISE -> termXtraWinNoise(MessageBoxFlags.MB_ICONASTERISK);
 

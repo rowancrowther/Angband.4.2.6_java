@@ -157,4 +157,21 @@ class TermPutStrTest {
         assertEquals(-1, term.putStr("Hi", -1, 10));
         assertNull(cell(0, 10));
     }
+
+    /**
+     * {@code c_put_str} is {@code void}, so the count {@code Term_putstr} returns at the right edge
+     * goes nowhere. The string is cut at the edge and the cursor is left unusable.
+     *
+     * <p>Function aStringReachingTheEdgeIsCutAndStillReportsSuccess coded on 261231, commented in full
+     * on 261231.
+     */
+    @Test
+    void aStringReachingTheEdgeIsCutAndStillReportsSuccess() {
+        assertEquals(0, term.cPutStr(ColourEnum.COLOUR_RED, "Hello", 5, WIDTH - 2));
+
+        assertEquals('H', cell(5, WIDTH - 2).getCharacter());
+        assertEquals('e', cell(5, WIDTH - 1).getCharacter());
+        assertNull(cell(6, 0), "nothing wraps to the next row");
+        assertEquals(-1, term.addstr(-1, ColourEnum.COLOUR_RED, "X"));
+    }
 }

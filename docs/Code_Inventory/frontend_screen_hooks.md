@@ -128,36 +128,36 @@
 ## [`TermPictHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermPictHook.java)
 
 ### **`TermPictHook`** — *public interface (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`TermPictHook.drawTiles(int, int, int, int[], char[], int[], char[])`** → `void` — *method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Draws a run of grids from attribute and character pairs, chiefly the tiles of a graphical tile set.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`TermPictHook.drawTiles(int, int, int, int[], int[], int[], int[])`** → `void` — *method*
+  - Outline: Draw `n` grids of row `y`, starting at column `x` and going right.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermPictWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermPictWin.java)
 
 ### **`TermPictWin`** — *public class (top-level)*
   - Outline: No Javadoc.
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`TermPictWin.drawTiles(int, int, int, int[], char[], int[], char[])`** → `void` — *public method*
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
+### **`TermPictWin.drawTiles(int, int, int, int[], int[], int[], int[])`** → `void` — *public method*
   - Outline: No Javadoc of its own (override).
   - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [X] Onceover by Claude
+  - [X] Onceover by Rowan
+  - [X] Internal comments created and checked
+  - [X] Class javadoc created and checked
 
 ## [`TermScreenHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermScreenHook.java)
 

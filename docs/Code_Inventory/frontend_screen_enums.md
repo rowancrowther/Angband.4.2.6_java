@@ -26,16 +26,16 @@
 ## [`TermXtraEventEnum.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/enums/TermXtraEventEnum.java)
 
 ### **`TermXtraEventEnum`** — *public enum (top-level)*
-  - Outline: The set of "extra" terminal actions the core can request of a front end, mirroring the `TERM_XTRA_*` constants of the C original's terminal layer (`src/z-term.h`).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The set of "extra" terminal actions the core can request of a front end, mirroring the `TERM_XTRA_*` constants of the C original's terminal layer (`[C] ui-term.h`).
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraEventEnum constants`** — *enum constants (12)*
   - Outline: 12 of 12 documented. Names: TERM_XTRA_EVENT, TERM_XTRA_FLUSH, TERM_XTRA_CLEAR, TERM_XTRA_SHAPE, TERM_XTRA_FROSH, TERM_XTRA_FRESH, TERM_XTRA_NOISE, TERM_XTRA_BORED, TERM_XTRA_REACT, TERM_XTRA_ALIVE, TERM_XTRA_LEVEL, TERM_XTRA_DELAY.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: 261231 · Commented: 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

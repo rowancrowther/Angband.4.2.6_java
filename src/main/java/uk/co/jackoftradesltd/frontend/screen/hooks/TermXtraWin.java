@@ -112,8 +112,11 @@ public class TermXtraWin implements TermEventHook {
     }
 
     /**
-     * Flush pending output. A no-op under JavaFX, whose event handlers manage
-     * flushing; retained to satisfy the C event model.
+     * Flush pending input events. C's {@code Term_xtra_win_flush} ({@code [C] main-win.c})
+     * processes every waiting window message. A no-op under JavaFX, whose event handlers
+     * deliver events directly; retained to satisfy the C event model.
+     *
+     * <p>Function termXtraWinFlush coded before 261231, commented in full on 261231.
      */
     private void termXtraWinFlush() {
         // Not needed as we are in Java and all events are handled by event handlers

@@ -21,10 +21,12 @@ import uk.co.jackoftradesltd.frontend.screen.enums.TermXtraEventEnum;
 
 /**
  * Callback contract for handling a terminal "extra" event. This is the Java port
- * of the C original's {@code Term_xtra} hook ({@code src/z-term.c}), the single
+ * of the C original's {@code Term_xtra} hook ({@code [C] ui-term.c}), the single
  * entry point through which the core asks the front end to perform
  * platform-specific actions (make a noise, flush input, clear, delay, …). Each
  * front end provides its own implementation.
+ *
+ * <p>Interface TermEventHook coded before 261231, updated on 261231 to correct the C file name.
  *
  * @author Rowan Crowther
  */

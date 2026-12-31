@@ -58,10 +58,11 @@ public class HandlersHolder {
 
     /**
      * The terminal this holder's hooks draw to, written by {@link #setTermData(TermData)}. Stands
-     * in for C's implicit target: C's {@code c_put_str} ({@code [C] z-term.c}) always writes to the
-     * active {@code Term}, so the port has to be handed that reference explicitly instead.
+     * in for C's implicit target: C's {@code c_put_str} ({@code [C] ui-output.c}) always writes to
+     * the active {@code Term}, so the port has to be handed that reference explicitly instead.
      *
-     * <p>Field term coded on 260927, commented in full on 260927.
+     * <p>Field term coded on 260927, commented in full on 260927, updated on 261231 to correct the C
+     * file name.
      */
     private static Term term;
 

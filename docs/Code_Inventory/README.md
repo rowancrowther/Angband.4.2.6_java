@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7305 items.
-- Checked (every one of the four boxes ticked): 274 of 633 files, 2273 of 7305 items.
+- Checked (every one of the four boxes ticked): 275 of 633 files, 2275 of 7305 items.
 
 ## Packages
 
@@ -149,11 +149,6 @@
 
 ## Last merge
 
-- 9095 ticked boxes carried over onto matching items.
+- 9103 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_screen_enums.md → Sidebar.java → Sidebar
-- frontend_screen_enums.md → Sidebar.java → Sidebar constants
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

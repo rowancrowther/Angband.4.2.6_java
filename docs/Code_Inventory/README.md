@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7317 items.
-- Checked (every one of the four boxes ticked): 286 of 642 files, 2355 of 7317 items.
+- Checked (every one of the four boxes ticked): 287 of 642 files, 2357 of 7317 items.
 
 ## Packages
 
@@ -149,11 +149,11 @@
 
 ## Last merge
 
-- 9423 ticked boxes carried over onto matching items.
+- 9431 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_screen_hooks.md → TermEventHook.java → TermEventHook
-- frontend_screen_hooks.md → TermEventHook.java → TermEventHook.termXtra(TermXtraEventEnum, int)
+- frontend_screen_hooks.md → TermInitHook.java → TermInitHook
+- frontend_screen_hooks.md → TermInitHook.java → TermInitHook.termInit(Term)

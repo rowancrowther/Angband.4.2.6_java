@@ -94,19 +94,19 @@
 ## [`TermInitHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermInitHook.java)
 
 ### **`TermInitHook`** — *public interface (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Does whatever a front end needs done when a terminal is first activated, such as preparing the display or the keyboard.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermInitHook.termInit(Term)`** → `void` — *method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Prepare the front end for the given terminal.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermNukeHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermNukeHook.java)
 

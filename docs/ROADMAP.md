@@ -114,6 +114,13 @@ The game loop runs; a `@` moves; you can see. C: `game-world.c`, `cmd-core.c`, `
   Chapter 5, because it needs the port's equivalent of `inkey_flag`.
 - [ ] Full level map: port `do_cmd_view_map` (`ui-map.c`), and the half of `TermViewMapWin.viewMap` that shows the
   ordinary map when graphics are off (`term_view_map_hook`, `main-win.c`)
+- [ ] Clear a terminal's window: `TermXtraWin.termXtraWinClear` is a stub (`Term_xtra_win_clear`, `main-win.c`). C clears
+  the window of the current terminal, not always the main one
+- [ ] React to changed settings: `TermXtraWin.termXtraWinReact` is a stub. This is the half that applies the colour table
+  and resizes the terminals (`Term_xtra_win_react`, `main-win.c`)
+- [ ] Wait for an event: `TermXtraWin.termXtraWinEvent` does nothing. With a non-zero value, C waits until an event comes
+  and calls `idle_update` (`ui-display.c`) about every 0.2 seconds meanwhile, to animate monsters
+  (`Term_xtra_win_event`, `main-win.c`). Needed before C's `Term_inkey` loop (`ui-term.c`) is ported, or it will spin
 - [ ] Field of view / light
 
 ## Chapter 6 — Monsters live and combat works
@@ -213,6 +220,8 @@ in `main-win.c`.
 - [ ] Map: tile graphics
 - [ ] Graphics modes: read `lib/tiles/list.txt` and keep track of the mode in use (`grafmode.c`)
 - [ ] Draw the tiles: `TermPictWin.drawTiles` is a stub
+- [ ] React to a changed graphics mode or tile size: the graphics half of `TermXtraWin.termXtraWinReact`, which is a stub
+  (`Term_xtra_win_react`, `main-win.c`)
 - [ ] Full level map in tiles: the graphics half of `TermViewMapWin.viewMap`, which is a stub (`windows_map`, `main-win.c`)
 - [ ] Double-height tiles: `TermDoubleHeightWin.isDoubleHeight` is a stub for `is_dh_tile` (`grafmode.c`), and nothing
   installs it as a hook yet

@@ -19,7 +19,6 @@ package uk.co.jackoftradesltd.frontend.screen.hooks;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import uk.co.jackoftradesltd.frontend.screen.enums.TermXtraEventEnum;
 import uk.co.jackoftradesltd.frontend.sounds.MessageBoxFlags;
@@ -29,14 +28,19 @@ import java.io.File;
 
 /**
  * Windows-style implementation of the {@link TermEventHook} "extra event"
- * handler — the Java/JavaFX port of the C original's {@code Term_xtra_win}
- * ({@code src/main-win.c}). It dispatches each {@link TermXtraEventEnum} to the
- * appropriate action (play a sound, clear the screen, delay, …). Several actions
- * that the C code needed (flush, event pumping) are no-ops here because JavaFX's
- * event loop handles them.
+ * handler — the Java/Swing port of the C original's {@code Term_xtra_win}
+ * ({@code [C] src/main-win.c}). It dispatches seven of the twelve
+ * {@link TermXtraEventEnum} actions, as C does, and ignores the rest. The noise and
+ * the delay are ported. Flushing and waiting for events are no-ops here because
+ * Swing's event dispatch thread delivers events to their listeners. Clearing the
+ * window and reacting to changed settings are stubs.
  *
- * <p>Class TermXtraWin commented in full before 260916, provenance stamp added
- * on 260916.
+ * <p>C sets {@code Term_xtra_win} as the extra hook of every Windows terminal, in
+ * {@code term_data_link} ({@code [C] src/main-win.c});
+ * {@link uk.co.jackoftradesltd.frontend.screen.TermData#termDataLink} does the same with an instance of
+ * this class.
+ *
+ * <p>Class TermXtraWin coded before 260916, commented in full on 261231.
  *
  * @author Rowan Crowther
  */
@@ -45,18 +49,34 @@ public class TermXtraWin implements TermEventHook {
      * Logger used to report sound/playback failures, most notably a missing or
      * unreadable file behind {@link #termXtraWinNoise(MessageBoxFlags)}.
      *
-     * <p>Field logger commented in full before 260916, provenance stamp added on
-     * 260916.
+     * <p>Field logger coded before 260916, commented in full before 260916,
+     * provenance stamp added on 260916.
      */
     private static Logger logger = LogManager.getLogger();
 
     /**
-     * Dispatch a terminal extra-event to its concrete handler.
+     * Carry out one extra action, the port of C's {@code Term_xtra_win}
+     * ({@code [C] src/main-win.c}).
      *
-     * @param event the requested action
-     * @param value an event-specific parameter (e.g. delay length)
+     * <p>Only two actions use the value: {@link TermXtraEventEnum#TERM_XTRA_EVENT}, where non-zero
+     * means wait for an event, and {@link TermXtraEventEnum#TERM_XTRA_DELAY}, where it is the pause in
+     * milliseconds. {@link TermXtraEventEnum#TERM_XTRA_BORED} is handled as an event that is not waited
+     * for, whatever value comes with it, and {@link TermXtraEventEnum#TERM_XTRA_NOISE} always plays
+     * the asterisk sound.
+     *
+     * <p>{@link TermXtraEventEnum#TERM_XTRA_SHAPE}, {@link TermXtraEventEnum#TERM_XTRA_FROSH},
+     * {@link TermXtraEventEnum#TERM_XTRA_FRESH}, {@link TermXtraEventEnum#TERM_XTRA_ALIVE} and
+     * {@link TermXtraEventEnum#TERM_XTRA_LEVEL} do nothing. C returns 1 for them, to say that the
+     * request was not handled; this hook returns nothing.
+     *
+     * <p>Function termXtra coded before 261231, commented in full on 261231.
+     *
+     * @param event the action requested
+     * @param value a number whose meaning depends on the action
      */
     public void termXtra(@NotNull TermXtraEventEnum event, int value) {
+        // No default on purpose: C's Term_xtra_win ignores SHAPE, FROSH, FRESH, ALIVE and LEVEL too. It
+        // returns 1 for them, which no caller looks at.
         switch (event) {
             case TERM_XTRA_NOISE -> termXtraWinNoise(MessageBoxFlags.MB_ICONASTERISK);
 
@@ -70,51 +90,55 @@ public class TermXtraWin implements TermEventHook {
 
             case TERM_XTRA_REACT -> termXtraWinReact();
 
-            case TERM_XTRA_DELAY -> termXtraDelay(value);
+            case TERM_XTRA_DELAY -> termXtraDelay(event, value);
         }
     }
 
     /**
      * Pause the current thread for the given number of milliseconds (a no-op for
-     * non-positive delays).
+     * non-positive delays). The work is done by {@link TermXtraWinDelay}, the port of C's
+     * {@code Term_xtra_win_delay} ({@code [C] src/main-win.c}).
      *
-     * @param delay delay in milliseconds
+     * <p>Function termXtraDelay coded before 261231, commented in full on 261231.
+     *
+     * @param event the action requested, passed on to {@link TermXtraWinDelay}, which ignores it
+     * @param delay the delay in milliseconds
      */
-    private void termXtraDelay(int delay) {
-        if (delay > 0) {
-            try {
-                Thread.sleep(delay);
-            } catch (InterruptedException e) {
-                logger.error(e.getMessage(), e);
-            }
-        }
+    private void termXtraDelay(TermXtraEventEnum event, int delay) {
+        TermXtraWinDelay xtraWinDelay = new TermXtraWinDelay();
+        xtraWinDelay.termXtra(event, delay);
     }
 
     /**
-     * React to a change in colour/preferences on the main screen. Currently a
-     * stub awaiting the colour-reaction logic from the C original.
+     * React to a change in global settings. This is a stub and does nothing.
+     *
+     * <p>C's {@code Term_xtra_win_react} ({@code [C] src/main-win.c}) copies the game's colour table
+     * into the Windows colours, takes up a change of graphics mode or tile size, and then resizes and
+     * redraws every terminal whose size no longer matches its window's rows and columns.
+     *
+     * <p>Function termXtraWinReact coded before 261231, commented in full on 261231.
      */
     private void termXtraWinReact() {
-        //Screen mainScreen = GameConstants.AngbandScreens.get(0);
-
-        long code;
-        boolean change = false;
-
-
+        // Stub function
     }
 
     /**
-     * Clear the main screen.
+     * Clear the current terminal's window. This is a stub and does nothing.
+     *
+     * <p>C's {@code Term_xtra_win_clear} ({@code [C] src/main-win.c}) fills the whole window with the
+     * background colour. It clears the window of whichever terminal is current, which need not be the
+     * main one.
+     *
+     * <p>Function termXtraWinClear coded before 261231, commented in full on 261231.
      */
     private void termXtraWinClear() {
-        //Screen screen = GameConstants.AngbandScreens.get(0);
-        //screen.clear();
+        // STUB function
     }
 
     /**
-     * Flush pending input events. C's {@code Term_xtra_win_flush} ({@code [C] main-win.c})
-     * processes every waiting window message. A no-op under JavaFX, whose event handlers
-     * deliver events directly; retained to satisfy the C event model.
+     * Flush pending input events. C's {@code Term_xtra_win_flush} ({@code [C] src/main-win.c})
+     * processes every waiting window message. A no-op under Swing, whose event dispatch thread
+     * delivers events to their listeners; retained to satisfy the C event model.
      *
      * <p>Function termXtraWinFlush coded before 261231, commented in full on 261231.
      */
@@ -123,13 +147,22 @@ public class TermXtraWin implements TermEventHook {
     }
 
     /**
-     * Pump/await a windowing event. A no-op under JavaFX, whose event handlers
-     * deliver events directly; retained to satisfy the C event model.
+     * Process one windowing event, waiting for it if asked to. A no-op under Swing, whose event
+     * dispatch thread delivers events to their listeners; retained to satisfy the C event model.
      *
-     * @param value the event parameter (unused here)
+     * <p>C's {@code Term_xtra_win_event} ({@code [C] src/main-win.c}) handles one window message. With
+     * a non-zero value it waits until there is one, and calls {@code idle_update}
+     * ({@code [C] src/ui-display.c}) about every 0.2 seconds meanwhile, to animate flickering monsters.
+     * With 0 it returns at once if there is none.
+     *
+     * <p>Function termXtraWinEvent coded before 261231, commented in full on 261231.
+     *
+     * @param value non-zero to wait for an event in C; unused here
      */
     private void termXtraWinEvent(int value) {
-        // Not needed as we are in Java and all events are handled by event handlers
+        // Not needed for events, as Swing delivers them to their listeners. Two things C does here have no
+        // counterpart yet: the wait itself, without which C's loop in Term_inkey would spin until a key
+        // came, and the idle_update calls that animate monsters during the wait.
     }
 
     /**
@@ -148,20 +181,22 @@ public class TermXtraWin implements TermEventHook {
      *
      * @param flag the message-box style whose sound to play
      */
-    @Contract(pure = true)
     private void termXtraWinNoise(MessageBoxFlags flag) {
-        try {
-            File file = flag.getFileName();
-            AudioInputStream audioInputStream = AudioSystem.getAudioInputStream(file);
-            AudioFormat audioFormat = audioInputStream.getFormat();
+        File file = flag.getFileName();
+        try (AudioInputStream in = AudioSystem.getAudioInputStream(file)) {
+            AudioFormat audioFormat = in.getFormat();
             DataLine.Info dataLineInfo = new DataLine.Info(Clip.class, audioFormat);
             Clip clip = (Clip) AudioSystem.getLine(dataLineInfo);
-            clip.open(audioInputStream);
+
+            clip.open(in);
+            clip.addLineListener(event -> {
+                if (event.getType() == LineEvent.Type.STOP) {
+                    clip.close();
+                }
+            });
             clip.start();
         } catch (Exception e) {
             logger.error("Error caught", e);
         }
-
-
     }
 }

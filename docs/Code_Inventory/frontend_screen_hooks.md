@@ -272,68 +272,68 @@
 ## [`TermXtraWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermXtraWin.java)
 
 ### **`TermXtraWin`** — *public class (top-level)*
-  - Outline: Windows-style implementation of the `TermEventHook` "extra event" handler — the Java/JavaFX port of the C original's `Term_xtra_win` (`src/main-win.c`).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Windows-style implementation of the `TermEventHook` "extra event" handler — the Java/Swing port of the C original's `Term_xtra_win` (`[C] src/main-win.c`).
+  - Coded: before 260916 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.logger`** → `Logger` — *private static field*
   - Outline: Logger used to report sound/playback failures, most notably a missing or unreadable file behind `#termXtraWinNoise(MessageBoxFlags)`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260916 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.termXtra(TermXtraEventEnum, int)`** → `void` — *public method*
-  - Outline: Dispatch a terminal extra-event to its concrete handler.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`TermXtraWin.termXtraDelay(int)`** → `void` — *private method*
+  - Outline: Carry out one extra action, the port of C's `Term_xtra_win` (`[C] src/main-win.c`).
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`TermXtraWin.termXtraDelay(TermXtraEventEnum, int)`** → `void` — *private method*
   - Outline: Pause the current thread for the given number of milliseconds (a no-op for non-positive delays).
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.termXtraWinReact()`** → `void` — *private method*
-  - Outline: React to a change in colour/preferences on the main screen.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: React to a change in global settings.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.termXtraWinClear()`** → `void` — *private method*
-  - Outline: Clear the main screen.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Clear the current terminal's window.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.termXtraWinFlush()`** → `void` — *private method*
   - Outline: Flush pending input events.
   - Coded: before 261231 · Commented: in full 261231
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.termXtraWinEvent(int)`** → `void` — *private method*
-  - Outline: Pump/await a windowing event.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Process one windowing event, waiting for it if asked to.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermXtraWin.termXtraWinNoise(MessageBoxFlags)`** → `void` — *private method*
   - Outline: Plays the sound bound to a `MessageBoxFlags` style — the boundary's stand-in for the C original's `Term_xtra_win_noise` (`[C] src/main-win.c`), which unconditionally calls `MessageBeep(MB_ICONASTERISK)`.
   - Coded: on 260916 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermXtraWinDelay.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermXtraWinDelay.java)
 

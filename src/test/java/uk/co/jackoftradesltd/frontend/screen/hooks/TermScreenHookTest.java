@@ -183,4 +183,81 @@ class TermScreenHookTest {
         assertEquals(' ', grid.get(0, 8).getCharacter());
         assertEquals(' ', grid.get(0, 9).getCharacter());
     }
+
+    /**
+     * {@code n} cells are written and no more, as the loop in C's {@code Term_queue_chars} runs
+     * exactly {@code n} times: what was already beyond them stays.
+     *
+     * <p>Function explicitNLeavesTheCellsBeyondItAlone coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void explicitNLeavesTheCellsBeyondItAlone() {
+        hook.putStr(0, 0, -1, ColourEnum.COLOUR_RED, "abcd");
+
+        hook.putStr(0, 0, 2, ColourEnum.COLOUR_WHITE, "XYZ");
+
+        assertEquals(new AngbandDisplayCharacter('X', ColourEnum.COLOUR_WHITE), grid.get(0, 0));
+        assertEquals(new AngbandDisplayCharacter('Y', ColourEnum.COLOUR_WHITE), grid.get(0, 1));
+        assertEquals(new AngbandDisplayCharacter('c', ColourEnum.COLOUR_RED), grid.get(0, 2));
+        assertEquals(new AngbandDisplayCharacter('d', ColourEnum.COLOUR_RED), grid.get(0, 3));
+    }
+
+    /**
+     * C's {@code Term_erase} fills each cell with {@code COLOUR_WHITE} and a space, whatever was
+     * there, and writes a cell that was never drawn on to the same pair.
+     *
+     * <p>Function eraseWritesWhiteSpaces coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void eraseWritesWhiteSpaces() {
+        hook.putStr(0, 0, -1, ColourEnum.COLOUR_RED, "a");
+        AngbandDisplayCharacter blank = new AngbandDisplayCharacter(' ', ColourEnum.COLOUR_WHITE);
+
+        hook.erase(0, 0, 2);
+
+        assertEquals(blank, grid.get(0, 0));
+        assertEquals(blank, grid.get(0, 1));
+        assertNull(grid.get(0, 2));
+    }
+
+    /**
+     * C's blanking loop, {@code for (i = 0; i < n; ...)}, never starts for a count of zero or less.
+     *
+     * <p>Function eraseOfZeroOrFewerBlanksNothing coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void eraseOfZeroOrFewerBlanksNothing() {
+        hook.putStr(0, 0, -1, ColourEnum.COLOUR_RED, "ab");
+
+        hook.erase(0, 0, 0);
+        hook.erase(1, 0, -1);
+
+        assertEquals(new AngbandDisplayCharacter('a', ColourEnum.COLOUR_RED), grid.get(0, 0));
+        assertEquals(new AngbandDisplayCharacter('b', ColourEnum.COLOUR_RED), grid.get(0, 1));
+    }
+
+    /**
+     * The edge of C's {@code if (x + n > w) n = w - x;}: a count that ends on the last column, and
+     * one a single column longer, both blank to the end of the row and touch no other row.
+     *
+     * <p>Function eraseStopsAtTheRightEdge coded on 261231, commented in full on 261231.
+     */
+    @Test
+    void eraseStopsAtTheRightEdge() {
+        hook.putStr(0, 1, -1, ColourEnum.COLOUR_RED, "0123456789");
+        hook.putStr(0, 2, -1, ColourEnum.COLOUR_RED, "0123456789");
+        hook.putStr(0, 3, -1, ColourEnum.COLOUR_RED, "0123456789");
+
+        hook.erase(8, 1, WIDTH - 8);
+        hook.erase(8, 2, WIDTH - 8 + 1);
+
+        for (int row = 1; row <= 2; row++) {
+            assertEquals('7', grid.get(row, 7).getCharacter());
+            assertEquals(' ', grid.get(row, 8).getCharacter());
+            assertEquals(' ', grid.get(row, 9).getCharacter());
+        }
+        assertEquals('0', grid.get(2, 0).getCharacter(), "the longer run must not wrap");
+        assertEquals('0', grid.get(3, 0).getCharacter(), "the longer run must not wrap");
+        assertEquals('9', grid.get(3, 9).getCharacter());
+    }
 }

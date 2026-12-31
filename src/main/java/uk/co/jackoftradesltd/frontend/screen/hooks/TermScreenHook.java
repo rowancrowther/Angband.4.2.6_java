@@ -22,67 +22,92 @@ import uk.co.jackoftradesltd.frontend.screen.grid.GridRegion;
 import uk.co.jackoftradesltd.frontend.screen.grid.Screen;
 
 /**
- * The live {@link TermTextHook} implementation, painting directly onto a {@link Screen}'s
- * root {@link GridRegion}. This is the Java
- * counterpart to a concrete C {@code struct term} hook table
- * ({@code [C] src/ui-term.h}) - specifically the {@code text_hook} and {@code wipe_hook}
- * function pointers, the only two low-level driver primitives the real hook table exposes.
- * {@link uk.co.jackoftradesltd.frontend.screen.Term} never paints the screen itself; every
- * write reaches it by calling through its own {@code outputHook} field, which
- * {@link uk.co.jackoftradesltd.frontend.screen.Term#termInit} constructs as an instance of
- * this class.
+ * The only {@link TermTextHook}: it draws text and blanks cells directly on a {@link Screen}'s
+ * root {@link GridRegion}. It stands in for the functions a C front end installs as
+ * {@code text_hook} and {@code wipe_hook}, such as {@code Term_text_gcu} and
+ * {@code Term_wipe_gcu} ({@code [C] src/main-gcu.c}). Those are two of the ten hooks in
+ * {@code struct term} ({@code [C] src/ui-term.h}); the other eight are not this class's concern.
  *
- * <p>Class TermScreenHook coded on 260910, commented in full on 260916.
+ * <p>It also does the cell writing that C does before any hook runs. In C,
+ * {@code Term_queue_chars} and the loop in {@code Term_erase} ({@code [C] src/ui-term.c}) only
+ * change {@code Term->scr}, and {@code Term_fresh} calls the hooks later for the cells that
+ * changed. Here {@link uk.co.jackoftradesltd.frontend.screen.Term} calls this hook at once, on
+ * every write, and the {@link Screen}'s grid is the record of what is on the screen.
+ *
+ * <p>{@link uk.co.jackoftradesltd.frontend.screen.Term} never touches the grid itself. It reaches
+ * this class through its {@code outputHook} field, which
+ * {@link uk.co.jackoftradesltd.frontend.screen.Term#termInit} fills with a new instance.
+ *
+ * <p>Class TermScreenHook coded on 260910, commented in full on 261231.
  *
  * @author Rowan Crowther
  */
 public class TermScreenHook implements TermTextHook {
     /**
-     * The screen this hook paints and blanks through, via its
-     * {@link Screen#root()} region. Supplied once at construction and never reassigned.
+     * The screen this hook draws and blanks on, through its {@link Screen#root()} region, which
+     * covers the whole grid. Supplied at construction and never reassigned. The nearest thing in C
+     * is the {@code data} member of {@code struct term} ({@code [C] src/ui-term.h}), through which a
+     * front end's hook finds the window it draws in.
      *
-     * <p>Field screen coded on 260910, commented in full on 260916.
+     * <p>Field screen coded on 260910, commented in full on 261231.
      */
-    private Screen screen;
+    private final Screen screen;
 
     /**
-     * Wraps a {@link Screen} as the destination for every {@link #putStr} and
-     * {@link #erase} call this hook receives. The screen is not copied - this hook trusts
-     * whoever constructs it (in practice, {@link uk.co.jackoftradesltd.frontend.screen.Term#termInit})
-     * to hand over the one {@link Screen} this {@link uk.co.jackoftradesltd.frontend.screen.Term}
-     * instance owns.
+     * Wraps a {@link Screen} as the destination for every {@link #putStr} and {@link #erase} call
+     * this hook receives. The screen is not copied, and is not checked for {@code null}: this hook
+     * trusts whoever constructs it (in the running game,
+     * {@link uk.co.jackoftradesltd.frontend.screen.Term#termInit}) to hand over the right one, which
+     * is the {@link Screen} built and held by the
+     * {@link uk.co.jackoftradesltd.frontend.screen.TermData} the terminal is linked to. The terminal
+     * itself keeps no reference to it.
      *
-     * <p>Constructor TermScreenHook coded on 260910, commented in full on 260916.
+     * <p>A C front end does the equivalent by assigning its own functions to {@code text_hook} and
+     * {@code wipe_hook} when it sets the terminal up.
      *
-     * @param screen the screen this hook paints and blanks
+     * <p>Constructor TermScreenHook coded on 260910, commented in full on 261231.
+     *
+     * @param screen the screen this hook draws and blanks on
      */
     public TermScreenHook(Screen screen) {
         this.screen = screen;
     }
 
     /**
-     * Draw up to {@code n} characters of {@code string} at ({@code x}, {@code y}) on the
-     * root {@link Screen} region, the boundary this hook implements for
-     * {@link uk.co.jackoftradesltd.frontend.screen.Term#addstr}, the Java port's
-     * counterpart to C's {@code Term_queue_chars} call inside {@code Term_addstr}
-     * ({@code [C] src/ui-term.c}). A negative {@code n} means "no limit" - the string is
-     * drawn as given, relying on
-     * {@link GridRegion#put}'s own right-edge
-     * clipping - while {@code n >= 0} truncates to exactly the first {@code n} characters
-     * first, so an explicit {@code n} of {@code 0} draws nothing rather than the whole
-     * string.
+     * Draw up to {@code n} characters of {@code string}, starting at column {@code x} of row
+     * {@code y}, all in one colour.
      *
-     * <p>Function putStr coded on 260910, commented in full on 260910.
+     * <p>{@link uk.co.jackoftradesltd.frontend.screen.Term#addstr} is the caller, and this call
+     * stands in for the {@code Term_queue_chars} call inside C's {@code Term_addstr}
+     * ({@code [C] src/ui-term.c}). Like {@code Term_queue_chars}, this does not move the cursor or
+     * stop at the screen's edge on the cursor's behalf; {@code addstr} has done both. Two things C
+     * does there have no counterpart: it records the range of columns that changed, for
+     * {@code Term_fresh}, and it empties the cell's tile layer. A cell that already holds the same
+     * character and colour is skipped in C and written again here, with the same result.
+     *
+     * <p>A character here is a whole code point, as C counts {@code wchar_t}s. A glyph above
+     * {@code 0xFFFF} is two {@code char}s in a Java string, but it counts as one towards {@code n}
+     * and is never cut in half.
+     *
+     * <p>{@code n >= 0} keeps the first {@code n} characters, or the whole string if it is shorter,
+     * so an {@code n} of {@code 0} draws nothing. A negative {@code n} means "no limit", which
+     * {@code Term_queue_chars} has no equivalent of; {@code addstr} never passes one. Whatever falls
+     * outside the grid is clipped by {@link GridRegion#put}, where {@code Term_queue_chars} assumes
+     * that every location it is given is on the screen.
+     *
+     * <p>Function putStr coded on 260910, commented in full on 261231.
      *
      * @param x      the column to draw at
      * @param y      the row to draw at
-     * @param n      the maximum number of characters to draw; negative means "as many as
-     *               fit"
+     * @param n      the maximum number of characters to draw, in code points; negative means no
+     *               limit
      * @param colour the colour to draw the string in
      * @param string the string to draw
      */
     @Override
     public void putStr(int x, int y, int n, ColourEnum colour, String string) {
+        // Counted in code points, as C counts wchar_ts. Both tests are needed: offsetByCodePoints
+        // throws for a negative n, and for an n longer than the string
         if (n >= 0 && string.codePointCount(0, string.length()) > n)
             string = string.substring(0, string.offsetByCodePoints(0, n));
 
@@ -90,21 +115,24 @@ public class TermScreenHook implements TermTextHook {
     }
 
     /**
-     * Blank {@code n} columns of a row, the boundary this hook implements for
-     * {@link uk.co.jackoftradesltd.frontend.screen.Term#termErase}, standing in for the loop in C's
-     * {@code Term_erase} ({@code [C] src/ui-term.c}) that writes the blanks. Moving the cursor and
-     * refusing a position off the screen are {@code termErase}'s job, not this method's. The
+     * Blank {@code n} columns of a row, starting at column {@code col}, by writing white spaces.
+     *
+     * <p>{@link uk.co.jackoftradesltd.frontend.screen.Term#termErase} is the caller, and this
+     * stands in for the loop in C's {@code Term_erase} ({@code [C] src/ui-term.c}). Moving the
+     * cursor and refusing a position off the screen are {@code termErase}'s job, as they are
+     * {@code Term_gotoxy}'s in C. A count that passes the right edge is cut there by
+     * {@link GridRegion#erase}, where C cuts it with {@code if (x + n > w) n = w - x;}, so the
      * {@code 255} that {@link uk.co.jackoftradesltd.frontend.screen.Term#cPrt} and
-     * {@link uk.co.jackoftradesltd.frontend.screen.Term#clearFrom} ask for is, as in C, deliberately
-     * larger than any real row width - {@link GridRegion#erase} clips it to the row's remaining
-     * columns rather than needing the exact count. A zero or negative {@code n} blanks nothing.
+     * {@link uk.co.jackoftradesltd.frontend.screen.Term#clearFrom} ask for blanks to the end of the
+     * row. A zero or negative {@code n} blanks nothing.
      *
-     * <p>This method's own parameter order is {@code (col, row, n)}, matching the rest of
-     * {@link TermTextHook}, but {@link GridRegion#erase}
-     * takes {@code (row, col, n)} - the call below swaps them rather than passing straight
-     * through.
+     * <p>This method covers more than C's {@code wipe_hook} does: the white spaces
+     * {@code Term_erase} queues reach the display in C through {@code text_hook}.
      *
-     * <p>Function erase coded on 260910, commented in full on 260910, comment updated on 261231.
+     * <p>The parameters are {@code (col, row, n)}, as in {@link TermTextHook}, but
+     * {@link GridRegion#erase} takes {@code (row, col, n)}, so the call below swaps the first two.
+     *
+     * <p>Function erase coded on 260910, commented in full on 261231.
      *
      * @param col the column the blanked run starts at
      * @param row the row to blank

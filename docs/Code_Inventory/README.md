@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7317 items.
-- Checked (every one of the four boxes ticked): 289 of 642 files, 2361 of 7317 items.
+- Checked (every one of the four boxes ticked): 291 of 642 files, 2368 of 7317 items.
 
 ## Packages
 
@@ -149,6 +149,14 @@
 
 ## Last merge
 
-- 9447 ticked boxes carried over onto matching items.
+- 9475 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook
+- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.screen
+- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.TermScreenHook(Screen)
+- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.putStr(int, int, int, ColourEnum, String)
+- frontend_screen_hooks.md → TermScreenHook.java → TermScreenHook.erase(int, int, int)

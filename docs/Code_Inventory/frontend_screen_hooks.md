@@ -145,77 +145,77 @@
 ## [`TermPictWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermPictWin.java)
 
 ### **`TermPictWin`** — *public class (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: The main front end's tile-drawing hook, for C's `Term_pict_win` (`[C] src/main-win.c`), which copies tiles from the tile set's bitmap to the window.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermPictWin.drawTiles(int, int, int, int[], int[], int[], int[])`** → `void` — *public method*
-  - Outline: No Javadoc of its own (override).
-  - Coded: no stamp · Commented: no Javadoc
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Outline: Draw `n` grids of row `y`, starting at column `x`.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermScreenHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermScreenHook.java)
 
 ### **`TermScreenHook`** — *public class (top-level)*
-  - Outline: The live `TermTextHook` implementation, painting directly onto a `Screen`'s root `GridRegion`.
-  - Coded: on 260910 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`TermScreenHook.screen`** → `Screen` — *private field*
-  - Outline: The screen this hook paints and blanks through, via its `Screen#root()` region.
-  - Coded: on 260910 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The only `TermTextHook`: it draws text and blanks cells directly on a `Screen`'s root `GridRegion`.
+  - Coded: on 260910 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`TermScreenHook.screen`** → `Screen` — *private final field*
+  - Outline: The screen this hook draws and blanks on, through its `Screen#root()` region, which covers the whole grid.
+  - Coded: on 260910 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermScreenHook.TermScreenHook(Screen)`** — *public constructor*
   - Outline: Wraps a `Screen` as the destination for every `#putStr` and `#erase` call this hook receives.
-  - Coded: on 260910 · Commented: in full 260916
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260910 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermScreenHook.putStr(int, int, int, ColourEnum, String)`** → `void` — *public method*
-  - Outline: Draw up to `n` characters of `string` at (`x`, `y`) on the root `Screen` region, the boundary this hook implements for `uk.co.jackoftradesltd.frontend.screen.Term#addstr`, the Java port's counterpart to C's `Term_queue_chars` call inside `Term_addstr` ({@code \[C\] …
-  - Coded: on 260910 · Commented: in full 260910
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Draw up to `n` characters of `string`, starting at column `x` of row `y`, all in one colour.
+  - Coded: on 260910 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermScreenHook.erase(int, int, int)`** → `void` — *public method*
-  - Outline: Blank `n` columns of a row, the boundary this hook implements for `uk.co.jackoftradesltd.frontend.screen.Term#termErase`, standing in for the loop in C's `Term_erase` (`[C] src/ui-term.c`) that writes the blanks.
-  - Coded: on 260910 · Commented: in full 260910 · Later edits: 261231
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Blank `n` columns of a row, starting at column `col`, by writing white spaces.
+  - Coded: on 260910 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermTextHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermTextHook.java)
 
 ### **`TermTextHook`** — *public interface (top-level)*
-  - Outline: The Java counterpart to a C `struct term`'s hook table (`[C] src/ui-term.h`), narrowed to the two low-level driver primitives that table actually exposes: `text_hook` (this interface's `#putStr`) and `wipe_hook` (`#erase`).
-  - Coded: on 260910 · Commented: in full 260916
+  - Outline: Draws text and blanks cells for a terminal: the Java counterpart to two of the ten hooks in C's `struct term` (`[C] src/ui-term.h`), `text_hook` (`#putStr`) and `wipe_hook` (`#erase`).
+  - Coded: on 260910 · Commented: in full 260916 · Later edits: 261231
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`TermTextHook.putStr(int, int, int, ColourEnum, String)`** → `void` — *method*
-  - Outline: Draw up to `n` characters of `string` at (`x`, `y`), the counterpart to C's `text_hook` function pointer, invoked via `Term_queue_chars` (`[C] src/ui-term.c`).
-  - Coded: on 260910 · Commented: in full 260916
+  - Outline: Draw up to `n` characters of `string` at (`x`, `y`), the counterpart to C's `text_hook` function pointer.
+  - Coded: on 260910 · Commented: in full 260916 · Later edits: 261231
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`TermTextHook.erase(int, int, int)`** → `void` — *method*
-  - Outline: Blank `n` columns of a row starting at `(col, row)`, the counterpart to C's `wipe_hook` function pointer, invoked via `Term_erase` (`[C] src/ui-term.c`).
-  - Coded: on 260910 · Commented: in full 260916
+  - Outline: Blank `n` columns of a row starting at `(col, row)`, the counterpart to C's `wipe_hook` function pointer.
+  - Coded: on 260910 · Commented: in full 260916 · Later edits: 261231
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

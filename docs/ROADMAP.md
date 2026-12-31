@@ -185,7 +185,7 @@ Stores, save, load, die, score. C: `store.c`, `save.c`, `load.c`, `savefile.c`, 
 
 ## Not being ported
 
-- `main-*.c` front ends, `z-*.c` utilities (Java stdlib covers them), `snd-sdl.c`, `grafmode.c`, wizard/spoiler/stats
+- `main-*.c` front ends, `z-*.c` utilities (Java stdlib covers them), `snd-sdl.c`, wizard/spoiler/stats
   tooling (`wiz-*.c`, `*-spoil.c`, `main-stats.c`) — revisit wizards later if wanted for debugging.
 
 ---
@@ -200,3 +200,18 @@ Stores, save, load, die, score. C: `store.c`, `save.c`, `load.c`, `savefile.c`, 
   `RuneVariety`); 66 tests written; found real bug in
   `lookupObjectProperty` (stat/mod); comment pass over 14 files.
 - 2026-08-07 and earlier: data parsing layer — 49 readers, 61 test suites, registries, loaders (see git log).
+
+---
+
+## Addendum: Things to deal with once main game is working
+
+**Tiles** *(added 2026-12-31)*. The game is played in text characters until then. C: `grafmode.c`, and the tile drawing
+in `main-win.c`.
+
+- [ ] Map: tile graphics
+- [ ] Graphics modes: read `lib/tiles/list.txt` and keep track of the mode in use (`grafmode.c`)
+- [ ] Draw the tiles: `TermPictWin.drawTiles` is a stub
+- [ ] Double-height tiles: `TermDoubleHeightWin.isDoubleHeight` is a stub for `is_dh_tile` (`grafmode.c`), and nothing
+  installs it as a hook yet
+- [ ] Equipment row in the sidebar: C's `prt_equippy` (`ui-display.c`) draws blanks when a tile is wider or taller than one
+  character cell. `PlayerCalcs.redrawStuff` and `HandlersHolder.prtEquippy` leave that check out

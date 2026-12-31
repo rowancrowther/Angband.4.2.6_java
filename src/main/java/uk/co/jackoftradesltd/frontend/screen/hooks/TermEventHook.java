@@ -20,24 +20,32 @@ package uk.co.jackoftradesltd.frontend.screen.hooks;
 import uk.co.jackoftradesltd.frontend.screen.enums.TermXtraEventEnum;
 
 /**
- * Callback contract for handling a terminal "extra" event. This is the Java port
- * of the C original's {@code Term_xtra} hook ({@code [C] ui-term.c}), the single
- * entry point through which the core asks the front end to perform
- * platform-specific actions (make a noise, flush input, clear, delay, …). Each
- * front end provides its own implementation.
+ * Carries out the "extra" actions of a terminal, such as making a noise, flushing input, clearing the
+ * window or pausing. This is the port of the {@code xtra_hook} function pointer in C's
+ * {@code struct term} ({@code [C] src/ui-term.h}). The actions are those in {@link TermXtraEventEnum};
+ * drawing the cursor, text and tiles belongs to the other hooks of
+ * {@link uk.co.jackoftradesltd.frontend.screen.Term}.
  *
- * <p>Interface TermEventHook coded before 261231, updated on 261231 to correct the C file name.
+ * <p>In C the rest of the program reaches the hook through {@code Term_xtra}
+ * ({@code [C] src/ui-term.c}), which does nothing but return an error code if the hook is not set.
+ *
+ * <p>Interface TermEventHook coded before 261231, commented in full on 261231.
  *
  * @author Rowan Crowther
  */
 public interface TermEventHook {
     /**
-     * Perform the action associated with the given terminal event.
+     * Perform the given action. An implementation may ignore an action it has no use for: C's
+     * {@code Term_xtra_win} ({@code [C] src/main-win.c}) handles seven of the twelve.
      *
-     * <p>Function doSomething coded before 261231.
+     * <p>C's hook returns an error code, which no caller of {@code Term_xtra} uses, so this returns
+     * nothing.
      *
-     * @param event the kind of action requested
-     * @param value an event-specific parameter (e.g. a delay in milliseconds)
+     * <p>Function termXtra coded before 261231, commented in full on 261231.
+     *
+     * @param event the action requested
+     * @param value a number whose meaning depends on the action, such as a delay in milliseconds; see
+     *              {@link TermXtraEventEnum}
      */
     void termXtra(TermXtraEventEnum event, int value);
 }

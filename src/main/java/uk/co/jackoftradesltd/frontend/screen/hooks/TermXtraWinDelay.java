@@ -45,7 +45,7 @@ public class TermXtraWinDelay implements TermEventHook {
      * C has no equivalent concept, since {@code Sleep()} on Windows isn't
      * interruptible the same way. {@code event} itself is never consulted.
      *
-     * <p>Function doSomething coded on 260916, commented in full on 260916.
+     * <p>Function termXtra coded on 260916, commented in full on 260916.
      *
      * @param event the requested action (ignored; this hook always delays)
      * @param value the delay in milliseconds; non-positive values are a no-op

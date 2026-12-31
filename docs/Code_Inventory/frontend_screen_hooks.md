@@ -60,36 +60,36 @@
 ## [`TermDoubleHeightWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermDoubleHeightWin.java)
 
 ### **`TermDoubleHeightWin`** — *public class (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The main front end's double-height hook, for C's `is_dh_tile` (`[C] src/grafmode.c`), which tests whether an attribute and character pair is a tile that also covers the row above it.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermDoubleHeightWin.isDoubleHeight(int, int)`** → `boolean` — *public method*
-  - Outline: No Javadoc of its own (override).
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Whether this pair is a double-height tile.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermEventHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermEventHook.java)
 
 ### **`TermEventHook`** — *public interface (top-level)*
-  - Outline: Callback contract for handling a terminal "extra" event.
-  - Coded: before 261231 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Carries out the "extra" actions of a terminal, such as making a noise, flushing input, clearing the window or pausing.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermEventHook.termXtra(TermXtraEventEnum, int)`** → `void` — *method*
-  - Outline: Perform the action associated with the given terminal event.
-  - Coded: before 261231 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Perform the given action.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermInitHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermInitHook.java)
 

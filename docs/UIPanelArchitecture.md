@@ -59,7 +59,7 @@ public final class CellGrid {
 The operations hang off a **region** — a rectangle into a grid that translates and clips coordinates:
 
 ```java
-public final class Region {
+public final class GridRegion {
     private final CellGrid grid;
     private final int top, left, rows, cols;
 
@@ -83,7 +83,7 @@ public final class Screen {
     private final CellGrid live;
     private final List<Hotspot> hotspots = new ArrayList<>();
 
-    public Region root();
+    public GridRegion root();
 
     public Frame frame();          // new Frame(live.copy(), List.copyOf(hotspots))
 }
@@ -157,7 +157,7 @@ The resulting flow:
 
 ```
 Core ──CoreMessage(semantic)──▶ UI thread
-                                  │  owns CellGrid, calls Region helpers
+                                  │  owns CellGrid, calls GridRegion helpers
                                   │  builds an immutable Frame
                                   ▼
                             invokeLater(frame)  ──▶  EDT paints it
@@ -222,7 +222,9 @@ The clip contract, in full — this is the specification the unit tests are writ
   **not** discarded whole.
 - A string overrunning the right edge draws its first `cols - col` characters.
 - Both rules can apply to the same call.
-- `erase` clamps `col` up to 0 and `n` down to `cols - col`; if `n` lands at zero or below it does nothing.
+- `erase` follows the same rules as a string of `n` spaces. At a negative `col` the first `-col` cells are dropped from `n`
+  and the rest are blanked from column 0, so `erase(row, -2, 5)` blanks 3 cells. `n` is then cut to `cols - col`; if it
+  lands at zero or below, nothing is blanked.
 
 ## Strict underneath
 
@@ -365,7 +367,7 @@ Discussion held before writing any of the migration itself. Full call-site inven
 - `SplashScreen.java:391,395` — `panel.put(birthLine, 0, message, COLOUR_WHITE); ...repaint();`
 
 **1. `erase`'s argument order transposes.** `JPanelArea.erase(x, y, n)` is (col, row, n)
-(`SwingUI.java:590`). `Region.erase(row, col, n)` is (row, col, n) (`Region.java:186`).
+(`SwingUI.java:590`). `GridRegion.erase(row, col, n)` is (row, col, n) (`GridRegion.java`).
 `Window.erase` forwards `x, y` straight through today (`Window.java:171-172`). A mechanical swap of
 `area.erase(x, y, n)` → `region.erase(x, y, n)` silently transposes row and column. `put`'s order already agrees between
 the two, so this trap is specific to `erase`.
@@ -374,7 +376,7 @@ the two, so this trap is specific to `erase`.
 `put`/`clear` on a grid `Screen` already owns — there's no "install this whole externally-built grid"
 primitive. All three `setChars` call sites hand in a grid they built themselves (`Window.clear`'s inline blank array,
 `SplashScreen`'s parsed news/birth grids). Either `Screen` gets a way to adopt an external `CellGrid` wholesale (`live`
-is currently `final`, `Screen.java:23`), or `SplashScreen` gets rewritten to draw through `Region.put` cell-by-cell
+is currently `final`, `Screen.java:23`), or `SplashScreen` gets rewritten to draw through `GridRegion.put` cell-by-cell
 instead of building its own array. Decide which before moving code.
 
 **3. The EDT-hop and the flush-ordering invariant are currently fused, and shouldn't be.** All three

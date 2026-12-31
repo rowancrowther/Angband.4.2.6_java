@@ -27,6 +27,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Tests {@link GridRegion} against the clip contract set out in
@@ -260,6 +261,21 @@ class GridRegionTest {
         }
 
         /**
+         * One column further than the case above, which passes even with no check on the starting
+         * column: there the string is cut to a length of 0, and here it would be cut to -1.
+         *
+         * <p>Function columnPastRegionWidthDrawsNothing coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        @DisplayName("a column past the region's width draws nothing, and does not throw")
+        void columnPastRegionWidthDrawsNothing() {
+            region.put(0, REGION_COLS + 1, "Hi", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of());
+        }
+
+        /**
          * A run overrunning the right edge draws only its first {@code cols - col} characters -
          * {@code REGION_COLS - 3 == 2} here.
          */
@@ -401,10 +417,10 @@ class GridRegionTest {
         }
 
         /**
-         * Deliberately different from the C-derived {@code JPanelArea.erase}/{@code Term_erase},
-         * which reject a negative column outright: {@link GridRegion#erase} clips it instead, the
-         * same as {@link GridRegion#put(int, int, String, ColourEnum)} does for a negative column -
-         * the overhanging cells are dropped, and the remainder, if any, is still erased.
+         * Deliberately different from C's {@code Term_erase} ({@code ui-term.c}), which refuses a
+         * negative column outright: {@link GridRegion#erase} clips it instead, the same as
+         * {@link GridRegion#put(int, int, String, ColourEnum)} does for a negative column - the
+         * overhanging cells are dropped, and the remainder, if any, is still erased.
          */
         @Test
         @DisplayName("a negative column drops the overhanging cells instead of being rejected")
@@ -464,6 +480,163 @@ class GridRegionTest {
             region.clear();
 
             assertRectangleBlankedRestMarked(TOP, LEFT, REGION_ROWS, REGION_COLS);
+        }
+    }
+
+    /**
+     * A region bigger than its grid is the fault of whoever built it, so it is not clipped: the
+     * "Strict underneath" section of {@code docs/UIPanelArchitecture.md} wants a throw rather than
+     * a blank screen. The region here has two rows and only the first is on the grid.
+     *
+     * <p>Function drawingOnAnOverhangThrows coded on 261231, commented in full on 261231.
+     */
+    @Test
+    @DisplayName("drawing on the part of a region that overhangs its grid throws")
+    void drawingOnAnOverhangThrows() {
+        GridRegion overhanging = new GridRegion(grid, GRID_ROWS - 1, LEFT, 2, REGION_COLS);
+
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> overhanging.put(1, 0, 'X', ColourEnum.COLOUR_GREEN));
+        assertGridMatches(Map.of());
+    }
+
+    /**
+     * The edges of the clip contract. The right edge follows {@code Term_erase} and
+     * {@code Term_putstr} ({@code ui-term.c}); the left edge and a region of no size follow
+     * {@code docs/UIPanelArchitecture.md}, since C has no equivalent.
+     *
+     * <p>Class ClipEdges coded on 261231, commented in full on 261231.
+     */
+    @Nested
+    @DisplayName("clip edges")
+    class ClipEdges {
+
+        /**
+         * C code passes a count of 255 to mean "to the end of the row", and {@code Term_erase} cuts
+         * it to the width.
+         *
+         * <p>Function anOversizedEraseStopsAtTheRightEdge coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        @DisplayName("an erase of 255 stops at the region's right edge")
+        void anOversizedEraseStopsAtTheRightEdge() {
+            region.erase(1, 0, 255);
+
+            assertRectangleBlankedRestMarked(TOP + 1, LEFT, 1, REGION_COLS);
+        }
+
+        /**
+         * Both rules on an erase at once.
+         *
+         * <p>Function anEraseOverhangingBothEdgesBlanksTheRow coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        @DisplayName("an erase overhanging both edges blanks just the region's row")
+        void anEraseOverhangingBothEdgesBlanksTheRow() {
+            region.erase(2, -2, 255);
+
+            assertRectangleBlankedRestMarked(TOP + 2, LEFT, 1, REGION_COLS);
+        }
+
+        /**
+         * Exactly {@code -col} characters, so all are dropped and none is left.
+         *
+         * <p>Function aStringDroppedExactlyDrawsNothing coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        @DisplayName("a negative column equal to the string's length draws nothing")
+        void aStringDroppedExactlyDrawsNothing() {
+            region.put(0, -2, "Hi", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of());
+        }
+
+        /**
+         * {@code Integer.MIN_VALUE} is the one {@code int} that negates to itself.
+         *
+         * <p>Function theLowestColumnDrawsNothing coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("the lowest possible column draws nothing")
+        void theLowestColumnDrawsNothing() {
+            region.put(0, Integer.MIN_VALUE, "Hi", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of());
+        }
+
+        @Test
+        @DisplayName("an empty string draws nothing")
+        void anEmptyStringDrawsNothing() {
+            region.put(0, 0, "", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of());
+        }
+
+        @Test
+        @DisplayName("a string as wide as the region fills the row and no more")
+        void aStringAsWideAsTheRegionFillsTheRow() {
+            region.put(3, 0, "abcde", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of(
+                    new Coord(TOP + 3, LEFT), new AngbandDisplayCharacter('a', ColourEnum.COLOUR_GREEN),
+                    new Coord(TOP + 3, LEFT + 1), new AngbandDisplayCharacter('b', ColourEnum.COLOUR_GREEN),
+                    new Coord(TOP + 3, LEFT + 2), new AngbandDisplayCharacter('c', ColourEnum.COLOUR_GREEN),
+                    new Coord(TOP + 3, LEFT + 3), new AngbandDisplayCharacter('d', ColourEnum.COLOUR_GREEN),
+                    new Coord(TOP + 3, LEFT + 4), new AngbandDisplayCharacter('e', ColourEnum.COLOUR_GREEN)));
+        }
+
+        @Test
+        @DisplayName("a string starting in the last column draws its first character only")
+        void aStringInTheLastColumnDrawsOneCharacter() {
+            region.put(0, REGION_COLS - 1, "Hi", ColourEnum.COLOUR_GREEN);
+
+            assertGridMatches(Map.of(
+                    new Coord(TOP, LEFT + REGION_COLS - 1),
+                    new AngbandDisplayCharacter('H', ColourEnum.COLOUR_GREEN)));
+        }
+
+        /**
+         * The overload that takes a ready-made cell, which every other write goes through.
+         *
+         * <p>Function aReadyMadeCellIsTranslatedAndClipped coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        @DisplayName("a ready-made cell is translated, and clipped outside the region")
+        void aReadyMadeCellIsTranslatedAndClipped() {
+            AngbandDisplayCharacter cell = new AngbandDisplayCharacter('@', ColourEnum.COLOUR_WHITE);
+
+            region.put(2, 3, cell);
+            region.put(2, REGION_COLS, cell);
+            region.put(REGION_ROWS, 3, cell);
+
+            assertGridMatches(Map.of(new Coord(TOP + 2, LEFT + 3), cell));
+        }
+
+        /**
+         * A size at or below zero is not read as relative to the far edge, as C's
+         * {@code region_calculate} ({@code ui-output.c}) would read it.
+         *
+         * <p>Function aRegionOfNoSizeDrawsNothing coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("a region with a size at or below zero draws nothing")
+        void aRegionOfNoSizeDrawsNothing() {
+            for (GridRegion empty : new GridRegion[]{
+                    new GridRegion(grid, TOP, LEFT, 0, REGION_COLS),
+                    new GridRegion(grid, TOP, LEFT, REGION_ROWS, 0),
+                    new GridRegion(grid, TOP, LEFT, -1, -1)}) {
+                empty.put(0, 0, 'X', ColourEnum.COLOUR_GREEN);
+                empty.put(0, 0, "Hi", ColourEnum.COLOUR_GREEN);
+                empty.put(0, -1, "Hi", ColourEnum.COLOUR_GREEN);
+                empty.erase(0, 0, 255);
+                empty.clear();
+            }
+
+            assertGridMatches(Map.of());
         }
     }
 

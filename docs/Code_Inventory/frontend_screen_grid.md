@@ -93,102 +93,102 @@
 
 ### **`GridRegion`** — *public final class (top-level)*
   - Outline: A rectangle into a `CellGrid` that translates and clips coordinates - the operations layer of the drawing architecture set out in `docs/UIPanelArchitecture.md`.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.grid`** → `CellGrid` — *private final field*
   - Outline: The grid this region writes into.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.top`** → `int` — *private final field*
-  - Outline: This region's placement and extent within `#grid`: `top`/`left` are the offset of this region's (0,0) within the grid, and `rows`/`cols` are this region's own size, which every clip check is measured against - not the grid's.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The row of `#grid` that this region's row 0 sits on.
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.left`** → `int` — *private final field*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The column of `#grid` that this region's column 0 sits on.
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.rows`** → `int` — *private final field*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: This region's own height, in rows.
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.cols`** → `int` — *private final field*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: This region's own width, in columns.
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.GridRegion(CellGrid, int, int, int, int)`** — *public constructor*
   - Outline: Builds a region occupying the rectangle (`top`, `left`) to (`top + rows`, `left + cols`) of `grid`.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.put(int, int, AngbandDisplayCharacter)`** → `void` — *public method*
-  - Outline: The primitive write.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Writes one cell, or nothing if (`row`, `col`) falls outside this region.
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.put(int, int, char, ColourEnum)`** → `void` — *public method*
   - Outline: Writes a single glyph in the given colour - a convenience wrapper that builds the `AngbandDisplayCharacter` and delegates to `#put(int, int, AngbandDisplayCharacter)` for the actual bounds-checked write.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.put(int, int, String, ColourEnum)`** → `void` — *public method*
   - Outline: Writes a string starting at (`row`, `col`), clipping it to this region's rectangle rather than rejecting the call.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.erase(int, int, int)`** → `void` — *public method*
   - Outline: Blanks `n` cells starting at (`row`, `col`), by writing a string of `n` spaces through `#put(int, int, String, ColourEnum)` - so it inherits that method's clip contract for free: a negative `col` drops its overhanging cells, and a run overrunning the right edge is clamped to {@code …
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.clear()`** → `void` — *public method*
   - Outline: Blanks every cell in this region, by writing a space through every (`row`, `col`) pair in its rectangle.
-  - Coded: on 260909 · Commented: in full 260909
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.cols()`** → `int` — *public method*
   - Outline: This region's own width, in columns - the extent every clip check in this class is measured against, not `#grid`'s.
-  - Coded: on 260909 · Commented: in full 260910
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`GridRegion.rows()`** → `int` — *public method*
   - Outline: This region's own height, in rows - the extent every clip check in this class is measured against, not `#grid`'s.
-  - Coded: on 260909 · Commented: in full 260910
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: on 260909 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`Hotspot.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/grid/Hotspot.java)
 

@@ -323,15 +323,5 @@ class TextOutETest {
         public void output(ColourEnum attribute, String string) {
             calls.add(new Call(attribute, string));
         }
-
-        @Override
-        public void out(ColourEnum colour, String toFormat, Object... objects) {
-            throw new AssertionError("TextOut never calls TextOutHook.out(ColourEnum, String, Object...)");
-        }
-
-        @Override
-        public void out(String toFormat, Object... objects) {
-            throw new AssertionError("TextOut never calls TextOutHook.out(String, Object...)");
-        }
     }
 }

@@ -20,36 +20,45 @@ package uk.co.jackoftradesltd.frontend.screen.hooks;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 
 /**
- * Sink for coloured text emitted by the game. Abstracts "where text goes" (a
- * window, a file, a help viewer) behind a small interface so the core can format
- * and colour output without knowing the destination — the Java port of the C
- * original's {@code text_out_hook} mechanism ({@code src/z-textblock.c}).
+ * Where coloured text goes once it has been formatted. This is the port of C's
+ * {@code text_out_hook} function pointer ({@code [C] src/z-textblock.c}).
+ *
+ * <p>C points it at one of two functions: {@code text_out_to_screen} ({@code [C] src/ui-output.c})
+ * or {@code text_out_to_file} ({@code [C] src/z-textblock.c}). Neither is ported yet, so nothing
+ * implements this outside the tests. C has one pointer for the whole game, and here each
+ * {@link uk.co.jackoftradesltd.frontend.screen.TextOut TextOut} is given its own hook.
+ *
+ * <p>{@code TextOut} formats the text and then calls the hook, and
+ * {@link uk.co.jackoftradesltd.frontend.screen.TextOut#textOutE TextOut.textOutE} also reads the
+ * colour markup. Wrapping and indenting are the hook's job, as they are in C. C's two functions are
+ * steered by the globals {@code text_out_wrap}, {@code text_out_indent} and, on the screen only,
+ * {@code text_out_pad}, none of which is passed to the hook. Of the three, only
+ * {@code text_out_indent} is ported, in
+ * {@link uk.co.jackoftradesltd.frontend.globals.UIGlobals UIGlobals}.
+ *
+ * <p>Interface TextOutHook coded before 261231, commented in full on 261231, updated on 261231 when
+ * the two formatting methods, both named {@code out}, were removed, and on 261231 for C's layout
+ * globals and the calls made by {@code textOutE}.
  *
  * @author Rowan Crowther
  */
 public interface TextOutHook {
     /**
-     * Emit a pre-built string in the given colour to this sink.
+     * Write a finished string in the given colour, carrying on from where the last call stopped. One
+     * message can arrive in several calls, as
+     * {@link uk.co.jackoftradesltd.frontend.screen.TextOut#textOutE TextOut.textOutE} makes one for
+     * each section of marked-up text, even where the colour does not change, so a call does not
+     * start a new line of itself. A newline character in the text does.
      *
-     * @param attribute the colour to draw the text in
-     * @param string    the text to emit
+     * <p>The string is already formatted, so a percent sign or a brace in it is plain text. From
+     * {@code TextOut} it is never longer than 1023 bytes, and it can be empty, in which case both of
+     * C's functions write nothing.
+     *
+     * <p>Function output coded before 261231, commented in full on 261231, updated on 261231 for the
+     * calls made by {@code textOutE}.
+     *
+     * @param attribute the colour to write the text in; C's {@code text_out_to_file} ignores it
+     * @param string    the text to write
      */
     void output(ColourEnum attribute, String string);
-
-    /**
-     * Output the incoming string formatted with the objects in the given colour to this hook
-     *
-     * @param colour   the colour of this entire text string
-     * @param toFormat the string to format
-     * @param objects  the objects to format this string with
-     */
-    void out(ColourEnum colour, String toFormat, Object... objects);
-
-    /**
-     * Output the incoming string in COLOUR_WHITE, formatted with the objects to this hook
-     *
-     * @param toFormat the string to format
-     * @param objects  the objects to format this string with
-     */
-    void out(String toFormat, Object... objects);
 }

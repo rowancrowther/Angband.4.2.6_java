@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 642 files, 7323 items.
-- Checked (every one of the four boxes ticked): 293 of 642 files, 2387 of 7323 items.
+- 642 files, 7321 items.
+- Checked (every one of the four boxes ticked): 294 of 642 files, 2389 of 7321 items.
 
 ## Packages
 
@@ -92,7 +92,7 @@
 - [x] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [x] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 35 items
 - [x] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
-- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 16 files, 47 items
+- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 16 files, 45 items
 - [ ] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 11 items
 - [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
@@ -149,11 +149,6 @@
 
 ## Last merge
 
-- 9551 ticked boxes carried over onto matching items.
+- 9559 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_screen_hooks.md → TermXtraWinDelay.java → TermXtraWinDelay
-- frontend_screen_hooks.md → TermXtraWinDelay.java → TermXtraWinDelay.termXtra(TermXtraEventEnum, int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

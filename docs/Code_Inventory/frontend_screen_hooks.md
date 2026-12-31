@@ -9,19 +9,19 @@
 ## [`TermCursorHook.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermCursorHook.java)
 
 ### **`TermCursorHook`** — *public interface (top-level)*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Shows the cursor in a terminal window.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TermCursorHook.drawCursor(int, int)`** → `void` — *method*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Draw the cursor at (`x`, `y`), or move it there.
+  - Coded: before 261231 · Commented: in full 261231
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TermCursorWin.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/screen/hooks/TermCursorWin.java)
 

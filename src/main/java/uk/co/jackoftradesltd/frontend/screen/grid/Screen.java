@@ -62,13 +62,14 @@ public class Screen {
     private final List<Hotspot> hotspots;
 
     /**
-     * A snapshot built once, in the constructor, from the same {@link #live} and
-     * {@link #hotspots} this screen goes on to mutate through {@link #root()} — and never
-     * rebuilt or read again after that. {@link #frame()} builds its own fresh copy on every
-     * call rather than returning this one, so this field is stale from the moment the first
-     * mutation happens.
+     * A {@link Frame} built once, in the constructor, around {@link #live} and {@link #hotspots}
+     * themselves. Neither is copied, so this is not a snapshot: every later write to the live
+     * grid or list shows through it, and it is not safe to hand to the event dispatch thread.
      *
-     * <p>Field frame coded on 260910, commented in full on 260916.
+     * <p>Nothing reads it. {@link #frame()} builds a fresh frame from copies on every call
+     * rather than returning this one.
+     *
+     * <p>Field frame coded on 260910, commented in full on 261231.
      */
     private Frame frame;
 

@@ -23,18 +23,19 @@ import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests {@link CellGrid} against the decisions recorded in {@code docs/UIPanelArchitecture.md} -
- * there is no C original to check against, since this is new architecture, not a port. C's nearest
- * structure, {@code term_win} ({@code ui-term.h}), is a raw, unchecked {@code int**}/{@code wchar_t**}
- * pair with no bounds-checked accessors, so it gives no expected values to derive tests from; the
- * design doc is the spec instead.
+ * Tests {@link CellGrid} against the decisions recorded in {@code docs/UIPanelArchitecture.md},
+ * which is the spec: this is new architecture, not a port. Where C does a comparable job the
+ * expected values follow it too. {@code Term_what} ({@code ui-term.c}) gives the bounds for a read,
+ * {@code Term_queue_char} what a write stores, and {@code term_win_copy} what a copy carries over.
+ * C has nothing like {@code set}'s refusal of a bad coordinate, {@code copy}'s independence from
+ * later writes to a new grid, or {@code getCells}.
  *
- * <p>Class CellGridTest coded on 260909, commented in full on 260909.
+ * <p>Class CellGridTest coded on 260909, commented in full on 260909, updated on 261231 with the
+ * zero-row cases and the check on what {@code set}'s exception says, and again on 261231 with the
+ * cases taken from {@code Term_what} and {@code Term_queue_char}.
  *
  * @author Rowan Crowther
  */
@@ -63,9 +64,12 @@ class CellGridTest {
 
         /**
          * Deliberately different from {@code JPanelArea}'s constructor, which fills every cell
-         * with a blank space ({@code SwingUI.java}). {@link CellGrid} allocates and nothing more -
-         * the design doc records this as an open gap, not an oversight, so it is worth pinning
-         * down with a test rather than left to be "discovered" as a regression later.
+         * with a blank space ({@code SwingUI.java}). {@link CellGrid} allocates and nothing more,
+         * as C's {@code term_win_init} ({@code ui-term.c}) zeroes its cells rather than filling them
+         * with spaces. It makes no difference on screen: {@code JPanelAreaPaintTest} pins that a
+         * {@code null} cell is painted black, like a blank one.
+         *
+         * <p>Function everyCellStartsNull coded on 260909, comment updated on 261231.
          */
         @Test
         @DisplayName("every cell starts null - construction does not pre-fill blanks")
@@ -146,11 +150,64 @@ class CellGridTest {
 
             assertNull(grid.get(0, COLS));
         }
+
+        /**
+         * Every row is out of range on a zero-row grid, so the row check answers before the column
+         * check can read the first row, which is not there.
+         *
+         * <p>Function zeroRowGridReturnsNull coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("a zero-row grid returns null, not an exception")
+        void zeroRowGridReturnsNull() {
+            CellGrid grid = new CellGrid(0, COLS);
+
+            assertNull(grid.get(0, 0));
+        }
+
+        /**
+         * C's {@code Term_what} ({@code ui-term.c}) refuses any column or row below zero or not below
+         * the size, however far out, so the ends of the {@code int} range are answered like any
+         * other miss.
+         *
+         * <p>Function farOutOfRangeReturnsNull coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("coordinates at the ends of the int range return null")
+        void farOutOfRangeReturnsNull() {
+            CellGrid grid = new CellGrid(ROWS, COLS);
+
+            assertNull(grid.get(Integer.MIN_VALUE, 0));
+            assertNull(grid.get(Integer.MAX_VALUE, 0));
+            assertNull(grid.get(0, Integer.MIN_VALUE));
+            assertNull(grid.get(0, Integer.MAX_VALUE));
+        }
     }
 
     @Nested
     @DisplayName("set(row, col, character)")
     class Set {
+
+        /**
+         * Checks that {@code set} refuses the coordinate and says what was wrong: the row and column
+         * asked for, and the size of the grid. Checking the type alone would not pin the guard, since
+         * Java's own {@link ArrayIndexOutOfBoundsException} is an {@link IndexOutOfBoundsException}
+         * too. The rest of the wording is left free.
+         *
+         * <p>Function assertRefused coded on 261231, commented in full on 261231.
+         *
+         * @param row the row to write to
+         * @param col the column to write to
+         */
+        private void assertRefused(int row, int col) {
+            CellGrid grid = new CellGrid(ROWS, COLS);
+
+            String message = assertThrows(IndexOutOfBoundsException.class,
+                    () -> grid.set(row, col, A)).getMessage();
+
+            assertTrue(message.contains(row + "/" + col), message);
+            assertTrue(message.contains(ROWS + "/" + COLS), message);
+        }
 
         @Test
         @DisplayName("a later set(...) overwrites an earlier one at the same cell")
@@ -160,6 +217,70 @@ class CellGridTest {
             grid.set(1, 1, B);
 
             assertEquals(B, grid.get(1, 1));
+        }
+
+        /**
+         * C's {@code Term_queue_char} ({@code ui-term.c}) ignores a write only when the colour and
+         * the character both match what is there, so a change to either one alone is stored.
+         *
+         * <p>Function changeOfColourOrGlyphAloneIsStored coded on 261231, commented in full on
+         * 261231.
+         */
+        @Test
+        @DisplayName("a change of colour alone, or of glyph alone, is stored")
+        void changeOfColourOrGlyphAloneIsStored() {
+            CellGrid grid = new CellGrid(ROWS, COLS);
+            AngbandDisplayCharacter recoloured =
+                    new AngbandDisplayCharacter('A', ColourEnum.COLOUR_RED);
+            AngbandDisplayCharacter reglyphed =
+                    new AngbandDisplayCharacter('B', ColourEnum.COLOUR_GREEN);
+
+            grid.set(1, 1, A);
+            grid.set(1, 1, recoloured);
+            assertEquals(recoloured, grid.get(1, 1));
+
+            grid.set(1, 1, A);
+            grid.set(1, 1, reglyphed);
+            assertEquals(reglyphed, grid.get(1, 1));
+        }
+
+        /**
+         * C's {@code Term_queue_char} ({@code ui-term.c}) stores into column {@code x} of row
+         * {@code y} and nowhere else.
+         *
+         * <p>Function writesOnlyTheOneCell coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("writes the one cell and leaves every other alone")
+        void writesOnlyTheOneCell() {
+            CellGrid grid = new CellGrid(ROWS, COLS);
+
+            grid.set(2, 3, A);
+
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLS; col++) {
+                    if (row == 2 && col == 3) {
+                        assertEquals(A, grid.get(row, col));
+                    } else {
+                        assertNull(grid.get(row, col), "cell (" + row + ", " + col + ")");
+                    }
+                }
+            }
+        }
+
+        /**
+         * Building the message reads the first row, which a zero-row grid does not have, so the
+         * exception is Java's own array one. It is still an {@link IndexOutOfBoundsException}, as
+         * {@code set} promises.
+         *
+         * <p>Function setOnZeroRowGridThrows coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("writing to a zero-row grid throws, as cols() does")
+        void setOnZeroRowGridThrows() {
+            CellGrid grid = new CellGrid(0, COLS);
+
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> grid.set(0, 0, A));
         }
 
         @Test
@@ -175,33 +296,25 @@ class CellGridTest {
         @Test
         @DisplayName("a negative row throws, rather than clipping")
         void negativeRowThrows() {
-            CellGrid grid = new CellGrid(ROWS, COLS);
-
-            assertThrows(IndexOutOfBoundsException.class, () -> grid.set(-1, 0, A));
+            assertRefused(-1, 0);
         }
 
         @Test
         @DisplayName("a row at the grid's height throws")
         void rowAtGridHeightThrows() {
-            CellGrid grid = new CellGrid(ROWS, COLS);
-
-            assertThrows(IndexOutOfBoundsException.class, () -> grid.set(ROWS, 0, A));
+            assertRefused(ROWS, 0);
         }
 
         @Test
         @DisplayName("a negative column throws")
         void negativeColumnThrows() {
-            CellGrid grid = new CellGrid(ROWS, COLS);
-
-            assertThrows(IndexOutOfBoundsException.class, () -> grid.set(0, -1, A));
+            assertRefused(0, -1);
         }
 
         @Test
         @DisplayName("a column at the grid's width throws")
         void columnAtGridWidthThrows() {
-            CellGrid grid = new CellGrid(ROWS, COLS);
-
-            assertThrows(IndexOutOfBoundsException.class, () -> grid.set(0, COLS, A));
+            assertRefused(0, COLS);
         }
     }
 
@@ -257,6 +370,20 @@ class CellGridTest {
 
             assertEquals(A, grid.get(3, 4));
             assertEquals(B, copy.get(3, 4));
+        }
+
+        /**
+         * A zero-row grid is a bug, so {@code copy()} throws for one just as {@code cols()} does,
+         * rather than handing on an empty grid.
+         *
+         * <p>Function copyOfZeroRowGridThrows coded on 261231, commented in full on 261231.
+         */
+        @Test
+        @DisplayName("copying a zero-row grid throws, as cols() does")
+        void copyOfZeroRowGridThrows() {
+            CellGrid grid = new CellGrid(0, COLS);
+
+            assertThrows(ArrayIndexOutOfBoundsException.class, grid::copy);
         }
     }
 

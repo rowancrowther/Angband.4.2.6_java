@@ -385,12 +385,12 @@ owns a live `CellGrid` under the single-owner assumption §"The invariant Option
 the wrong thread stops being merely risky and becomes the exact scenario the invariant exists to prevent. In the blast
 radius of this refactor, not a follow-on.
 
-**5. `CellGrid` doesn't pre-fill blank cells; `JPanelArea` does.** `JPanelArea`'s constructor fills every cell with a
-space before anything paints (`SwingUI.java:558-565`). `CellGrid`'s constructor just allocates the array — every cell is
-`null` until written (`CellGrid.java:27-29`). `paintComponent`'s existing null-tolerance
-(`SwingUI.java:632-634, 663-664`) falls back to `COLOUR_DARK`, not the white-space `JPanelArea` starts with — a visible
-difference on first paint unless `Screen`/`CellGrid`
-gets the same "blank on construction" treatment.
+**5. `CellGrid` doesn't pre-fill blank cells; `JPanelArea` does. Not a hazard (corrected 261231).** `JPanelArea`'s
+constructor fills every cell with a white space before anything paints. `CellGrid`'s constructor just allocates the
+array, so every cell is `null` until written. `paintComponent` draws a `null` cell as a `COLOUR_DARK` space on black. A
+space has no visible glyph in either colour, so the two look the same and no "blank on construction" treatment is
+needed. `JPanelAreaPaintTest` pins both cases (`aNullCellIsPaintedBlack`, `aBlankScreenPaintsBlack`). This entry
+originally said the difference would be visible on first paint.
 
 **6. `JPanelArea.put`'s Javadoc and its code already disagree — don't port the Javadoc's claim forward.** The Javadoc
 says an out-of-range `put` "throws a raw `ArrayIndexOutOfBoundsException`"

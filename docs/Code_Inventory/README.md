@@ -17,7 +17,7 @@
 ## Totals
 
 - 633 files, 7305 items.
-- Checked (every one of the four boxes ticked): 275 of 633 files, 2275 of 7305 items.
+- Checked (every one of the four boxes ticked): 276 of 633 files, 2284 of 7305 items.
 
 ## Packages
 
@@ -89,7 +89,7 @@
 - [x] [`frontend/globals`](frontend_globals.md) — 1 files, 11 items
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
 - [x] [`frontend/screen`](frontend_screen.md) — 5 files, 149 items
-- [ ] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
+- [x] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [ ] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 36 items
 - [ ] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 3 files, 46 items
 - [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 6 files, 25 items
@@ -149,6 +149,18 @@
 
 ## Last merge
 
-- 9103 ticked boxes carried over onto matching items.
+- 9139 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 9 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_screen_grid.md → CellGrid.java → CellGrid
+- frontend_screen_grid.md → CellGrid.java → CellGrid.cells
+- frontend_screen_grid.md → CellGrid.java → CellGrid.CellGrid(int, int)
+- frontend_screen_grid.md → CellGrid.java → CellGrid.rows()
+- frontend_screen_grid.md → CellGrid.java → CellGrid.cols()
+- frontend_screen_grid.md → CellGrid.java → CellGrid.get(int, int)
+- frontend_screen_grid.md → CellGrid.java → CellGrid.set(int, int, AngbandDisplayCharacter)
+- frontend_screen_grid.md → CellGrid.java → CellGrid.copy()
+- frontend_screen_grid.md → CellGrid.java → CellGrid.getCells()

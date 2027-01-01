@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser;
@@ -54,11 +54,12 @@ import static org.junit.jupiter.api.Assertions.*;
  * failed {@code parse_entry_*} callback ends the load in C.
  *
  * <p>The assembler resolves against the renderer and entry registries, so {@link #seedRegistries()}
- * loads the real renderer file and leaves the entry registry empty. The happy-path test registers
- * the base entries itself and clears them again.
+ * loads the real renderer file and leaves the entry registry empty. The two tests that need the base
+ * entries register them and clear them again.
  *
  * <p>Class UIEntryReaderTest coded before 261227, updated on 261227 for the two rewritten pipeline
- * tests.
+ * tests and on 270101 for the empty file read on top of the base entries, the headless directive after
+ * them and the refused last record.
  *
  * @author Rowan Crowther
  */
@@ -76,8 +77,8 @@ class UIEntryReaderTest {
                 .parseWithResults("lib/gamedata/ui_entry_renderer.txt").items();
         setStatic("uiEntryRenderers", renderers);
 
-        // Every test below assumes UIEntryAssembler.assemble() starts from an empty registry, so
-        // the base entries are deliberately not registered.
+        // The tests below assume UIEntryAssembler.assemble() starts from an empty registry, so the
+        // base entries are deliberately not registered here; a test that needs them does it itself.
         UIRegistry.setUIEntries(List.of());
     }
 
@@ -197,6 +198,45 @@ class UIEntryReaderTest {
                 + " has an illegal parameter value: bogus", fatalMessage(path));
     }
 
+    // ---- between and after the two files ------------------------------------------------------
+
+    /**
+     * C's {@code run_parse_ui_entry} ({@code ui-entry.c}) hatches the last base record before it
+     * opens {@code ui_entry.txt}, which clears the parser's record in progress. A directive ahead of
+     * the first {@code name:} line is therefore still {@code PARSE_ERROR_MISSING_RECORD_HEADER}, and
+     * does not edit the last base entry.
+     *
+     * <p>Function aDirectiveBeforeAnyNameIsRefusedAfterTheBasesToo coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void aDirectiveBeforeAnyNameIsRefusedAfterTheBasesToo() throws IOException {
+        UIRegistry.setUIEntries(new UIEntryBaseReader().parseWithResults("lib/gamedata/ui_entry_base.txt").items());
+        try {
+            String path = tempFile("headless-after-bases.txt", "combine:ADD\n");
+
+            assertThrows(ParseCancellationException.class,
+                    () -> new UIEntryReader().parseWithResults(path));
+        } finally {
+            UIRegistry.setUIEntries(List.of());
+        }
+    }
+
+    /**
+     * No {@code name:} line follows the last record, so C hatches it in
+     * {@code finish_parse_ui_entry}. {@code hatch_embryo} refuses a new entry with no combiner there
+     * as it does anywhere else, and the load fails.
+     *
+     * <p>Function aRefusedLastRecordStopsTheLoad coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void aRefusedLastRecordStopsTheLoad() throws IOException {
+        String path = tempFile("bad-last.txt", "name:foo\ncombine:ADD\nname:bar\n");
+
+        assertEquals("UI entry starting at line: 3 of file: " + path + " has no combiner",
+                fatalMessage(path));
+    }
+
     // ---- reader plumbing (a valid record, so the assembler does not stop the load first) ----
 
     @Test
@@ -238,6 +278,26 @@ class UIEntryReaderTest {
     @Test
     void anEmptyFileLoadsNothingAsInC() throws IOException {
         assertTrue(new UIEntryReader().parseWithResults(tempFile("empty.txt", "")).items().isEmpty());
+    }
+
+    /**
+     * C reads both files into the one {@code entries[]}, so an empty {@code ui_entry.txt} leaves the
+     * three entries of {@code ui_entry_base.txt} there, in the {@code strcmp} order
+     * {@code ui_entry_insert} keeps, which is not their order in the file.
+     *
+     * <p>Function anEmptyFileGivesBackTheBaseEntriesAsInC coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void anEmptyFileGivesBackTheBaseEntriesAsInC() throws IOException {
+        UIRegistry.setUIEntries(new UIEntryBaseReader().parseWithResults("lib/gamedata/ui_entry_base.txt").items());
+        try {
+            List<UIEntry> items = new UIEntryReader().parseWithResults(tempFile("empty.txt", "")).items();
+
+            assertEquals(List.of("good_flag_ui_compact_0", "numeric_as_sign_ui_0", "other_flag_ui_compact_0"),
+                    items.stream().map(UIEntry::getName).toList());
+        } finally {
+            UIRegistry.setUIEntries(List.of());
+        }
     }
 
     // ---- lines that are not records -----------------------------------------------------------

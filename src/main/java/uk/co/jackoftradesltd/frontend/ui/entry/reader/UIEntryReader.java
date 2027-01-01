@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.entry.reader;
@@ -31,9 +31,8 @@ import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
 import java.io.IOException;
 
 /**
- * Loads {@code lib/gamedata/ui_entry.txt} into {@link UIEntry} objects, the thin
- * hand-written bridge between the generated grammar code and the game and the
- * Java port of the equivalent C data-file parser.
+ * Reads {@code lib/gamedata/ui_entry.txt}, the second of the two files C's
+ * {@code ui_entry_parser} ({@code ui-entry.c}) reads, into {@link UIEntry} objects.
  * <p>
  * All the heavy lifting is delegated to {@link GrammarDriver#run}: this class
  * only supplies the three pieces the driver cannot know - the
@@ -51,17 +50,34 @@ import java.io.IOException;
  * {@code run_parse_ui_entry}'s job: reading {@code ui_entry.txt}. The
  * {@code ui_entry_base.txt} read that C performs first is a separate boundary,
  * {@code UIEntryBaseReader}, and the ordering between the two (bases first, then entries)
- * is enforced by {@code UIDataLoader}, not here. The assembler seeds its result list from the
- * entries already in {@code UIRegistry}, so a call to this reader is only meaningful after
- * the base file has been loaded.
+ * is enforced by {@code UILoop}, which calls the {@code UIDataLoader} methods in order, not here.
+ * <p>
+ * C reads both files with one parser into one {@code entries[]}. Its {@code hatch_last_embryo}
+ * clears the record in progress between them, so a directive ahead of the first {@code name:} line
+ * of {@code ui_entry.txt} cannot reach a base entry; the separate parser here gives the same. The
+ * last record of {@code ui_entry.txt} is only hatched by {@code finish_parse_ui_entry}, and a
+ * refusal there still fails the load; here {@link UIEntryAssembler} handles the last record with the
+ * rest, so its refusal comes out of {@link #parseWithResults}.
+ * <p>
+ * <strong>What must be loaded first.</strong> The renderers and the base entries must both be in
+ * {@code UIRegistry}. The assembler seeds its result list from the entries already there and looks
+ * each {@code renderer:} name up there, and a list that was never registered is an unchecked
+ * exception (see {@link #parseWithResults}), where C's unloaded tables are simply empty.
+ * <p>
+ * <strong>The entries returned are not finished.</strong> A label or shortened label the file does
+ * not set can still be empty, and a category's priority can still be unset. C's
+ * {@code finish_parse_ui_entry} fills these in once both files are read; here that is
+ * {@code UIDataLoader.finalPass}, which {@code UIDataLoader.loadUIEntries} runs on what this reader
+ * returns.
  * <p>
  * C opens a copy of the file in the user directory in preference to the shipped one
  * ({@code parse_file} in {@code datafile.c}); this reader opens only the path it is given, and
  * that difference is parked in {@code docs/Parked.md}.
  *
  * <p>Class UIEntryReader coded before 260929, commented in full on 260929, updated on 261227 once
- * {@code extract} became a lambda and for the user-directory copy, and on 261228 for what the
- * {@link Reader} contract gives.
+ * {@code extract} became a lambda and for the user-directory copy, on 261228 for what the
+ * {@link Reader} contract gives, and on 270101 for the summary sentence, the load order, the
+ * finishing pass, and the one parser C shares between the two files.
  *
  * @author Rowan Crowther
  */
@@ -85,21 +101,29 @@ public class UIEntryReader implements Reader<UIEntry> {
      * {@code ParseCancellationException} by {@link GrammarDriver#run}; an entry the
      * assembler refuses is thrown as a {@code DataFileParseException}. A
      * result is only returned for a clean file. A file with no entries is
-     * clean, as in C, and gives back only the entries already registered.
+     * clean, as in C, and gives back only the entries already registered. A file
+     * that cannot be opened is an {@code IOException}, where C's {@code parse_file}
+     * ({@code datafile.c}) returns {@code PARSE_ERROR_NO_FILE_FOUND}.
      *
      * <p>Method parseWithResults coded before 260929, commented in full on 260929,
-     * updated on 261104 for the removal of the soft-error path, and on 261227 once
-     * {@code extract} became a lambda and for the file with no entries, and on 261228 when it
-     * replaced {@code parse} in {@link Reader}.
+     * updated on 261104 for the removal of the soft-error path, on 261227 once
+     * {@code extract} became a lambda and for the file with no entries, on 261228 when it
+     * replaced {@code parse} in {@link Reader}, and on 270101 for the finishing pass, the two
+     * load-order exceptions and the file that cannot be opened.
      *
      * @param filename the path of the {@code ui_entry.txt} data file to read.
      * @return the entries already in {@code UIRegistry} plus those assembled from
-     * the file, sorted by name as C's {@code entries[]} is.
+     * the file, sorted by name as C's {@code entries[]} is. They still need
+     * {@code UIDataLoader.finalPass}, as the class comment explains.
      * @throws IOException if the file cannot be read.
      * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the parse raised any lexer or
      *                                                              grammar error
      * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if the assembler refuses
      *                                                                      a record
+     * @throws NullPointerException if no entry list has been registered in {@code UIRegistry}, even
+     *                              when the file has no entries
+     * @throws IllegalArgumentException if an entry has a {@code renderer:} line and the renderers
+     *                                  have not been loaded
      */
     @Override
     public @NotNull ParseResult<UIEntry> parseWithResults(@NotNull String filename) throws IOException {

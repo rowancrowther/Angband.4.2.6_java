@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7291 items.
-- Checked (every one of the four boxes ticked): 302 of 641 files, 2643 of 7291 items.
+- Checked (every one of the four boxes ticked): 304 of 641 files, 2656 of 7291 items.
 
 ## Packages
 
@@ -98,7 +98,7 @@
 - [x] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
 - [x] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 21 items
 - [x] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 10 items
-- [X] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 1 files, 10 items
+- [x] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 1 files, 10 items
 - [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
 - [ ] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 10575 ticked boxes carried over onto matching items.
+- 10627 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

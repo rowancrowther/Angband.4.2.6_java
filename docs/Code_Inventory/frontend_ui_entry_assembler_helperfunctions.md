@@ -11,70 +11,70 @@
 ### **`UIEntryPriorityScheme`** — *public enum (top-level)*
   - Outline: The automatic-priority schemes a `priority:` directive can select instead of a literal number, one constant per row of C's `priority_schemes[]` table (`ui-entry.c`).
   - Coded: before 260924 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme constants`** — *enum constants (3)*
   - Outline: 3 of 3 documented. Names: PRIORITY_SCHEME_NONE, PRIORITY_SCHEME_INDEX, PRIORITY_SCHEME_NEGATIVE_INDEX.
   - Coded: 270101 · Commented: 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.name`** → `String` — *private final field*
   - Outline: The `priority:` text that names this scheme, or `""` for `#PRIORITY_SCHEME_NONE`.
   - Coded: before 260924 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.priorityResolver`** → `Function<Integer,Integer>` — *private final field*
   - Outline: Resolves a parameter index to the priority this scheme assigns it.
   - Coded: before 260924 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.UIEntryPriorityScheme(String, Function<Integer,Integer>)`** — *constructor*
   - Outline: Build a priority scheme from its `priority:` text and its priority resolver.
   - Coded: before 260924 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.getName()`** → `String` — *public method*
   - Outline: Returns the `priority:` text that names this scheme.
   - Coded: before 260924 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.getPriority(int)`** → `int` — *public method*
   - Outline: Returns the priority this scheme assigns to the value at `index`.
   - Coded: before 260924 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.getDummyPriority(int)`** → `int` — *private static method*
   - Outline: Returns 0 for every index, the resolver for `#PRIORITY_SCHEME_NONE`.
   - Coded: before 270101 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.getPriorityFromIndex(int)`** → `int` — *private static method*
   - Outline: Returns the index unchanged, the resolver for `#PRIORITY_SCHEME_INDEX`.
   - Coded: before 270101 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryPriorityScheme.getPriorityFromNegativeIndex(int)`** → `int` — *private static method*
   - Outline: Returns the index negated, the resolver for `#PRIORITY_SCHEME_NEGATIVE_INDEX`.
   - Coded: before 270101 · Commented: in full 270101
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

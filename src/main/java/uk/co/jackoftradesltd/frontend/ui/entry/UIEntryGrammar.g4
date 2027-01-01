@@ -21,30 +21,30 @@
 // combine one or more object/player properties for display (currently the
 // second character screen and the equippable comparison): renderer,
 // combiner, categories, priority, labels, and a description, optionally
-// based on a ui_entry_base.txt template. Cf. src/ui-entry.c's struct
-// file_parser ui_entry_parser (ui-entry.c:2355).
+// based on another entry through template:. Cf. struct file_parser
+// ui_entry_parser in src/ui-entry.c.
 //
-// `uiEntry`'s two separate `((category {...})+)?` slots are deliberate, not
+// `uiEntry`'s two separate `(category {...})?` slots are deliberate, not
 // duplicated by mistake - verified against real data: generic entries list
 // categories AFTER parameter/renderer/combine/priority (e.g.
-// stat_mod_ui_compact_0), while the per-element/per-stat "specialized"
-// entries generated from them (e.g. resist_ui_compact_0<ACID>) have only a
-// name: followed directly by category: lines, with everything else
-// inherited - so categories need to be reachable in both positions.
+// stat_mod_ui_compact_0), while the per-element "specialized" entries that
+// edit them (e.g. resist_ui_compact_0<ACID>) have only a name:, its labels
+// and then category: lines, with everything else inherited - so categories
+// need to be reachable in both positions.
 //
-// POTENTIAL PROBLEMS (both latent - not currently triggered):
+// DIFFERENCES FROM C (neither is reached by shipped data):
 //
-//   1. The file's own header says "The category and priority fields can be
-//      set multiple times" (referring to both having repeat support), but
-//      `priority` only appears as `(priority {...})?` - at most once. No
-//      current entry has more than one priority: line.
+//   1. C takes the directives after name: in any order, lets any of them
+//      repeat, and applies each priority: line to the category before it.
+//      Here the order is fixed. Only category:, desc: and consecutive
+//      priority: lines may repeat. The last of those priority: lines wins,
+//      as in C, but C checks each one and here the earlier ones are dropped
+//      unchecked. C also takes any text after name:. Parked, see
+//      docs/Parked.md.
 //
-//   2. The header also documents "label, label5, label3, and label2" as
-//      the relevant abbreviated-label fields, but this grammar only has
-//      LABEL/LABEL5/LABEL2 - no LABEL3 token/rule at all. No current entry
-//      uses "label3:".
-//
-// See "POTENTIAL SOLUTIONS" at the bottom of this file.
+//   2. C takes label1: to label10:, where this grammar has only label:,
+//      label5: and label2:. Accepted, see "UI entry" in
+//      docs/Accepted_Deviations.md.
 
 parser grammar UIEntryGrammar;
 options { tokenVocab = UIEntryLexer; }
@@ -59,20 +59,20 @@ options { tokenVocab = UIEntryLexer; }
 // A "<ELEMENT>"/"<STAT>" suffix on a specialized entry's name, e.g. the
 // "<ACID>" in "resist_ui_compact_0<ACID>".
 tag
-        returns[String elementOrStat]
-        :   LTHAN PARAMETER_VALUE GTHAN {
-                $elementOrStat = $PARAMETER_VALUE.getText();
-            }
+//        returns[String elementOrStat]
+        :   LTHAN PARAMETER_VALUE GTHAN
+//            {
+//                $elementOrStat = $PARAMETER_VALUE.getText();
+//            }
         ;
 
 // "name:<text>[<TAG>]" - starts a new entry record; the optional tag marks
 // a specialized per-element/per-stat entry generated from a generic one.
 name
-        returns[String nameStr, String elemOrStat]
+        returns[String nameStr]
         :   NAME LCASE { $nameStr = $LCASE.getText(); }
-            (tag { $elemOrStat = $tag.elementOrStat;
-                   $nameStr = $nameStr + $tag.text; })?
-        ;
+             (tag { $nameStr = $nameStr + $tag.text; })?
+         ;
 
 // "parameter:stat|element" - marks this as a generic entry, repeated for
 // every known stat or element.
@@ -95,9 +95,10 @@ combine
         :   COMBINE FLAG { $combiner = $FLAG.getText(); }
         ;
 
-// "priority:<word>|<number>" - display priority, either the special word
-// "negative_index" or a literal number. See top-of-file problem #1 re:
-// this not being repeatable despite the header's claim.
+// "priority:<word>|<number>" - display priority, either one of the special
+// words "index" and "negative_index" or a literal number. Kept as raw text;
+// the assembler checks the last one only. See top-of-file difference 1 for how
+// far it repeats.
 priority
         returns[String word]
         :   PRIORITY STRING { $word = $STRING.getText(); }
@@ -113,7 +114,8 @@ category
         :   (CATEGORY STRING { $categoryStr.add($STRING.getText()); })+
         ;
 
-// "flags:<text>" - an entry flag (the "ENTRY_FLAG_" prefix is added here).
+// "flags:<text>" - entry flags, split on any run of spaces and bars. The names
+// are kept as written; the assembler matches them to the ENTRY_FLAG_ constants.
 flags
         returns[List<String> entryFlagEnum]
         @init {
@@ -147,14 +149,14 @@ label5
         ;
 
 // "label2:<text>" - a 2-character abbreviated label override. See top-of-
-// file problem #2 re: the missing "label3:" equivalent.
+// file difference 2 for the label numbers C has and this does not.
 label2
         returns[String label2Str]
         :   LABEL2 STRING { $label2Str = $STRING.getText(); }
         ;
 
-// "template:<text>" - the ui_entry_base.txt template supplying default
-// values for this entry's unset fields.
+// "template:<text>" - the entry supplying default values for this entry's
+// unset fields: one from ui_entry_base.txt, or an earlier one in this file.
 template
         returns[String uiEntryBase]
         :   TEMPLATE STRING {
@@ -182,7 +184,6 @@ uiEntry
             String          priorityInit    = "";
             List<String>    flagInit        = new ArrayList<>();
             String          descInit        = "";
-            String          nameTagInit     = "";
         }
         @after {
             $entry = new UIEntryParseRecord(nameInit, templateInit, labelInit,
@@ -190,7 +191,6 @@ uiEntry
             priorityInit, categoryInit2, flagInit, descInit, line);
         }
         :   name { nameInit = $name.nameStr;
-                   if ($name.elemOrStat != null) nameTagInit = $name.elemOrStat;
                    line = $start.getLine(); }
             (template { templateInit = $template.uiEntryBase; })?
             (label { labelInit = $label.labelStr; })?

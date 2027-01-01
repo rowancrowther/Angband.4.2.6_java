@@ -1,9 +1,8 @@
 # Primer: the embryonic UI entry
 
 *Covers `src/ui-entry.c` in the original C (`parse_entry_name`, `hatch_embryo`, and the
-`name_parameters`/`priority_schemes` tables). Written against the port's
-`UIEntryAssembler`/`UIEntryReader` (`uk.co.jackoftradesltd.frontend.ui.entry`), which is where this mechanism needs a
-home.*
+`name_parameters`/`priority_schemes` tables). The port's form of it is `UIEntryAssembler`
+(`uk.co.jackoftradesltd.frontend.ui.entry.assembler`). Updated 2027-01-01, now that the lookup-and-edit step is ported.*
 
 A `ui_entry.txt` record is not written to the real entries table line by line as it's read. Each record is built up in a
 scratch struct first — the *embryo* — and only turned into one or more real entries once the parser knows the record is
@@ -63,7 +62,7 @@ Either way, the embryo's scratch category list is freed once hatching finishes.
 
 Categories get their own name-lookup, separate from the entry-name lookup in *What a `name:` line does* above, and it's
 easy to conflate the two. There is no struct called `embryonic_ui_category` in the C source — the one in play is
-`struct embryonic_category_reference` (`ui-entry.c:163-168`):
+`struct embryonic_category_reference` (`ui-entry.c`):
 
 ```c
 struct embryonic_category_reference {
@@ -74,58 +73,80 @@ struct embryonic_category_reference {
 };
 ```
 
-It does carry a `name` field (line 164) — one per *category*, not the entry's own name. The already- hatched side has a
+It does carry a `name` field — one per *category*, not the entry's own name. The already-hatched side has a
 second, distinct struct for the same purpose, `struct category_reference`
-(`ui-entry.c:55-59`), also with its own `name` field.
+(`ui-entry.c`), also with its own `name` field.
 
-`search_embryo_categories` (`ui-entry.c:1377-1408`) is where a category name gets matched, and it branches on the same
+`search_embryo_categories` (`ui-entry.c`) is where a category name gets matched, and it branches on the same
 `embryo->exists` flag hatching does:
 
 - **Not `exists`** (a fresh, unhatched embryo — the generator path): binary-searches directly over
-  `embryo->categories[imid].name` (`ui-entry.c:1397`) — the `embryonic_category_reference` array's own `name` field.
+  `embryo->categories[imid].name` — the `embryonic_category_reference` array's own `name` field.
 - **Already `exists`** (editing an already-committed entry — the specialization path): delegates to
-  `ui_entry_search_categories(embryo->entry, name, ind)` (`ui-entry.c:1383`), which binary-searches
-  `entry->categories[imid].name` (`ui-entry.c:1264`) — the *real*, hatched entry's
+  `ui_entry_search_categories(embryo->entry, name, ind)`, which binary-searches
+  `entry->categories[imid].name` — the *real*, hatched entry's
   `category_reference` array.
 
 Either branch compares one category name against another category name. Neither ever touches the entry's own `name`
 field — that field belongs to a completely different lookup,
-`ui_entry_lookup(name)` in `parse_entry_name` (`ui-entry.c:1906`), which is what finds the *entry*
+`ui_entry_lookup(name)` in `parse_entry_name`, which is what finds the *entry*
 itself (the mechanism in the previous section), not one of its categories.
 
-The port already has the post-hatch half of this split: `UIEntry.uiEntrySearchCategories` (ported from
-`ui_entry_search_categories`) walks `UIEntryCategory` objects by their own name field, same as
-`category_reference.name` here. It's the *embryo*-side counterpart (`embryonic_category_reference`/pre-hatch) that has
-no Java equivalent yet — consistent with the gap below, since neither half of the embryo mechanism has been ported.
+The port has both halves. `UIEntryCategory` is the hatched category and `EmbryonicCategoryReference` the embryo's.
+`UIEntryAssembler.parseEachEntry` matches by category name on both paths: against the existing entry's list when it is
+editing one, and against the embryo's list when it is making one.
 
 ## Why this matters for the port
 
 This lookup-and-merge step is the piece that makes generator + specialization records resolve to *one* entry apiece in
 C. A generator (`parameter:element`, no tag) expands into one entry per element; a specialization further down the file
-(`name:base<TAG>`, no `parameter:` line) is meant to find the entry the generator already made for that tag and layer
-its own label/category on top — never to create a second entry under the same name.
+(`name:base<TAG>`, no `parameter:` line) finds the entry the generator already made for that tag and layers its own
+label/category on top. It never creates a second entry under the same name.
 
-The current port assembles each `UIEntryParseRecord` independently, with no name lookup against already-produced
-entries. Running the real `lib/gamedata/ui_entry.txt` through it confirms the gap directly: every resist-rune element
-(`ACID`, `ELEC`, `FIRE`, `COLD`, `POIS`, `LIGHT`, `DARK`,
-`SOUND`, `SHARD`, `NEXUS`, `NETHER`, `CHAOS`, `DISEN`) ends up as **two** `UIEntry` objects with the same name — one
-from the generator's expansion (renderer/combiner set, no label), one from the specialization (label/category set, no
-renderer/combiner) — where C would have merged them into one. Nothing currently plays the role of `exists`
-/lookup-and-edit.
+The tag is not read separately in C. `parse_entry_name` looks up the whole name, `<TAG>` included, and the entry it finds
+already knows its element or stat number in `param_index`.
+
+The port does the same, with the whole record in hand instead of one line at a time:
+
+- **Expanding.** For a `parameter:` record, `UIEntryAssembler.assemble` makes one entry per stat or element, named
+  `base<TAG>`, and gives it that stat or element.
+- **Looking up.** `parseEachEntry` searches the entries made so far for the new entry's full name. This is C's `exists`.
+- **Editing.** If it finds one, it applies the record's template, renderer, combiner, labels, flags, categories and
+  priority to that entry. An `index` or `negative_index` priority uses the existing entry's stat or element number.
+- **Creating.** If it finds none, it builds a `UIEntryEmbryo`, fills it in and adds its entry to the list, unless the
+  entry has no combiner, which ends the load.
+
+In the real `lib/gamedata/ui_entry.txt`, the thirteen `resist_ui_compact_0<TAG>` records take the editing path, so each
+of those elements ends up with one entry.
+
+One case differs from C. A record that repeats the name of the record straight before it is resolved on its own, where C
+carries on with the same embryo. That is an accepted deviation, under "UI entry" in `docs/Accepted_Deviations.md`.
 
 ## Where to look
 
-| Concept                                              | C (`src/ui-entry.c`)                                               |
-|------------------------------------------------------|--------------------------------------------------------------------|
-| The embryo struct and its lifetime                   | `struct embryonic_ui_entry`, `parse_entry_name` (1881–1942)        |
-| Lookup-and-edit-existing (`exists`)                  | `parse_entry_name`, the `ui_entry_lookup(name)` branch (1906–1913) |
-| Hatching and its three branches                      | `hatch_embryo` (1755–1862)                                         |
-| The `""`/`"stat"`/`"element"` parameter table        | `name_parameters[]` (142–146)                                      |
-| The `""`/`"index"`/`"negative_index"` priority table | `priority_schemes[]` (157 onward)                                  |
-| Pre-hatch category name + priority                   | `struct embryonic_category_reference` (163–168)                    |
-| Post-hatch category name + priority                  | `struct category_reference` (55–59)                                |
-| Category name lookup, both sides of `exists`         | `search_embryo_categories` (1377–1408)                             |
-| The real entry's own category-name search            | `ui_entry_search_categories` (1250–1275)                           |
+- **The embryo and its lifetime**
+  - C: `struct embryonic_ui_entry`, `parse_entry_name`
+  - Java: `UIEntryEmbryo`
+- **Lookup-and-edit-existing (`exists`)**
+  - C: `parse_entry_name`, the `ui_entry_lookup(name)` branch
+  - Java: `UIEntryAssembler.parseEachEntry`, the override path
+- **Hatching and its three branches**
+  - C: `hatch_embryo`
+  - Java: `UIEntryAssembler.assemble` for the expansion, `parseEachEntry` for the rest
+- **The `""`/`"stat"`/`"element"` parameter table**
+  - C: `name_parameters[]`
+  - Java: `StatElemType`
+- **The `""`/`"index"`/`"negative_index"` priority table**
+  - C: `priority_schemes[]`
+  - Java: `UIEntryPriorityScheme`, though `UIEntryAssembler` works the numbers out itself
+- **Pre-hatch category name + priority**
+  - C: `struct embryonic_category_reference`
+  - Java: `EmbryonicCategoryReference`
+- **Post-hatch category name + priority**
+  - C: `struct category_reference`
+  - Java: `UIEntryCategory`
+- **Category name lookup**
+  - C: `search_embryo_categories`, `ui_entry_search_categories`
+  - Java: the name matching in `parseEachEntry`, and `UIEntry.uiEntrySearchCategories` for a finished entry
 
-There is no equivalent table on the Java side yet — `UIEntryAssembler`/`UIEntryReader` is where the lookup-and-edit step
-would need to land.
+The C functions and structs are all in `src/ui-entry.c`.

@@ -61,16 +61,16 @@
 ## [`UIEntryParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/ui/entry/assembler/UIEntryParseRecord.java)
 
 ### **`UIEntryParseRecord`** — *public record (top-level)*
-  - Outline: Immutable data-transfer object for a single `name:` block of `lib/gamedata/ui_entry.txt`, produced by the `UIEntryGrammar` parser and consumed by `UIEntryAssembler`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Shallowly immutable data-transfer object for a single `name:` block of `lib/gamedata/ui_entry.txt`, produced by the `UIEntryGrammar` parser and consumed by `UIEntryAssembler`.
+  - Coded: before 270101 · Commented: in full 270101
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryParseRecord components`** — *record components (14)*
   - Outline: 14 of 14 have an `@param` in the record's Javadoc. Components: `String name, String template, String label, String label5, String label2, List<String> categoriesBeforePriority, String parameter, String renderer, String combine, String priority, List<String> categoriesAfterPriority, List<String> flags, String desc, int line`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

@@ -41,18 +41,19 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>The {@code uiEntry} rule is {@code name} followed by every other field optional, in a fixed
  * relative order. Two field behaviours deserve a note because they are easy to get wrong:
  * <ul>
- *   <li><b>{@code parameter} has two sources.</b> A specialized entry supplies it through the
- *       {@code <TAG>} suffix on its name (e.g. {@code name:resist_ui_compact_0<ACID>} → {@code ACID},
- *       with the tag stripped from the name); a generic entry supplies it through a {@code parameter:}
- *       line. When neither is present the field keeps its {@code ""} default (see
- *       {@link #minimalRecordIsJustNameAndLeavesOptionalFieldsUnset()}); when both are present the
- *       {@code parameter:} line wins (see {@link #parameterLineOverridesTheNameTag()}).</li>
+ *   <li><b>A {@code <TAG>} on the name never sets {@code parameter}.</b> The tag stays in the name, as
+ *       in C, which looks the whole name up (see {@link #aNameTagStaysInTheNameAndSetsNoParameter()}).
+ *       Only a {@code parameter:} line sets {@code parameter}, and without one it is {@code ""} (see
+ *       {@link #minimalRecordIsJustNameAndLeavesOptionalFieldsUnset()}). A record can have both (see
+ *       {@link #parameterLineAndNameTagAreCapturedIndependently()}).</li>
  *   <li><b>{@code category} appears in two slots.</b> Once before {@code parameter} and once after
  *       {@code priority}; each slot feeds its own list on the record -
  *       {@link UIEntryParseRecord#categoriesBeforePriority()} and
  *       {@link UIEntryParseRecord#categoriesAfterPriority()} - so the assembler can tell which
  *       categories had no priority in force yet from which came after one (see
- *       {@link #categoriesAreKeptSeparateByPositionRelativeToPriority()}).</li>
+ *       {@link #categoriesAreKeptSeparateByPositionRelativeToPriority()}). The second slot also takes a
+ *       category in a record with no {@code priority:} line (see
+ *       {@link #aCategoryAfterCombineWithNoPriorityLineGoesInTheSecondSlot()}).</li>
  * </ul>
  *
  * <p>The failure tests confirm the collect-and-report contract: the parser does not stop on the first
@@ -60,7 +61,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@link ParseErrors#throwIfAny()} reports them together — see
  * {@link #twoMalformedRecordsBothReportedThenThrownTogether()}.
  *
- * <p>Class UIEntryGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed.
+ * <p>Class UIEntryGrammarTest coded before 261104, updated on 261104 once the {@code record-count:} header was removed
+ * and on 270101 for the name tag, repeated and unchecked priorities and the fixed line order.
  *
  * @author Rowan Crowther
  */
@@ -125,7 +127,7 @@ class UIEntryGrammarTest {
         assertEquals(List.of("EQUIPCMP_SCREEN"), rec.categoriesAfterPriority());
         assertEquals(List.of("TIMED_AS_AUX"), rec.flags());
         assertEquals("hello world", rec.desc());
-        // name: is source line 2 (record-count: is line 1).
+        // name: is the first line of the source.
         assertEquals(1, rec.line());
     }
 
@@ -139,12 +141,13 @@ class UIEntryGrammarTest {
         assertEquals(1, ctx.entries.size());
         UIEntryParseRecord rec = ctx.entries.get(0);
         assertEquals("bar", rec.name());
-        // With no <TAG> and no parameter: line, the grammar keeps parameter at its "" default (the
-        // name rule's null tag is guarded out, so it never overwrites the default with null).
+        // With no parameter: line, parameter keeps its "" default.
         assertEquals("", rec.parameter());
         // The optional single-valued fields default to the empty string, the list fields to empty lists.
         assertEquals("", rec.template());
         assertEquals("", rec.label());
+        assertEquals("", rec.label5());
+        assertEquals("", rec.label2());
         assertEquals("", rec.renderer());
         assertEquals("", rec.combine());
         assertEquals("", rec.priority());
@@ -155,7 +158,7 @@ class UIEntryGrammarTest {
     }
 
     @Test
-    void nameTagIsCapturedSeparatelyAndTheNameKeepsTheTag() {
+    void aNameTagStaysInTheNameAndSetsNoParameter() {
         Errors errors = new Errors();
         UIEntryGrammar.FileContext ctx =
                 parser("name:resist_ui_compact_0<STR>\nlabel:Str\n", errors).file();
@@ -177,8 +180,7 @@ class UIEntryGrammarTest {
 
         assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
         UIEntryParseRecord rec = ctx.entries.get(0);
-        // The <ACID> tag does not overwrite the parameter: directive; the name retains the tag
-        // and parameter is still populated.
+        // The name keeps its <ACID> tag and parameter holds the text of the parameter: line.
         assertEquals("foo<ACID>", rec.name());
         assertEquals("element", rec.parameter());
     }
@@ -340,6 +342,73 @@ class UIEntryGrammarTest {
     }
 
     /**
+     * C's {@code parse_entry_priority} ({@code ui-entry.c}) overwrites the value each time, so the last
+     * of several {@code priority:} lines in a row is the one that counts. With no category before them
+     * it is the entry's default priority; with one, it is that category's.
+     *
+     * <p>Function theLastOfSeveralPriorityLinesInARowWinsAsInC coded on 270101, commented in full on
+     * 270101.
+     */
+    @Test
+    void theLastOfSeveralPriorityLinesInARowWinsAsInC() {
+        for (String before : List.of("", "category:CHAR_SCREEN1\n")) {
+            Errors errors = new Errors();
+            UIEntryGrammar.FileContext ctx =
+                    parser("name:foo\n" + before + "priority:1\npriority:2\n", errors).file();
+
+            assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
+            assertEquals("2", ctx.entries.get(0).priority());
+        }
+    }
+
+    /**
+     * C's {@code parse_entry_priority} ({@code ui-entry.c}) returns {@code PARSE_ERROR_NOT_NUMBER} for
+     * each of these values as it reads the line, so the load stops there whatever follows. Rule
+     * {@code uiEntry} keeps only the last {@code priority:} line, so a bad one above it is dropped
+     * without a word, and only a bad last line reaches the assembler. Parked 270101, see
+     * {@code docs/Parked.md}.
+     *
+     * <p>Function aBadEarlierPriorityLineIsDroppedHereWhereCRefusesIt coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void aBadEarlierPriorityLineIsDroppedHereWhereCRefusesIt() {
+        for (String bad : List.of("abc", "5x", "5 ", "INDEX", "-")) {
+            Errors errors = new Errors();
+            UIEntryGrammar.FileContext ctx =
+                    parser("name:foo\npriority:" + bad + "\npriority:5\n", errors).file();
+
+            assertTrue(errors.messages.isEmpty(), () -> bad + ": " + errors.messages);
+            assertEquals("5", ctx.entries.get(0).priority(), bad);
+
+            ctx = parser("name:foo\npriority:5\npriority:" + bad + "\n", errors).file();
+            assertTrue(errors.messages.isEmpty(), () -> bad + ": " + errors.messages);
+            assertEquals(bad, ctx.entries.get(0).priority());
+        }
+    }
+
+    /**
+     * The second category slot follows {@code parameter:}, {@code renderer:}, {@code combine:} and
+     * {@code priority:}, so a category after any of them lands there even when the record has no
+     * {@code priority:} line.
+     *
+     * <p>Function aCategoryAfterCombineWithNoPriorityLineGoesInTheSecondSlot coded on 270101, commented
+     * in full on 270101.
+     */
+    @Test
+    void aCategoryAfterCombineWithNoPriorityLineGoesInTheSecondSlot() {
+        Errors errors = new Errors();
+        UIEntryGrammar.FileContext ctx =
+                parser("name:foo\ncombine:ADD\ncategory:CHAR_SCREEN1\n", errors).file();
+
+        assertTrue(errors.messages.isEmpty(), () -> "unexpected errors: " + errors.messages);
+        UIEntryParseRecord rec = ctx.entries.get(0);
+        assertEquals("", rec.priority());
+        assertEquals(List.of(), rec.categoriesBeforePriority());
+        assertEquals(List.of("CHAR_SCREEN1"), rec.categoriesAfterPriority());
+    }
+
+    /**
      * An empty file parses to no entries, as C's {@code parse_file} returns 0 for one.
      *
      * <p>Function anEmptyFileParsesToNoEntries coded on 261227, commented in full on 261227. It
@@ -358,10 +427,17 @@ class UIEntryGrammarTest {
     // Failures
     // ---------------------------------------------------------------------------------------------
 
+    /**
+     * C registers the directive as {@code name str name} ({@code init_parse_ui_entry} in
+     * {@code ui-entry.c}), so it takes any text as a name. Here it is lower-case letters, digits and
+     * underscores. Parked 270101, see {@code docs/Parked.md}.
+     *
+     * <p>Function anUpperCaseNameIsASyntaxErrorHereWhereCTakesAnyText coded before 270101, renamed from
+     * uppercaseNameValueIsAParseError and commented in full on 270101.
+     */
     @Test
-    void uppercaseNameValueIsAParseError() {
-        // The name: value is an LCASE token (lower-case/digits/underscore); an all-caps value lexes as
-        // PARAMETER_VALUE instead, so it cannot satisfy `NAME LCASE`.
+    void anUpperCaseNameIsASyntaxErrorHereWhereCTakesAnyText() {
+        // An all-caps value lexes as PARAMETER_VALUE, so it cannot satisfy `NAME LCASE`.
         Errors errors = new Errors();
         parser("name:FOO\n", errors).file();
 
@@ -401,6 +477,32 @@ class UIEntryGrammarTest {
             parser("name:foo\nlabel" + number + ":A\n", errors).file();
 
             assertTrue(errors.messages.isEmpty(), () -> "label" + number + ": " + errors.messages);
+        }
+    }
+
+    /**
+     * C's parser takes the directives after {@code name:} in any order and lets each repeat
+     * ({@code init_parse_ui_entry} in {@code ui-entry.c} registers them with no order between them).
+     * Rule {@code uiEntry} fixes the order, so each of these records is a syntax error at its last line.
+     * Parked 270101, see {@code docs/Parked.md}.
+     *
+     * <p>Function aLineOutOfOrderIsASyntaxErrorHereWhereCTakesAnyOrder coded on 270101, commented in
+     * full on 270101.
+     */
+    @Test
+    void aLineOutOfOrderIsASyntaxErrorHereWhereCTakesAnyOrder() {
+        for (String lines : List.of(
+                "renderer:some_renderer\ntemplate:tmpl\n",
+                "combine:ADD\nrenderer:some_renderer\n",
+                "label2:Ac\nlabel5:Acidx\n",
+                "combine:ADD\ncombine:FIRST\n",
+                "priority:1\ncategory:CHAR_SCREEN1\npriority:2\n")) {
+            Errors errors = new Errors();
+            parser("name:foo\n" + lines, errors).file();
+
+            int lastLine = 1 + (int) lines.lines().count();
+            assertEquals(1, errors.messages.size(), () -> lines + errors.messages);
+            assertTrue(errors.messages.getFirst().startsWith(lastLine + ":0 "), () -> lines + errors.messages);
         }
     }
 

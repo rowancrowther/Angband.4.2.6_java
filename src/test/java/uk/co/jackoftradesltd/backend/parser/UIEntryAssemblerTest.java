@@ -17,6 +17,8 @@
 
 package uk.co.jackoftradesltd.backend.parser;
 
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
@@ -27,6 +29,8 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
+import uk.co.jackoftradesltd.frontend.ui.entry.antlr4.uientry.UIEntryGrammar;
+import uk.co.jackoftradesltd.frontend.ui.entry.antlr4.uientry.UIEntryLexer;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryParseRecord;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.reader.UIEntryBaseReader;
@@ -43,7 +47,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link UIEntryAssembler} (grammar-suite assembler track).
  *
  * <p>These construct {@link UIEntryParseRecord}s directly (no grammar/reader), exercising the
- * assembler in isolation. They pin how the {@code parameter:} line and the name's {@code <TAG>} are
+ * assembler in isolation, except the two that pin which line an error names, which parse file text. They pin how the {@code parameter:} line and the name's {@code <TAG>} are
  * kept apart:
  * <ul>
  *   <li>the {@code parameter:} directive ({@code stat}/{@code element}/absent) drives
@@ -60,8 +64,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * the template tests register the base placeholders (or an earlier record) for themselves.
  *
  * <p>Class UIEntryAssemblerTest coded before 270101, updated on 270101 for the override, sorting and
- * no-combiner pins and what a {@code <TAG>} does, and for repeated categories and a renaming
- * override.
+ * no-combiner pins and what a {@code <TAG>} does, for repeated categories and a renaming
+ * override, and for the line an error names.
  *
  * @author Rowan Crowther
  */
@@ -226,6 +230,55 @@ class UIEntryAssemblerTest {
             assertEquals("UI entry starting at line: 1 of file: test.txt has an unknown entry flag value: "
                     + flag, message);
         }
+    }
+
+    /**
+     * Parse {@code text} as a {@code ui_entry.txt} file, assemble it expecting a fatal
+     * {@link DataFileParseException}, and return its message.
+     *
+     * <p>Function fatalMessageFromText coded on 270101, commented in full on 270101.
+     */
+    private static String fatalMessageFromText(String text) {
+        UIEntryGrammar parser = new UIEntryGrammar(new CommonTokenStream(
+                new UIEntryLexer(CharStreams.fromString(text))));
+        List<UIEntryParseRecord> records = parser.file().entries;
+        assertEquals(0, parser.getNumberOfSyntaxErrors(), text);
+        return fatalMessage(records.toArray(new UIEntryParseRecord[0]));
+    }
+
+    /**
+     * C's {@code parser_parse} ({@code parser.c}) counts every line, comments included, and the
+     * {@code parse_entry_*} handlers ({@code ui-entry.c}) refuse a bad value as its line is read, so C
+     * names line 4 for each of these. The parse record keeps only the {@code name:} line, so Java names
+     * line 2. Parked 270101, see {@code docs/Parked.md}.
+     *
+     * <p>Function aBadLineIsReportedOnTheNameLineHereWhereCReportsItsOwnLine coded on 270101, commented
+     * in full on 270101.
+     */
+    @Test
+    void aBadLineIsReportedOnTheNameLineHereWhereCReportsItsOwnLine() {
+        for (String bad : List.of("template:bogus", "parameter:bogus", "renderer:bogus", "combine:BOGUS",
+                "priority:bogus", "flags:BOGUS")) {
+            String message = fatalMessageFromText("# header\nname:x\n# comment\n" + bad + "\n");
+
+            assertTrue(message.startsWith("UI entry starting at line: 2 of file: test.txt has"), message);
+            assertTrue(message.endsWith(bad.substring(bad.indexOf(':') + 1)), message);
+        }
+    }
+
+    /**
+     * C stops at the first bad line, which is the {@code template:} on line 2. The assembler looks the
+     * renderer up before the template, so it names the renderer. Parked 270101, see
+     * {@code docs/Parked.md}.
+     *
+     * <p>Function aBadRendererIsReportedBeforeABadTemplateHereWhereCReportsTheFirstLine coded on 270101,
+     * commented in full on 270101.
+     */
+    @Test
+    void aBadRendererIsReportedBeforeABadTemplateHereWhereCReportsTheFirstLine() {
+        String message = fatalMessageFromText("name:x\ntemplate:no_base\nrenderer:no_renderer\n");
+
+        assertTrue(message.endsWith("no_renderer"), message);
     }
 
     // ---- fatal errors stop the run -----------------------------------------------------------

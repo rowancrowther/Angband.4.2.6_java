@@ -2118,8 +2118,12 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   `parse_entry_priority` (`ui-entry.c`).
 - **Differs:** `parse_entry_template` overwrites `renderer_index`, `combiner_index`, `default_priority` and `flags` at
   the moment the `template:` line is read, so a `renderer:`, `combine:` or numeric `priority:` line written before it is
-  lost, and a `flags:` line written before it is replaced. Java receives the record with the order gone, so the
-  template always goes first and the record's own renderer, combiner, priority and flags always win or add to it.
+  lost, and a `flags:` line written before it is replaced. The assembler receives the record with the order gone, so
+  it always applies the template first and the record's own renderer, combiner, priority and flags win or add to it.
+- **In a real file:** the assembler never sees such a record. `UIEntryGrammar.g4` wants `template:` before the other
+  lines, so one written after them is a syntax error that ends the load. That is parked, not accepted: see the
+  `UIEntryGrammar.g4` line in `docs/Parked.md`. This entry covers the assembler alone, and applies once the grammar
+  takes the lines in any order.
 - **Agrees:** when `template:` is the first of those lines, which is the only order shipped data uses. The result is
   then the same in both.
 - **Why:** the parse record holds each directive as one field, not as a list in file order. Keeping the order means
@@ -2129,6 +2133,7 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
 - **Revisit:** when the parse record is changed to keep its directives in order.
 - **Accepted:** 2026-11-02. Pinned in `UIEntryAssemblerTest` by
   `aRecordsOwnRendererBeatsItsTemplateWhateverTheLineOrderHereWhereCTakesTheLastLine`.
+- **Corrected:** 2027-01-01, for the syntax error; the entry had read as if Java loads the record.
 
 ### Only `label`, `label2` and `label5` are read, where C accepts `label1` to `label10`
 

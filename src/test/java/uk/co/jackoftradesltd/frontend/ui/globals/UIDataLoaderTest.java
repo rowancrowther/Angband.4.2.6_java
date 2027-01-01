@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.globals;
@@ -112,10 +112,10 @@ class UIDataLoaderTest {
 
     /**
      * The regression case for the bug {@code UIEntryAssembler}'s create path had: a category left
-     * with {@code priority_set=false} (as every template-derived category now is - see
-     * {@code UIEntryAssembler.java:358-364}) must still pick up the entry's real default priority
+     * with {@code priority_set=false} (as every category copied from a template that
+     * left it unset is - see {@code UIEntryAssembler}'s {@code parseEachEntry}) must still pick up the entry's real default priority
      * here, matching C's {@code if (! entries[i]->categories[j].priority_set)} backfill
-     * ({@code [C] ui-entry.c:2324-2330}).
+     * ({@code finish_parse_ui_entry} in {@code ui-entry.c}).
      */
     @Test
     void finalPassBackfillsAnUnsetCategoryPriorityFromTheEntrysDefault() throws Exception {
@@ -345,5 +345,53 @@ class UIDataLoaderTest {
 
         assertEquals("a", noLabel.getShortenedLabel(0));
         assertEquals("abcdefghij", noLabel.getShortenedLabel(9));
+    }
+
+    /**
+     * A character above {@code U+FFFF}: one {@code wchar_t} to C on Linux, two {@code char}s to Java.
+     *
+     * <p>Field WIDE coded on 270101, commented in full on 270101.
+     */
+    private static final String WIDE = "\uD83D\uDE00";
+
+    /**
+     * {@code finish_parse_ui_entry} cuts a name used as a label with
+     * {@code text_mbstowcs(label, name, MAX_ENTRY_LABEL)}, which counts whole characters: one above
+     * {@code U+FFFF} in the 80th place is kept whole, and the 81st character is dropped.
+     *
+     * <p>Function finalPassCutsANameUsedAsALabelByWholeCharacters coded on 270101, commented in full on
+     * 270101.
+     */
+    @Test
+    void finalPassCutsANameUsedAsALabelByWholeCharacters() throws Exception {
+        String wideLast = "a".repeat(79) + WIDE;
+        UIEntry eighty = entry(wideLast, "", null, null, 0, List.of());
+        UIEntry eightyOne = entry(wideLast + "b", "", null, null, 0, List.of());
+
+        finalPass(List.of(eighty, eightyOne));
+
+        assertEquals(wideLast, eighty.getLabel());
+        assertEquals(wideLast, eightyOne.getLabel());
+    }
+
+    /**
+     * {@code fill_out_shortened} copies N {@code wchar_t}s into slot N - 1, so every slot holds whole
+     * characters, whether they come from the full label or from a longer shortened label.
+     *
+     * <p>Function fillOutShortenedCutsByWholeCharacters coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void fillOutShortenedCutsByWholeCharacters() throws Exception {
+        UIEntry fromLabel = entry("t", WIDE + "Fire", null, null, 0, List.of());
+        UIEntry fromLabel5 = entry("t", "Fire", WIDE + "ab" + WIDE + "c", null, 0, List.of());
+
+        fillOutShortened(fromLabel);
+        fillOutShortened(fromLabel5);
+
+        assertEquals(WIDE, fromLabel.getShortenedLabel(0));
+        assertEquals(WIDE + "F", fromLabel.getShortenedLabel(1));
+        assertEquals(WIDE + "Fire", fromLabel.getShortenedLabel(9));
+        assertEquals(WIDE, fromLabel5.getShortenedLabel(0));
+        assertEquals(WIDE + "ab" + WIDE, fromLabel5.getShortenedLabel(3));
     }
 }

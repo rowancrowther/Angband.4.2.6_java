@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.channel.utils;
@@ -851,5 +851,32 @@ public abstract class StringUtils {
     @Contract(pure = true)
     public static boolean isSpace(char ch) {
         return (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' || ch == '\f' || ch == '\u000B');
+    }
+
+    /**
+     * Cuts a label to at most {@code codePointMax} characters, and gives back shorter text whole. The
+     * Java form of the limit C passes to {@code text_mbstowcs} in {@code parse_entry_label},
+     * {@code parse_entry_shortened_label}, {@code hatch_embryo} and {@code finish_parse_ui_entry}, and
+     * of the copy of N characters in {@code fill_out_shortened} (all in {@code ui-entry.c}).
+     * <p>
+     * It counts code points, not {@code char}s. C's limit is a number of {@code wchar_t}s, and on Linux
+     * each holds a whole character, where a Java {@code char} holds only half of one above
+     * {@code U+FFFF}. So {@code "😀ab"} cut to 2 is {@code "😀a"}, where {@link String#substring} would
+     * give {@code "😀"} alone. The limit is the number of characters kept: C puts the terminating null
+     * in an extra slot of its buffer, so nothing is taken off for it here. For a C buffer measured in
+     * bytes, {@code StringUtils.strnfmt} makes the cut instead.
+     *
+     * <p>Function cutToSize coded on 270101, commented in full on 270101, moved here from
+     * {@code UIEntryAssembler} on 270101.
+     *
+     * @param in           the text to cut, not {@code null}; empty text comes back empty
+     * @param codePointMax the most characters to keep, {@code 0} or more
+     * @return the first {@code codePointMax} characters of {@code in}, or all of it if it has no more
+     * than that
+     */
+    public static String cutToSize(String in, int codePointMax) {
+        int[] toCPs = in.codePoints().toArray();
+        int cut = Math.min(toCPs.length, codePointMax);
+        return new String(toCPs, 0, cut);
     }
 }

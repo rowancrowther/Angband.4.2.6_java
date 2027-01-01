@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.channel.parser;
@@ -20,6 +20,7 @@ package uk.co.jackoftradesltd.channel.parser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import uk.co.jackoftradesltd.channel.utils.StringUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,7 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * {@code ParseUtilsRadixTest}), and for
  * {@link ParseUtils#minusFound}, the leading-{@code -} test that {@code parser_parse} in
  * {@code parser.c} applies to a {@code uint} token, and for the leading-{@code +} reading and the
- * {@code signFound}, {@code nonDigitFound} and {@code onlyDigits} tests.
+ * {@code signFound}, {@code nonDigitFound} and {@code onlyDigits} tests, and for the label cut
+ * {@link StringUtils#cutToSize}.
  * {@code nonDigitFound} is checked against {@code find_value_arg()} in {@code datafile.c}, whose
  * {@code *tc != ']'} test refuses trailing text after the figure of an ego-item
  * {@code values:} or {@code min-values:} entry.
@@ -56,7 +58,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  *
  * <p>Class ParseUtilsTest coded before 261211 (opening and lexer note corrected 261211;
  * tests of {@code signOnly}, the other bases of {@code nonDigitFound}, the base 8 switch and the
- * default-value form removed with the code they tested 261228).
+ * default-value form removed with the code they tested 261228; tests of {@code cutToSize} added
+ * 270101).
  */
 class ParseUtilsTest {
 
@@ -402,5 +405,56 @@ class ParseUtilsTest {
         assertEquals(false, ParseUtils.onlyDigits(""));
         // strtol reads ASCII 0-9 only; Arabic-Indic five is not a digit to it.
         assertEquals(false, ParseUtils.onlyDigits("٥"));
+    }
+
+    // ---- cutToSize: the limit C passes to text_mbstowcs in ui-entry.c ----------------------------
+
+    /**
+     * A character above {@code U+FFFF}: one {@code wchar_t} to C on Linux, two {@code char}s to Java.
+     *
+     * <p>Field WIDE coded on 270101, commented in full on 270101.
+     */
+    private static final String WIDE = "\uD83D\uDE00";
+
+    /**
+     * {@code text_mbstowcs(dest, src, n)} stops at the end of the text or after n characters, whichever
+     * comes first, so text at or under the limit is whole and longer text keeps its first n.
+     *
+     * <p>Function cutToSizeKeepsAtMostTheLimit coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void cutToSizeKeepsAtMostTheLimit() {
+        assertEquals("STR", StringUtils.cutToSize("STR", 80));
+        assertEquals("Resis", StringUtils.cutToSize("Resis", 5));
+        assertEquals("Resis", StringUtils.cutToSize("Resist", 5));
+        assertEquals("a".repeat(80), StringUtils.cutToSize("a".repeat(80), 80));
+        assertEquals("a".repeat(80), StringUtils.cutToSize("a".repeat(81), 80));
+    }
+
+    /**
+     * Empty text has nothing to convert, and a limit of 0 keeps nothing.
+     *
+     * <p>Function cutToSizeOfEmptyTextOrToZeroIsEmpty coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void cutToSizeOfEmptyTextOrToZeroIsEmpty() {
+        assertEquals("", StringUtils.cutToSize("", 5));
+        assertEquals("", StringUtils.cutToSize("", 0));
+        assertEquals("", StringUtils.cutToSize("ab", 0));
+    }
+
+    /**
+     * The limit counts whole characters, so one above {@code U+FFFF} takes one place and is never split,
+     * and an accented letter takes one place although UTF-8 gives it two bytes.
+     *
+     * <p>Function cutToSizeCountsWholeCharacters coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void cutToSizeCountsWholeCharacters() {
+        assertEquals(WIDE, StringUtils.cutToSize(WIDE + "ab", 1));
+        assertEquals(WIDE + "a", StringUtils.cutToSize(WIDE + "ab", 2));
+        assertEquals("abcd" + WIDE, StringUtils.cutToSize("abcd" + WIDE, 5));
+        assertEquals("abcd", StringUtils.cutToSize("abcd" + WIDE, 4));
+        assertEquals("\u00e9".repeat(80), StringUtils.cutToSize("\u00e9".repeat(81), 80));
     }
 }

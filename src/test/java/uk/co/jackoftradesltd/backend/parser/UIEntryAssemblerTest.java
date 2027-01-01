@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser;
@@ -43,23 +43,25 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link UIEntryAssembler} (grammar-suite assembler track).
  *
  * <p>These construct {@link UIEntryParseRecord}s directly (no grammar/reader), exercising the
- * assembler in isolation. They pin the two resolutions that motivated the {@code parameter:} line
- * and the name's {@code <TAG>} being kept apart:
+ * assembler in isolation. They pin how the {@code parameter:} line and the name's {@code <TAG>} are
+ * kept apart:
  * <ul>
  *   <li>the {@code parameter:} directive ({@code stat}/{@code element}/absent) drives
- *       {@link StatElemType};</li>
- *   <li>the name's {@code <TAG>} drives the concrete {@link ElementEnum};</li>
+ *       {@link StatElemType}, and makes one entry per stat or {@link ElementEnum};</li>
+ *   <li>a {@code <TAG>} written in the name is only part of the name, and sets no element;</li>
  * </ul>
  * plus the registry/enum look-ups (renderer, combine, template) and the fatal-error policy (a
  * record whose present field fails to resolve throws a {@link DataFileParseException} naming the
  * record's line and file, so no partial result is returned).
  *
  * <p>The assembler reaches into {@code UIRegistry.getUIEntryRenderer}, which needs its registry
- * populated. There is no public setter (the game loads it in {@code GameConstants.init()}), so
- * {@link #seedRegistries()} loads the real renderer and base files and injects them into the
- * private static fields via reflection - keeping the test self-contained and independent of
- * full-game init order. A {@code template:} is looked up among the entries assembled so far, so
+ * populated. In the game {@code UIDataLoader} does that; here {@link #seedRegistries()} loads the real
+ * renderer and base files itself, which keeps the test independent of full-game init order. A {@code template:} is looked up among the entries assembled so far, so
  * the template tests register the base placeholders (or an earlier record) for themselves.
+ *
+ * <p>Class UIEntryAssemblerTest coded before 270101, updated on 270101 for the override, sorting and
+ * no-combiner pins and what a {@code <TAG>} does, and for repeated categories and a renaming
+ * override.
  *
  * @author Rowan Crowther
  */
@@ -276,8 +278,7 @@ class UIEntryAssemblerTest {
     @Test
     void statOrElementResolvesFromTheParameterKind() {
         // A created entry with neither combine: nor template: is dropped by the create path's
-        // combiner_index==0 guard (UIEntryAssembler.java:583-586, mirroring hatch_embryo -
-        // ui-entry.c), so every record here needs a real combiner to survive.
+        // no-combiner check (parseEachEntry, mirroring hatch_embryo in ui-entry.c), so every record here needs a real combiner to survive.
         List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
                 rec("s", "stat", "", "ADD", ""),
                 rec("e", "element", "", "ADD", ""),
@@ -1175,5 +1176,306 @@ class UIEntryAssemblerTest {
         assertEquals("Resis", entry.getLabel5());
         assertEquals("Rs", entry.getLabel2());
         assertEquals("Res", entry.getShortenedLabel(5));
+    }
+
+    /**
+     * A character above {@code U+FFFF}: one {@code wchar_t} to C on Linux, two {@code char}s to Java.
+     *
+     * <p>Field WIDE coded on 270101, commented in full on 270101.
+     */
+    private static final String WIDE = "\uD83D\uDE00";
+
+    /**
+     * One entry from each of the three paths through {@code assemble} - plain, element and stat - all
+     * given the same label lines.
+     *
+     * <p>Function onEveryPath coded on 270101, commented in full on 270101.
+     */
+    private static List<UIEntry> onEveryPath(String label, String label5, String label2) {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                withLabels("wp", "", label, label5, label2), withLabels("we", "element", label, label5, label2),
+                withLabels("ws", "stat", label, label5, label2)), "test.txt");
+
+        return List.of(byName(out, "wp"), byName(out, "we<ACID>"), byName(out, "we<ARROW>"),
+                byName(out, "ws<STR>"), byName(out, "ws<CON>"));
+    }
+
+    /**
+     * {@code text_mbstowcs(label, name, MAX_ENTRY_LABEL)} counts whole characters, so one above
+     * {@code U+FFFF} in the 80th place is kept whole, and one in the 81st is dropped whole.
+     *
+     * <p>Function aLabelIsCutByWholeCharactersOnEveryPath coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void aLabelIsCutByWholeCharactersOnEveryPath() {
+        String wideLast = "a".repeat(79) + WIDE;
+        for (UIEntry entry : onEveryPath(wideLast, "", ""))
+            assertEquals(wideLast, entry.getLabel(), entry.getName());
+
+        for (UIEntry entry : onEveryPath("a".repeat(80) + WIDE, "", ""))
+            assertEquals("a".repeat(80), entry.getLabel(), entry.getName());
+
+        for (UIEntry entry : onEveryPath(WIDE.repeat(81), "", ""))
+            assertEquals(WIDE.repeat(80), entry.getLabel(), entry.getName());
+    }
+
+    /**
+     * The limit is a number of characters, not of UTF-8 bytes: 80 two-byte letters are kept and the 81st
+     * is cut.
+     *
+     * <p>Function aLabelIsNotCutByItsBytes coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void aLabelIsNotCutByItsBytes() {
+        for (UIEntry entry : onEveryPath("\u00e9".repeat(81), "", ""))
+            assertEquals("\u00e9".repeat(80), entry.getLabel(), entry.getName());
+    }
+
+    /**
+     * {@code parse_entry_shortened_label} passes {@code text_mbstowcs} its limit of N, so
+     * {@code label5} keeps five whole characters and {@code label2} two. {@code fill_out_shortened}
+     * takes the shorter slots from them, again by whole characters.
+     *
+     * <p>Function shortenedLabelsAreCutByWholeCharactersOnEveryPath coded on 270101, commented in full on
+     * 270101.
+     */
+    @Test
+    void shortenedLabelsAreCutByWholeCharactersOnEveryPath() {
+        for (UIEntry entry : onEveryPath("Tunneling", "ab" + WIDE + "d" + WIDE + "f", WIDE + "ab")) {
+            String name = entry.getName();
+            assertEquals("ab" + WIDE + "d" + WIDE, entry.getShortenedLabel(4), name);
+            assertEquals("ab" + WIDE + "d", entry.getShortenedLabel(3), name);
+            assertEquals("ab" + WIDE, entry.getShortenedLabel(2), name);
+            assertEquals(WIDE + "a", entry.getShortenedLabel(1), name);
+            assertEquals(WIDE, entry.getShortenedLabel(0), name);
+        }
+    }
+
+    /**
+     * {@code fill_out_shortened} copies N whole characters of the full label into slot N - 1, so the
+     * slots above {@code label5} never hold half of one.
+     *
+     * <p>Function slotsAboveFiveAreCutByWholeCharactersOnEveryPath coded on 270101, commented in full on
+     * 270101.
+     */
+    @Test
+    void slotsAboveFiveAreCutByWholeCharactersOnEveryPath() {
+        for (UIEntry entry : onEveryPath(WIDE.repeat(10), "", "")) {
+            for (int slot = 5; slot <= 8; slot++)
+                assertEquals(WIDE.repeat(slot + 1), entry.getShortenedLabel(slot), entry.getName() + " slot " + slot);
+        }
+    }
+
+    // ---- override path: template, renderer, schemes, existing categories and sorting (270101) ------
+
+    /**
+     * {@code parse_entry_template} on an existing entry copies the template's renderer, combiner,
+     * default priority and flags (without {@code TEMPLATE_ONLY}) over the entry's own, and adds only the
+     * categories it lacks. It does not touch the label.
+     *
+     * <p>Function aTemplateOnAnOverrideRecordReplacesTheEntrysFieldsAndAddsItsCategories coded on
+     * 270101, commented in full on 270101.
+     */
+    @Test
+    void aTemplateOnAnOverrideRecordReplacesTheEntrysFieldsAndAddsItsCategories() {
+        withTemplateDefaultPriority(7, () -> {
+            List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                            full("ot1", "", "Own", "", List.of("own", "abilities"), "", "ADD", "", List.of(),
+                                    List.of()),
+                            full("mid", "", "", "", List.of(), "", "ADD", "", List.of(), List.of()),
+                            full("ot1", PRIORITY_TEMPLATE, "", "", List.of(), "", "", "", List.of(), List.of())),
+                    "test.txt");
+
+            UIEntry entry = byName(out, "ot1");
+            assertEquals(KNOWN_RENDERER, entry.getRenderer().getName());
+            assertEquals(CombinerName.LOGICAL_OR, entry.getCombineType());
+            assertEquals(7, entry.getDefaultPriority());
+            assertTrue(entry.getEntryFlag().has(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX));
+            assertFalse(entry.getEntryFlag().has(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY));
+            assertEquals("Own", entry.getLabel());
+            // strcmp order, upper case first, with "abilities" kept once.
+            assertEquals(List.of("CHAR_SCREEN1", "EQUIPCMP_SCREEN", "abilities", "own"), categoryNames(entry));
+        });
+    }
+
+    /**
+     * {@code parse_entry_template} assigns {@code flags}, where {@code parse_entry_flags} ORs them, so a
+     * template with no flags clears the ones an existing entry had.
+     *
+     * <p>Function aTemplateWithNoFlagsClearsTheFlagsOfTheEntryItOverrides coded on 270101, commented in
+     * full on 270101.
+     */
+    @Test
+    void aTemplateWithNoFlagsClearsTheFlagsOfTheEntryItOverrides() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                        full("ot2", "", "", "", List.of(), "", "ADD", "", List.of(), List.of("TIMED_AS_AUX")),
+                        full("plain", "", "", "", List.of(), "", "ADD", "", List.of(), List.of()),
+                        full("ot2", "plain", "", "", List.of(), "", "", "", List.of(), List.of())),
+                "test.txt");
+
+        assertTrue(byName(out, "ot2").getEntryFlag().isEmpty());
+    }
+
+    /**
+     * {@code parse_entry_renderer} overwrites {@code renderer_index} on an existing entry too.
+     *
+     * <p>Function aRendererOnAnOverrideRecordReplacesTheEntrysRenderer coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void aRendererOnAnOverrideRecordReplacesTheEntrysRenderer() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                rec("or1", "stat", KNOWN_RENDERER, "ADD", ""),
+                rec("or1<INT>", "", "char_screen1_numeric_as_sign_renderer", "", "")), "test.txt");
+
+        assertEquals("char_screen1_numeric_as_sign_renderer", byName(out, "or1<INT>").getRenderer().getName());
+        assertEquals(KNOWN_RENDERER, byName(out, "or1<WIS>").getRenderer().getName());
+    }
+
+    /**
+     * {@code hatch_embryo} gives an entry with no parameter a {@code param_index} of -1, and
+     * {@code parse_entry_priority} passes that to the scheme when the entry already exists: {@code index}
+     * returns it and {@code negative_index} negates it.
+     *
+     * <p>Function aSchemeOnAnExistingEntryWithNoParameterReadsAnIndexOfMinusOne coded on 270101, commented
+     * in full on 270101.
+     */
+    @Test
+    void aSchemeOnAnExistingEntryWithNoParameterReadsAnIndexOfMinusOne() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                withPriority("sm1", ""), withPriority("sm2", ""),
+                withPriority("sm1", "index"), withPriority("sm2", "negative_index")), "test.txt");
+
+        assertEquals(-1, byName(out, "sm1").getDefaultPriority());
+        assertEquals(1, byName(out, "sm2").getDefaultPriority());
+    }
+
+    /**
+     * {@code parse_entry_category} finds a category the entry already has and points
+     * {@code last_category_index} at it, so the {@code priority:} line that follows sets that category and
+     * leaves the default alone.
+     *
+     * <p>Function anOverridePriorityLandsOnACategoryTheEntryAlreadyHas coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void anOverridePriorityLandsOnACategoryTheEntryAlreadyHas() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                        full("oc1", "", "", "", List.of("a", "b"), "element", "ADD", "", List.of(), List.of()),
+                        full("oc1<ACID>", "", "", "", List.of("a"), "", "", "5", List.of(), List.of())),
+                "test.txt");
+
+        UIEntry acid = byName(out, "oc1<ACID>");
+        assertEquals(List.of("a", "b"), categoryNames(acid));
+        assertEquals(5, acid.getCategories().get(0).getPriority());
+        assertTrue(acid.getCategories().get(0).isPrioritySet());
+        assertFalse(acid.getCategories().get(1).isPrioritySet());
+        assertEquals(0, acid.getDefaultPriority());
+    }
+
+    /**
+     * {@code ui_entry_insert} keeps {@code entries[]} in {@code strcmp} order, whatever the file order.
+     *
+     * <p>Function entriesComeBackSortedByNameNotInFileOrder coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void entriesComeBackSortedByNameNotInFileOrder() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                rec("zeta", "", "", "ADD", ""), rec("st", "stat", "", "ADD", ""),
+                rec("alpha", "", "", "ADD", "")), "test.txt");
+
+        assertEquals(List.of("alpha", "st<CON>", "st<DEX>", "st<INT>", "st<STR>", "st<WIS>", "zeta"),
+                out.stream().map(UIEntry::getName).toList());
+    }
+
+    /**
+     * {@code insert_embryo_category} puts each category in its {@code strcmp} place, for a new entry and
+     * for an existing one.
+     *
+     * <p>Function categoriesAreSortedByNameOnBothPaths coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void categoriesAreSortedByNameOnBothPaths() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                        full("cs1", "", "", "", List.of("m", "c", "Z"), "element", "ADD", "", List.of(), List.of()),
+                        full("cs1<FIRE>", "", "", "", List.of("x", "a"), "", "", "", List.of(), List.of())),
+                "test.txt");
+
+        assertEquals(List.of("Z", "c", "m"), categoryNames(byName(out, "cs1<ACID>")));
+        assertEquals(List.of("Z", "a", "c", "m", "x"), categoryNames(byName(out, "cs1<FIRE>")));
+    }
+
+    /**
+     * Accepted deviation 261102: C checks for a combiner in {@code hatch_embryo}, which runs when the next
+     * {@code name:} line arrives, so it reports line 8 here. Java names the record at fault, line 3.
+     *
+     * <p>Function aRecordWithNoCombinerIsReportedOnItsOwnLineHereWhereCReportsTheNextName coded on 270101,
+     * commented in full on 270101.
+     */
+    @Test
+    void aRecordWithNoCombinerIsReportedOnItsOwnLineHereWhereCReportsTheNextName() {
+        String message = fatalMessage(
+                new UIEntryParseRecord("nc1", "", "", "", "", List.of(), "", "", "", "", List.of(), List.of(), "", 3),
+                new UIEntryParseRecord("nc2", "", "", "", "", List.of(), "", "", "ADD", "", List.of(), List.of(), "",
+                        8));
+
+        assertEquals("UI entry starting at line: 3 of file: test.txt has no combiner", message);
+    }
+
+    /**
+     * {@code parse_entry_category} looks a name up before inserting it, so a name written twice is held
+     * once, and {@code last_category_index} points back at it for the {@code priority:} line that follows.
+     * The same holds for a new entry and for an existing one.
+     *
+     * <p>Function aCategoryRepeatedInOneRecordIsHeldOnceAndStillTakesThePriority coded on 270101,
+     * commented in full on 270101.
+     */
+    @Test
+    void aCategoryRepeatedInOneRecordIsHeldOnceAndStillTakesThePriority() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                        full("rc1", "", "", "", List.of("a", "b", "a"), "", "ADD", "5", List.of(), List.of()),
+                        full("rc2", "", "", "", List.of(), "", "ADD", "", List.of(), List.of()),
+                        full("rc2", "", "", "", List.of("a", "b", "a"), "", "", "7", List.of(), List.of())),
+                "test.txt");
+
+        for (String name : List.of("rc1", "rc2")) {
+            UIEntry entry = byName(out, name);
+            assertEquals(List.of("a", "b"), categoryNames(entry), name);
+            assertEquals(name.equals("rc1") ? 5 : 7, entry.getCategories().get(0).getPriority(), name);
+            assertTrue(entry.getCategories().get(0).isPrioritySet(), name);
+            assertFalse(entry.getCategories().get(1).isPrioritySet(), name);
+            assertEquals(0, entry.getDefaultPriority(), name);
+        }
+    }
+
+    /**
+     * C stores nothing in slots 5 to 8 at parse time, so {@code fill_out_shortened} derives them from
+     * whatever label the entry ends with. An override that renames an entry must therefore leave none of
+     * the old label's prefixes behind.
+     *
+     * <p>Function anOverrideThatRenamesAnEntryRewritesSlotsFiveToEight coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void anOverrideThatRenamesAnEntryRewritesSlotsFiveToEight() {
+        List<UIEntry> out = new UIEntryAssembler().assemble(List.of(
+                        full("rn", "", "Original label", "", List.of(), "", "ADD", "", List.of(), List.of()),
+                        full("rn", "", "Resistance", "", List.of(), "", "", "", List.of(), List.of())),
+                "test.txt");
+
+        UIEntry entry = byName(out, "rn");
+        assertEquals("Resist", entry.getShortenedLabel(5));
+        assertEquals("Resista", entry.getShortenedLabel(6));
+        assertEquals("Resistan", entry.getShortenedLabel(7));
+        assertEquals("Resistanc", entry.getShortenedLabel(8));
+    }
+
+    /**
+     * The category names of an entry, in the order it holds them.
+     *
+     * <p>Function categoryNames coded on 270101, commented in full on 270101.
+     */
+    private static List<String> categoryNames(UIEntry entry) {
+        return entry.getCategories().stream().map(UIEntryCategory::getName).toList();
     }
 }

@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.channel.parser;
@@ -103,6 +103,10 @@ import java.util.Optional;
  * trims by moving a pointer, and this returns the shorter string. The wider set is written once, in
  * the private {@code isCWhiteSpace}.
  *
+ * <p>{@link uk.co.jackoftradesltd.channel.utils.StringUtils#cutToSize(String, int)} is a text helper too, at the head of the class. It cuts a label to
+ * a number of whole characters, as C's {@code text_mbstowcs} does with the limit it is given, and
+ * {@code UIEntryAssembler} and {@code UIDataLoader} make every label cut with it.
+ *
  * <p>Three private helpers are shared by the number readers. {@code getRadix} is the front half of the
  * base 0 reading (whitespace, sign and prefix), for the five-argument {@code parseIntString} and
  * {@link #isTrue(String)}. {@code isDigit} is the one place that says which characters are digits of
@@ -138,7 +142,8 @@ import java.util.Optional;
  * dropped from the exceptions and the object-kind {@code alloc:} note corrected 261228; the unused
  * trimmers and {@code onlyCSpace} removed and {@code isDigit} described 261228; the four ways in
  * cut to two, {@code signOnly} removed and {@code refuse} described 261228; {@code isTextNumber}
- * and the other two element-flag functions added to the overview 261228).
+ * and the other two element-flag functions added to the overview 261228; {@code cutToSize} described
+ * 270101).
  */
 public class ParseUtils {
     /**

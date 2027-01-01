@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.globals;
@@ -21,10 +21,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import uk.co.jackoftradesltd.channel.directories.AngbandDirs;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
+import uk.co.jackoftradesltd.channel.utils.StringUtils;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
-import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entry.reader.UIEntryReader;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.reader.UIEntryBaseReader;
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader.UIEntryRendererReader;
@@ -182,9 +182,11 @@ public class UIDataLoader {
      * been parsed and folded into one list: fills any entry's still-empty label from its name, fills
      * out its shortened labels (see {@link #fillOutShortened(UIEntry)}), and resolves any still-unset
      * category priority to the entry's own default priority. The name is cut to
-     * {@link UIEntryAssembler#MAX_ENTRY_LABEL} (80) characters when it becomes the label, as C's
+     * {@link UIRegistry#MAX_ENTRY_LABEL} (80) characters when it becomes the label, as C's
      * {@code text_mbstowcs(label, name, MAX_ENTRY_LABEL)} cuts it; a 100-character name gives an
-     * 80-character label, and a label the data file set is left as it is. The Java form of the per-entry loop in
+     * 80-character label, and a label the data file set is left as it is. The cut is made by
+     * {@link StringUtils#cutToSize}, which counts whole characters as C counts {@code wchar_t}s, so it
+     * never splits one above {@code U+FFFF}. The Java form of the per-entry loop in
      * {@code finish_parse_ui_entry} ({@code ui-entry.c}), run over the same combined set
      * C's single {@code n_entry} covers there - both the {@code ui_entry_base.txt} placeholders and
      * the real {@code ui_entry.txt} entries - since {@code entries} here is seeded from
@@ -197,7 +199,8 @@ public class UIDataLoader {
      * where C's {@code nlabel == 0} covers both, so the label must be non-null by the time it
      * gets here.
      *
-     * <p>Function finalPass coded before 260919, commented in full on 261102.
+     * <p>Function finalPass coded before 260919, commented in full on 261102, updated on 270101 for
+     * the cut by whole characters.
      *
      * @param entries the merged entry list to finish, as {@code UIEntryAssembler} returns it, sorted
      *                by name; each entry is mutated in place
@@ -208,9 +211,8 @@ public class UIDataLoader {
 
         for (UIEntry entry : entries) {
             if (entry.getLabel().isEmpty()) {
-                String name = entry.getName();
-                int length = Math.min(name.length(), UIEntryAssembler.MAX_ENTRY_LABEL);
-                entry.setLabel(name.substring(0, length));
+                String name = StringUtils.cutToSize(entry.getName(), UIRegistry.MAX_ENTRY_LABEL);
+                entry.setLabel(name);
             }
 
             fillOutShortened(entry);
@@ -235,7 +237,8 @@ public class UIDataLoader {
      * label string is non-null and non-empty, corresponding to C's {@code nshortened[i] != 0}.
      *
      * <p>The label at index {@code i} is truncated to at most {@code i + 1} characters, C's
-     * {@code (n < i + 1) ? n : i + 1}. Indices are visited in ascending order, so a label filled at
+     * {@code (n < i + 1) ? n : i + 1}. {@link StringUtils#cutToSize} makes the cut and counts whole
+     * characters, as C's {@code n} counts {@code wchar_t}s. Indices are visited in ascending order, so a label filled at
      * a lower index is never the source for a higher one; only labels set by the data file, or the
      * full label, are.
      *
@@ -244,7 +247,8 @@ public class UIDataLoader {
      * {@code ""} there, which C leaves as {@code nshortened == 0}. C's wide-character buffer sizing
      * has no counterpart.
      *
-     * <p>Function fillOutShortened coded before 260919, commented in full on 261102.
+     * <p>Function fillOutShortened coded before 260919, commented in full on 261102, updated on 270101
+     * for the cut by whole characters.
      *
      * @param entry the entry whose shortened labels are filled in place
      */
@@ -268,8 +272,8 @@ public class UIDataLoader {
                 }
                 j++;
             }
-            int strLength = Math.min(source.length(), index + 1);
-            entry.setShortenedLabel(index, source.substring(0, strLength));
+            String newLabel = StringUtils.cutToSize(source, index + 1);
+            entry.setShortenedLabel(index, newLabel);
         }
     }
 }

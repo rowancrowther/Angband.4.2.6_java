@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.globals;
@@ -70,12 +70,12 @@ public class UIRegistry {
      */
     public static final int MAX_SHORTENED = 10;
     /**
-     * Logger for the fatal states the two lookups throw on. {@link #getUIEntry} logs one case, an
-     * unloaded registry. {@link #getUIEntryRenderer} logs two, an unloaded registry and a name with
-     * no match. Each is logged at {@code fatal} just before the throw.
+     * Logger for the one fatal state the two lookups, {@link #getUIEntry} and
+     * {@link #getUIEntryRenderer}, throw on: an unloaded registry, logged at {@code fatal} just
+     * before the throw. A name with no match is not logged here; it returns {@code null}.
      *
      * <p>Field logger coded before 260924, commented in full on 261102, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path and on 270101 for the unknown renderer.
      */
     private static final Logger logger = LogManager.getLogger();
     /**
@@ -95,16 +95,18 @@ public class UIRegistry {
      * Java form of C's {@code entries[]} array in {@code ui-entry.c}, searched by name via
      * {@code ui_entry_search}.
      *
-     * <p>It is filled in two steps: {@code UIEntryBaseAssembler} stores the base records while
-     * {@code ui_entry_base.txt} is parsed, then {@code UIEntryAssembler} seeds from that list and
-     * {@code UIDataLoader.loadUIEntries} stores the finished result. {@code null} until the first
+     * <p>It is filled in two steps: {@code UIDataLoader.loadUIEntryBases} stores the base records
+     * once {@code ui_entry_base.txt} is parsed, then {@code UIEntryAssembler} seeds from that list
+     * and {@code UIDataLoader.loadUIEntries} stores the finished result. {@code null} until the first
      * of those.
      *
-     * <p>Unlike C, whose array is kept sorted by name for a binary search, this list is in load
-     * order and is searched linearly, returning the first match; the two find the same record
-     * whenever a name is present only once.
+     * <p>C keeps its array sorted by name throughout, for a binary search. This list is in file order
+     * while it holds only the base records, and sorted by name once {@code UIEntryAssembler} has
+     * returned the finished one. It is searched linearly either way, returning the first match; the
+     * two find the same record whenever a name is present only once.
      *
-     * <p>Field uiEntries coded before 260924, commented in full on 261102.
+     * <p>Field uiEntries coded before 260924, commented in full on 261102, updated on 270101 for who
+     * stores the base records and the order of the list.
      */
     private static List<UIEntry> uiEntries;
 
@@ -158,12 +160,13 @@ public class UIRegistry {
 
     /**
      * Stores the loaded UI entries. Called twice during start-up: once by
-     * {@code UIEntryBaseAssembler} with the base-file records, and again by
+     * {@code UIDataLoader.loadUIEntryBases} with the base-file records, and again by
      * {@code UIDataLoader.loadUIEntries} with the finished list, which replaces the first. Passing
      * {@code null} puts the registry back to its unloaded state, which {@link #getUIEntry} then
      * refuses to search.
      *
-     * <p>Function setUIEntries coded before 260924, commented in full on 261102.
+     * <p>Function setUIEntries coded before 260924, commented in full on 261102, updated on 270101
+     * for who stores the base records.
      *
      * @param uiEntries the loaded UI entries
      */

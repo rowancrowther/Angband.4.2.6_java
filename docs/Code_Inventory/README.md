@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 643 files, 7308 items.
-- Checked (every one of the four boxes ticked): 302 of 643 files, 2634 of 7308 items.
+- 643 files, 7307 items.
+- Checked (every one of the four boxes ticked): 302 of 643 files, 2641 of 7307 items.
 
 ## Packages
 
@@ -79,7 +79,7 @@
 - [x] [`channel/parser`](channel_parser.md) — 7 files, 55 items
 - [x] [`channel/strings`](channel_strings.md) — 1 files, 14 items
 - [x] [`channel/uichannel`](channel_uichannel.md) — 5 files, 15 items
-- [x] [`channel/utils`](channel_utils.md) — 5 files, 112 items
+- [x] [`channel/utils`](channel_utils.md) — 5 files, 113 items
 - [x] [`channel/utils/combiners`](channel_utils_combiners.md) — 10 files, 85 items
 - [x] [`frontend`](frontend.md) — 2 files, 33 items
 - [x] [`frontend/colour`](frontend_colour.md) — 4 files, 25 items
@@ -97,7 +97,7 @@
 - [x] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [x] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
 - [x] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 21 items
-- [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 11 items
+- [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 9 items
 - [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 3 files, 28 items
 - [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
@@ -149,6 +149,12 @@
 
 ## Last merge
 
-- 10539 ticked boxes carried over onto matching items.
+- 10567 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_ui_entry_assembler.md → UIEntryAssembler.java → UIEntryAssembler.buildCategories(List\<String\>, List\<String\>, int, boolean)
+- frontend_ui_entry_assembler.md → UIEntryAssembler.java → UIEntryAssembler.assemble(List\<UIEntryParseRecord\>, String)
+- frontend_ui_entry_assembler.md → UIEntryAssembler.java → UIEntryAssembler.registerLabel(UIEntry, String, String, String)

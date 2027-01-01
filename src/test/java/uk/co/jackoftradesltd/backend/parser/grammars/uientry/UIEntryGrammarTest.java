@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser.grammars.uientry;
@@ -379,6 +379,29 @@ class UIEntryGrammarTest {
         assertFalse(errors.messages.isEmpty(), "an unterminated <TAG> must not parse");
         assertTrue(errors.messages.stream().anyMatch(m -> m.contains("'>'")),
                 () -> "expected a missing '>' error, got: " + errors.messages);
+    }
+
+    /**
+     * Accepted deviation 261102: C's {@code init_parse_ui_entry} registers {@code label1} to
+     * {@code label10}, where the grammar has only {@code label}, {@code label5} and {@code label2}.
+     *
+     * <p>Function aLabelNumberOtherThanTwoOrFiveIsASyntaxErrorHereWhereCReadsOneToTen coded on 270101,
+     * commented in full on 270101.
+     */
+    @Test
+    void aLabelNumberOtherThanTwoOrFiveIsASyntaxErrorHereWhereCReadsOneToTen() {
+        for (int number : List.of(1, 3, 4, 6, 7, 8, 9, 10)) {
+            Errors errors = new Errors();
+            parser("name:foo\nlabel" + number + ":A\n", errors).file();
+
+            assertFalse(errors.messages.isEmpty(), "label" + number + ": must not parse");
+        }
+        for (int number : List.of(2, 5)) {
+            Errors errors = new Errors();
+            parser("name:foo\nlabel" + number + ":A\n", errors).file();
+
+            assertTrue(errors.messages.isEmpty(), () -> "label" + number + ": " + errors.messages);
+        }
     }
 
     @Test

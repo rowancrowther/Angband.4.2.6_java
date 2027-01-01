@@ -2056,14 +2056,14 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
 - **Agrees:** when the first embryo was an existing entry (`exists` is true), C refuses a `parameter:` line on the second
   record, and so does Java. A repeated name that is not adjacent is an ordinary override in both.
 - **Why:** merging needs both records before the first is hatched, which does not fit the one-record-at-a-time loop. The
-  parse record also loses where each `priority:` line sat among the categories, which the merge would need (see
-  `docs/Changes_To_UIEntryAssembler.md` issues 4, 5, 10 and 15). The `#` header of `ui_entry.txt` says nothing about a
-  repeated name; C's handling is described only by a comment in `parse_entry_name`.
+  parse record also loses where each `priority:` line sat among the categories, which the merge would need.
+  The `#` header of `ui_entry.txt` says nothing about a repeated name; C's handling is described only by a comment in
+  `parse_entry_name`.
 - **Reach:** none from shipped data. Neither `ui_entry.txt` nor `ui_entry_base.txt` has two adjacent `name:` lines with
   the same name (checked 2026-11-01). Hand-edited files only.
 - **Revisit:** if a modded `ui_entry.txt` ever repeats an adjacent name, or once the parse record keeps the `priority:`
   lines in order with their categories, which makes the merge cheap.
-- **Accepted:** 2026-11-02, as item 13 of `docs/Changes_To_UIEntryAssembler.md`. Marked in the `assemble` Javadoc.
+- **Accepted:** 2026-11-02. Marked in the `assemble` Javadoc.
   Pinned in `UIEntryAssemblerTest` by
   `aParameterLineOnARepeatedNameEndsTheLoadHereWhereCAcceptsItOnANewEmbryo`,
   `aRepeatedNameAfterAParameterisedRecordMakesASeparateBareEntryHereWhereCEditsTheSameEmbryo` and
@@ -2090,7 +2090,8 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   files only, and then only the line number in the message differs.
 - **Revisit:** if the load is ever made to continue past a bad record, since the reported line and the number of
   messages would then matter.
-- **Accepted:** 2026-11-02. Marked in the `assemble` Javadoc.
+- **Accepted:** 2026-11-02. Marked in the `assemble` Javadoc. Pinned in `UIEntryAssemblerTest` by
+  `aRecordWithNoCombinerIsReportedOnItsOwnLineHereWhereCReportsTheNextName`.
 
 ### A category added to an existing entry gets a different interim priority, which the finishing pass overwrites
 
@@ -2104,12 +2105,11 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   `UIDataLoader` then replace it with the entry's final default priority. Nothing reads the interim value in between,
   including a later template copy, which carries `prioritySet=false` too.
 - **Why:** the interim value has no effect on the loaded data, and matching it needs the parse record to keep each
-  `priority:` line in order with its categories, which is the change for `docs/Changes_To_UIEntryAssembler.md` issues 10
-  and 15.
+  `priority:` line in order with its categories.
 - **Reach:** none, from shipped or hand-edited data. The difference is never visible after the load.
-- **Revisit:** if anything ever reads a category's priority before the finishing pass, or when issues 10 and 15 change
-  the parse record anyway.
-- **Accepted:** 2026-11-02, as item 4c of `docs/Changes_To_UIEntryAssembler.md`.
+- **Revisit:** if anything ever reads a category's priority before the finishing pass, or when the parse record
+  is changed to keep its directives in order.
+- **Accepted:** 2026-11-02.
 
 ### The order of `template:`, `renderer:`, `combine:`, `flags:` and `priority:` lines in a record is not kept, where C applies them in file order
 
@@ -2122,8 +2122,8 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   template always goes first and the record's own renderer, combiner, priority and flags always win or add to it.
 - **Agrees:** when `template:` is the first of those lines, which is the only order shipped data uses. The result is
   then the same in both.
-- **Why:** the parse record holds each directive as one field, not as a list in file order. Keeping the order is the
-  same change as `docs/Changes_To_UIEntryAssembler.md` issues 10 and 15.
+- **Why:** the parse record holds each directive as one field, not as a list in file order. Keeping the order means
+  reshaping the record.
 - **Reach:** none from shipped data. All 32 records in `ui_entry.txt` that have a `template:` line write it first
   (checked 2026-11-02). Hand-edited files only.
 - **Revisit:** when the parse record is changed to keep its directives in order.
@@ -2142,14 +2142,14 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   finishing pass (`UIDataLoader.fillOutShortened`) fills the other slots from the nearest longer set slot or the full
   label, as `fill_out_shortened` does.
 - **Why:** widening it means ten grammar rules, a parse record that holds a list or map of labels, and a change to the
-  `UIEntry` constructor, for no loaded record. The parse record is due a reshape for the line-order issues anyway
-  (`docs/Changes_To_UIEntryAssembler.md` issues 10 and 15), so one change can cover both. The grammar header already
-  notes the gap (no `label3`).
+  `UIEntry` constructor, for no loaded record. The parse record is due a reshape for the line order anyway,
+  so one change can cover both. The grammar header already notes the gap (no `label3`).
 - **Reach:** none from shipped data. `ui_entry.txt` uses only `label`, `label2` and `label5` (checked 2026-11-02).
   Hand-edited files only.
 - **Revisit:** if a modded `ui_entry.txt` uses `label1` or `label3` to `label10`, or when the parse record is reshaped
   for the line-order issues.
-- **Accepted:** 2026-11-02.
+- **Accepted:** 2026-11-02. Pinned in `UIEntryGrammarTest` by
+  `aLabelNumberOtherThanTwoOrFiveIsASyntaxErrorHereWhereCReadsOneToTen`.
 
 ### A `priority:` of `-2147483648` or below loads as `-2147483647`, where C clamps it to `INT_MIN`
 

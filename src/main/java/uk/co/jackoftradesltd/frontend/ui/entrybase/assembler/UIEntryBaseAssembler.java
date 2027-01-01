@@ -49,26 +49,25 @@ import java.util.Locale;
  * and the {@code combine:} name against the {@link CombinerName} enum.
  * <p>
  * Assembly is fail-fast: the first record that cannot be resolved ends the
- * load, and nothing is skipped. An unknown renderer name makes
- * {@link UIRegistry#getUIEntryRenderer} throw an {@link IllegalArgumentException};
- * an unknown combiner or flag name, a repeated name carrying a parameter, or a
- * record with no combiner throws a {@link DataFileParseException} naming the file
- * (and, for the combiner and flag, the record's line).
+ * load, and nothing is skipped. An unknown renderer, combiner or flag name, a
+ * repeated name carrying a parameter, or a record with no combiner throws a
+ * {@link DataFileParseException} naming the file (and, for the renderer, combiner
+ * and flag, the record's line).
  *
  * <p>Class UIEntryBaseAssembler coded before 260920, commented in full on 260922, updated on 261105
- * for the removal of the soft-error path.
+ * for the removal of the soft-error path and on 270101 for the unknown renderer.
  *
  * @author Rowan Crowther
  */
 public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, List<UIEntry>> {
     /**
-     * Logger for the fatal states this class throws on: an unknown combiner or flag name in
+     * Logger for the fatal states this class throws on: an unknown renderer, combiner or flag name in
      * {@link #assemble}, and, in {@code parseEachEntry}, an override record whose parameter is
      * non-null or a record with no combiner. Each is logged at {@code fatal} just before its
      * {@link DataFileParseException}, standing in for C's {@code quit()}/{@code assert}.
      *
      * <p>Field logger coded before 260920, commented in full on 260920, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path and on 270101 for the unknown renderer.
      */
     private static final Logger logger = LogManager.getLogger();
 
@@ -83,13 +82,14 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
      * returned.
      *
      * <p>Function assemble coded before 260920, commented in full on 260922, updated on 261105 for
-     * the removal of the soft-error path and on 261229 for the strict combiner lookup.
+     * the removal of the soft-error path, on 261229 for the strict combiner lookup and on 270101 for
+     * the unknown renderer.
      *
      * @param records  the raw template records produced by the grammar
      * @param filename the file the records were read from, named in every error message
      * @return the assembled {@link UIEntry} templates, in source order
-     * @throws IllegalArgumentException if a renderer name matches no loaded renderer
-     * @throws DataFileParseException   if a combine or flag name is unknown, or
+     * @throws IllegalArgumentException if the renderers have not been loaded
+     * @throws DataFileParseException   if a renderer, combine or flag name is unknown, or
      *                                  {@code parseEachEntry} refuses the record
      */
     @Override

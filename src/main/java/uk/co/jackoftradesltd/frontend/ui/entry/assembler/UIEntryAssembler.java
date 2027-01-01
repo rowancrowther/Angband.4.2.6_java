@@ -29,6 +29,7 @@ import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseUtils;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.channel.utils.FlagView;
+import uk.co.jackoftradesltd.channel.utils.StringUtils;
 import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
@@ -67,14 +68,15 @@ import java.util.List;
  * {@code resist_ui_compact_0} fanned out, so all thirteen take this branch (see
  * {@code docs/precis/260920.md}, "Correction: the create path is not the common case").
  * <p>
- * Assembly is fail-fast: a record whose parameter, combiner, template, priority or flags cannot
- * be resolved ends the load with a {@link DataFileParseException}, as a failed {@code parse_entry_*}
- * callback ends {@code parse_file} in C. A renderer that cannot be found ends it too, but with the
- * {@link IllegalArgumentException} that {@link UIRegistry#getUIEntryRenderer} throws, so the
- * {@code renderer == null} branch in {@link #assemble} is never reached.
+ * Assembly is fail-fast: a record whose parameter, renderer, combiner, template, priority or flags
+ * cannot be resolved ends the load with a {@link DataFileParseException}, as a failed
+ * {@code parse_entry_*} callback ends {@code parse_file} in C. A renderer registry that was never
+ * loaded is a start-up fault rather than a bad record, and {@link UIRegistry#getUIEntryRenderer}
+ * throws an {@link IllegalArgumentException} for it.
  * <p>
  * The label directives are cut as C cuts them: {@code label} to {@code MAX_ENTRY_LABEL} (80)
- * characters, {@code label2} to 2 and {@code label5} to 5. {@link #registerLabel} stores the explicit
+ * characters, {@code label2} to 2 and {@code label5} to 5. Every cut goes through {@link StringUtils#cutToSize},
+ * which counts whole characters as C counts {@code wchar_t}s. {@link #registerLabel} stores the explicit
  * shortened labels and the prefixes of the full label; the slots left empty are filled in the
  * finishing pass, as {@code fill_out_shortened} does in C.
  * <p>
@@ -87,32 +89,22 @@ import java.util.List;
  * {@code priority:} of {@code -2147483648} or below loading as {@code -2147483647}.
  *
  * <p>Class UIEntryAssembler coded before 260922, commented in full on 261102, updated on 261105 for
- * the removal of the soft-error path.
+ * the removal of the soft-error path and on 270101 for the unknown renderer and the label cuts.
  *
  * @author Rowan Crowther
  */
 public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEntry>> {    
     /**
      * Logger for every fatal state this assembler throws a {@link DataFileParseException} on: an illegal
-     * parameter, combiner, flag, priority or template, a pre-existing parameterized name, a new entry
-     * with no combiner, and an override record whose incoming entry still carries a stat or element
-     * parameter. Each mirrors a failed {@code parse_entry_*} callback, or a C
-     * {@code quit()}/{@code assert}, that ends the load. An unknown renderer is logged and thrown by
-     * {@link UIRegistry#getUIEntryRenderer} instead, so this logger never sees it.
+     * parameter, renderer, combiner, flag, priority or template, a pre-existing parameterized name, a
+     * new entry with no combiner, and an override record whose incoming entry still carries a stat or
+     * element parameter. Each mirrors a failed {@code parse_entry_*} callback, or a C
+     * {@code quit()}/{@code assert}, that ends the load.
      *
      * <p>Field logger coded before 260922, commented in full on 261102, updated on 261105 for the
-     * removal of the soft-error path.
+     * removal of the soft-error path and on 270101 for the unknown renderer.
      */
     private final static Logger logger = LogManager.getLogger();
-
-    /**
-     * The longest {@code label:} text kept, in characters - the Java form of C's {@code MAX_ENTRY_LABEL}
-     * ({@code ui-entry.c}), the limit {@code parse_entry_label} passes to {@code text_mbstowcs}.
-     * Text past it is dropped without an error.
-     *
-     * <p>Field MAX_ENTRY_LABEL coded before 261102, commented in full on 261102.
-     */
-    public final static int MAX_ENTRY_LABEL = 80;
 
     /**
      * The name of the file being assembled, set at the top of {@link #assemble} and quoted in every
@@ -122,21 +114,6 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * <p>Field filename coded before 261102, commented in full on 261102.
      */
     private String filename;
-
-    /**
-     * The in-progress {@link UIEntryEmbryo} for the record currently being folded by
-     * {@link #parseEachEntry(List, UIEntry, int, List)}'s create path - the Java form of C's
-     * {@code struct embryonic_ui_entry} ({@code ui-entry.c}) while a parser works through
-     * one record's directives. Reassigned (never read back across calls) by the create path each time
-     * {@link #parseEachEntry} folds in an entry whose name is not already in the registry - once per
-     * expanded value for a {@code parameter:} record - and reset to {@code null} at the top of
-     * {@link #assemble}; left unused by the override path, which mutates the existing {@link UIEntry}
-     * directly instead. Being static, it is shared across assembler instances, so the class is not
-     * safe to run concurrently.
-     *
-     * <p>Field embryo coded before 260922, commented in full on 261102.
-     */
-    private static UIEntryEmbryo embryo;
 
     /**
      * Builds the resolved category list for one {@link UIEntryParseRecord}, splitting on where the
@@ -162,28 +139,33 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * itself is not the value C holds in between; nothing reads it before the finishing pass (see "A
      * category added to an existing entry gets a different interim priority" in
      * {@code docs/Accepted_Deviations.md}).
+     * <p>
+     * A name written on two {@code category:} lines comes back twice, where C's
+     * {@code parse_entry_category} looks the name up and keeps one. {@link #parseEachEntry} folds
+     * them by name, on both the create and the override path, so no entry ends up with a category
+     * twice. The priority stays with the right one: it is on the last {@code before} element, which
+     * the create path copies onto the category already added under that name.
+     *
+     * <p>Function buildCategories coded before 260922, commented in full on 270101.
      *
      * @param before          category names seen before the record's priority (if any) took effect
      * @param after           category names seen after the record's priority took effect
-     * @param priority        the record's resolved numeric priority
-     * @param defaultPriority the priority given to every {@code before} category except the last;
-     *                        always {@code 0} at the call sites, and moot regardless since
-     *                        {@code prioritySet=false} means the finishing pass overwrites it
+     * @param priority        the record's numeric priority, or this stat's or element's number under
+     *                        an {@code index} or {@code negative_index} scheme; 0 if there is no
+     *                        {@code priority:} line
      * @param priorityFound   {@code true} if the record had a {@code priority:} line, which is what
      *                        makes the last {@code before} category carry {@code priority} with
      *                        {@code prioritySet=true}
      * @return the resolved category list, in {@code before} then {@code after} order
-     *
-     * <p>Function buildCategories coded before 260922, commented in full on 261102.
      */
     private static List<UIEntryCategory> buildCategories(List<String> before, List<String> after, int priority,
-                                                         int defaultPriority, boolean priorityFound) {
+                                                         boolean priorityFound) {
         List<UIEntryCategory> categories = new ArrayList<>();
         for (int index = 0; index < before.size(); index++) {
             if (index == before.size() - 1 && priorityFound) {
                 categories.add(new UIEntryCategory(before.get(index), priority, true));
             } else {
-                categories.add(new UIEntryCategory(before.get(index), defaultPriority, false));
+                categories.add(new UIEntryCategory(before.get(index), 0, false));
             }
         }
         for (String category : after) categories.add(new UIEntryCategory(category, priority, false));
@@ -194,11 +176,9 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
     /**
      * Resolve each {@link UIEntryParseRecord} into one or more {@link UIEntry}
      * objects and fold them into the shared list, throwing a {@link DataFileParseException} on the
-     * first record whose present fields fail to resolve (an unknown {@code parameter:}, combiner,
-     * template or flag, a {@code priority:} that is neither {@code index},
-     * {@code negative_index} nor a signed decimal, or a new entry with no combiner). An unknown
-     * renderer also ends the load, through the {@link IllegalArgumentException} that
-     * {@link UIRegistry#getUIEntryRenderer} throws. A
+     * first record whose present fields fail to resolve (an unknown {@code parameter:}, renderer,
+     * combiner, template or flag, a {@code priority:} that is neither {@code index},
+     * {@code negative_index} nor a signed decimal, or a new entry with no combiner). A
      * {@code priority:} number may be preceded by whitespace (space, tab, form feed, newline, carriage
      * return or vertical tab - the set {@code strtol} skips, so {@code " 5"} loads as 5), but is refused
      * if anything but digits follows the sign, trailing whitespace included, as
@@ -209,8 +189,10 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * Most records yield a single entry; a {@code parameter:stat}
      * record yields one per player stat and a {@code parameter:element} record one per element
      * (see the class comment on expansion). Each entry's {@code label}, {@code label2} and
-     * {@code label5} are cut to 80, 2 and 5 characters, and its shortened-label slots are
-     * filled by {@link #registerLabel}.
+     * {@code label5} are cut to 80, 2 and 5 characters by {@link StringUtils#cutToSize}, and its
+     * shortened-label slots are filled by {@link #registerLabel}. A stat or element entry whose
+     * record has no {@code label:} line takes the stat or element name as its label, as
+     * {@code hatch_embryo} gives it.
      * Unlike the {@code parameter:element} loop, which threads its resolved
      * {@link ElementEnum} straight through the {@link UIEntry} constructor's
      * {@code parameter} argument, the {@code UIEntry} constructor has no slot for a
@@ -218,19 +200,9 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * {@link UIEntry#setStatParameter(int)} - the Java form of C's
      * {@code entry->param_index = i} assignment in {@code hatch_embryo}'s
      * parameterized-name loop ({@code ui-entry.c}). Without it, every
-     * per-stat entry silently carries Java's default {@code int} value ({@code 0},
-     * STR's index) regardless of which of the five stats it actually is - found and
-     * fixed 260922, once a regression test for the override-path fix below caught it.
-     *
-     * @param records  the raw parse records, in file order, from the grammar.
-     * @param filename the file being assembled, quoted in every error message
-     * @return the entries seeded from {@link UIRegistry#getUIEntries()} (the
-     * {@code ui_entry_base.txt} placeholders) plus every entry created from the records, sorted by
-     * name as C's {@code entries[]} is - the per-stat entries of an expanded {@code parameter:stat}
-     * record are therefore not kept where that record sat
-     * @throws DataFileParseException on the first record that cannot be resolved, or whose
-     *                                {@code parameter:} names an entry that already exists
-     * @throws IllegalArgumentException if a {@code renderer:} names no loaded renderer
+     * per-stat entry would keep {@link UIEntry}'s starting value of {@code -1}, which means "no
+     * parameter", whichever of the five stats it is - found and fixed 260922, once a regression
+     * test for the override path in {@link #parseEachEntry} caught it.
      *
      * <p><b>Accepted deviation (261102):</b> a record that repeats the previous record's name
      * is resolved on its own here, where C's {@code parse_entry_name} returns at once and the second
@@ -263,15 +235,24 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * always applied first (see {@link #parseEachEntry}). See "UI entry" in
      * {@code docs/Accepted_Deviations.md}.
      *
-     * <p>Function assemble coded before 260922, commented in full on 261102, updated on 261105 for
-     * the removal of the soft-error path.
+     * <p>Function assemble coded before 260922, commented in full on 270101.
+     *
+     * @param records  the raw parse records, in file order, from the grammar.
+     * @param filename the file being assembled, quoted in every error message
+     * @return the entries seeded from {@link UIRegistry#getUIEntries()} (the
+     * {@code ui_entry_base.txt} placeholders) plus every entry created from the records, sorted by
+     * name as C's {@code entries[]} is. The order is therefore not the file's, and the entries of a
+     * {@code parameter:stat} record sort as CON, DEX, INT, STR, WIS, not in stat order
+     * @throws DataFileParseException on the first record that cannot be resolved, or whose
+     *                                {@code parameter:} names an entry that already exists
+     * @throws IllegalArgumentException if a record has a {@code renderer:} line and the renderers
+     *                                  have not been loaded
      */
     @Override
     public List<UIEntry> assemble(@NotNull List<UIEntryParseRecord> records,
                                   @NotNull String filename) {
         this.filename = filename;
         List<UIEntry> results = new ArrayList<>(UIRegistry.getUIEntries());
-        embryo = null;
 
         for (UIEntryParseRecord record : records) {
             boolean priorityFound = !record.priority().isEmpty();
@@ -303,23 +284,16 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             if (record.combine().isEmpty())
                 combinerName = CombinerName.NONE;
             else {
-                try {
-                    combinerName = CombinerName.valueOf(record.combine());
-                    if (combinerName == CombinerName.NONE) {
-                        String message = "UI entry starting at line: " + line + " of file: " + filename + " has " +
-                                "an illegal sentinel combiner name value: " + record.combine();
-                        logger.fatal(message);
-                        throw new DataFileParseException(message);
-                    }
-                } catch (IllegalArgumentException e) {
+                combinerName = CombinerName.lookupStrictNoSentinel(record.combine());
+                if (combinerName == null) {
                     String message = "UI entry starting at line: " + line + " of file: " + filename + " has " +
                             "an illegal combiner name value: " + record.combine();
-                    logger.fatal(message, e);
+                    logger.fatal(message);
                     throw new DataFileParseException(message);
                 }
             }
 
-            // Check for existance
+            // Check for existence
             UIEntry existingEntry = results.stream().filter(r -> r.getName().equals(name))
                     .findFirst().orElse(null);
 
@@ -368,8 +342,8 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             String label = record.label();
             String label5 = record.label5();
             String label2 = record.label2();
-            List<String> categoriesNames1 = record.categoriesBeforePriority();
-            List<String> categoriesNames2 = record.categoriesAfterPriority();
+            List<String> categoriesBefore = record.categoriesBeforePriority();
+            List<String> categoriesAfter = record.categoriesAfterPriority();
             UIEntry template;
             if (record.template().isEmpty())
                 template = null;
@@ -393,18 +367,17 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                     };
                     String statStr = HelperFunctions.stats[i];
                     List<UIEntryCategory> categories =
-                            buildCategories(categoriesNames1, categoriesNames2, newPriorityNum, 0, priorityFound);
+                            buildCategories(categoriesBefore, categoriesAfter, newPriorityNum, priorityFound);
                     String newLabel = record.label();
                     if (record.label().isEmpty())
                         newLabel = statStr;
-                    int labelLength = Math.min(MAX_ENTRY_LABEL, newLabel.length());
-                    newLabel = newLabel.substring(0, labelLength);
+                    newLabel = StringUtils.cutToSize(newLabel, UIRegistry.MAX_ENTRY_LABEL);
                     UIEntry entry = new UIEntry(name + "<" + statStr + ">", template, parameter, statElemType,
                             renderer, combinerName, categories, newPriorityNum, priorityStr,
                             flag, desc, newLabel, label5, label2);
                     registerLabel(entry, newLabel, label5, label2);
-                    // The constructor has no stat-index slot (unlike elementParameter above);
-                    // stamp it directly so an override merge (parseEachEntry) can later resolve
+                    // The constructor takes an element as its parameter argument but has no slot for
+                    // a stat index; stamp it directly so an override merge (parseEachEntry) can later resolve
                     // an index/negative_index priority scheme against it.
                     entry.setStatParameter(i);
                     if (!parseEachEntry(results, entry, line, record.categoriesBeforePriority())) {
@@ -421,6 +394,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                         continue;
 
                     int newPriorityNum;
+                    // C's element_names[] has no row for ELEM_NONE, so C's index is one less than ordinal().
                     int indexNum = elementEnum.ordinal() - 1;
                     newPriorityNum = switch (priorityStr) {
                         case "negative_index" -> -indexNum;
@@ -429,12 +403,11 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                         default -> priorityNum;
                     };
                     List<UIEntryCategory> categories =
-                            buildCategories(categoriesNames1, categoriesNames2, newPriorityNum, 0, priorityFound);
+                            buildCategories(categoriesBefore, categoriesAfter, newPriorityNum, priorityFound);
                     String newLabel = label;
                     if (record.label().isEmpty())
                         newLabel = elementEnum.name().substring(5);
-                    int newLabelLength = Math.min(MAX_ENTRY_LABEL, newLabel.length());
-                    newLabel = newLabel.substring(0, newLabelLength);
+                    newLabel = StringUtils.cutToSize(newLabel, UIRegistry.MAX_ENTRY_LABEL);
                     UIEntry entry = new UIEntry(name + "<" + elementEnum.name().substring(5) + ">",
                             template, elementEnum, statElemType, renderer, combinerName,
                             categories, newPriorityNum, priorityStr, flag, desc, newLabel, label5, label2);
@@ -449,10 +422,9 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                 }
             } else {
                 List<UIEntryCategory> categories
-                        = buildCategories(categoriesNames1, categoriesNames2, priorityNum, 0, priorityFound);
-                
-                int labelLength = Math.min(MAX_ENTRY_LABEL, label.length());
-                label = label.substring(0, labelLength);
+                        = buildCategories(categoriesBefore, categoriesAfter, priorityNum, priorityFound);
+
+                label = StringUtils.cutToSize(label, UIRegistry.MAX_ENTRY_LABEL);
                 
                 UIEntry entry = new UIEntry(name, template, parameter, statElemType,
                         renderer, combinerName, categories,
@@ -509,15 +481,15 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * {@code hatch_embryo} does. Carrying the record's flags onto the blank entry was fixed 260929: it
      * had been dropping them, which lost {@code TIMED_AS_AUX} on all thirteen
      * {@code resist_ui_compact_0<TAG>} entries. The categories were already given their resolved priority by
-     * {@link #buildCategories(List, List, int, int, boolean)} before this method ever sees them; the
+     * {@link #buildCategories(List, List, int, boolean)} before this method ever sees them; the
      * blank entry's default priority is the record's priority only when no category came before the
      * {@code priority:} line, and 0 otherwise. The blank entry's constructor carries across {@code entry}'s
      * resolved element parameter directly, but has no slot for a stat index, so
      * {@link UIEntry#getStatParameter()} is copied across separately with
      * {@link UIEntry#setStatParameter(int)} - without it, an override targeting a stat-parameterized
-     * entry (see the {@code existing.getStatParameter()} read in the override path) would resolve against the
-     * wrong (default {@code 0}) index; found and fixed 260922 via {@code assemble}'s
-     * {@code parameter:stat} loop.
+     * entry (see the {@code existing.getStatParameter()} read in the override path) would resolve against
+     * {@code -1}, the unset value, and not the stat's index; found and fixed 260922 via
+     * {@code assemble}'s {@code parameter:stat} loop.
      * <p>
      * Where the two paths agree with C:
      * <ul>
@@ -541,6 +513,9 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * added to an existing entry carries a different placeholder priority than C's until the finishing
      * pass overwrites it. Both are recorded under "UI entry" in {@code docs/Accepted_Deviations.md}.
      *
+     * <p>Function parseEachEntry coded before 260922, commented in full on 261102, updated on 270101
+     * for the unset stat index.
+     *
      * @param results                  the shared entry list being built up across all of {@code ui_entry.txt} (seeded
      *                                 from the registry's existing entries, including the {@code ui_entry_base.txt}
      *                                 placeholders); mutated in place
@@ -555,8 +530,6 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * it for having no combiner, in which case nothing is added to {@code results}
      * @throws DataFileParseException if the override path is given an entry that still carries a stat
      *                                or element parameter
-     *
-     * <p>Function parseEachEntry coded before 260922, commented in full on 261102.
      */
     private boolean parseEachEntry(List<UIEntry> results, UIEntry entry, int line, List<String> categoriesBeforePriority) {
         UIEntry existing = results.stream()
@@ -597,7 +570,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             if (entry.getLabel() != null && !entry.getLabel().isEmpty())
                 existing.setLabel(entry.getLabel());
 
-            for (int index = 0; index < 10; index++) {
+            for (int index = 0; index < UIRegistry.MAX_SHORTENED; index++) {
                 if (entry.getShortenedLabel(index) != null && !entry.getShortenedLabel(index).isEmpty())
                     existing.setShortenedLabel(index, entry.getShortenedLabel(index));
             }
@@ -614,27 +587,22 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             }
 
             for (UIEntryCategory cat : entry.getCategories()) {
-                UIEntryCategory category = null;
                 if (existing.getCategories().stream().
                         noneMatch(c -> c.getName().equals(cat.getName()))) {
+                    // Accepted deviation: C's interim priority can differ here, but the finishing pass
+                    // overwrites it in both, as prioritySet is false.
                     int priorityNum = (entry.getPriorityString() == null || entry.getPriorityString().isEmpty())
                             ? existing.getDefaultPriority() : 0;
-                    category = new UIEntryCategory(cat.getName(),
+                    UIEntryCategory category = new UIEntryCategory(cat.getName(),
                             priorityNum, false);
                     existing.getCategories().add(category);
-                } else {
-                    category = existing.getCategories().stream()
-                            .filter(c -> c.getName().equals(cat.getName()))
-                            .findFirst().orElse(null);
                 }
-                if (!categoriesBeforePriority.isEmpty()) {
-                    String nameToCheck = categoriesBeforePriority.getLast();
-                    lastCategory = existing.getCategories().stream()
-                            .filter(c -> c.getName().equals(nameToCheck))
-                            .findFirst().orElse(null);
-                } else {
-                    lastCategory = null;
-                }
+            }
+            if (!categoriesBeforePriority.isEmpty()) {
+                String nameToCheck = categoriesBeforePriority.getLast();
+                lastCategory = existing.getCategories().stream()
+                        .filter(c -> c.getName().equals(nameToCheck))
+                        .findFirst().orElse(null);
             }
             
             existing.getCategories().sort(Comparator.comparing(UIEntryCategory::getName));
@@ -642,6 +610,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             String scheme = entry.getPriorityString();
             int value;
             if (scheme.equals("negative_index") || scheme.equals("index")) {
+                // C's param_index for an entry with no parameter: index gives -1, negative_index gives 1.
                 int parmIndex = -1;
                 if (existing.getStatOrElement() == StatElemType.ELEMENT) {
                     parmIndex = existing.getParameter().ordinal() - 1;
@@ -667,6 +636,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             // Create path
             Flag<ChannelEntryFlag> entryFlags = new Flag<>(ChannelEntryFlag.class);
             entryFlags.copyFrom(entry.getEntryFlag());
+            // A priority: line after a category belongs to that category, so the entry's default stays 0.
             int catPriorityToPass = entry.getPriorityNum();
             if (!categoriesBeforePriority.isEmpty())
                 catPriorityToPass = 0;
@@ -677,7 +647,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             // stat index; copy it separately so a later override merge resolves against it correctly.
             blank.setStatParameter(entry.getStatParameter());
 
-            embryo = new UIEntryEmbryo(blank, new ArrayList<>());
+            UIEntryEmbryo embryo = new UIEntryEmbryo(blank, new ArrayList<>());
 
             UIEntry template = entry.getTemplate();
             if (template != null) {
@@ -710,7 +680,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                 embryo.getUiEntry().setCombinerType(entry.getCombineType());
             if (entry.getLabel() != null)
                 embryo.getUiEntry().setLabel(entry.getLabel());
-            for (int index = 0; index < 10; index++) {
+            for (int index = 0; index < UIRegistry.MAX_SHORTENED; index++) {
                 if (entry.getShortenedLabel(index) != null)
                     embryo.getUiEntry().setShortenedLabel(index, entry.getShortenedLabel(index));
             }
@@ -745,8 +715,10 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
     
     /**
      * Stores the shortened labels a record gives an entry, cutting {@code label5} to 5 characters and
-     * {@code label2} to 2 as {@code parse_entry_shortened_label} cuts them with its limit of N. The
-     * Java form of that callback, run once per record on the finished {@link UIEntry}.
+     * {@code label2} to 2 as {@code parse_entry_shortened_label} cuts them with its limit of N. Each
+     * cut is made by {@link StringUtils#cutToSize}, so no slot ever holds half a character. The
+     * Java form of that callback, run once on each {@link UIEntry} {@link #assemble} builds, so once
+     * per stat or element for a {@code parameter:} record, before the entry is folded into the list.
      * <p>
      * Slots are indexed by length minus one, as {@link UIEntry#setShortenedLabel(int, String)} takes
      * them:
@@ -763,39 +735,43 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
      * {@code fill_out_shortened} does, so an absent {@code label5} leaves slots 2 to 4 to be derived
      * from the label. Slot 9 (10 characters) is left unset and filled the same way.
      * <p>
+     * C's callback stores only the slot its directive names, so slots 1 and 4 here; the other slots
+     * stay unset until {@code fill_out_shortened}. Filling slots 0, 2, 3 and 5 to 8 this early ends
+     * in the same text. That holds on the override path too: a new {@code label:} rewrites slots 5
+     * to 8, and an empty source stores {@code ""}, which {@link #parseEachEntry} does not copy over
+     * an existing slot.
+     * <p>
      * The full label itself is not cut here; {@link #assemble} cuts it to {@code MAX_ENTRY_LABEL}
      * before the entry is built. {@code label5} and {@code label2} are reassigned locally, so the
      * caller's copies are unchanged.
      *
-     * <p>Function registerLabel coded on 261102, commented in full on 261102.
+     * <p>Function registerLabel coded on 261102, commented in full on 270101.
      *
      * @param entry  the entry whose shortened labels are set; its slots 0 to 8 are overwritten
-     * @param label  the entry's full label, already cut, which slots 5 to 8 are prefixes of
+     * @param label  the text slots 5 to 8 are prefixes of: the entry's cut label for a stat or plain
+     *               entry, and the record's uncut {@code label:} text for an element entry, which is
+     *               {@code ""} if it had none. Cut or not gives the same slots, as the longest
+     *               prefix taken is 9 characters
      * @param label5 the record's {@code label5:} text, or {@code ""} if it had none
      * @param label2 the record's {@code label2:} text, or {@code ""} if it had none
      */
     private void registerLabel(UIEntry entry, String label, String label5, String label2) {
         for (int index = 8; index >= 5; index--) {
-            int currLength = Math.min(label.length(), index + 1);
-            String currLabel = label.substring(0, currLength);
+            String currLabel = StringUtils.cutToSize(label, index + 1);
             entry.setShortenedLabel(index, currLabel);
         }
         if (!label5.isEmpty()) {
-            int l5Length = Math.min(label5.length(), 5);
-            label5 = label5.substring(0, l5Length);
+            label5 = StringUtils.cutToSize(label5, 5);
         }
         for (int index = 4; index >= 2; index--) {
-            int currLength = Math.min(label5.length(), index + 1);
-            String currLabel = label5.substring(0, currLength);
+            String currLabel = StringUtils.cutToSize(label5, index + 1);
             entry.setShortenedLabel(index, currLabel);
         }
         if (!label2.isEmpty()) {
-            int l2Length = Math.min(label2.length(), 2);
-            label2 = label2.substring(0, l2Length);
+            label2 = StringUtils.cutToSize(label2, 2);
         }
         for (int index = 1; index >= 0; index--) {
-            int currLength = Math.min(label2.length(), index + 1);
-            String currLabel = label2.substring(0, currLength);
+            String currLabel = StringUtils.cutToSize(label2, index + 1);
             entry.setShortenedLabel(index, currLabel);
         }
     }

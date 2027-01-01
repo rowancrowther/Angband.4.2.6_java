@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
@@ -35,20 +35,29 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * read back from it, and no two fields alias each other.
  *
  * <p>In the same package as {@link SidebarModel} so the package-private setters can be exercised
- * directly, without going through {@link RedrawRouter}, which has its own test. Covers the HP/SP
- * pair and the title/race/class/name quartet the same way: a value written to one field is the
- * value read back from it, and no field disturbs another.
+ * directly, without going through {@link RedrawRouter}, which has its own test. Covers the HP and
+ * SP pairs, title, race, class and full name, the shapechanged, wizard and winner flags, shape
+ * name, the level pair, gold, armour class, the equipment row and the stat arrays with their index
+ * guard. It also covers the tracked monster's fields, the speed and depth figures, experience, and
+ * the values the HP and SP rows are coloured and hidden by.
+ *
+ * <p>What is drawn from these fields is checked elsewhere, by the tests that send their messages:
+ * {@link RedrawRouterTest}, {@code HpSpRowsTest}, {@code HealthBarTest}, {@code SpeedRowTest} and
+ * {@code DepthRowTest}.
  *
  * <p>Class SidebarModelTest coded on 260926, commented in full on 260928, updated on 261227 for the
- * armour class held as two figures.
+ * armour class held as two figures, coverage corrected and widened on 270101.
  *
  * @author Rowan Crowther
  */
 class SidebarModelTest {
 
     /**
-     * The model's state before this test ran, since all four fields are static and shared across
-     * the whole suite.
+     * The model's state before this test ran: this field and the saved ones below it. Every field
+     * of the model is static and shared across the whole suite, so each one these tests write is put
+     * back afterwards.
+     *
+     * <p>Field savedCurrentHp coded before 270101, commented in full on 270101.
      */
     private int savedCurrentHp;
     private int savedMaxHp;
@@ -71,6 +80,20 @@ class SidebarModelTest {
     private int[] savedCurrentStats;
     private int[] savedMaxStats;
     private int[] savedUseStats;
+    private boolean[] savedMonsterFlags;
+    private int savedMonHealth;
+    private int savedMonMaxHealth;
+    private int savedSpeed;
+    private boolean savedEffectiveSpeed;
+    private int savedEnergy;
+    private int savedEnergyNormal;
+    private int savedDepth;
+    private long savedExperience;
+    private long savedMaxXp;
+    private long savedXpToLevel;
+    private int savedHpWarn;
+    private boolean savedMagic;
+    private int savedFirstSpell;
 
     @BeforeEach
     void saveModel() {
@@ -100,6 +123,20 @@ class SidebarModelTest {
             savedMaxStats[index] = SidebarModel.getMaxStat(index);
             savedUseStats[index] = SidebarModel.getUseStat(index);
         }
+        savedMonsterFlags = monsterFlags();
+        savedMonHealth = SidebarModel.getMonHealth();
+        savedMonMaxHealth = SidebarModel.getMonMaxHealth();
+        savedSpeed = SidebarModel.getPlayerSpeed();
+        savedEffectiveSpeed = SidebarModel.getPlayerEffectiveSpeed();
+        savedEnergy = SidebarModel.getEnergy();
+        savedEnergyNormal = SidebarModel.getEnergyNormal();
+        savedDepth = SidebarModel.getPlayerDepth();
+        savedExperience = SidebarModel.getExperience();
+        savedMaxXp = SidebarModel.getMaxXp();
+        savedXpToLevel = SidebarModel.getXpToLevel();
+        savedHpWarn = SidebarModel.getPlayerOptHPWarn();
+        savedMagic = SidebarModel.hasMagic();
+        savedFirstSpell = SidebarModel.getFirstSpell();
     }
 
     @AfterEach
@@ -126,6 +163,57 @@ class SidebarModelTest {
             SidebarModel.setCurrentStat(index, savedCurrentStats[index]);
             SidebarModel.setMaxStat(index, savedMaxStats[index]);
             SidebarModel.setUseStat(index, savedUseStats[index]);
+        }
+        for (int flag = 0; flag < savedMonsterFlags.length; flag++)
+            setMonsterFlag(flag, savedMonsterFlags[flag]);
+        SidebarModel.setMonHealth(savedMonHealth);
+        SidebarModel.setMonMaxHealth(savedMonMaxHealth);
+        SidebarModel.setPlayerSpeed(savedSpeed);
+        SidebarModel.setPlayerEffectiveSpeed(savedEffectiveSpeed);
+        SidebarModel.setEnergy(savedEnergy);
+        SidebarModel.setEnergyNormal(savedEnergyNormal);
+        SidebarModel.setPlayerDepth(savedDepth);
+        SidebarModel.setExperience(savedExperience);
+        SidebarModel.setMaxXp(savedMaxXp);
+        SidebarModel.setXpToLevel(savedXpToLevel);
+        SidebarModel.setPlayerOptHPWarn(savedHpWarn);
+        SidebarModel.setMagic(savedMagic);
+        SidebarModel.setFirstSpell(savedFirstSpell);
+    }
+
+    /**
+     * The model's ten monster-bar flags, in the order C's {@code monster_health_attr} and
+     * {@code prt_health_aux} ({@code [C] ui-display.c}) bring them in: tracked, visible, the seven
+     * monster timers from fear to hold, and last the player's hallucination.
+     *
+     * <p>Function monsterFlags coded on 270101, commented in full on 270101.
+     */
+    private static boolean[] monsterFlags() {
+        return new boolean[]{
+                SidebarModel.monExists(), SidebarModel.isMonVisible(), SidebarModel.isMonFeared(),
+                SidebarModel.isMonDisen(), SidebarModel.isMonCommand(), SidebarModel.isMonConf(),
+                SidebarModel.isMonStunned(), SidebarModel.isMonSlept(), SidebarModel.isMonHeld(),
+                SidebarModel.isPlayerTmdImage()};
+    }
+
+    /**
+     * Writes one of the ten flags, numbered by its place in {@link #monsterFlags()}.
+     *
+     * <p>Function setMonsterFlag coded on 270101, commented in full on 270101.
+     */
+    private static void setMonsterFlag(int flag, boolean value) {
+        switch (flag) {
+            case 0 -> SidebarModel.setMonExists(value);
+            case 1 -> SidebarModel.setMonVisible(value);
+            case 2 -> SidebarModel.setMonFeared(value);
+            case 3 -> SidebarModel.setMonDisen(value);
+            case 4 -> SidebarModel.setMonCommand(value);
+            case 5 -> SidebarModel.setMonConf(value);
+            case 6 -> SidebarModel.setMonStunned(value);
+            case 7 -> SidebarModel.setMonSlept(value);
+            case 8 -> SidebarModel.setMonHeld(value);
+            case 9 -> SidebarModel.setPlayerTmdImage(value);
+            default -> throw new IllegalArgumentException("No monster flag " + flag);
         }
     }
 
@@ -156,8 +244,10 @@ class SidebarModelTest {
     }
 
     /**
-     * Zero is a value a player can genuinely be at (0 HP, or an as-yet-uninitialised maximum before
+     * Zero is a value a player can genuinely be at (0 HP, or an as-yet-uninitialized maximum before
      * birth), so it must round-trip like any other value rather than being mistaken for "unset".
+     *
+     * <p>Function zeroRoundTripsForBothFields coded before 270101, commented in full on 270101.
      */
     @Test
     void zeroRoundTripsForBothFields() {
@@ -504,21 +594,30 @@ class SidebarModelTest {
     }
 
     /**
-     * An out-of-range index is reported as {@code 0} by every getter rather than throwing,
-     * matching the port's own defensive check on an array that C would instead index
-     * unconditionally.
+     * An index one outside either end of the five stats is reported as {@code 0} by every getter
+     * rather than throwing. The check is the port's own: C indexes the arrays without one, and its
+     * {@code prt_stat} ({@code [C] ui-display.c}) is only ever passed the five stat constants.
+     *
+     * <p>Function outOfRangeStatIndexReturnsZeroRatherThanThrowing coded before 270101, commented in
+     * full on 270101, updated on 270101 to test both ends of all three arrays.
      */
     @Test
     void outOfRangeStatIndexReturnsZeroRatherThanThrowing() {
         assertEquals(0, SidebarModel.getCurrentStat(-1));
         assertEquals(0, SidebarModel.getCurrentStat(5));
+        assertEquals(0, SidebarModel.getMaxStat(-1));
         assertEquals(0, SidebarModel.getMaxStat(5));
+        assertEquals(0, SidebarModel.getUseStat(-1));
         assertEquals(0, SidebarModel.getUseStat(5));
     }
 
     /**
-     * An out-of-range index is silently ignored by every setter rather than throwing or growing
-     * the array, leaving every real stat untouched.
+     * A setter given an out-of-range index logs an error and writes nothing, rather than throwing or
+     * growing the array, so a real stat is left as it was. This tries the current-stat and
+     * maximum-stat setters; {@link RedrawRouterTest} sends an index outside each end to all three.
+     *
+     * <p>Function outOfRangeStatIndexIsIgnoredBySetters coded before 270101, commented in full on
+     * 270101.
      */
     @Test
     void outOfRangeStatIndexIsIgnoredBySetters() {
@@ -528,5 +627,123 @@ class SidebarModelTest {
         SidebarModel.setMaxStat(-1, 99);
 
         assertEquals(10, SidebarModel.getCurrentStat(0), "an out-of-range write must not disturb a real stat");
+    }
+
+    /**
+     * C's {@code stat_cur[]}, {@code stat_max[]} and {@code stat_use[]} each hold five slots, STR,
+     * INT, WIS, DEX and CON in that order ({@code [C] list-stats.h}). All fifteen values are
+     * separate.
+     *
+     * <p>Function everyStatSlotOfEveryArrayIsSeparate coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void everyStatSlotOfEveryArrayIsSeparate() {
+        for (int index = 0; index < 5; index++) {
+            SidebarModel.setCurrentStat(index, 10 + index);
+            SidebarModel.setMaxStat(index, 20 + index);
+            SidebarModel.setUseStat(index, 30 + index);
+        }
+
+        for (int index = 0; index < 5; index++) {
+            assertEquals(10 + index, SidebarModel.getCurrentStat(index));
+            assertEquals(20 + index, SidebarModel.getMaxStat(index));
+            assertEquals(30 + index, SidebarModel.getUseStat(index));
+        }
+    }
+
+    /**
+     * Each monster-bar flag is a field of its own. C picks the bar's colour by testing the seven
+     * timers one after another, each overriding the last, so two flags sharing a field would change
+     * which colour wins.
+     *
+     * <p>Function eachMonsterFlagIsItsOwnField coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void eachMonsterFlagIsItsOwnField() {
+        for (int flag = 0; flag < 10; flag++)
+            setMonsterFlag(flag, false);
+
+        for (int flag = 0; flag < 10; flag++) {
+            setMonsterFlag(flag, true);
+
+            boolean[] expected = new boolean[10];
+            expected[flag] = true;
+            assertArrayEquals(expected, monsterFlags(), "only flag " + flag + " was set");
+
+            setMonsterFlag(flag, false);
+        }
+    }
+
+    /**
+     * A dead monster's hit points are below zero, which is what C's {@code mon->hp < 0} test reads,
+     * so the sign is kept and the maximum is left alone.
+     *
+     * <p>Function monsterHitPointsKeepTheirSign coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void monsterHitPointsKeepTheirSign() {
+        SidebarModel.setMonMaxHealth(30);
+        SidebarModel.setMonHealth(-1);
+
+        assertEquals(-1, SidebarModel.getMonHealth());
+        assertEquals(30, SidebarModel.getMonMaxHealth());
+    }
+
+    /**
+     * The speed row's four values and the dungeon level are five separate fields. The energy
+     * figures are C's {@code extract_energy[120]} and {@code extract_energy[110]}.
+     *
+     * <p>Function speedAndDepthFiguresAreSeparate coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void speedAndDepthFiguresAreSeparate() {
+        SidebarModel.setPlayerSpeed(120);
+        SidebarModel.setPlayerEffectiveSpeed(true);
+        SidebarModel.setEnergy(20);
+        SidebarModel.setEnergyNormal(10);
+        SidebarModel.setPlayerDepth(127);
+
+        assertEquals(120, SidebarModel.getPlayerSpeed());
+        assertEquals(true, SidebarModel.getPlayerEffectiveSpeed());
+        assertEquals(20, SidebarModel.getEnergy());
+        assertEquals(10, SidebarModel.getEnergyNormal());
+        assertEquals(127, SidebarModel.getPlayerDepth());
+    }
+
+    /**
+     * C holds {@code exp} and {@code max_exp} as 32-bit figures and compares them to tell whether
+     * experience has been drained. Both, and the figure the row prints, are kept whole and apart.
+     *
+     * <p>Function experienceFiguresAreSeparate coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void experienceFiguresAreSeparate() {
+        SidebarModel.setExperience(99_999_998L);
+        SidebarModel.setMaxXp(Integer.MAX_VALUE);
+        SidebarModel.setXpToLevel(10L);
+
+        assertEquals(99_999_998L, SidebarModel.getExperience());
+        assertEquals(Integer.MAX_VALUE, SidebarModel.getMaxXp());
+        assertEquals(10L, SidebarModel.getXpToLevel());
+    }
+
+    /**
+     * The warning option, the has-spells flag and the first-spell level are three separate fields.
+     *
+     * <p>Function hpAndSpRowSettingsAreSeparate coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void hpAndSpRowSettingsAreSeparate() {
+        SidebarModel.setPlayerOptHPWarn(9);
+        SidebarModel.setMagic(true);
+        SidebarModel.setFirstSpell(5);
+
+        assertEquals(9, SidebarModel.getPlayerOptHPWarn());
+        assertEquals(true, SidebarModel.hasMagic());
+        assertEquals(5, SidebarModel.getFirstSpell());
+
+        SidebarModel.setMagic(false);
+        assertEquals(false, SidebarModel.hasMagic());
+        assertEquals(5, SidebarModel.getFirstSpell());
     }
 }

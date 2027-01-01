@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
@@ -2376,7 +2376,7 @@ class UIPlayerTest {
     }
 
     /**
-     * Tests the private {@code getPanelTopLeft()} against C's {@code get_panel_topleft}
+     * Tests {@code getPanelTopLeft()} against C's {@code get_panel_topleft}
      * ({@code [C] ui-player.c}, function {@code get_panel_topleft}).
      *
      * <p>C's version allocates a six-row panel and fills it, in order, with Name, Race, Class,
@@ -2386,9 +2386,15 @@ class UIPlayerTest {
      * both private non-static nested classes, so every test reaches them, and the fields of the
      * rows they produce, by reflection.
      *
+     * <p>C takes the Title row's text from {@code show_title} ({@code [C] ui-player.c}), which
+     * returns the wizard text, the winner text or the class title. The tests from
+     * {@code anOrdinaryCharacterShowsTheClassTitle} down pin that choice; the fixture is a level 15
+     * character who is neither a wizard nor a winner.
+     *
      * <p>Class GetPanelTopLeft coded on 260925, commented in full on 260926, fixture updated on
      * 260926 to install Name/Race/Class/Title through {@link SidebarModel} rather than
-     * {@link PlayerStatusView} once {@code getPanelTopLeft()} migrated its reads the same way.
+     * {@link PlayerStatusView} once {@code getPanelTopLeft()} migrated its reads the same way,
+     * updated on 270101 for the title choice.
      *
      * @author Rowan Crowther
      */
@@ -2404,15 +2410,22 @@ class UIPlayerTest {
         private String savedClassName;
         private String savedRaceName;
         private String savedName;
+        private boolean savedWizard;
+        private boolean savedTotalWinner;
+        private int savedLevel;
+        private int savedLevelCap;
 
         /**
          * Saves every {@link SidebarModel} field this method reads so this test's fixture cannot
-         * leak into another test, then installs values for all six.
+         * leak into another test, then installs values for all six rows. The wizard and winner flags,
+         * the level and the level cap are installed too, because they decide the Title row's text.
          *
          * <p>All six rows come from {@link SidebarModel} rather than {@link PlayerStatusView} — see
          * {@code docs/implementation/260926_change_in_architecture_from_cache_to_messages.md} —
          * which is why this fixture has nothing left to install on {@link PlayerStatusView} at all,
          * unlike the sibling {@code getPanelX} fixtures that still read fields off it.
+         *
+         * <p>Function installFixture coded before 270101, commented in full on 270101.
          */
         @BeforeEach
         void installFixture() {
@@ -2424,6 +2437,10 @@ class UIPlayerTest {
             savedClassName = SidebarModel.getClassName();
             savedRaceName = SidebarModel.getRaceName();
             savedName = SidebarModel.getName();
+            savedWizard = SidebarModel.isWizard();
+            savedTotalWinner = SidebarModel.isTotalWinner();
+            savedLevel = SidebarModel.getLevel();
+            savedLevelCap = ChannelRegistry.getPYMaxLevel();
 
             SidebarModel.setName("Legolas");
             SidebarModel.setRaceName("Elf");
@@ -2433,10 +2450,16 @@ class UIPlayerTest {
             SidebarModel.setMaxHP(50);
             SidebarModel.setCurrentSP(8);
             SidebarModel.setMaxSP(12);
+            SidebarModel.setWizard(false);
+            SidebarModel.setTotalWinner(false);
+            SidebarModel.setLevel(15);
+            ChannelRegistry.setPYMaxLevel(50);
         }
 
         /**
-         * Restores every {@link SidebarModel} field saved by {@link #installFixture()}.
+         * Restores everything saved by {@link #installFixture()}.
+         *
+         * <p>Function restoreFixture coded before 270101, commented in full on 270101.
          */
         @AfterEach
         void restoreFixture() {
@@ -2448,6 +2471,10 @@ class UIPlayerTest {
             SidebarModel.setClassName(savedClassName);
             SidebarModel.setRaceName(savedRaceName);
             SidebarModel.setName(savedName);
+            SidebarModel.setWizard(savedWizard);
+            SidebarModel.setTotalWinner(savedTotalWinner);
+            SidebarModel.setLevel(savedLevel);
+            ChannelRegistry.setPYMaxLevel(savedLevelCap);
         }
 
         /**
@@ -2552,6 +2579,131 @@ class UIPlayerTest {
             Field field = panel.getClass().getDeclaredField("max");
             field.setAccessible(true);
             assertEquals(6, (int) field.get(panel));
+        }
+
+        /**
+         * Checks that the fourth row is labelled "Title", as in C whatever the title is, and holds
+         * the expected text.
+         *
+         * <p>Function assertTitleRow coded on 270101, commented in full on 270101.
+         *
+         * @param expected the text C's {@code show_title} ({@code [C] ui-player.c}) returns
+         * @throws Exception if the method cannot be reached or throws
+         */
+        private void assertTitleRow(String expected) throws Exception {
+            List<?> lines = readLines(invoke());
+
+            assertEquals(6, lines.size());
+            assertEquals("Title", readLabel(lines.get(3)));
+            assertEquals(expected, readValue(lines.get(3)));
+        }
+
+        /**
+         * Neither a wizard nor a winner, and below the level cap: C falls through to the class title.
+         *
+         * <p>Function anOrdinaryCharacterShowsTheClassTitle coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("an ordinary character shows the class title")
+        void anOrdinaryCharacterShowsTheClassTitle() throws Exception {
+            assertTitleRow("Rogue");
+        }
+
+        /**
+         * C tests {@code player->wizard} first and returns {@code "[=-WIZARD-=]"} in place of the class
+         * title.
+         *
+         * <p>Function aWizardShowsTheWizardText coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("a wizard shows only the wizard text")
+        void aWizardShowsTheWizardText() throws Exception {
+            SidebarModel.setWizard(true);
+
+            assertTitleRow("[=-WIZARD-=]");
+        }
+
+        /**
+         * C returns {@code "***WINNER***"} for {@code player->total_winner} in place of the class
+         * title.
+         *
+         * <p>Function aWinnerShowsTheWinnerText coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("a winner shows only the winner text")
+        void aWinnerShowsTheWinnerText() throws Exception {
+            SidebarModel.setTotalWinner(true);
+
+            assertTitleRow("***WINNER***");
+        }
+
+        /**
+         * C's winner test is an {@code else if} after the wizard test, so a wizard who has also won gets
+         * the wizard text alone.
+         *
+         * <p>Function aWizardWhoHasWonShowsOnlyTheWizardText coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("a wizard who has won shows only the wizard text")
+        void aWizardWhoHasWonShowsOnlyTheWizardText() throws Exception {
+            SidebarModel.setWizard(true);
+            SidebarModel.setTotalWinner(true);
+
+            assertTitleRow("[=-WIZARD-=]");
+        }
+
+        /**
+         * C's test is {@code player->lev > PY_MAX_LEVEL}, and {@code PY_MAX_LEVEL} is 50
+         * ({@code [C] player.h}), so level 50 itself still shows the class title. The character's own
+         * highest level is set lower, to show that it plays no part.
+         *
+         * <p>Function theLevelCapItselfIsNotAWin coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("level 50 shows the class title")
+        void theLevelCapItselfIsNotAWin() throws Exception {
+            int savedMaxLevel = SidebarModel.getMaxLevel();
+            try {
+                SidebarModel.setLevel(50);
+                SidebarModel.setMaxLevel(49);
+
+                assertTitleRow("Rogue");
+            } finally {
+                SidebarModel.setMaxLevel(savedMaxLevel);
+            }
+        }
+
+        /**
+         * One level above the cap counts as a win in C, with the winner flag clear. The character's own
+         * highest level is 51 as well, as it would be in play, so a test against that instead of the
+         * cap fails here.
+         *
+         * <p>Function aLevelAboveTheCapShowsTheWinnerText coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("level 51 shows the winner text")
+        void aLevelAboveTheCapShowsTheWinnerText() throws Exception {
+            int savedMaxLevel = SidebarModel.getMaxLevel();
+            try {
+                SidebarModel.setLevel(51);
+                SidebarModel.setMaxLevel(51);
+
+                assertTitleRow("***WINNER***");
+            } finally {
+                SidebarModel.setMaxLevel(savedMaxLevel);
+            }
         }
     }
 

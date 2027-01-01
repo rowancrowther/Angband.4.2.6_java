@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
@@ -303,22 +303,23 @@ public class UIPlayer {
      * <p>Allocates a six-row {@link Panel} via {@link #panelAllocate(int)} and fills it, in the
      * same order as C, via six {@link Panel#panelLine(ColourEnum, String, String, Object...)}
      * calls, all in {@link ColourEnum#COLOUR_LIGHT_BLUE} matching C's {@code COLOUR_L_BLUE}: Name,
-     * Race, Class and Title each a plain {@code "%s"} of
-     * {@link SidebarModel#getName()}/{@link SidebarModel#getRaceName()}/
-     * {@link SidebarModel#getClassName()}/{@link SidebarModel#getTitle()}, standing in for C's
-     * {@code player->full_name}/{@code player->race->name}/{@code player->class->name}/
-     * {@code show_title()}; HP a {@code "%d/%d"} of {@link SidebarModel#getCurrentHP()}/
-     * {@link SidebarModel#getMaxHP()}, standing in for C's {@code player->chp}/{@code mhp}; and SP
-     * a {@code "%d/%d"} of {@link SidebarModel#getCurrentSP()}/{@link SidebarModel#getMaxSP()},
-     * standing in for C's {@code player->csp}/{@code msp}. All six rows read {@link SidebarModel},
-     * the front end's own copy of these values, rather than a shared-cache view — the first panel
-     * moved wholesale onto the core-to-front-end message boundary, per
+     * Race and Class each a plain {@code "%s"} of {@link SidebarModel#getName()},
+     * {@link SidebarModel#getRaceName()} and {@link SidebarModel#getClassName()}, standing in for
+     * C's {@code player->full_name}, {@code player->race->name} and {@code player->class->name};
+     * Title a {@code "%s"} of the text chosen as described below; HP a {@code "%d/%d"} of
+     * {@link SidebarModel#getCurrentHP()}/{@link SidebarModel#getMaxHP()}, standing in for C's
+     * {@code player->chp}/{@code mhp}; and SP a {@code "%d/%d"} of
+     * {@link SidebarModel#getCurrentSP()}/{@link SidebarModel#getMaxSP()}, standing in for C's
+     * {@code player->csp}/{@code msp}. All six rows read {@link SidebarModel}, the front end's own
+     * copy of these values, rather than a shared-cache view — the first panel moved wholesale onto
+     * the core-to-front-end message boundary, per
      * {@code docs/implementation/260926_change_in_architecture_from_cache_to_messages.md}.
      *
-     * <p>C's {@code show_title} chooses between {@code "[=-WIZARD-=]"}, {@code "***WINNER***"} and
-     * the class title for the player's level; that choice is not made here. {@code getTitle()}
-     * returns whatever string was last stored by {@code RedrawRouter.setTitle} from an
-     * {@code EVENT_PLAYERTITLE} message, so this panel shows the title exactly as it arrived.
+     * <p>The Title row makes the choice C's {@code show_title} ({@code [C] ui-player.c}) makes:
+     * {@code "[=-WIZARD-=]"} for a wizard, otherwise {@code "***WINNER***"} for a winner or for
+     * anyone above {@link ChannelRegistry#getPYMaxLevel()}, otherwise the class title. C tests for
+     * the wizard first and stops there. Here the wizard test comes second and replaces the winner
+     * text, so a wizard who has also won gets the same single text as in C.
      *
      * <p>The {@code topLeft.initLines()} call partway down this method re-runs the same
      * initialization {@link #panelAllocate(int)} already performed just above; it replaces one
@@ -331,7 +332,8 @@ public class UIPlayer {
      * the {@code display_panel} renderer ({@code [C] ui-player.c}, function {@code display_panel})
      * that would read it is not ported yet.
      *
-     * <p>Method getPanelTopLeft coded on 260925, commented in full on 260929.
+     * <p>Method getPanelTopLeft coded on 260925, commented in full on 260929, updated on 270101 for
+     * the title choice.
      *
      * @return a freshly built, fully populated six-row {@link Panel} for the top-left name/
      * race/class/title/HP/SP block
@@ -347,8 +349,15 @@ public class UIPlayer {
                 SidebarModel.getRaceName());
         topLeft.panelLine(attr, "Class", "%s",
                 SidebarModel.getClassName());
+        String title = "";
+        if (SidebarModel.isTotalWinner() || SidebarModel.getLevel() > ChannelRegistry.getPYMaxLevel())
+            title = title + "***WINNER***";
+        if (SidebarModel.isWizard())
+            title = "[=-WIZARD-=]";
+        if (title.isEmpty())
+            title = SidebarModel.getTitle();
         topLeft.panelLine(attr, "Title", "%s",
-                SidebarModel.getTitle());
+                title);
         topLeft.panelLine(attr, "HP", "%d/%d",
                 SidebarModel.getCurrentHP(),
                 SidebarModel.getMaxHP());

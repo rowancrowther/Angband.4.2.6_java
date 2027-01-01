@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 643 files, 7323 items.
-- Checked (every one of the four boxes ticked): 297 of 643 files, 2416 of 7323 items.
+- 643 files, 7325 items.
+- Checked (every one of the four boxes ticked): 298 of 643 files, 2552 of 7325 items.
 
 ## Packages
 
@@ -95,7 +95,7 @@
 - [x] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 17 files, 51 items
 - [x] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 7 items
 - [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
-- [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
+- [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 214 items
 - [ ] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 36 items
 - [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 11 items
 - [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 3 files, 28 items
@@ -149,15 +149,6 @@
 
 ## Last merge
 
-- 9667 ticked boxes carried over onto matching items.
+- 10211 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_ui.md → RedrawRouter.java → RedrawRouter
-- frontend_ui.md → RedrawRouter.java → RedrawRouter.setTitle(GameEventData)
-- frontend_ui.md → RedrawRouter.java → RedrawRouter.setPlayerLevel(GameEventData)
-- frontend_ui.md → RedrawRouter.java → RedrawRouter.setExperience(GameEventData)
-- frontend_ui.md → RedrawRouter.java → RedrawRouter.setStats(GameEventData)
-- frontend_ui.md → RedrawRouter.java → RedrawRouter.setPlayerSpeed(GameEventData)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

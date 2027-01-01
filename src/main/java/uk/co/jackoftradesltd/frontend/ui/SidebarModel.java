@@ -12,45 +12,62 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
 import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
 /**
- * The UI-owned model for the character sidebar's hit-point row — the front end's replacement for
- * reading {@code player->chp}/{@code mhp} straight off the shared player global, the way C's
- * {@code prt_hp} ({@code [C] ui-display.c}, function {@code prt_hp}) and {@code get_panel_topleft}
- * ({@code [C] ui-player.c}, function {@code get_panel_topleft}) both do at their own call time.
+ * The UI-owned model behind the character sidebar, the character sheet's top-left panel and the
+ * armour row of its combat panel. It is the front end's replacement for reading the shared
+ * {@code player} global, as C's {@code prt_*} functions ({@code [C] ui-display.c}) and its
+ * {@code get_panel_topleft} and {@code get_panel_combat} ({@code [C] ui-player.c}) each do as they
+ * draw. The combat panel's melee and ranged rows do not come from here: {@link UIPlayer} reads
+ * those figures from {@code PlayerCharSheetView}.
  *
- * <p>Written only by
- * {@link RedrawRouter#setHP(uk.co.jackoftradesltd.channel.messages.data.GameEventData)}, on the UI
- * thread that drains
- * {@code uiChannel}, and read only by the drawing code that runs on that same thread — see
+ * <p>Every field is static, so the program has one model, as C has one {@code player}. A value
+ * reads as zero, {@code false} or {@code null} until its first message arrives.
+ *
+ * <p>Written only by {@link RedrawRouter}, one method per redraw event, on the UI thread that
+ * drains {@code uiChannel}, and read only by the drawing code that runs on that same thread,
+ * {@code HandlersHolder} and {@link UIPlayer} - see
  * {@code docs/implementation/260926_change_in_architecture_from_cache_to_messages.md}'s "the UI
  * thread owns the models" conclusion. Nothing running on the event dispatch thread may touch this
  * class; the EDT only ever sees the painted {@code Screen} snapshot, never the model itself.
  *
- * <p>Named for what it, and its siblings still to be written, replace field by field:
- * {@link uk.co.jackoftradesltd.channel.messages.data.PlayerEventStatusUpdate}'s static cache is
- * being architected out in their favour. Today this class holds the HP and SP pairs, the
- * hit-point warning option, whether the class has spells and its first-spell level, the player's
- * level and maximum level, title, race name, class name, full name, wizard and total-winner flags,
- * shape name and shapechanged status, current and displayed experience, gold, base armour class and
- * its bonus, and the five stats' current/maximum/displayed-use values, and the tracked monster's
- * health-bar state (hit points, visibility, seven timed-effect flags, and whether the player is
- * hallucinating), and the player's speed with the effective-speed option and the two energy-table
- * figures its multiplier needs, and the player's dungeon level; the rest of C's {@code prt_*}
- * family in {@code [C] ui-display.c} join it as their own {@code EVENT_*} payloads are ported.
+ * <p>It holds the values behind every row of C's {@code side_handlers[]}
+ * ({@code [C] ui-display.c}) that has a hook; the others are blank spacing rows:
+ * <ul>
+ *     <li>race name, class name, title, shape name, and the wizard, total-winner and shapechanged
+ *     flags;</li>
+ *     <li>level and maximum level; current, maximum and displayed experience; gold;</li>
+ *     <li>the equipment row's characters;</li>
+ *     <li>the current, maximum and displayed values of the five stats;</li>
+ *     <li>base armour class and the bonus to it;</li>
+ *     <li>the hit-point and spell-point pairs, the hit-point warning option, whether the class has
+ *     spells, and the level of its first spell;</li>
+ *     <li>the tracked monster's health-bar state: whether there is one, its hit points, whether it
+ *     is visible, seven timed-effect flags, and whether the player is hallucinating;</li>
+ *     <li>speed, the effective-speed option, and the two energy figures its multiplier needs;</li>
+ *     <li>dungeon level.</li>
+ * </ul>
  *
- * <p>The setters are package-private and the getters public, so only a class in this package —
- * today, only {@link RedrawRouter} — can write, while any caller may read.
+ * <p>It also holds the player's full name, which only the character sheet shows.
  *
- * <p>Class SidebarModel coded on 260926, commented in full on 260929, updated on 261227 for the
+ * <p>This is the first of the models that replace
+ * {@link uk.co.jackoftradesltd.channel.messages.data.PlayerEventStatusUpdate}'s static cache, field
+ * by field.
+ *
+ * <p>The setters are package-private and the getters public, so only a class in this package can
+ * write, while any caller may read. {@link RedrawRouter} is the only class that does write, outside
+ * the tests.
+ *
+ * <p>Class SidebarModel coded on 260926, commented in full on 270101, updated on 261227 for the
  * armour class held as two figures.
  *
  * @author Rowan Crowther
@@ -62,107 +79,133 @@ public class SidebarModel {
      * <p>Field logger coded on 260926, commented in full on 260929.
      */
     private static final Logger logger = LogManager.getLogger();
-    
+
+    /**
+     * The number of stats, and so the length of {@link #currentStats}, {@link #maxStats} and
+     * {@link #useStats}. C sizes {@code stat_cur[]}, {@code stat_max[]} and {@code stat_use[]}
+     * ({@code [C] player.h}) with {@code STAT_MAX}, which is 5.
+     *
+     * <p>Field STATS_LENGTH coded on 270101, commented in full on 270101.
+     */
+    private static final int STATS_LENGTH = ChannelRegistry.STAT_MAX;
+
     /**
      * The player's current hit points, C's {@code player->chp}, written each time an
-     * {@code EVENT_HP} message is routed and read whenever the sidebar's HP row is drawn.
+     * {@code EVENT_HP} message carrying an
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataStat} is routed and read whenever
+     * the HP row of the sidebar or the character sheet is drawn.
      *
-     * <p>Field currentHP coded on 260926, commented in full on 260926.
+     * <p>Field currentHP coded on 260926, commented in full on 260926, readers corrected on 270101.
      */
     private static int currentHP;
 
     /**
      * The player's maximum hit points, C's {@code player->mhp}, written each time an
-     * {@code EVENT_HP} message is routed and read whenever the sidebar's HP row is drawn.
+     * {@code EVENT_HP} message carrying an
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataStat} is routed and read whenever
+     * the HP row of the sidebar or the character sheet is drawn.
      *
-     * <p>Field maxHP coded on 260926, commented in full on 260926.
+     * <p>Field maxHP coded on 260926, commented in full on 260926, readers corrected on 270101.
      */
     private static int maxHP;
 
     /**
      * The player's current spell points, C's {@code player->csp}, written each time an
-     * {@code EVENT_MANA} message is routed and read whenever the sidebar's SP row is drawn.
+     * {@code EVENT_MANA} message carrying an
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataStat} is routed and read whenever
+     * the SP row of the sidebar or the character sheet is drawn.
      *
-     * <p>Field currentSP coded on 260926, commented in full on 260926.
+     * <p>Field currentSP coded on 260926, commented in full on 260926, readers corrected on 270101.
      */
     private static int currentSP;
 
     /**
      * The player's maximum spell points, C's {@code player->msp}, written each time an
-     * {@code EVENT_MANA} message is routed and read whenever the sidebar's SP row is drawn.
+     * {@code EVENT_MANA} message carrying an
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataStat} is routed and read whenever
+     * the SP row of the sidebar or the character sheet is drawn.
      *
-     * <p>Field maxSP coded on 260926, commented in full on 260926.
+     * <p>Field maxSP coded on 260926, commented in full on 260926, readers corrected on 270101.
      */
     private static int maxSP;
 
     /**
-     * The player's title, C's {@code show_title()}, written each time an {@code EVENT_PLAYERTITLE}
-     * message is routed and read whenever the character sheet's Title row is drawn.
+     * The class title for the player's level, C's
+     * {@code player->class->title[(player->lev - 1) / 5]}, written each time an
+     * {@code EVENT_PLAYERTITLE} message is routed and read whenever the title row of the sidebar or
+     * the character sheet is drawn. It is never the wizard or winner text: C's {@code fmt_title}
+     * ({@code [C] ui-display.c}) and {@code show_title} ({@code [C] ui-player.c}) choose those as
+     * they draw, and so do their ports. Starts as {@code null}, until the first message arrives.
      *
-     * <p>Field title coded before 260926, commented in full on 260926.
+     * <p>Field title coded before 260926, commented in full on 260926, readers corrected on 270101.
      */
     private static String title;
 
     /**
      * The player's class name, C's {@code player->class->name}, written each time an
-     * {@code EVENT_RACE_CLASS} message is routed and read whenever the character sheet's Class row
-     * is drawn.
+     * {@code EVENT_RACE_CLASS} message is routed and read whenever the class row of the sidebar or
+     * the character sheet is drawn. Starts as {@code null}, until the first message arrives.
      *
-     * <p>Field className coded before 260926, commented in full on 260926.
+     * <p>Field className coded before 260926, commented in full on 260926, readers corrected on
+     * 270101.
      */
     private static String className;
 
     /**
      * The player's race name, C's {@code player->race->name}, written each time an
-     * {@code EVENT_RACE_CLASS} message is routed and read whenever the character sheet's Race row
-     * is drawn.
+     * {@code EVENT_RACE_CLASS} message is routed and read whenever the race row of the sidebar or
+     * the character sheet is drawn. Starts as {@code null}, until the first message arrives.
      *
-     * <p>Field raceName coded before 260926, commented in full on 260926.
+     * <p>Field raceName coded before 260926, commented in full on 260926, readers corrected on
+     * 270101.
      */
     private static String raceName;
 
     /**
      * The player's full name, C's {@code player->full_name}, written each time an
      * {@code EVENT_PLAYER_NAME} message is routed and read whenever the character sheet's Name row
-     * is drawn.
+     * is drawn. Starts as {@code null}, until the first message arrives.
      *
-     * <p>Field name coded before 260926, commented in full on 260926.
+     * <p>Field name coded before 260926, commented in full on 260926, starting value noted on
+     * 270101.
      */
     private static String name;
 
     /**
      * Whether the player is in wizard mode, C's {@code player->wizard}, written each time an
-     * {@code EVENT_PLAYERTITLE} message is routed and read whenever the sidebar's title row is
-     * drawn.
+     * {@code EVENT_PLAYERTITLE} message is routed and read whenever the title row of the sidebar or
+     * the character sheet is drawn.
      *
-     * <p>Field wizard coded on 260927, commented in full on 260927.
+     * <p>Field wizard coded on 260927, commented in full on 260927, readers corrected on 270101.
      */
     private static boolean wizard;
 
     /**
      * Whether the player has won the game, C's {@code player->total_winner}, written each time an
-     * {@code EVENT_PLAYERTITLE} message is routed and read whenever the sidebar's title row is
-     * drawn.
+     * {@code EVENT_PLAYERTITLE} message is routed and read whenever the title row of the sidebar or
+     * the character sheet is drawn.
      *
-     * <p>Field isTotalWinner coded on 260927, commented in full on 260927.
+     * <p>Field isTotalWinner coded on 260927, commented in full on 260927, readers corrected on
+     * 270101.
      */
     private static boolean isTotalWinner;
 
     /**
      * The name of the player's current shape, C's {@code player->shape->name}, written each time an
      * {@code EVENT_PLAYERTITLE} message is routed and read whenever the sidebar's title row is
-     * drawn.
+     * drawn. Starts as {@code null}, until the first message arrives.
      *
-     * <p>Field shapeName coded on 260927, commented in full on 260927.
+     * <p>Field shapeName coded on 260927, commented in full on 260927, starting value noted on
+     * 270101.
      */
     private static String shapeName;
 
     /**
      * The player's current character level, C's {@code player->lev}, written each time an
-     * {@code EVENT_PLAYERLEVEL} message is routed and read whenever the sidebar's level row is
-     * drawn.
+     * {@code EVENT_PLAYERLEVEL} message is routed and read whenever the sidebar's level,
+     * experience, SP or title row, or the character sheet's Title row, is drawn.
      *
-     * <p>Field level coded on 260927, commented in full on 260927.
+     * <p>Field level coded on 260927, commented in full on 260927, readers corrected on 270101.
      */
     private static int level;
 
@@ -178,10 +221,12 @@ public class SidebarModel {
     /**
      * The player's current experience total, C's {@code player->exp}, written each time an
      * {@code EVENT_EXPERIENCE} message carrying an
-     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataLongStat} is routed and read
-     * whenever the sidebar's experience row is drawn.
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataLongStat} is routed. Read
+     * whenever the sidebar's experience or SP row is drawn, to decide whether experience has been
+     * drained.
      *
-     * <p>Field experience coded on 260927, commented in full on 260928.
+     * <p>Field experience coded on 260927, commented in full on 260928, readers corrected on
+     * 270101.
      */
     private static long experience;
 
@@ -201,11 +246,11 @@ public class SidebarModel {
     /**
      * The player's highest experience total yet held, C's {@code player->max_exp}, written each
      * time an {@code EVENT_EXPERIENCE} message carrying an
-     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataLongStat} is routed and read
-     * whenever the sidebar's experience row is drawn, to decide whether the row is coloured as
-     * drained or full.
+     * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataLongStat} is routed. Read
+     * whenever the sidebar's experience or SP row is drawn, to decide whether experience has been
+     * drained.
      *
-     * <p>Field maxXp coded on 260927, commented in full on 260928.
+     * <p>Field maxXp coded on 260927, commented in full on 260928, readers corrected on 270101.
      */
     private static long maxXp;
     /**
@@ -216,11 +261,12 @@ public class SidebarModel {
      *
      * <p>Written by {@link RedrawRouter#setRaceClass} from the third element of the
      * {@code EVENT_RACE_CLASS} payload, which {@code PlayerCalcs.redrawStuff}'s {@code PR_MISC} arm
-     * packs from {@code player.isShapeChanged()}. Read by
-     * {@code HandlersHolder.prtRace(int, int)} and {@code HandlersHolder.prtClass(int, int)} to
-     * decide whether to blank those rows.
+     * packs from {@code player.isShapeChanged()}. Read by {@code HandlersHolder.prtRace} and
+     * {@code HandlersHolder.prtClass} to decide whether to blank those rows, and by
+     * {@code HandlersHolder.fmtTitle} to decide whether to show the shape name as the title.
      *
-     * <p>Field playerIsShapechanged coded on 260927, commented in full on 260927.
+     * <p>Field playerIsShapechanged coded on 260927, commented in full on 260927, readers corrected
+     * on 270101.
      */
     private static boolean playerIsShapechanged;
 
@@ -236,10 +282,12 @@ public class SidebarModel {
      * The sidebar's equippy row, one {@link AngbandDisplayCharacter} per equipment slot in slot
      * order - the port's stand-in for C's {@code prt_equippy} ({@code [C] ui-display.c}) reading
      * {@code player->body} and calling {@code object_attr}/{@code object_char} on each slot's
-     * object directly at draw time. Written each time an {@code EVENT_EQUIPMENT} message is
-     * routed and read whenever the sidebar's equippy row is drawn.
+     * object directly at draw time. Written each time an {@code EVENT_EQUIPMENT} message is routed
+     * and read whenever the sidebar's equippy row is drawn. Starts as {@code null}, until the first
+     * message arrives.
      *
-     * <p>Field equipString coded on 260927, commented in full on 260928.
+     * <p>Field equipString coded on 260927, commented in full on 260928, starting value noted on
+     * 270101.
      */
     private static AngbandDisplayCharacter[] equipString;
 
@@ -251,7 +299,7 @@ public class SidebarModel {
      *
      * <p>Field currentStats coded on 260927, commented in full on 260928.
      */
-    private static int[] currentStats = new int[5];
+    private static int[] currentStats = new int[STATS_LENGTH];
 
     /**
      * The five stats' recorded maximum values, C's {@code player->stat_max[]}, indexed by
@@ -262,7 +310,7 @@ public class SidebarModel {
      *
      * <p>Field maxStats coded on 260927, commented in full on 260928.
      */
-    private static int[] maxStats = new int[5];
+    private static int[] maxStats = new int[STATS_LENGTH];
 
     /**
      * The five stats' displayed values, C's {@code player->state.stat_use[]}, indexed by
@@ -273,7 +321,7 @@ public class SidebarModel {
      *
      * <p>Field useStats coded on 260927, commented in full on 260928.
      */
-    private static int[] useStats = new int[5];
+    private static int[] useStats = new int[STATS_LENGTH];
 
     /**
      * The player's known base armour class without its bonus, C's {@code player->known_state.ac},
@@ -295,12 +343,13 @@ public class SidebarModel {
 
     /**
      * The player's hit-point warning option, C's {@code player->opts.hitpoint_warn} - the tenths of
-     * maximum hit points (and, in C, maximum spell points) below which the current figure is drawn
-     * red rather than yellow. Written each time an {@code EVENT_HP} message carrying an
+     * maximum hit points, and of maximum spell points, at or below which the current figure is
+     * drawn red rather than yellow. Written each time an {@code EVENT_HP} message carrying an
      * {@link uk.co.jackoftradesltd.channel.messages.data.EventDataInt} is routed and read by
      * {@code HandlersHolder}'s {@code playerHpAttr} and {@code playerSPAttr}.
      *
-     * <p>Field playerOptHPWarn coded on 260928, commented in full on 260928.
+     * <p>Field playerOptHPWarn coded on 260928, commented in full on 260928, threshold corrected on
+     * 270101.
      */
     private static int playerOptHPWarn;
 
@@ -319,9 +368,9 @@ public class SidebarModel {
      * The level at which the player's class gains its first spell, C's
      * {@code player->class->magic.spell_first}. Written each time an {@code EVENT_MANA} message
      * carrying an {@link uk.co.jackoftradesltd.channel.messages.data.EventDataInt} is routed and
-     * read by {@code HandlersHolder.prtSp}, which draws nothing below this level.
+     * read by {@code HandlersHolder.prtSp}, which draws no spell points below this level.
      *
-     * <p>Field firstSpell coded on 260928, commented in full on 260928.
+     * <p>Field firstSpell coded on 260928, commented in full on 270101.
      */
     private static int firstSpell;
 
@@ -492,10 +541,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the dungeon level. Package-private, so only {@link RedrawRouter#setPlayerDepth} - the
-     * only class in this package today - can write the model directly.
+     * Write the dungeon level. Package-private; {@link RedrawRouter#setPlayerDepth} is its only
+     * caller outside the tests.
      *
-     * <p>Method setPlayerDepth coded on 260929, commented in full on 260929.
+     * <p>Method setPlayerDepth coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param playerDepth the player's dungeon level, C's {@code player->depth}
      */
@@ -519,11 +569,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether speed is shown as a multiplier. Package-private, so only
-     * {@link RedrawRouter#setPlayerSpeed} - the only class in this package today - can write the
-     * model directly.
+     * Write whether speed is shown as a multiplier. Package-private;
+     * {@link RedrawRouter#setPlayerSpeed} is its only caller outside the tests.
      *
-     * <p>Method setPlayerEffectiveSpeed coded on 260929, commented in full on 260929.
+     * <p>Method setPlayerEffectiveSpeed coded on 260929, commented in full on 260929, caller
+     * corrected on 270101.
      *
      * @param playerEffectiveSpeed whether the effective-speed option is on
      */
@@ -546,10 +596,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the energy per game turn at the player's speed. Package-private, so only
-     * {@link RedrawRouter#setPlayerSpeed} can write the model directly.
+     * Write the energy per game turn at the player's speed. Package-private;
+     * {@link RedrawRouter#setPlayerSpeed} is its only caller outside the tests.
      *
-     * <p>Method setEnergy coded on 260929, commented in full on 260929.
+     * <p>Method setEnergy coded on 260929, commented in full on 260929, caller corrected on 270101.
      *
      * @param energy C's {@code extract_energy[player->state.speed]}
      */
@@ -572,10 +622,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the energy per game turn at normal speed. Package-private, so only
-     * {@link RedrawRouter#setPlayerSpeed} can write the model directly.
+     * Write the energy per game turn at normal speed. Package-private;
+     * {@link RedrawRouter#setPlayerSpeed} is its only caller outside the tests.
      *
-     * <p>Method setEnergyNormal coded on 260929, commented in full on 260929.
+     * <p>Method setEnergyNormal coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param energyNormal C's {@code extract_energy[110]}
      */
@@ -597,10 +648,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the player's speed. Package-private, so only {@link RedrawRouter#setPlayerSpeed} can
-     * write the model directly.
+     * Write the player's speed. Package-private; {@link RedrawRouter#setPlayerSpeed} is its only
+     * caller outside the tests.
      *
-     * <p>Method setPlayerSpeed coded on 260929, commented in full on 260929.
+     * <p>Method setPlayerSpeed coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param playerSpeed C's {@code player->state.speed}
      */
@@ -609,12 +661,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the player is hallucinating last written by {@link #setPlayerTmdImage(boolean)}, for the sidebar's monster health
+     * Read whether the player is hallucinating, as last written by
+     * {@link #setPlayerTmdImage(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isPlayerTmdImage coded on 260929, commented in full on 260929.
+     * <p>Method isPlayerTmdImage coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the player is hallucinating, C's {@code player->timed[TMD_IMAGE] != 0}
      */
@@ -623,11 +676,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the player is hallucinating. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the player is hallucinating. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setPlayerTmdImage coded on 260929, commented in full on 260929.
+     * <p>Method setPlayerTmdImage coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param playerTmdImage whether the player is hallucinating, C's {@code player->timed[TMD_IMAGE] != 0}
      */
@@ -636,12 +689,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is held last written by {@link #setMonHeld(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is held, as last written by
+     * {@link #setMonHeld(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonHeld coded on 260929, commented in full on 260929.
+     * <p>Method isMonHeld coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is held, C's {@code m_timed[MON_TMD_HOLD] != 0}
      */
@@ -650,11 +704,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is held. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is held. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonHeld coded on 260929, commented in full on 260929.
+     * <p>Method setMonHeld coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monHeld whether the tracked monster is held, C's {@code m_timed[MON_TMD_HOLD] != 0}
      */
@@ -663,12 +717,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is asleep last written by {@link #setMonSlept(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is asleep, as last written by
+     * {@link #setMonSlept(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonSlept coded on 260929, commented in full on 260929.
+     * <p>Method isMonSlept coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is asleep, C's {@code m_timed[MON_TMD_SLEEP] != 0}
      */
@@ -677,11 +732,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is asleep. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is asleep. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonSlept coded on 260929, commented in full on 260929.
+     * <p>Method setMonSlept coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monSlept whether the tracked monster is asleep, C's {@code m_timed[MON_TMD_SLEEP] != 0}
      */
@@ -690,12 +745,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is stunned last written by {@link #setMonStunned(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is stunned, as last written by
+     * {@link #setMonStunned(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonStunned coded on 260929, commented in full on 260929.
+     * <p>Method isMonStunned coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is stunned, C's {@code m_timed[MON_TMD_STUN] != 0}
      */
@@ -704,11 +760,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is stunned. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is stunned. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonStunned coded on 260929, commented in full on 260929.
+     * <p>Method setMonStunned coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monStunned whether the tracked monster is stunned, C's {@code m_timed[MON_TMD_STUN] != 0}
      */
@@ -717,12 +773,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is confused last written by {@link #setMonConf(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is confused, as last written by
+     * {@link #setMonConf(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonConf coded on 260929, commented in full on 260929.
+     * <p>Method isMonConf coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is confused, C's {@code m_timed[MON_TMD_CONF] != 0}
      */
@@ -731,11 +788,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is confused. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is confused. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonConf coded on 260929, commented in full on 260929.
+     * <p>Method setMonConf coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monConf whether the tracked monster is confused, C's {@code m_timed[MON_TMD_CONF] != 0}
      */
@@ -744,12 +801,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is commanded last written by {@link #setMonCommand(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is commanded, as last written by
+     * {@link #setMonCommand(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonCommand coded on 260929, commented in full on 260929.
+     * <p>Method isMonCommand coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is commanded, C's {@code m_timed[MON_TMD_COMMAND] != 0}
      */
@@ -758,11 +816,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is commanded. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is commanded. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonCommand coded on 260929, commented in full on 260929.
+     * <p>Method setMonCommand coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monCommand whether the tracked monster is commanded, C's {@code m_timed[MON_TMD_COMMAND] != 0}
      */
@@ -771,12 +829,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is disenchanted last written by {@link #setMonDisen(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is disenchanted, as last written by
+     * {@link #setMonDisen(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonDisen coded on 260929, commented in full on 260929.
+     * <p>Method isMonDisen coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is disenchanted, C's {@code m_timed[MON_TMD_DISEN] != 0}
      */
@@ -785,11 +844,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is disenchanted. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is disenchanted. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonDisen coded on 260929, commented in full on 260929.
+     * <p>Method setMonDisen coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monDisen whether the tracked monster is disenchanted, C's {@code m_timed[MON_TMD_DISEN] != 0}
      */
@@ -798,12 +857,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the tracked monster is afraid last written by {@link #setMonFeared(boolean)}, for the sidebar's monster health
+     * Read whether the tracked monster is afraid, as last written by
+     * {@link #setMonFeared(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonFeared coded on 260929, commented in full on 260929.
+     * <p>Method isMonFeared coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the tracked monster is afraid, C's {@code m_timed[MON_TMD_FEAR] != 0}
      */
@@ -812,11 +872,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the tracked monster is afraid. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the tracked monster is afraid. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonFeared coded on 260929, commented in full on 260929.
+     * <p>Method setMonFeared coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monFeared whether the tracked monster is afraid, C's {@code m_timed[MON_TMD_FEAR] != 0}
      */
@@ -825,12 +885,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether the player can see the tracked monster last written by {@link #setMonVisible(boolean)}, for the sidebar's monster health
+     * Read whether the player can see the tracked monster, as last written by
+     * {@link #setMonVisible(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method isMonVisible coded on 260929, commented in full on 260929.
+     * <p>Method isMonVisible coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when the player can see the tracked monster, C's {@code monster_is_visible(mon)}
      */
@@ -839,11 +900,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether the player can see the tracked monster. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether the player can see the tracked monster. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonVisible coded on 260929, commented in full on 260929.
+     * <p>Method setMonVisible coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monVisible whether the player can see the tracked monster, C's {@code monster_is_visible(mon)}
      */
@@ -852,12 +913,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read whether a monster is being tracked last written by {@link #setMonExists(boolean)}, for the sidebar's monster health
+     * Read whether a monster is being tracked, as last written by
+     * {@link #setMonExists(boolean)}, for the sidebar's monster health
      * bar - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code prt_health_aux}/{@code monster_health_attr} ({@code [C] ui-display.c}) is today's
      * only reader.
      *
-     * <p>Method monExists coded on 260929, commented in full on 260929.
+     * <p>Method monExists coded on 260929, commented in full on 270101.
      *
      * @return {@code true} when a monster is being tracked, C's {@code player->upkeep->health_who != NULL}
      */
@@ -866,11 +928,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write whether a monster is being tracked. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write whether a monster is being tracked. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonExists coded on 260929, commented in full on 260929.
+     * <p>Method setMonExists coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monExists whether a monster is being tracked, C's {@code player->upkeep->health_who != NULL}
      */
@@ -893,11 +955,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the tracked monster's maximum hit points. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write the tracked monster's maximum hit points. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonMaxHealth coded on 260929, commented in full on 260929.
+     * <p>Method setMonMaxHealth coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monMaxHealth the tracked monster's maximum hit points, C's {@code mon->maxhp}
      */
@@ -920,11 +982,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the tracked monster's current hit points. Package-private, so only
-     * {@link RedrawRouter#setMonsterHealth} - the only class in this package today - can write
-     * the model directly.
+     * Write the tracked monster's current hit points. Package-private;
+     * {@link RedrawRouter#setMonsterHealth} is its only caller outside the tests.
      *
-     * <p>Method setMonHealth coded on 260929, commented in full on 260929.
+     * <p>Method setMonHealth coded on 260929, commented in full on 260929, caller corrected on
+     * 270101.
      *
      * @param monHealth the tracked monster's current hit points, C's {@code mon->hp}
      */
@@ -946,10 +1008,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the first-spell level. Package-private, so only {@link RedrawRouter#setSP} - the only
-     * class in this package today - can write the model directly.
+     * Write the first-spell level. Package-private; {@link RedrawRouter#setSP} is its only caller
+     * outside the tests.
      *
-     * <p>Method setFirstSpell coded on 260928, commented in full on 260928.
+     * <p>Method setFirstSpell coded on 260928, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param firstSpell the level of the class's first spell, C's
      *                   {@code player->class->magic.spell_first}
@@ -973,10 +1036,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the has-spells flag. Package-private, so only {@link RedrawRouter#setSP} - the only
-     * class in this package today - can write the model directly.
+     * Write the has-spells flag. Package-private; {@link RedrawRouter#setSP} is its only caller
+     * outside the tests.
      *
-     * <p>Method setMagic coded on 260928, commented in full on 260928.
+     * <p>Method setMagic coded on 260928, commented in full on 260928, caller corrected on 270101.
      *
      * @param magic {@code true} when the class has any spells, C's
      *              {@code player->class->magic.total_spells != 0}
@@ -1000,10 +1063,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the hit-point warning option. Package-private, so only {@link RedrawRouter#setHP} -
-     * the only class in this package today - can write the model directly.
+     * Write the hit-point warning option. Package-private; {@link RedrawRouter#setHP} is its only
+     * caller outside the tests.
      *
-     * <p>Method setPlayerOptHPWarn coded on 260928, commented in full on 260928.
+     * <p>Method setPlayerOptHPWarn coded on 260928, commented in full on 260928, caller corrected
+     * on 270101.
      *
      * @param playerOptHPWarn the warning threshold in tenths, C's {@code player->opts.hitpoint_warn}
      */
@@ -1028,11 +1092,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the base armour class. Package-private, so only {@link RedrawRouter#setAC} - the only class
-     * in this package today - can write the model directly.
+     * Write the base armour class. Package-private; {@link RedrawRouter#setAC} is its only caller
+     * outside the tests.
      *
      * <p>Method setBaseAc coded on 260927, commented in full on 260928, updated on 261227 when the
-     * bonus was split out.
+     * bonus was split out, caller corrected on 270101.
      *
      * @param baseAC the player's known base armour class, C's {@code known_state.ac}
      */
@@ -1043,141 +1107,154 @@ public class SidebarModel {
     /**
      * Read a stat's recorded maximum last written by {@link #setMaxStat(int, int)}, for the
      * sidebar's stat rows -
-     * {@code HandlersHolder.prtStat(int, int, int)}'s
-     * port of C's {@code prt_stat} ({@code [C] ui-display.c}) is today's only reader. Returns
+     * {@code HandlersHolder.prtStat(int, int, int)}, the port
+     * of C's {@code prt_stat} ({@code [C] ui-display.c}), is today's only reader. Returns
      * {@code 0} and logs an error for an {@code index} outside the five stats, rather than
      * throwing.
      *
-     * <p>Method getMaxStat coded on 260927, commented in full on 260928.
+     * <p>Method getMaxStat coded on 260927, commented in full on 270101.
      *
      * @param index the stat to read, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @return the stat's recorded maximum, C's {@code player->stat_max[index]}, or {@code 0} for
      * an out-of-range index
      */
     public static int getMaxStat(int index) {
-        if (index < 0 || index >= maxStats.length) {
-            logger.error("Invalid stat index: " + index);
+        if (!checkIndex(index, maxStats.length, "Invalid stat index: "))
             return 0;
-        }
+
         return maxStats[index];
     }
 
     /**
      * Read a stat's current value last written by {@link #setCurrentStat(int, int)}, for the
-     * sidebar's stat rows - {@code HandlersHolder.prtStat(int, int, int)}'s
-     * port of C's {@code prt_stat} ({@code [C] ui-display.c}) is today's only reader. Returns
+     * sidebar's stat rows - {@code HandlersHolder.prtStat(int, int, int)}, the port
+     * of C's {@code prt_stat} ({@code [C] ui-display.c}), is today's only reader. Returns
      * {@code 0} and logs an error for an {@code index} outside the five stats, rather than
      * throwing.
      *
-     * <p>Method getCurrentStat coded on 260927, commented in full on 260928.
+     * <p>Method getCurrentStat coded on 260927, commented in full on 270101.
      *
      * @param index the stat to read, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @return the stat's current value, C's {@code player->stat_cur[index]}, or {@code 0} for an
      * out-of-range index
      */
     public static int getCurrentStat(int index) {
-        if (index < 0 || index >= currentStats.length) {
-            logger.error("Invalid stat index: " + index);
+        if (!checkIndex(index, currentStats.length, "Invalid stat index: "))
             return 0;
-        }
+
         return currentStats[index];
     }
 
     /**
      * Read a stat's displayed value last written by {@link #setUseStat(int, int)}, for the
      * sidebar's stat rows -
-     * {@code HandlersHolder.prtStat(int, int, int)}'s
-     * port of C's {@code prt_stat} ({@code [C] ui-display.c}) is today's only reader. Returns
+     * {@code HandlersHolder.prtStat(int, int, int)}, the port
+     * of C's {@code prt_stat} ({@code [C] ui-display.c}), is today's only reader. Returns
      * {@code 0} and logs an error for an {@code index} outside the five stats, rather than
      * throwing.
      *
-     * <p>Method getUseStat coded on 260927, commented in full on 260928.
+     * <p>Method getUseStat coded on 260927, commented in full on 270101.
      *
      * @param index the stat to read, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @return the stat's displayed value, C's {@code player->state.stat_use[index]}, or {@code 0}
      * for an out-of-range index
      */
     public static int getUseStat(int index) {
-        if (index < 0 || index >= useStats.length) {
-            logger.error("Invalid stat index: " + index);
+        if (!checkIndex(index, useStats.length, "Invalid stat index: "))
             return 0;
-        }
+
         return useStats[index];
     }
 
     /**
-     * Write a stat's displayed value. Package-private, so only {@link RedrawRouter#setStats} - the
-     * only class in this package today - can write the model directly. Logs an error and leaves
-     * the array untouched for an {@code index} outside the five stats, rather than throwing.
+     * Write a stat's displayed value. Package-private; {@link RedrawRouter#setStats} is its only
+     * caller outside the tests. Logs an error and leaves the array untouched for an {@code index}
+     * outside the five stats, rather than throwing.
      *
-     * <p>Method setUseStat coded on 260927, commented in full on 260928.
+     * <p>Method setUseStat coded on 260927, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param index the stat being written, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @param value the stat's displayed value, C's {@code player->state.stat_use[index]}
      */
     static void setUseStat(int index, int value) {
-        if (index < 0 || index >= useStats.length) {
-            logger.error("Invalid stat index: " + index);
-        } else {
+        if (checkIndex(index, useStats.length, "Invalid stat index: "))
             useStats[index] = value;
-        }
     }
 
     /**
-     * Write a stat's current value. Package-private, so only {@link RedrawRouter#setStats} - the
-     * only class in this package today - can write the model directly. Logs an error and leaves
-     * the array untouched for an {@code index} outside the five stats, rather than throwing.
+     * Write a stat's current value. Package-private; {@link RedrawRouter#setStats} is its only
+     * caller outside the tests. Logs an error and leaves the array untouched for an {@code index}
+     * outside the five stats, rather than throwing.
      *
-     * <p>Method setCurrentStat coded on 260927, commented in full on 260928.
+     * <p>Method setCurrentStat coded on 260927, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param index the stat being written, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @param value the stat's current value, C's {@code player->stat_cur[index]}
      */
     static void setCurrentStat(int index, int value) {
-        if (index < 0 || index >= currentStats.length) {
-            logger.error("Invalid stat index: " + index);
-        } else {
+        if (checkIndex(index, currentStats.length, "Invalid stat index: "))
             currentStats[index] = value;
-        }
     }
 
     /**
-     * Write a stat's recorded maximum. Package-private, so only {@link RedrawRouter#setStats} -
-     * the only class in this package today - can write the model directly. Logs an error and
-     * leaves the array untouched for an {@code index} outside the five stats, rather than
-     * throwing.
+     * Write a stat's recorded maximum. Package-private; {@link RedrawRouter#setStats} is its only
+     * caller outside the tests. Logs an error and leaves the array untouched for an {@code index}
+     * outside the five stats, rather than throwing.
      *
-     * <p>Method setMaxStat coded on 260927, commented in full on 260928.
+     * <p>Method setMaxStat coded on 260927, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param index the stat being written, {@link uk.co.jackoftradesltd.middle.enums.Stats#getValue()}
      * @param value the stat's recorded maximum, C's {@code player->stat_max[index]}
      */
     static void setMaxStat(int index, int value) {
-        if (index < 0 || index >= maxStats.length) {
-            logger.error("Invalid stat index: " + index);
-        } else {
+        if (checkIndex(index, maxStats.length, "Invalid stat index: "))
             maxStats[index] = value;
+    }
+
+    /**
+     * Tests whether an index falls inside an array, and logs an error when it does not. The six
+     * stat getters and setters call it before they touch their arrays. C has no such check: its
+     * {@code prt_stat} ({@code [C] ui-display.c}) is only ever passed the five stat constants.
+     *
+     * <p>Method checkIndex coded on 270101, commented in full on 270101.
+     *
+     * @param value        the index to test
+     * @param maxValue     the length of the array, one more than the highest index allowed
+     * @param errorMessage the start of the message to log; {@code value} is added to the end of it
+     * @return {@code true} when {@code value} is from 0 to {@code maxValue - 1}
+     */
+    private static boolean checkIndex(int value, int maxValue, String errorMessage) {
+        if (value < 0 || value >= maxValue) {
+            logger.error(errorMessage + value);
+            return false;
         }
+        return true;
     }
 
     /**
      * Read the equippy row last written by {@link #setEquippyString(AngbandDisplayCharacter[])} -
-     * {@code HandlersHolder.prtEquippy}'s port of C's {@code prt_equippy} ({@code [C]
-     * ui-display.c}) is today's only reader.
+     * {@code HandlersHolder.prtEquippy}, the port of C's {@code prt_equippy}
+     * ({@code [C] ui-display.c}), is today's only reader.
      *
-     * <p>Method getEquippyString coded on 260927, commented in full on 260928.
+     * <p>Method getEquippyString coded on 260927, commented in full on 270101, starting value noted
+     * on 270101.
      *
-     * @return one {@link AngbandDisplayCharacter} per equipment slot, in slot order
+     * @return one {@link AngbandDisplayCharacter} per equipment slot, in slot order, or
+     * {@code null} until the first message arrives
      */
     public static AngbandDisplayCharacter[] getEquippyString() {
         return equipString;
     }
 
     /**
-     * Write the equippy row. Package-private, so only {@link RedrawRouter#setEquippy} - the only
-     * class in this package today - can write the model directly.
+     * Write the equippy row. Package-private; {@link RedrawRouter#setEquippy} is its only caller
+     * outside the tests.
      *
-     * <p>Method setEquippyString coded on 260927, commented in full on 260928.
+     * <p>Method setEquippyString coded on 260927, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param equipString one {@link AngbandDisplayCharacter} per equipment slot, in slot order
      */
@@ -1199,10 +1276,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the gold total. Package-private, so only {@link RedrawRouter#setGold} - the only
-     * class in this package today - can write the model directly.
+     * Write the gold total. Package-private; {@link RedrawRouter#setGold} is its only caller
+     * outside the tests.
      *
-     * <p>Method setGold coded on 260927, commented in full on 260928.
+     * <p>Method setGold coded on 260927, commented in full on 260928, caller corrected on 270101.
      *
      * @param gold the player's current gold total, C's {@code player->au}
      */
@@ -1211,12 +1288,11 @@ public class SidebarModel {
     }
 
     /**
-     * Read the maximum experience last written by {@link #setMaxXp(long)}, for the sidebar's
-     * experience row -
-     * {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
-     * {@code prt_exp} ({@code [C] ui-display.c}) is today's only reader.
+     * Read the maximum experience last written by {@link #setMaxXp(long)}. Its readers are
+     * {@code HandlersHolder.prtExp} and {@code HandlersHolder.prtSp}, which both compare it with
+     * {@link #getExperience()} to tell whether experience has been drained.
      *
-     * <p>Method getMaxXp coded on 260927, commented in full on 260928.
+     * <p>Method getMaxXp coded on 260927, commented in full on 260928, readers corrected on 270101.
      *
      * @return the player's highest experience total yet held, C's {@code player->max_exp}
      */
@@ -1225,10 +1301,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the maximum experience. Package-private, so only {@link RedrawRouter#setExperience} -
-     * the only class in this package today - can write the model directly.
+     * Write the maximum experience. Package-private; {@link RedrawRouter#setExperience} is its only
+     * caller outside the tests.
      *
-     * <p>Method setMaxXp coded on 260927, commented in full on 260928.
+     * <p>Method setMaxXp coded on 260927, commented in full on 260928, caller corrected on 270101.
      *
      * @param maxXp the player's highest experience total yet held, C's {@code player->max_exp}
      */
@@ -1252,11 +1328,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the displayed experience figure. Package-private, so only
-     * {@link RedrawRouter#setExperience} - the only class in this package today - can write the
-     * model directly.
+     * Write the displayed experience figure. Package-private; {@link RedrawRouter#setExperience} is
+     * its only caller outside the tests.
      *
-     * <p>Method setXpToLevel coded on 260927, commented in full on 260928.
+     * <p>Method setXpToLevel coded on 260927, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param xpToLevel the experience needed to reach the next level, or the running total at
      *                  level fifty
@@ -1266,12 +1342,12 @@ public class SidebarModel {
     }
 
     /**
-     * Read the current experience last written by {@link #setExperience(long)}, for the sidebar's
-     * experience row -
-     * {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
-     * {@code prt_exp} ({@code [C] ui-display.c}) is today's only reader.
+     * Read the current experience last written by {@link #setExperience(long)}. Its readers are
+     * {@code HandlersHolder.prtExp} and {@code HandlersHolder.prtSp}, which both compare it with
+     * {@link #getMaxXp()} to tell whether experience has been drained.
      *
-     * <p>Method getExperience coded on 260927, commented in full on 260928.
+     * <p>Method getExperience coded on 260927, commented in full on 260928, readers corrected on
+     * 270101.
      *
      * @return the player's current experience total, C's {@code player->exp}
      */
@@ -1280,10 +1356,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the current experience. Package-private, so only {@link RedrawRouter#setExperience} -
-     * the only class in this package today - can write the model directly.
+     * Write the current experience. Package-private; {@link RedrawRouter#setExperience} is its only
+     * caller outside the tests.
      *
-     * <p>Method setExperience coded on 260927, commented in full on 260928.
+     * <p>Method setExperience coded on 260927, commented in full on 260928, caller corrected on
+     * 270101.
      *
      * @param experience the player's current experience total, C's {@code player->exp}
      */
@@ -1305,10 +1382,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the maximum level. Package-private, so only {@link RedrawRouter#setPlayerLevel} - the
-     * only class in this package today - can write the model directly.
+     * Write the maximum level. Package-private; {@link RedrawRouter#setPlayerLevel} is its only
+     * caller outside the tests.
      *
-     * <p>Method setMaxLevel coded on 260927, commented in full on 260927.
+     * <p>Method setMaxLevel coded on 260927, commented in full on 260927, caller corrected on
+     * 270101.
      *
      * @param maxLevel the player's highest character level yet attained, C's {@code player->max_lev}
      */
@@ -1317,11 +1395,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read the current level last written by {@link #setLevel(int)}, for the sidebar's level row -
-     * {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
-     * {@code prt_level} ({@code [C] ui-display.c}) is today's only reader.
+     * Read the current level last written by {@link #setLevel(int)}. Its readers in
+     * {@code HandlersHolder} are {@code prtLevel}, which draws it, {@code prtExp}, which tests for
+     * level fifty, {@code prtSp}, which compares it with the first-spell level, and
+     * {@code fmtTitle}, which compares it with the level cap. {@link UIPlayer#getPanelTopLeft()}
+     * makes the same level-cap check for the character sheet's Title row.
      *
-     * <p>Method getLevel coded on 260927, commented in full on 260927.
+     * <p>Method getLevel coded on 260927, commented in full on 260927, readers corrected on 270101.
      *
      * @return the player's current character level, C's {@code player->lev}
      */
@@ -1330,10 +1410,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the current level. Package-private, so only {@link RedrawRouter#setPlayerLevel} - the
-     * only class in this package today - can write the model directly.
+     * Write the current level. Package-private; {@link RedrawRouter#setPlayerLevel} is its only
+     * caller outside the tests.
      *
-     * <p>Method setLevel coded on 260927, commented in full on 260927.
+     * <p>Method setLevel coded on 260927, commented in full on 260927, caller corrected on 270101.
      *
      * @param level the player's current character level, C's {@code player->lev}
      */
@@ -1346,19 +1426,22 @@ public class SidebarModel {
      * row - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
      * {@code fmt_title} ({@code [C] ui-display.c}) is today's only reader.
      *
-     * <p>Method getShapeName coded on 260927, commented in full on 260927.
+     * <p>Method getShapeName coded on 260927, commented in full on 260927, starting value noted on
+     * 270101.
      *
-     * @return the name of the player's current shape, C's {@code player->shape->name}
+     * @return the name of the player's current shape, C's {@code player->shape->name}, or
+     * {@code null} until the first message arrives
      */
     public static String getShapeName() {
         return shapeName;
     }
 
     /**
-     * Write the shape name. Package-private, so only {@link RedrawRouter#setTitle} - the only class
-     * in this package today - can write the model directly.
+     * Write the shape name. Package-private; {@link RedrawRouter#setTitle} is its only caller
+     * outside the tests.
      *
-     * <p>Method setShapeName coded on 260927, commented in full on 260927.
+     * <p>Method setShapeName coded on 260927, commented in full on 260927, caller corrected on
+     * 270101.
      *
      * @param shapeName the name of the player's current shape, C's {@code player->shape->name}
      */
@@ -1367,11 +1450,12 @@ public class SidebarModel {
     }
 
     /**
-     * Read the total-winner flag last written by {@link #setTotalWinner(boolean)}, for the
-     * sidebar's title row - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s
-     * port of C's {@code fmt_title} ({@code [C] ui-display.c}) is today's only reader.
+     * Read the total-winner flag last written by {@link #setTotalWinner(boolean)}. Its readers are
+     * {@code HandlersHolder.fmtTitle}, for the sidebar's title row, and
+     * {@link UIPlayer#getPanelTopLeft()}, for the character sheet's Title row.
      *
-     * <p>Method isTotalWinner coded on 260927, commented in full on 260927.
+     * <p>Method isTotalWinner coded on 260927, commented in full on 260927, readers corrected on
+     * 270101.
      *
      * @return {@code true} once the player has won the game, C's {@code player->total_winner}
      */
@@ -1380,10 +1464,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the total-winner flag. Package-private, so only {@link RedrawRouter#setTitle} - the
-     * only class in this package today - can write the model directly.
+     * Write the total-winner flag. Package-private; {@link RedrawRouter#setTitle} is its only
+     * caller outside the tests.
      *
-     * <p>Method setTotalWinner coded on 260927, commented in full on 260927.
+     * <p>Method setTotalWinner coded on 260927, commented in full on 260927, caller corrected on
+     * 270101.
      *
      * @param totalWinner {@code true} once the player has won the game, C's
      *                    {@code player->total_winner}
@@ -1393,11 +1478,11 @@ public class SidebarModel {
     }
 
     /**
-     * Read the wizard-mode flag last written by {@link #setWizard(boolean)}, for the sidebar's title
-     * row - {@link uk.co.jackoftradesltd.frontend.screen.handlers.HandlersHolder}'s port of C's
-     * {@code fmt_title} ({@code [C] ui-display.c}) is today's only reader.
+     * Read the wizard-mode flag last written by {@link #setWizard(boolean)}. Its readers are
+     * {@code HandlersHolder.fmtTitle}, for the sidebar's title row, and
+     * {@link UIPlayer#getPanelTopLeft()}, for the character sheet's Title row.
      *
-     * <p>Method isWizard coded on 260927, commented in full on 260927.
+     * <p>Method isWizard coded on 260927, commented in full on 260927, readers corrected on 270101.
      *
      * @return {@code true} while the player is in wizard mode, C's {@code player->wizard}
      */
@@ -1406,10 +1491,10 @@ public class SidebarModel {
     }
     
     /**
-     * Write the wizard-mode flag. Package-private, so only {@link RedrawRouter#setTitle} - the only
-     * class in this package today - can write the model directly.
+     * Write the wizard-mode flag. Package-private; {@link RedrawRouter#setTitle} is its only caller
+     * outside the tests.
      *
-     * <p>Method setWizard coded on 260927, commented in full on 260927.
+     * <p>Method setWizard coded on 260927, commented in full on 260927, caller corrected on 270101.
      *
      * @param wizard {@code true} while the player is in wizard mode, C's {@code player->wizard}
      */
@@ -1418,11 +1503,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read the current hit-point value last written by {@link #setCurrentHP(int)}, for the
-     * sidebar's HP row — {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the current hit points last written by {@link #setCurrentHP(int)}. Its readers are
+     * {@code HandlersHolder.prtHp} and {@code HandlersHolder.playerHpAttr}, for the text and colour
+     * of the sidebar's HP row, and {@link UIPlayer#getPanelTopLeft()}, for the character sheet's HP
+     * row.
      *
-     * <p>Method getCurrentHP coded on 260926, commented in full on 260926.
+     * <p>Method getCurrentHP coded on 260926, commented in full on 260926, readers corrected on
+     * 270101.
      *
      * @return the player's current hit points, C's {@code player->chp}
      */
@@ -1431,10 +1518,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the current hit-point value. Package-private, so only {@link RedrawRouter#setHP} —
-     * the only class in this package today — can write the model directly.
+     * Write the current hit-point value. Package-private; {@link RedrawRouter#setHP} is its only
+     * caller outside the tests.
      *
-     * <p>Method setCurrentHP coded on 260926, commented in full on 260926.
+     * <p>Method setCurrentHP coded on 260926, commented in full on 260926, caller corrected on
+     * 270101.
      *
      * @param currentHP the player's current hit points, C's {@code player->chp}
      */
@@ -1443,11 +1531,12 @@ public class SidebarModel {
     }
 
     /**
-     * Read the maximum hit-point value last written by {@link #setMaxHP(int)}, for the sidebar's
-     * HP row — {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the maximum hit points last written by {@link #setMaxHP(int)}. Its readers are
+     * {@code HandlersHolder.prtHp} and {@code HandlersHolder.playerHpAttr}, for the text and colour
+     * of the sidebar's HP row, and {@link UIPlayer#getPanelTopLeft()}, for the character sheet's HP
+     * row.
      *
-     * <p>Method getMaxHP coded on 260926, commented in full on 260926.
+     * <p>Method getMaxHP coded on 260926, commented in full on 260926, readers corrected on 270101.
      *
      * @return the player's maximum hit points, C's {@code player->mhp}
      */
@@ -1456,10 +1545,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the maximum hit-point value. Package-private, so only {@link RedrawRouter#setHP} —
-     * the only class in this package today — can write the model directly.
+     * Write the maximum hit-point value. Package-private; {@link RedrawRouter#setHP} is its only
+     * caller outside the tests.
      *
-     * <p>Method setMaxHP coded on 260926, commented in full on 260926.
+     * <p>Method setMaxHP coded on 260926, commented in full on 260926, caller corrected on 270101.
      *
      * @param maxHP the player's maximum hit points, C's {@code player->mhp}
      */
@@ -1468,11 +1557,13 @@ public class SidebarModel {
     }
 
     /**
-     * Read the current spell-point value last written by {@link #setCurrentSP(int)}, for the
-     * sidebar's SP row — {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the current spell points last written by {@link #setCurrentSP(int)}. Its readers are
+     * {@code HandlersHolder.prtSp} and {@code HandlersHolder.playerSPAttr}, for the text and colour
+     * of the sidebar's SP row, and {@link UIPlayer#getPanelTopLeft()}, for the character sheet's SP
+     * row.
      *
-     * <p>Method getCurrentSP coded on 260926, commented in full on 260926.
+     * <p>Method getCurrentSP coded on 260926, commented in full on 260926, readers corrected on
+     * 270101.
      *
      * @return the player's current spell points, C's {@code player->csp}
      */
@@ -1481,10 +1572,11 @@ public class SidebarModel {
     }
 
     /**
-     * Write the current spell-point value. Package-private, so only {@link RedrawRouter#setSP} —
-     * the only class in this package today — can write the model directly.
+     * Write the current spell-point value. Package-private; {@link RedrawRouter#setSP} is its only
+     * caller outside the tests.
      *
-     * <p>Method setCurrentSP coded on 260926, commented in full on 260926.
+     * <p>Method setCurrentSP coded on 260926, commented in full on 260926, caller corrected on
+     * 270101.
      *
      * @param currentSP the player's current spell points, C's {@code player->csp}
      */
@@ -1493,11 +1585,12 @@ public class SidebarModel {
     }
 
     /**
-     * Read the maximum spell-point value last written by {@link #setMaxSP(int)}, for the sidebar's
-     * SP row — {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the maximum spell points last written by {@link #setMaxSP(int)}. Its readers are
+     * {@code HandlersHolder.prtSp} and {@code HandlersHolder.playerSPAttr}, for the text and colour
+     * of the sidebar's SP row, and {@link UIPlayer#getPanelTopLeft()}, for the character sheet's SP
+     * row.
      *
-     * <p>Method getMaxSP coded on 260926, commented in full on 260926.
+     * <p>Method getMaxSP coded on 260926, commented in full on 260926, readers corrected on 270101.
      *
      * @return the player's maximum spell points, C's {@code player->msp}
      */
@@ -1506,10 +1599,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the maximum spell-point value. Package-private, so only {@link RedrawRouter#setSP} —
-     * the only class in this package today — can write the model directly.
+     * Write the maximum spell-point value. Package-private; {@link RedrawRouter#setSP} is its only
+     * caller outside the tests.
      *
-     * <p>Method setMaxSP coded on 260926, commented in full on 260926.
+     * <p>Method setMaxSP coded on 260926, commented in full on 260926, caller corrected on 270101.
      *
      * @param maxSP the player's maximum spell points, C's {@code player->msp}
      */
@@ -1518,23 +1611,26 @@ public class SidebarModel {
     }
 
     /**
-     * Read the class name last written by {@link #setClassName(String)}, for the character sheet's
-     * Class row - {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the class name last written by {@link #setClassName(String)}. Its readers are
+     * {@code HandlersHolder.prtClass}, for the sidebar's class row, and
+     * {@link UIPlayer#getPanelTopLeft()}, for the character sheet's Class row.
      *
-     * <p>Method getClassName coded before 260926, commented in full on 260926.
+     * <p>Method getClassName coded before 260926, commented in full on 260926, readers corrected on
+     * 270101.
      *
-     * @return the player's class name, C's {@code player->class->name}
+     * @return the player's class name, C's {@code player->class->name}, or {@code null} until the
+     * first message arrives
      */
     public static String getClassName() {
         return className;
     }
 
     /**
-     * Write the class name. Package-private, so only {@link RedrawRouter#setRaceClass} - the only
-     * class in this package today - can write the model directly.
+     * Write the class name. Package-private; {@link RedrawRouter#setRaceClass} is its only caller
+     * outside the tests.
      *
-     * <p>Method setClassName coded before 260926, commented in full on 260926.
+     * <p>Method setClassName coded before 260926, commented in full on 260926, caller corrected on
+     * 270101.
      *
      * @param className the player's class name, C's {@code player->class->name}
      */
@@ -1547,19 +1643,22 @@ public class SidebarModel {
      * row - {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
      * ({@code [C] ui-player.c}) is today's only reader.
      *
-     * <p>Method getName coded before 260926, commented in full on 260926.
+     * <p>Method getName coded before 260926, commented in full on 260926, starting value noted on
+     * 270101.
      *
-     * @return the player's full name, C's {@code player->full_name}
+     * @return the player's full name, C's {@code player->full_name}, or {@code null} until the
+     * first message arrives
      */
     public static String getName() {
         return name;
     }
 
     /**
-     * Write the full name. Package-private, so only {@link RedrawRouter#setName} - the only class
-     * in this package today - can write the model directly.
+     * Write the full name. Package-private; {@link RedrawRouter#setName} is its only caller outside
+     * the tests.
      *
-     * <p>Method setName coded before 260926, commented in full on 260926.
+     * <p>Method setName coded before 260926, commented in full on 260926, caller corrected on
+     * 270101.
      *
      * @param name the player's full name, C's {@code player->full_name}
      */
@@ -1568,23 +1667,26 @@ public class SidebarModel {
     }
 
     /**
-     * Read the race name last written by {@link #setRaceName(String)}, for the character sheet's
-     * Race row - {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the race name last written by {@link #setRaceName(String)}. Its readers are
+     * {@code HandlersHolder.prtRace}, for the sidebar's race row, and
+     * {@link UIPlayer#getPanelTopLeft()}, for the character sheet's Race row.
      *
-     * <p>Method getRaceName coded before 260926, commented in full on 260926.
+     * <p>Method getRaceName coded before 260926, commented in full on 260926, readers corrected on
+     * 270101.
      *
-     * @return the player's race name, C's {@code player->race->name}
+     * @return the player's race name, C's {@code player->race->name}, or {@code null} until the
+     * first message arrives
      */
     public static String getRaceName() {
         return raceName;
     }
 
     /**
-     * Write the race name. Package-private, so only {@link RedrawRouter#setRaceClass} - the only
-     * class in this package today - can write the model directly.
+     * Write the race name. Package-private; {@link RedrawRouter#setRaceClass} is its only caller
+     * outside the tests.
      *
-     * <p>Method setRaceName coded before 260926, commented in full on 260926.
+     * <p>Method setRaceName coded before 260926, commented in full on 260926, caller corrected on
+     * 270101.
      *
      * @param raceName the player's race name, C's {@code player->race->name}
      */
@@ -1593,38 +1695,44 @@ public class SidebarModel {
     }
 
     /**
-     * Read the title last written by {@link #setTitle(String)}, for the character sheet's Title
-     * row - {@link UIPlayer#getPanelTopLeft()}'s port of C's {@code get_panel_topleft}
-     * ({@code [C] ui-player.c}) is today's only reader.
+     * Read the class title last written by {@link #setTitle(String)}. Its readers are
+     * {@code HandlersHolder.fmtTitle}, for the sidebar's title row, and
+     * {@link UIPlayer#getPanelTopLeft()}, for the character sheet's Title row. Each shows it only
+     * when no other text takes its place, such as the wizard or winner text.
      *
-     * <p>Method getTitle coded before 260926, commented in full on 260926.
+     * <p>Method getTitle coded before 260926, commented in full on 260926, readers corrected on
+     * 270101.
      *
-     * @return the player's title, C's {@code show_title()}
+     * @return the class title for the player's level, C's
+     * {@code player->class->title[(player->lev - 1) / 5]}, or {@code null} until the first message
+     * arrives
      */
     public static String getTitle() {
         return title;
     }
 
     /**
-     * Write the title. Package-private, so only {@link RedrawRouter#setTitle} - the only class in
-     * this package today - can write the model directly.
+     * Write the class title. Package-private; {@link RedrawRouter#setTitle} is its only caller
+     * outside the tests.
      *
-     * <p>Method setTitle coded before 260926, commented in full on 260926.
+     * <p>Method setTitle coded before 260926, commented in full on 260926, caller corrected on
+     * 270101.
      *
-     * @param title the player's title, C's {@code show_title()}
+     * @param title the class title for the player's level, C's
+     *              {@code player->class->title[(player->lev - 1) / 5]}
      */
     static void setTitle(String title) {
         SidebarModel.title = title;
     }
 
     /**
-     * Reads the shapechanged flag last written by {@link #setPlayerIsShapechanged(boolean)}, for
-     * the sidebar's race and class rows —
-     * {@code HandlersHolder.prtRace(int, int)} and {@code HandlersHolder.prtClass(int, int)},
-     * both ports of C's {@code prt_race}/{@code prt_class} ({@code [C] ui-display.c}), are today's
-     * readers.
+     * Read the shapechanged flag last written by {@link #setPlayerIsShapechanged(boolean)}. Its
+     * readers are {@code HandlersHolder.prtRace} and {@code HandlersHolder.prtClass}, which blank
+     * their rows when it is set, and {@code HandlersHolder.fmtTitle}, which shows the shape name
+     * instead of the class title.
      *
-     * <p>Method isPlayerIsShapechanged coded on 260927, commented in full on 260927.
+     * <p>Method isPlayerIsShapechanged coded on 260927, commented in full on 260927, readers
+     * corrected on 270101.
      *
      * @return {@code true} when the player is currently shapechanged, C's
      * {@code player_is_shapechanged(player)}
@@ -1634,10 +1742,11 @@ public class SidebarModel {
     }
 
     /**
-     * Writes the shapechanged flag. Package-private, so only {@link RedrawRouter#setRaceClass} -
-     * the only class in this package today - can write the model directly.
+     * Writes the shapechanged flag. Package-private; {@link RedrawRouter#setRaceClass} is its only
+     * caller outside the tests.
      *
-     * <p>Method setPlayerIsShapechanged coded on 260927, commented in full on 260927.
+     * <p>Method setPlayerIsShapechanged coded on 260927, commented in full on 260927, caller
+     * corrected on 270101.
      *
      * @param playerIsShapechanged whether the player is currently shapechanged, C's
      *                             {@code player_is_shapechanged(player)}
@@ -1659,10 +1768,10 @@ public class SidebarModel {
     }
 
     /**
-     * Write the bonus to armour class. Package-private, so only {@link RedrawRouter#setAC} - the only
-     * class in this package today - can write the model directly.
+     * Write the bonus to armour class. Package-private; {@link RedrawRouter#setAC} is its only
+     * caller outside the tests.
      *
-     * <p>Method setToAc coded on 261227, commented in full on 261227.
+     * <p>Method setToAc coded on 261227, commented in full on 261227, caller corrected on 270101.
      *
      * @param toAc the player's known bonus to armour class, C's {@code known_state.to_a}
      */

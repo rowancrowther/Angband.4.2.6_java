@@ -40,16 +40,16 @@
 ## [`UIEntryBaseParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/ui/entrybase/assembler/UIEntryBaseParseRecord.java)
 
 ### **`UIEntryBaseParseRecord`** — *public record (top-level)*
-  - Outline: Immutable carrier for one raw `ui_entry_base.txt` template record, as produced by `UIEntryBaseGrammar`'s `entryBase` rule.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Shallowly immutable carrier for one raw `ui_entry_base.txt` template record, as produced by `UIEntryBaseGrammar`'s `entryBase` rule.
+  - Coded: before 270101 · Commented: in full 270101
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryBaseParseRecord components`** — *record components (7)*
   - Outline: 7 of 7 have an `@param` in the record's Javadoc. Components: `String name, String renderer, String combine, String flags, String desc, List<String> categories, int lineNumber`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

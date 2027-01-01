@@ -50,12 +50,15 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests {@link UIPlayer#haveValidCharSheetConfig()} against C's
- * {@code have_valid_char_sheet_config} ({@code [C] src/ui-player.c:146-156}).
+ * {@code have_valid_char_sheet_config} ({@code [C] ui-player.c}), and, in the nested classes,
+ * the rest of {@link UIPlayer} against the C function each one ports.
  *
  * <p>C's check has exactly two outcomes to prove: no config at all fails outright, and an
  * existing config fails the moment its cached {@code res_cols} stops matching
@@ -63,13 +66,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * every test reaches them by reflection rather than through a port-provided setter that does not
  * exist.
  *
- * <p>The interesting case is the one C's own comment calls out: a body-count change after the
- * layout was cached, standing in for a race switch mid-game. The humanoid body from
+ * <p>The interesting case is a body-count change after the layout was cached, standing in for a
+ * race switch mid-game. The humanoid body from
  * {@link SeededPlayerRegistry#humanoidBody()} gives a known count of twelve slots for the
  * ordinary-path tests; the staleness test swaps that for a differently-sized body once a config
  * has already been cached against the original.
  *
- * <p>Class UIPlayerTest coded on 260911, commented in full on 260911.
+ * <p>Class UIPlayerTest coded on 260911, commented in full on 260911, comment updated on 270101.
  *
  * @author Rowan Crowther
  */
@@ -167,6 +170,28 @@ class UIPlayerTest {
     }
 
     /**
+     * Runs {@code call} as if the computer were set to another language, then puts the setting
+     * back.
+     *
+     * <p>Function inLocale coded on 270101, commented in full on 270101.
+     *
+     * @param tag  the language tag, such as {@code "ar-EG"}, whose numbers use Arabic digits
+     * @param call what to run
+     * @param <T>  the type of its result
+     * @return the result of {@code call}
+     * @throws Exception if {@code call} throws
+     */
+    private static <T> T inLocale(String tag, Callable<T> call) throws Exception {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag(tag));
+            return call.call();
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    /**
      * No layout has ever been cached — C's {@code !cached_config} branch.
      */
     @Nested
@@ -256,10 +281,10 @@ class UIPlayerTest {
         }
 
         /**
-         * The case C's own comment names: the layout was cached for the player's body as it stood,
-         * then the body changed shape — standing in for a race switch mid-game, which can bring a
-         * different equipment slot count. The cache is now stale and must fail even though nothing
-         * about the config itself was touched.
+         * The layout was cached for the player's body as it stood, then the body changed shape —
+         * standing in for a race switch mid-game, which can bring a different equipment slot count.
+         * The cache is now stale and must fail even though nothing about the config itself was
+         * touched.
          *
          * @throws Exception if a fixture field cannot be reached
          */
@@ -277,16 +302,15 @@ class UIPlayerTest {
 
     /**
      * Tests {@link UIPlayer#getUIEntryLabel(UIEntry, int, boolean, String)} against C's
-     * {@code get_ui_entry_label} ({@code [C] src/ui-entry.c:339-387}).
+     * {@code get_ui_entry_label} ({@code [C] ui-entry.c}).
      *
-     * <p>Expected values are derived from the C source directly: the no-op guard at
-     * {@code ui-entry.c:354-356}, the empty-buffer case at {@code ui-entry.c:357-360}, the
-     * shortened/full label cutoff at {@code ui-entry.c:361-367} (against
-     * {@code UIRegistry.MAX_SHORTENED == 10}), the {@code length - 1 - n} padding counts at
-     * {@code ui-entry.c:372,379}, and the {@code length - 1} truncation width at
-     * {@code ui-entry.c:384}. The method is private, so every test reaches it by reflection.
+     * <p>Expected values are derived from the C source directly: the no-op guard for a
+     * {@code length} of zero or less, the empty text for a {@code length} of one, the
+     * shortened/full label cutoff (against {@code UIRegistry.MAX_SHORTENED == 10}), the
+     * {@code length - 1 - n} padding counts, and the {@code length - 1} truncation width. The
+     * method is private, so every test reaches it by reflection.
      *
-     * <p>Class GetUIEntryLabel coded on 260925, commented in full on 260925.
+     * <p>Class GetUIEntryLabel coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -450,13 +474,12 @@ class UIPlayerTest {
 
     /**
      * Tests {@link UIPlayer#configureCharSheet()} against C's {@code configure_char_sheet}
-     * ({@code [C] src/ui-player.c:186-266}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>Expected values are derived from the C source directly: the {@code STAT_MAX} clamp on
-     * stat-modifier entries ({@code ui-player.c:211-213}), the per-region column/row/width
-     * formulas and the 22/20 row-fit clamp ({@code ui-player.c:230-244}), and the requirement
-     * that {@code resists_by_region[i]} retain every matching entry for region {@code i}, not
-     * just the last one ({@code ui-player.c:246-253}). The method and {@link UIPlayer#cachedConfig}
+     * stat-modifier entries, the per-region column/row/width formulas and the 22/20 row-fit clamp,
+     * and the requirement that {@code resists_by_region[i]} retain every matching entry for region
+     * {@code i}, not just the last one. The method and {@link UIPlayer#cachedConfig}
      * are both private, so every test reaches them by reflection. {@link UIRegistry}'s entries are
      * reset to empty before and after each test, the same convention {@code UIEntryCodeTest} uses,
      * rather than saved and restored — {@link UIRegistry#getUIEntries()} throws if the registry's
@@ -465,7 +488,7 @@ class UIPlayerTest {
      * {@link PlayerEventStatusUpdate}'s cached body count has no such hazard and is saved and
      * restored properly, since it is process-wide state this method also reads.
      *
-     * <p>Class ConfigureCharSheet coded on 260925, commented in full on 260925.
+     * <p>Class ConfigureCharSheet coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -621,7 +644,7 @@ class UIPlayerTest {
         /**
          * More than {@code STAT_MAX} matching stat-modifier entries are clamped to
          * {@code STAT_MAX}, mirroring C's {@code if (n > STAT_MAX) n = STAT_MAX;}
-         * ({@code [C] ui-player.c:211-213}).
+         * in {@code configure_char_sheet} ({@code [C] ui-player.c}).
          *
          * @throws Exception if a field or method cannot be reached
          */
@@ -643,7 +666,7 @@ class UIPlayerTest {
         /**
          * A region whose matching entry count would overflow row 22 once the two rows of chrome
          * below it are added is shortened to {@code 20 - row} instead of kept at its full count —
-         * the same 22/20 bounds C applies ({@code [C] ui-player.c:238-244}). With
+         * the same 22/20 bounds C applies ({@code [C] ui-player.c}). With
          * {@code row == 2 + STAT_MAX == 7}, twenty matching entries clamp to
          * {@code 20 - 7 == 13}.
          *
@@ -668,9 +691,36 @@ class UIPlayerTest {
         }
 
         /**
+         * The edge of C's fit test. A region starts on row 7, so thirteen entries give
+         * {@code 13 + 2 + 7 == 22}, which is not above 22 and is kept. Fourteen give 23 and are
+         * shortened to {@code 20 - 7 == 13}.
+         *
+         * <p>Function keepsThirteenEntriesAndCutsFourteen coded on 270101, commented in full on
+         * 270101.
+         *
+         * @throws Exception if a field or method cannot be reached
+         */
+        @Test
+        @DisplayName("keeps thirteen entries in a region and cuts fourteen to thirteen")
+        void keepsThirteenEntriesAndCutsFourteen() throws Exception {
+            PlayerEventStatusUpdate.updatePlayerCharSheetBodyCount(0);
+            for (int count : new int[]{13, 14}) {
+                List<UIEntry> entries = new ArrayList<>();
+                for (int i = 0; i < count; i++) {
+                    entries.add(entry("r" + i, charScreen1(), category("resistances", i)));
+                }
+                UIRegistry.setUIEntries(entries);
+
+                invoke();
+
+                assertEquals(13, cachedConfig().getnResistsByRegion(0), count + " entries");
+            }
+        }
+
+        /**
          * An entry carrying only the region's own category, not {@code "CHAR_SCREEN1"}, is not a
          * match — C's predicate requires both categories ({@code check_for_two_categories},
-         * {@code [C] ui-player.c:176-183}).
+         * {@code [C] ui-player.c}).
          *
          * @throws Exception if a field or method cannot be reached
          */
@@ -687,17 +737,16 @@ class UIPlayerTest {
     }
 
     /**
-     * Tests {@link UIPlayer#cnvStat(int)} against C's {@code cnv_stat}
-     * ({@code [C] src/ui-display.c:117-132}).
+     * Tests {@link UIPlayer#cnvStat(int, int)} against C's {@code cnv_stat}
+     * ({@code [C] ui-display.c}).
      *
      * <p>Expected values are derived from the C source directly: the plain {@code "    %2d"} form
-     * at or below 18 ({@code ui-display.c:129-130}), the {@code "18/***"} literal at a bonus of
-     * 220 or more ({@code ui-display.c:123-124}), the inclusive {@code bonus >= 100} threshold for
-     * the three-digit {@code "18/%03d"} form ({@code ui-display.c:125-126}), and the padded
-     * {@code " 18/%02d"} form below that ({@code ui-display.c:127-128}). The method is private, so
-     * every test reaches it by reflection.
+     * at or below 18, the {@code "18/***"} literal at a bonus of 220 or more, the inclusive
+     * {@code bonus >= 100} threshold for the three-digit {@code "18/%03d"} form, and the padded
+     * {@code " 18/%02d"} form below that. The method is public; the tests call it by reflection, as
+     * the rest of this file does.
      *
-     * <p>Class CnvStat coded on 260925, commented in full on 260925.
+     * <p>Class CnvStat coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -706,7 +755,7 @@ class UIPlayerTest {
     class CnvStat {
 
         /**
-         * Invokes the private method under test.
+         * Invokes the method under test with the length its callers pass, 32.
          *
          * @param stat the raw stat value to format
          * @return the formatted string
@@ -856,20 +905,35 @@ class UIPlayerTest {
                     java.lang.reflect.InvocationTargetException.class, () -> invoke(18, 0));
             assertTrue(thrown.getCause() instanceof StringIndexOutOfBoundsException);
         }
+
+        /**
+         * C formats numbers in its "C" locale whatever the computer is set to, so a computer set to
+         * Arabic shows the same digits.
+         *
+         * <p>Function showsPlainDigitsInAnyLocale coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("shows plain digits on a computer set to Arabic")
+        void showsPlainDigitsInAnyLocale() throws Exception {
+            assertEquals("    18", inLocale("ar-EG", () -> invoke(18)));
+            assertEquals(" 18/05", inLocale("ar-EG", () -> invoke(23)));
+            assertEquals("18/100", inLocale("ar-EG", () -> invoke(118)));
+        }
     }
 
     /**
      * Tests {@link UIPlayer#displayPlayerStatInfo()} against C's {@code display_player_stat_info}
-     * ({@code [C] src/ui-player.c:450-510}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>Expected values are derived from the C source directly: the reduced/normal name choice
-     * and the {@code 18 + 100} natural-maximum marker both gated on
-     * {@code stat_cur[i] < stat_max[i]} ({@code ui-player.c:472-482}), the {@code cnv_stat}
-     * formatting of the natural and modified maximum columns ({@code ui-player.c:485-486,
-     * 500-502}), the {@code "%+3d"} race/class/equipment bonus columns
-     * ({@code ui-player.c:488-498}), and the drained-only {@code stat_use} column gated on the
-     * same comparison a second time ({@code ui-player.c:504-508}). The method is private, so
-     * every test reaches it by reflection, and cell contents are read back from the
+     * and the {@code 18 + 100} natural-maximum marker, gated on
+     * {@code stat_cur[i] < stat_max[i]} and {@code stat_max[i] == 18+100}, the {@code cnv_stat}
+     * formatting of the natural and modified maximum columns, the {@code "%+3d"}
+     * race/class/equipment bonus columns, and the drained-only {@code stat_use} column gated on the
+     * same comparison a second time. The method is private, so every test reaches it by
+     * reflection, and cell contents are read back from the
      * {@link CellGrid} a hand-built {@link Term}/{@link TermData} pair writes into, the same
      * fixture shape {@code TermPutStrTest} uses.
      *
@@ -879,7 +943,7 @@ class UIPlayerTest {
      * drained but at or below 18 throughout; index 3 (DEX) is undrained with a modified maximum
      * past the {@code "18/***"} cutoff; index 4 (CON) is undrained at the lowest ordinary values.
      *
-     * <p>Class DisplayPlayerStatInfo coded on 260925, commented in full on 260925.
+     * <p>Class DisplayPlayerStatInfo coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -1051,7 +1115,7 @@ class UIPlayerTest {
 
         /**
          * The natural-maximum and modified-maximum columns both go through {@link
-         * UIPlayer#cnvStat(int)}: an ordinary at-or-below-18 value, the exact {@code 18 + 100}
+         * UIPlayer#cnvStat(int, int)}: an ordinary at-or-below-18 value, the exact {@code 18 + 100}
          * boundary, and a value past the {@code "18/***"} cutoff.
          *
          * @throws Exception if the method cannot be reached
@@ -1093,8 +1157,29 @@ class UIPlayerTest {
         }
 
         /**
+         * C formats numbers in its "C" locale whatever the computer is set to, so a computer set to
+         * Arabic shows the same digits.
+         *
+         * <p>Function showsPlainDigitsInAnyLocale coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("shows plain digits on a computer set to Arabic")
+        void showsPlainDigitsInAnyLocale() throws Exception {
+            inLocale("ar-EG", () -> {
+                invoke();
+                return null;
+            });
+
+            assertEquals(" +2", text(ROW, COL + 12, 3));
+            assertEquals("-10", text(ROW + 3, COL + 16, 3));
+            assertEquals("+99", text(ROW + 3, COL + 20, 3));
+        }
+
+        /**
          * The {@code stat_use} column is gated on the same drained comparison as the name
-         * column: a drained stat gets its used value via {@link UIPlayer#cnvStat(int)}, but an
+         * column: a drained stat gets its used value via {@link UIPlayer#cnvStat(int, int)}, but an
          * undrained one leaves the column untouched.
          *
          * @throws Exception if the method cannot be reached
@@ -1215,25 +1300,159 @@ class UIPlayerTest {
                 assertTrue(draws(false, true));
             }
         }
+
+        /**
+         * Tests what {@link UIPlayer#displayPlayer(UIPlayer.PlayerDisplayMode)} does before and after
+         * its guard, against C's {@code display_player} ({@code [C] ui-player.c}): it calls
+         * {@code configure_char_sheet} only when {@code have_valid_char_sheet_config} says there is no
+         * usable layout, and it draws the stat block in both modes.
+         *
+         * <p>The fixture gives the player twelve body slots, so a layout is usable when it has
+         * {@code 6 + 1 + 12} columns. The sheet is drawn on the main terminal, so the guard never
+         * stops it.
+         *
+         * <p>Class SheetLayout coded on 270101, commented in full on 270101.
+         *
+         * @author Rowan Crowther
+         */
+        @Nested
+        @DisplayName("displayPlayer's layout and modes")
+        class SheetLayout {
+
+            private TermData savedMain;
+
+            /**
+             * Makes the terminal under test the main one, empties the UI-entry registry that a
+             * rebuild reads, and sets the body count.
+             *
+             * <p>Function arrangeLayout coded on 270101, commented in full on 270101.
+             *
+             * @throws Exception if a field cannot be reached
+             */
+            @BeforeEach
+            void arrangeLayout() throws Exception {
+                savedMain = UIGlobals.getMainTermData();
+                Field field = UIPlayer.class.getDeclaredField("termData");
+                field.setAccessible(true);
+                UIGlobals.setMainTermData((TermData) field.get(uiPlayer));
+
+                UIRegistry.setUIEntries(List.of());
+                PlayerEventStatusUpdate.updatePlayerCharSheetBodyCount(12);
+            }
+
+            /**
+             * Restores the main terminal and leaves the UI-entry registry empty.
+             *
+             * <p>Function restoreLayout coded on 270101, commented in full on 270101.
+             */
+            @AfterEach
+            void restoreLayout() {
+                UIGlobals.setMainTermData(savedMain);
+                UIRegistry.setUIEntries(List.of());
+            }
+
+            /**
+             * Reads {@link UIPlayer}'s private {@code cachedConfig} field.
+             *
+             * <p>Function cachedConfig coded on 270101, commented in full on 270101.
+             *
+             * @return the layout held now, or {@code null}
+             * @throws Exception if the field cannot be reached
+             */
+            private CharSheetConfig cachedConfig() throws Exception {
+                Field field = UIPlayer.class.getDeclaredField("cachedConfig");
+                field.setAccessible(true);
+                return (CharSheetConfig) field.get(uiPlayer);
+            }
+
+            /**
+             * The first draw has no layout, so C builds one.
+             *
+             * <p>Function buildsAMissingLayout coded on 270101, commented in full on 270101.
+             *
+             * @throws Exception if a field cannot be reached
+             */
+            @Test
+            @DisplayName("builds the layout when there is none")
+            void buildsAMissingLayout() throws Exception {
+                setCachedConfig(null);
+
+                uiPlayer.displayPlayer(UIPlayer.PlayerDisplayMode.DISPLAY_EXTRA);
+
+                assertNotNull(cachedConfig());
+                assertEquals(6 + 1 + 12, cachedConfig().getResCols());
+            }
+
+            /**
+             * A layout built for an eleven-slot body does not fit a twelve-slot one, so C replaces
+             * it.
+             *
+             * <p>Function replacesAStaleLayout coded on 270101, commented in full on 270101.
+             *
+             * @throws Exception if a field cannot be reached
+             */
+            @Test
+            @DisplayName("replaces a layout built for another body")
+            void replacesAStaleLayout() throws Exception {
+                CharSheetConfig stale = configWith(6, 6 + 1 + 11);
+                setCachedConfig(stale);
+
+                uiPlayer.displayPlayer(UIPlayer.PlayerDisplayMode.DISPLAY_EXTRA);
+
+                assertNotSame(stale, cachedConfig());
+                assertEquals(6 + 1 + 12, cachedConfig().getResCols());
+            }
+
+            /**
+             * A layout that fits the body is used again, not rebuilt.
+             *
+             * <p>Function keepsAUsableLayout coded on 270101, commented in full on 270101.
+             *
+             * @throws Exception if a field cannot be reached
+             */
+            @Test
+            @DisplayName("keeps a layout that still fits")
+            void keepsAUsableLayout() throws Exception {
+                CharSheetConfig usable = configWith(6, 6 + 1 + 12);
+                setCachedConfig(usable);
+
+                uiPlayer.displayPlayer(UIPlayer.PlayerDisplayMode.DISPLAY_EXTRA);
+
+                assertSame(usable, cachedConfig());
+            }
+
+            /**
+             * C calls {@code display_player_stat_info} before it looks at the mode, so the full
+             * display has the stat block too. The panels C adds to it are not ported, so nothing is
+             * checked about them here.
+             *
+             * <p>Function drawsTheStatBlockInTheFullDisplay coded on 270101, commented in full on
+             * 270101.
+             */
+            @Test
+            @DisplayName("draws the stat block in the full display")
+            void drawsTheStatBlockInTheFullDisplay() {
+                uiPlayer.displayPlayer(UIPlayer.PlayerDisplayMode.DISPLAY_FULL);
+
+                assertEquals(UIRegistry.statNames[0], text(ROW, COL, 5));
+                assertEquals("  Best", text(ROW - 1, COL + 24, 6));
+            }
+        }
     }
 
     /**
      * Tests {@link UIPlayer.PlayerDisplayMode} against the raw {@code int mode} states C's
-     * {@code display_player} switches on ({@code [C] src/ui-player.c:892, 907-920}) and the
-     * {@code do_cmd_change_name} toggle that flips between them ({@code [C] src/ui-player.c:1215,
-     * 1224}).
+     * {@code display_player} switches on and the {@code do_cmd_change_name} toggle that flips between
+     * them (both {@code [C] ui-player.c}).
      *
      * <p>C never names its two modes, so there is no C-derived value to compare a mapped
      * {@code int} against; what the port owes C is that there are exactly two states, standing in
-     * for C's {@code #define INFO_SCREENS 2}. {@link UIPlayer.Panel}'s {@code panelLine} method
-     * and the {@link UIPlayer.PanelLine} rows it builds are covered separately, by
-     * {@code PanelLineMethod} below. {@link UIPlayer.panelRegions} is
-     * likewise not covered: it too is a non-static private nested class nothing outside
-     * {@link UIPlayer} can construct without reflection, and its three methods are direct field
-     * pass-throughs (a {@link java.util.function.Supplier#get()} delegation for {@code getPanel}) with
-     * no C-derived computation of their own to check against {@code ui-player.c} — the value worth
-     * fixing was the {@code panelFunc} field's shape, already covered by the stage-1 review rather
-     * than a test.
+     * for C's {@code #define INFO_SCREENS 2}. What each mode draws is covered by
+     * {@code SheetLayout} above.
+     *
+     * <p>Class PlayerDisplayModeEnum coded before 270101, commented in full on 270101.
+     *
+     * @author Rowan Crowther
      */
     @Nested
     @DisplayName("PlayerDisplayMode")
@@ -1248,25 +1467,11 @@ class UIPlayerTest {
         void hasExactlyTwoModes() {
             assertEquals(2, UIPlayer.PlayerDisplayMode.values().length);
         }
-
-        /**
-         * {@code DISPLAY_FULL} is C's truthy mode, drawing the top-left panel plus the sustain and
-         * flag panels; {@code DISPLAY_EXTRA} is C's falsy mode, drawing the five summary panels
-         * and the player's history via {@code display_player_xtra_info}
-         * ({@code [C] ui-player.c:907-920}). Neither branch is ported yet, so this only fixes the
-         * two names and their order.
-         */
-        @Test
-        @DisplayName("declares DISPLAY_FULL before DISPLAY_EXTRA")
-        void declaresFullBeforeExtra() {
-            assertEquals("DISPLAY_FULL", UIPlayer.PlayerDisplayMode.values()[0].name());
-            assertEquals("DISPLAY_EXTRA", UIPlayer.PlayerDisplayMode.values()[1].name());
-        }
     }
 
     /**
      * Tests the private {@code panelAllocate(int)} against C's {@code panel_allocate}
-     * ({@code [C] src/ui-player.c:71-79}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>C's version {@code mem_zalloc}s a {@code struct panel}, then sets {@code len} to zero,
      * {@code max} to its {@code n} argument, and {@code lines} to a freshly {@code mem_zalloc}'d,
@@ -1275,7 +1480,7 @@ class UIPlayerTest {
      * values and {@code lines} only for non-null emptiness, not element count. Both the returned
      * {@code Panel} and its fields are private, so every test reaches them by reflection.
      *
-     * <p>Class PanelAllocate coded on 260925, commented in full on 260925.
+     * <p>Class PanelAllocate coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -1325,7 +1530,7 @@ class UIPlayerTest {
 
         /**
          * C sets {@code len} to zero and {@code max} to its {@code n} argument unconditionally
-         * ({@code [C] src/ui-player.c:74-75}).
+         * ({@code [C] ui-player.c}).
          *
          * @throws Exception if the method or its fields cannot be reached
          */
@@ -1339,7 +1544,7 @@ class UIPlayerTest {
 
         /**
          * C's {@code lines} pointer is never {@code NULL} after {@code panel_allocate} returns
-         * ({@code [C] src/ui-player.c:76}); the Java port's list is likewise never {@code null},
+         * ({@code [C] ui-player.c}); the Java port's list is likewise never {@code null},
          * though it starts at size zero rather than C's {@code max} pre-sized, zeroed slots.
          *
          * @throws Exception if the method or its field cannot be reached
@@ -1355,7 +1560,7 @@ class UIPlayerTest {
 
         /**
          * Every one of C's five {@code get_panel_*} constructors passes a different {@code n}
-         * ({@code [C] src/ui-player.c:697, 710, 731, 781, 829}); {@code max} must track each one
+         * ({@code [C] ui-player.c}); {@code max} must track each one
          * exactly.
          *
          * @throws Exception if the method or its field cannot be reached
@@ -1868,17 +2073,16 @@ class UIPlayerTest {
 
     /**
      * Tests the {@link UIPlayer#UIPlayer()} constructor against C's file-scope {@code panels[]}
-     * table ({@code [C] src/ui-player.c:848-859}).
+     * table ({@code [C] ui-player.c}).
      *
      * <p>Expected values are read straight off C's brace-initialised rows: each entry's
      * {@code region} (col, row, width, page_rows), its {@code align_left} flag, and which of the
      * five {@code get_panel_*} builders it pairs with, in table order. {@link UIPlayer#panels} is
      * private, so every test reaches it by reflection; each entry's builder is confirmed
      * indirectly, by invoking the {@link java.util.function.Supplier} it holds and checking the
-     * {@code Panel} (or
-     * {@code null}, for the one still-stub builder) that only that one builder would produce.
+     * size of the {@code Panel} it returns.
      *
-     * <p>Class Constructor coded on 260925, commented in full on 260925.
+     * <p>Class Constructor coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -1973,7 +2177,7 @@ class UIPlayerTest {
          * Invokes a {@code PanelRegions} entry's builder via its public {@code getPanel()}.
          *
          * @param panelRegions the entry, typed as {@link Object} since the class is private
-         * @return the {@code Panel} its builder produces, or {@code null} for a still-stub builder
+         * @return the {@code Panel} its builder produces
          * @throws Exception if the method cannot be reached
          */
         private Object panel(Object panelRegions) throws Exception {
@@ -2090,18 +2294,18 @@ class UIPlayerTest {
 
     /**
      * Tests {@link UIPlayer#weightRemaining()} against C's {@code weight_remaining}
-     * ({@code [C] src/player-calcs.c:1765-1775}).
+     * ({@code [C] player-calcs.c}).
      *
      * <p>Expected values are computed directly from C's formula, {@code 60 * weightLimit -
      * totalWeight - 1}: an ordinary case with room to spare, the exact boundary where the result
      * is zero, and an over-burdened case where the result goes negative (C's caller in
-     * {@code show_inven}, {@code [C] src/ui-object.c:479-491}, treats a negative result as
+     * {@code show_inven}, {@code [C] ui-object.c}, treats a negative result as
      * "overweight" rather than "remaining"). {@code weightLimit} here is C's raw, unscaled
      * {@code adj_str_wgt} table entry, not {@code weight_limit()}'s ×100 figure — see
      * {@link UIPlayer#weightRemaining()}'s own Javadoc. The method is private, so every test
      * reaches it by reflection.
      *
-     * <p>Class WeightRemaining coded on 260925, commented in full on 260925.
+     * <p>Class WeightRemaining coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -2197,7 +2401,7 @@ class UIPlayerTest {
 
     /**
      * Tests the private {@code maxColour(int, int)} against C's {@code max_color}
-     * ({@code [C] src/ui-player.c:682-685}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>C's formula is a single ternary, {@code val < max ? COLOUR_YELLOW : COLOUR_L_GREEN}, so
      * there are exactly three cases worth proving: below the maximum, at it, and above it. The
@@ -2207,7 +2411,7 @@ class UIPlayerTest {
      * {@link PlayerStatusView}; this class covers only the {@code (int, int)} overload, the one
      * C's {@code get_panel_midleft} uses for {@code player->lev}/{@code max_lev}.
      *
-     * <p>Class MaxColour coded on 260925, commented in full on 260925.
+     * <p>Class MaxColour coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -2279,7 +2483,7 @@ class UIPlayerTest {
 
     /**
      * Tests the private {@code maxColour(long, long)} against C's {@code max_color}
-     * ({@code [C] src/ui-player.c:682-685}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>C's {@code max_color} only ever takes {@code int} — {@code player->exp} and
      * {@code player->max_exp} are both {@code int32_t} — so this overload has no direct C
@@ -2290,7 +2494,7 @@ class UIPlayerTest {
      * proving the wider type: a pair of values outside {@code int} range, which the {@code (int,
      * int)} overload could not even accept.
      *
-     * <p>Class MaxColourLong coded on 260925, commented in full on 260925.
+     * <p>Class MaxColourLong coded on 260925, commented in full on 260925, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -2599,6 +2803,22 @@ class UIPlayerTest {
         }
 
         /**
+         * C's {@code panel_line} keeps 19 bytes of UTF-8, and {@code é} is two of them. So a name of 19
+         * letters that starts with one is 20 bytes long and loses its last letter.
+         *
+         * <p>Function anAccentedNameIsCutByBytes coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("cuts an accented name by bytes, not letters")
+        void anAccentedNameIsCutByBytes() throws Exception {
+            SidebarModel.setName("ébcdefghijklmnopqrs");
+
+            assertEquals("ébcdefghijklmnopqr", readValue(readLines(invoke()).get(0)));
+        }
+
+        /**
          * Neither a wizard nor a winner, and below the level cap: C falls through to the class title.
          *
          * <p>Function anOrdinaryCharacterShowsTheClassTitle coded on 270101, commented in full on 270101.
@@ -2872,7 +3092,7 @@ class UIPlayerTest {
 
     /**
      * Tests {@link UIPlayer#showAdvanceExperience()} against C's {@code show_adv_exp}
-     * ({@code [C] src/ui-player.c:640-652}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>Expected values are derived from the C source directly: the
      * {@code player_exp[player->lev - 1]} lookup against a one-based level — the off-by-one this
@@ -2881,7 +3101,7 @@ class UIPlayerTest {
      * {@code int32_t} division, and the {@code "********"} literal once {@code player->lev} reaches
      * {@code PY_MAX_LEVEL}. The method is private, so every test reaches it by reflection.
      *
-     * <p>Class ShowAdvanceExperience coded on 260926, commented in full on 260926.
+     * <p>Class ShowAdvanceExperience coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -3030,6 +3250,25 @@ class UIPlayerTest {
         }
 
         /**
+         * C formats numbers in its "C" locale whatever the computer is set to, so a computer set to
+         * Arabic shows the same digits.
+         *
+         * <p>Function showsPlainDigitsInAnyLocale coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("shows plain digits on a computer set to Arabic")
+        void showsPlainDigitsInAnyLocale() throws Exception {
+            ChannelRegistry.setPYMaxLevel(50);
+            PlayerEventStatusUpdate.updatePlayerStatusView(statusViewWithLevel(1));
+            PlayerEventStatusUpdate.updatePlayerCharSheetView(
+                    charSheetViewWith(new long[]{1234L}, 100));
+
+            assertEquals("1234", inLocale("ar-EG", () -> invoke()));
+        }
+
+        /**
          * At the cap, C's {@code player->lev < PY_MAX_LEVEL} test fails and the literal placeholder
          * is returned without ever touching {@code player_exp}.
          *
@@ -3048,7 +3287,7 @@ class UIPlayerTest {
 
     /**
      * Tests {@link UIPlayer#getPanelMidLeft()} against C's {@code get_panel_midleft}
-     * ({@code [C] src/ui-player.c:715-734}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>Expected values are derived from the C source directly: nine rows in C's exact call
      * order (Level, Cur Exp, Max Exp, Adv Exp, a blank spacer, Gold, Burden, Overweight, Max
@@ -3063,7 +3302,7 @@ class UIPlayerTest {
      * produces {@code -701}, so Burden/Overweight exercise the red, over-burdened branch. The
      * method is private, so every test reaches it by reflection.
      *
-     * <p>Class GetPanelMidLeft coded on 260926, commented in full on 260926.
+     * <p>Class GetPanelMidLeft coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -3213,6 +3452,101 @@ class UIPlayerTest {
                 assertEquals(expectedColours[i], readAttribute(line), "index " + i + " colour");
                 assertEquals(expectedLabels[i], readLabel(line), "index " + i + " label");
                 assertEquals(expectedValues[i], readValue(line), "index " + i + " value");
+            }
+        }
+
+        /**
+         * Installs a weight limit of 5, so C's limit is {@code 60 * 5 == 300} tenth-pounds, with the
+         * given load, and checks the Burden and Overweight rows.
+         *
+         * <p>Function assertLoad coded on 270101, commented in full on 270101.
+         *
+         * @param totalWeight the weight carried, in tenth-pounds
+         * @param burden      the Burden text C prints
+         * @param overweight  the Overweight text C prints
+         * @param colour      the colour of both rows
+         * @throws Exception if the method cannot be reached or throws
+         */
+        private void assertLoad(int totalWeight, String burden, String overweight, ColourEnum colour)
+                throws Exception {
+            PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
+                    new int[0], new int[0], new int[0], new int[0], new int[0],
+                    totalWeight, 5, new long[10], 150, 0, 0, 0,
+                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    0, 0, 0, 0, 0, 0, 0, 0, false));
+
+            List<?> lines = readLines(invoke());
+
+            assertEquals(burden, readValue(lines.get(6)), "Burden");
+            assertEquals(overweight, readValue(lines.get(7)), "Overweight");
+            assertEquals(colour, readAttribute(lines.get(6)), "Burden colour");
+            assertEquals(colour, readAttribute(lines.get(7)), "Overweight colour");
+        }
+
+        /**
+         * Under the limit both rows are light green, and Overweight is negative. 274 tenth-pounds
+         * leaves {@code 300 - 274 - 1 == 25}, which C prints as {@code -25 / 10 == -2} and
+         * {@code 25 % 10 == 5}.
+         *
+         * <p>Function underTheLimitIsGreenAndNegative coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("shows a load under the limit in green with a minus sign")
+        void underTheLimitIsGreenAndNegative() throws Exception {
+            assertLoad(274, "27.4 lb", "-2.5 lb", ColourEnum.COLOUR_LIGHT_GREEN);
+        }
+
+        /**
+         * Less than a pound under the limit, C loses the minus sign: 294 tenth-pounds leaves 5, and
+         * {@code -5 / 10} is zero. So 0.5 lb under reads the same as 0.5 lb over, but for the colour.
+         *
+         * <p>Function lessThanAPoundUnderTheLimitLosesItsMinusSign coded on 270101, commented in full
+         * on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("loses the minus sign less than a pound under the limit, as C does")
+        void lessThanAPoundUnderTheLimitLosesItsMinusSign() throws Exception {
+            assertLoad(294, "29.4 lb", "0.5 lb", ColourEnum.COLOUR_LIGHT_GREEN);
+            assertLoad(304, "30.4 lb", "0.5 lb", ColourEnum.COLOUR_LIGHT_RED);
+        }
+
+        /**
+         * The edge of C's {@code diff < 0} colour test. The limit is 300 and C takes one more off,
+         * so 299 tenth-pounds leaves 0 and is green, and 300 leaves -1 and is red.
+         *
+         * <p>Function turnsRedAtExactlyTheLimit coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("turns red at exactly sixty times the weight limit")
+        void turnsRedAtExactlyTheLimit() throws Exception {
+            assertLoad(299, "29.9 lb", "0.0 lb", ColourEnum.COLOUR_LIGHT_GREEN);
+            assertLoad(300, "30.0 lb", "0.1 lb", ColourEnum.COLOUR_LIGHT_RED);
+        }
+
+        /**
+         * C formats numbers in its "C" locale whatever the computer is set to. A computer set to German
+         * would put a comma in the Burden row, and one set to Arabic would change the digits.
+         *
+         * <p>Function showsPlainNumbersInAnyLocale coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("shows plain numbers on a computer set to German or Arabic")
+        void showsPlainNumbersInAnyLocale() throws Exception {
+            for (String tag : new String[]{"de-DE", "ar-EG"}) {
+                List<?> lines = readLines(inLocale(tag, () -> invoke()));
+
+                assertEquals("10", readValue(lines.get(0)), tag + " Level");
+                assertEquals("975", readValue(lines.get(3)), tag + " Adv Exp");
+                assertEquals("100.0 lb", readValue(lines.get(6)), tag + " Burden");
+                assertEquals("600' (L12)", readValue(lines.get(8)), tag + " Max Depth");
             }
         }
 
@@ -3439,6 +3773,35 @@ class UIPlayerTest {
         }
 
         /**
+         * C divides whole numbers, dropping the remainder towards zero. A melee skill of -5 gives
+         * {@code -50 / 3 == -16} and then {@code -16 / 10 == -1}. A bow skill of 59 gives
+         * {@code 590 / 3 == 196} and then 19. 299 blows reads 2.9 and 19 shots reads 1.9, with no
+         * rounding up.
+         *
+         * <p>Function dropsRemaindersAsCDoes coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("drops remainders towards zero, as C's whole-number division does")
+        void dropsRemaindersAsCDoes() throws Exception {
+            PlayerEventStatusUpdate.updatePlayerCharSheetView(new PlayerCharSheetView(0, true,
+                    new int[0], new int[0], new int[0], new int[0], new int[0], 0, 0,
+                    new long[0], 0, 0, 0, 0, 0,
+                    -2, -3, 0, 0, -5, 59, 1, 1, 299, 19,
+                    0, 0, 0, 0, 0, 0, 0, 0, false));
+
+            List<?> lines = readLines(invoke());
+
+            assertEquals("1d1,-2", readValue(lines.get(2)), "Melee");
+            assertEquals("-1,-3", readValue(lines.get(3)), "melee To-hit");
+            assertEquals("2.9/turn", readValue(lines.get(4)), "Blows");
+            assertEquals("+0", readValue(lines.get(6)), "Shoot to-dam");
+            assertEquals("19,+0", readValue(lines.get(7)), "ranged To-hit");
+            assertEquals("1.9/turn", readValue(lines.get(8)), "Shots");
+        }
+
+        /**
          * The panel is allocated with room for exactly nine rows, matching C's
          * {@code panel_allocate(9)} call.
          *
@@ -3467,7 +3830,7 @@ class UIPlayerTest {
      * private non-static nested classes, so every test reaches them, and the fields of the rows
      * they produce, by reflection.
      *
-     * <p>Class GetPanelSkills coded on 260926, commented in full on 260926.
+     * <p>Class GetPanelSkills coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -3725,6 +4088,64 @@ class UIPlayerTest {
         }
 
         /**
+         * C's {@code colour_table} has eleven entries, so a device skill of 142 uses the last one
+         * ({@code 142 / 13 == 10}) and 143 reads past the end, which is undefined. Java throws there.
+         *
+         * <p>Function aDeviceSkillOf143RunsOffTheColourTable coded on 270101, commented in full on
+         * 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("throws at a device skill of 143, where C reads past its colour table")
+        void aDeviceSkillOf143RunsOffTheColourTable() throws Exception {
+            installFixture(0, 0, 0, 0, 142, 0, 0, 110, false, 0);
+            assertEquals(ColourEnum.COLOUR_LIGHT_BLUE, readAttribute(readLines(invoke()).get(4)));
+
+            installFixture(0, 0, 0, 0, 143, 0, 0, 110, false, 0);
+            InvocationTargetException thrown = assertThrows(InvocationTargetException.class, this::invoke);
+            assertInstanceOf(ArrayIndexOutOfBoundsException.class, thrown.getCause());
+        }
+
+        /**
+         * C takes {@code depth / 5} off both disarm skills, in whole numbers: nothing down to level
+         * 4, and one from level 5 to level 9.
+         *
+         * <p>Function takesAFifthOfTheDepthOffTheDisarmSkills coded on 270101, commented in full on
+         * 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("takes a whole fifth of the depth off the disarm skills")
+        void takesAFifthOfTheDepthOffTheDisarmSkills() throws Exception {
+            int[][] cases = {{4, 50}, {5, 49}, {9, 49}, {10, 48}};
+            for (int[] testCase : cases) {
+                installFixture(0, 0, 50, 50, 0, 0, 0, 110, false, testCase[0]);
+
+                List<?> lines = readLines(invoke());
+
+                assertEquals(testCase[1] + "%", readValue(lines.get(2)), "phys. at " + testCase[0]);
+                assertEquals(testCase[1] + "%", readValue(lines.get(3)), "magic at " + testCase[0]);
+            }
+        }
+
+        /**
+         * The last speed C colours as slow. Its test is {@code skill < 110}.
+         *
+         * <p>Function colours109AsSlow coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached or throws
+         */
+        @Test
+        @DisplayName("colours a speed of 109 as slow")
+        void colours109AsSlow() throws Exception {
+            installFixture(0, 0, 0, 0, 0, 0, 0, 109, false, 0);
+
+            assertEquals(ColourEnum.COLOUR_LIGHT_UMBER, readAttribute(readLines(invoke()).get(7)));
+        }
+
+        /**
          * The Speed row's colour comes from {@code calcSpeed} directly, matching C's own
          * {@code skill < 110} test: light umber below 110, light green at or above it.
          *
@@ -3743,7 +4164,7 @@ class UIPlayerTest {
 
     /**
      * Tests the private {@code showSpeed()} against C's {@code show_speed}
-     * ({@code [C] src/ui-player.c:669-684}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>Expected values are derived from the C source and {@link ChannelRegistry#extractEnergy}
      * directly: the {@code tmp == 110} early return, the {@code 10 * extract_energy[tmp] /
@@ -3755,7 +4176,7 @@ class UIPlayerTest {
      * un-hastened figure — see the method's own Javadoc for why. The method is private, so every
      * test reaches it by reflection.
      *
-     * <p>Class ShowSpeed coded on 260926, commented in full on 260926.
+     * <p>Class ShowSpeed coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -3841,7 +4262,12 @@ class UIPlayerTest {
          * Below 110 with {@code effective_speed} off: {@code extract_energy[100] == 5},
          * {@code extract_energy[110] == 10}, multiplier {@code 10 * 5 / 10 == 5}, split into
          * {@code 0} and {@code 5}; the leading figure carries the raw, negative offset,
-         * {@code 100 - 110 == -10}.
+         * {@code 100 - 110 == -10}. The whole text, {@code "-10 (0.5x)"}, is ten characters. C's
+         * {@code char buffer[10]} has room for nine and the terminator, so the closing bracket is
+         * lost.
+         *
+         * <p>Function formatsEffectiveSpeedOffBranch coded on 260926, commented in full on 260926,
+         * corrected on 270101 to expect the cut text.
          *
          * @throws Exception if the method cannot be reached
          */
@@ -3850,13 +4276,66 @@ class UIPlayerTest {
         void formatsEffectiveSpeedOffBranch() throws Exception {
             installView(100, false);
 
-            assertEquals("-10 (0.5x)", invoke());
+            assertEquals("-10 (0.5x", invoke());
+        }
+
+        /**
+         * The same speed with {@code effective_speed} on. {@code "0.5x (-10)"} is ten characters
+         * too, so C cuts its closing bracket as well.
+         *
+         * <p>Function cutsTheEffectiveSpeedTextToNineCharacters coded on 270101, commented in full on
+         * 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("cuts the effective-speed-on text to nine characters")
+        void cutsTheEffectiveSpeedTextToNineCharacters() throws Exception {
+            installView(100, true);
+
+            assertEquals("0.5x (-10", invoke());
+        }
+
+        /**
+         * A text shorter than C's buffer is kept whole. At 111 {@code extract_energy} is 11, so the
+         * multiplier is {@code 10 * 11 / 10 == 11}, and both texts are eight characters.
+         *
+         * <p>Function keepsAShortSpeedTextWhole coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("keeps a speed text shorter than nine characters whole")
+        void keepsAShortSpeedTextWhole() throws Exception {
+            installView(111, false);
+            assertEquals("1 (1.1x)", invoke());
+
+            installView(111, true);
+            assertEquals("1.1x (1)", invoke());
+        }
+
+        /**
+         * C formats numbers in its "C" locale whatever the computer is set to, so a computer set to
+         * Arabic shows the same digits.
+         *
+         * <p>Function showsPlainDigitsInAnyLocale coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("shows plain digits on a computer set to Arabic")
+        void showsPlainDigitsInAnyLocale() throws Exception {
+            installView(120, true);
+            assertEquals("2.0x (10)", inLocale("ar-EG", () -> invoke()));
+
+            installView(120, false);
+            assertEquals("10 (2.0x)", inLocale("ar-EG", () -> invoke()));
         }
     }
 
     /**
      * Tests {@link UIPlayer#showDepth()} against C's {@code show_depth}
-     * ({@code [C] src/ui-player.c:656-665}).
+     * ({@code [C] ui-player.c}).
      *
      * <p>C has exactly two branches: {@code player->max_depth == 0} returns the literal
      * {@code "Town"} without touching {@code strnfmt} at all, and anything else formats
@@ -3864,7 +4343,7 @@ class UIPlayerTest {
      * separate rounding or clamping to trip over. The method is private, so every test reaches it
      * by reflection.
      *
-     * <p>Class ShowDepth coded on 260926, commented in full on 260926.
+     * <p>Class ShowDepth coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -3958,20 +4437,35 @@ class UIPlayerTest {
 
             assertEquals("600' (L12)", invoke());
         }
+
+        /**
+         * C formats numbers in its "C" locale whatever the computer is set to, so a computer set to
+         * Arabic shows the same digits.
+         *
+         * <p>Function showsPlainDigitsInAnyLocale coded on 270101, commented in full on 270101.
+         *
+         * @throws Exception if the method cannot be reached
+         */
+        @Test
+        @DisplayName("shows plain digits on a computer set to Arabic")
+        void showsPlainDigitsInAnyLocale() throws Exception {
+            PlayerEventStatusUpdate.updatePlayerStatusView(statusViewWithMaxDepth(12));
+
+            assertEquals("600' (L12)", inLocale("ar-EG", () -> invoke()));
+        }
     }
 
     /**
      * Tests the private {@code likert(int, int)} against C's {@code likert(int x, int y,
-     * uint8_t *attr)} ({@code [C] src/ui-player.c:278-348}).
+     * uint8_t *attr)} ({@code [C] ui-player.c}).
      *
      * <p>Expected values are derived from the C source directly: the {@code y <= 0} divisor
-     * guard, the {@code x < 0} early return, and the eleven {@code switch ((x / y))} buckets —
-     * including the two bands ("Good" and "Very Good") C colours yellow rather than the green
-     * and blue this port's colours originally, and mistakenly, used. The method and the
+     * guard, the {@code x < 0} early return, and the nine ratings of {@code switch ((x / y))},
+     * of which C colours three ("Fair", "Good" and "Very Good") yellow. The method and the
      * {@code StringAndColour} record it returns are both private, so every test reaches them by
      * reflection.
      *
-     * <p>Class Likert coded on 260926, commented in full on 260926.
+     * <p>Class Likert coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @author Rowan Crowther
      */
@@ -4038,7 +4532,7 @@ class UIPlayerTest {
         /**
          * A negative {@code skill} always rates "Very Bad" in red, regardless of {@code level} —
          * C's {@code x < 0} check runs before the divisor is ever applied
-         * ({@code [C] ui-player.c:284-287}).
+         * ({@code [C] ui-player.c}).
          *
          * @throws Exception if the method cannot be reached
          */
@@ -4052,7 +4546,7 @@ class UIPlayerTest {
 
         /**
          * C's "paranoia" guard treats a non-positive {@code level} as {@code 1}
-         * ({@code [C] ui-player.c:281}), so a {@code level} of zero or negative produces the same
+         * ({@code [C] ui-player.c}), so a {@code level} of zero or negative produces the same
          * rating as {@code level == 1} for the same {@code skill}.
          *
          * @throws Exception if the method cannot be reached
@@ -4073,8 +4567,7 @@ class UIPlayerTest {
         /**
          * Every named bucket and its colour, walked at {@code level == 1} so {@code skill} is the
          * value bucketed directly, matching {@code ui-player.c}'s {@code switch} clause for
-         * clause — including the two bands, "Good" and "Very Good", that are yellow rather than
-         * green or blue.
+         * clause, including the three bands, "Fair", "Good" and "Very Good", that are yellow.
          *
          * @throws Exception if the method cannot be reached
          */

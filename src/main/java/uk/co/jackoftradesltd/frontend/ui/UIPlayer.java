@@ -22,6 +22,7 @@ import org.apache.logging.log4j.Logger;
 import uk.co.jackoftradesltd.channel.colour.ColourEnum;
 import uk.co.jackoftradesltd.channel.globals.ChannelRegistry;
 import uk.co.jackoftradesltd.channel.messages.data.PlayerEventStatusUpdate;
+import uk.co.jackoftradesltd.channel.utils.StringUtils;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryIterator;
 import uk.co.jackoftradesltd.frontend.globals.UIGlobals;
@@ -34,6 +35,7 @@ import uk.co.jackoftradesltd.frontend.ui.player.CharSheetResist;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -54,36 +56,31 @@ import java.util.function.Supplier;
  * {@link TermData} handed to {@link #setTermData(TermData)}, and reads the player through the
  * {@link PlayerEventStatusUpdate} views and {@link SidebarModel} that carry player state across
  * the core-to-front-end message boundary rather than a {@code player} global. All five panel
- * builders ({@code getPanelX}) and the row helpers they call are ported; what is not is the
- * drawing side — {@code display_panel}, {@code display_player_sust_info},
- * {@code display_player_flag_info} and {@code display_player_xtra_info} — so
- * {@link #displayPlayer(PlayerDisplayMode)} currently draws only the stat block.
- * {@link #cnvStat(int, int)} is the one public static method, shared with the sidebar's stat
+ * builders ({@code getPanelX}) and the row helpers they call are ported.
+ *
+ * <p>Two parts of {@code ui-player.c} are not ported. The first is the rest of the drawing:
+ * {@code display_panel}, {@code display_player_sust_info}, {@code display_player_flag_info} and
+ * the {@code display_resistance_panel} and {@code display_player_equippy} it draws with, and
+ * {@code display_player_xtra_info}. Until they are, {@link #displayPlayer(PlayerDisplayMode)}
+ * draws only the stat block. The second is the character dump, {@code write_character_dump} and
+ * {@code dump_save}, and {@code do_cmd_change_name}, the command that shows the sheet.
+ *
+ * <p>{@link #cnvStat(int, int)} is the one public static method, shared with the sidebar's stat
  * rows in {@code HandlersHolder}.
  *
- * <p>Class UIPlayer coded before 260925, commented in full on 260929.
+ * <p>Class UIPlayer coded before 260925, commented in full on 260929, comment updated on 270101.
  *
  * @author Rowan Crowther
  */
 public class UIPlayer {
     /**
-     * One-shot latch guarding {@link #spc}'s initialization inside {@link #getUIEntryLabel}, mirroring
-     * C's function-static {@code first_call} inside {@code get_ui_entry_label}
-     * ({@code [C] ui-entry.c:342,347-352}). Set once and never reset, so {@link #spc} is only ever
-     * populated on the first call across the life of the JVM.
+     * The most characters of the speed text that {@link #showSpeed()} keeps. C's
+     * {@code show_speed} ({@code [C] ui-player.c}) writes the text to a {@code char buffer[10]},
+     * and the last byte holds the terminator, so nine characters are shown.
      *
-     * <p>Field firstCallOfGetEntryLabel coded before 260925, commented in full on 260925.
+     * <p>Field SPEED_BUFFER_SIZE coded on 270101, commented in full on 270101.
      */
-    private static boolean firstCallOfGetEntryLabel = true;
-    /**
-     * The two-character space/terminator pair set on the first call to {@link #getUIEntryLabel}, the
-     * Java form of C's function-static {@code wchar_t spc[2]} ({@code [C] ui-entry.c:343,348}):
-     * {@code spc[0]} the padding space, {@code spc[1]} the terminating null. {@link #getUIEntryLabel}
-     * pads with a literal {@code " "} instead of reading this array, so it is set but never consulted.
-     *
-     * <p>Field spc coded before 260925, commented in full on 260925.
-     */
-    private static char[] spc = new char[2];
+    private static final int SPEED_BUFFER_SIZE = 9;
 
     /**
      * The eleven display colours a percentage-style skill rating is banded into, indexed by that
@@ -100,18 +97,22 @@ public class UIPlayer {
 
     /**
      * The five character-sheet panel builders paired with their screen regions, built once by
-     * the constructor and read by the (not yet ported) {@code display_panel} renderer — the
-     * Java form of C's file-scope {@code panels[]} table in {@code ui-player.c}.
+     * the constructor — the Java form of C's file-scope {@code panels[]} table in
+     * {@code ui-player.c}.
      *
-     * <p>Field panels coded on 260925, commented in full on 260925.
+     * <p>C reads the table in {@code display_player}, which takes the first entry, and in
+     * {@code display_player_xtra_info}, which takes all five. {@link #displayPlayer(PlayerDisplayMode)}
+     * reads the first entry here; {@code display_player_xtra_info} is not ported yet.
+     *
+     * <p>Field panels coded on 260925, commented in full on 260925, comment updated on 270101.
      */
     private PanelRegions[] panels;
 
     /**
      * The cached resistance-panel layout for the current player, built by
      * {@link #configureCharSheet()} and read back by {@link #haveValidCharSheetConfig()} on every
-     * draw — the Java form of C's function-static {@code cached_config}
-     * ({@code [C] ui-player.c:142}).
+     * draw — the Java form of C's file-scope static {@code cached_config}
+     * ({@code [C] ui-player.c}).
      *
      * <p>{@code null} until the first {@link #configureCharSheet()} call, mirroring C's
      * {@code static struct char_sheet_config *cached_config = NULL;} initialization. Once built,
@@ -119,7 +120,8 @@ public class UIPlayer {
      * layout still matches the player's current body shape; when it does not, a fresh
      * {@link CharSheetConfig} replaces this field outright rather than being mutated in place.
      *
-     * <p>Field cachedConfig coded before 260925, commented in full on 260925.
+     * <p>Field cachedConfig coded before 260925, commented in full on 260925, comment updated on
+     * 270101.
      */
     private CharSheetConfig cachedConfig = null;
 
@@ -129,10 +131,11 @@ public class UIPlayer {
      * screen-clear and its {@link UIGlobals#getMainTermData()} comparison, and by
      * {@link #displayPlayerStatInfo()} to reach the {@link Term} its {@code cPutStr}/{@code putStr}
      * calls draw with. C carries the equivalent state globally rather than per-instance, since
-     * {@code display_player_stat_info} ({@code [C] ui-player.c:450-510}) draws to the single active
+     * {@code display_player_stat_info} ({@code [C] ui-player.c}) draws to the single active
      * terminal directly rather than through a field.
      *
-     * <p>Field termData coded before 260925, commented in full on 260925, comment updated on 261230.
+     * <p>Field termData coded before 260925, commented in full on 260925, comment updated on 261230
+     * and 270101.
      */
     private TermData termData;
 
@@ -141,11 +144,12 @@ public class UIPlayer {
      * file-scope {@code panels[]} table in {@code ui-player.c}: top-left
      * (name/class/title/HP/SP), misc (age/height/weight/etc.), mid-left, combat, and skills.
      * Each {@link PanelRegions} pairs a {@link OutputRegion} (position and size) and a
-     * flush-left/flush-right alignment flag with a method reference standing in for C's
-     * {@code get_panel_*} function pointer, both read straight off C's brace-initialized rows.
+     * value-alignment flag with a method reference standing in for C's
+     * {@code get_panel_*} function pointer, all read straight off C's brace-initialized rows.
      * Stores the five in {@link #panels}, the Java form of the same file-scope array.
      *
-     * <p>Constructor UIPlayer coded on 260925, commented in full on 260925.
+     * <p>Constructor UIPlayer coded on 260925, commented in full on 260925, comment updated on
+     * 270101.
      */
     public UIPlayer() {
         OutputRegion region1 = new OutputRegion(1, 1, 40, 7);
@@ -164,7 +168,7 @@ public class UIPlayer {
 
     /**
      * Tests whether a UI entry belongs to both of the two categories named in {@code closure} —
-     * the port of C's {@code check_for_two_categories} ({@code [C] ui-player.c:176-183}), used as
+     * the port of C's {@code check_for_two_categories} ({@code [C] ui-player.c}), used as
      * the iterator predicate throughout {@link #configureCharSheet()}.
      *
      * <p>A {@code null} entry is treated as not matching rather than passed on to
@@ -178,7 +182,8 @@ public class UIPlayer {
      * stat-modifier pass, then in turn each of {@code "resistances"}, {@code "abilities"},
      * {@code "hindrances"} and {@code "modifiers"} for the four resistance-panel regions.
      *
-     * <p>Method checkForTwoCategories coded before 260925, commented in full on 260925.
+     * <p>Method checkForTwoCategories coded before 260925, commented in full on 260925, comment
+     * updated on 270101.
      *
      * @param closure a two-element array of category names to test against
      * @param entry   the UI entry to test, or {@code null}
@@ -249,12 +254,12 @@ public class UIPlayer {
             if (bonus >= 220) {
                 result = "18/***";
             } else if (bonus >= 100) {
-                result = String.format("18/%03d", bonus);
+                result = String.format(Locale.ROOT, "18/%03d", bonus);
             } else {
-                result = String.format(" 18/%02d", bonus);
+                result = String.format(Locale.ROOT, " 18/%02d", bonus);
             }
         } else {
-            result = String.format("    %2d", stat);
+            result = String.format(Locale.ROOT, "    %2d", stat);
         }
 
         int min = Math.min(len - 1, result.length());
@@ -267,9 +272,10 @@ public class UIPlayer {
      * {@code panel_allocate} ({@code ui-player.c}, function {@code panel_allocate}), which
      * {@code mem_zalloc}s a {@code struct panel} and then sets {@code len} to zero, {@code max} to
      * its {@code n} argument, and {@code lines} to a freshly {@code mem_zalloc}'d, {@code max}-element
-     * array. This port sets {@link Panel#len} and {@link Panel#max} the same way, field for field,
-     * but initializes {@link Panel#lines} to an empty, growable {@link ArrayList} rather than a
-     * pre-sized, zero-filled C array. The difference is handled by the row fillers:
+     * array. This port sets {@link Panel#len} and {@link Panel#max} the same way, field for field.
+     * {@link Panel#lines} needs nothing here, because each new {@link Panel} creates its own list: an
+     * empty, growable {@link ArrayList} rather than a pre-sized, zero-filled C array. The difference
+     * is handled by the row fillers:
      * {@link Panel#panelLine(ColourEnum, String, String, Object...)} appends to that list, and
      * {@link Panel#space()} appends an explicit blank row where C's {@code panel_space} merely walks
      * past an already-zeroed slot, so {@link Panel#len} and the list's size stay equal throughout.
@@ -281,7 +287,8 @@ public class UIPlayer {
      * {@code panel_allocate} call. C's matching {@code panel_free} has no Java counterpart, since
      * the garbage collector reclaims the {@link Panel} once the caller drops it.
      *
-     * <p>Method panelAllocate coded before 260925, commented in full on 260929.
+     * <p>Method panelAllocate coded before 260925, commented in full on 260929, updated on 270101 when
+     * the list moved to the field.
      *
      * @param size the panel's fixed row capacity, the Java form of C's {@code n} argument
      * @return a freshly built {@link Panel} with {@link Panel#len} zero and {@link Panel#max} set to
@@ -291,7 +298,6 @@ public class UIPlayer {
         Panel panel = new Panel();
         panel.setLen(0);
         panel.setMax(size);
-        panel.initLines();
 
         return panel;
     }
@@ -317,44 +323,37 @@ public class UIPlayer {
      *
      * <p>The Title row makes the choice C's {@code show_title} ({@code [C] ui-player.c}) makes:
      * {@code "[=-WIZARD-=]"} for a wizard, otherwise {@code "***WINNER***"} for a winner or for
-     * anyone above {@link ChannelRegistry#getPYMaxLevel()}, otherwise the class title. C tests for
-     * the wizard first and stops there. Here the wizard test comes second and replaces the winner
-     * text, so a wizard who has also won gets the same single text as in C.
+     * anyone above {@link ChannelRegistry#getPYMaxLevel()}, otherwise the class title. The tests are
+     * one chain in the same order as C's, so a wizard who has also won gets the wizard text alone.
      *
-     * <p>The {@code topLeft.initLines()} call partway down this method re-runs the same
-     * initialization {@link #panelAllocate(int)} already performed just above; it replaces one
-     * empty {@link Panel#lines} list with another, so it has no effect on the panel this method
-     * returns.
-     *
-     * <p>Called from the constructor as {@code pr1}'s builder and, at draw time, by
-     * {@link #displayPlayer(PlayerDisplayMode)} via {@link PanelRegions#getPanel()} for
+     * <p>The constructor stores a reference to this method as {@code pr1}'s builder.
+     * {@link #displayPlayer(PlayerDisplayMode)} calls it through {@link PanelRegions#getPanel()} for
      * {@link PlayerDisplayMode#DISPLAY_FULL}; the returned {@link Panel} is not yet drawn, since
      * the {@code display_panel} renderer ({@code [C] ui-player.c}, function {@code display_panel})
      * that would read it is not ported yet.
      *
      * <p>Method getPanelTopLeft coded on 260925, commented in full on 260929, updated on 270101 for
-     * the title choice.
+     * the title choice and its order.
      *
      * @return a freshly built, fully populated six-row {@link Panel} for the top-left name/
      * race/class/title/HP/SP block
      */
-    public Panel getPanelTopLeft() {
+    private Panel getPanelTopLeft() {
         Panel topLeft = panelAllocate(6);
         ColourEnum attr = ColourEnum.COLOUR_LIGHT_BLUE;
 
-        topLeft.initLines();
         topLeft.panelLine(attr, "Name", "%s",
                 SidebarModel.getName());
         topLeft.panelLine(attr, "Race", "%s",
                 SidebarModel.getRaceName());
         topLeft.panelLine(attr, "Class", "%s",
                 SidebarModel.getClassName());
-        String title = "";
-        if (SidebarModel.isTotalWinner() || SidebarModel.getLevel() > ChannelRegistry.getPYMaxLevel())
-            title = title + "***WINNER***";
+        String title;
         if (SidebarModel.isWizard())
             title = "[=-WIZARD-=]";
-        if (title.isEmpty())
+        else if (SidebarModel.isTotalWinner() || SidebarModel.getLevel() > ChannelRegistry.getPYMaxLevel())
+            title = "***WINNER***";
+        else
             title = SidebarModel.getTitle();
         topLeft.panelLine(attr, "Title", "%s",
                 title);
@@ -393,11 +392,11 @@ public class UIPlayer {
      * carries a label and so is drawn by {@code display_panel}, which skips only rows whose label
      * is {@code null}.
      *
-     * <p>Called from the constructor as {@code pr2}'s builder; the returned {@link Panel} is not
-     * yet drawn, since the {@code display_panel} renderer ({@code [C] ui-player.c}, function
-     * {@code display_panel}) that would read it is not ported yet.
+     * <p>The constructor stores a reference to this method as {@code pr2}'s builder. Nothing calls it
+     * yet: in C the caller is {@code display_player_xtra_info} ({@code [C] ui-player.c}), which is not
+     * ported.
      *
-     * <p>Method getPanelMisc coded on 260926, commented in full on 260929.
+     * <p>Method getPanelMisc coded on 260926, commented in full on 260929, comment updated on 270101.
      *
      * @return a freshly built, fully populated seven-row {@link Panel} for the age/height/weight/
      * turn-count block
@@ -409,7 +408,6 @@ public class UIPlayer {
         int height = PlayerEventStatusUpdate.getPlayerCharSheetView().height();
         int weight = PlayerEventStatusUpdate.getPlayerCharSheetView().weight();
 
-        misc.initLines();
         misc.panelLine(attr, "Age", "%d",
                 PlayerEventStatusUpdate.getPlayerCharSheetView().age());
         misc.panelLine(attr, "Height", "%d'%d\"", height / 12, height % 12);
@@ -446,7 +444,7 @@ public class UIPlayer {
         if (depth == 0)
             return "Town";
 
-        return String.format("%d' (L%d)", depth * 50, depth);
+        return String.format(Locale.ROOT, "%d' (L%d)", depth * 50, depth);
     }
 
     /**
@@ -475,7 +473,7 @@ public class UIPlayer {
             long advance = PlayerEventStatusUpdate.getPlayerCharSheetView()
                     .expToLevel()[PlayerEventStatusUpdate.getPlayerStatusView().level() - 1]
                     * PlayerEventStatusUpdate.getPlayerCharSheetView().expFactor() / 100L;
-            return String.format("%d", advance);
+            return String.format(Locale.ROOT, "%d", advance);
         }
         return "********";
     }
@@ -510,11 +508,12 @@ public class UIPlayer {
      * {@code "0.5 lb"}). The "Burden" and "Overweight" rows share {@code attr}, so both turn light
      * red together.
      *
-     * <p>Called from the constructor as {@code pr3}'s builder; the returned {@link Panel} is not
-     * yet drawn, since the {@code display_panel} renderer ({@code [C] ui-player.c}, function
-     * {@code display_panel}) that would read it is not ported yet.
+     * <p>The constructor stores a reference to this method as {@code pr3}'s builder. Nothing calls it
+     * yet: in C the caller is {@code display_player_xtra_info} ({@code [C] ui-player.c}), which is not
+     * ported.
      *
-     * <p>Method getPanelMidLeft coded before 260925, commented in full on 260929.
+     * <p>Method getPanelMidLeft coded before 260925, commented in full on 260929, comment updated on
+     * 270101.
      *
      * @return a freshly built, fully populated nine-row {@link Panel} for the mid-left
      * level/experience/gold/encumbrance/depth block
@@ -524,7 +523,6 @@ public class UIPlayer {
         int diff = weightRemaining();
         ColourEnum attr = diff < 0 ? ColourEnum.COLOUR_LIGHT_RED : ColourEnum.COLOUR_LIGHT_GREEN;
 
-        midLeft.initLines();
         midLeft.panelLine(maxColour(PlayerEventStatusUpdate.getPlayerStatusView().level(),
                         PlayerEventStatusUpdate.getPlayerStatusView().maxLevel()), "Level", "%d",
                 PlayerEventStatusUpdate.getPlayerStatusView().level());
@@ -540,6 +538,7 @@ public class UIPlayer {
                 PlayerEventStatusUpdate.getPlayerStatusView().gold());
         midLeft.panelLine(attr, "Burden", "%.1f lb",
                 PlayerEventStatusUpdate.getPlayerCharSheetView().totalWeight() / 10.0F);
+        // As in C, 0.1 to 0.9 lb under the limit shows no minus sign, because -diff / 10 is zero
         midLeft.panelLine(attr, "Overweight", "%d.%d lb", -diff / 10,
                 Math.abs(diff) % 10);
         midLeft.panelLine(ColourEnum.COLOUR_LIGHT_GREEN, "Max Depth", "%s", showDepth());
@@ -593,12 +592,13 @@ public class UIPlayer {
      * matching C's own identical lowercase spelling in both its own melee and ranged
      * {@code panel_line} calls.
      *
-     * <p>Called from the constructor as {@code pr4}'s builder; the returned {@link Panel} is not
-     * yet drawn, since the {@code display_panel} renderer ({@code [C] ui-player.c}, function
-     * {@code display_panel}) that would read it is not ported yet.
+     * <p>The constructor stores a reference to this method as {@code pr4}'s builder. Nothing calls it
+     * yet: in C the caller is {@code display_player_xtra_info} ({@code [C] ui-player.c}), which is not
+     * ported.
      *
      * <p>Method getPanelCombat coded on 260926, commented in full on 260929, updated on 261227 to read
-     * separate melee and ranged bonuses, and the armour figures from {@link SidebarModel}.
+     * separate melee and ranged bonuses, and the armour figures from {@link SidebarModel}, comment
+     * updated on 270101.
      *
      * @return a freshly built, fully populated nine-row {@link Panel} for the armour/melee/ranged
      * combat block
@@ -606,7 +606,6 @@ public class UIPlayer {
     private Panel getPanelCombat() {
         Panel combat = panelAllocate(9);
 
-        combat.initLines();
         combat.panelLine(ColourEnum.COLOUR_LIGHT_BLUE, "Armour", "[%d,%+d]",
                 SidebarModel.getBaseAc(), SidebarModel.getToAc());
 
@@ -654,20 +653,26 @@ public class UIPlayer {
      * {@link PlayerEventStatusUpdate#getPlayerCharSheetView()}'s {@code optionEffectiveSpeed()}
      * (C's {@code OPT(player, effective_speed)}): {@code "%d.%dx (%d)"} of the multiplier followed
      * by the raw speed offset from 110 when the option is on, or {@code "%d (%d.%dx)"} with the two
-     * swapped when it is off — both matching C's two {@code strnfmt} branches exactly.
+     * swapped when it is off. These are the formats of C's two {@code strnfmt} branches.
+     *
+     * <p>The text is then cut to {@link #SPEED_BUFFER_SIZE} characters, as {@code strnfmt} cuts it to
+     * fit C's {@code char buffer[10]}. The longer texts lose their end in both: a speed of -10 with the
+     * option off shows as {@code "-10 (0.5x"}, with no closing bracket. The text is all ASCII, so
+     * counting characters here gives the same cut as C's count of bytes.
      *
      * <p>Reads {@code calcSpeed()} as {@code tmp} with no further adjustment. C's own
      * {@code show_speed} (and {@code get_panel_skills}'s separate local {@code skill}) each read
      * {@code player->state.speed} and then undo that state's own {@code TMD_FAST}/{@code TMD_SLOW}
      * adjustment locally ({@code tmp -= 10}/{@code tmp += 10}) before using it, recovering the
-     * player's un-hastened, un-slowed speed for display. {@code calcSpeed()} is populated with that
-     * same already-adjusted figure on the middle side before the value is pushed across the
-     * boundary, rather than being adjusted here — the same "computed upstream, formatted here"
-     * split {@link #getPanelCombat()}'s Javadoc describes for its own fields.
+     * player's un-hastened, un-slowed speed for display. {@code calcSpeed()} is meant to arrive with
+     * that adjustment already made on the middle side, rather than being adjusted here — the same
+     * "computed upstream, formatted here" split {@link #getPanelCombat()}'s Javadoc describes for its
+     * own fields. Nothing in the game sets it yet; see the note in {@link #getPanelSkills()}.
      *
      * <p>Called from {@link #getPanelSkills()} to build the panel's "Speed" row.
      *
-     * <p>Method showSpeed coded before 260926, commented in full on 260926.
+     * <p>Method showSpeed coded before 260926, commented in full on 260926, updated on 270101 to cut
+     * the text as C does.
      *
      * @return the formatted speed figure, or {@code "Normal"} at exactly 110
      */
@@ -680,10 +685,14 @@ public class UIPlayer {
                 / ChannelRegistry.extractEnergy(110);
         int intMul = multiplier / 10;
         int decMul = multiplier % 10;
+        String speedString;
         if (PlayerEventStatusUpdate.getPlayerCharSheetView().optionEffectiveSpeed())
-            return String.format("%d.%dx (%d)", intMul, decMul, tmp - 110);
+            speedString = String.format(Locale.ROOT, "%d.%dx (%d)", intMul, decMul, tmp - 110);
         else
-            return String.format("%d (%d.%dx)", tmp - 110, intMul, decMul);
+            speedString = String.format(Locale.ROOT, "%d (%d.%dx)", tmp - 110, intMul, decMul);
+
+        int cut = Math.min(SPEED_BUFFER_SIZE, speedString.length());
+        return speedString.substring(0, cut);
     }
 
     /**
@@ -693,12 +702,12 @@ public class UIPlayer {
      *
      * <p>Treats a non-positive {@code level} as {@code 1} first (C's "paranoia" guard against a
      * divide-by-zero), then a negative {@code skill} always rates "Very Bad" in red regardless of
-     * {@code level}. Otherwise {@code skill / level} is bucketed into one of eleven named ratings
+     * {@code level}. Otherwise {@code skill / level} is bucketed into one of nine named ratings
      * — "Bad" through "Legendary" — each with a fixed colour, matching {@code ui-player.c}'s
-     * {@code switch} clause for clause, including the two bands ("Good" and "Very Good") that
-     * are yellow rather than green.
+     * {@code switch} clause for clause: "Bad" and "Poor" are red, "Fair", "Good" and "Very Good" are
+     * yellow, and the four above them are light green.
      *
-     * <p>Method likert coded on 260926, commented in full on 260926.
+     * <p>Method likert coded on 260926, commented in full on 260926, comment updated on 270101.
      *
      * @param skill the raw value being rated, e.g. the player's stealth skill
      * @param level the divisor applied to {@code skill} before bucketing; non-positive values are
@@ -713,7 +722,7 @@ public class UIPlayer {
             return new StringAndColour("Very Bad", ColourEnum.COLOUR_RED);
         }
 
-        // Analyze the value
+        // Analyse the value
         return switch (skill / level) {
             case 0, 1 -> new StringAndColour("Bad", ColourEnum.COLOUR_RED);
             case 2 -> new StringAndColour("Poor", ColourEnum.COLOUR_RED);
@@ -757,9 +766,9 @@ public class UIPlayer {
      * {@link ArrayIndexOutOfBoundsException} instead. The other rows are clamped to 0–100 first,
      * so their {@code skill / 10} index never exceeds ten.
      *
-     * <p>Called from the constructor as {@code pr5}'s builder; the returned {@link Panel} is not
-     * yet drawn, since the {@code display_panel} renderer ({@code [C] ui-player.c}, function
-     * {@code display_panel}) that would read it is not ported yet.
+     * <p>The constructor stores a reference to this method as {@code pr5}'s builder. Nothing calls it
+     * yet: in C the caller is {@code display_player_xtra_info} ({@code [C] ui-player.c}), which is not
+     * ported.
      *
      * <p><b>Outstanding:</b> {@code saveSkill}, {@code stealthSkill}, {@code disarmPhysSkill},
      * {@code disarmMagicSkill}, {@code deviceSkill}, {@code searchSkill}, {@code infra} and
@@ -767,7 +776,8 @@ public class UIPlayer {
      * builds currently reads {@link PlayerEventStatusUpdate}'s all-zero construction default rather
      * than a real value.
      *
-     * <p>Method getPanelSkills coded before 260926, commented in full on 260929.
+     * <p>Method getPanelSkills coded before 260926, commented in full on 260929, comment updated on
+     * 270101.
      *
      * @return a freshly built, fully populated eight-row {@link Panel} for the skills block
      */
@@ -776,7 +786,6 @@ public class UIPlayer {
 
         int depth = PlayerEventStatusUpdate.getPlayerStatusView().depth();
 
-        skills.initLines();
         // Saving throws
         int skill = Math.clamp(PlayerEventStatusUpdate.getPlayerCharSheetView().saveSkill(), 0, 100);
         skills.panelLine(colourTable[skill / 10], "Saving Throw", "%d%%", skill);
@@ -795,7 +804,7 @@ public class UIPlayer {
                 2, 100);
         skills.panelLine(colourTable[skill / 10], "Disarm - magic", "%d%%", skill);
 
-        // Magic devices
+        // Magic devices. Not clamped, as in C: a skill of 143 or more runs off the end of colourTable
         skill = PlayerEventStatusUpdate.getPlayerCharSheetView().deviceSkill();
         skills.panelLine(colourTable[skill / 13], "Magic Devices", "%d", skill);
 
@@ -844,8 +853,8 @@ public class UIPlayer {
      * Chooses the colour a value/maximum pair displays in — the {@code long} overload of
      * {@link #maxColour(int, int)}, itself the port of C's {@code max_color} ({@code [C]
      * ui-player.c}, function {@code max_color}). C's {@code max_color} only ever takes
-     * {@code int} (both {@code player->lev}/{@code max_lev} and {@code player->exp}/{@code
-     * max_exp} are {@code int32_t}); this overload exists because
+     * {@code int} ({@code player->lev}/{@code max_lev} are {@code int16_t}, and
+     * {@code player->exp}/{@code max_exp} are {@code int32_t}); this overload exists because
      * {@link uk.co.jackoftradesltd.channel.messages.data.PlayerStatusView#experience()} and
      * {@link uk.co.jackoftradesltd.channel.messages.data.PlayerStatusView#maxExperience()} are
      * held as {@code long} on the Java side, so the Cur Exp row can call {@code maxColour}
@@ -860,7 +869,8 @@ public class UIPlayer {
      * Exp rows; {@link #getPanelMidLeft()} calls this overload for its Cur Exp row and the
      * {@code int} overload for its Level row.
      *
-     * <p>Method maxColour(long, long) coded on 260925, commented in full on 260925.
+     * <p>Method maxColour(long, long) coded on 260925, commented in full on 260925, comment updated on
+     * 270101.
      *
      * @param val the value being displayed, e.g. the player's current experience
      * @param max the value's recorded maximum, e.g. the player's max experience
@@ -918,9 +928,9 @@ public class UIPlayer {
      * sustain-flags panel ({@code display_player_sust_info}) and the other-flags panel
      * ({@code display_player_flag_info}) that C's own {@code mode} branch goes on to call are none
      * of them ported yet, so the built {@link Panel} is discarded rather than drawn.
-     * {@link PlayerDisplayMode#DISPLAY_EXTRA} does even less: C's {@code display_player_xtra_info}
-     * call is commented out rather than called, so this branch draws nothing beyond the shared stat
-     * block.
+     * {@link PlayerDisplayMode#DISPLAY_EXTRA} does even less: the stand-in for C's
+     * {@code display_player_xtra_info} call is only a commented-out line, so this branch draws
+     * nothing beyond the shared stat block.
      *
      * <p><b>Outstanding:</b> neither mode draws a finished character sheet yet - both are stubs
      * beyond {@link #displayPlayerStatInfo()}, awaiting {@code display_panel},
@@ -933,7 +943,7 @@ public class UIPlayer {
      * {@link #setTermData(TermData)} call) throws {@link NullPointerException} at the screen clear.
      *
      * <p>Method displayPlayer coded before 260925, commented in full on 260929, updated on 261230 to
-     * compare with the main terminal rather than the active one.
+     * compare with the main terminal rather than the active one, comment updated on 270101.
      *
      * @param mode which of the two character-sheet layouts to draw
      */
@@ -953,8 +963,8 @@ public class UIPlayer {
 
         if (mode == PlayerDisplayMode.DISPLAY_FULL) {
             Panel p = panels[0].getPanel();
-            // TODO <-- Here
-            // 
+            // TODO draw p with display_panel, then call display_player_sust_info and
+            // display_player_flag_info, once those three are ported
         } else {
             // displayPlayerXtraInfo();
         }
@@ -988,15 +998,17 @@ public class UIPlayer {
      * {@code playerClassStatBonuses()} ({@code player->class->c_adj}),
      * {@code playerEquipStatBonuses()} ({@code player->state.stat_add}),
      * {@code playerStatTop()} ({@code player->state.stat_top}) and
-     * {@code playerStatUse()} ({@code player->state.stat_use}). Both {@link #cnvStat(int, int)}
-     * calls pass a {@code len} of 32, as C passes {@code sizeof(buf)}. Drawing itself goes through
+     * {@code playerStatUse()} ({@code player->state.stat_use}). All three {@link #cnvStat(int, int)}
+     * calls pass a {@code len} of 32, where C passes {@code sizeof(buf)}, which is 80; the text is six
+     * characters, so neither cuts it. Drawing itself goes through
      * {@link #termData}'s {@link Term}, standing in for C's implicit draw onto the active terminal.
      *
      * <p>Called from {@link #displayPlayer(PlayerDisplayMode)} as the second stage of the
      * character-sheet draw, after the screen clear and before the (not yet ported) resistance-panel
      * and stat-modifier passes.
      *
-     * <p>Method displayPlayerStatInfo coded before 260925, commented in full on 260929.
+     * <p>Method displayPlayerStatInfo coded before 260925, commented in full on 260929, comment updated
+     * on 270101.
      */
     private void displayPlayerStatInfo() {
         int[] currentStats = PlayerEventStatusUpdate.getPlayerStatusView().currentStats();
@@ -1004,7 +1016,7 @@ public class UIPlayer {
         int[] raceStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerRaceStatBonuses();
         int[] classStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerClassStatBonuses();
         int[] equipStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerEquipStatBonuses();
-        int[] modifiedMaxStatBonuses = PlayerEventStatusUpdate.getPlayerCharSheetView().playerStatTop();
+        int[] statTop = PlayerEventStatusUpdate.getPlayerCharSheetView().playerStatTop();
         int[] statUse = PlayerEventStatusUpdate.getPlayerCharSheetView().playerStatUse();
 
         Term term = termData.getTerm();
@@ -1037,19 +1049,19 @@ public class UIPlayer {
             term.cPutStr(ColourEnum.COLOUR_LIGHT_GREEN, max, row + index, col + 5);
 
             // Race bonuses
-            String race = String.format("%+3d", raceStatBonuses[index]);
+            String race = String.format(Locale.ROOT, "%+3d", raceStatBonuses[index]);
             term.cPutStr(ColourEnum.COLOUR_LIGHT_BLUE, race, row + index, col + 12);
 
             // Class bonuses
-            String classBonus = String.format("%+3d", classStatBonuses[index]);
+            String classBonus = String.format(Locale.ROOT, "%+3d", classStatBonuses[index]);
             term.cPutStr(ColourEnum.COLOUR_LIGHT_BLUE, classBonus, row + index, col + 16);
 
             // Equipment bonuses
-            String equip = String.format("%+3d", equipStatBonuses[index]);
+            String equip = String.format(Locale.ROOT, "%+3d", equipStatBonuses[index]);
             term.cPutStr(ColourEnum.COLOUR_LIGHT_BLUE, equip, row + index, col + 20);
 
             // Resulting modified max value
-            String total = cnvStat(modifiedMaxStatBonuses[index], 32);
+            String total = cnvStat(statTop[index], 32);
             term.cPutStr(ColourEnum.COLOUR_LIGHT_GREEN, total, row + index, col + 24);
 
             // Only display statUse if there has been draining.
@@ -1141,7 +1153,7 @@ public class UIPlayer {
             uiIter = UIEntryCode.initializeUIEntryIterator(UIPlayer::checkForTwoCategories, testCategories,
                     regionCategories[index]);
             num = uiIter.getNum();
-            // Fit in a 23 row display; leave at least one row blank before prompt on last row.
+            // Fit in a 24 row display; leave at least one row blank before prompt on last row.
             if (num + 2 + cachedConfig.getResRegion(index).getRow() > 22) {
                 num = 20 - cachedConfig.getResRegion(index).getRow();
             }
@@ -1189,13 +1201,14 @@ public class UIPlayer {
      * the side {@code padLeft} names, {@code length - 1 - numChars} of them, so the padded and
      * truncated cases both end up with the same content width.
      *
-     * <p>{@link #firstCallOfGetEntryLabel} and {@link #spc} mirror C's function-static one-shot
-     * space initialization but are not themselves read by this method — the padding here is
-     * built with a literal {@code " "} instead.
+     * <p>The padding is a literal {@code " "}, repeated. C pads with a wide-character space that it
+     * converts once, on the first call, and keeps in the function-static {@code spc}; Java has nothing
+     * to convert, so neither {@code spc} nor its {@code first_call} flag is ported.
      *
      * <p>Called from {@link #configureCharSheet()} while laying out the resistance panel.
      *
-     * <p>Method getUIEntryLabel coded before 260925, commented in full on 260929.
+     * <p>Method getUIEntryLabel coded before 260925, commented in full on 260929, comment updated on
+     * 270101.
      *
      * @param entry   the UI entry whose label text is being formatted
      * @param length  the desired content width in characters; zero or less is a no-op, one
@@ -1207,12 +1220,6 @@ public class UIPlayer {
      * or less
      */
     private String getUIEntryLabel(UIEntry entry, int length, boolean padLeft, String label) {
-        if (firstCallOfGetEntryLabel) {
-            spc[0] = ' ';
-            spc[1] = '\0';
-            firstCallOfGetEntryLabel = false;
-        }
-
         String src;
         int numChars;
 
@@ -1243,13 +1250,13 @@ public class UIPlayer {
 
     /**
      * Reports whether the cached character-sheet layout is still usable for the current
-     * player — the port of C's {@code have_valid_char_sheet_config} ({@code ui-player.c:146-156}).
+     * player — the port of C's {@code have_valid_char_sheet_config} ({@code [C] ui-player.c}).
      *
      * <p>There is nothing to reuse until a layout has been built at least once, so a
      * {@code null} {@link #cachedConfig} fails outright. Once one exists, the check is
      * narrower: it only re-derives {@code resCols} from {@code resNLabel} and the player's
      * current body part count and compares that against the cached value. C computes
-     * {@code res_cols} the same way in {@code configure_char_sheet} ({@code ui-player.c:223-224}),
+     * {@code res_cols} the same way in {@code configure_char_sheet} ({@code [C] ui-player.c}),
      * so the two can only disagree when the player's body shape has changed since the
      * layout was cached — a race switch mid-game being the case that matters, since a
      * different race can bring a different equipment slot count.
@@ -1257,7 +1264,8 @@ public class UIPlayer {
      * <p>{@link #displayPlayer(PlayerDisplayMode)} calls this as a boundary guard before
      * drawing; a stale cache should trigger a rebuild before rendering continues.
      *
-     * <p>Method haveValidCharSheetConfig coded on 260911, commented in full on 260911.
+     * <p>Method haveValidCharSheetConfig coded on 260911, commented in full on 260911, comment updated
+     * on 270101.
      *
      * @return {@code true} if the cached layout's resistance-panel column count still
      * matches the current player's body, {@code false} if there is no cached layout
@@ -1274,33 +1282,35 @@ public class UIPlayer {
     /**
      * The two display modes {@link #displayPlayer(PlayerDisplayMode)} accepts — the Java form of
      * the raw {@code int mode} parameter C's {@code display_player} switches on
-     * ({@code [C] ui-player.c:892, 907-920}), where C tests {@code mode} for truthiness rather than
-     * naming the two states.
+     * ({@code [C] ui-player.c}), where C tests {@code mode} for truthiness rather than naming the two
+     * states.
      *
-     * <p>Neither branch this enum selects between is ported yet — both arms of
-     * {@link #displayPlayer(PlayerDisplayMode)}'s {@code if (mode == PlayerDisplayMode.DISPLAY_FULL)}
-     * are still stubs, so this type currently only fixes the vocabulary the eventual port will
-     * dispatch on.
+     * <p>{@link #displayPlayer(PlayerDisplayMode)} chooses between its two arms on this type, but
+     * neither arm is finished: {@link #DISPLAY_FULL} builds the top-left panel without drawing it, and
+     * {@link #DISPLAY_EXTRA} adds nothing to the stat block.
      *
-     * <p>Enum PlayerDisplayMode coded before 260925, commented in full on 260925.
+     * <p>Enum PlayerDisplayMode coded before 260925, commented in full on 260925, comment updated on
+     * 270101.
      */
     public enum PlayerDisplayMode {
         /**
          * C's truthy {@code mode} (called as {@code display_player(1)}), which draws the top-left
          * name/class/HP/SP panel followed by the stat-sustain and other-flag panels
-         * ({@code [C] ui-player.c:907-916}) — described in C's own comment as the "special display
-         * with equipment flags".
+         * ({@code [C] ui-player.c}) — described in C's own comment as the "special display with
+         * equipment flags".
          *
-         * <p>Enum constant DISPLAY_FULL coded before 260925, commented in full on 260925.
+         * <p>Enum constant DISPLAY_FULL coded before 260925, commented in full on 260925, comment
+         * updated on 270101.
          */
         DISPLAY_FULL,
         /**
          * C's falsy {@code mode} (called as {@code display_player(0)}), which calls
          * {@code display_player_xtra_info} to draw the five summary panels plus the player's
-         * history text ({@code [C] ui-player.c:918-919}) — C's own comment calls this the
+         * history text ({@code [C] ui-player.c}) — C's own comment calls this the
          * "standard display with skills/history".
          *
-         * <p>Enum constant DISPLAY_EXTRA coded before 260925, commented in full on 260925.
+         * <p>Enum constant DISPLAY_EXTRA coded before 260925, commented in full on 260925, comment
+         * updated on 270101.
          */
         DISPLAY_EXTRA
     }
@@ -1311,7 +1321,10 @@ public class UIPlayer {
      * and its {@code uint8_t *attr} out-parameter, folded here into a single record so
      * {@link #likert(int, int)} can return both at once instead of writing through a pointer.
      *
-     * <p>Record StringAndColour coded on 260926, commented in full on 260926.
+     * <p>Record StringAndColour coded on 260926, commented in full on 260926, comment updated on 270101.
+     *
+     * @param string the rating text, from "Very Bad" to "Legendary"
+     * @param attr   the colour to draw the rating in
      */
     private record StringAndColour(String string,
                                    ColourEnum attr) {
@@ -1388,7 +1401,7 @@ public class UIPlayer {
          *
          * <p>Field lines coded before 260925, commented in full on 260926.
          */
-        private List<PanelLine> lines;
+        private List<PanelLine> lines = new ArrayList<>();
 
         /**
          * Sets {@link #len} — the Java form of C's direct {@code p->len = 0} assignment inside
@@ -1419,20 +1432,6 @@ public class UIPlayer {
         }
 
         /**
-         * Initializes {@link #lines} to an empty, growable list — the Java form of C's
-         * {@code p->lines = mem_zalloc(p->max * sizeof *p->lines)} inside {@code panel_allocate}
-         * ({@code ui-player.c}, function {@code panel_allocate}), which instead allocates a
-         * {@link #max}-element array of zeroed {@code struct panel_line}s ready to be filled by
-         * index. {@link Panel#panelLine} and {@link Panel#space()} both append to the resulting
-         * list on every call (see their own docs).
-         *
-         * <p>Method initLines coded before 260925, commented in full on 260926.
-         */
-        public void initLines() {
-            this.lines = new ArrayList<PanelLine>();
-        }
-
-        /**
          * Formats and appends one row to this panel — the port of C's {@code panel_line}
          * ({@code [C] ui-player.c}, function {@code panel_line}).
          *
@@ -1441,15 +1440,15 @@ public class UIPlayer {
          * {@code assert(p->len != p->max)}, which only aborts in a debug build; this Java port
          * enforces the bound unconditionally.
          *
-         * <p>{@code format} and {@code formatArgs} are combined via {@link String#format}, the
-         * Java form of C's {@code vstrnfmt(pl->value, sizeof pl->value, fmt, vp)} filling
-         * {@code pl->value}'s fixed {@code char[20]} buffer from the same {@code fmt}/varargs
-         * pair. {@code vstrnfmt} stops appending content once it has written 19 of that buffer's
-         * 20 bytes, reserving the last for the null terminator, so C's displayed value never
-         * exceeds 19 characters; this method reproduces that same 19-character cap by clamping
-         * the formatted result to {@code Math.min(formatted.length(), 19)} before it is stored.
+         * <p>{@code format} and {@code formatArgs} are combined via
+         * {@link StringUtils#strnfmt(String, int, Object...)}, the Java form of C's
+         * {@code vstrnfmt(pl->value, sizeof pl->value, fmt, vp)}. The size passed is 20, the size of
+         * C's {@code char value[20]} buffer, whose last byte holds the terminator, so both keep at
+         * most 19 bytes of UTF-8. An accented letter takes two bytes, so a value that holds one is cut
+         * a letter sooner. Where the cut falls inside a letter C keeps half of it and Java drops it;
+         * see {@code docs/Accepted_Deviations.md}. A {@code null} argument prints as nothing.
          *
-         * <p>The clamped value, together with {@code attribute} and {@code label}, is wrapped in
+         * <p>The cut value, together with {@code attribute} and {@code label}, is wrapped in
          * a new {@link PanelLine}, appended to {@link #lines}, and {@link #len} is incremented —
          * the Java form of C's {@code pl = &p->lines[p->len++]; pl->attr = attr; pl->label =
          * label;}. C takes the slot (and so increments {@code p->len}) before filling it; this
@@ -1465,12 +1464,14 @@ public class UIPlayer {
          * way (the other two are blank spacers via {@link Panel#space()}); and
          * {@link UIPlayer#getPanelSkills()} fills all eight of its rows this way.
          *
-         * <p>Method panelLine coded on 260925, commented in full on 260925.
+         * <p>Method panelLine coded on 260925, commented in full on 260925, updated on 270101 to cut by
+         * bytes as C does.
          *
          * @param attribute  this row's display colour
          * @param label      this row's fixed label text
          * @param format     the {@link String#format} pattern used to build this row's value text
          * @param formatArgs the arguments {@code format} is applied to
+         * @throws RuntimeException if the panel already holds {@link #max} rows
          */
         public void panelLine(ColourEnum attribute, String label, String format, Object... formatArgs) {
             if (len == max) {
@@ -1478,9 +1479,8 @@ public class UIPlayer {
                 throw new RuntimeException("Too many lines requested for a panel.");
             }
 
-            String formatted = String.format(format, formatArgs);
-            int stringLength = Math.min(formatted.length(), 19);
-            PanelLine line = new PanelLine(attribute, label, formatted.substring(0, stringLength));
+            String lineString = StringUtils.strnfmt(format, 20, formatArgs);
+            PanelLine line = new PanelLine(attribute, label, lineString);
             lines.add(line);
             len++;
         }
@@ -1511,7 +1511,9 @@ public class UIPlayer {
          * block and before its Shoot block. It logs at fatal level where {@link #panelLine} logs at
          * error level; both then throw the same {@link RuntimeException} type.
          *
-         * <p>Method space coded on 260926, commented in full on 260929.
+         * <p>Method space coded on 260926, commented in full on 260929, comment updated on 270101.
+         *
+         * @throws RuntimeException if the panel already holds {@link #max} rows
          */
         public void space() {
             if (len == max) {
@@ -1547,31 +1549,31 @@ public class UIPlayer {
     private class PanelLine {
         /**
          * The row's display colour — the Java form of C's {@code uint8_t attr}
-         * ({@code [C] ui-player.c:54}), set from a {@code COLOUR_*} constant by every
-         * {@code panel_line} call ({@code [C] ui-player.c:93, 105}).
+         * ({@code [C] ui-player.c}, struct {@code panel_line}), set from a {@code COLOUR_*} constant
+         * by every {@code panel_line} call.
          *
-         * <p>Field attribute coded before 260925, commented in full on 260925.
+         * <p>Field attribute coded before 260925, commented in full on 260925, comment updated on
+         * 270101.
          */
         ColourEnum attribute;
         /**
          * The row's fixed label text — the Java form of C's {@code const char *label}
-         * ({@code [C] ui-player.c:55}), a caller-owned string literal {@code panel_line} stores by
-         * reference rather than copying ({@code [C] ui-player.c:106}).
+         * ({@code [C] ui-player.c}, struct {@code panel_line}), a caller-owned string literal
+         * {@code panel_line} stores by reference rather than copying.
          *
-         * <p>Field label coded before 260925, commented in full on 260925.
+         * <p>Field label coded before 260925, commented in full on 260925, comment updated on 270101.
          */
         String label;
         /**
          * The row's formatted value text — the Java form of C's {@code char value[20]} field
-         * ({@code [C] ui-player.c}, struct {@code panel_line}), a fixed 20-character buffer
+         * ({@code [C] ui-player.c}, struct {@code panel_line}), a fixed 20-byte buffer
          * {@code panel_line} fills via {@code vstrnfmt} from its {@code fmt}/varargs. {@code vstrnfmt}
          * ({@code z-form.c}, function {@code vstrnfmt}) stops appending content once it has written
-         * 19 of that buffer's 20 bytes, reserving the last for the null terminator, so the value C
-         * displays never exceeds 19 characters. {@link Panel#panelLine(ColourEnum, String, String,
-         * Object...)} reproduces that same 19-character cap by clamping the {@link String#format}ted
-         * value to {@code Math.min(formatted.length(), 19)} before storing it here.
+         * 19 of that buffer's 20 bytes, reserving the last for the null terminator.
+         * {@link Panel#panelLine(ColourEnum, String, String, Object...)} has already cut the value to
+         * the same 19 bytes of UTF-8 before it is stored here.
          *
-         * <p>Field value coded before 260925, commented in full on 260925.
+         * <p>Field value coded before 260925, commented in full on 260925, comment updated on 270101.
          */
         String value;
 
@@ -1581,10 +1583,11 @@ public class UIPlayer {
          * {@code struct panel_line} slot: {@code pl->attr = attr; pl->label = label;} plus the
          * {@code vstrnfmt} call that fills {@code pl->value}. Unlike C, this constructor does not
          * do the formatting or truncation itself — {@link Panel#panelLine(ColourEnum, String,
-         * String, Object...)}, its only caller, has already built and clamped {@code value}
-         * before calling this.
+         * String, Object...)} has already built and cut {@code value} before calling this. The other
+         * caller, {@link Panel#space()}, passes an empty label and an empty value.
          *
-         * <p>Constructor PanelLine coded on 260925, commented in full on 260925.
+         * <p>Constructor PanelLine coded on 260925, commented in full on 260925, comment updated on
+         * 270101.
          *
          * @param attribute this row's display colour
          * @param label     this row's fixed label text
@@ -1598,9 +1601,10 @@ public class UIPlayer {
 
         /**
          * Returns this row's display colour, the Java form of reading C's {@code uint8_t attr}
-         * field directly off a {@code struct panel_line} ({@code [C] ui-player.c:54}).
+         * field directly off a {@code struct panel_line} ({@code [C] ui-player.c}).
          *
-         * <p>Method getAttribute coded before 260925, commented in full on 260928.
+         * <p>Method getAttribute coded before 260925, commented in full on 260928, comment updated on
+         * 270101.
          *
          * @return this row's display colour
          */
@@ -1611,9 +1615,10 @@ public class UIPlayer {
         /**
          * Returns this row's fixed label text, the Java form of reading C's
          * {@code const char *label} field directly off a {@code struct panel_line}
-         * ({@code [C] ui-player.c:55}).
+         * ({@code [C] ui-player.c}).
          *
-         * <p>Method getLabel coded before 260925, commented in full on 260928.
+         * <p>Method getLabel coded before 260925, commented in full on 260928, comment updated on
+         * 270101.
          *
          * @return this row's fixed label text
          */
@@ -1661,11 +1666,15 @@ public class UIPlayer {
          */
         OutputRegion bounds;
         /**
-         * Whether {@link #bounds} draws its {@link PanelLine} labels flush left rather than flush
-         * right — the Java form of C's {@code bool align_left} field, read by the eventual port
-         * of {@code display_panel} to choose which side of the region each label/value pair hugs.
+         * How the values of this panel line up — the Java form of C's {@code bool align_left}
+         * field, read by {@code display_panel} ({@code [C] ui-player.c}, function
+         * {@code display_panel}). The labels always start at the left edge of {@link #bounds},
+         * whatever this holds. When it is {@code true}, every value starts in one column, two past
+         * the end of the longest label. When it is {@code false}, every value ends at the right edge
+         * of {@link #bounds}. Nothing reads it in Java until {@code display_panel} is ported.
          *
-         * <p>Field alignLeft coded before 260925, commented in full on 260925.
+         * <p>Field alignLeft coded before 260925, commented in full on 260925, comment updated on
+         * 270101.
          */
         boolean alignLeft;
         /**
@@ -1683,10 +1692,12 @@ public class UIPlayer {
          * three by reference exactly as assigned — the Java form of C's brace-initialized
          * {@code panels[]} element ({@code ui-player.c}).
          *
-         * <p>Constructor PanelRegions coded before 260925, commented in full on 260929.
+         * <p>Constructor PanelRegions coded before 260925, commented in full on 260929, comment
+         * updated on 270101.
          *
          * @param bounds    the screen area this entry draws into
-         * @param alignLeft whether this entry's labels align flush left rather than flush right
+         * @param alignLeft {@code true} to start the values in one column after the longest label,
+         *                  {@code false} to end them at the right edge of {@code bounds}
          * @param panelFunc the builder invoked to obtain this entry's {@link Panel}
          */
         public PanelRegions(OutputRegion bounds, boolean alignLeft, Supplier<Panel> panelFunc) {
@@ -1708,13 +1719,15 @@ public class UIPlayer {
         }
 
         /**
-         * Returns whether this entry's labels align flush left, the Java form of reading C's
-         * {@code bool align_left} field directly off a {@code panels[]} element.
+         * Returns how this entry's values line up, the Java form of reading C's
+         * {@code bool align_left} field directly off a {@code panels[]} element. See
+         * {@link #alignLeft}.
          *
-         * <p>Method isAlignLeft coded before 260925, commented in full on 260925.
+         * <p>Method isAlignLeft coded before 260925, commented in full on 260925, comment updated
+         * on 270101.
          *
-         * @return {@code true} if this entry's labels align flush left, {@code false} for flush
-         * right
+         * @return {@code true} if the values start in one column after the longest label,
+         * {@code false} if they end at the right edge of the region
          */
         public boolean isAlignLeft() {
             return alignLeft;

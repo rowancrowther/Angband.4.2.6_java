@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 643 files, 7325 items.
-- Checked (every one of the four boxes ticked): 299 of 643 files, 2556 of 7325 items.
+- 643 files, 7323 items.
+- Checked (every one of the four boxes ticked): 300 of 643 files, 2613 of 7323 items.
 
 ## Packages
 
@@ -94,8 +94,8 @@
 - [x] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
 - [x] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 17 files, 51 items
 - [x] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 7 items
-- [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
-- [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 214 items
+- [x] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
+- [x] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
 - [ ] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 36 items
 - [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 11 items
 - [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 3 files, 28 items
@@ -149,12 +149,15 @@
 
 ## Last merge
 
-- 10227 ticked boxes carried over onto matching items.
+- 10455 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_ui.md → UIEntryCode.java → UIEntryCode
-- frontend_ui.md → UIEntryCode.java → UIEntryCode.initializeUIEntryIterator(BiPredicate\<String\[\],UIEntry\>, String\[\], String)
-- frontend_ui.md → UIEntryCode.java → UIEntryCode.sortFunction(UIEntry, UIEntry, String)
+- frontend_ui.md → UIPlayer.java → UIPlayer.UIPlayer()
+- frontend_ui.md → UIPlayer.java → UIPlayer.displayPlayer(PlayerDisplayMode)
+- frontend_ui.md → UIPlayer.java → UIPlayer.Panel.space()
+- frontend_ui.md → UIPlayer.java → UIPlayer.PanelRegions.alignLeft
+- frontend_ui.md → UIPlayer.java → UIPlayer.PanelRegions.PanelRegions(OutputRegion, boolean, Supplier\<Panel\>)
+- frontend_ui.md → UIPlayer.java → UIPlayer.PanelRegions.isAlignLeft()

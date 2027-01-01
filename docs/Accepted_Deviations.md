@@ -3079,8 +3079,9 @@ This entry covers every data file reader, not one: it is about how the file is r
   - `format("ab%scd", <2000 characters>)`    C gives 1027, Java gives 2004
   - `format("%s%s", <700>, <700>)`    C gives 1400, Java gives 1400
 - **Why accepted:** the cut comes from a fixed C buffer and is not a game rule. Copying it would only lose text.
-- **Reach:** none today. The only callers are the two `vstrnfmt` calls in `TextOut.java`, with a `max` of 1024, which
-  stops the whole result at 1023. C prints descriptions as a single `%s` (`race->text` in `mon-lore.c`,
+- **Reach:** none today. There are three callers: the two `vstrnfmt` calls in `TextOut.java`, with a `max` of 1024, and
+  the `strnfmt` call in `UIPlayer.Panel.panelLine`, with a `max` of 20 (added 2027-01-01). Each stops the whole result
+  at 1023 or less. C prints descriptions as a single `%s` (`race->text` in `mon-lore.c`,
   `obj->artifact->text` in `obj-info.c`), but the longest in the shipped data is 733 bytes, in `monster.txt`.
 - **Revisit:** if a data file or a caller ever has a single value over 1023 characters and its text must match C's.
 - **Pinned by:** `StringUtilsTest.aValueOver1023CharactersIsKeptWholeHereWhereCCutsIt`, and
@@ -3101,10 +3102,12 @@ This entry covers every data file reader, not one: it is about how the file is r
   251 results were the same, and the other 41 were all this case.
 - **Why accepted:** half a character is not valid text, and a Java `String` cannot hold it. `FileHandler.getLine` and
   `AngFile.putFormattedLine` already do the same.
-- **Reach:** possible with shipped data. C builds object names in buffers as small as 80 bytes, and names such as
-  `'Andúril'` have accents. No Java code does that yet. `TextOut.java` calls `vstrnfmt` twice, with a size of 1024, and
-  `HandlersHolder.fmtTitle` calls `strCpy` on the class title and the shape name, with a size of 32. The longest of those
-  in the shipped data is 12 letters.
+- **Reach:** none on screen yet, but it will be reached once the character sheet is drawn. Since 2027-01-01
+  `UIPlayer.Panel.panelLine` formats every value on the sheet with a size of 20, and one of them is the player's name. A
+  name of 18 plain letters and then `é` is 20 bytes, so C keeps half of the `é` and Java drops it. C also builds object
+  names in buffers as small as 80 bytes, and names such as `'Andúril'` have accents, but no Java code does that yet.
+  `TextOut.java` calls `vstrnfmt` twice, with a size of 1024, and `HandlersHolder.fmtTitle` calls `strCpy` on the
+  class title and the shape name, with a size of 32. The longest of those in the shipped data is 12 letters.
 - **Revisit:** if a caller ever needs exactly the bytes C keeps.
 - **Pinned by:** `StringUtilsTest.aCharacterThatDoesNotFitIsDroppedHereWhereCKeepsHalf`, and
   `theBoundsCountBytesNotCharacters` for the cases that agree.

@@ -19,124 +19,72 @@ package uk.co.jackoftradesltd.frontend.ui.entry;
 
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.UIEntryAssembler;
-import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryNameParameter;
-import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
 
 import java.util.List;
 
 /**
- * A {@code ui_entry.txt}/{@code ui_entry_base.txt} record still being assembled, the Java form of
- * C's {@code struct embryonic_ui_entry} ({@code [C] ui-entry.c:170-177}: {@code entry},
- * {@code categories}, {@code param_index}, {@code psource_index}, {@code last_category_index},
- * {@code exists}). C builds one of these per record as its directives are parsed one at a time,
- * carried across parser calls via {@code parser_priv}, then converts it into a finished
- * {@link UIEntry} in {@code hatch_embryo} ({@code [C] ui-entry.c:1756-1863}) once the next
- * {@code name:} directive (or end of file) closes the record off.
+ * A new {@code ui_entry.txt} entry still being assembled: the entry itself and the categories
+ * gathered for it so far. The Java form of the {@code entry} and {@code categories} fields of C's
+ * {@code struct embryonic_ui_entry} ({@code ui-entry.c}).
  *
- * <p>Three fields hold resolved objects here where C still holds table offsets at this stage:
- * {@link #parmIndex} is the {@link UIEntryNameParameter} constant itself rather than C's
- * {@code param_index} into {@code name_parameters[]}, {@link #pSourceIndex} is the
- * {@link UIEntryPriorityScheme} constant rather than C's {@code psource_index} into
- * {@code priority_schemes[]}, and {@link #lastCategoryIndex} holds the
- * {@link EmbryonicCategoryReference} object most recently inserted rather than C's
- * {@code last_category_index} position within the category array - a plain index has nothing to
- * point at here since {@link #categories} is a {@link List} rather than a hand-managed C array.
+ * <p>C reads a record one line at a time, so it carries one of these structs between lines in
+ * {@code parser_priv} and refills it for each record in the file. {@code hatch_embryo} then turns a
+ * new record into finished entries, one for each element or stat if the record has a
+ * {@code parameter:} line and a single one if not.
  *
- * <p>Live, but not in the shape the paragraph above describes: {@link UIEntryAssembler}'s create
- * path ({@code parseEachEntry}) does build one of these per record, but in a single call from an
- * already-fully-parsed {@code UIEntryParseRecord} rather than by accumulating it field-by-field
- * across successive parser calls the way C's {@code parser_priv}-carried struct does - the object
- * is constructed, filled and read back to {@link #getUiEntry()} within that one method call, and
- * nothing outside it ever holds onto one across separate invocations.
+ * <p>{@link UIEntryAssembler} is given the whole record at once. Its {@code parseEachEntry} method
+ * builds one embryo for each new entry, so a {@code parameter:} record builds several, and a record
+ * that edits an existing entry builds none. Records from {@code ui_entry_base.txt} do not use this
+ * class.
  *
- * <p>Class UIEntryEmbryo coded before 260920, commented in full on 260922.
+ * <p>C's other four fields, {@code param_index}, {@code psource_index}, {@code last_category_index}
+ * and {@code exists}, have no counterpart here. They remember what earlier lines of the record said,
+ * which the assembler reads from the parsed record or looks up in its list of entries instead.
+ *
+ * <p>Class UIEntryEmbryo coded before 260920, commented in full on 270101.
  *
  * @author Rowan Crowther
  */
 public class UIEntryEmbryo {
     /**
      * The entry being assembled. The Java form of C's {@code embryonic_ui_entry.entry}
-     * ({@code [C] ui-entry.c:171}).
+     * ({@code ui-entry.c}).
      *
-     * <p>Field uiEntry coded before 260920, commented in full on 260920.
+     * <p>Field uiEntry coded before 260920, commented in full on 270101.
      */
-    private UIEntry uiEntry;
+    private final UIEntry uiEntry;
     /**
-     * The categories accumulated for this entry so far, in the same insertion order C's
-     * {@code insert_embryo_category} ({@code [C] ui-entry.c:1447-1561}) keeps its array in. The Java
-     * form of C's {@code embryonic_ui_entry.categories} ({@code [C] ui-entry.c:172}).
+     * The categories accumulated for this entry so far, in the order they were added. The Java form of
+     * C's {@code embryonic_ui_entry.categories} ({@code ui-entry.c}), which
+     * {@code insert_embryo_category} keeps sorted by name instead. {@link UIEntryAssembler} does that
+     * sort on the entry's own category list, not on this one.
      *
-     * <p>Field categories coded before 260920, commented in full on 260920.
+     * <p>Field categories coded before 260920, commented in full on 270101.
      */
-    private List<EmbryonicCategoryReference> categories;
-    /**
-     * Which name-parameterization scheme (none, {@code element} or {@code stat}) this record's
-     * {@code parameter:} directive selected, resolved to the {@link UIEntryNameParameter} constant
-     * itself. The Java form of C's {@code embryonic_ui_entry.param_index}
-     * ({@code [C] ui-entry.c:173}), an index into {@code name_parameters[]}.
-     *
-     * <p>Field parmIndex coded before 260920, commented in full on 260920.
-     */
-    private UIEntryNameParameter parmIndex;
-    /**
-     * Which priority scheme this record's {@code priority:} directive selected, resolved to the
-     * {@link UIEntryPriorityScheme} constant itself, for use as the default for categories declared
-     * after it. The Java form of C's {@code embryonic_ui_entry.psource_index}
-     * ({@code [C] ui-entry.c:174}), an index into {@code priority_schemes[]}.
-     *
-     * <p>Field pSourceIndex coded before 260920, commented in full on 260920.
-     */
-    private UIEntryPriorityScheme pSourceIndex;
-    /**
-     * The category most recently inserted by a {@code category:} directive, so that a following
-     * {@code priority:} directive with a category already open knows which one to attach its
-     * priority to. The Java form of C's {@code embryonic_ui_entry.last_category_index}
-     * ({@code [C] ui-entry.c:175}), which holds the category's array position rather than the
-     * category itself, since {@link #categories} needs no such index here.
-     *
-     * <p>Field lastCategoryIndex coded before 260920, commented in full on 260920.
-     */
-    private EmbryonicCategoryReference lastCategoryIndex;
-    /**
-     * Whether this embryo was reopened from an already-inserted {@link UIEntry} (a repeated
-     * {@code name:}) rather than built fresh. The Java form of C's {@code embryonic_ui_entry.exists}
-     * ({@code [C] ui-entry.c:176}), which {@code hatch_embryo} uses to skip re-inserting an entry
-     * that is only being edited.
-     *
-     * <p>Field exists coded before 260920, commented in full on 260920.
-     */
-    private boolean exists;
+    private final List<EmbryonicCategoryReference> categories;
 
     /**
-     * Build an embryo around an entry, its accumulated categories, its name and priority schemes,
-     * its most recently inserted category, and whether it is editing an existing entry. The Java
-     * form of the field assignments C performs when {@code parse_entry_name}
-     * ({@code [C] ui-entry.c:1882-1943}) opens a new record.
+     * Build an embryo around an entry and its category list. Both objects are kept, not copied. The
+     * Java form of {@code parse_entry_name} ({@code ui-entry.c}) setting {@code entry} and
+     * {@code categories} when it opens a new record.
      *
-     * <p>Function UIEntryEmbryo coded before 260920, commented in full on 260920.
+     * <p>Function UIEntryEmbryo coded before 260920, commented in full on 270101.
      *
-     * @param uiEntry           the entry being assembled
-     * @param categories        the categories accumulated for this entry so far
-     * @param parmIndex         the name-parameterization scheme selected for this record
-     * @param pSourceIndex      the priority scheme selected for this record
-     * @param lastCategoryIndex the category most recently inserted, or {@code null} if none has been
-     *                          yet
-     * @param exists            whether this embryo is editing an already-inserted entry
+     * @param uiEntry    the entry being assembled
+     * @param categories the list to gather this entry's categories in
      */
-    public UIEntryEmbryo(UIEntry uiEntry, List<EmbryonicCategoryReference> categories, UIEntryNameParameter parmIndex,
-                         UIEntryPriorityScheme pSourceIndex, EmbryonicCategoryReference lastCategoryIndex, boolean exists) {
+    public UIEntryEmbryo(UIEntry uiEntry, List<EmbryonicCategoryReference> categories) {
         this.uiEntry = uiEntry;
         this.categories = categories;
-        this.parmIndex = parmIndex;
-        this.pSourceIndex = pSourceIndex;
-        this.lastCategoryIndex = lastCategoryIndex;
-        this.exists = exists;
     }
 
     /**
-     * Returns the entry being assembled.
+     * Returns the entry being assembled, the Java form of reading C's
+     * {@code embryonic_ui_entry.entry} ({@code ui-entry.c}). This is the held object itself, so a
+     * change made through it is made to the entry, as the {@code parse_entry_*} callbacks change it
+     * through C's pointer.
      *
-     * <p>Function getUiEntry coded before 260920, commented in full on 260920.
+     * <p>Function getUiEntry coded before 260920, commented in full on 270101.
      *
      * @return this embryo's entry
      */
@@ -145,139 +93,18 @@ public class UIEntryEmbryo {
     }
 
     /**
-     * Sets the entry being assembled.
+     * Returns the categories accumulated for this entry so far, the Java form of reading C's
+     * {@code embryonic_ui_entry.categories} ({@code ui-entry.c}). This is the held list itself, and a
+     * caller adds a category by adding to it. It is separate from the entry's own category list: C
+     * counts the embryonic array in {@code entry->n_category} and builds the entry's array only in
+     * {@code parameterize_category_list}, while {@link UIEntryAssembler} adds each category to both
+     * lists as it goes.
      *
-     * <p>Function setUiEntry coded before 260920, commented in full on 260920.
-     *
-     * @param uiEntry the entry to assemble
-     */
-    public void setUiEntry(UIEntry uiEntry) {
-        this.uiEntry = uiEntry;
-    }
-
-    /**
-     * Returns the categories accumulated for this entry so far.
-     *
-     * <p>Function getCategories coded before 260920, commented in full on 260920.
+     * <p>Function getCategories coded before 260920, commented in full on 270101.
      *
      * @return this embryo's accumulated categories
      */
     public List<EmbryonicCategoryReference> getCategories() {
         return categories;
-    }
-
-    /**
-     * Replaces the categories accumulated for this entry.
-     *
-     * <p>Function setCategories coded before 260920, commented in full on 260920.
-     *
-     * @param categories the categories to accumulate
-     */
-    public void setCategories(List<EmbryonicCategoryReference> categories) {
-        this.categories = categories;
-    }
-
-    /**
-     * Appends one category to those accumulated for this entry, the Java form of the array-growing
-     * half of C's {@code insert_embryo_category} ({@code [C] ui-entry.c:1447-1561}), simplified since
-     * {@link #categories} is a {@link List} rather than a hand-managed C array needing its own
-     * reallocation.
-     *
-     * <p>Function addCategories coded before 260920, commented in full on 260920.
-     *
-     * @param category the category to append
-     */
-    public void addCategories(EmbryonicCategoryReference category) {
-        categories.add(category);
-    }
-
-    /**
-     * Returns which name-parameterization scheme this record's {@code parameter:} directive
-     * selected.
-     *
-     * <p>Function getParmIndex coded before 260920, commented in full on 260920.
-     *
-     * @return this embryo's name-parameterization scheme
-     */
-    public UIEntryNameParameter getParmIndex() {
-        return parmIndex;
-    }
-
-    /**
-     * Sets which name-parameterization scheme this record's {@code parameter:} directive selected.
-     *
-     * <p>Function setParmIndex coded before 260920, commented in full on 260920.
-     *
-     * @param parmIndex the name-parameterization scheme to select
-     */
-    public void setParmIndex(UIEntryNameParameter parmIndex) {
-        this.parmIndex = parmIndex;
-    }
-
-    /**
-     * Returns which priority scheme this record's {@code priority:} directive selected.
-     *
-     * <p>Function getPSourceIndex coded before 260920, commented in full on 260920.
-     *
-     * @return this embryo's priority scheme
-     */
-    public UIEntryPriorityScheme getPSourceIndex() {
-        return pSourceIndex;
-    }
-
-    /**
-     * Sets which priority scheme this record's {@code priority:} directive selected.
-     *
-     * <p>Function setpSourceIndex coded before 260920, commented in full on 260920.
-     *
-     * @param pSourceIndex the priority scheme to select
-     */
-    public void setpSourceIndex(UIEntryPriorityScheme pSourceIndex) {
-        this.pSourceIndex = pSourceIndex;
-    }
-
-    /**
-     * Returns the category most recently inserted by a {@code category:} directive.
-     *
-     * <p>Function getLastCategoryIndex coded before 260920, commented in full on 260920.
-     *
-     * @return the most recently inserted category, or {@code null} if none has been yet
-     */
-    public EmbryonicCategoryReference getLastCategoryIndex() {
-        return lastCategoryIndex;
-    }
-
-    /**
-     * Sets the category most recently inserted by a {@code category:} directive.
-     *
-     * <p>Function setLastCategoryIndex coded before 260920, commented in full on 260920.
-     *
-     * @param lastCategoryIndex the category to record as most recently inserted
-     */
-    public void setLastCategoryIndex(EmbryonicCategoryReference lastCategoryIndex) {
-        this.lastCategoryIndex = lastCategoryIndex;
-    }
-
-    /**
-     * Returns whether this embryo is editing an already-inserted entry rather than building a fresh
-     * one.
-     *
-     * <p>Function exists coded before 260920, commented in full on 260920.
-     *
-     * @return {@code true} if this embryo was reopened from an existing entry
-     */
-    public boolean exists() {
-        return exists;
-    }
-
-    /**
-     * Sets whether this embryo is editing an already-inserted entry.
-     *
-     * <p>Function setExists coded before 260920, commented in full on 260920.
-     *
-     * @param b {@code true} if this embryo is editing an existing entry
-     */
-    public void setExists(boolean b) {
-        exists = b;
     }
 }

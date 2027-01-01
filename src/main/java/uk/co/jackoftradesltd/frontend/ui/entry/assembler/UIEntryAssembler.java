@@ -677,18 +677,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             // stat index; copy it separately so a later override merge resolves against it correctly.
             blank.setStatParameter(entry.getStatParameter());
 
-            UIEntryPriorityScheme pSourceIndex;
-            String priorityString = entry.getPriorityString();
-            if (priorityString.equals("negative_index")) {
-                pSourceIndex = UIEntryPriorityScheme.PRIORITY_SCHEME_NEGATIVE_INDEX;
-            } else if (priorityString.equals("index")) {
-                pSourceIndex = UIEntryPriorityScheme.PRIORITY_SCHEME_INDEX;
-            } else {
-                pSourceIndex = UIEntryPriorityScheme.PRIORITY_SCHEME_NONE;
-            }
-
-            embryo = new UIEntryEmbryo(blank, new ArrayList<>(),
-                    null, pSourceIndex, null, false);
+            embryo = new UIEntryEmbryo(blank, new ArrayList<>());
 
             UIEntry template = entry.getTemplate();
             if (template != null) {

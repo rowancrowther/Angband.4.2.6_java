@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 643 files, 7323 items.
-- Checked (every one of the four boxes ticked): 301 of 643 files, 2628 of 7323 items.
+- 643 files, 7308 items.
+- Checked (every one of the four boxes ticked): 302 of 643 files, 2634 of 7308 items.
 
 ## Packages
 
@@ -96,7 +96,7 @@
 - [x] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 7 items
 - [x] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [x] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
-- [ ] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 36 items
+- [x] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 21 items
 - [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 11 items
 - [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 3 files, 28 items
 - [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
@@ -149,23 +149,6 @@
 
 ## Last merge
 
-- 10515 ticked boxes carried over onto matching items.
+- 10539 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 14 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.prioritySet
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.category
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.priorityScheme
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.priority
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.EmbryonicCategoryReference(UIEntryCategory, UIEntryPriorityScheme)
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.compareTo(EmbryonicCategoryReference)
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.getCategory()
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.getPriorityScheme()
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.getPriority()
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.isPrioritySet()
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setPrioritySet(boolean)
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setCategory(UIEntryCategory)
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setPriorityScheme(UIEntryPriorityScheme)
-- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setPriority(int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

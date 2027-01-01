@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
@@ -23,10 +23,11 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 
 /**
  * The UI half's dispatcher from a decoded redraw payload to the model that owns the value it
- * carries. {@link uk.co.jackoftradesltd.frontend.inputfromuser.UILoop#loop()} hands this class the
- * {@link GameEventData} it unpacked from each {@code CoreMessage.GameEventCoreMessage}, and this is
- * the one place that payload is written into a UI-owned model rather than read back off a shared
- * global.
+ * carries. {@link uk.co.jackoftradesltd.frontend.inputfromuser.UILoop}'s {@code handleGameEvent}
+ * hands this class the {@link GameEventData} of each redraw event listed below, unpacked from its
+ * {@code CoreMessage.GameEventCoreMessage}, and this is the one place that payload is written into a
+ * UI-owned model rather than read back off a shared global. Other game events do not come here:
+ * {@code EVENT_ENTER_BIRTH}, for one, goes to {@code BirthEvents}.
  *
  * <p>There is no single C counterpart: C's {@code prt_hp} ({@code [C] ui-display.c}, function
  * {@code prt_hp}) reads {@code player->chp}/{@code mhp} straight off the shared {@code player}
@@ -47,7 +48,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
  * {@link uk.co.jackoftradesltd.channel.messages.data.PlayerStatusView} and its sibling caches are
  * being architected out field by field in favour of models this class writes.
  *
- * <p>Class RedrawRouter coded on 260926, commented in full on 260929.
+ * <p>Class RedrawRouter coded on 260926, commented in full on 260929, caller corrected on 270101.
  *
  * @author Rowan Crowther
  */
@@ -108,18 +109,19 @@ public class RedrawRouter {
 
     /**
      * Unpacks an {@code EVENT_PLAYERTITLE} payload and writes its four parts into
-     * {@link SidebarModel}, C's {@code prt_title} ({@code [C] ui-display.c}, function
-     * {@code prt_title}) reading {@code player->wizard}, {@code player->total_winner},
-     * {@code player->shape->name} and the class title table directly by comparison. Guarded on the
-     * payload type: a signal for {@code EVENT_PLAYERTITLE} carrying anything other than an
+     * {@link SidebarModel}. C's {@code prt_title} reads none of them itself: it calls
+     * {@code fmt_title} ({@code [C] ui-display.c}, functions {@code prt_title} and
+     * {@code fmt_title}), which reads {@code player->wizard}, {@code player->total_winner},
+     * {@code player->lev}, {@code player->shape->name} and the class title table directly by
+     * comparison and picks one of them to print. Nothing is picked here; all four are stored for the
+     * drawing code to choose between. Guarded on the payload type:a signal for {@code EVENT_PLAYERTITLE} carrying anything other than an
      * {@link EventDataStrings} is dropped rather than written. The number of strings is not
      * checked, so fewer than four throws {@link ArrayIndexOutOfBoundsException} -
      * {@code strings[0]} is always taken as the title text, {@code strings[1]} as the wizard flag,
      * {@code strings[2]} as the total-winner flag and {@code strings[3]} as the shape name, matching
      * the order {@code PlayerCalcs.redrawStuff}'s {@code PR_TITLE} arm sends them in.
      *
-     * <p>Method setTitle coded before 260926, commented in full on 260927, guard description corrected
-     * on 261227.
+     * <p>Method setTitle coded before 260926, commented in full on 270101.
      *
      * @param gameEventData the routed payload; an {@link EventDataStrings} of (title, wizard flag,
      *                      total-winner flag, shape name). Nothing is written for any other type
@@ -182,9 +184,10 @@ public class RedrawRouter {
      * C's {@code prt_level} ({@code [C] ui-display.c}, function {@code prt_level}) reading
      * {@code player->lev}/{@code max_lev} directly by comparison. Guarded on the payload shape: a
      * signal for {@code EVENT_PLAYERLEVEL} carrying anything other than an {@link EventDataStat} is
-     * dropped rather than written, mirroring the same guard {@link #setHP} and {@link #setSP} apply.
+     * dropped rather than written, the same guard {@link #setAC} applies.
      *
-     * <p>Method setPlayerLevel coded on 260927, commented in full on 260927.
+     * <p>Method setPlayerLevel coded on 260927, commented in full on 260927, guard comparison
+     * corrected on 270101.
      *
      * @param gameEventData the routed payload; must be an {@link EventDataStat} of (current,
      *                      maximum) character level or nothing is written
@@ -202,16 +205,17 @@ public class RedrawRouter {
      * {@code player->exp}, {@code player->max_exp}, {@code player->lev} and {@code player_exp[]}
      * directly by comparison.
      *
-     * <p><b>Unlike this class's other routing methods, {@code EVENT_EXPERIENCE} carries two
-     * separate payloads on two separate dispatches</b>, because a single number and a pair of
-     * numbers cannot share one payload shape. {@code PlayerCalcs.redrawStuff}'s {@code PR_EXP}
+     * <p><b>{@code EVENT_EXPERIENCE} carries two separate payloads on two separate dispatches</b>,
+     * as {@code EVENT_HP} does for {@link #setHP}, because a single number and a pair of numbers
+     * cannot share one payload shape. {@code PlayerCalcs.redrawStuff}'s {@code PR_EXP}
      * arm sends an {@link EventDataLongStat} of (current, maximum) experience first, then a lone
      * {@link EventDataLong} carrying whichever figure C's local {@code xp} would hold - the
      * experience to the next level, or the current total at level fifty. This method is routed
      * both times and writes whichever of the two shapes it is handed; neither {@code if} is an
      * {@code else}, and a single call only ever matches one of them.
      *
-     * <p>Method setExperience coded on 260927, commented in full on 260928.
+     * <p>Method setExperience coded on 260927, commented in full on 260928, comparison with the other
+     * methods corrected on 270101.
      *
      * @param gameEventData the routed payload; an {@link EventDataLongStat} of (current, maximum)
      *                      experience writes {@link SidebarModel#setExperience} and
@@ -271,13 +275,14 @@ public class RedrawRouter {
      * {@code player->stat_cur}/{@code stat_max}/{@code state.stat_use}, indexed by stat, directly
      * by comparison. Guarded on the payload shape, the same way {@link #setGold} is guarded.
      *
-     * <p>Unlike this class's other routing methods, a single call here only ever updates one of
-     * the five stats: C's {@code PR_STATS} flag is serviced by five independent {@code prt_stat}
-     * calls, and {@code PlayerCalcs.redrawStuff}'s {@code PR_STATS} arm dispatches one
-     * {@code EVENT_STATS} signal per stat to match, so this method is routed five times per
-     * redraw rather than once.
+     * <p>A single call only ever updates one of the five stats: C's {@code PR_STATS} flag is
+     * serviced by five independent {@code prt_stat} calls, and {@code PlayerCalcs.redrawStuff}'s
+     * {@code PR_STATS} arm dispatches one {@code EVENT_STATS} signal per stat to match. This method
+     * is therefore routed five times per redraw, each time with the same payload type, and it is the
+     * index in the payload that says which stat to write.
      *
-     * <p>Method setStats coded on 260927, commented in full on 260928.
+     * <p>Method setStats coded on 260927, commented in full on 260928, comparison with the other
+     * methods removed on 270101.
      *
      * @param gameEventData the routed payload; must be an {@link EventDataFullStat} of (stat
      *                      index, current, maximum, displayed value) or nothing is written
@@ -363,8 +368,13 @@ public class RedrawRouter {
      * are written every time, whether or not the option is on; it is
      * {@code HandlersHolder.prtSpeedAux}'s job to ignore them when it is off.
      *
+     * <p>The speed is not checked, so one outside 0 to 199 throws
+     * {@link ArrayIndexOutOfBoundsException} from the look-up. None is sent today:
+     * {@code PlayerCalcs} limits the speed to that range, as C's {@code calc_bonuses}
+     * ({@code [C] player-calcs.c}) does.
+     *
      * <p>Method setPlayerSpeed coded on 260929, commented in full on 260929, updated on 261227 to
-     * look the energies up instead of unpacking them.
+     * look the energies up instead of unpacking them, speed range noted on 270101.
      *
      * @param gameEventData the routed payload; must be an {@link EventDataPlayerSpeed} or nothing
      *                      is written

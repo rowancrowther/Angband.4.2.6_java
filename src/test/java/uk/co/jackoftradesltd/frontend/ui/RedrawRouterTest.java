@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
@@ -27,7 +27,7 @@ import uk.co.jackoftradesltd.channel.strings.AngbandDisplayCharacter;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Every {@code RedrawRouter} setter against what its own payload record is documented to carry,
+ * {@code RedrawRouter}'s setters against what their own payload records are documented to carry,
  * not against re-reading {@link RedrawRouter}'s own body. {@link RedrawRouter#setHP},
  * {@link RedrawRouter#setSP} and {@link RedrawRouter#setPlayerLevel} are pinned against the two
  * things C's {@code prt_hp}/{@code prt_sp}/{@code prt_level} and {@code get_panel_topleft}
@@ -40,8 +40,16 @@ import static org.junit.jupiter.api.Assertions.*;
  * so there is nothing to transpose. There is no C function to diverge from for any of them - this
  * is the port's own translation step.
  *
+ * <p>Some payloads are pinned beside the sidebar row they feed, in
+ * {@code uk.co.jackoftradesltd.frontend.screen.handlers}: {@link RedrawRouter#setMonsterHealth} in
+ * {@code HealthBarTest}, {@link RedrawRouter#setPlayerSpeed} in {@code SpeedRowTest},
+ * {@link RedrawRouter#setPlayerDepth} in {@code DepthRowTest}, and the warning option, first-spell
+ * level and has-spells flag that {@link RedrawRouter#setHP} and {@link RedrawRouter#setSP} also take
+ * in {@code HpSpRowsTest}.
+ *
  * <p>Class RedrawRouterTest coded on 260926, commented in full on 260928, updated on 261227 for the
- * armour class sent as two figures.
+ * armour class sent as two figures, updated on 270101 for the refused payloads, short arrays, the
+ * stat index range and the winner flag on its own.
  *
  * @author Rowan Crowther
  */
@@ -75,6 +83,9 @@ class RedrawRouterTest {
     private int[] savedCurrentStats;
     private int[] savedMaxStats;
     private int[] savedUseStats;
+    private int savedHpWarn;
+    private int savedFirstSpell;
+    private boolean savedMagic;
 
     @BeforeEach
     void saveModel() {
@@ -99,6 +110,9 @@ class RedrawRouterTest {
         savedBaseAc = SidebarModel.getBaseAc();
         savedToAc = SidebarModel.getToAc();
         savedEquipString = SidebarModel.getEquippyString();
+        savedHpWarn = SidebarModel.getPlayerOptHPWarn();
+        savedFirstSpell = SidebarModel.getFirstSpell();
+        savedMagic = SidebarModel.hasMagic();
         savedCurrentStats = new int[5];
         savedMaxStats = new int[5];
         savedUseStats = new int[5];
@@ -132,6 +146,9 @@ class RedrawRouterTest {
         SidebarModel.setBaseAc(savedBaseAc);
         SidebarModel.setToAc(savedToAc);
         SidebarModel.setEquippyString(savedEquipString);
+        SidebarModel.setPlayerOptHPWarn(savedHpWarn);
+        SidebarModel.setFirstSpell(savedFirstSpell);
+        SidebarModel.setMagic(savedMagic);
         for (int index = 0; index < 5; index++) {
             SidebarModel.setCurrentStat(index, savedCurrentStats[index]);
             SidebarModel.setMaxStat(index, savedMaxStats[index]);
@@ -209,17 +226,26 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed - the same guard
-     * {@code RedrawHandlers.eventSP} applies on the sending side.
+     * {@code EVENT_MANA} carries a pair, a number and a flag, so a payload that is none of the three
+     * is dropped rather than routed - the same guard {@code RedrawHandlers.eventSP} applies on the
+     * sending side. All four values {@link RedrawRouter#setSP} writes must be left as they were.
+     *
+     * <p>Function aPayloadOfNoSpShapeLeavesTheModelUntouched coded before 270101, commented in full
+     * on 270101, renamed from {@code aNonStatSpPayloadLeavesTheModelUntouched} on 270101, when it
+     * stopped sending the {@link EventDataBoolean} that {@link RedrawRouter#setSP} now accepts.
      */
     @Test
-    void aNonStatSpPayloadLeavesTheModelUntouched() {
+    void aPayloadOfNoSpShapeLeavesTheModelUntouched() {
         RedrawRouter.setSP(new EventDataStat(5, 40));
-
+        RedrawRouter.setSP(new EventDataInt(3));
         RedrawRouter.setSP(new EventDataBoolean(true));
+
+        RedrawRouter.setSP(new EventDataString("5"));
 
         assertEquals(5, SidebarModel.getCurrentSP(), "a mismatched payload must not overwrite current");
         assertEquals(40, SidebarModel.getMaxSP(), "a mismatched payload must not overwrite max");
+        assertEquals(3, SidebarModel.getFirstSpell(), "a mismatched payload must not overwrite firstSpell");
+        assertTrue(SidebarModel.hasMagic(), "a mismatched payload must not overwrite magic");
     }
 
     /**
@@ -239,8 +265,8 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
-     * own test pins for {@link RedrawRouter#setHP}.
+     * A payload of the wrong shape is dropped rather than routed, the same guard
+     * {@link #aNonStatPayloadLeavesTheModelUntouched()} pins for {@link RedrawRouter#setHP}.
      */
     @Test
     void aNonStringsTitlePayloadLeavesTheModelUntouched() {
@@ -250,6 +276,20 @@ class RedrawRouterTest {
 
         assertEquals("Rogue", SidebarModel.getTitle(), "a mismatched payload must not overwrite title");
         assertEquals(true, SidebarModel.isWizard(), "a mismatched payload must not overwrite wizard");
+    }
+
+    /**
+     * {@link RedrawRouter#setTitle} does not check how many strings it is given, so three, one short
+     * of the four {@code PlayerCalcs.redrawStuff} sends, throws rather than being dropped. C has no
+     * such case, as {@code fmt_title} ({@code [C] ui-display.c}) reads {@code player} directly.
+     *
+     * <p>Function aTitlePayloadOneStringShortThrows coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void aTitlePayloadOneStringShortThrows() {
+        EventDataStrings noShape = new EventDataStrings("Rogue", "true", "false");
+
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> RedrawRouter.setTitle(noShape));
     }
 
     /**
@@ -304,6 +344,21 @@ class RedrawRouterTest {
     }
 
     /**
+     * {@link RedrawRouter#setRaceClass} does not check how many strings it is given, so two, one
+     * short of the three {@code PlayerCalcs.redrawStuff} sends, throws rather than being dropped. C
+     * has no such case, as {@code prt_race} and {@code prt_class} ({@code [C] ui-display.c}) read
+     * {@code player} directly.
+     *
+     * <p>Function aRaceClassPayloadOneStringShortThrows coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void aRaceClassPayloadOneStringShortThrows() {
+        EventDataStrings noFlag = new EventDataStrings("Elf", "Ranger");
+
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> RedrawRouter.setRaceClass(noFlag));
+    }
+
+    /**
      * {@link EventDataStat#current()} becomes {@link SidebarModel#getLevel()} and
      * {@link EventDataStat#other()} becomes {@link SidebarModel#getMaxLevel()} - deliberately
      * distinct values, so a router that swapped the pair would be caught rather than passing by
@@ -331,8 +386,8 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
-     * own test pins for {@link RedrawRouter#setHP}.
+     * A payload of the wrong shape is dropped rather than routed, the same guard
+     * {@link #aNonStatPayloadLeavesTheModelUntouched()} pins for {@link RedrawRouter#setHP}.
      */
     @Test
     void aNonStatLevelPayloadLeavesTheModelUntouched() {
@@ -365,6 +420,25 @@ class RedrawRouterTest {
     }
 
     /**
+     * {@code EVENT_EXPERIENCE} carries a pair and a lone number, both {@code long}, so a payload that
+     * is neither is dropped rather than routed. The {@code int} pair {@link EventDataStat} is the
+     * nearest wrong shape, and it must leave all three values as they were.
+     *
+     * <p>Function anIntPairLeavesTheExperienceUntouched coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void anIntPairLeavesTheExperienceUntouched() {
+        RedrawRouter.setExperience(new EventDataLongStat(300L, 350L));
+        RedrawRouter.setExperience(new EventDataLong(144L));
+
+        RedrawRouter.setExperience(new EventDataStat(7, 99));
+
+        assertEquals(300L, SidebarModel.getExperience(), "a mismatched payload must not overwrite experience");
+        assertEquals(350L, SidebarModel.getMaxXp(), "a mismatched payload must not overwrite maxXp");
+        assertEquals(144L, SidebarModel.getXpToLevel(), "a mismatched payload must not overwrite xpToLevel");
+    }
+
+    /**
      * {@link EventDataLong#value()} becomes {@link SidebarModel#getGold()}.
      */
     @Test
@@ -387,8 +461,8 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
-     * own test pins for {@link RedrawRouter#setHP}.
+     * A payload of the wrong shape is dropped rather than routed, the same guard
+     * {@link #aNonStatPayloadLeavesTheModelUntouched()} pins for {@link RedrawRouter#setHP}.
      */
     @Test
     void aNonLongGoldPayloadLeavesTheModelUntouched() {
@@ -427,8 +501,8 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
-     * own test pins for {@link RedrawRouter#setHP}.
+     * A payload of the wrong shape is dropped rather than routed, the same guard
+     * {@link #aNonStatPayloadLeavesTheModelUntouched()} pins for {@link RedrawRouter#setHP}.
      */
     @Test
     void aNonStatAcPayloadLeavesTheModelUntouched() {
@@ -476,8 +550,8 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
-     * own test pins for {@link RedrawRouter#setHP}.
+     * A payload of the wrong shape is dropped rather than routed, the same guard
+     * {@link #aNonStatPayloadLeavesTheModelUntouched()} pins for {@link RedrawRouter#setHP}.
      */
     @Test
     void aNonColourStringEquippyPayloadLeavesTheModelUntouched() {
@@ -540,8 +614,8 @@ class RedrawRouterTest {
     }
 
     /**
-     * A payload of the wrong shape is dropped rather than routed, the same guard {@link #setHP}'s
-     * own test pins for {@link RedrawRouter#setHP}.
+     * A payload of the wrong shape is dropped rather than routed, the same guard
+     * {@link #aNonStatPayloadLeavesTheModelUntouched()} pins for {@link RedrawRouter#setHP}.
      */
     @Test
     void aNonFullStatPayloadLeavesTheModelUntouched() {
@@ -552,5 +626,57 @@ class RedrawRouterTest {
         assertEquals(11, SidebarModel.getCurrentStat(3), "a mismatched payload must not overwrite currentStats");
         assertEquals(18, SidebarModel.getMaxStat(3), "a mismatched payload must not overwrite maxStats");
         assertEquals(14, SidebarModel.getUseStat(3), "a mismatched payload must not overwrite useStats");
+    }
+
+    /**
+     * The winner flag on its own. C's {@code fmt_title} ({@code [C] ui-display.c}) tests
+     * {@code player->wizard} and {@code player->total_winner} separately, so one being clear must
+     * not clear the other, and each is read from its own string.
+     *
+     * <p>Function aWinnerWhoIsNotAWizardIsStoredAsOne coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void aWinnerWhoIsNotAWizardIsStoredAsOne() {
+        RedrawRouter.setTitle(new EventDataStrings("Rogue", "false", "true", ""));
+
+        assertFalse(SidebarModel.isWizard(), "strings()[1] must land in wizard");
+        assertTrue(SidebarModel.isTotalWinner(), "strings()[2] must land in totalWinner");
+    }
+
+    /**
+     * C has five stats, {@code STAT_STR} to {@code STAT_CON} ({@code list-stats.h}), so indices 0
+     * and 4 are the ends of the range and both are written.
+     *
+     * <p>Function theFirstAndLastStatIndicesAreWritten coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void theFirstAndLastStatIndicesAreWritten() {
+        RedrawRouter.setStats(new EventDataFullStat(0, 11, 12, 13));
+        RedrawRouter.setStats(new EventDataFullStat(4, 15, 16, 17));
+
+        assertEquals(11, SidebarModel.getCurrentStat(0));
+        assertEquals(13, SidebarModel.getUseStat(0));
+        assertEquals(15, SidebarModel.getCurrentStat(4));
+        assertEquals(17, SidebarModel.getUseStat(4));
+    }
+
+    /**
+     * An index one outside either end of the five stats is dropped without throwing, and the
+     * stats at the ends are left as they were. C sends no such index: its {@code prt_str} to
+     * {@code prt_con} ({@code [C] ui-display.c}) name the five constants.
+     *
+     * <p>Function aStatIndexOutsideTheFiveStatsIsDropped coded on 270101, commented in full on
+     * 270101.
+     */
+    @Test
+    void aStatIndexOutsideTheFiveStatsIsDropped() {
+        RedrawRouter.setStats(new EventDataFullStat(0, 11, 12, 13));
+        RedrawRouter.setStats(new EventDataFullStat(4, 15, 16, 17));
+
+        assertDoesNotThrow(() -> RedrawRouter.setStats(new EventDataFullStat(-1, 99, 99, 99)));
+        assertDoesNotThrow(() -> RedrawRouter.setStats(new EventDataFullStat(5, 99, 99, 99)));
+
+        assertEquals(11, SidebarModel.getCurrentStat(0));
+        assertEquals(15, SidebarModel.getCurrentStat(4));
     }
 }

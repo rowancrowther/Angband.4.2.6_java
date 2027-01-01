@@ -790,11 +790,11 @@ public class UIEntry {
      * is shared, not copied. The shortened labels at keys {@code 0} to {@code 9} (C's
      * {@code MAX_SHORTENED} slots) are carried across, as {@code copy_shortened_labels} does in
      * {@code hatch_embryo}'s loop, as are {@link #statParameter} and {@link #elementParameter}.
-     * Used by {@code UIEntryBaseAssembler} to stamp out one entry per expanded stat/element value
-     * from a common base, the Java form of {@code hatch_embryo} building each expanded
-     * {@code struct ui_entry} from the embryo's field values ({@code ui-entry.c}).
+     * Used by {@code UIEntryBaseAssembler} to make the finished entry for each new record from the
+     * one it fills in first. C's {@code hatch_embryo} ({@code ui-entry.c}) makes no copy for a record
+     * with no parameter: it puts the embryo's own {@code struct ui_entry} in the list.
      *
-     * <p>Function copy coded before 260916, commented in full on 261102.
+     * <p>Function copy coded before 260916, commented in full on 261102, Javadoc corrected on 270101.
      *
      * @return an independent copy of this entry
      */

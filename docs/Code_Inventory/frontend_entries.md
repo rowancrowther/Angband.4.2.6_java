@@ -346,7 +346,7 @@
   - [x] Class javadoc created and checked
 ### **`UIEntry.copy()`** → `UIEntry` — *public method*
   - Outline: Builds an independent copy of this entry - a new `UIEntry` with its own category list (a fresh `ArrayList` of `UIEntryCategory#copy()` copies, so changing a copied category's priority leaves the original alone) and its own `Flag` set, with the description forced to the literal `"Copy"` …
-  - Coded: before 260916 · Commented: in full 261102
+  - Coded: before 260916 · Commented: in full 261102 · Later edits: 270101
   - [x] Onceover by Claude
   - [x] Onceover by Rowan
   - [x] Internal comments created and checked

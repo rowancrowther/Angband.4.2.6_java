@@ -10,32 +10,32 @@
 
 ### **`UIEntryBaseAssembler`** — *public class (top-level)*
   - Outline: Second stage of the `ui_entry_base.txt` pipeline: turns the raw string `UIEntryBaseParseRecord`s emitted by the grammar into fully resolved `UIEntry` template objects.
-  - Coded: before 260920 · Commented: in full 260922 · Later edits: 261105, 270101
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260920 · Commented: in full 270101 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryBaseAssembler.logger`** → `Logger` — *private static final field*
-  - Outline: Logger for the fatal states this class throws on: an unknown renderer, combiner or flag name in `#assemble`, and, in `parseEachEntry`, an override record whose parameter is non-null or a record with no combiner.
-  - Coded: before 260920 · Commented: in full 260920 · Later edits: 261105, 270101
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Logger for the fatal states this class throws on: an unknown renderer, combiner or flag name in `#assemble`.
+  - Coded: before 260920 · Commented: in full 270101 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryBaseAssembler.assemble(List<UIEntryBaseParseRecord>, String)`** → `List<UIEntry>` — *public method*
   - Outline: Resolves each `UIEntryBaseParseRecord` into a `UIEntry` and folds it into the result list through `parseEachEntry`.
-  - Coded: before 260920 · Commented: in full 260922 · Later edits: 261105, 261229, 270101
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`UIEntryBaseAssembler.parseEachEntry(List<UIEntry>, UIEntry, String)`** → `void` — *private method*
+  - Coded: before 260920 · Commented: in full 270101 · Later edits: 261105, 261229
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`UIEntryBaseAssembler.parseEachEntry(List<UIEntry>, UIEntry)`** → `void` — *private method*
   - Outline: Folds one `ui_entry_base.txt` record's raw `UIEntry` into the shared entry list, either merging it into an already-inserted entry of the same name (the override path) or turning it into a fresh, `TEMPLATE_ONLY`-flagged entry (the create path).
-  - Coded: before 260920 · Commented: in full 260920 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260920 · Commented: in full 270101 · Later edits: 261105
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`UIEntryBaseParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/ui/entrybase/assembler/UIEntryBaseParseRecord.java)
 

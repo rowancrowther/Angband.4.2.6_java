@@ -35,8 +35,8 @@ import java.util.Locale;
  * <p>Unlike C, this enum carries an {@code ELEM_NONE} zero placeholder, so an element's
  * {@link #ordinal()} is one greater than its C value. Most of the port holds the constant itself,
  * but code that needs C's number has to allow for the difference: {@code ObjectProperty2Assembler},
- * {@code UIEntryAssembler}, {@code UIEntryBaseAssembler} and {@code UIEntry.setParamIndex} each add
- * or subtract one. Moving {@code ELEM_NONE} would break all of them.
+ * {@code UIEntryAssembler} and {@code UIEntry.setParamIndex} each add or subtract one. Moving
+ * {@code ELEM_NONE} would break all of them.
  *
  * <p>The same placeholders are visible to {@link #lookup(String)}, which finds an element by its
  * name with or without the {@code ELEM_} prefix: C's bare name ({@code "FIRE"}) and the whole

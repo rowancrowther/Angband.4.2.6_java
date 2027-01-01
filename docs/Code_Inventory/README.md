@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7291 items.
-- Checked (every one of the four boxes ticked): 304 of 641 files, 2656 of 7291 items.
+- Checked (every one of the four boxes ticked): 305 of 641 files, 2660 of 7291 items.
 
 ## Packages
 
@@ -99,7 +99,7 @@
 - [x] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 21 items
 - [x] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 10 items
 - [x] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 1 files, 10 items
-- [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
+- [x] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
 - [ ] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 6 items
@@ -149,6 +149,13 @@
 
 ## Last merge
 
-- 10627 ticked boxes carried over onto matching items.
+- 10643 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_ui_entrybase_assembler.md → UIEntryBaseAssembler.java → UIEntryBaseAssembler
+- frontend_ui_entrybase_assembler.md → UIEntryBaseAssembler.java → UIEntryBaseAssembler.logger
+- frontend_ui_entrybase_assembler.md → UIEntryBaseAssembler.java → UIEntryBaseAssembler.assemble(List\<UIEntryBaseParseRecord\>, String)
+- frontend_ui_entrybase_assembler.md → UIEntryBaseAssembler.java → UIEntryBaseAssembler.parseEachEntry(List\<UIEntry\>, UIEntry)

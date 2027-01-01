@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2026-12-31
+**Date:** 2027-01-01
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 642 files, 7321 items.
-- Checked (every one of the four boxes ticked): 294 of 642 files, 2389 of 7321 items.
+- 643 files, 7323 items.
+- Checked (every one of the four boxes ticked): 295 of 643 files, 2396 of 7323 items.
 
 ## Packages
 
@@ -92,8 +92,8 @@
 - [x] [`frontend/screen/enums`](frontend_screen_enums.md) — 2 files, 4 items
 - [x] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 35 items
 - [x] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
-- [ ] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 16 files, 45 items
-- [ ] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 11 items
+- [x] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 17 files, 51 items
+- [ ] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 7 items
 - [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
 - [ ] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 36 items
@@ -149,6 +149,10 @@
 
 ## Last merge
 
-- 9559 ticked boxes carried over onto matching items.
+- 9587 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_screen_splash.md → SplashScreen.java → SplashScreen.readAndParse(Path, Screen)

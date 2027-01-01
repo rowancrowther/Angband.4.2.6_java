@@ -2893,6 +2893,57 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Pinned by:** `ScreenTest.splashScreenNoteClipsAnOverwideMessage`. The erase that follows is pinned by
   `aNoteErasesOneTooLongForTheRow` in `UILoopTest`.
 
+## Title screen
+
+### A tab in `news.txt` takes one cell, where C turns it into spaces
+
+- **Java:** `SplashScreen.readAndParse`, which reads the file with a `Scanner`. **C:** `show_splashscreen`
+  (`ui-display.c`), which reads it with `file_getl` (`z-file.c`).
+- **Differs:** `file_getl` replaces a tab with spaces, up to the next multiple of 4 characters. Java keeps the tab
+  character and stores it in one cell.
+  - `a<tab>b`    C draws `a`, three spaces and `b`, Java draws `a`, the tab and `b` in three cells
+- **Why:** the file is a picture laid out with spaces, and a tab has no place in it.
+- **Reach:** none from the shipped file, which has no tabs.
+- **Revisit:** if `news.txt` is ever edited with tabs in it.
+- **Accepted:** 2027-01-01, from the `/onceover SplashScreen.java` pass (finding 8). Pinned by
+  `SplashScreenTest.aTabTakesOneCellHereWhereCExpandsIt`.
+
+### Several carriage returns in a row, or a Unicode line separator, start extra lines in `news.txt`, where C does not count them
+
+- **Java:** `SplashScreen.readAndParse`, which reads the file with `Scanner.nextLine`. **C:** `show_splashscreen`
+  (`ui-display.c`), which reads it with `file_getl` (`z-file.c`).
+- **Differs:** `file_getl` ends a line at `\n` or at a run of `\r`, and takes the whole run, with a `\n` straight after
+  it, as one line end. `Scanner` counts each `\r` separately, apart from the pair `\r\n`, and also ends a line at U+0085,
+  U+2028 and U+2029.
+  - `a\r\nb` or `a\rb`    C draws 2 rows, Java draws 2 rows
+  - `a\r\r\nb`    C draws `a` and `b`, Java draws `a`, a blank row and `b`
+  - `a\r\rb`    C draws `a` and `b`, Java draws `a`, a blank row and `b`
+  - `a`, U+2028, `b`    C keeps one row, Java makes two
+- **Checked:** by compiling the real `file_getl` and running it and `Scanner` on the same files, 2027-01-01.
+- **Why:** `FileHandler.getLine`, the port of `file_getl`, is in `backend.io`, which the front end may not name. Moving
+  it, or writing its rules out a second time, is too much for one 22-line file.
+- **Reach:** none from the shipped file, which has no carriage returns and is plain ASCII. A file whose line ends were
+  converted twice (`\r\r\n`) would get a blank row after every line.
+- **Revisit:** if a second front-end screen needs to read a text file, and the line reader moves to `channel`.
+- **Accepted:** 2027-01-01, from the `/port SplashScreen.java` pass (finding 1). Pinned by
+  `SplashScreenTest.extraLineEndsMakeExtraRowsHereWhereCTakesThemAsOne`.
+
+### A line of `news.txt` over 1023 bytes loses its end, where C draws the rest as the next line
+
+- **Java:** `SplashScreen.readAndParse`, which reads the whole line with a `Scanner`, and `TextOut.textOutE`, which cuts
+  it to 1023 bytes. **C:** `show_splashscreen` (`ui-display.c`), which reads with `file_getl` (`z-file.c`) into a
+  1024-byte buffer.
+- **Differs:** `file_getl` stops when the buffer is full and hands the rest back on the next call, so C draws it from the
+  start of the next row. Java drops it. The bytes counted include the colour tags.
+  - 1023 `x`    C draws them all, Java draws them all
+  - 1023 `x`, then 77 `y`    C draws the `y`s on a row of their own, Java never draws them
+- **Not the same as** "Line length in every data file": there Java keeps the whole line, and here it loses the end.
+- **Why:** as for the line ends above.
+- **Reach:** none from the shipped file. Its longest line is 121 bytes, tags included.
+- **Revisit:** with the line ends above.
+- **Accepted:** 2027-01-01, from the `/port SplashScreen.java` pass (finding 2). Pinned by
+  `SplashScreenTest.theEndOfALineOver1023BytesIsDroppedHereWhereCDrawsIt`.
+
 ## Terminal
 
 ### The key queue grows when it is full, where C forgets every waiting event
@@ -2986,6 +3037,33 @@ This entry covers every data file reader, not one: it is about how the file is r
 - **Revisit:** no need, unless a longer colour name is added.
 - **Accepted:** 2026-12-31, from the `/onceover TextOut.java` pass (finding 3). Pinned by
   `TextOutETest.aTagOfSixteenLettersIsWhiteHereWhereCCrashes`. Also in `docs/C_Crashes_Java_Throws.md`.
+
+### A word at the edge of the screen is split, where C moves it to the next row
+
+- **Java:** `ScreenTextOutHook.output`. **C:** `text_out_to_screen` (`ui-output.c`).
+- **Differs:** when a visible character would land in the last column, C looks back along the row for a space and moves
+  everything after it to the next row. Java starts the next row with that one character. A run with no space in it is
+  split at the same place in both.
+  - `word` 15 times, then `longword`    C gives 15 words and then `longword`, Java gives 15 words and `long`, then `word`
+- **Why:** the title screen is the only thing that uses the hook so far, and no line of it reaches the edge.
+- **Reach:** none from the shipped `news.txt`. Its widest line is 72 characters.
+- **Revisit:** before any other screen prints through this hook. Birth, the store and the options all print sentences,
+  which need the word wrapping.
+- **Accepted:** 2027-01-01, from the `/onceover SplashScreen.java` pass (finding 4). Pinned by
+  `ScreenTextOutHookTest.aWordAtTheEdgeIsSplitHereWhereCMovesIt`.
+
+### Rows past the bottom of the screen are dropped, where C runs them together along the last row
+
+- **Java:** `ScreenTextOutHook.output`, which draws through `GridRegion.put`. **C:** `text_out_to_screen`
+  (`ui-output.c`), which moves the cursor with `Term_gotoxy` (`ui-term.c`).
+- **Differs:** `Term_gotoxy` refuses a row below the terminal and leaves the cursor at the end of the last row, so each
+  further line carries on from there. Java counts the row on past the bottom, and `GridRegion.put` draws nothing there.
+  - 30 lines, `row0` to `row29`    C ends with `row23row24row25row26row27row28row29`, Java ends with `row23`
+- **Why:** lines run together on one row are harder to read than a clean last row.
+- **Reach:** none from the shipped `news.txt`, which has 22 lines.
+- **Revisit:** if a screen with more text than fits prints through this hook.
+- **Accepted:** 2027-01-01, from the `/onceover SplashScreen.java` pass (finding 5). Pinned by
+  `SplashScreenTest.rowsPastTheBottomAreDroppedHereWhereCRunsThemTogether`.
 
 ## String formatting
 

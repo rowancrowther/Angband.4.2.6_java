@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.screen.hooks;
@@ -24,9 +24,9 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
  * {@code text_out_hook} function pointer ({@code [C] src/z-textblock.c}).
  *
  * <p>C points it at one of two functions: {@code text_out_to_screen} ({@code [C] src/ui-output.c})
- * or {@code text_out_to_file} ({@code [C] src/z-textblock.c}). Neither is ported yet, so nothing
- * implements this outside the tests. C has one pointer for the whole game, and here each
- * {@link uk.co.jackoftradesltd.frontend.screen.TextOut TextOut} is given its own hook.
+ * or {@code text_out_to_file} ({@code [C] src/z-textblock.c}). {@link ScreenTextOutHook} is a
+ * partial port of the first, and the second is not ported yet. C has one pointer for the whole game,
+ * and here each {@link uk.co.jackoftradesltd.frontend.screen.TextOut TextOut} is given its own hook.
  *
  * <p>{@code TextOut} formats the text and then calls the hook, and
  * {@link uk.co.jackoftradesltd.frontend.screen.TextOut#textOutE TextOut.textOutE} also reads the
@@ -37,8 +37,8 @@ import uk.co.jackoftradesltd.channel.colour.ColourEnum;
  * {@link uk.co.jackoftradesltd.frontend.globals.UIGlobals UIGlobals}.
  *
  * <p>Interface TextOutHook coded before 261231, commented in full on 261231, updated on 261231 when
- * the two formatting methods, both named {@code out}, were removed, and on 261231 for C's layout
- * globals and the calls made by {@code textOutE}.
+ * the two formatting methods, both named {@code out}, were removed, on 261231 for C's layout
+ * globals and the calls made by {@code textOutE}, and on 270101 for {@code ScreenTextOutHook}.
  *
  * @author Rowan Crowther
  */

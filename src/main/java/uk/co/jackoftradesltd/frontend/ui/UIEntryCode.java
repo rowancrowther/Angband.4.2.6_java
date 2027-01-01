@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui;
@@ -24,49 +24,47 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntryIterator;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.function.BiPredicate;
 
 /**
  * Builds {@link UIEntryIterator}s over {@link UIRegistry}'s entries - the port of C's
  * {@code initialize_ui_entry_iterator} and its private sort comparator {@code cmp_desc_prio}
- * ({@code [C] ui-entry.c:392-483}). C's {@code sort()}/{@code qsort}-based comparator has no closure
- * argument, so the category it sorts by is threaded through a file-scope static,
- * {@code category_for_cmp_desc_prio} ({@code [C] ui-entry.c:392}); {@link #sortCategoryName} is that
- * same shape carried into Java, since {@link List#sort} does not pass extra state to its comparator
- * either.
+ * (both in {@code ui-entry.c}). C's {@code sort()} takes a plain function pointer with no closure
+ * argument, so C hands the sort category to the comparator through a file-scope static,
+ * {@code category_for_cmp_desc_prio}. Java needs no such static: the lambda given to
+ * {@link List#sort} captures the category and passes it on as an ordinary argument.
  *
- * <p>Class UIEntryCode coded before 260924, commented in full on 260924.
+ * <p>The comparator's category lookup, C's {@code ui_entry_search_categories}, is done here by the
+ * private {@code searchCategories}. The iterator itself, C's {@code struct ui_entry_iterator}, is
+ * {@link UIEntryIterator}.
+ *
+ * <p>Class UIEntryCode coded before 260924, commented in full on 270101.
  *
  * @author Rowan Crowther
  */
 public class UIEntryCode {
     /**
-     * The category whose priority the in-progress sort orders entries by, or the empty string when
-     * sorting by name alone. The Java form of C's file-scope {@code category_for_cmp_desc_prio}
-     * ({@code [C] ui-entry.c:392}), set for the duration of one {@link #initializeUIEntryIterator}
-     * call and cleared to {@code ""} immediately after, since {@link #sortFunction} has no other way
-     * to reach it.
-     *
-     * <p>Field sortCategoryName coded before 260924, commented in full on 260924.
-     */
-    private static String sortCategoryName = "";
-
-    /**
      * Builds an iterator over every {@link UIRegistry} entry for which {@code categoryCheck} returns
      * true, excluding template-only entries, ordered by descending priority within
      * {@code sortCategory} - the port of C's {@code initialize_ui_entry_iterator}
-     * ({@code [C] ui-entry.c:463-483}). Where C tests each candidate with a predicate taking the entry
-     * and a {@code void *closure}, this takes the closure array first and the entry second, since
-     * {@link BiPredicate} fixes the argument order but not which side is which; the effect - one
-     * predicate call per entry, same true/false outcome - is the same either way.
+     * ({@code ui-entry.c}). C's predicate takes the entry first and a {@code void *closure} second;
+     * this port has the closure array first and the entry second. That order is the port's own choice
+     * and does not affect which entries are included.
      *
-     * <p>{@link ChannelEntryFlag#ENTRY_FLAG_TEMPLATE_ONLY} is filtered here rather than left to
-     * {@code categoryCheck}, matching C's {@code entries[i]->flags & ENTRY_FLAG_TEMPLATE_ONLY} check
-     * ({@code [C] ui-entry.c:473}) sitting alongside the predicate call rather than inside it - a
-     * {@code ui_entry_base.txt}-derived entry is never a candidate for any iterator, regardless of
-     * what the predicate would have said.
+     * <p>Entries carrying {@code sortCategory} come first, highest priority first; entries without it
+     * follow. Name breaks a tie between equal priorities and orders the entries without the category.
+     * The sort works on the iterator's own list, so the registry keeps its order, as C sorts a copy of
+     * its {@code entries} pointers. C's caller frees the result with
+     * {@code release_ui_entry_iterator}; Java leaves that to the garbage collector.
      *
-     * <p>Function initializeUIEntryIterator coded before 260924, commented in full on 260924.
+     * <p>{@link ChannelEntryFlag#ENTRY_FLAG_TEMPLATE_ONLY} is tested here rather than left to
+     * {@code categoryCheck}, as C tests {@code entries[i]->flags & ENTRY_FLAG_TEMPLATE_ONLY} beside
+     * its predicate call. An entry carrying the flag is never included, whatever the predicate would
+     * say. The records of {@code ui_entry_base.txt} are loaded with the flag set; an entry that names
+     * one of them in a {@code template:} line does not inherit it, so it can be included.
+     *
+     * <p>Function initializeUIEntryIterator coded before 260924, commented in full on 270101.
      *
      * @param categoryCheck the predicate an entry must satisfy to be included, called with
      *                      {@code closure} first and the candidate entry second
@@ -86,57 +84,45 @@ public class UIEntryCode {
                 it.addEntry(entry);
         }
 
-        sortCategoryName = sortCategory;
-
-        it.getEntries().sort(UIEntryCode::sortFunction);
-
-        sortCategoryName = "";
+        it.getEntries().sort((entry1, entry2) -> sortFunction(entry1, entry2, sortCategory));
 
         return it;
     }
 
     /**
      * Compares two entries for {@link #initializeUIEntryIterator}'s sort - the port of C's
-     * {@code cmp_desc_prio} ({@code [C] ui-entry.c:393-442}). When {@link #sortCategoryName} is unset,
-     * both entries sort by name alone, matching C falling through to {@code strcmp} when neither side
-     * is found in the sort category (C reaches the same {@code strcmp} branch whenever
-     * {@code category_for_cmp_desc_prio} is {@code NULL}, since the category search is never even
-     * attempted). Otherwise: an entry carrying {@code sortCategoryName} sorts before one that does
-     * not; between two entries that both carry it, the higher {@link UIEntryCategory#getPriority()}
-     * sorts first, with name as the tiebreak; between two that carry neither, name alone decides.
+     * {@code cmp_desc_prio} ({@code ui-entry.c}). When {@code sortCategoryName} is {@code null} or
+     * empty, the entries sort by name alone, as in C when {@code category_for_cmp_desc_prio} is
+     * {@code NULL}: C then skips the category search and falls through to {@code strcmp}. Otherwise an
+     * entry carrying {@code sortCategoryName} sorts before one that does not; between two entries that
+     * both carry it, the higher {@link UIEntryCategory#getPriority()} sorts first, with name as the
+     * tiebreak; if neither carries it, name alone decides. C has no separate test for an empty
+     * category name: it searches, finds nothing in either entry and reaches the same
+     * {@code strcmp}.
      *
-     * <p>Function sortFunction coded before 260924, commented in full on 260924.
+     * <p>Names compare case-sensitively by character value, so every capital sorts before every small
+     * letter. {@link String#compareTo} orders ASCII names as {@code strcmp} does.
      *
-     * @param entry1 the first entry to compare
-     * @param entry2 the second entry to compare
+     * <p>Function sortFunction coded before 260924, commented in full on 270101.
+     *
+     * @param entry1           the first entry to compare
+     * @param entry2           the second entry to compare
+     * @param sortCategoryName the category whose priority orders the entries, or {@code null}/empty to
+     *                         sort by name alone
      * @return a negative number if {@code entry1} sorts first, a positive number if {@code entry2}
      * sorts first, or {@code 0} if they are equivalent for sorting purposes
      */
-    private static int sortFunction(UIEntry entry1, UIEntry entry2) {
+    private static int sortFunction(UIEntry entry1, UIEntry entry2, String sortCategoryName) {
         if (sortCategoryName == null || sortCategoryName.isEmpty())
             return entry1.getName().compareTo(entry2.getName());
 
-        int value1 = 0;
+        OptionalInt value1 = searchCategories(entry1, sortCategoryName);
+        boolean found1 = value1.isPresent();
         String string1 = entry1.getName();
-        boolean found1 = false;
-        for (UIEntryCategory category : entry1.getCategories()) {
-            if (category.getName().equals(sortCategoryName)) {
-                value1 = category.getPriority();
-                found1 = true;
-                break;
-            }
-        }
 
-        int value2 = 0;
+        OptionalInt value2 = searchCategories(entry2, sortCategoryName);
+        boolean found2 = value2.isPresent();
         String string2 = entry2.getName();
-        boolean found2 = false;
-        for (UIEntryCategory category : entry2.getCategories()) {
-            if (category.getName().equals(sortCategoryName)) {
-                value2 = category.getPriority();
-                found2 = true;
-                break;
-            }
-        }
 
         if (!found1 && found2)
             return 1;
@@ -147,10 +133,39 @@ public class UIEntryCode {
             return string1.compareTo(string2);
         }
 
-        // Sort descending
-        if (value1 == value2)
+        int val1 = value1.getAsInt();
+        int val2 = value2.getAsInt();
+        if (val1 == val2)
             return string1.compareTo(string2);
 
-        return Integer.compare(value2, value1);
+        // Sort descending
+        return Integer.compare(val2, val1);
+    }
+
+    /**
+     * Finds the priority an entry has in the named category. Does the work of C's
+     * {@code ui_entry_search_categories} ({@code ui-entry.c}) for {@link #sortFunction}: C reports
+     * found or not found and gives the category's index, from which {@code cmp_desc_prio} reads the
+     * priority, while this returns the priority itself. The match is exact and case-sensitive, as C's
+     * {@code strcmp} is. C keeps each entry's categories sorted by name and searches them by halving;
+     * this walks the list, which finds the same category as long as an entry names each one once.
+     *
+     * <p>"Not found" is an empty {@link OptionalInt} rather than a marker number because any
+     * {@code int} can be a real priority: {@code ui_entry.txt} uses {@code -1} for several entries.
+     *
+     * <p>Function searchCategories coded on 270101, commented in full on 270101.
+     *
+     * @param entry            the entry whose categories are searched
+     * @param sortCategoryName the category name to look for
+     * @return the entry's priority in that category, or empty if the entry does not carry it
+     */
+    private static OptionalInt searchCategories(UIEntry entry, String sortCategoryName) {
+        for (UIEntryCategory category : entry.getCategories()) {
+            if (category.getName().equals(sortCategoryName)) {
+                return OptionalInt.of(category.getPriority());
+            }
+        }
+
+        return OptionalInt.empty();
     }
 }

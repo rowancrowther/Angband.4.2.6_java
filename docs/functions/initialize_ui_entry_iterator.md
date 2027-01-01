@@ -1,6 +1,6 @@
 # `initialize_ui_entry_iterator`
 
-Updated 2026-12-30.
+Updated 2027-01-01.
 
 What C's `initialize_ui_entry_iterator` does, how its sort works, who calls it, and how the Java port in
 `UIEntryCode.initializeUIEntryIterator` matches it. The port is done. The sections from "should `UIRegistry` move to
@@ -62,7 +62,11 @@ struct ui_entry_iterator *initialize_ui_entry_iterator(
 - This is the mechanism behind the per-entry `struct category_reference` array (`name`/`priority`/`priority_set`) — the same entry can rank differently depending on *which*
   category you sort by, because each category it belongs to carries its own priority number.
 
-## Real caller — `src/ui-player.c`, function `configure_char_sheet`
+## Callers in C
+
+Two functions call it, each with its own static copy of the predicate `check_for_two_categories`.
+
+### `src/ui-player.c`, function `configure_char_sheet`
 
 - `check_for_two_categories` is the predicate: closure is a 2-element `const char*[]`, returning true only if the entry
   belongs to *both* named categories (e.g. `"CHAR_SCREEN1"` and
@@ -71,6 +75,13 @@ struct ui_entry_iterator *initialize_ui_entry_iterator(
   screen AND this subgroup, ordered by how that subgroup ranks it." The same predicate/closure pattern is called four
   times in a loop with `region_categories[i]` — one iterator per screen region (resistances, abilities,
   hindrances, modifiers), each sorted by its own region's priority scheme.
+
+### `src/ui-equip-cmp.c`, function `initialize_summary`
+
+- This sets up the equipment comparison screen. It calls `initialize_ui_entry_iterator` once for each of five categories:
+  resistances, abilities, hindrances, modifiers and stat_modifiers.
+- The first name in the closure is always `"EQUIPCMP_SCREEN"`; the second is the category in hand, which is also passed as
+  `sortcategory`.
 
 ## Java port — done
 

@@ -1072,33 +1072,33 @@
 ## [`UIEntryCode.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/ui/UIEntryCode.java)
 
 ### **`UIEntryCode`** — *public class (top-level)*
-  - Outline: Builds `UIEntryIterator`s over `UIRegistry`'s entries - the port of C's `initialize_ui_entry_iterator` and its private sort comparator `cmp_desc_prio` (`[C] ui-entry.c:392-483`).
-  - Coded: before 260924 · Commented: in full 260924
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`UIEntryCode.sortCategoryName`** → `String` — *private static field*
-  - Outline: The category whose priority the in-progress sort orders entries by, or the empty string when sorting by name alone.
-  - Coded: before 260924 · Commented: in full 260924
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Builds `UIEntryIterator`s over `UIRegistry`'s entries - the port of C's `initialize_ui_entry_iterator` and its private sort comparator `cmp_desc_prio` (both in `ui-entry.c`).
+  - Coded: before 260924 · Commented: in full 270101
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryCode.initializeUIEntryIterator(BiPredicate<String[],UIEntry>, String[], String)`** → `UIEntryIterator` — *public static method*
-  - Outline: Builds an iterator over every `UIRegistry` entry for which `categoryCheck` returns true, excluding template-only entries, ordered by descending priority within `sortCategory` - the port of C's `initialize_ui_entry_iterator` (`[C] ui-entry.c:463-483`).
-  - Coded: before 260924 · Commented: in full 260924
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
-### **`UIEntryCode.sortFunction(UIEntry, UIEntry)`** → `int` — *private static method*
-  - Outline: Compares two entries for `#initializeUIEntryIterator`'s sort - the port of C's `cmp_desc_prio` (`[C] ui-entry.c:393-442`).
-  - Coded: before 260924 · Commented: in full 260924
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Builds an iterator over every `UIRegistry` entry for which `categoryCheck` returns true, excluding template-only entries, ordered by descending priority within `sortCategory` - the port of C's `initialize_ui_entry_iterator` (`ui-entry.c`).
+  - Coded: before 260924 · Commented: in full 270101
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`UIEntryCode.sortFunction(UIEntry, UIEntry, String)`** → `int` — *private static method*
+  - Outline: Compares two entries for `#initializeUIEntryIterator`'s sort - the port of C's `cmp_desc_prio` (`ui-entry.c`).
+  - Coded: before 260924 · Commented: in full 270101
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
+### **`UIEntryCode.searchCategories(UIEntry, String)`** → `OptionalInt` — *private static method*
+  - Outline: Finds the priority an entry has in the named category.
+  - Coded: on 270101 · Commented: in full 270101
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`UIPlayer.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/ui/UIPlayer.java)
 

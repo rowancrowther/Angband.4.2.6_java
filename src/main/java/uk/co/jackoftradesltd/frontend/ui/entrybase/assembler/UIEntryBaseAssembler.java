@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.entrybase.assembler;
@@ -31,7 +31,7 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
-import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReferencies;
+import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReference;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.HelperFunctions;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
@@ -169,7 +169,7 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
      * to parameterize an entry that already exists - a case {@code ui_entry_base.txt} never
      * produces, since no record in it repeats an earlier record's name.
      * <p>
-     * The create path builds one {@link EmbryonicCategoryReferencies} per category (mirroring
+     * The create path builds one {@link EmbryonicCategoryReference} per category (mirroring
      * {@code embryo->categories} before it is parameterized) and then expands the entry once per
      * element or per stat if the source record's parameter says to, or once outright otherwise -
      * the same three-way shape as {@code hatch_embryo}'s parameterized-name loop, though
@@ -230,19 +230,18 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                 }
             }
         } else {
-            EmbryonicCategoryReferencies lastCategory;
+            EmbryonicCategoryReference lastCategory;
             // Create path
             UIEntry nullEntry = new UIEntry(entry.getName(), null, ElementEnum.ELEM_NONE, StatElemType.NONE,
                     null, null, new ArrayList<>(), 0, "",
                     new Flag<>(ChannelEntryFlag.class), "", "", "", "");
 
-            List<EmbryonicCategoryReferencies> embCats = new ArrayList<>();
+            List<EmbryonicCategoryReference> embCats = new ArrayList<>();
             ElementEnum paramTable = ElementEnum.ELEM_NONE;
             int statIndex = -1;
             StatElemType statType = StatElemType.NONE;
             UIEntryPriorityScheme pSource = UIEntryPriorityScheme.PRIORITY_SCHEME_NONE;
-            int priority = 0;
-            EmbryonicCategoryReferencies lastCat = null;
+            EmbryonicCategoryReference lastCat = null;
 
             // Directives in file order
 
@@ -270,7 +269,7 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
 
             for (UIEntryCategory category : entry.getCategories()) {
                 if (embCats.stream().noneMatch(e -> e.getCategory().getName().equals(category.getName()))) {
-                    EmbryonicCategoryReferencies embCat = new EmbryonicCategoryReferencies(category, pSource, priority, false);
+                    EmbryonicCategoryReference embCat = new EmbryonicCategoryReference(category, pSource);
                     embCats.add(embCat);
                     lastCategory = embCat;
                 }
@@ -306,11 +305,11 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                     out.setDefaultPriority(defPriority);
                     out.setParamIndex(paramTable == ElementEnum.ELEM_NONE ? -1 : paramEnum.ordinal() - 1);
 
-                    for (EmbryonicCategoryReferencies embCat : embCats) {
+                    for (EmbryonicCategoryReference embCat : embCats) {
                         String catName = embCat.getCategory().getName();
                         int catPriority = embCat.isPrioritySet()
-                                ? (embCat.getpSourceIndex() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
-                                ? embCat.getpSourceIndex().getPriority(paramEnum.ordinal() - 1)
+                                ? (embCat.getPriorityScheme() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
+                                ? embCat.getPriorityScheme().getPriority(paramEnum.ordinal() - 1)
                                 : embCat.getPriority()
                                 : 0;
                         boolean isSet = embCat.isPrioritySet();
@@ -340,11 +339,11 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                     out.setDefaultPriority(defPriority);
                     out.setParamIndex(statIndex == -1 ? -1 : index);
 
-                    for (EmbryonicCategoryReferencies embCat : embCats) {
+                    for (EmbryonicCategoryReference embCat : embCats) {
                         String catName = embCat.getCategory().getName();
                         int catPriority = embCat.isPrioritySet()
-                                ? (embCat.getpSourceIndex() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
-                                ? embCat.getpSourceIndex().getPriority(index)
+                                ? (embCat.getPriorityScheme() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
+                                ? embCat.getPriorityScheme().getPriority(index)
                                 : embCat.getPriority()
                                 : 0;
                         boolean isSet = embCat.isPrioritySet();
@@ -367,11 +366,11 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                 }
                 out.setDefaultPriority(entry.getDefaultPriority());
                 
-                for (EmbryonicCategoryReferencies embCat : embCats) {
+                for (EmbryonicCategoryReference embCat : embCats) {
                     String catName = embCat.getCategory().getName();
                     int catPriority = embCat.isPrioritySet()
-                            ? (embCat.getpSourceIndex() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
-                            ? embCat.getpSourceIndex().getPriority(0)
+                            ? (embCat.getPriorityScheme() != UIEntryPriorityScheme.PRIORITY_SCHEME_NONE)
+                            ? embCat.getPriorityScheme().getPriority(0)
                             : embCat.getPriority()
                             : 0;
                     boolean isSet = embCat.isPrioritySet();

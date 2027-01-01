@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.entry.assembler;
@@ -33,7 +33,7 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
-import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReferencies;
+import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReference;
 import uk.co.jackoftradesltd.frontend.ui.entry.UIEntryEmbryo;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.HelperFunctions;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
@@ -708,9 +708,8 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                 if (!template.getCategories().isEmpty()) {
                     for (UIEntryCategory category : template.getCategories()) {
                         UIEntryCategory copyCategory = category.copy();
-                        EmbryonicCategoryReferencies embCat = new EmbryonicCategoryReferencies(copyCategory,
-                                UIEntryPriorityScheme.PRIORITY_SCHEME_NONE,
-                                embryo.getUiEntry().getDefaultPriority(), false);
+                        EmbryonicCategoryReference embCat = new EmbryonicCategoryReference(copyCategory,
+                                UIEntryPriorityScheme.PRIORITY_SCHEME_NONE);
                         embryo.getCategories().add(embCat);
                         embryo.getUiEntry().getCategories().add(copyCategory);
                     }
@@ -729,19 +728,19 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
 
             for (UIEntryCategory category : entry.getCategories()) {
                 String catName = category.getName();
-                EmbryonicCategoryReferencies embCat = embryo.getCategories().stream()
+                EmbryonicCategoryReference embCat = embryo.getCategories().stream()
                         .filter(e -> e.getCategory().getName().equals(catName))
                         .findFirst().orElse(null);
                 if (embCat == null) {
-                    embCat = new EmbryonicCategoryReferencies(category, null, 0, false);
+                    embCat = new EmbryonicCategoryReference(category, UIEntryPriorityScheme.PRIORITY_SCHEME_NONE);
                     embryo.getCategories().add(embCat);
                     embryo.getUiEntry().getCategories().add(embCat.getCategory());
                 } else if (category.isPrioritySet()) {
-                    embCat.getCategory().setPriority(category.getPriority());
-                    embCat.getCategory().setPrioritySet(true);
+                    embCat.setPriority(category.getPriority());
+                    embCat.setPrioritySet(true);
                 }
             }
-            
+
             embryo.getUiEntry().getCategories().sort(Comparator.comparing(UIEntryCategory::getName));
 
             if (embryo.getUiEntry().getCombineType() == null

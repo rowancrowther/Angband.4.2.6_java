@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.entry;
@@ -53,9 +53,9 @@ class UIEntryEmbryoTest {
     @Test
     void constructorStoresAllSixFieldsVerbatim() {
         UIEntry entry = freshEntry("t");
-        List<EmbryonicCategoryReferencies> categories = new ArrayList<>();
-        EmbryonicCategoryReferencies lastCategory = new EmbryonicCategoryReferencies(
-                new UIEntryCategory("CHAR_SCREEN1", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE, 0, false);
+        List<EmbryonicCategoryReference> categories = new ArrayList<>();
+        EmbryonicCategoryReference lastCategory = new EmbryonicCategoryReference(
+                new UIEntryCategory("CHAR_SCREEN1", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE);
 
         UIEntryEmbryo embryo = new UIEntryEmbryo(entry, categories,
                 UIEntryNameParameter.ENTRY_NAME_PARAMETER_STAT, UIEntryPriorityScheme.PRIORITY_SCHEME_INDEX,
@@ -94,9 +94,9 @@ class UIEntryEmbryoTest {
                 null, false);
 
         UIEntry replacement = freshEntry("b");
-        List<EmbryonicCategoryReferencies> replacementCategories = new ArrayList<>();
-        EmbryonicCategoryReferencies newLast = new EmbryonicCategoryReferencies(
-                new UIEntryCategory("hindrances", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE, 0, false);
+        List<EmbryonicCategoryReference> replacementCategories = new ArrayList<>();
+        EmbryonicCategoryReference newLast = new EmbryonicCategoryReference(
+                new UIEntryCategory("hindrances", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE);
 
         embryo.setUiEntry(replacement);
         embryo.setCategories(replacementCategories);
@@ -118,15 +118,15 @@ class UIEntryEmbryoTest {
 
     @Test
     void addCategoriesAppendsToTheAccumulatedList() {
-        List<EmbryonicCategoryReferencies> categories = new ArrayList<>();
+        List<EmbryonicCategoryReference> categories = new ArrayList<>();
         UIEntryEmbryo embryo = new UIEntryEmbryo(freshEntry("t"), categories,
                 UIEntryNameParameter.ENTRY_NAME_PARAMETER_NONE, UIEntryPriorityScheme.PRIORITY_SCHEME_NONE,
                 null, false);
 
-        EmbryonicCategoryReferencies first = new EmbryonicCategoryReferencies(
-                new UIEntryCategory("CHAR_SCREEN1", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE, 0, false);
-        EmbryonicCategoryReferencies second = new EmbryonicCategoryReferencies(
-                new UIEntryCategory("EQUIPCMP_SCREEN", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE, 0, false);
+        EmbryonicCategoryReference first = new EmbryonicCategoryReference(
+                new UIEntryCategory("CHAR_SCREEN1", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE);
+        EmbryonicCategoryReference second = new EmbryonicCategoryReference(
+                new UIEntryCategory("EQUIPCMP_SCREEN", 0, false), UIEntryPriorityScheme.PRIORITY_SCHEME_NONE);
 
         embryo.addCategories(first);
         embryo.addCategories(second);

@@ -17,7 +17,7 @@
 ## Totals
 
 - 643 files, 7323 items.
-- Checked (every one of the four boxes ticked): 300 of 643 files, 2613 of 7323 items.
+- Checked (every one of the four boxes ticked): 301 of 643 files, 2628 of 7323 items.
 
 ## Packages
 
@@ -149,15 +149,23 @@
 
 ## Last merge
 
-- 10455 ticked boxes carried over onto matching items.
+- 10515 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 6 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 14 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_ui.md → UIPlayer.java → UIPlayer.UIPlayer()
-- frontend_ui.md → UIPlayer.java → UIPlayer.displayPlayer(PlayerDisplayMode)
-- frontend_ui.md → UIPlayer.java → UIPlayer.Panel.space()
-- frontend_ui.md → UIPlayer.java → UIPlayer.PanelRegions.alignLeft
-- frontend_ui.md → UIPlayer.java → UIPlayer.PanelRegions.PanelRegions(OutputRegion, boolean, Supplier\<Panel\>)
-- frontend_ui.md → UIPlayer.java → UIPlayer.PanelRegions.isAlignLeft()
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.prioritySet
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.category
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.priorityScheme
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.priority
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.EmbryonicCategoryReference(UIEntryCategory, UIEntryPriorityScheme)
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.compareTo(EmbryonicCategoryReference)
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.getCategory()
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.getPriorityScheme()
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.getPriority()
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.isPrioritySet()
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setPrioritySet(boolean)
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setCategory(UIEntryCategory)
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setPriorityScheme(UIEntryPriorityScheme)
+- frontend_ui_entry.md → EmbryonicCategoryReference.java → EmbryonicCategoryReference.setPriority(int)

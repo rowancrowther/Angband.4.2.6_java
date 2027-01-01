@@ -5221,7 +5221,7 @@
 
 **Responsible for:** Unit tests for EmbryonicCategoryReferencies, checked against C's struct embryonic_category_reference ([C] ui-entry.c:163-168: name, psource_index, priority, priority_set) and the sorted-by-name invariant insert_embryo_category ([C] ui-entry.c:1447-1561) maintains over an entry's in-progress categ...
 
-**class `EmbryonicCategoryReferenciesTest`** — class Javadoc: ✔ · type stamp: —
+**class `EmbryonicCategoryReferenceTest`** — class Javadoc: ✔ · type stamp: —
 
 | Function | Ported (coded) | Javadoc |
 |---|---|---|

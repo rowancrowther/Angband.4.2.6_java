@@ -4138,7 +4138,7 @@
 
 **Responsible for:** One in-progress (category, priority) pairing for a ui_entry.txt/ui_entry_base.txt record that has not yet finished parsing, the Java form of C's struct embryonic_category_reference ([C] ui-entry.c:163-168: name, psource_index, priority, priority_set).
 
-**class `EmbryonicCategoryReferencies`** — class Javadoc: ✔ · type stamp: before 260920
+**class `EmbryonicCategoryReference`** — class Javadoc: ✔ · type stamp: before 260920
 
 - Fields (4/4 documented): ✔ `prioritySet`, `category`, `pSourceIndex`, `priority`
 

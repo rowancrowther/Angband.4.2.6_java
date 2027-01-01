@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.entry;
@@ -38,7 +38,7 @@ import java.util.List;
  * {@code param_index} into {@code name_parameters[]}, {@link #pSourceIndex} is the
  * {@link UIEntryPriorityScheme} constant rather than C's {@code psource_index} into
  * {@code priority_schemes[]}, and {@link #lastCategoryIndex} holds the
- * {@link EmbryonicCategoryReferencies} object most recently inserted rather than C's
+ * {@link EmbryonicCategoryReference} object most recently inserted rather than C's
  * {@code last_category_index} position within the category array - a plain index has nothing to
  * point at here since {@link #categories} is a {@link List} rather than a hand-managed C array.
  *
@@ -68,7 +68,7 @@ public class UIEntryEmbryo {
      *
      * <p>Field categories coded before 260920, commented in full on 260920.
      */
-    private List<EmbryonicCategoryReferencies> categories;
+    private List<EmbryonicCategoryReference> categories;
     /**
      * Which name-parameterization scheme (none, {@code element} or {@code stat}) this record's
      * {@code parameter:} directive selected, resolved to the {@link UIEntryNameParameter} constant
@@ -96,7 +96,7 @@ public class UIEntryEmbryo {
      *
      * <p>Field lastCategoryIndex coded before 260920, commented in full on 260920.
      */
-    private EmbryonicCategoryReferencies lastCategoryIndex;
+    private EmbryonicCategoryReference lastCategoryIndex;
     /**
      * Whether this embryo was reopened from an already-inserted {@link UIEntry} (a repeated
      * {@code name:}) rather than built fresh. The Java form of C's {@code embryonic_ui_entry.exists}
@@ -123,8 +123,8 @@ public class UIEntryEmbryo {
      *                          yet
      * @param exists            whether this embryo is editing an already-inserted entry
      */
-    public UIEntryEmbryo(UIEntry uiEntry, List<EmbryonicCategoryReferencies> categories, UIEntryNameParameter parmIndex,
-                         UIEntryPriorityScheme pSourceIndex, EmbryonicCategoryReferencies lastCategoryIndex, boolean exists) {
+    public UIEntryEmbryo(UIEntry uiEntry, List<EmbryonicCategoryReference> categories, UIEntryNameParameter parmIndex,
+                         UIEntryPriorityScheme pSourceIndex, EmbryonicCategoryReference lastCategoryIndex, boolean exists) {
         this.uiEntry = uiEntry;
         this.categories = categories;
         this.parmIndex = parmIndex;
@@ -162,7 +162,7 @@ public class UIEntryEmbryo {
      *
      * @return this embryo's accumulated categories
      */
-    public List<EmbryonicCategoryReferencies> getCategories() {
+    public List<EmbryonicCategoryReference> getCategories() {
         return categories;
     }
 
@@ -173,7 +173,7 @@ public class UIEntryEmbryo {
      *
      * @param categories the categories to accumulate
      */
-    public void setCategories(List<EmbryonicCategoryReferencies> categories) {
+    public void setCategories(List<EmbryonicCategoryReference> categories) {
         this.categories = categories;
     }
 
@@ -187,7 +187,7 @@ public class UIEntryEmbryo {
      *
      * @param category the category to append
      */
-    public void addCategories(EmbryonicCategoryReferencies category) {
+    public void addCategories(EmbryonicCategoryReference category) {
         categories.add(category);
     }
 
@@ -243,7 +243,7 @@ public class UIEntryEmbryo {
      *
      * @return the most recently inserted category, or {@code null} if none has been yet
      */
-    public EmbryonicCategoryReferencies getLastCategoryIndex() {
+    public EmbryonicCategoryReference getLastCategoryIndex() {
         return lastCategoryIndex;
     }
 
@@ -254,7 +254,7 @@ public class UIEntryEmbryo {
      *
      * @param lastCategoryIndex the category to record as most recently inserted
      */
-    public void setLastCategoryIndex(EmbryonicCategoryReferencies lastCategoryIndex) {
+    public void setLastCategoryIndex(EmbryonicCategoryReference lastCategoryIndex) {
         this.lastCategoryIndex = lastCategoryIndex;
     }
 

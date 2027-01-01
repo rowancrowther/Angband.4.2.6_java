@@ -358,12 +358,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             }
             if (statElemType == StatElemType.STAT) {
                 for (int i = 0; i < UIRegistry.bareStatNames.length; i++) {
-                    int newPriorityNum = switch (priorityStr) {
-                        case "negative_index" -> -i;
-                        case "index" -> i;
-                        case "" -> 0;
-                        default -> priorityNum;
-                    };
+                    int newPriorityNum = getEntryPriority(priorityStr, i, priorityNum);
                     String statStr = UIRegistry.bareStatNames[i];
                     List<UIEntryCategory> categories =
                             buildCategories(categoriesBefore, categoriesAfter, newPriorityNum, priorityFound);
@@ -395,12 +390,7 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                     int newPriorityNum;
                     // C's element_names[] has no row for ELEM_NONE, so C's index is one less than ordinal().
                     int indexNum = elementEnum.ordinal() - 1;
-                    newPriorityNum = switch (priorityStr) {
-                        case "negative_index" -> -indexNum;
-                        case "index" -> indexNum;
-                        case "" -> 0;
-                        default -> priorityNum;
-                    };
+                    newPriorityNum = getEntryPriority(priorityStr, indexNum, priorityNum);
                     List<UIEntryCategory> categories =
                             buildCategories(categoriesBefore, categoriesAfter, newPriorityNum, priorityFound);
                     String newLabel = label;
@@ -442,6 +432,38 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
         }
         results.sort(Comparator.comparing(UIEntry::getName));
         return results;
+    }
+
+    /**
+     * Works out the number a record's {@code priority:} line gives one entry. {@code index} gives the
+     * parameter index and {@code negative_index} gives it negated, as C's
+     * {@code get_priority_from_index} and {@code get_priority_from_negative_index} do
+     * ({@code ui-entry.c}); any other text means the line held a number, which {@link #assemble} has
+     * already checked and parsed. With no {@code priority:} line the result is 0, the default
+     * priority C's {@code parse_entry_name} starts a new entry with.
+     * <p>
+     * Used for each stat or element entry {@link #assemble} builds, and by the override path of
+     * {@link #parseEachEntry}, which ignores the result when there was no {@code priority:} line.
+     * {@link UIEntryPriorityScheme} holds the same two rules, so a change to one has to be made in
+     * both.
+     *
+     * <p>Function getEntryPriority coded on 270101, commented in full on 270101.
+     *
+     * @param value           {@code index}, {@code negative_index}, the digits of a literal priority
+     *                        with any sign removed, or {@code ""} if there was no {@code priority:} line
+     * @param priorityIndex   the entry's parameter index, counted from 0, or {@code -1} for an existing
+     *                        entry with no parameter; used only by the two schemes
+     * @param literalPriority the parsed number, sign included; returned when {@code value} is a
+     *                        literal
+     * @return the entry's priority
+     */
+    private int getEntryPriority(String value, int priorityIndex, int literalPriority) {
+        return switch (value) {
+            case "negative_index" -> -priorityIndex;
+            case "index" -> priorityIndex;
+            case "" -> 0;
+            default -> literalPriority;
+        };
     }
 
     /**
@@ -607,22 +629,15 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
             existing.getCategories().sort(Comparator.comparing(UIEntryCategory::getName));
 
             String scheme = entry.getPriorityString();
-            int value;
-            if (scheme.equals("negative_index") || scheme.equals("index")) {
-                // C's param_index for an entry with no parameter: index gives -1, negative_index gives 1.
-                int parmIndex = -1;
-                if (existing.getStatOrElement() == StatElemType.ELEMENT) {
-                    parmIndex = existing.getParameter().ordinal() - 1;
-                } else if (existing.getStatOrElement() == StatElemType.STAT) {
-                    parmIndex = existing.getStatParameter();
-                }
-                if (scheme.equals("negative_index")) {
-                    parmIndex = -parmIndex;
-                }
-                value = parmIndex;
-            } else {
-                value = entry.getPriorityNum();
+            // C's param_index for an entry with no parameter: index gives -1, negative_index gives 1.
+            int parmIndex = -1;
+            if (existing.getStatOrElement() == StatElemType.ELEMENT) {
+                parmIndex = existing.getParameter().ordinal() - 1;
+            } else if (existing.getStatOrElement() == StatElemType.STAT) {
+                parmIndex = existing.getStatParameter();
             }
+            int value = getEntryPriority(scheme, parmIndex, entry.getPriorityNum());
+
             if (!scheme.isEmpty()) {
                 if (lastCategory == null) {
                     existing.setDefaultPriority(value);

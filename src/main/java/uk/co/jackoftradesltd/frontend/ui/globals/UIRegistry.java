@@ -288,6 +288,8 @@ public class UIRegistry {
      */
     public static final String[] statNames = {"STR: ", "INT: ", "WIS: ", "DEX: ", "CON: "};
 
+    public static final String[] bareStatNames = {"STR", "INT", "WIS", "DEX", "CON"};
+
     /**
      * The injured-stat display labels, the lowercase counterpart to {@link #statNames} shown when a
      * stat's current value has been drained below its natural maximum

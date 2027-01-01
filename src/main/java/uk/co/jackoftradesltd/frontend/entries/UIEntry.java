@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.entries;
@@ -130,13 +130,13 @@ public class UIEntry {
      * Position of this entry's stat in C's {@code stat_names} order, {@code 0} for STR to {@code 4}
      * for CON, when its parameter is a stat ({@link #getStatOrElement()} is
      * {@link StatElemType#STAT}). {@code UIEntryAssembler} takes it from the position in
-     * {@code HelperFunctions.stats}. The stat half
+     * {@code UIRegistry.bareStatNames}. The stat half
      * of C's {@code param_index} ({@code struct ui_entry}), the counterpart to
      * {@link #elementParameter} for the element case. {@code -1} means unset, the value C gives an
      * entry that is not parameterized.
      *
      * <p>Field statParameter coded before 260916, commented in full on 261102, Javadoc corrected on
-     * 261230.
+     * 270101.
      */
     private int statParameter = -1;
     /**

@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 643 files, 7307 items.
-- Checked (every one of the four boxes ticked): 303 of 643 files, 2643 of 7307 items.
+- 641 files, 7290 items.
+- Checked (every one of the four boxes ticked): 303 of 641 files, 2643 of 7290 items.
 
 ## Packages
 
@@ -98,13 +98,13 @@
 - [x] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
 - [x] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 21 items
 - [x] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 9 items
-- [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 3 files, 28 items
+- [ ] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 1 files, 10 items
 - [ ] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
 - [ ] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 6 items
 - [ ] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 3 items
-- [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 22 items
+- [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [ ] [`middle`](middle.md) — 3 files, 65 items
@@ -151,4 +151,9 @@
 
 - 10575 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- channel_enums.md → ElementEnum.java → ElementEnum
+- frontend_entries.md → UIEntry.java → UIEntry.statParameter

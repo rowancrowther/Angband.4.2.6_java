@@ -32,7 +32,6 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReference;
-import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.HelperFunctions;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
@@ -321,7 +320,7 @@ public class UIEntryBaseAssembler implements Assembler<UIEntryBaseParseRecord, L
                 }
             } else if (entry.getStatOrElement() == StatElemType.STAT) {
                 for (int index = 0; index < 5; index++) {
-                    String pName = HelperFunctions.stats[index];
+                    String pName = UIRegistry.bareStatNames[index];
                     UIEntry out = nullEntry.copy();
                     String name = (statIndex == -1) ? entry.getName()
                             : entry.getName() + "<" + pName + ">";

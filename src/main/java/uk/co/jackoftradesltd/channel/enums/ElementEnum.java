@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.channel.enums;
@@ -35,9 +35,8 @@ import java.util.Locale;
  * <p>Unlike C, this enum carries an {@code ELEM_NONE} zero placeholder, so an element's
  * {@link #ordinal()} is one greater than its C value. Most of the port holds the constant itself,
  * but code that needs C's number has to allow for the difference: {@code ObjectProperty2Assembler},
- * {@code UIEntryAssembler}, {@code UIEntryBaseAssembler}, {@code UIEntry.setParamIndex} and
- * {@code HelperFunctions.getElementName} each add or subtract one. Moving {@code ELEM_NONE} would
- * break all of them.
+ * {@code UIEntryAssembler}, {@code UIEntryBaseAssembler} and {@code UIEntry.setParamIndex} each add
+ * or subtract one. Moving {@code ELEM_NONE} would break all of them.
  *
  * <p>The same placeholders are visible to {@link #lookup(String)}, which finds an element by its
  * name with or without the {@code ELEM_} prefix: C's bare name ({@code "FIRE"}) and the whole
@@ -52,7 +51,7 @@ import java.util.Locale;
  * two placeholders. The flags stand in for the ordinal ranges C delimits in {@code src/object.h}
  * with {@code ELEM_BASE_MIN}/{@code ELEM_BASE_MAX} and {@code ELEM_HIGH_MIN}/{@code ELEM_HIGH_MAX}.
  *
- * <p>Enum ElementEnum coded before 260817, commented in full on 261224.
+ * <p>Enum ElementEnum coded before 260817, commented in full on 261224, Javadoc corrected on 270101.
  *
  * @author Rowan Crowther
  */

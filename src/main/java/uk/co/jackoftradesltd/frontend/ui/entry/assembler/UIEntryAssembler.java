@@ -36,7 +36,6 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 import uk.co.jackoftradesltd.frontend.ui.entry.EmbryonicCategoryReference;
 import uk.co.jackoftradesltd.frontend.ui.entry.UIEntryEmbryo;
-import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.HelperFunctions;
 import uk.co.jackoftradesltd.frontend.ui.entry.assembler.helperfunctions.UIEntryPriorityScheme;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
@@ -358,14 +357,14 @@ public class UIEntryAssembler implements Assembler<UIEntryParseRecord, List<UIEn
                 }
             }
             if (statElemType == StatElemType.STAT) {
-                for (int i = 0; i < HelperFunctions.stats.length; i++) {
+                for (int i = 0; i < UIRegistry.bareStatNames.length; i++) {
                     int newPriorityNum = switch (priorityStr) {
                         case "negative_index" -> -i;
                         case "index" -> i;
                         case "" -> 0;
                         default -> priorityNum;
                     };
-                    String statStr = HelperFunctions.stats[i];
+                    String statStr = UIRegistry.bareStatNames[i];
                     List<UIEntryCategory> categories =
                             buildCategories(categoriesBefore, categoriesAfter, newPriorityNum, priorityFound);
                     String newLabel = record.label();

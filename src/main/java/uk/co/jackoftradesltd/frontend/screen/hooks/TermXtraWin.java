@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.screen.hooks;
@@ -169,7 +169,7 @@ public class TermXtraWin implements TermEventHook {
      * Plays the sound bound to a {@link MessageBoxFlags} style — the boundary's
      * stand-in for the C original's {@code Term_xtra_win_noise}
      * ({@code [C] src/main-win.c}), which unconditionally calls
-     * {@code MessageBeep(MB_ICONASTERISK)}. Opens {@link MessageBoxFlags#getFileName()}
+     * {@code MessageBeep(MB_ICONASTERISK)}. Opens {@link MessageBoxFlags#getFile()}
      * as a {@link javax.sound.sampled.Clip} and starts it asynchronously, matching
      * {@code MessageBeep}'s fire-and-forget behaviour of returning immediately
      * without waiting for playback to finish. Failures (a missing or unreadable
@@ -182,7 +182,7 @@ public class TermXtraWin implements TermEventHook {
      * @param flag the message-box style whose sound to play
      */
     private void termXtraWinNoise(MessageBoxFlags flag) {
-        File file = flag.getFileName();
+        File file = flag.getFile();
         try (AudioInputStream in = AudioSystem.getAudioInputStream(file)) {
             AudioFormat audioFormat = in.getFormat();
             DataLine.Info dataLineInfo = new DataLine.Info(Clip.class, audioFormat);

@@ -17,7 +17,7 @@
 ## Totals
 
 - 643 files, 7323 items.
-- Checked (every one of the four boxes ticked): 295 of 643 files, 2396 of 7323 items.
+- Checked (every one of the four boxes ticked): 296 of 643 files, 2401 of 7323 items.
 
 ## Packages
 
@@ -93,8 +93,8 @@
 - [x] [`frontend/screen/grid`](frontend_screen_grid.md) — 5 files, 35 items
 - [x] [`frontend/screen/handlers`](frontend_screen_handlers.md) — 2 files, 45 items
 - [x] [`frontend/screen/hooks`](frontend_screen_hooks.md) — 17 files, 51 items
-- [ ] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 7 items
-- [ ] [`frontend/sounds`](frontend_sounds.md) — 1 files, 5 items
+- [x] [`frontend/screen/splash`](frontend_screen_splash.md) — 1 files, 7 items
+- [X] [`frotend/sounds`](frontend_sounds.md) — 1 files, 5 items
 - [ ] [`frontend/ui`](frontend_ui.md) — 4 files, 212 items
 - [ ] [`frontend/ui/entry`](frontend_ui_entry.md) — 2 files, 36 items
 - [ ] [`frontend/ui/entry/assembler`](frontend_ui_entry_assembler.md) — 2 files, 11 items
@@ -149,10 +149,14 @@
 
 ## Last merge
 
-- 9587 ticked boxes carried over onto matching items.
+- 9607 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 5 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_screen_splash.md → SplashScreen.java → SplashScreen.readAndParse(Path, Screen)
+- frontend_sounds.md → MessageBoxFlags.java → MessageBoxFlags
+- frontend_sounds.md → MessageBoxFlags.java → MessageBoxFlags constants
+- frontend_sounds.md → MessageBoxFlags.java → MessageBoxFlags.file
+- frontend_sounds.md → MessageBoxFlags.java → MessageBoxFlags.MessageBoxFlags(String)
+- frontend_sounds.md → MessageBoxFlags.java → MessageBoxFlags.getFile()

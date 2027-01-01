@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.sounds;
@@ -25,9 +25,7 @@ import javax.sound.sampled.AudioSystem;
 import java.io.File;
 import java.util.EnumSet;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link MessageBoxFlags}, exercising the fact that C's {@code Term_xtra_win_noise}
@@ -48,7 +46,7 @@ class MessageBoxFlagsTest {
     @Test
     void onlyIconAsteriskCarriesASoundFile() {
         for (MessageBoxFlags flag : EnumSet.complementOf(EnumSet.of(MessageBoxFlags.MB_ICONASTERISK))) {
-            assertEquals("", flag.getFileName().getPath(),
+            assertEquals("", flag.getFile().getPath(),
                     flag + " should carry no sound file, only MB_ICONASTERISK does");
         }
     }
@@ -60,7 +58,7 @@ class MessageBoxFlagsTest {
      */
     @Test
     void iconAsteriskFileResolvesUnderTheSoundsDirectory() {
-        File file = MessageBoxFlags.MB_ICONASTERISK.getFileName();
+        File file = MessageBoxFlags.MB_ICONASTERISK.getFile();
 
         assertEquals(AngbandDirs.ANGBAND_DIRS.SOUNDS.getPath() + "message.wav", file.getPath());
     }
@@ -72,7 +70,7 @@ class MessageBoxFlagsTest {
      */
     @Test
     void iconAsteriskFileExistsAndIsReadableAsAudio() {
-        File file = MessageBoxFlags.MB_ICONASTERISK.getFileName();
+        File file = MessageBoxFlags.MB_ICONASTERISK.getFile();
 
         assertTrue(file.exists(), "expected " + file + " to exist");
 
@@ -81,5 +79,27 @@ class MessageBoxFlagsTest {
                 assertTrue(stream.getFormat().getSampleRate() > 0);
             }
         });
+    }
+
+    /**
+     * The seven {@code MB_*} flags that {@code main-win.c} passes to {@code MessageBox()} or
+     * {@code MessageBeep()} must all have a constant of the same name.
+     */
+    @Test
+    void everyMessageBoxFlagNamedByMainWinIsPresent() {
+        for (String name : new String[]{"MB_OK", "MB_YESNO", "MB_ICONASTERISK", "MB_ICONEXCLAMATION",
+                "MB_ICONINFORMATION", "MB_ICONSTOP", "MB_ICONWARNING"}) {
+            assertDoesNotThrow(() -> MessageBoxFlags.valueOf(name), name + " is used by main-win.c");
+        }
+    }
+
+    /**
+     * A flag C never beeps with must name no file at all, so that it can never play anything.
+     */
+    @Test
+    void aFlagWithNoSoundNamesNoFile() {
+        for (MessageBoxFlags flag : EnumSet.complementOf(EnumSet.of(MessageBoxFlags.MB_ICONASTERISK))) {
+            assertFalse(flag.getFile().isFile(), flag + " should name no file");
+        }
     }
 }

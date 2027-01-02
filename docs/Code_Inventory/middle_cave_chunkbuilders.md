@@ -151,18 +151,18 @@
 
 ### **`HardCentreBuilder`** — *public class (top-level)*
   - Outline: Builds a hard centre level — the port of C's `hard_centre_gen`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`HardCentreBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Build a hard centre level, or report why this attempt failed.
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LabyrinthBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/LabyrinthBuilder.java)
 

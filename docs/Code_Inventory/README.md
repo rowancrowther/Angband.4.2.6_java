@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7298 items.
-- Checked (every one of the four boxes ticked): 320 of 642 files, 2777 of 7298 items.
+- Checked (every one of the four boxes ticked): 321 of 642 files, 2779 of 7298 items.
 
 ## Packages
 
@@ -149,6 +149,11 @@
 
 ## Last merge
 
-- 11111 ticked boxes carried over onto matching items.
+- 11119 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- middle_cave_chunkbuilders.md → HardCentreBuilder.java → HardCentreBuilder
+- middle_cave_chunkbuilders.md → HardCentreBuilder.java → HardCentreBuilder.build(Player, int, int)

@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser.dungeonprofile;
@@ -130,7 +130,7 @@ public class DungeonProfileAssembler implements Assembler<DungeonProfileParseRec
         for (DungeonProfileParseRecord record : records) {
             int line = record.lineNo();
             // Exact match, as streq is in C: "Town" and "classic " find no builder and stop the load.
-            BuilderType builderType = BuilderType.fromName(record.profileName());
+            BuilderType builderType = BuilderType.lookupStrict(record.profileName());
             if (builderType == null) {
                 throw createError("an invalid builder type value: ", line, filename, record.profileName());
             }

@@ -1735,9 +1735,9 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   lowercase ones, behave as in C.
 - **Reach:** none from shipped data. Every tval field that uses the British spelling writes it in lowercase
   (`soft armour`, `hard armour`, checked 2026-11-07 in `lib/gamedata`); the capitalised `Armour` there sits in object
-  names, which never reach `fromName`.
+  names, which never reach `lookupStrict`.
 - **Revisit:** if a modded file writes a tval with a capital and then a second `armour` after it, or non-ASCII text can
-  reach `fromName`.
+  reach `lookupStrict`.
 - **Accepted:** 2026-11-07, during the `TValue` port pass.
 
 ### `TValue.fromName` also accepts a constant's identifier, where C accepts only a number or a display name
@@ -1748,7 +1748,7 @@ bracket, `STR[]`, is not here either: it loads as 0 as in C since 2026-11-20, pi
   returns -1 for anything else. Java adds a third form: the constant's name without `TV_`, in any case, with spaces
   read as underscores. `"digging"`, `"drag_armor"`, `"SOFT_ARMOR"` and `"soft_armor"` are -1 in C and a tval in Java,
   so a typo like that loads where C ends the load. `"TV_SWORD"` still resolves to nothing in both.
-- **Why:** a convenience for port-side callers that hold a constant's name. It is marked in the `fromName` Javadoc.
+- **Why:** a convenience for port-side callers that hold a constant's name. It is marked in the `lookupStrict` Javadoc.
 - **Reach:** none from shipped data. No tval field in `lib/gamedata` uses an underscore, `digging` or `drag armor`
   (checked 2026-11-07). Hand-edited files only.
 - **Revisit:** if the data-file parsers are meant to be as strict as C about tval text, or if no port-side caller turns

@@ -324,148 +324,148 @@
 
 ### **`Message`** — *public class (top-level)*
   - Outline: The engine's outbound message channel - the port of C's `msg`/`msgt` family (`src/message.c`).
-  - Coded: before 261125 · Commented: in full 261126 · Later edits: 270102
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: before 261125 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.maxMessageLength`** → `int` — *private static final field*
   - Outline: The most characters a formatted message may keep - C's `sizeof(buf) - 1` for the `char buf[1024]` that `msg` and `msgt` format into, the last byte being the terminator.
   - Coded: on 261125 · Commented: in full 261126 · Later edits: 270102
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.logger`** → `Logger` — *private static final field*
   - Outline: Where a malformed format pattern is reported.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.queueSize`** → `int` — *private static final field*
   - Outline: How many messages the log keeps before the oldest is discarded - the port of C's `messages->max`, set to the same 2048 in `messages_init` (`src/message.c`).
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.messageLog`** → `Deque<MessageT>` — *private static final field*
   - Outline: The recent-message log, newest first: the port of the doubly-linked `message_t` chain hanging off C's `messages` (`src/message.c`).
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.Message()`** — *private constructor*
   - Outline: Not instantiable: like the C `message.c` functions, everything here is static and works on the one shared log.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.message(String, Object...)`** → `void` — *public static method*
   - Outline: Formats a message and announces it to the player — the port of C's `msg` (`src/message.c`), which is `msgt` tagged `MSG_GENERIC` and with no sound attached.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.formatMessage(String, Object...)`** → `String` — *private static method*
   - Outline: Formats a message pattern with its arguments - the stand-in for C's `vstrnfmt` call in `msg` and `msgt`.
-  - Coded: on 261125 · Commented: in full 261126 · Later edits: 270102
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: on 261125 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.messageType(MessageType, String, Object...)`** → `void` — *public static method*
   - Outline: Formats a message, records it in the log and announces it under a specific message type — the port of C's `msgt` (`src/message.c`) together with the `message_add` it calls.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.sound(MessageType, Player)`** → `void` — *public static method*
   - Outline: Makes a noise without any accompanying text — the port of C's `sound` (`src/message.c`).
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.messageAdd(String, MessageType)`** → `void` — *public static method*
   - Outline: Records a message in the log without announcing it — the port of C's `message_add` (`src/message.c`), the half of `msgt` that `#messageType` calls before it signals the `GameEventType#EVENT_MESSAGE` event.
   - Coded: on 260908 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.cutToLength(String, int)`** → `String` — *private static method*
   - Outline: Cuts text to at most `length` characters, standing in for the cut C gets from formatting into a fixed `char buf[1024]`.
   - Coded: before 261125 · Commented: in full 261126 · Later edits: 270102
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT`** — *private static class (nested)*
   - Outline: One entry in the message log - the port of C's `message_t` (`src/message.c`), minus the `older`/`newer` pointers that `#messageLog` provides for free.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.text`** → `String` — *private final field*
   - Outline: The formatted message text, stored plain - C's `message_t.str`.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.type`** → `MessageType` — *private final field*
   - Outline: The category the message was raised under - C's `message_t.type`.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.count`** → `int` — *private field*
   - Outline: How many times this message has been raised consecutively - C's `message_t.count`, which starts at 1 for a message seen once.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.MessageT(int, String, MessageType)`** — *public constructor*
   - Outline: Build a log entry.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.incrementCount()`** → `void` — *public method*
   - Outline: Records one more consecutive sighting of this message.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.getCount()`** → `int` — *public method*
   - Outline: Reads the repeat count, which is 1 for a message seen once.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.getText()`** → `String` — *public method*
   - Outline: Reads the message text exactly as it was logged.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`Message.MessageT.getType()`** → `MessageType` — *public method*
   - Outline: Reads the category the message was raised under.
   - Coded: before 261125 · Commented: in full 261126
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

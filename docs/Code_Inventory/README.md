@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7294 items.
-- Checked (every one of the four boxes ticked): 314 of 641 files, 2738 of 7294 items.
+- Checked (every one of the four boxes ticked): 316 of 641 files, 2767 of 7294 items.
 
 ## Packages
 
@@ -107,8 +107,8 @@
 - [x] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [x] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [x] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 30 items
-- [X] [`middle`](middle.md) — 3 files, 65 items
-- [X] [`middle/cave`](middle_cave.md) — 18 files, 531 items
+- [x] [`middle`](middle.md) — 3 files, 65 items
+- [x] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 41 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -149,6 +149,17 @@
 
 ## Last merge
 
-- 10955 ticked boxes carried over onto matching items.
+- 11071 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 8 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType constants
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType.name
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType.caveBuilder
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType.BuilderType(String, CaveBuilder)
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType.getName()
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType.build(Player, int, int)
+- middle_cave_chunkbuilders.md → BuilderType.java → BuilderType.lookupStrict(String)

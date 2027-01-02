@@ -168,18 +168,18 @@
 
 ### **`LabyrinthBuilder`** — *public class (top-level)*
   - Outline: Builds a labyrinth level — the port of C's `labyrinth_gen`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`LabyrinthBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Build a labyrinth level, or report why this attempt failed.
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`LairBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/LairBuilder.java)
 

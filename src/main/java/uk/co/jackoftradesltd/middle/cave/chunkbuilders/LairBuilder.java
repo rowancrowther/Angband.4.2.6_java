@@ -41,6 +41,8 @@ import uk.co.jackoftradesltd.middle.player.Player;
  * <p>The level tends to be larger at greater depth, and a quest level is not scaled down at all.
  * The height and width then each vary a little at random, and neither goes over the full dungeon
  * size, {@code dungeon-hgt} by {@code dungeon-wid} in {@code constants.txt}.
+ * {@code choose_profile} in {@code generate.c} picks classic for quest levels, so this builder
+ * normally never sees one.
  *
  * <p><b>Stub:</b> not yet implemented; {@link #build} reports every attempt as failed.
  *

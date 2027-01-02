@@ -202,18 +202,18 @@
 
 ### **`ModifiedBuilder`** — *public class (top-level)*
   - Outline: Builds a standard dungeon level — the port of C's `modified_gen`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ModifiedBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Build a modified level, or report why this attempt failed.
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`MoriaBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/MoriaBuilder.java)
 

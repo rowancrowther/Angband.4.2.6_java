@@ -11,17 +11,17 @@
 ### **`CaveGenerationResult`** — *public enum (top-level)*
   - Outline: How one attempt at building a level ended: `#SUCCESS`, or the reason the builder gave up.
   - Coded: on 270102 · Commented: in full 270102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CaveGenerationResult constants`** — *enum constants (17)*
   - Outline: 17 of 17 documented. Names: NO_PERSISTENT_LABYRINTH, NO_PERSISTENT_HARD_CENTRE, NO_PERSISTENT_GAUNTLET, LABYRINTH_NOT_CREATED, CAVERN_NOT_CREATED, MODIFIED_NOT_CREATED, MORIA_NOT_CREATED, SURROUNDING_CAVERNS_NOT_CREATED, GAUNTLET_LABYRINTH_NOT_GENERATED, LEFT_CAVERN_NOT_GENERATED, RIGHT_CAVERN_NOT_GENERATED, NO_VAULT_ENTRANCE, VAULT_ENTRANCE_SELECTION_FAILED, CANNOT_OPEN_LABYRINTH_ENTRANCE, CANNOT_PLACE_PLAYER, ….
   - Coded: 270102 · Commented: 270102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`DirectionEnum.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/enums/DirectionEnum.java)
 

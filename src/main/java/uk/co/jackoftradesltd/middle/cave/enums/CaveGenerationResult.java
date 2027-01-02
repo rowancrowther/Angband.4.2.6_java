@@ -20,13 +20,16 @@ package uk.co.jackoftradesltd.middle.cave.enums;
 /**
  * How one attempt at building a level ended: {@link #SUCCESS}, or the reason the builder gave up.
  *
- * <p>C has no such list. Each level builder in {@code gen-cave.c} points its {@code p_error}
- * argument at a constant string, and there is one constant here for each different string. Where two
- * builders use the same string, they share the constant.
+ * <p>C has no such list. A level builder in {@code gen-cave.c} that fails points its
+ * {@code p_error} argument at a constant string, and there is one constant here for each different
+ * string. Where two builders use the same string, they share the constant. {@code town_gen} never
+ * fails, so it has no string. {@link #NO_REASON_GIVEN} and {@link #SUCCESS} stand for the two cases
+ * where C leaves {@code p_error} unset.
  *
  * <p>In C the reason changes nothing about generation: {@code cave_generate} in {@code generate.c}
- * tries again whatever it says. It is only shown, as "Generation restarted: ...", and only when the
- * {@code cheat_room} option is on. The constants do not hold C's text; each one's Javadoc quotes it.
+ * tries again whatever it says, up to 100 attempts in all, and then quits the game. The reason is
+ * only shown, as "Generation restarted: ...", and only when the {@code cheat_room} option is on. The
+ * constants do not hold C's text; each one's Javadoc quotes it.
  *
  * <p>{@code cave_generate} has one more reason of its own, "too many monsters", which it sets after
  * a builder has succeeded. That is not a builder's result, so it is not listed here.
@@ -83,7 +86,7 @@ public enum CaveGenerationResult {
     MORIA_NOT_CREATED,
     /**
      * "could not create one or more of the surrounding caverns", from {@code hard_centre_gen}. C
-     * does not say which of the four it was.
+     * tries to build all four before it checks them, and does not say which one failed.
      *
      * <p>Constant SURROUNDING_CAVERNS_NOT_CREATED coded on 270102, commented in full on 270102.
      */
@@ -109,20 +112,25 @@ public enum CaveGenerationResult {
     RIGHT_CAVERN_NOT_GENERATED,
     /**
      * "no SQUARE_WALL_OUTER grid for an entrance to the centre vault", from
-     * {@code hard_centre_gen}.
+     * {@code hard_centre_gen}. Only the first entrance can fail the level this way: if a later one
+     * finds no grid, C stops adding entrances and carries on. This is the search used for a vault
+     * that marks no entrances of its own.
      *
      * <p>Constant NO_VAULT_ENTRANCE coded on 270102, commented in full on 270102.
      */
     NO_VAULT_ENTRANCE,
     /**
-     * "random selection of entrance to the centre vault failed", from {@code hard_centre_gen}.
+     * "random selection of entrance to the centre vault failed", from {@code hard_centre_gen}, for a
+     * vault that marks its own entrances. As with {@link #NO_VAULT_ENTRANCE}, only the first entrance
+     * can fail the level.
      *
      * <p>Constant VAULT_ENTRANCE_SELECTION_FAILED coded on 270102, commented in full on 270102.
      */
     VAULT_ENTRANCE_SELECTION_FAILED,
     /**
      * "could not open entrance to the labyrinth", from {@code gauntlet_gen}. C uses the same string
-     * for the left and the right side.
+     * for the left and the right side, and gives up on a side after 20 random rows that all have
+     * permanent rock beside them.
      *
      * <p>Constant CANNOT_OPEN_LABYRINTH_ENTRANCE coded on 270102, commented in full on 270102.
      */

@@ -36,8 +36,9 @@ import uk.co.jackoftradesltd.middle.player.Player;
  *
  * <p>Three things vary, and the kinder choice is certain on shallower levels. The maze is lit or
  * unlit (always lit down to level 25). A lit maze may be shown to the player on arrival (always down
- * to level 25). The walls are granite or permanent rock (always granite down to level 35). An unlit
- * maze usually gets some good items, and a permanent one some great items.
+ * to level 25). The walls are granite or permanent rock (always granite down to level 35). Every
+ * labyrinth level gets one or two good items; an unlit maze usually gets some more, and a permanent
+ * one some great items.
  *
  * <p><b>Stub:</b> not yet implemented; {@link #build} reports every attempt as failed.
  *

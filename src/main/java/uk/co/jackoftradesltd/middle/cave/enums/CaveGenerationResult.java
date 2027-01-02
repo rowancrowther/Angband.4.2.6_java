@@ -135,9 +135,10 @@ public enum CaveGenerationResult {
      */
     CANNOT_PLACE_PLAYER,
     /**
-     * The attempt failed and the builder did not say why. Only {@code lair_gen} does this, when a
-     * persistent level's stairs leave either half less than 4 grids wide. C leaves the reason unset
-     * and {@code cave_generate} fills in "unspecified level builder failure".
+     * The attempt failed and the builder did not say why. Only {@code lair_gen} does this, on a
+     * persistent level, when no two neighbouring columns near the middle are free of stairs to join
+     * up with, so there is nowhere to divide the level. C leaves the reason unset and
+     * {@code cave_generate} fills in "unspecified level builder failure".
      *
      * <p>Constant NO_REASON_GIVEN coded on 270102, commented in full on 270102.
      */

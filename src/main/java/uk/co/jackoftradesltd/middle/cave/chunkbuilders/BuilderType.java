@@ -18,6 +18,7 @@
 package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
 
 import uk.co.jackoftradesltd.middle.cave.Chunk;
+import uk.co.jackoftradesltd.middle.cave.enums.CaveGenerationResult;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 import java.util.stream.Stream;
@@ -45,7 +46,7 @@ import java.util.stream.Stream;
  * generation time comes from {@code dungeon_profile.txt}, not from here.
  *
  * <p>The C builders take a trailing {@code const char **p_error} out-parameter to report why they
- * gave up. That has no Java counterpart — see {@link CaveBuilder#build}.
+ * gave up. Here the reason comes back with the level, in a {@link CaveBuilderResult}.
  *
  * <p>Class BuilderType coded on 260930, commented in full on 270102.
  *
@@ -171,18 +172,18 @@ public enum BuilderType {
      * <p>C stores the function pointer in the profile ({@code c->builder} in
      * {@code parse_profile_name}) and {@code cave_generate} in {@code generate.c} calls it through
      * that pointer; here the profile holds a {@code BuilderType} and the caller calls this method.
-     * Nothing is added: the arguments and the result pass straight through, including a
-     * {@code null} for a failed attempt.
+     * Nothing is added: the arguments and the result pass straight through, including the
+     * {@code null} chunk and the reason of a failed attempt.
      *
      * <p>Function build coded on 260930, commented in full on 270102.
      *
      * @param player    the player the level is being built for
      * @param minHeight the smallest acceptable level height, in grids
      * @param minWidth  the smallest acceptable level width, in grids
-     * @return the newly built level, or {@code null} if this attempt failed
+     * @return the newly built level, or a {@code null} chunk and the reason if this attempt failed
      * @see CaveBuilder#build
      */
-    public Chunk build(Player player, int minHeight, int minWidth) {
+    public CaveBuilderResult build(Player player, int minHeight, int minWidth) {
         return caveBuilder.build(player, minHeight, minWidth);
     }
 
@@ -212,4 +213,21 @@ public enum BuilderType {
                 .filter(s -> s.getName().equals(name))
                 .findFirst().orElse(null);
     }
+
+    /**
+     * What one attempt at building a level produced — the two things a C builder hands back: the
+     * {@code struct chunk *} it returns, and the reason it writes through {@code p_error}.
+     *
+     * <p>{@code cave_generate} in {@code generate.c} decides whether an attempt failed from the
+     * chunk alone, and only then looks at the reason. So a {@code null} chunk is the failure, and
+     * goes with any reason except {@link CaveGenerationResult#SUCCESS}; a built chunk goes with
+     * {@code SUCCESS}. The record does not check that the two agree.
+     *
+     * <p>Record CaveBuilderResult coded on 270102, commented in full on 270102.
+     *
+     * @param chunk  the newly built level, or {@code null} if the attempt failed
+     * @param result why the attempt failed, or {@link CaveGenerationResult#SUCCESS}
+     */
+    public record CaveBuilderResult(Chunk chunk,
+                                    CaveGenerationResult result) {}
 }

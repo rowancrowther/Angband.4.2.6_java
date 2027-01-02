@@ -19,6 +19,8 @@ package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
 
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.middle.cave.Chunk;
+import uk.co.jackoftradesltd.middle.cave.chunkbuilders.BuilderType.CaveBuilderResult;
+import uk.co.jackoftradesltd.middle.cave.enums.CaveGenerationResult;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 import java.lang.reflect.Field;
@@ -101,9 +103,11 @@ class BuilderTypeTest {
     /**
      * C's {@code cave_generate} calls the profile's builder as
      * {@code builder(p, height, width, &error)} and uses what comes back, so {@code build} must hand
-     * on the player (null here, as building a real one needs the game data) and the two sizes in that order, once, to the constant's own builder, and return
-     * its result unchanged, including {@code NULL} for a failed attempt. The real builders are
-     * stubs, so each constant's builder is swapped for a recording one and put back afterwards.
+     * on the player (null here, as building a real one needs the game data) and the two sizes in
+     * that order, once, to the constant's own builder, and return its result unchanged: the chunk
+     * for a level that was built, and a {@code null} chunk with the reason, C's {@code p_error}, for
+     * a failed attempt. The real builders are stubs, so each constant's builder is swapped for a
+     * recording one and put back afterwards.
      *
      * <p>Function buildHandsItsArgumentsAndResultStraightThrough coded on 270102, commented in full on 270102.
      */
@@ -111,12 +115,13 @@ class BuilderTypeTest {
     void buildHandsItsArgumentsAndResultStraightThrough() throws ReflectiveOperationException {
         Field caveBuilder = BuilderType.class.getDeclaredField("caveBuilder");
         caveBuilder.setAccessible(true);
-        Chunk built = bareChunk();
+        CaveBuilderResult built = new CaveBuilderResult(bareChunk(), CaveGenerationResult.SUCCESS);
+        CaveBuilderResult failed = new CaveBuilderResult(null, CaveGenerationResult.CANNOT_PLACE_PLAYER);
 
         for (BuilderType type : BuilderType.values()) {
             Object original = caveBuilder.get(type);
             List<Object> seen = new ArrayList<>();
-            Chunk[] result = new Chunk[1];
+            CaveBuilderResult[] result = new CaveBuilderResult[1];
             CaveBuilder recorder = (Player player, int minHeight, int minWidth) -> {
                 seen.add(player);
                 seen.add(minHeight);
@@ -130,8 +135,10 @@ class BuilderTypeTest {
                 assertSame(built, type.build(null, 22, 66), type.getName());
                 assertEquals(Arrays.asList(null, 22, 66), seen, type.getName());
 
-                result[0] = null;
-                assertNull(type.build(null, 22, 66), type.getName());
+                result[0] = failed;
+                CaveBuilderResult handedOn = type.build(null, 22, 66);
+                assertNull(handedOn.chunk(), type.getName());
+                assertEquals(CaveGenerationResult.CANNOT_PLACE_PLAYER, handedOn.result(), type.getName());
             } finally {
                 caveBuilder.set(type, original);
             }

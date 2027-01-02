@@ -12,12 +12,11 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
 
-import uk.co.jackoftradesltd.middle.cave.Chunk;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 /**
@@ -38,7 +37,7 @@ public class MoriaBuilder implements CaveBuilder {
      * <p><b>Stub:</b> not yet implemented; always returns {@code null}.
      */
     @Override
-    public Chunk build(Player player, int minHeight, int minWidth) {
+    public BuilderType.CaveBuilderResult build(Player player, int minHeight, int minWidth) {
         return null;
     }
 }

@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
@@ -28,9 +28,18 @@ import uk.co.jackoftradesltd.middle.player.Player;
  * one with the name {@code dungeon_profile.txt} refers to it by, so the data file picks the
  * algorithm.
  *
- * <p>C passes a fourth argument, {@code const char **p_error}, which the builder points at a
- * constant string explaining why it gave up. That out-parameter has no place in Java, so the
- * failure reason is not currently reported anywhere — see the note on {@link #build}.
+ * <p>C passes a fourth argument, {@code const char **p_error}, which a failing builder normally
+ * points at a constant string explaining why it gave up. Java has no out-parameters, so
+ * {@link #build} returns the level and the reason together, as a
+ * {@link BuilderType.CaveBuilderResult}.
+ *
+ * <p>Every C builder except {@code town_gen} also reads the global {@code dun}, a
+ * {@code struct dun_data} that {@code cave_generate} in {@code generate.c} sets up afresh for each
+ * attempt. It holds the chosen profile, the quest and persistent-level flags, the stairs to join up
+ * with on neighbouring levels, and the working lists of rooms, doors and tunnels. It has no Java
+ * counterpart yet, and {@link #build} has no parameter for it.
+ *
+ * <p>Interface CaveBuilder coded before 270102, commented in full on 270102.
  *
  * @author Rowan Crowther
  */
@@ -42,15 +51,29 @@ public interface CaveBuilder {
      * ({@code town_gen}, {@code classic_gen}, {@code hard_centre_gen}, {@code gauntlet_gen})
      * document that they ignore them outright and produce a level of their own preferred size.
      *
-     * <p>Returning {@code null} means the attempt failed and the caller should try again —
-     * C's {@code cave_generate} retries up to 100 times before giving up. The reason for the
-     * failure is lost on the way out, where C recovers it from {@code p_error}; something will
-     * have to carry it once {@code cave_generate} is ported.
+     * <p>A successful build also places the player on the new level. In C, {@code town_gen} does
+     * this with {@code player_place} and the other builders with {@code new_player_spot}; if that
+     * finds no spot, the attempt fails.
      *
-     * @param player    the player the level is being built for
+     * <p>A result whose chunk is {@code null} means the attempt failed and the caller should try
+     * again; the result itself is never {@code null}. C's {@code cave_generate} makes at most 100
+     * attempts in all, then quits the game.
+     *
+     * <p>The caller never sees a failed level, so the builder must undo its side effects before
+     * reporting a failure: any artifact generated on the level goes back to being not created
+     * (C's {@code uncreate_artifacts}), and any monster placed on it is removed, which also takes it
+     * off its race's count (C's {@code wipe_mon_list}).
+     *
+     * <p>A failure also says why, as C does through {@code p_error}. {@code lair_gen} has one exit
+     * that sets no reason, which is
+     * {@link uk.co.jackoftradesltd.middle.cave.enums.CaveGenerationResult#NO_REASON_GIVEN} here.
+     *
+     * <p>Function build coded before 270102, commented in full on 270102.
+     *
+     * @param player    the player the level is being built for, and who is placed on it
      * @param minHeight the smallest acceptable level height, in grids
      * @param minWidth  the smallest acceptable level width, in grids
-     * @return the newly built level, or {@code null} if this attempt failed
+     * @return the newly built level, or a {@code null} chunk and the reason if this attempt failed
      */
-    Chunk build(Player player, int minHeight, int minWidth);
+    BuilderType.CaveBuilderResult build(Player player, int minHeight, int minWidth);
 }

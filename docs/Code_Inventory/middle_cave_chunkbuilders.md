@@ -219,31 +219,31 @@
 
 ### **`MoriaBuilder`** — *public class (top-level)*
   - Outline: Builds an Oangband-style moria level — the port of C's `moria_gen`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`MoriaBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Build a moria level, or report why this attempt failed.
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`TownBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/TownBuilder.java)
 
 ### **`TownBuilder`** — *public class (top-level)*
   - Outline: Builds the town — the port of C's `town_gen`.
-  - Coded: unstamped · Commented: unstamped
+  - Coded: before 270102 · Commented: unstamped
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked
   - [ ] Class javadoc created and checked
 ### **`TownBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
+  - Outline: Build the town.
+  - Coded: before 270102 · Commented: in full 270102
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

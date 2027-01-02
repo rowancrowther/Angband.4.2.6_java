@@ -86,8 +86,10 @@ public enum BuilderType {
     LAIR("lair", new LairBuilder()),
     /**
      * A gauntlet level, C's {@code gauntlet_gen} in {@code gen-cave.c}: two separate caverns with
-     * an unmappable labyrinth between them. There is no teleporting, and the side the player
-     * starts on has only up staircases. C ignores the requested minimum size for it.
+     * an unmappable labyrinth between them. Teleporting is restricted in the left cavern and the
+     * labyrinth, but not in the right cavern. The player starts on the left, where the staircases
+     * go up, or on the right if they arrived by an up staircase. C ignores the requested minimum
+     * size for it.
      *
      * <p>Constant GAUNTLET coded before 270102, commented in full on 270102.
      */

@@ -17,27 +17,50 @@
 
 package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
 
+import uk.co.jackoftradesltd.middle.cave.enums.CaveGenerationResult;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 /**
  * Builds a gauntlet level — the port of C's {@code gauntlet_gen}.
  *
- * <p>Two separate caverns with an unmappable labyrinth between them. The level is deliberately
- * hard to leave: teleport is disabled, and the side the player starts on has only up staircases,
- * so the labyrinth has to be crossed to go deeper. Ignores the requested minimum height and width.
+ * <p>Two separate caverns with an unmappable labyrinth between them. Up staircases are placed in
+ * the left cavern and down staircases in the right (on the deepest level of all, C makes those go
+ * up too). The left cavern and the labyrinth are marked as no-teleport squares; the right cavern is
+ * not.
  *
- * <p><b>Stub:</b> not yet implemented; returns {@code null}.
+ * <p>The player normally starts in the left cavern, and has to cross the labyrinth to reach the
+ * down staircases. A player who arrived by an up staircase starts in the right cavern instead, and
+ * has to cross the labyrinth to reach the up staircases.
+ *
+ * <p>Ignores the requested minimum height and width.
+ *
+ * <p><b>Stub:</b> not yet implemented; {@link #build} reports every attempt as failed.
+ *
+ * <p>Class GauntletBuilder coded before 270102.
  *
  * @author Rowan Crowther
  */
 public class GauntletBuilder implements CaveBuilder {
     /**
-     * {@inheritDoc}
+     * Build a gauntlet level, or report why this attempt failed.
      *
-     * <p><b>Stub:</b> not yet implemented; always returns {@code null}.
+     * <p>{@inheritDoc}
+     *
+     * <p><b>Stub:</b> not yet implemented; always returns a {@code null} chunk with
+     * {@link CaveGenerationResult#NO_REASON_GIVEN}. That reason is a placeholder, as C's
+     * {@code gauntlet_gen} always says why it failed:
+     * {@link CaveGenerationResult#NO_PERSISTENT_GAUNTLET},
+     * {@link CaveGenerationResult#GAUNTLET_LABYRINTH_NOT_GENERATED},
+     * {@link CaveGenerationResult#LEFT_CAVERN_NOT_GENERATED},
+     * {@link CaveGenerationResult#RIGHT_CAVERN_NOT_GENERATED},
+     * {@link CaveGenerationResult#CANNOT_OPEN_LABYRINTH_ENTRANCE} or
+     * {@link CaveGenerationResult#CANNOT_PLACE_PLAYER}.
+     *
+     * <p>Function build coded before 270102, updated on 270102 to return a result rather than
+     * {@code null}.
      */
     @Override
     public BuilderType.CaveBuilderResult build(Player player, int minHeight, int minWidth) {
-        return null;
+        return new BuilderType.CaveBuilderResult(null, CaveGenerationResult.NO_REASON_GIVEN);
     }
 }

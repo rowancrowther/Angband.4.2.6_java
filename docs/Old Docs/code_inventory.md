@@ -4432,7 +4432,7 @@
 
 **class `CharSheetConfig`** — class Javadoc: ✔ · type stamp: on 260925
 
-- Fields (8/8 documented): ✔ `stat_mod_entries`, `resRegions`, `resistsByRegion`, `nResistsByRegion`, `nStatModEntries`, `resCols`, `resRows`, `resNLabel`
+- Fields (8/8 documented): ✔ `statModEntries`, `resRegions`, `resistsByRegion`, `nResistsByRegion`, `nStatModEntries`, `resCols`, `resRows`, `resNLabel`
 
 | Function | Ported (coded) | Javadoc |
 |---|---|---|

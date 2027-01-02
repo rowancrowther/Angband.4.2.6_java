@@ -62,9 +62,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>C's check has exactly two outcomes to prove: no config at all fails outright, and an
  * existing config fails the moment its cached {@code res_cols} stops matching
- * {@code res_nlabel + 1 + player->body.count}. Both fields and the method itself are private, so
- * every test reaches them by reflection rather than through a port-provided setter that does not
- * exist.
+ * {@code res_nlabel + 1 + player->body.count}. The method and
+ * {@link UIPlayer}'s {@code cachedConfig} field are private, so the tests reach those two by
+ * reflection; the two figures go in through {@link CharSheetConfig}'s setters.
  *
  * <p>The interesting case is a body-count change after the layout was cached, standing in for a
  * race switch mid-game. The humanoid body from
@@ -72,7 +72,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * ordinary-path tests; the staleness test swaps that for a differently-sized body once a config
  * has already been cached against the original.
  *
- * <p>Class UIPlayerTest coded on 260911, commented in full on 260911, comment updated on 270101.
+ * <p>Class UIPlayerTest coded on 260911, commented in full on 260911, comment updated on 270102.
  *
  * @author Rowan Crowther
  */
@@ -130,16 +130,11 @@ class UIPlayerTest {
      * @param resNLabel the cached label width
      * @param resCols   the cached resistance-panel column count
      * @return the config
-     * @throws Exception if a field cannot be reached
      */
-    private CharSheetConfig configWith(int resNLabel, int resCols) throws Exception {
+    private CharSheetConfig configWith(int resNLabel, int resCols) {
         CharSheetConfig config = new CharSheetConfig();
-        Field nLabelField = CharSheetConfig.class.getDeclaredField("resNLabel");
-        nLabelField.setAccessible(true);
-        nLabelField.set(config, resNLabel);
-        Field colsField = CharSheetConfig.class.getDeclaredField("resCols");
-        colsField.setAccessible(true);
-        colsField.set(config, resCols);
+        config.setResNLabel(resNLabel);
+        config.setResCols(resCols);
         return config;
     }
 
@@ -520,7 +515,7 @@ class UIPlayerTest {
 
         /**
          * Builds a UI entry carrying {@code categories}, with its shortened label at index 4 (the
-         * slot {@code getUIEntryLabel} reads for the resistance panel's fixed {@code resNlabel} of
+         * slot {@code getUIEntryLabel} reads for the resistance panel's fixed {@code resNLabel} of
          * 6) set to {@code shortLabel}.
          *
          * @param shortLabel the four-index shortened-label text
@@ -573,8 +568,8 @@ class UIPlayerTest {
         }
 
         /**
-         * Reads {@link CharSheetConfig}'s private {@code nStatModEntries} field, which has no
-         * public getter.
+         * Reads {@link CharSheetConfig}'s {@code nStatModEntries} field, which is package-private
+         * with no getter, so this package cannot reach it directly.
          *
          * @param config the config to read
          * @return how many stat-modifier entries it holds
@@ -624,10 +619,10 @@ class UIPlayerTest {
                 assertEquals(config.getResCols(), config.getResRegion(region).getWidth());
             }
 
-            assertEquals(3, config.getnResistsByRegion(0));
-            assertEquals(1, config.getnResistsByRegion(1));
-            assertEquals(0, config.getnResistsByRegion(2));
-            assertEquals(1, config.getnResistsByRegion(3));
+            assertEquals(3, config.getNResistsByRegion(0));
+            assertEquals(1, config.getNResistsByRegion(1));
+            assertEquals(0, config.getNResistsByRegion(2));
+            assertEquals(1, config.getNResistsByRegion(3));
 
             assertEquals(3, config.getResRows());
             for (int region = 0; region < 4; region++) {
@@ -685,7 +680,7 @@ class UIPlayerTest {
             invoke();
             CharSheetConfig config = cachedConfig();
 
-            assertEquals(13, config.getnResistsByRegion(0));
+            assertEquals(13, config.getNResistsByRegion(0));
             assertEquals(13, config.getResRows());
             assertEquals(15, config.getResRegion(0).getPageRows());
         }
@@ -713,7 +708,7 @@ class UIPlayerTest {
 
                 invoke();
 
-                assertEquals(13, cachedConfig().getnResistsByRegion(0), count + " entries");
+                assertEquals(13, cachedConfig().getNResistsByRegion(0), count + " entries");
             }
         }
 
@@ -732,7 +727,7 @@ class UIPlayerTest {
 
             invoke();
 
-            assertEquals(0, cachedConfig().getnResistsByRegion(0));
+            assertEquals(0, cachedConfig().getNResistsByRegion(0));
         }
     }
 

@@ -1100,7 +1100,7 @@ public class UIPlayer {
      * display label via {@link #getUIEntryLabel} with a trailing {@code ":"} appended — standing
      * in for C's separate {@code get_ui_entry_label} plus {@code text_mbstowcs} call that writes
      * the colon over the terminating null in the last slot of the entry's own six-character label
-     * buffer. With {@code resNlabel} of 6, {@link #getUIEntryLabel} yields five characters, so the
+     * buffer. With {@code resNLabel} of 6, {@link #getUIEntryLabel} yields five characters, so the
      * stored label is those five plus {@code ":"}, six in all. {@link CharSheetConfig}'s resist
      * storage, keyed by (region, entry-within-region), is the Java form of C's
      * {@code resists_by_region[i][j]} — an array of pointers, each to a separately-sized array of
@@ -1113,7 +1113,7 @@ public class UIPlayer {
      *
      * <p>C's {@code initialize_ui_entry_iterator}/{@code release_ui_entry_iterator} pairing has no
      * explicit release here: {@link UIEntryCode#initializeUIEntryIterator} returns an ordinary
-     * object that is simply dropped once the pass is done. {@code resNlabel} is fixed at 6 and
+     * object that is simply dropped once the pass is done. {@code resNLabel} is fixed at 6 and
      * {@code resCols} is derived from it plus one and the body part count from
      * {@link PlayerEventStatusUpdate#getPlayerCharSheetView()}, which is exactly the sum
      * {@link #haveValidCharSheetConfig()} later re-derives to detect a stale layout.
@@ -1121,7 +1121,8 @@ public class UIPlayer {
      * <p>Called from {@link #displayPlayer(PlayerDisplayMode)} whenever
      * {@link #haveValidCharSheetConfig()} reports no usable layout.
      *
-     * <p>Method configureCharSheet coded before 260925, commented in full on 260929.
+     * <p>Method configureCharSheet coded before 260925, commented in full on 260929, comment updated on
+     * 270102.
      */
     private void configureCharSheet() {
         String[] regionCategories = {"resistances", "abilities", "hindrances", "modifiers"};
@@ -1138,7 +1139,7 @@ public class UIPlayer {
             cachedConfig.setStatModEntry(index, uiIter.advance());
         }
 
-        cachedConfig.setResNlabel(6);
+        cachedConfig.setResNLabel(6);
         cachedConfig.setResCols(cachedConfig.getResNLabel() + 1
                 + PlayerEventStatusUpdate.getPlayerCharSheetView().bodyCount());
         cachedConfig.setResRows(0);
@@ -1157,7 +1158,7 @@ public class UIPlayer {
             if (num + 2 + cachedConfig.getResRegion(index).getRow() > 22) {
                 num = 20 - cachedConfig.getResRegion(index).getRow();
             }
-            cachedConfig.setnResistsByRegion(index, num);
+            cachedConfig.setNResistsByRegion(index, num);
             for (int iterIndex = 0; iterIndex < num; iterIndex++) {
                 UIEntry uiEntry = uiIter.advance();
 
@@ -1168,8 +1169,8 @@ public class UIPlayer {
                 cachedConfig.getResistsByRegion(index, iterIndex).setLabel(label);
             }
 
-            if (cachedConfig.getResRows() < cachedConfig.getnResistsByRegion(index)) {
-                cachedConfig.setResRows(cachedConfig.getnResistsByRegion(index));
+            if (cachedConfig.getResRows() < cachedConfig.getNResistsByRegion(index)) {
+                cachedConfig.setResRows(cachedConfig.getNResistsByRegion(index));
             }
         }
 

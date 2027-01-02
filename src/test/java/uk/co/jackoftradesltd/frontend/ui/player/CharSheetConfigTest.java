@@ -12,13 +12,16 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.player;
 
 import org.junit.jupiter.api.Test;
+import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.ui.output.OutputRegion;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code res_cols = res_nlabel + 1 + body.count}, region {@code col = i * (res_cols + 1)},
  * {@code row = 2 + STAT_MAX}, {@code width = res_cols}, {@code page_rows = res_rows + 2}.
  *
- * <p>Class CharSheetConfigTest coded on 260929, commented in full on 260929.
+ * <p>Class CharSheetConfigTest coded on 260929, updated on 270102, commented in full on 270102.
  */
 class CharSheetConfigTest {
 
@@ -46,12 +49,12 @@ class CharSheetConfigTest {
             assertEquals(0, region.getWidth());
             assertEquals(0, region.getPageRows());
             assertNull(config.getResistsByRegion(i, 0));
-            assertEquals(0, config.getnResistsByRegion(i));
+            assertEquals(0, config.getNResistsByRegion(i));
         }
         assertEquals(0, config.getResCols());
         assertEquals(0, config.getResRows());
         assertEquals(0, config.getResNLabel());
-        assertNull(config.stat_mod_entries);
+        assertNull(config.statModEntries);
     }
 
     /**
@@ -71,43 +74,40 @@ class CharSheetConfigTest {
     }
 
     /**
-     * Same layout arithmetic as configure_char_sheet, for a body with 12 slots.
+     * Every layout field gives back what was put in it. The figures are C's for a twelve-slot body;
+     * {@code UIPlayerTest} checks the arithmetic that produces them.
+     *
+     * <p>Function layoutFieldsHoldWhatTheyAreGiven coded on 260929, updated on 270102 to use plain
+     * figures, commented in full on 270102.
      */
     @Test
-    void layoutArithmeticMatchesC() {
+    void layoutFieldsHoldWhatTheyAreGiven() {
         CharSheetConfig config = new CharSheetConfig();
-        final int statMax = 5;
-        final int bodyCount = 12;
+        int[] cols = {0, 20, 40, 60};
+        int[] counts = {7, 12, 3, 11};
 
-        config.setResNlabel(6);
-        config.setResCols(config.getResNLabel() + 1 + bodyCount);
-        assertEquals(6, config.getResNLabel());
-        assertEquals(19, config.getResCols());
-
-        int[] counts = {7, 12, 3, 12};
-        config.setResRows(0);
+        config.setResNLabel(6);
+        config.setResCols(19);
+        config.setResRows(12);
         for (int i = 0; i < 4; i++) {
             OutputRegion region = config.getResRegion(i);
-            region.setCol(i * (config.getResCols() + 1));
-            region.setRow(2 + statMax);
-            region.setWidth(config.getResCols());
-            config.setnResistsByRegion(i, counts[i]);
-            if (config.getResRows() < config.getnResistsByRegion(i)) {
-                config.setResRows(config.getnResistsByRegion(i));
-            }
-        }
-        for (int i = 0; i < 4; i++) {
-            config.getResRegion(i).setPageRows(config.getResRows() + 2);
+            region.setCol(cols[i]);
+            region.setRow(7);
+            region.setWidth(19);
+            region.setPageRows(14);
+            config.setNResistsByRegion(i, counts[i]);
         }
 
+        assertEquals(6, config.getResNLabel());
+        assertEquals(19, config.getResCols());
         assertEquals(12, config.getResRows());
-        int[] expectedCols = {0, 20, 40, 60};
         for (int i = 0; i < 4; i++) {
-            assertEquals(expectedCols[i], config.getResRegion(i).getCol());
-            assertEquals(7, config.getResRegion(i).getRow());
-            assertEquals(19, config.getResRegion(i).getWidth());
-            assertEquals(14, config.getResRegion(i).getPageRows());
-            assertEquals(counts[i], config.getnResistsByRegion(i));
+            OutputRegion region = config.getResRegion(i);
+            assertEquals(cols[i], region.getCol());
+            assertEquals(7, region.getRow());
+            assertEquals(19, region.getWidth());
+            assertEquals(14, region.getPageRows());
+            assertEquals(counts[i], config.getNResistsByRegion(i));
         }
     }
 
@@ -117,11 +117,11 @@ class CharSheetConfigTest {
     @Test
     void resistCountsAreIndependentPerRegion() {
         CharSheetConfig config = new CharSheetConfig();
-        config.setnResistsByRegion(1, 9);
-        assertEquals(0, config.getnResistsByRegion(0));
-        assertEquals(9, config.getnResistsByRegion(1));
-        assertEquals(0, config.getnResistsByRegion(2));
-        assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.getnResistsByRegion(4));
+        config.setNResistsByRegion(1, 9);
+        assertEquals(0, config.getNResistsByRegion(0));
+        assertEquals(9, config.getNResistsByRegion(1));
+        assertEquals(0, config.getNResistsByRegion(2));
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.getNResistsByRegion(4));
     }
 
     /**
@@ -168,36 +168,136 @@ class CharSheetConfigTest {
         CharSheetConfig config = new CharSheetConfig();
         config.setNStatModEntries(5);
         config.initStatModEntries(5);
-        assertEquals(5, config.stat_mod_entries.length);
+        assertEquals(5, config.statModEntries.length);
         assertEquals(5, config.nStatModEntries);
         for (int i = 0; i < 5; i++) {
-            assertNull(config.stat_mod_entries[i]);
+            assertNull(config.statModEntries[i]);
             config.setStatModEntry(i, null);
         }
     }
 
     /**
-     * Zero is a legitimate count (C: mem_alloc(0)); any store is then out of range and ignored.
+     * Zero is a legitimate count (C: mem_alloc(0)); any store is then out of range and throws.
      */
     @Test
     void statModEntriesZeroLength() {
         CharSheetConfig config = new CharSheetConfig();
         config.initStatModEntries(0);
-        assertEquals(0, config.stat_mod_entries.length);
-        config.setStatModEntry(0, null);
-        assertEquals(0, config.stat_mod_entries.length);
+        assertEquals(0, config.statModEntries.length);
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.setStatModEntry(0, null));
     }
 
     /**
-     * Java deviation from C: an index at or past the end is ignored, not written.
+     * An index outside the array throws, on either side; the same store in C writes out of bounds.
      */
     @Test
-    void setStatModEntryIgnoresOutOfRangeIndex() {
+    void setStatModEntryThrowsOutsideTheArray() {
         CharSheetConfig config = new CharSheetConfig();
         config.initStatModEntries(2);
-        config.setStatModEntry(2, null);
-        config.setStatModEntry(99, null);
-        assertEquals(2, config.stat_mod_entries.length);
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.setStatModEntry(2, null));
+        assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.setStatModEntry(-1, null));
+    }
+
+    /**
+     * Each stat-modifier entry lands in the slot it was given, as C's
+     * {@code stat_mod_entries[i] = ...} does.
+     *
+     * <p>Function setStatModEntryStoresEachEntryInItsSlot coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void setStatModEntryStoresEachEntryInItsSlot() {
+        CharSheetConfig config = new CharSheetConfig();
+        UIEntry first = entry("first");
+        UIEntry second = entry("second");
+        config.initStatModEntries(3);
+
+        config.setStatModEntry(0, first);
+        config.setStatModEntry(1, second);
+
+        assertSame(first, config.statModEntries[0]);
+        assertSame(second, config.statModEntries[1]);
+        assertNull(config.statModEntries[2]);
+    }
+
+    /**
+     * C declares {@code res_regions[4]}, {@code resists_by_region[4]} and
+     * {@code n_resist_by_region[4]}, so 0 to 3 are the only regions there are.
+     *
+     * <p>Function onlyFourRegionsExist coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void onlyFourRegionsExist() {
+        CharSheetConfig config = new CharSheetConfig();
+        CharSheetResist resist = new CharSheetResist(null);
+        for (int index : new int[]{-1, 4}) {
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.getResRegion(index));
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.getResistsByRegion(index, 0));
+            assertThrows(ArrayIndexOutOfBoundsException.class,
+                    () -> config.setResistsByRegion(index, 0, resist));
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.getNResistsByRegion(index));
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> config.setNResistsByRegion(index, 1));
+        }
+    }
+
+    /**
+     * C writes straight into {@code cached_config->res_regions[i]}, so what is set on the region
+     * handed out must still be there the next time it is asked for.
+     *
+     * <p>Function getResRegionHandsOutTheRegionItself coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void getResRegionHandsOutTheRegionItself() {
+        CharSheetConfig config = new CharSheetConfig();
+        OutputRegion region = config.getResRegion(3);
+        region.setPageRows(15);
+
+        assertSame(region, config.getResRegion(3));
+        assertEquals(15, config.getResRegion(3).getPageRows());
+    }
+
+    /**
+     * C stores {@code n_stat_mod_entries} and allocates {@code stat_mod_entries} in separate
+     * statements, so setting the count allocates nothing.
+     *
+     * <p>Function setNStatModEntriesDoesNotAllocate coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void setNStatModEntriesDoesNotAllocate() {
+        CharSheetConfig config = new CharSheetConfig();
+        config.setNStatModEntries(5);
+
+        assertEquals(5, config.nStatModEntries);
+        assertNull(config.statModEntries);
+    }
+
+    /**
+     * A count is never negative in C; if one were, {@code mem_alloc} would be asked for a huge
+     * block and quit. Java throws.
+     *
+     * <p>Function initStatModEntriesRejectsANegativeCount coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void initStatModEntriesRejectsANegativeCount() {
+        CharSheetConfig config = new CharSheetConfig();
+        assertThrows(NegativeArraySizeException.class, () -> config.initStatModEntries(-1));
+    }
+
+    /**
+     * Builds a UI entry with only its name and label filled in.
+     *
+     * <p>Function entry coded on 270102, commented in full on 270102.
+     *
+     * @param name the entry's name, used for its label too
+     * @return the entry
+     */
+    private UIEntry entry(String name) {
+        return new UIEntry(name, null, null, null, null, null, List.of(), 0, null, null,
+                "desc", name, null, null);
     }
 
     /**
@@ -210,30 +310,16 @@ class CharSheetConfigTest {
     }
 
     /**
-     * Re-initialising discards the previous array.
+     * Re-initializing discards the previous array.
      */
     @Test
     void initStatModEntriesReplacesArray() {
         CharSheetConfig config = new CharSheetConfig();
         config.initStatModEntries(3);
-        var first = config.stat_mod_entries;
+        var first = config.statModEntries;
         config.initStatModEntries(5);
-        assertNotSame(first, config.stat_mod_entries);
-        assertEquals(5, config.stat_mod_entries.length);
-    }
-
-    /**
-     * setResRegion swaps the reference; the getter then returns the new object.
-     */
-    @Test
-    void setResRegionReplacesReference() {
-        CharSheetConfig config = new CharSheetConfig();
-        OutputRegion old = config.getResRegion(1);
-        OutputRegion replacement = new OutputRegion(20, 7, 19, 14);
-        config.setResRegion(1, replacement);
-        assertSame(replacement, config.getResRegion(1));
-        assertNotSame(old, config.getResRegion(1));
-        assertEquals(20, config.getResRegion(1).getCol());
+        assertNotSame(first, config.statModEntries);
+        assertEquals(5, config.statModEntries.length);
     }
 
     /**

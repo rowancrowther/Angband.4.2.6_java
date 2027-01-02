@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.player;
@@ -25,7 +25,7 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
  *
  * <p>C's {@code label} is a fixed six-character buffer, filled by {@code get_ui_entry_label} and
  * then overwritten at its last slot with a colon by a separate {@code text_mbstowcs} call, both
- * in {@code ui-player.c}, function {@code init_char_sheet_config()}; the Java port builds that
+ * called from {@code configure_char_sheet} in {@code ui-player.c}; the Java port builds that
  * same content plus colon as a single {@link String} before storing it here (see
  * {@code UIPlayer.java}), so {@link #label} needs no fixed width or separate colon slot.
  *
@@ -33,7 +33,8 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
  * {@link CharSheetConfig} (C's {@code resists_by_region}), and the panel-drawing code reads
  * {@link #entry} to pick the renderer and {@link #label} to draw the row heading.
  *
- * <p>Class CharSheetResist coded on 260925, commented in full on 260929.
+ * <p>Class CharSheetResist coded on 260925, commented in full on 260929, comment updated on
+ * 270102.
  *
  * @author Rowan Crowther
  */

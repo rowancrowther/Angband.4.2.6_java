@@ -53,7 +53,13 @@ import java.util.List;
  * <p>The two private methods, {@link #finalPass(List)} and {@link #fillOutShortened(UIEntry)}, are
  * the Java form of C's {@code finish_parse_ui_entry} and {@code fill_out_shortened}
  * ({@code ui-entry.c}). C's {@code finish_parse_ui_entry_renderer} has no method here: its backend
- * defaulting is done by {@code UIEntryRendererAssembler}.
+ * defaulting is done by {@code UIEntryRendererAssembler}, and its lookup of each
+ * {@code combined-renderer:} name has no counterpart, as that directive is not parsed.
+ *
+ * <p>C's {@code parse_file} ({@code datafile.c}) opens a customised copy of each file in the user
+ * directory first, and reads the gamedata copy only when there is none. The loaders here pass the
+ * gamedata path alone, so a copy in the user directory is not read; this is parked until the user
+ * directory is set up.
  *
  * <p>Every error is fatal, as in C, where {@code parse_file} returns an error for a missing file or
  * a bad line and {@code run_parser} (both {@code datafile.c}) then quits. Each loader catches
@@ -61,12 +67,14 @@ import java.util.List;
  * grammar or lexer error
  * ({@code ParseCancellationException}) and a record the assembler refuses
  * ({@code DataFileParseException}) all stop the load. Nothing is registered from a file that fails.
- * There is no check on the number of records: a file the grammar accepts with no records registers
- * an empty list.
+ * There is no check on the number of records, as in C. A {@code ui_entry_renderer.txt} or
+ * {@code ui_entry_base.txt} with no records registers an empty list; a {@code ui_entry.txt} with none
+ * registers the base entries alone, as C's one {@code entries[]} still holds them.
  *
  * <p>Class UIDataLoader coded before 260916, commented in full on 261102, failure paragraph
  * rewritten on 261104 for the removal of the soft-error path, and corrected on 270101 for how C
- * quits on a missing file.
+ * quits on a missing file and on 270102 for a file with no records, the user-directory copy and the
+ * {@code combined-renderer:} lookup.
  *
  * @author Rowan Crowther
  */
@@ -97,17 +105,22 @@ public class UIDataLoader {
      * {@link #loadUIEntryBases()} left there.
      *
      * <p>Function loadUIEntries coded before 260916, commented in full on 261102, updated on 261104
-     * for the removal of the soft-error path.
+     * for the removal of the soft-error path and on 270102 for the exceptions.
      *
-     * @throws IOException if an IO error occurs while reading the file
+     * @throws IOException if {@code ui_entry.txt} is missing or cannot be read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file holds a syntax error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if {@code UIEntryAssembler} refuses a record
+     * @throws NullPointerException if {@link #loadUIEntryBases()} has not run
+     * @throws IllegalArgumentException if a record has a {@code renderer:} line and
+     *                                  {@link #loadUIEntryRenderers()} has not run
      */
     public static void loadUIEntries() throws IOException {
-        UIEntryReader parser = new UIEntryReader();
+        UIEntryReader reader = new UIEntryReader();
         String filename = AngbandDirs.ANGBAND_DIRS.GAMEDATA.getPath() + "ui_entry.txt";
         ParseResult<UIEntry> result;
 
         try {
-            result = parser.parseWithResults(filename);
+            result = reader.parseWithResults(filename);
             
             UIRegistry.setUIEntries(finalPass(result.items()));
         } catch (Exception e) {
@@ -117,8 +130,9 @@ public class UIDataLoader {
     }
 
     /**
-     * Load the UI entry bases from {@code ui_entry_base.txt} into {@link UIRegistry}. Must run
-     * before {@link #loadUIEntries()}, whose records may name these bases as their {@code template:}. Corresponds
+     * Load the UI entry bases from {@code ui_entry_base.txt} into {@link UIRegistry}. Must run after
+     * {@link #loadUIEntryRenderers()}, as each base looks up its {@code renderer:} there, and before
+     * {@link #loadUIEntries()}, whose records may name these bases as their {@code template:}. Corresponds
      * to the first half of C's {@code run_parse_ui_entry} ({@code ui-entry.c}), which parses
      * {@code ui_entry_base.txt} and then ORs {@code ENTRY_FLAG_TEMPLATE_ONLY} into every entry so far;
      * in Java that flagging happens in {@code UIEntryBaseAssembler} as each record is parsed, and the
@@ -134,9 +148,14 @@ public class UIDataLoader {
      * file, as in C, where {@code finish_parse_ui_entry} runs once, after {@code ui_entry.txt}.
      *
      * <p>Function loadUIEntryBases coded before 260916, commented in full on 261102, updated on
-     * 261104 for the removal of the soft-error path.
+     * 261104 for the removal of the soft-error path and on 270102 for the load order and the
+     * exceptions.
      *
-     * @throws IOException an IO error occurred during parsing
+     * @throws IOException if {@code ui_entry_base.txt} is missing or cannot be read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file holds a syntax error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if {@code UIEntryBaseAssembler} refuses a record
+     * @throws IllegalArgumentException if the file holds a record and {@link #loadUIEntryRenderers()}
+     *                                  has not run
      */
     public static void loadUIEntryBases() throws IOException {
         UIEntryBaseReader reader = new UIEntryBaseReader();
@@ -153,7 +172,8 @@ public class UIDataLoader {
 
     /**
      * Load the UI entry renderers from {@code ui_entry_renderer.txt} into {@link UIRegistry}. Must
-     * run before {@link #loadUIEntries()}, which resolves each entry to one of these renderers.
+     * run before both {@link #loadUIEntryBases()} and {@link #loadUIEntries()}, which look up the
+     * {@code renderer:} names in their files among these renderers.
      * Corresponds to {@code run_parse_ui_entry_renderer} in {@code ui-entry-renderers.c}, which is
      * just {@code parse_file} on {@code ui_entry_renderer.txt}.
      * <p>
@@ -161,9 +181,12 @@ public class UIDataLoader {
      * <em>rethrows</em>, for the same reason as the bases above.
      *
      * <p>Function loadUIEntryRenderers coded before 260916, commented in full on 261102, updated on
-     * 261104 for the removal of the soft-error path.
+     * 261104 for the removal of the soft-error path and on 270102 for the load order and the
+     * exceptions.
      *
-     * @throws IOException an error occurred during the parsing - log it and rethrow it
+     * @throws IOException if {@code ui_entry_renderer.txt} is missing or cannot be read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file holds a syntax error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if {@code UIEntryRendererAssembler} refuses a record
      */
     public static void loadUIEntryRenderers() throws IOException {
         UIEntryRendererReader reader = new UIEntryRendererReader();
@@ -217,6 +240,8 @@ public class UIDataLoader {
                 entry.setLabel(name);
             }
 
+            // Must follow the label fill above: an entry with no label: line takes its shortened labels
+            // from its name, as in C's finish_parse_ui_entry (ui-entry.c).
             fillOutShortened(entry);
 
             for (UIEntryCategory category : entry.getCategories()) {

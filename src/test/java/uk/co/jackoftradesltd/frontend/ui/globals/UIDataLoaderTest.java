@@ -17,35 +17,49 @@
 
 package uk.co.jackoftradesltd.frontend.ui.globals;
 
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import uk.co.jackoftradesltd.channel.directories.AngbandDirs;
 import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.enums.StatElemType;
+import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.utils.Flag;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 
+import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for the private finishing steps {@link UIDataLoader} still owns -
- * {@code finalPass} and {@code fillOutShortened} - checked against the C
- * original's whole-file finishing loop ({@code finish_parse_ui_entry} in
- * {@code ui-entry.c}).
+ * Unit tests for {@link UIDataLoader}: its private finishing steps, {@code finalPass} and
+ * {@code fillOutShortened}, checked against the C original's whole-file finishing loop
+ * ({@code finish_parse_ui_entry} in {@code ui-entry.c}), and what its three public loaders register,
+ * or leave alone when a file fails.
  *
  * <p>The base-to-placeholder-entry conversion (C's {@code run_parse_ui_entry} post-base-file
  * {@code ENTRY_FLAG_TEMPLATE_ONLY} pass, in {@code ui-entry.c}) lives in
  * {@code UIEntryBaseAssembler.parseEachEntry}, which {@code UIEntryBaseAssemblerTest} exercises.
- * The one thing pinned here is that {@link UIDataLoader#loadUIEntryBases()} registers what that
- * assembler returns, since the assembler no longer does.
+ * Pinned here is that {@link UIDataLoader#loadUIEntryBases()} registers what that assembler returns,
+ * since the assembler no longer does.
  *
- * <p>{@code finalPass} and {@code fillOutShortened} are private and static, so
- * each test reaches them through reflection rather than the public
- * {@code loadUIEntries()}, which would otherwise require a real gamedata file
- * and a fully populated {@link UIRegistry} just to reach this logic.
+ * <p>{@code finalPass} and {@code fillOutShortened} are private and static, so most of their tests
+ * reach them through reflection, on entries built by hand.
+ * {@link #loadUIEntriesRegistersFinishedEntries()} is the one that goes through the public
+ * {@code loadUIEntries()} and the shipped files.
+ *
+ * <p>Class UIDataLoaderTest coded before 270102, updated on 270102 for the tests of the public loaders
+ * and of files with no records.
  *
  * @author Rowan Crowther
  */
@@ -83,6 +97,249 @@ class UIDataLoaderTest {
             assertNotNull(first, "the first base record should be registered");
             assertTrue(first.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY));
         } finally {
+            UIRegistry.setUIEntryRenderers(savedRenderers);
+            UIRegistry.setUIEntries(savedEntries);
+        }
+    }
+
+    /**
+     * C's {@code finish_parse_ui_entry} runs over every entry of both files, once
+     * {@code ui_entry.txt} is in. The expected values come from the shipped files:
+     * <ul>
+     *   <li>the base {@code good_flag_ui_compact_0} has no {@code label:}, so it takes its name;</li>
+     *   <li>{@code resist_ui_compact_0<POIS>} sets {@code label:Poison} and {@code label5:Pois}. Its
+     *       priority is {@code negative_index} of poison, which is row 4 of
+     *       {@code list-elements.h} counted from 0, and no category sets its own;</li>
+     *   <li>{@code pblind_ui_compact_0} has {@code priority:-1}, which its template's three categories
+     *       take.</li>
+     * </ul>
+     *
+     * <p>Function loadUIEntriesRegistersFinishedEntries coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void loadUIEntriesRegistersFinishedEntries() throws Exception {
+        List<UIEntryRenderer> savedRenderers = safely(UIRegistry::getUIEntryRenderers);
+        List<UIEntry> savedEntries = safely(UIRegistry::getUIEntries);
+        try {
+            UIDataLoader.loadUIEntryRenderers();
+            UIDataLoader.loadUIEntryBases();
+            assertEquals("", UIRegistry.getUIEntry("good_flag_ui_compact_0").getLabel(),
+                    "nothing is finished until ui_entry.txt is in");
+
+            UIDataLoader.loadUIEntries();
+
+            UIEntry base = UIRegistry.getUIEntry("good_flag_ui_compact_0");
+            assertEquals("good_flag_ui_compact_0", base.getLabel());
+            assertEquals("good_", base.getShortenedLabel(4));
+
+            UIEntry poison = UIRegistry.getUIEntry("resist_ui_compact_0<POIS>");
+            assertEquals("Poison", poison.getLabel());
+            assertEquals("Po", poison.getShortenedLabel(1));
+            assertEquals("Pois", poison.getShortenedLabel(4));
+            assertEquals("Poison", poison.getShortenedLabel(9));
+            assertCategoriesAllHavePriority(-4, 3, poison);
+
+            assertCategoriesAllHavePriority(-1, 3, UIRegistry.getUIEntry("pblind_ui_compact_0"));
+        } finally {
+            UIRegistry.setUIEntryRenderers(savedRenderers);
+            UIRegistry.setUIEntries(savedEntries);
+        }
+    }
+
+    /**
+     * Checks that an entry has {@code count} categories, each set and each at {@code priority}.
+     *
+     * <p>Function assertCategoriesAllHavePriority coded on 270102, commented in full on 270102.
+     */
+    private static void assertCategoriesAllHavePriority(int priority, int count, UIEntry entry) {
+        assertEquals(count, entry.getCategories().size(), entry.getName());
+        for (UIEntryCategory category : entry.getCategories()) {
+            assertTrue(category.isPrioritySet(), entry.getName() + " " + category.getName());
+            assertEquals(priority, category.getPriority(), entry.getName() + " " + category.getName());
+        }
+    }
+
+    /**
+     * A loader call, which may throw the checked {@link IOException}.
+     *
+     * <p>Interface Loader coded on 270102, commented in full on 270102.
+     */
+    @FunctionalInterface
+    private interface Loader {
+        void load() throws IOException;
+    }
+
+    /**
+     * One loader, the file it reads, and a record of that file the grammar takes and the assembler
+     * refuses.
+     *
+     * <p>Record FailureCase coded on 270102, commented in full on 270102.
+     *
+     * @param file          the data file's name
+     * @param loader        the loader call
+     * @param refusedRecord text that parses but does not assemble
+     */
+    private record FailureCase(String file, Loader loader, String refusedRecord) {
+        @Override
+        public String toString() {
+            return file;
+        }
+    }
+
+    /**
+     * The three loaders. In C an unknown {@code renderer:} is {@code PARSE_ERROR_INVALID_VALUE}
+     * ({@code parse_entry_renderer} in {@code ui-entry.c}), and so is an unknown {@code sign:}
+     * ({@code parse_renderer_sign} in {@code ui-entry-renderers.c}).
+     *
+     * <p>Function loaders coded on 270102, commented in full on 270102.
+     */
+    static Stream<FailureCase> loaders() {
+        return Stream.of(
+                new FailureCase("ui_entry_renderer.txt", UIDataLoader::loadUIEntryRenderers,
+                        "name:x\ncode:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX\nsign:BOGUS\n"),
+                new FailureCase("ui_entry_base.txt", UIDataLoader::loadUIEntryBases,
+                        "name:x\nrenderer:no_such_renderer\ncombine:ADD\ncategory:abilities\n"
+                                + "flags:TIMED_AS_AUX\ndesc:text\n"),
+                new FailureCase("ui_entry.txt", UIDataLoader::loadUIEntries,
+                        "name:x\nrenderer:no_such_renderer\n"));
+    }
+
+    /**
+     * C's {@code parse_file} returns {@code PARSE_ERROR_NO_FILE_FOUND} for a missing file and
+     * {@code run_parser} quits ({@code datafile.c}).
+     *
+     * <p>Function aMissingFileStopsTheLoad coded on 270102, commented in full on 270102.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("loaders")
+    void aMissingFileStopsTheLoad(FailureCase failure, @TempDir Path dir) {
+        assertLoadFails(IOException.class, failure, dir);
+    }
+
+    /**
+     * C's {@code parser_parse} ({@code parser.c}) refuses a directive it does not know, and
+     * {@code run_parser} quits.
+     *
+     * <p>Function aSyntaxErrorStopsTheLoad coded on 270102, commented in full on 270102.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("loaders")
+    void aSyntaxErrorStopsTheLoad(FailureCase failure, @TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve(failure.file()), "nonsense:1\n");
+
+        assertLoadFails(ParseCancellationException.class, failure, dir);
+    }
+
+    /**
+     * A handler that returns an error ends {@code parse_file}, and {@code run_parser} quits. The
+     * assembler's exception must come out as it was thrown, naming the file.
+     *
+     * <p>Function aRefusedRecordStopsTheLoad coded on 270102, commented in full on 270102.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("loaders")
+    void aRefusedRecordStopsTheLoad(FailureCase failure, @TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve(failure.file()), failure.refusedRecord());
+
+        Throwable thrown = assertLoadFails(DataFileParseException.class, failure, dir);
+
+        assertTrue(thrown.getMessage().contains(failure.file()), thrown.getMessage());
+    }
+
+    /**
+     * C checks no record count: {@code parse_file} ({@code datafile.c}) returns success for a file
+     * holding only comments, so the renderer and base parsers end with nothing loaded.
+     *
+     * <p>Function rendererAndBaseFilesWithNoRecordsRegisterEmptyLists coded on 270102, commented in
+     * full on 270102.
+     */
+    @Test
+    void rendererAndBaseFilesWithNoRecordsRegisterEmptyLists(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("ui_entry_renderer.txt"), "# no records\n");
+        Files.writeString(dir.resolve("ui_entry_base.txt"), "# no records\n");
+        List<UIEntryRenderer> savedRenderers = safely(UIRegistry::getUIEntryRenderers);
+        List<UIEntry> savedEntries = safely(UIRegistry::getUIEntries);
+        String savedGamedata = AngbandDirs.ANGBAND_DIRS.GAMEDATA.getPath();
+        try {
+            AngbandDirs.ANGBAND_DIRS.GAMEDATA.setPath(dir + File.separator);
+
+            UIDataLoader.loadUIEntryRenderers();
+            UIDataLoader.loadUIEntryBases();
+
+            assertTrue(UIRegistry.getUIEntryRenderers().isEmpty());
+            assertTrue(UIRegistry.getUIEntries().isEmpty());
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.GAMEDATA.setPath(savedGamedata);
+            UIRegistry.setUIEntryRenderers(savedRenderers);
+            UIRegistry.setUIEntries(savedEntries);
+        }
+    }
+
+    /**
+     * C keeps both files' records in the one {@code entries[]}, so a {@code ui_entry.txt} with no
+     * records still leaves the base entries there, and {@code finish_parse_ui_entry}
+     * ({@code ui-entry.c}) finishes them.
+     *
+     * <p>Function anEntryFileWithNoRecordsStillFinishesTheBaseEntries coded on 270102, commented in
+     * full on 270102.
+     */
+    @Test
+    void anEntryFileWithNoRecordsStillFinishesTheBaseEntries(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("ui_entry.txt"), "# no records\n");
+        List<UIEntryRenderer> savedRenderers = safely(UIRegistry::getUIEntryRenderers);
+        List<UIEntry> savedEntries = safely(UIRegistry::getUIEntries);
+        String savedGamedata = AngbandDirs.ANGBAND_DIRS.GAMEDATA.getPath();
+        try {
+            UIDataLoader.loadUIEntryRenderers();
+            UIDataLoader.loadUIEntryBases();
+            AngbandDirs.ANGBAND_DIRS.GAMEDATA.setPath(dir + File.separator);
+
+            UIDataLoader.loadUIEntries();
+
+            assertEquals(3, UIRegistry.getUIEntries().size());
+            for (UIEntry base : UIRegistry.getUIEntries()) {
+                assertTrue(base.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY), base.getName());
+                assertEquals(base.getName(), base.getLabel());
+                assertEquals(base.getName().substring(0, 10), base.getShortenedLabel(9));
+                for (UIEntryCategory category : base.getCategories()) {
+                    assertTrue(category.isPrioritySet(), base.getName() + " " + category.getName());
+                }
+            }
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.GAMEDATA.setPath(savedGamedata);
+            UIRegistry.setUIEntryRenderers(savedRenderers);
+            UIRegistry.setUIEntries(savedEntries);
+        }
+    }
+
+    /**
+     * Runs a loader against {@code dir} and checks that it throws {@code expected} and leaves both
+     * registry lists as they were. The gamedata path and the registry are put back afterwards.
+     *
+     * <p>Function assertLoadFails coded on 270102, commented in full on 270102.
+     *
+     * @return what the loader threw
+     */
+    private static Throwable assertLoadFails(Class<? extends Throwable> expected, FailureCase failure, Path dir) {
+        List<UIEntryRenderer> savedRenderers = safely(UIRegistry::getUIEntryRenderers);
+        List<UIEntry> savedEntries = safely(UIRegistry::getUIEntries);
+        String savedGamedata = AngbandDirs.ANGBAND_DIRS.GAMEDATA.getPath();
+        try {
+            UIDataLoader.loadUIEntryRenderers();
+            List<UIEntryRenderer> renderersBefore = List.copyOf(UIRegistry.getUIEntryRenderers());
+            List<UIEntry> entriesBefore = List.of(entry("already_there", "label", null, null, 0, List.of()));
+            UIRegistry.setUIEntries(entriesBefore);
+            AngbandDirs.ANGBAND_DIRS.GAMEDATA.setPath(dir + File.separator);
+
+            Throwable thrown = assertThrows(expected, failure.loader()::load);
+
+            assertEquals(renderersBefore, UIRegistry.getUIEntryRenderers());
+            assertEquals(entriesBefore, UIRegistry.getUIEntries());
+            return thrown;
+        } catch (IOException e) {
+            return fail("the shipped renderers would not load", e);
+        } finally {
+            AngbandDirs.ANGBAND_DIRS.GAMEDATA.setPath(savedGamedata);
             UIRegistry.setUIEntryRenderers(savedRenderers);
             UIRegistry.setUIEntries(savedEntries);
         }

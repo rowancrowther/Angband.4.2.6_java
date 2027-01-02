@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle;
@@ -38,12 +38,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * <p>C has no function that copies a {@code struct activation}; the Java copy exists because
  * {@link Effect} is mutable and a shared effect list would let a change to one activation show
  * up on the other. The expected values are therefore the contract in the {@code copy()} Javadoc,
- * not a C result. {@link Effect} has no getters, so independence is checked by instance identity.
+ * not a C result. Independence is checked by instance identity: the copied effects must be different
+ * objects from the originals, whatever values they hold.
  *
  * <p>The index is pinned in {@code ActivationIndexTest}, not here.
  *
  * <p>Class ActivationCopyTest coded on 261125, commented in full on 261125, updated on 261208 to
- * read the activation's fields through their getters.
+ * read the activation's fields through their getters, and on 270102 to read an effect's type through
+ * {@link Effect#getIndex()} and to pin the copied effects' values, a negative level and
+ * {@code equals} against the original.
  *
  * @author Rowan Crowther
  */
@@ -139,15 +142,15 @@ class ActivationCopyTest {
 
     @Test
     @DisplayName("the copy keeps the effects in file order: C runs the first effect line first")
-    void copyKeepsEffectOrder() throws Exception {
+    void copyKeepsEffectOrder() {
         Activation original = activation(new ArrayList<>(List.of(
                 effect(EffectEnum.EF_RANDOM), effect(EffectEnum.EF_NONE), effect(EffectEnum.EF_MAX))));
 
         List<Effect> copied = effectsOf(original.copy());
 
-        assertEquals(EffectEnum.EF_RANDOM, fieldOf(copied.get(0), "index"));
-        assertEquals(EffectEnum.EF_NONE, fieldOf(copied.get(1), "index"));
-        assertEquals(EffectEnum.EF_MAX, fieldOf(copied.get(2), "index"));
+        assertEquals(EffectEnum.EF_RANDOM, copied.get(0).getIndex());
+        assertEquals(EffectEnum.EF_NONE, copied.get(1).getIndex());
+        assertEquals(EffectEnum.EF_MAX, copied.get(2).getIndex());
     }
 
     @Test
@@ -190,19 +193,43 @@ class ActivationCopyTest {
         assertThrows(NullPointerException.class, a::copy);
     }
 
+    @Test
+    @DisplayName("each copied effect holds the same values as the one it was copied from")
+    void copiedEffectsHoldTheSameValues() {
+        Effect first = effect(EffectEnum.EF_RANDOM);
+        Effect second = effect(EffectEnum.EF_NONE);
+        Activation original = activation(new ArrayList<>(List.of(first, second)));
+
+        List<Effect> copied = effectsOf(original.copy());
+
+        assertEquals(first, copied.get(0));
+        assertEquals(second, copied.get(1));
+    }
+
+    @Test
+    @DisplayName("a negative level, which C's int level: allows, and a false aim copy unchanged")
+    void negativeLevelAndFalseAimCopyUnchanged() {
+        Activation original = new Activation("TEST", 0, false, -7, 0, new ArrayList<>(), null, null);
+
+        Activation copy = original.copy();
+
+        assertFalse(copy.isAim());
+        assertEquals(-7, copy.getLevel());
+        assertEquals(0, copy.getPower());
+    }
+
+    @Test
+    @DisplayName("the copy is not equal to its original: there is no equals, as C compares pointers")
+    void copyIsNotEqualToItsOriginal() {
+        Activation original = activation(new ArrayList<>(List.of(effect())));
+
+        assertNotEquals(original, original.copy());
+    }
+
     /**
      * Reads an activation's effect list through its getter.
      */
     private static List<Effect> effectsOf(Activation activation) {
         return activation.getEffects();
-    }
-
-    /**
-     * Reads a private field of an effect; {@link Effect} has no getters for its type.
-     */
-    private static Object fieldOf(Effect effect, String name) throws Exception {
-        java.lang.reflect.Field f = Effect.class.getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(effect);
     }
 }

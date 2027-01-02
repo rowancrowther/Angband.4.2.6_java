@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle;
@@ -43,13 +43,18 @@ import java.util.List;
  * non-null list, and {@link #copy()} would throw on a {@code null} one.
  *
  * <p>C's activation file parser is the source of every field's value: {@code parse_act_name} starts
- * a record, and {@code parse_act_aim}, {@code parse_act_level}, {@code parse_act_power},
- * {@code parse_act_msg} and {@code parse_act_desc} (all {@code obj-init.c}) fill the rest in. The
- * port of that reading is {@code ActivationAssembler}; this class only holds the result. Each field
- * has one setter, which the assembler calls as its line is read, and one getter. Nothing in C changes
- * a record after the file is read, so the setters are for loading only.
+ * a record; {@code parse_act_aim}, {@code parse_act_level}, {@code parse_act_power},
+ * {@code parse_act_msg} and {@code parse_act_desc} fill in the plain fields;
+ * {@code parse_act_effect}, {@code parse_act_effect_yx}, {@code parse_act_dice} and
+ * {@code parse_act_expr} build the effects; and {@code finish_parse_act} sets the index (all
+ * {@code obj-init.c}). The port of that reading is {@code ActivationAssembler}; this class only holds
+ * the result. Each field has one setter and one getter. The assembler calls most setters as their
+ * line is read, but {@link #setEffects(List)} after the record's last line and
+ * {@link #setIndex(int)} after the last record. Nothing in C changes a record after the file is
+ * read, so the setters are for loading only.
  *
- * <p>Class Activation coded before 261013, commented in full on 261208.
+ * <p>Class Activation coded before 261013, commented in full on 261208, updated on 270102 for the
+ * effect handlers, the index and when each setter is called.
  *
  * @author Rowan Crowther
  */
@@ -79,7 +84,12 @@ public class Activation {
      * {@code ActivationAssembler} uses leaves it 0, and the assembler sets the real value with
      * {@link #setIndex(int)} once the list is complete. It is read through {@link #getIndex()}.
      *
-     * <p>Field index coded before 261013, commented in full on 261013.
+     * <p>C's savefile code relies on counting from 1: {@code save.c} writes 0 for an object with no
+     * activation, and {@code load.c} sets one only for a non-zero number. Here 0 is a real
+     * activation, so a port of those two cannot write the index as it stands.
+     *
+     * <p>Field index coded before 261013, commented in full on 261013, updated on 270102 for the
+     * savefile's use of 0.
      */
     private int index;
 
@@ -105,11 +115,13 @@ public class Activation {
      *
      * <p>C uses it as the item level when the object has an activation but no artifact: the device
      * skill check in {@code cmd-obj.c} (activation use), the activation description in
-     * {@code obj-info.c}, the object level in {@code obj-util.c}, and the level given to a
-     * randomly made artifact in {@code obj-randart.c}. The port has no reader yet: it is stored by
-     * {@link #setLevel(int)} and read back through {@link #getLevel()}, which nothing calls.
+     * {@code obj-info.c} and the object level in {@code obj-util.c}. The random artifact generator
+     * in {@code obj-randart.c} also copies it into the artifact's own level. The port has no reader
+     * yet: it is stored by {@link #setLevel(int)} and read back through {@link #getLevel()}, which
+     * nothing calls.
      *
-     * <p>Field level coded before 261125, commented in full on 261208.
+     * <p>Field level coded before 261125, commented in full on 261208, updated on 270102 for the
+     * random artifact use.
      */
     private int level;
 
@@ -179,14 +191,14 @@ public class Activation {
      * <p>The constructor stores every argument as given: no range check, no null check and no
      * defensive copy, so the activation holds the caller's {@code effects} list itself. C's
      * equivalent is a {@code mem_zalloc} of the struct filled in by the {@code parse_act_*}
-     * handlers one line at a time ({@code obj-init.c}); the port collects the whole record first
-     * and builds the activation in one step. {@link #copy()} and the tests build activations with
-     * this constructor; {@code ActivationAssembler} uses the no-argument one and sets each field
-     * as its line is read. {@link #copy()} passes the original's index through, and a caller that
-     * has no index yet passes {@code 0} and sets the real one afterwards with
-     * {@link #setIndex(int)}.
+     * handlers one line at a time ({@code obj-init.c}), and {@code ActivationAssembler} works the
+     * same way: it uses the no-argument constructor and the setters. This constructor takes every
+     * field at once, for a caller that already has them all: {@link #copy()} and the tests.
+     * {@link #copy()} passes the original's index through, and a caller that has no index yet
+     * passes {@code 0} and sets the real one afterwards with {@link #setIndex(int)}.
      *
-     * <p>Function Activation coded before 261125, commented in full on 261208.
+     * <p>Function Activation coded before 261125, commented in full on 261208, updated on 270102 to
+     * say that the assembler does not use it.
      *
      * @param name    activation name; C's {@code name}
      * @param index   position in the registry's activation list; see {@link #index}
@@ -239,9 +251,11 @@ public class Activation {
      * against the whole list is {@code findact} ({@code obj-init.c}), which is not part of this
      * class.
      *
-     * <p>Function getName coded before 261125, commented in full on 261208.
+     * <p>Function getName coded before 261125, commented in full on 261208, updated on 270102 for
+     * the {@code null} return.
      *
-     * @return this activation's name
+     * @return the text of the {@code name:} line, or {@code null} for an activation built with the
+     *         no-argument constructor and not yet named
      */
     public String getName() {
         return name;
@@ -254,26 +268,35 @@ public class Activation {
      * same list to two activations would let a change to one show up on the other. Every other field
      * is a primitive or an immutable {@link String} and is simply passed through the constructor.
      *
-     * <p>C has no function that copies a {@code struct activation}: an object holds a pointer to
-     * the one record in the global {@code activations[]} table. The Java copy exists so that
-     * {@code ObjectKind} and {@code EgoItem}, which duplicate their activation, never share
-     * mutable {@link Effect}s with the registry. The copy keeps the original's index, so it still
-     * names the same slot. It throws {@link NullPointerException} if the effect list is
-     * {@code null}; an activation from the assembler never has one.
+     * <p>C has no function that copies a {@code struct activation}: an object, kind or ego holds a
+     * pointer to the one record in the global {@code activations[]} table. The assemblers do the
+     * same, putting the registry's own instance into a kind or an ego. It is {@code ObjectKind.copy}
+     * and {@code EgoItem.copy} that call this method, so that the duplicate holds {@link Effect}s of
+     * its own. The copy keeps the original's index, so it still names the same slot, but it is a
+     * different instance: where C compares two activation pointers, a comparison of references
+     * would not match a copy with its original.
      *
-     * <p>Function copy coded before 261125, commented in full on 261208.
+     * <p>{@link Effect#copy()} gives an effect with no sub-type wrapper an {@code EST_NONE} one, so
+     * such an effect in the copy is not {@code equals} to its source. It stands for the same thing
+     * as C's zero {@code subtype}. The method throws {@link NullPointerException} if the effect
+     * list is {@code null}; an activation from the assembler never has one.
      *
-     * @return a new activation equal to this one and sharing no mutable state with it
+     * <p>Function copy coded before 261125, commented in full on 261208, updated on 270102 for the
+     * return value and for who shares the registry's instance.
+     *
+     * @return a new activation with the same name, index, aim, level, power, message and
+     *         description, and a new list of copied effects; this class has no {@code equals} of
+     *         its own, so {@code equals} between the two is false
      */
     public Activation copy() {
-        List<Effect> effect = new ArrayList<>();
+        List<Effect> copiedEffects = new ArrayList<>();
 
         for (Effect e : this.effects) {
-            effect.add(e.copy());
+            copiedEffects.add(e.copy());
         }
 
         return new Activation(this.name, this.index, this.aim, this.level,
-                this.power, effect, this.message, this.desc);
+                this.power, copiedEffects, this.message, this.desc);
     }
 
     /**

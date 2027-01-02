@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle;
@@ -35,7 +35,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * here, a recorded difference. The setters and getters have no C counterpart, so those tests pin
  * the contract in their Javadoc: a value set is the value read back, stored as given.
  *
- * <p>Class ActivationAccessorsTest coded on 261208, commented in full on 261208.
+ * <p>Class ActivationAccessorsTest coded on 261208, commented in full on 261208, updated on 270102
+ * for the {@code null} name, {@code null} effect list and negative power, and to grow the list that
+ * {@code getEffects} hands out.
  *
  * @author Rowan Crowther
  */
@@ -120,7 +122,43 @@ class ActivationAccessorsTest {
     @DisplayName("getEffects hands out the list itself, so adding to it changes the activation")
     void getEffectsReturnsTheListItself() {
         Activation a = new Activation();
+        Effect added = new Effect();
 
-        assertSame(a.getEffects(), a.getEffects());
+        a.getEffects().add(added);
+
+        assertEquals(1, a.getEffects().size());
+        assertSame(added, a.getEffects().getFirst());
+    }
+
+    @Test
+    @DisplayName("setName stores null as given")
+    void setNameAcceptsNull() {
+        Activation a = new Activation();
+        a.setName("OLD");
+
+        a.setName(null);
+
+        assertNull(a.getName());
+    }
+
+    @Test
+    @DisplayName("setPower stores a negative number as given: the assembler refuses it, not the setter")
+    void setPowerStoresANegativeNumber() {
+        Activation a = new Activation();
+
+        a.setPower(-1);
+
+        assertEquals(-1, a.getPower());
+    }
+
+    @Test
+    @DisplayName("setEffects stores null as given, and copy then throws NullPointerException")
+    void setEffectsStoresNullAndCopyThenThrows() {
+        Activation a = new Activation();
+
+        a.setEffects(null);
+
+        assertNull(a.getEffects());
+        assertThrows(NullPointerException.class, a::copy);
     }
 }

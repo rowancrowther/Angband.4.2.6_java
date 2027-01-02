@@ -181,43 +181,43 @@
 
 ### **`CharSheetResist`** — *public class (top-level)*
   - Outline: One resistance-panel entry: the `UIEntry` it displays and that entry's rendered label — the Java form of C's `struct char_sheet_resist` in `ui-player.c`.
-  - Coded: on 260925 · Commented: in full 260929 · Later edits: 270102
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - Coded: on 260925 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CharSheetResist.entry`** → `UIEntry` — *field*
   - Outline: The UI entry this resist panel row displays — the Java form of C's `entry` member of `struct char_sheet_resist`.
   - Coded: on 260925 · Commented: in full 260929
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CharSheetResist.label`** → `String` — *field*
   - Outline: This entry's rendered display label, including its trailing colon — the Java form of C's `label[6]` collapsed into a single `String`; see the class Javadoc.
   - Coded: on 260925 · Commented: in full 260929
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CharSheetResist.CharSheetResist(UIEntry)`** — *public constructor*
   - Outline: Wraps a UI entry for display in the resistance panel, leaving `#label` at its empty default until it is set separately.
   - Coded: on 260925 · Commented: in full 260929
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CharSheetResist.getLabel()`** → `String` — *public method*
   - Outline: Returns the row's label: the empty string until `#setLabel(String)` has been called, then the padded label plus trailing colon.
   - Coded: on 260925 · Commented: in full 260929
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CharSheetResist.setLabel(String)`** → `void` — *public method*
   - Outline: Replaces the row's label.
   - Coded: on 260925 · Commented: in full 260929
-  - [X] Onceover by Claude
-  - [X] Onceover by Rowan
-  - [X] Internal comments created and checked
-  - [X] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

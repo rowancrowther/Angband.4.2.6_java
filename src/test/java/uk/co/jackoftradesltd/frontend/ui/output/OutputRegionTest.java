@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.output;
@@ -73,7 +73,8 @@ class OutputRegionTest {
 
     @Test
     void constructorStoresRelativeAndDefaultValuesRaw() {
-        // width 1 = system default; non-positive width and page_rows are relative. Stored, not resolved.
+        // Negative col and row, and non-positive width and page_rows, are relative: stored, not
+        // resolved. ui-output.h calls width 1 the system default, but region_calculate leaves it alone.
         OutputRegion r = new OutputRegion(0, 0, 1, 0);
         assertEquals(1, r.getWidth());
         assertEquals(0, r.getPageRows());
@@ -117,9 +118,13 @@ class OutputRegionTest {
     @Test
     void settersStoreNegativeValuesRaw() {
         OutputRegion r = new OutputRegion(0, 0, 0, 0);
-        r.setWidth(-1);
-        r.setPageRows(-1);
-        assertEquals(-1, r.getWidth());
-        assertEquals(-1, r.getPageRows());
+        r.setCol(-1);
+        r.setRow(-2);
+        r.setWidth(-3);
+        r.setPageRows(-4);
+        assertEquals(-1, r.getCol());
+        assertEquals(-2, r.getRow());
+        assertEquals(-3, r.getWidth());
+        assertEquals(-4, r.getPageRows());
     }
 }

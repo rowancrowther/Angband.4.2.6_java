@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7295 items.
-- Checked (every one of the four boxes ticked): 311 of 641 files, 2700 of 7295 items.
+- Checked (every one of the four boxes ticked): 312 of 641 files, 2715 of 7295 items.
 
 ## Packages
 
@@ -104,7 +104,7 @@
 - [x] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
 - [x] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 9 items
 - [x] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 3 items
-- [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
+- [x] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
 - [ ] [`middle`](middle.md) — 3 files, 65 items
@@ -149,10 +149,10 @@
 
 ## Last merge
 
-- 10803 ticked boxes carried over onto matching items.
+- 10863 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_ui_globals.md → UIRegistry.java → UIRegistry.MAX_PALETTE
+- frontend_ui_output.md → OutputRegion.java → OutputRegion

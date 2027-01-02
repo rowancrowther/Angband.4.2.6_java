@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.output;
@@ -22,42 +22,50 @@ package uk.co.jackoftradesltd.frontend.ui.output;
  * in {@code ui-output.h}.
  *
  * <p>The struct's four fields carry the same conditional meanings here that they do in C, but this
- * class only stores them; it does no interpreting. {@link #width} of {@code 1} means "use the system
- * default" and a non-positive value means "relative to the right of the screen"; a non-positive
- * {@link #pageRows} means "relative to the bottom of the screen". Resolving those relative values to
- * absolute ones - what C's own comment on {@code region_calculate} describes - is a boundary this
- * class does not own.
+ * class only stores them; it does no interpreting. A negative {@link #col} is relative to the right
+ * of the screen and a negative {@link #row} to the bottom. A non-positive {@link #width} is relative
+ * to the right of the screen and a non-positive {@link #pageRows} to the bottom. Resolving those
+ * relative values to absolute ones - the job of C's {@code region_calculate} in
+ * {@code ui-output.c} - is a boundary this class does not own.
  *
  * <p>The class is mutable, as an unqualified C {@code struct region} is, so callers may adjust a
- * region in place through the setters. The one C region that is {@code const}
- * is {@code SCREEN_REGION}, which is why {@link #screenRegion()} is a factory rather than a shared
- * instance.
+ * region in place through the setters. C declares {@code SCREEN_REGION} {@code const}, which is why
+ * {@link #screenRegion()} is a factory rather than a shared instance.
  *
- * <p>Class OutputRegion coded on 260911, commented in full on 260929.
+ * <p>C copies a {@code struct region} on assignment and when passing it by value:
+ * {@code region_calculate} works on its own copy and hands back the resolved one, leaving the
+ * caller's region relative. A Java reference is shared instead, and this class has no copy method, so
+ * code that ports a by-value use builds a new region from the four getters before altering it.
+ *
+ * <p>Class OutputRegion coded on 260911, commented in full on 270102.
  *
  * @author Rowan Crowther
  */
 public class OutputRegion {
     /**
-     * The x-coordinate of the region's corner - the port of C's {@code col} in
-     * {@code struct region}.
+     * The x-coordinate of the region's upper left corner - the port of C's {@code col} in
+     * {@code struct region}. A negative value is relative to the right of the screen: C's
+     * {@code region_calculate} adds the screen width to it. The comment in {@code ui-output.h} says
+     * "upper right", but {@code region_erase} starts at {@code col} and works rightwards.
      *
-     * <p>Field col coded on 260911, commented in full on 260929.
+     * <p>Field col coded on 260911, commented in full on 260929, comment updated on 270102.
      */
     private int col;
     /**
-     * The y-coordinate of the region's corner - the port of C's {@code row} in
-     * {@code struct region}.
+     * The y-coordinate of the region's upper left corner - the port of C's {@code row} in
+     * {@code struct region}. A negative value is relative to the bottom of the screen: C's
+     * {@code region_calculate} adds the screen height to it.
      *
-     * <p>Field row coded on 260911, commented in full on 260929.
+     * <p>Field row coded on 260911, commented in full on 260929, comment updated on 270102.
      */
     private int row;
     /**
      * The width of the display area - the port of C's {@code width} in {@code struct region}. A
-     * value of {@code 1} means "use the system default"; a non-positive value is relative to the
-     * right of the screen rather than an absolute width.
+     * non-positive value is relative to the right of the screen rather than an absolute width. The
+     * comment in {@code ui-output.h} says {@code 1} means "use system default", but C's
+     * {@code region_calculate} leaves it alone, so it is a width of one column.
      *
-     * <p>Field width coded on 260911, commented in full on 260929.
+     * <p>Field width coded on 260911, commented in full on 260929, comment updated on 270102.
      */
     private int width;
     /**
@@ -74,10 +82,12 @@ public class OutputRegion {
      * ({@code static const region SCREEN_REGION = {0, 0, 0, 0}} in {@code ui-output.h}). C's is
      * read-only, and each translation unit gets its own copy; a shared Java instance would be
      * writable through the setters, so every call builds a fresh {@code OutputRegion(0, 0, 0, 0)} that a
-     * caller may alter without affecting anyone else. All four zeros are the "relative" values, so
-     * the region resolves to the whole screen once {@code region_calculate} is applied.
+     * caller may alter without affecting anyone else. The zero column and row are literal, the upper
+     * left of the screen; the zero width and page rows are relative, so C's
+     * {@code region_calculate} resolves the region to the whole screen.
      *
-     * <p>Method screenRegion coded on 260929, commented in full on 260929.
+     * <p>Method screenRegion coded on 260929, commented in full on 260929, comment updated on
+     * 270102.
      *
      * @return a new full-screen region
      */
@@ -88,14 +98,16 @@ public class OutputRegion {
     /**
      * Builds a region from its four raw field values, stored exactly as given - the port of a C
      * {@code struct region} literal or field-by-field initialization. No validation or resolution
-     * of relative {@link #width}/{@link #pageRows} values happens here; see the class Javadoc.
+     * of relative values happens here; see the class Javadoc.
      *
-     * <p>Constructor OutputRegion coded on 260911, commented in full on 260911.
+     * <p>Constructor OutputRegion coded on 260911, commented in full on 260911, comment updated on
+     * 270102.
      *
-     * @param col      the x-coordinate of the region's corner
-     * @param row      the y-coordinate of the region's corner
-     * @param width    the display width, {@code 1} for system default, non-positive for relative to
+     * @param col      the x-coordinate of the region's upper left corner, negative for relative to
      *                 the right of the screen
+     * @param row      the y-coordinate of the region's upper left corner, negative for relative to
+     *                 the bottom of the screen
+     * @param width    the display width, non-positive for relative to the right of the screen
      * @param pageRows the page row count, non-positive for relative to the bottom of the screen
      */
     public OutputRegion(int col, int row, int width, int pageRows) {
@@ -106,73 +118,92 @@ public class OutputRegion {
     }
 
     /**
-     * Method getCol coded on 260911, commented in full on 260911.
+     * Returns the region's column exactly as stored, with a negative value left unresolved.
      *
-     * @return the x-coordinate of the region's corner
+     * <p>Method getCol coded on 260911, commented in full on 260911, comment updated on 270102.
+     *
+     * @return the x-coordinate of the region's upper left corner, negative for relative to the right
+     * of the screen
      */
     public int getCol() {
         return col;
     }
 
     /**
-     * Method getRow coded on 260911, commented in full on 260911.
+     * Returns the region's row exactly as stored, with a negative value left unresolved.
      *
-     * @return the y-coordinate of the region's corner
+     * <p>Method getRow coded on 260911, commented in full on 260911, comment updated on 270102.
+     *
+     * @return the y-coordinate of the region's upper left corner, negative for relative to the bottom
+     * of the screen
      */
     public int getRow() {
         return row;
     }
 
     /**
-     * Method getWidth coded on 260911, commented in full on 260911.
+     * Returns the region's width exactly as stored, with a non-positive value left unresolved.
      *
-     * @return the raw display width, as stored - {@code 1} for system default, non-positive for
-     * relative to the right of the screen
+     * <p>Method getWidth coded on 260911, commented in full on 260911, comment updated on 270102.
+     *
+     * @return the raw display width, non-positive for relative to the right of the screen
      */
     public int getWidth() {
         return width;
     }
 
     /**
-     * Method getPageRows coded on 260911, commented in full on 260911.
+     * Returns the region's page row count exactly as stored, with a non-positive value left
+     * unresolved.
      *
-     * @return the raw page row count, as stored - non-positive for relative to the bottom of the
-     * screen
+     * <p>Method getPageRows coded on 260911, commented in full on 260911, comment updated on 270102.
+     *
+     * @return the raw page row count, non-positive for relative to the bottom of the screen
      */
     public int getPageRows() {
         return pageRows;
     }
 
     /**
-     * Method setCol coded on 260929, commented in full on 260929.
+     * Replaces the region's column, leaving the other three fields alone.
      *
-     * @param col the new x-coordinate of the region's corner, stored as given
+     * <p>Method setCol coded on 260929, commented in full on 260929, comment updated on 270102.
+     *
+     * @param col the new x-coordinate of the region's upper left corner, stored as given - negative
+     *            for relative to the right of the screen
      */
     public void setCol(int col) {
         this.col = col;
     }
 
     /**
-     * Method setRow coded on 260929, commented in full on 260929.
+     * Replaces the region's row, leaving the other three fields alone.
      *
-     * @param row the new y-coordinate of the region's corner, stored as given
+     * <p>Method setRow coded on 260929, commented in full on 260929, comment updated on 270102.
+     *
+     * @param row the new y-coordinate of the region's upper left corner, stored as given - negative
+     *            for relative to the bottom of the screen
      */
     public void setRow(int row) {
         this.row = row;
     }
 
     /**
-     * Method setWidth coded on 260929, commented in full on 260929.
+     * Replaces the region's width, leaving the other three fields alone.
      *
-     * @param width the new display width, stored as given - {@code 1} for system default,
-     *              non-positive for relative to the right of the screen
+     * <p>Method setWidth coded on 260929, commented in full on 260929, comment updated on 270102.
+     *
+     * @param width the new display width, stored as given - non-positive for relative to the right
+     *              of the screen
      */
     public void setWidth(int width) {
         this.width = width;
     }
 
     /**
-     * Method setPageRows coded on 260929, commented in full on 260929.
+     * Replaces the region's page row count, leaving the other three fields alone.
+     *
+     * <p>Method setPageRows coded on 260929, commented in full on 260929, comment updated on 270102.
      *
      * @param pageRows the new page row count, stored as given - non-positive for relative to the
      *                 bottom of the screen

@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.player;
@@ -25,10 +25,11 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests for {@link CharSheetResist}, the Java form of C's {@code struct char_sheet_resist}
@@ -36,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
  * the colon C writes into slot 5 is carried inside the Java label string, so the label is stored
  * verbatim with no padding or truncation of its own.
  *
- * <p>Class CharSheetResistTest coded on 260929, commented in full on 260929.
+ * <p>Class CharSheetResistTest coded on 260929, updated on 270102, commented in full on 260929.
  */
 class CharSheetResistTest {
 
@@ -139,17 +140,20 @@ class CharSheetResistTest {
 
     /**
      * The class holds exactly the two members C's struct does ({@code entry} and {@code label}),
-     * both per-instance.
+     * both per-instance. The names are compared as a set, since {@code getDeclaredFields} promises
+     * no order.
+     *
+     * <p>Function hasExactlyTheTwoStructMembers coded on 260929, updated on 270102 to ignore field
+     * order, commented in full on 270102.
      */
     @Test
     void hasExactlyTheTwoStructMembers() {
         Field[] fields = CharSheetResist.class.getDeclaredFields();
 
-        assertEquals(2, fields.length);
-        assertEquals("entry", fields[0].getName());
-        assertEquals("label", fields[1].getName());
+        assertEquals(Set.of("entry", "label"),
+                Arrays.stream(fields).map(Field::getName).collect(Collectors.toSet()));
         for (Field f : fields) {
-            assertEquals(false, Modifier.isStatic(f.getModifiers()), f.getName());
+            assertFalse(Modifier.isStatic(f.getModifiers()), f.getName());
         }
     }
 }

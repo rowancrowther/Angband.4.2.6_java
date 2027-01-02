@@ -106,7 +106,7 @@
 - [x] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 3 items
 - [x] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [x] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
-- [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 30 items
+- [X] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 30 items
 - [ ] [`middle`](middle.md) — 3 files, 65 items
 - [ ] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items

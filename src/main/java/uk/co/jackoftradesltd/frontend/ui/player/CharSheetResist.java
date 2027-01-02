@@ -28,13 +28,18 @@ import uk.co.jackoftradesltd.frontend.entries.UIEntry;
  * called from {@code configure_char_sheet} in {@code ui-player.c}; the Java port builds that
  * same content plus colon as a single {@link String} before storing it here (see
  * {@code UIPlayer.java}), so {@link #label} needs no fixed width or separate colon slot.
+ * The slot the colon goes into is the one holding the terminating null, and only the one character
+ * is written there, so C's finished buffer holds six characters and no terminator.
  *
  * <p>One instance exists per row of each of the four resistance-panel regions; they are held in
- * {@link CharSheetConfig} (C's {@code resists_by_region}), and the panel-drawing code reads
- * {@link #entry} to pick the renderer and {@link #label} to draw the row heading.
+ * {@link CharSheetConfig} (C's {@code resists_by_region}).
  *
- * <p>Class CharSheetResist coded on 260925, commented in full on 260929, comment updated on
- * 270102.
+ * <p>In C, {@code display_resistance_panel} ({@code ui-player.c}) reads {@code entry} to compute the
+ * row's values, to check for a known rune and to pick the renderer, and passes {@code label} to that
+ * renderer as the row heading. That function is not ported yet. A port of it outside this package
+ * will need a getter for {@link #entry}, which has none.
+ *
+ * <p>Class CharSheetResist coded on 260925, commented in full on 270102.
  *
  * @author Rowan Crowther
  */

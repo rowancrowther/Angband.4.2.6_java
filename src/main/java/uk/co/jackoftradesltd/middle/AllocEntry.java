@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle;
@@ -40,7 +40,12 @@ package uk.co.jackoftradesltd.middle;
  * probability either to the previous pass's value or to zero, so
  * {@code prob2} and {@code prob3} never exceed {@code prob1}.
  *
- * <p>Class AllocEntry coded before 261125, commented in full on 261125.
+ * <p>Only things that can be allocated at all get an entry: a monster race needs
+ * a non-zero {@code rarity} and an ego item a non-zero {@code alloc_prob}. A table
+ * can therefore be shorter than the record list its {@link #index} values point
+ * into.
+ *
+ * <p>Class AllocEntry coded before 261125, commented in full on 261125, updated on 270102.
  *
  * @author Rowan Crowther
  */
@@ -79,30 +84,43 @@ public class AllocEntry {
      * Allocation probability for pass 2, determined from the allocation
      * restriction, i.e. the caller's filter (C field {@code prob2}). In C it is
      * always either {@code prob1} (the filter accepted the thing, or there was no
-     * filter) or 0 (the filter rejected it); {@code get_mon_num_prep()} resets it
-     * for the whole race table on every call.
+     * filter) or 0 (the filter rejected it). For a monster race,
+     * {@code get_mon_num_prep()} resets it for the whole race table on every call.
+     * C never applies a filter to the ego table, so an ego item's value stays equal
+     * to {@code prob1}.
      *
-     * <p>Field prob2 coded before 261125, commented in full on 261125.
+     * <p>Field prob2 coded before 261125, commented in full on 261125, updated on 270102.
      */
     private int prob2;
     /**
      * Allocation probability for pass 3, determined from the allocation
-     * calculation at the level being generated (C field {@code prob3}). In C it is
-     * always either {@code prob2} or 0: {@code get_mon_num()} zeroes it for
-     * entries the universal rules exclude (town monsters in the dungeon, seasonal
-     * monsters outside 24-26 December, a unique already at its maximum count, a
-     * force-depth monster deeper than the current level) and recomputes it on every
-     * call. Entries deeper than the generated level are not visited, so they keep
-     * whatever an earlier call left in this field.
+     * calculation at the level being generated (C field {@code prob3}). Each pick in
+     * C sets it, on every entry the pick visits, to either {@code prob2} or 0.
      *
-     * <p>Field prob3 coded before 261125, commented in full on 261125.
+     * <p>For a monster race, {@code get_mon_num()} zeroes it for entries the universal
+     * rules exclude (town monsters in the dungeon, seasonal monsters outside 24-26
+     * December, a unique already at its maximum count, a force-depth monster deeper
+     * than the current level). Entries deeper than the generated level are not
+     * visited, so they keep whatever an earlier call left in this field.
+     *
+     * <p>For an ego item, {@code ego_find_random()} visits the whole table and zeroes
+     * it for egos that do not suit the level or cannot go on the object's kind. An ego
+     * whose minimum depth is deeper than the level still has a random chance of
+     * being allowed.
+     *
+     * <p>Between picks the value can be out of date: {@code get_mon_num_prep()} changes
+     * {@code prob2} and leaves this field alone, so it can be non-zero while
+     * {@code prob2} is 0.
+     *
+     * <p>Field prob3 coded before 261125, commented in full on 261125, updated on 270102.
      */
     private int prob3;
 
     /**
-     * Plain getter; no C equivalent, as C reads the struct field directly.
+     * Gets the index of the allocated thing. Plain getter; no C equivalent, as C
+     * reads the struct field directly.
      *
-     * <p>Method getIndex coded before 261125, commented in full on 260929.
+     * <p>Method getIndex coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @return the index of the allocated thing
      */
@@ -111,9 +129,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain setter; no C equivalent, as C writes the struct field directly.
+     * Sets the index of the allocated thing. Plain setter; no C equivalent, as C
+     * writes the struct field directly.
      *
-     * <p>Method setIndex coded before 261125, commented in full on 260929.
+     * <p>Method setIndex coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @param index the index of the allocated thing
      */
@@ -122,9 +141,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain getter; no C equivalent, as C reads the struct field directly.
+     * Gets the base dungeon level of the allocated thing. Plain getter; no C
+     * equivalent, as C reads the struct field directly.
      *
-     * <p>Method getLevel coded before 261125, commented in full on 260929.
+     * <p>Method getLevel coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @return the base dungeon level of the allocated thing
      */
@@ -133,9 +153,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain setter; no C equivalent, as C writes the struct field directly.
+     * Sets the base dungeon level of the allocated thing. Plain setter; no C
+     * equivalent, as C writes the struct field directly.
      *
-     * <p>Method setLevel coded before 261125, commented in full on 260929.
+     * <p>Method setLevel coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @param level the base dungeon level of the allocated thing
      */
@@ -144,9 +165,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain getter; no C equivalent, as C reads the struct field directly.
+     * Gets the pass 1 probability. Plain getter; no C equivalent, as C reads the
+     * struct field directly.
      *
-     * <p>Method getProb1 coded before 261125, commented in full on 260929.
+     * <p>Method getProb1 coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @return the pass 1 probability (from allocation information)
      */
@@ -155,9 +177,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain setter; no C equivalent, as C writes the struct field directly.
+     * Sets the pass 1 probability. Plain setter; no C equivalent, as C writes the
+     * struct field directly.
      *
-     * <p>Method setProb1 coded before 261125, commented in full on 260929.
+     * <p>Method setProb1 coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @param prob1 the pass 1 probability (from allocation information)
      */
@@ -166,9 +189,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain getter; no C equivalent, as C reads the struct field directly.
+     * Gets the pass 2 probability. Plain getter; no C equivalent, as C reads the
+     * struct field directly.
      *
-     * <p>Method getProb2 coded before 261125, commented in full on 260929.
+     * <p>Method getProb2 coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @return the pass 2 probability (from allocation restriction)
      */
@@ -177,9 +201,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain setter; no C equivalent, as C writes the struct field directly.
+     * Sets the pass 2 probability. Plain setter; no C equivalent, as C writes the
+     * struct field directly.
      *
-     * <p>Method setProb2 coded before 261125, commented in full on 260929.
+     * <p>Method setProb2 coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @param prob2 the pass 2 probability (from allocation restriction)
      */
@@ -188,9 +213,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain getter; no C equivalent, as C reads the struct field directly.
+     * Gets the pass 3 probability. Plain getter; no C equivalent, as C reads the
+     * struct field directly.
      *
-     * <p>Method getProb3 coded before 261125, commented in full on 260929.
+     * <p>Method getProb3 coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @return the pass 3 probability (from allocation calculation)
      */
@@ -199,9 +225,10 @@ public class AllocEntry {
     }
 
     /**
-     * Plain setter; no C equivalent, as C writes the struct field directly.
+     * Sets the pass 3 probability. Plain setter; no C equivalent, as C writes the
+     * struct field directly.
      *
-     * <p>Method setProb3 coded before 261125, commented in full on 260929.
+     * <p>Method setProb3 coded on or before 260929, commented in full on 260929, updated on 270102.
      *
      * @param prob3 the pass 3 probability (from allocation calculation)
      */

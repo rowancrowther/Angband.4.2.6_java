@@ -209,116 +209,116 @@
 
 ### **`AllocEntry`** — *public class (top-level)*
   - Outline: One entry in an allocation table: a plain data holder with no behaviour of its own.
-  - Coded: before 261125 · Commented: in full 261125
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261125 · Commented: in full 261125 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.index`** → `int` — *private field*
   - Outline: The actual index of the thing this entry allocates, into the record list the table was built from: the monster races for the race table, the ego items for the ego table (C field `index`).
   - Coded: before 261125 · Commented: in full 261125
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.level`** → `int` — *private field*
   - Outline: Base dungeon level of the thing: the depth at which it naturally appears (C field `level`).
   - Coded: before 261125 · Commented: in full 261125
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.prob1`** → `int` — *private field*
   - Outline: Allocation probability for pass 1, determined from the allocation information in the game data (C field `prob1`).
   - Coded: before 261125 · Commented: in full 261125
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.prob2`** → `int` — *private field*
   - Outline: Allocation probability for pass 2, determined from the allocation restriction, i.e. the caller's filter (C field `prob2`).
-  - Coded: before 261125 · Commented: in full 261125
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261125 · Commented: in full 261125 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.prob3`** → `int` — *private field*
   - Outline: Allocation probability for pass 3, determined from the allocation calculation at the level being generated (C field `prob3`).
-  - Coded: before 261125 · Commented: in full 261125
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 261125 · Commented: in full 261125 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.getIndex()`** → `int` — *public method*
-  - Outline: Plain getter; no C equivalent, as C reads the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Gets the index of the allocated thing.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.setIndex(int)`** → `void` — *public method*
-  - Outline: Plain setter; no C equivalent, as C writes the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Sets the index of the allocated thing.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.getLevel()`** → `int` — *public method*
-  - Outline: Plain getter; no C equivalent, as C reads the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Gets the base dungeon level of the allocated thing.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.setLevel(int)`** → `void` — *public method*
-  - Outline: Plain setter; no C equivalent, as C writes the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Sets the base dungeon level of the allocated thing.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.getProb1()`** → `int` — *public method*
-  - Outline: Plain getter; no C equivalent, as C reads the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Gets the pass 1 probability.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.setProb1(int)`** → `void` — *public method*
-  - Outline: Plain setter; no C equivalent, as C writes the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Sets the pass 1 probability.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.getProb2()`** → `int` — *public method*
-  - Outline: Plain getter; no C equivalent, as C reads the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Gets the pass 2 probability.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.setProb2(int)`** → `void` — *public method*
-  - Outline: Plain setter; no C equivalent, as C writes the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Sets the pass 2 probability.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.getProb3()`** → `int` — *public method*
-  - Outline: Plain getter; no C equivalent, as C reads the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Gets the pass 3 probability.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`AllocEntry.setProb3(int)`** → `void` — *public method*
-  - Outline: Plain setter; no C equivalent, as C writes the struct field directly.
-  - Coded: before 261125 · Commented: in full 260929
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Sets the pass 3 probability.
+  - Coded: on or before 260929 · Commented: in full 260929 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`Message.java`](../../src/main/java/uk/co/jackoftradesltd/middle/Message.java)
 

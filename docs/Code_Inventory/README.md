@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7294 items.
-- Checked (every one of the four boxes ticked): 313 of 641 files, 2722 of 7294 items.
+- Checked (every one of the four boxes ticked): 314 of 641 files, 2738 of 7294 items.
 
 ## Packages
 
@@ -149,12 +149,10 @@
 
 ## Last merge
 
-- 10891 ticked boxes carried over onto matching items.
+- 10955 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle.md → Activation.java → Activation.index
-- middle.md → Activation.java → Activation.level
-- middle.md → Activation.java → Activation.getName()
+- middle.md → AllocEntry.java → AllocEntry

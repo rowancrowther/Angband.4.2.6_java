@@ -218,10 +218,18 @@ public enum BuilderType {
      * What one attempt at building a level produced — the two things a C builder hands back: the
      * {@code struct chunk *} it returns, and the reason it writes through {@code p_error}.
      *
-     * <p>{@code cave_generate} in {@code generate.c} decides whether an attempt failed from the
-     * chunk alone, and only then looks at the reason. So a {@code null} chunk is the failure, and
-     * goes with any reason except {@link CaveGenerationResult#SUCCESS}; a built chunk goes with
-     * {@code SUCCESS}. The record does not check that the two agree.
+     * <p>A {@code null} chunk is a failed attempt, and goes with any reason except
+     * {@link CaveGenerationResult#SUCCESS}; a built chunk goes with {@code SUCCESS}. The record does
+     * not check that the two agree.
+     *
+     * <p>{@code cave_generate} in {@code generate.c} tests both. It tries again when the chunk is
+     * {@code NULL}, and would also throw away a built chunk that came with a reason. No C builder
+     * returns one: each returns {@code NULL} straight after setting {@code p_error}.
+     *
+     * <p>C sets its reason to {@code NULL} before each attempt, so a builder leaves it alone to
+     * report success. {@code result} takes no such default and every builder has to say which it
+     * is. Where {@code lair_gen} returns {@code NULL} without setting a reason, the Java result is
+     * {@link CaveGenerationResult#NO_REASON_GIVEN}, not a {@code null} {@code result}.
      *
      * <p>Record CaveBuilderResult coded on 270102, commented in full on 270102.
      *

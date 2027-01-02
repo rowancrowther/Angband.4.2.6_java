@@ -145,6 +145,75 @@ class BuilderTypeTest {
         }
     }
 
+    /**
+     * One row for each different string a builder in {@code gen-cave.c} writes to {@code p_error},
+     * plus {@code lair_gen}'s exit that writes none. Every one goes with a {@code NULL} chunk, and
+     * together with success they are all the ways an attempt can end.
+     *
+     * <p>Function aFailedAttemptCarriesEachCReasonWithNoChunk coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void aFailedAttemptCarriesEachCReasonWithNoChunk() {
+        List<CaveGenerationResult> cReasons = List.of(
+                CaveGenerationResult.NO_PERSISTENT_LABYRINTH,             // labyrinth_gen
+                CaveGenerationResult.LABYRINTH_NOT_CREATED,
+                CaveGenerationResult.CANNOT_PLACE_PLAYER,
+                CaveGenerationResult.CAVERN_NOT_CREATED,                  // cavern_gen
+                CaveGenerationResult.MODIFIED_NOT_CREATED,                // modified_gen
+                CaveGenerationResult.MORIA_NOT_CREATED,                   // moria_gen
+                CaveGenerationResult.NO_PERSISTENT_HARD_CENTRE,           // hard_centre_gen
+                CaveGenerationResult.NO_VAULT_ENTRANCE,
+                CaveGenerationResult.VAULT_ENTRANCE_SELECTION_FAILED,
+                CaveGenerationResult.SURROUNDING_CAVERNS_NOT_CREATED,
+                CaveGenerationResult.NO_PERSISTENT_GAUNTLET,              // gauntlet_gen
+                CaveGenerationResult.GAUNTLET_LABYRINTH_NOT_GENERATED,
+                CaveGenerationResult.LEFT_CAVERN_NOT_GENERATED,
+                CaveGenerationResult.RIGHT_CAVERN_NOT_GENERATED,
+                CaveGenerationResult.CANNOT_OPEN_LABYRINTH_ENTRANCE,
+                CaveGenerationResult.NO_REASON_GIVEN);                    // lair_gen
+
+        for (CaveGenerationResult reason : cReasons) {
+            CaveBuilderResult failed = new CaveBuilderResult(null, reason);
+            assertNull(failed.chunk(), reason.name());
+            assertSame(reason, failed.result(), reason.name());
+        }
+
+        HashSet<CaveGenerationResult> every = new HashSet<>(cReasons);
+        every.add(CaveGenerationResult.SUCCESS);
+        assertEquals(every, new HashSet<>(Arrays.asList(CaveGenerationResult.values())));
+    }
+
+    /**
+     * A built level comes back as the chunk itself, with {@code SUCCESS} standing for C's unset
+     * {@code p_error}.
+     *
+     * <p>Function aBuiltLevelKeepsItsChunk coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void aBuiltLevelKeepsItsChunk() throws ReflectiveOperationException {
+        Chunk chunk = bareChunk();
+        CaveBuilderResult built = new CaveBuilderResult(chunk, CaveGenerationResult.SUCCESS);
+
+        assertSame(chunk, built.chunk());
+        assertSame(CaveGenerationResult.SUCCESS, built.result());
+    }
+
+    /**
+     * C's {@code cave_generate} reads the chunk and the reason separately, and would throw away a
+     * built chunk that came with a reason. The record must therefore be able to hold that pair
+     * and hand both halves on, without rejecting it or correcting either.
+     *
+     * <p>Function theRecordDoesNotCheckThatChunkAndReasonAgree coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void theRecordDoesNotCheckThatChunkAndReasonAgree() throws ReflectiveOperationException {
+        Chunk chunk = bareChunk();
+        CaveBuilderResult odd = new CaveBuilderResult(chunk, CaveGenerationResult.CANNOT_PLACE_PLAYER);
+
+        assertSame(chunk, odd.chunk());
+        assertSame(CaveGenerationResult.CANNOT_PLACE_PLAYER, odd.result());
+    }
+
     @Test
     void lookupStrictFindsEveryCNameAtItsCIndex() {
         for (int i = 0; i < C_NAMES.size(); i++) {

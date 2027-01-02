@@ -236,15 +236,15 @@
 
 ### **`TownBuilder`** — *public class (top-level)*
   - Outline: Builds the town — the port of C's `town_gen`.
-  - Coded: before 270102 · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`TownBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
   - Outline: Build the town.
   - Coded: before 270102 · Commented: in full 270102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

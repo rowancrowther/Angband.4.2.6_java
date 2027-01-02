@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7298 items.
-- Checked (every one of the four boxes ticked): 325 of 642 files, 2787 of 7298 items.
+- Checked (every one of the four boxes ticked): 326 of 642 files, 2789 of 7298 items.
 
 ## Packages
 
@@ -149,11 +149,10 @@
 
 ## Last merge
 
-- 11151 ticked boxes carried over onto matching items.
+- 11159 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- middle_cave_chunkbuilders.md → MoriaBuilder.java → MoriaBuilder
-- middle_cave_chunkbuilders.md → MoriaBuilder.java → MoriaBuilder.build(Player, int, int)
+- middle_cave_chunkbuilders.md → TownBuilder.java → TownBuilder

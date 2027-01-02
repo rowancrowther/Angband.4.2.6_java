@@ -33,10 +33,12 @@ import uk.co.jackoftradesltd.middle.player.Player;
  * {@link #build} returns the level and the reason together, as a
  * {@link BuilderType.CaveBuilderResult}.
  *
- * <p>Every C builder except {@code town_gen} also reads the global {@code dun}, a
- * {@code struct dun_data} that {@code cave_generate} in {@code generate.c} sets up afresh for each
- * attempt. It holds the chosen profile, the quest and persistent-level flags, the stairs to join up
- * with on neighbouring levels, and the working lists of rooms, doors and tunnels. It has no Java
+ * <p>Every C builder also reads the global {@code dun}, a {@code struct dun_data} that
+ * {@code cave_generate} in {@code generate.c} sets up afresh for each attempt. It holds the chosen
+ * profile, the quest and persistent-level flags, the stairs to join up with on neighbouring levels,
+ * and the working lists of rooms, doors and tunnels. {@code town_gen} needs the least of it: only the
+ * {@code den} and {@code rng} values of the profile's {@code streamer:} line, which
+ * {@code build_streamer} in {@code gen-cave.c} reads to draw the lava. {@code dun} has no Java
  * counterpart yet, and {@link #build} has no parameter for it.
  *
  * <p>Interface CaveBuilder coded before 270102, commented in full on 270102.

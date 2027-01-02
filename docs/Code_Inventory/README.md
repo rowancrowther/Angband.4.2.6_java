@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7298 items.
-- Checked (every one of the four boxes ticked): 318 of 642 files, 2773 of 7298 items.
+- Checked (every one of the four boxes ticked): 319 of 642 files, 2775 of 7298 items.
 
 ## Packages
 
@@ -149,6 +149,6 @@
 
 ## Last merge
 
-- 11095 ticked boxes carried over onto matching items.
+- 11103 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
 - 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

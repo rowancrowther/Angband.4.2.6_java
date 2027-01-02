@@ -117,18 +117,18 @@
 
 ### **`ClassicBuilder`** — *public class (top-level)*
   - Outline: Builds a classic dungeon level — the port of C's `classic_gen`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`ClassicBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Build a classic level, or report why this attempt failed.
+  - Coded: before 270102 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`GauntletBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/GauntletBuilder.java)
 

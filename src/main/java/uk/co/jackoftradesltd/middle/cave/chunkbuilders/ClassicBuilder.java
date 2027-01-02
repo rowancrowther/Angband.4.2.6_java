@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
 
+import uk.co.jackoftradesltd.middle.cave.enums.CaveGenerationResult;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 /**
@@ -26,18 +27,28 @@ import uk.co.jackoftradesltd.middle.player.Player;
  * tunnels. {@link ModifiedBuilder} is the newer alternative and lifts most of the constraints this
  * one works under. Ignores the requested minimum height and width.
  *
- * <p><b>Stub:</b> not yet implemented; returns {@code null}.
+ * <p><b>Stub:</b> not yet implemented; {@link #build} reports every attempt as failed.
+ *
+ * <p>Class ClassicBuilder coded before 270102.
  *
  * @author Rowan Crowther
  */
 public class ClassicBuilder implements CaveBuilder {
     /**
-     * {@inheritDoc}
+     * Build a classic level, or report why this attempt failed.
      *
-     * <p><b>Stub:</b> not yet implemented; always returns {@code null}.
+     * <p>{@inheritDoc}
+     *
+     * <p><b>Stub:</b> not yet implemented; always returns a {@code null} chunk with
+     * {@link CaveGenerationResult#NO_REASON_GIVEN}. That reason is a placeholder: C's
+     * {@code classic_gen} fails only when it cannot place the player, so the finished port's one
+     * failure reason is {@link CaveGenerationResult#CANNOT_PLACE_PLAYER}.
+     *
+     * <p>Function build coded before 270102, updated on 270102 to return a result rather than
+     * {@code null}.
      */
     @Override
     public BuilderType.CaveBuilderResult build(Player player, int minHeight, int minWidth) {
-        return null;
+        return new BuilderType.CaveBuilderResult(null, CaveGenerationResult.NO_REASON_GIVEN);
     }
 }

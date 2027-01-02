@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7295 items.
-- Checked (every one of the four boxes ticked): 310 of 641 files, 2684 of 7295 items.
+- Checked (every one of the four boxes ticked): 311 of 641 files, 2700 of 7295 items.
 
 ## Packages
 
@@ -149,6 +149,10 @@
 
 ## Last merge
 
-- 10739 ticked boxes carried over onto matching items.
+- 10803 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_ui_globals.md → UIRegistry.java → UIRegistry.MAX_PALETTE

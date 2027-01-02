@@ -39,13 +39,19 @@ import java.util.List;
  *
  * <p>There is one entry list, as in C's {@code entries[]} in {@code ui-entry.c}: the records of
  * {@code ui_entry_base.txt} and of {@code ui_entry.txt} live together, and a base record is told
- * apart only by {@code ENTRY_FLAG_TEMPLATE_ONLY}. A {@code template:} directive, an override of an
- * existing name and a {@code bind_*_to_ui_entry_by_name} call all resolve through the one
- * {@link #getUIEntry} lookup, as they all search the one {@code entries[]} in C (the first two
- * through {@code ui_entry_lookup}, the bind functions through {@code ui_entry_search} directly).
- * There is no separate registry of bases (260919 decision).
+ * apart only by {@code ENTRY_FLAG_TEMPLATE_ONLY}. There is no separate registry of bases (260919
+ * decision).
  *
- * <p>Class UIRegistry coded before 260924, commented in full on 261102.
+ * <p>In C a {@code template:} directive, an override of an existing name and a
+ * {@code bind_*_to_ui_entry_by_name} call all search {@code entries[]} itself (the first two through
+ * {@code ui_entry_lookup}, the bind functions through {@code ui_entry_search} directly). In Java none
+ * of them searches this class. {@code UIEntryAssembler} looks for templates and overrides in the
+ * list it is building, which starts as a copy of {@link #getUIEntries}. The {@code bindui:} names are
+ * matched in {@code GameConstants}, by {@code uiEntryExists} and {@code init}, against the
+ * {@code UIEntrySpec}s the front end sends it.
+ *
+ * <p>Class UIRegistry coded before 260924, commented in full on 261102, updated on 270102 for where
+ * templates, overrides and binds are resolved.
  *
  * @author Rowan Crowther
  */
@@ -59,7 +65,6 @@ public class UIRegistry {
      */
     public static final int MAX_ENTRY_LABEL = 80;
 
-    // Globals
     /**
      * The number of shortened-label slots a UI entry carries. The Java form of C's
      * {@code MAX_SHORTENED} ({@code #define MAX_SHORTENED (10)} in {@code ui-entry.c}): the shortened
@@ -91,9 +96,9 @@ public class UIRegistry {
     /**
      * The loaded UI entries - the single shared list carrying both the {@code ui_entry_base.txt}
      * placeholders (flagged {@code ENTRY_FLAG_TEMPLATE_ONLY}) and the {@code ui_entry.txt} entries
-     * proper, per the 260919 one-registry decision - resolved by name via {@link #getUIEntry}. The
-     * Java form of C's {@code entries[]} array in {@code ui-entry.c}, searched by name via
-     * {@code ui_entry_search}.
+     * proper, per the 260919 one-registry decision. The Java form of C's {@code entries[]} array in
+     * {@code ui-entry.c}, which C searches by name with {@code ui_entry_search}; {@link #getUIEntry}
+     * is the same search here.
      *
      * <p>It is filled in two steps: {@code UIDataLoader.loadUIEntryBases} stores the base records
      * once {@code ui_entry_base.txt} is parsed, then {@code UIEntryAssembler} seeds from that list
@@ -106,7 +111,7 @@ public class UIRegistry {
      * two find the same record whenever a name is present only once.
      *
      * <p>Field uiEntries coded before 260924, commented in full on 261102, updated on 270101 for who
-     * stores the base records and the order of the list.
+     * stores the base records and the order of the list and on 270102 for the name search.
      */
     private static List<UIEntry> uiEntries;
 
@@ -183,7 +188,7 @@ public class UIRegistry {
      *
      * <p>The two failure cases are handled differently:
      * <ul>
-     *   <li>An unloaded registry throws {@link IllegalArgumentException}, logged at {@code fatal}.
+     *   <li>An unloaded registry throws {@link IllegalStateException}, logged at {@code fatal}.
      *   In C an unloaded {@code renderers[]} is empty, so the lookup just returns 0; the "hasn't
      *   been initialized" report is Java-only.</li>
      *   <li>A name with no match returns {@code null}, as C's lookup returns 0, and leaves the error
@@ -200,20 +205,20 @@ public class UIRegistry {
      * {@code streq} does.
      *
      * <p>Function getUIEntryRenderer coded before 260924, commented in full on 261102, updated on
-     * 261105 for the removal of the soft-error path and again on 261105 for the {@code null} return
-     * on an unknown name.
+     * 261105 for the removal of the soft-error path, again on 261105 for the {@code null} return
+     * on an unknown name and on 270102 for the exception type.
      *
      * @param name the name of the renderer we wish to obtain
      * @return the renderer with the same name as {@code name} or {@code null} if no renderer with
      * that name was found.
-     * @throws IllegalArgumentException if the renderers have not yet been loaded
+     * @throws IllegalStateException if the renderers have not yet been loaded
      */
     @Nullable
     public static UIEntryRenderer getUIEntryRenderer(@NotNull String name) {
         if (uiEntryRenderers == null) {
             String message = "Invalid attempt to access uiEntryRenderers when it hasn't been initialized";
             logger.fatal(message);
-            throw new IllegalArgumentException(message);
+            throw new IllegalStateException(message);
         }
 
         UIEntryRenderer renderer = uiEntryRenderers.stream()
@@ -237,17 +242,19 @@ public class UIRegistry {
      * {@code parse_entry_template} calls it to find the {@code template:} record to copy. Each
      * {@code bind_*_to_ui_entry_by_name} function calls {@code ui_entry_search} directly, and
      * {@code ui_entry_insert} (reached from {@code hatch_embryo}) uses it to refuse a duplicate
-     * name. Since {@link #uiEntries} is the single registry the 260919 decision folded
-     * {@code ui_entry_base.txt} and {@code ui_entry.txt} records into, this is the one lookup for
-     * the override, template and bind cases, and it can return either kind: a base record is told
-     * apart only by {@code ENTRY_FLAG_TEMPLATE_ONLY} on the result, not by which method found it,
-     * so a {@code template:} may name a {@code ui_entry.txt} record as well as a base.
+     * name.
+     *
+     * <p>In Java none of those cases comes through here; the class Javadoc says where each is
+     * resolved. Only the tests call this method, to look at what the loaders stored. It can return
+     * either kind of record, as {@link #uiEntries} holds both: a base record is told apart only by
+     * {@code ENTRY_FLAG_TEMPLATE_ONLY} on the result.
      *
      * <p>Throws rather than returning {@code null} when the registry itself is unloaded, a
      * programming error rather than a per-record failure; a name simply not found still returns
      * {@code null}. A {@code null} name finds nothing, where C's {@code strcmp} would fault.
      *
-     * <p>Function getUIEntry coded before 260924, commented in full on 261102.
+     * <p>Function getUIEntry coded before 260924, commented in full on 261102, updated on 270102 for
+     * its callers.
      *
      * @param name the string representation of the UIEntry's name
      * @return the entry with the same name as {@code name}, or {@code null} if not found
@@ -281,13 +288,29 @@ public class UIRegistry {
      * {@code "STR: "}, not {@code "STR:"}); that space is not cosmetic - C's natural-maximum
      * indicator overwrites the label's fourth character in place at a fixed column offset
      * ({@code put_str("!", row, col+3)} in {@code ui-display.c} and {@code ui-player.c}), turning
-     * {@code "STR: "} into {@code "STR!"}, so the label's exact width and character positions matter
-     * to any later port of that indicator.
+     * {@code "STR: "} into {@code "STR! "}. {@code UIPlayer.displayPlayerStatInfo} and
+     * {@code HandlersHolder.prtStat} draw it the same way, so both depend on the label's exact width
+     * and character positions.
      *
-     * <p>Field statNames coded before 260925, commented in full on 261102.
+     * <p>Field statNames coded before 260925, commented in full on 261102, updated on 270102 for the
+     * ported indicator.
      */
     public static final String[] statNames = {"STR: ", "INT: ", "WIS: ", "DEX: ", "CON: "};
 
+    /**
+     * The bare stat names, in stat order, with no colon or trailing space. The Java form of the
+     * {@code stat_names[]} that is private to {@code ui-entry.c}, which C builds from
+     * {@code list-stats.h}. That is a different array from the {@code stat_names[STAT_MAX]} of
+     * {@code ui-display.c}, which {@link #statNames} ports.
+     *
+     * <p>{@code UIEntryAssembler} uses it to expand a {@code parameter:stat} record into one entry per
+     * stat, as C's {@code hatch_embryo} does through {@code get_stat_name}. Each name becomes the tag
+     * of an entry ({@code "<STR>"}) and its label when the record has no {@code label:} line. The
+     * position in this array is the entry's stat index, which an {@code index} or
+     * {@code negative_index} priority is worked out from, so the order matters.
+     *
+     * <p>Field bareStatNames coded before 270102, commented in full on 270102.
+     */
     public static final String[] bareStatNames = {"STR", "INT", "WIS", "DEX", "CON"};
 
     /**
@@ -306,15 +329,16 @@ public class UIRegistry {
     /**
      * The longest colour or symbol palette a UI-entry renderer can carry. The Java form of C's
      * {@code MAX_PALETTE}, defined in {@code ui-entry-renderers.c} (not {@code ui-entry.c}, where the
-     * other constants in this class come from).
+     * other two size limits in this class, {@link #MAX_ENTRY_LABEL} and {@link #MAX_SHORTENED}, come
+     * from).
      *
-     * <p>C uses it to cap the parsed {@code colors:} and {@code label-colors:} lists
+     * <p>C uses it to cap the parsed {@code colors:} and {@code labelcolors:} lists
      * ({@code renderer->ncolors} and {@code renderer->nlabcolors} become {@code min(n, MAX_PALETTE)}),
      * and to size the symbol buffers ({@code defsym[MAX_PALETTE]} and the {@code MAX_PALETTE + 1}
      * allocation for {@code renderer->symbols}). It lives here rather than beside the renderer
      * because {@code UIEntryRendererAssembler} reads it as {@code UIRegistry.MAX_PALETTE}.
      *
-     * <p>Field MAX_PALETTE coded before 260929, commented in full on 261102.
+     * <p>Field MAX_PALETTE coded before 260929, commented in full on 270102.
      */
     public static final int MAX_PALETTE = 64;
 }

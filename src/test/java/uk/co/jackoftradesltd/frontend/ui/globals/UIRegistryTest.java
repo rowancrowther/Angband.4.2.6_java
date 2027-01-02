@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.globals;
@@ -42,8 +42,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * {@code ui_entry_renderer_lookup} (in {@code ui-entry-renderers.c}) over the renderers.
  *
  * <p>Class UIRegistryTest coded on 260924, commented in full on 261102, updated on 261104 once
- * {@code getUIEntryRenderer} lost its {@code errors} parameter and began throwing
- * {@link IllegalArgumentException} for an unknown name or an unloaded registry.
+ * {@code getUIEntryRenderer} lost its {@code errors} parameter, and on 270102 once it threw
+ * {@link IllegalStateException} for an unloaded registry, as {@code getUIEntry} does. An unknown name
+ * returns {@code null} from both.
  *
  * @author Rowan Crowther
  */
@@ -123,6 +124,33 @@ class UIRegistryTest {
             assertNull(UIRegistry.getUIEntry("no_such_entry"));
         }
 
+        /**
+         * C's {@code ui_entry_search} passes the name straight to {@code strcmp}, which would fault on
+         * {@code NULL}. The Java lookup finds nothing instead, as its Javadoc says.
+         *
+         * <p>Function returnsNullForANullName coded on 270102, commented in full on 270102.
+         */
+        @Test
+        @DisplayName("returns null for a null name")
+        void returnsNullForANullName() {
+            assertNull(UIRegistry.getUIEntry(null));
+        }
+
+        /**
+         * C cannot hold two entries of one name, as {@code ui_entry_insert} quits on the second. The
+         * Java list does not check, and its Javadoc promises the first match.
+         *
+         * <p>Function firstMatchWins coded on 270102, commented in full on 270102.
+         */
+        @Test
+        @DisplayName("returns the first of several entries that match the name")
+        void firstMatchWins() {
+            UIEntry first = entry("dup");
+            UIEntry second = entry("dup");
+            UIRegistry.setUIEntries(List.of(entry("other"), first, second));
+            assertSame(first, UIRegistry.getUIEntry("dup"));
+        }
+
         @Test
         @DisplayName("finds a TEMPLATE_ONLY base record and a plain record through the same lookup")
         void oneLookupFindsBothKinds() {
@@ -185,7 +213,8 @@ class UIRegistryTest {
         @Test
         @DisplayName("an entry list that is not in name order is still searched in full")
         void unsortedListIsStillFound() {
-            // C keeps entries[] sorted and binary-searches it; the Java list is in load order.
+            // C keeps entries[] sorted and binary-searches it. The Java list is sorted only once
+            // ui_entry.txt is loaded; until then it holds the base records in file order.
             UIRegistry.setUIEntries(List.of(entry("m"), entry("z"), entry("a"), entry("q")));
             assertEquals("a", UIRegistry.getUIEntry("a").getName());
             assertEquals("z", UIRegistry.getUIEntry("z").getName());
@@ -196,6 +225,19 @@ class UIRegistryTest {
         void emptyRegistryReturnsNull() {
             UIRegistry.setUIEntries(List.of());
             assertNull(UIRegistry.getUIEntry("known_entry"));
+        }
+
+        /**
+         * With nothing loaded into {@code renderers[]}, C's {@code ui_entry_renderer_lookup} runs its
+         * loop no times and returns 0.
+         *
+         * <p>Function emptyRendererRegistryReturnsNull coded on 270102, commented in full on 270102.
+         */
+        @Test
+        @DisplayName("an empty renderer registry finds nothing rather than throwing")
+        void emptyRendererRegistryReturnsNull() {
+            UIRegistry.setUIEntryRenderers(List.of());
+            assertNull(UIRegistry.getUIEntryRenderer("known_renderer"));
         }
 
         @Test
@@ -209,7 +251,7 @@ class UIRegistryTest {
         @DisplayName("an unloaded renderer registry throws")
         void unloadedRenderersThrow() {
             UIRegistry.setUIEntryRenderers(null);
-            assertThrows(IllegalArgumentException.class, () -> UIRegistry.getUIEntryRenderer("x"));
+            assertThrows(IllegalStateException.class, () -> UIRegistry.getUIEntryRenderer("x"));
         }
 
         @Test
@@ -387,6 +429,34 @@ class UIRegistryTest {
                 assertEquals(5, name.length());
                 assertEquals(':', name.charAt(3));
             }
+        }
+    }
+
+    /**
+     * Tests {@link UIRegistry#bareStatNames} against the {@code stat_names[]} private to
+     * {@code ui-entry.c}, which is built from the {@code STAT()} lines of {@code list-stats.h}.
+     *
+     * <p>Class BareStatNames coded on 270102, commented in full on 270102.
+     */
+    @Nested
+    @DisplayName("bareStatNames")
+    class BareStatNames {
+
+        /**
+         * The {@code STAT()} arguments of {@code list-stats.h}, in file order.
+         */
+        private static final String[] C_LIST_STATS = {"STR", "INT", "WIS", "DEX", "CON"};
+
+        @Test
+        @DisplayName("matches list-stats.h, in stat order")
+        void matchesListStats() {
+            assertArrayEquals(C_LIST_STATS, UIRegistry.bareStatNames);
+        }
+
+        @Test
+        @DisplayName("is sized to STAT_MAX, as get_stat_count counts it")
+        void isSizedToStatMax() {
+            assertEquals(ChannelRegistry.STAT_MAX, UIRegistry.bareStatNames.length);
         }
     }
 }

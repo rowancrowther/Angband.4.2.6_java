@@ -180,14 +180,14 @@ class UIEntryBaseReaderTest {
      * {@code parse_entry_renderer} would refuse the line. Here the registry throws instead.
      *
      * <p>Function aRecordReadBeforeTheRenderersAreLoadedStopsTheLoad coded on 270101, commented in full
-     * on 270101.
+     * on 270101, updated on 270102 for the exception type.
      */
     @Test
     void aRecordReadBeforeTheRenderersAreLoadedStopsTheLoad() {
         List<UIEntryRenderer> seeded = UIRegistry.getUIEntryRenderers();
         UIRegistry.setUIEntryRenderers(null);
         try {
-            assertThrows(IllegalArgumentException.class,
+            assertThrows(IllegalStateException.class,
                     () -> new UIEntryBaseReader().parseWithResults(REAL_FILE));
         } finally {
             UIRegistry.setUIEntryRenderers(seeded);

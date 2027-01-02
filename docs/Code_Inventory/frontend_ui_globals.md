@@ -62,113 +62,113 @@
 
 ### **`UIRegistry`** — *public class (top-level)*
   - Outline: Runtime holder for the UI-entry game data - the entry renderers and the entries that drive the character-screen and property displays - plus the name lookups used to resolve them, and the size constants and stat labels those displays share.
-  - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260924 · Commented: in full 261102 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.MAX_ENTRY_LABEL`** → `int` — *public static final field*
   - Outline: The longest label text a UI entry can carry.
   - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.MAX_SHORTENED`** → `int` — *public static final field*
   - Outline: The number of shortened-label slots a UI entry carries.
   - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.logger`** → `Logger` — *private static final field*
   - Outline: Logger for the one fatal state the two lookups, `#getUIEntry` and `#getUIEntryRenderer`, throw on: an unloaded registry, logged at `fatal` just before the throw.
   - Coded: before 260924 · Commented: in full 261102 · Later edits: 261105, 270101
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.uiEntryRenderers`** → `List<UIEntryRenderer>` — *private static field*
   - Outline: The loaded UI-entry renderers, resolved by name via `#getUIEntryRenderer`.
   - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.uiEntries`** → `List<UIEntry>` — *private static field*
-  - Outline: The loaded UI entries - the single shared list carrying both the `ui_entry_base.txt` placeholders (flagged `ENTRY_FLAG_TEMPLATE_ONLY`) and the `ui_entry.txt` entries proper, per the 260919 one-registry decision - resolved by name via `#getUIEntry`.
-  - Coded: before 260924 · Commented: in full 261102 · Later edits: 270101
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The loaded UI entries - the single shared list carrying both the `ui_entry_base.txt` placeholders (flagged `ENTRY_FLAG_TEMPLATE_ONLY`) and the `ui_entry.txt` entries proper, per the 260919 one-registry decision.
+  - Coded: before 260924 · Commented: in full 261102 · Later edits: 270101, 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.getUIEntryRenderers()`** → `List<UIEntryRenderer>` — *public static method*
   - Outline: Returns an unmodifiable view of the loaded UI-entry renderers, in file order.
   - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.setUIEntryRenderers(List<UIEntryRenderer>)`** → `void` — *public static method*
   - Outline: Stores the loaded UI-entry renderers; set once by `UIDataLoader`, before any entry is assembled.
   - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.getUIEntries()`** → `List<UIEntry>` — *public static method*
   - Outline: Returns an unmodifiable view of the loaded UI entries, base records included.
   - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.setUIEntries(List<UIEntry>)`** → `void` — *public static method*
   - Outline: Stores the loaded UI entries.
   - Coded: before 260924 · Commented: in full 261102 · Later edits: 270101
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.getUIEntryRenderer(String)`** → `UIEntryRenderer` — *public static method*
   - Outline: Finds a loaded UI-entry renderer by name, the port of C's `ui_entry_renderer_lookup` in `ui-entry-renderers.c`, which `parse_entry_renderer` in `ui-entry.c` calls wherever a `renderer:` directive names one.
-  - Coded: before 260924 · Commented: in full 261102 · Later edits: 261105
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260924 · Commented: in full 261102 · Later edits: 261105, 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.getUIEntry(String)`** → `UIEntry` — *public static method*
   - Outline: Finds a loaded `UIEntry` by name - the port of C's `ui_entry_lookup` and `ui_entry_search` in `ui-entry.c`.
-  - Coded: before 260924 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260924 · Commented: in full 261102 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.statNames`** → `String[]` — *public static final field*
   - Outline: The healthy-stat display labels, index-aligned with `uk.co.jackoftradesltd.channel.globals.ChannelRegistry#STAT_MAX`-sized stat arrays such as those read by `UIPlayer.displayPlayerStatInfo`.
-  - Coded: before 260925 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260925 · Commented: in full 261102 · Later edits: 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.bareStatNames`** → `String[]` — *public static final field*
-  - Outline: No Javadoc.
-  - Coded: no stamp · Commented: no Javadoc
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: The bare stat names, in stat order, with no colon or trailing space.
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.statReducedNames`** → `String[]` — *public static final field*
   - Outline: The injured-stat display labels, the lowercase counterpart to `#statNames` shown when a stat's current value has been drained below its natural maximum (`player->stat_cur[stat] < player->stat_max[stat]`).
   - Coded: before 260925 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIRegistry.MAX_PALETTE`** → `int` — *public static final field*
   - Outline: The longest colour or symbol palette a UI-entry renderer can carry.
-  - Coded: before 260929 · Commented: in full 261102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 260929 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle;
@@ -63,28 +63,53 @@ import java.util.Locale;
  *   <li>{@code %%} - a literal percent sign.</li>
  *   <li>{@code %s} - a string; {@code %c} - a character; {@code %d} - a decimal integer.</li>
  *   <li>{@code %x}, {@code %X}, {@code %o} - hexadecimal and octal integers.</li>
- *   <li>{@code %f}, {@code %e}, {@code %E} - floating point.</li>
- *   <li>The {@code -}, {@code +} and {@code 0} flags, a width and a {@code .precision}. C
- *       documents {@code +} and {@code 0} as unsafe with {@code %s} and {@code %c}; Java
- *       throws for them.</li>
+ *   <li>{@code %f}, {@code %e}, {@code %E} - floating point, except that the last digit can
+ *       differ when the part rounded off is a half or very close to one: {@code %.1f} of 0.25 is
+ *       {@code 0.2} in C and {@code 0.3} in Java. Two further differences are accepted: an
+ *       infinity or not-a-number is {@code inf} or {@code nan} in C and {@code Infinity} or
+ *       {@code NaN} in Java, and past about 17 significant digits C prints the binary value
+ *       exactly where Java writes zeros ({@code %.0f} of 1e23 is
+ *       {@code 99999999999999991611392} in C and {@code 100000000000000000000000} in
+ *       Java).</li>
+ *   <li>A width, with any of the conversions above except {@code %%}.</li>
+ *   <li>A {@code .precision}, with {@code %s}, {@code %f}, {@code %e} and {@code %E} only.</li>
+ *   <li>The {@code -} flag, with a width and without the {@code 0} flag.</li>
+ *   <li>The {@code 0} flag, with a width, for the integer and floating-point conversions.</li>
+ *   <li>The {@code +} flag, with {@code %d}, {@code %f}, {@code %e} and {@code %E} only.</li>
  * </ul>
  * Everything else is out of vocabulary. Some of it fails and some of it silently gives
  * different text, and the silent cases are the dangerous ones:
  * <ul>
  *   <li>Valid in C, an error in Java: {@code %i}, {@code %u}, the {@code l} modifier
  *       ({@code %ld}, {@code %lu}), a {@code *} width or precision, and {@code %p}.</li>
+ *   <li>Also valid in C, an error in Java: a precision on an integer or a character
+ *       ({@code %.3d}, {@code %.1c}), {@code +} with {@code %x}, {@code %X} or {@code %o}, a
+ *       {@code -} or {@code 0} flag with no width ({@code %-d}, {@code %0d}), and {@code -} and
+ *       {@code 0} together ({@code %-05d}).</li>
+ *   <li>The {@code +} and {@code 0} flags with {@code %s} or {@code %c}: C documents them as
+ *       unsafe, Java throws for them.</li>
  *   <li>Valid in both with different meanings: {@code %n} (C stores the length written so far
  *       and takes a pointer; Java emits a line separator and takes no argument), and
  *       {@code %g} (the two differ over trailing zeros and when the exponent form is chosen).</li>
  *   <li>A {@code null} argument to {@code %s}: C writes the empty string, Java writes
  *       {@code "null"}. Callers must not pass one.</li>
- *   <li>Java-only conversions ({@code %b}, {@code %h}, {@code %t}, {@code %S}, the {@code ,}
- *       flag) are errors in C and must not be used here.</li>
+ *   <li>Java-only conversions ({@code %b}, {@code %h}, {@code %t}, {@code %S}) are errors in C
+ *       and must not be used here.</li>
+ *   <li>The {@code ,} flag is Java-only too, but C does not treat it as an error: {@code %,d} of
+ *       1234 is the literal text {@code %,d} in C (with glibc's {@code snprintf}) and
+ *       {@code 1,234} in Java. It must not be used here either.</li>
  * </ul>
  *
  * <p><b>Locale.</b> C's {@code vstrnfmt} formats in the "C" locale, so this port formats under
  * {@link Locale#ROOT} rather than the JVM default. Without that, {@code %f} on a machine set to a
  * decimal-comma locale would give {@code 1,500000} where C gives {@code 1.500000}.
+ *
+ * <p><b>A zero character is dropped.</b> {@code vstrnfmt} copies each formatted piece only up to
+ * its first {@code \0}, so {@code %c} given a {@code \0} (which C's {@code gear_to_label} returns
+ * for an item it cannot label) adds nothing and the rest of the message carries on. The port gets
+ * the same text by removing every {@code \0} after formatting and before the cut. The one
+ * difference, accepted, is a left-justified width: {@code [%-5c]} with {@code \0} is {@code []}
+ * in C, which loses the padding that follows the zero, and four spaces between the brackets here.
  *
  * <p><b>Malformed patterns become an empty message, as in C.</b> When {@code vstrnfmt} meets an
  * illegal conversion or an unterminated {@code %} it empties the buffer, and C's {@code msg}
@@ -96,7 +121,13 @@ import java.util.Locale;
  * logger, naming the offending pattern, which C does not do. A {@code null} pattern is not an
  * {@link IllegalFormatException} and is not caught.
  *
- * <p>Class Message coded before 261125, commented in full on 261126.
+ * <p>One accepted difference: {@code vstrnfmt} stops reading the pattern when an ordinary
+ * character or a {@code %%} meets a full buffer, so it never reaches a bad conversion after that
+ * point. {@link String#format} reads the whole pattern first, so 1024 ordinary characters followed
+ * by {@code %q} is 1023 characters in C and an empty message here. See
+ * {@code docs/Accepted_Deviations.md}.
+ *
+ * <p>Class Message coded before 261125, commented in full on 270102.
  *
  * @author Rowan Crowther
  */
@@ -104,11 +135,12 @@ public class Message {
     /**
      * The most characters a formatted message may keep - C's {@code sizeof(buf) - 1} for the
      * {@code char buf[1024]} that {@code msg} and {@code msgt} format into, the last byte being
-     * the terminator. Passed to {@link #size} by {@link #message} and {@link #messageType}.
+     * the terminator. Passed to {@link #cutToLength} by {@link #message} and {@link #messageType}.
      *
-     * <p>Field truncate coded on 261125, commented in full on 261126.
+     * <p>Field maxMessageLength coded on 261125, commented in full on 261126, renamed from
+     * truncate on 270102.
      */
-    private static final int truncate = 1023;
+    private static final int maxMessageLength = 1023;
 
     /**
      * Where a malformed format pattern is reported. C's {@code vstrnfmt} fails silently, so this
@@ -191,8 +223,8 @@ public class Message {
      * @param args    optional format arguments substituted into {@code message}
      */
     public static void message(String message, Object... args) {
-        String toSend = parseSendMessage(message, args);
-        toSend = size(toSend, truncate);
+        String toSend = formatMessage(message, args);
+        toSend = cutToLength(toSend, maxMessageLength);
 
         messageAdd(toSend, MessageType.MSG_GENERIC);
 
@@ -211,15 +243,23 @@ public class Message {
      * {@code ""}, as C's emptied buffer does, and a warning is written to the logger. A
      * {@code null} pattern is not an {@link IllegalFormatException} and throws.
      *
-     * <p>Function parseSendMessage coded on 261125, commented in full on 261126.
+     * <p>Every {@code \0} is removed from the formatted text, because C's {@code vstrnfmt} copies
+     * each formatted piece only up to its first one. It is done here, before the cut, so a removed
+     * character does not count towards the 1023. The class comment gives the accepted differences
+     * from {@code vstrnfmt}.
+     *
+     * <p>Function formatMessage coded on 261125, commented in full on 270102, renamed from
+     * parseSendMessage on 270102, {@code \0} removal added on 270102.
      *
      * @param message the format pattern
      * @param args    the arguments substituted into {@code message}
-     * @return the formatted text, or {@code ""} if the pattern is malformed
+     * @return the formatted text without any {@code \0}, or {@code ""} if the pattern is
+     * malformed
      */
-    private static String parseSendMessage(String message, Object... args) {
+    private static String formatMessage(String message, Object... args) {
         try {
-            return String.format(Locale.ROOT, message, args);
+            String result = String.format(Locale.ROOT, message, args);
+            return result.replace("\0", "");
         } catch (IllegalFormatException e) {
             // Deliberate, not swallowed: C's vstrnfmt empties the buffer on a bad pattern and msg/msgt
             // carry on, so the blank message is still logged and signalled. The warning is Java-only.
@@ -270,12 +310,13 @@ public class Message {
      * @param args        optional format arguments substituted into {@code message}
      */
     public static void messageType(MessageType messageType, String message, Object... args) {
-        String toSend = parseSendMessage(message, args);
+        String toSend = formatMessage(message, args);
 
-        toSend = size(toSend, truncate);
+        toSend = cutToLength(toSend, maxMessageLength);
 
         messageAdd(toSend, messageType);
 
+        // Order matters: C's msgt sounds after the log write and before the message event.
         sound(messageType, GameState.getPlayer());
         GameEngine.getEventsBusHandler().eventSignalMessage(GameEventType.EVENT_MESSAGE, messageType, toSend);
     }
@@ -300,6 +341,8 @@ public class Message {
      * @param player      the player whose sound option gates the event, or {@code null} for none
      */
     public static void sound(MessageType messageType, Player player) {
+        // Accepted deviation: C does not check for a missing player. Keep both null checks, as a
+        // message can be raised before the character exists.
         if (player == null || player.getPlayerOptions() == null
                 || !player.getPlayerOptions().has(PlayerOptionEnum.OP_use_sound))
             return;
@@ -337,6 +380,8 @@ public class Message {
      */
     public static void messageAdd(String message, MessageType type) {
         MessageT first = messageLog.peekFirst();
+        // Accepted deviation: C also tests that its 16-bit count is not full. An int count does not
+        // need that test, so it is left out on purpose.
         if (first != null && first.type == type && first.getText().equals(message)) {
             first.incrementCount();
             return;
@@ -356,13 +401,14 @@ public class Message {
      * is. The cut is by character, which matches C's by-byte cut only for ASCII text (see the
      * class comment).
      *
-     * <p>Method size coded before 261125, commented in full on 261126.
+     * <p>Method cutToLength coded before 261125, commented in full on 261126, renamed from size on
+     * 270102.
      *
      * @param text   the formatted text
-     * @param length the most characters to keep (callers pass {@link #truncate}, 1023)
+     * @param length the most characters to keep (callers pass {@link #maxMessageLength}, 1023)
      * @return {@code text}, or its first {@code length} characters
      */
-    private static String size(String text, int length) {
+    private static String cutToLength(String text, int length) {
         int textSize = Math.min(length, text.length());
         return text.substring(0, textSize);
     }

@@ -157,6 +157,8 @@ recorded here as the summary states them; fill in the detail when you next touch
   and both `message` and `messageType` guard on it.
 - **Accepted:** 2026-10-08. From `docs/ItemObject_round2/summary.md` item 12 (Part G). Marked in the `message` and
   `messageType` Javadoc.
+- **Pinned by:** nothing. Java has no init or free function, so there is no "not loaded" state for a test to set up.
+  Add the pin if `messages_init` and `messages_free` are ported.
 
 ### `messageAdd` has no 16-bit wrap guard on the repeat count
 
@@ -178,6 +180,44 @@ recorded here as the summary states them; fill in the detail when you next touch
 - **Revisit:** when the player is guaranteed to exist for every caller.
 - **Accepted:** 2026-11-25. From the `Message.java` onceover. Pinned by `MessageTest.soundWithNoPlayerIsSilent` and
   `MessageTest.soundWithAPlayerWhoHasNoOptionSetIsSilent`; marked in the `sound` Javadoc.
+
+### A bad directive after a full buffer empties the message
+
+- **Java:** `Message.formatMessage`. **C:** `vstrnfmt` (`z-form.c`), called by `msg` and `msgt` (`message.c`).
+- **Differs:** C stops reading the pattern when an ordinary character or a `%%` meets a full 1024-byte buffer, so it
+  never sees anything later. `String.format` reads the whole pattern first.
+  - `1024 × "a", then "%q"`    C gives 1023 × `a`, Java gives an empty message
+- **Reach:** none known. It needs a pattern over 1023 characters with a programming error at the end.
+- **Revisit:** if a pattern is ever built from data long enough to fill the buffer.
+- **Accepted:** 2027-01-02. From the `/port Message.java` pass. Pinned by
+  `MessageTest.aBadDirectiveAfterAFullBufferIsAnEmptyMessageHereWhereCKeepsTheText`; marked in the class Javadoc.
+
+### `%f` and `%e` spell infinity, not-a-number and very large or very precise values differently
+
+- **Java:** `Message.formatMessage`. **C:** `vstrnfmt` (`z-form.c`), which passes `%f` and `%e` to `snprintf`.
+- **Differs:**
+  - `"%f" of 1.0/0.0`    C gives `inf`, Java gives `Infinity`
+  - `"%f" of NaN`    C gives `nan`, Java gives `NaN`
+  - `"%.0f" of 1e23`    C gives `99999999999999991611392`, Java gives `100000000000000000000000`
+  - `"%.20f" of 0.1`    C gives `0.10000000000000000555`, Java gives `0.10000000000000000000`
+- **Reach:** none known. No `%f` or `%e` was found in C's `msg` or `msgt` calls.
+- **Revisit:** if a message ever formats a floating-point number that can be infinite or needs more than 17
+  significant digits.
+- **Accepted:** 2027-01-02. From the `/port Message.java` pass. Pinned by
+  `MessageTest.infinityAndNotANumberAreSpelledOutHereWhereCAbbreviates` and
+  `MessageTest.digitsPastSeventeenAreZerosHereWhereCPrintsTheBinaryValue`; marked in the class Javadoc.
+
+### A left-justified `%c` of `\0` keeps its padding
+
+- **Java:** `Message.formatMessage`. **C:** `vstrnfmt` (`z-form.c`).
+- **Differs:** C copies each formatted piece only up to its first `\0`, so the padding written after the zero is lost.
+  Java formats the whole text and then removes the `\0`.
+  - `"[%-5c]" with \0`    C gives `[]`, Java gives `[    ]`
+  - `"[%5c]" with \0`    both give `[    ]`
+- **Reach:** none known. No width on `%c` was found in C's `msg` or `msgt` calls.
+- **Revisit:** if a message ever puts a left-justified width on a `%c`.
+- **Accepted:** 2027-01-02. From the `/port Message.java` pass. Pinned by
+  `MessageTest.aLeftJustifiedZeroCharacterKeepsItsPaddingHereWhereCDropsIt`; marked in the class Javadoc.
 
 ## Monster base
 

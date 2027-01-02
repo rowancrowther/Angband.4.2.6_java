@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle.objects;
@@ -217,14 +217,14 @@ public class ObjectGear {
             oName = obj.description(descFlags, player);
             char label = ObjectUtils.gearToLabel(player, first);
             if (total > first.getNumber()) {
-                Message.message("You have " + oName + " (1st " + label + ").");
+                Message.message("You have %s (1st %s).", oName,  label);
             } else {
                 if (first != obj) {
                     String msg = "Incorrect object found.";
                     logger.error(msg);
                     throw new RuntimeException(msg);
                 }
-                Message.message("You have " + oName + " (" + label + ").");
+                Message.message("You have %s (%s).",oName, label);
             }
         }
 

@@ -107,8 +107,8 @@
 - [x] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [x] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [x] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 30 items
-- [ ] [`middle`](middle.md) — 3 files, 65 items
-- [ ] [`middle/cave`](middle_cave.md) — 18 files, 531 items
+- [X] [`middle`](middle.md) — 3 files, 65 items
+- [X] [`middle/cave`](middle_cave.md) — 18 files, 531 items
 - [ ] [`middle/cave/chunkbuilders`](middle_cave_chunkbuilders.md) — 11 files, 28 items
 - [ ] [`middle/cave/enums`](middle_cave_enums.md) — 7 files, 41 items
 - [ ] [`middle/cave/profiles/dungeon`](middle_cave_profiles_dungeon.md) — 4 files, 69 items
@@ -151,8 +151,4 @@
 
 - 10955 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 1 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- middle.md → AllocEntry.java → AllocEntry
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

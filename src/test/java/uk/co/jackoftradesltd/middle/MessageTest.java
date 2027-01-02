@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.middle;
@@ -263,6 +263,32 @@ class MessageTest {
         assertEquals("1.500000 1.234568e+04", bus.last().message());
     }
 
+    /**
+     * {@code %E} is {@code %e} with a capital exponent letter. The value is what C's
+     * {@code strnfmt} printed when {@code z-form.c} was compiled and run.
+     *
+     * <p>Function upperCaseExponentMatchesC coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void upperCaseExponentMatchesC() {
+        Message.message("%E", 12345.678);
+
+        assertEquals("1.234568E+04", bus.last().message());
+    }
+
+    /**
+     * The flag and width pairings the class comment lists as shared. The values are what C's
+     * {@code strnfmt} printed when {@code z-form.c} was compiled and run.
+     *
+     * <p>Function sharedFlagAndWidthPairingsMatchC coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void sharedFlagAndWidthPairingsMatchC() {
+        Message.message("%05x|%+.1f|%+05d", 255, 1.5, 42);
+
+        assertEquals("000ff|+1.5|+0042", bus.last().message());
+    }
+
     // ---- malformed patterns: vstrnfmt empties the buffer, msg/msgt carry on ----
 
     /**
@@ -457,6 +483,91 @@ class MessageTest {
     }
 
     /**
+     * C rounds 0.25 to one place as {@code 0.2} (the exact half goes to the even digit);
+     * {@link String#format} rounds the half up. C's value comes from {@code z-form.c}, compiled
+     * and run.
+     *
+     * <p>Function anExactHalfRoundsUpHereWhereCRoundsToEven coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void anExactHalfRoundsUpHereWhereCRoundsToEven() {
+        Message.message("%.1f", 0.25);
+
+        assertEquals("0.3", bus.last().message(), "C prints 0.2");
+    }
+
+    /**
+     * C prints {@code 005}, {@code 005} and {@code A} for these; {@link String#format} allows no
+     * precision on an integer or a character, so each gives the empty message.
+     *
+     * <p>Function precisionOnAnIntegerOrCharacterIsAnEmptyMessageHereWhereCAcceptsIt coded on
+     * 270102, commented in full on 270102.
+     */
+    @Test
+    void precisionOnAnIntegerOrCharacterIsAnEmptyMessageHereWhereCAcceptsIt() {
+        Message.message("%.3d", 5);
+        assertEquals("", bus.last().message(), "C prints 005");
+
+        Message.message("%.3x", 5);
+        assertEquals("", bus.last().message(), "C prints 005");
+
+        Message.message("%.1c", 'A');
+        assertEquals("", bus.last().message(), "C prints A");
+    }
+
+    /**
+     * C ignores {@code +} on an unsigned conversion; {@link String#format} throws for it.
+     *
+     * <p>Function plusOnHexOrOctalIsAnEmptyMessageHereWhereCIgnoresIt coded on 270102, commented
+     * in full on 270102.
+     */
+    @Test
+    void plusOnHexOrOctalIsAnEmptyMessageHereWhereCIgnoresIt() {
+        Message.message("%+x", 255);
+        assertEquals("", bus.last().message(), "C prints ff");
+
+        Message.message("%+X", 255);
+        assertEquals("", bus.last().message(), "C prints FF");
+
+        Message.message("%+o", 8);
+        assertEquals("", bus.last().message(), "C prints 10");
+    }
+
+    /**
+     * C accepts {@code -} or {@code 0} without a width, and lets {@code -} win when both are
+     * given; {@link String#format} throws for all three.
+     *
+     * <p>Function minusAndZeroFlagsAreStricterHereThanInC coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void minusAndZeroFlagsAreStricterHereThanInC() {
+        Message.message("%-d", 5);
+        assertEquals("", bus.last().message(), "C prints 5");
+
+        Message.message("%0d", 5);
+        assertEquals("", bus.last().message(), "C prints 5");
+
+        Message.message("%-05d", 42);
+        assertEquals("", bus.last().message(), "C prints 42 and three spaces");
+    }
+
+    /**
+     * The {@code ,} flag is not an error in C: {@code vstrnfmt} hands it to {@code snprintf},
+     * and glibc's prints the directive itself, {@code %,d}. Java groups the digits.
+     *
+     * <p>Function theCommaFlagGroupsDigitsHereWhereCPrintsTheDirective coded on 270102, commented
+     * in full on 270102.
+     */
+    @Test
+    void theCommaFlagGroupsDigitsHereWhereCPrintsTheDirective() {
+        Message.message("%,d", 1234);
+
+        assertEquals("1,234", bus.last().message(), "C prints %,d");
+    }
+
+    /**
      * A {@code null} pattern is not an {@link java.util.IllegalFormatException}, so it is not
      * turned into an empty message (class comment). The NPE reaches the caller, and nothing is
      * logged or signalled first.
@@ -559,5 +670,92 @@ class MessageTest {
 
         assertEquals(1, MessageLogProbe.size());
         assertEquals(2, MessageLogProbe.count(0));
+    }
+
+    // ---- a zero character: vstrnfmt copies each formatted piece only up to its first one ----
+
+    /**
+     * C's {@code vstrnfmt} appends {@code tmp} only as far as its first {@code \0}, then carries on
+     * with the rest of the pattern, so {@code "a%cb"} with {@code \0} is {@code "ab"}.
+     */
+    @Test
+    void aZeroCharacterIsDroppedAndTheMessageCarriesOn() throws Exception {
+        Message.message("a%cb", '\0');
+
+        assertEquals("ab", bus.last().message());
+        assertEquals("ab", MessageLogProbe.text(0));
+    }
+
+    /** The shape of C's "You have %s (%c)." when {@code gear_to_label} returns {@code \0}. */
+    @Test
+    void anUnlabelledItemLeavesEmptyBracketsInATypedMessage() throws Exception {
+        Message.messageType(MessageType.MSG_GENERIC, "You have %s (%c).", "a Dagger", '\0');
+
+        assertEquals("You have a Dagger ().", bus.last().message());
+        assertEquals("You have a Dagger ().", MessageLogProbe.text(0));
+    }
+
+    /** The log compares what C's buffer holds, and that has no trace of the {@code \0}. */
+    @Test
+    void aMessageWithADroppedZeroCoalescesWithThePlainText() throws Exception {
+        Message.message("a%cb", '\0');
+        Message.message("ab");
+
+        assertEquals(1, MessageLogProbe.size());
+        assertEquals(2, MessageLogProbe.count(0));
+    }
+
+    /** A dropped {@code \0} never reaches the buffer, so it takes none of the 1023 places. */
+    @Test
+    void aZeroCharacterDoesNotCountTowardsTheCut() {
+        Message.message("%c%s", '\0', "x".repeat(1023));
+
+        assertEquals("x".repeat(1023), bus.last().message());
+    }
+
+    /** With the padding before the zero, C keeps it: {@code "[%5c]"} is four spaces. */
+    @Test
+    void aRightJustifiedZeroCharacterKeepsItsPaddingAsInC() {
+        Message.message("[%5c]", '\0');
+
+        assertEquals("[    ]", bus.last().message());
+    }
+
+    // ---- accepted differences from vstrnfmt (docs/Accepted_Deviations.md, Message) ----
+
+    /** C stops at the zero and so loses the padding after it, giving {@code "[]"}. */
+    @Test
+    void aLeftJustifiedZeroCharacterKeepsItsPaddingHereWhereCDropsIt() {
+        Message.message("[%-5c]", '\0');
+
+        assertEquals("[    ]", bus.last().message());
+    }
+
+    /**
+     * C's scan breaks at the 1024th {@code a}, with the buffer full, and never reads the {@code %q};
+     * it keeps 1023 characters.
+     */
+    @Test
+    void aBadDirectiveAfterAFullBufferIsAnEmptyMessageHereWhereCKeepsTheText() {
+        Message.message("a".repeat(1024) + "%q");
+
+        assertEquals("", bus.last().message());
+    }
+
+    /** C's {@code snprintf} writes {@code "inf|-inf|INF|nan"}. */
+    @Test
+    void infinityAndNotANumberAreSpelledOutHereWhereCAbbreviates() {
+        Message.message("%f|%.1f|%E|%f", Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
+                Double.POSITIVE_INFINITY, Double.NaN);
+
+        assertEquals("Infinity|-Infinity|INFINITY|NaN", bus.last().message());
+    }
+
+    /** C prints {@code "99999999999999991611392|0.10000000000000000555"}. */
+    @Test
+    void digitsPastSeventeenAreZerosHereWhereCPrintsTheBinaryValue() {
+        Message.message("%.0f|%.20f", 1e23, 0.1);
+
+        assertEquals("100000000000000000000000|0.10000000000000000000", bus.last().message());
     }
 }

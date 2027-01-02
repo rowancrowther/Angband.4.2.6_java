@@ -22,7 +22,7 @@
  * used by ui_entry.txt elements which native renderer code to bind to,
  * colour/label-colour/symbol palettes, digit count, and sign display.
  * Cf. src/ui-entry-renderers.c's struct file_parser
- * ui_entry_renderer_parser (ui-entry-renderers.c:1727).
+ * ui_entry_renderer_parser.
  */
 
 lexer grammar UIEntryRendererLexer;

@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 // Generated from UIEntryRendererGrammar.g4 by ANTLR 4.13.2
@@ -604,7 +604,7 @@ public class UIEntryRendererGrammar extends Parser {
 			}
 			_ctx.stop = _input.LT(-1);
 
-			            ((UiEntryContext)_localctx).renderer =  new UIEntryRendererParseRecord(String.valueOf(lineNumber),
+			            ((UiEntryContext)_localctx).renderer =  new UIEntryRendererParseRecord(lineNumber,
 			                            uiEntryRendererStrings[0], uiEntryRendererStrings[1],
 			                            uiEntryRendererStrings[2], uiEntryRendererStrings[3],
 			                            uiEntryRendererStrings[4], uiEntryRendererStrings[5],

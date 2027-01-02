@@ -139,7 +139,7 @@ public class UIEntryRendererAssembler
                                     String filename) {
         List<UIEntryRenderer> results = new ArrayList<>();
         for (UIEntryRendererParseRecord record : records) {
-            int line = Integer.parseInt(record.lineNumber());
+            int line = record.lineNumber();
 
             String name = record.name();
 

@@ -17,7 +17,7 @@
 ## Totals
 
 - 641 files, 7295 items.
-- Checked (every one of the four boxes ticked): 307 of 641 files, 2672 of 7295 items.
+- Checked (every one of the four boxes ticked): 309 of 641 files, 2677 of 7295 items.
 
 ## Packages
 
@@ -102,8 +102,8 @@
 - [x] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
 - [x] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
 - [x] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
-- [ ] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 9 items
-- [ ] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 3 items
+- [x] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 9 items
+- [X] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
 - [ ] [`frontend/ui/player`](frontend_ui_player.md) — 2 files, 31 items
@@ -149,13 +149,12 @@
 
 ## Last merge
 
-- 10691 ticked boxes carried over onto matching items.
+- 10711 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 3 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
 
 ### Ticked but changed since
 
-- frontend_entries_enums.md → UIEntryRendererEnum.java → UIEntryRendererEnum
-- frontend_ui_entryrenderer_assembler.md → UIEntryRendererAssembler.java → UIEntryRendererAssembler
-- frontend_ui_entryrenderer_assembler.md → UIEntryRendererAssembler.java → UIEntryRendererAssembler.assemble(List\<UIEntryRendererParseRecord\>, String)
-- frontend_ui_entryrenderer_assembler.md → UIEntryRendererAssembler.java → UIEntryRendererAssembler.padString(String, String)
+- frontend_ui_entryrenderer_reader.md → UIEntryRendererReader.java → UIEntryRendererReader
+- frontend_ui_entryrenderer_reader.md → UIEntryRendererReader.java → UIEntryRendererReader.logger
+- frontend_ui_entryrenderer_reader.md → UIEntryRendererReader.java → UIEntryRendererReader.parseWithResults(String)

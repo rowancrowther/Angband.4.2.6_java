@@ -54,8 +54,9 @@ import static org.junit.jupiter.api.Assertions.*;
  *
  * <p>Test class UIEntryRendererReaderTest coded before 261105, updated on 261105 for the removal of
  * the soft-error path, on 261227 for {@code parse}, a missing file and an empty file, and on 270102
- * for the line a bad record names, what C does with an unknown {@code code}, and the palette and
- * {@code ndigit:} text that only C takes.
+ * for the line a bad record names, what C does with an unknown {@code code}, the palette and
+ * {@code ndigit:} text that only C takes, a directive written twice in one block, a repeated
+ * name with {@code code:} in every block, every field of the shipped records and the line endings.
  *
  * @author Rowan Crowther
  */
@@ -101,6 +102,79 @@ class UIEntryRendererReaderTest {
         assertEquals(UIEntryRendererEnum.UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX, last.getCode());
         assertEquals(OptionalInt.of(1), last.getnDigit());
         assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, last.getUIEntrySign());
+    }
+
+    /**
+     * Every field of every shipped record, in the order C's {@code parse_renderer_name} appends them.
+     * Each palette in the shipped file is as long as its backend's default in
+     * {@code list-ui-entry-renderers.h}, so {@code augment_colors} and {@code augment_symbols} change
+     * none of them. The first four records set no {@code ndigit:} or {@code sign:} and take the
+     * backend's 0 and {@code NO_SIGN}.
+     *
+     * <p>Function everyShippedRendererLoadsAsCLeavesIt coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void everyShippedRendererLoadsAsCLeavesIt() throws IOException {
+        // name, code, colours, label colours, symbols, digits
+        String[][] rows = {
+                {"char_screen1_resist_renderer", "COMPACT_RESIST_RENDERER_WITH_COMBINED_AUX",
+                        "wwwwwwGGGrrGGGwGrGwwrwWWWWWWGGGrrGGGWGrGWWrW", "swBrgwBrwBwBr", "?..+-*!^.=.%%%~!=%~+=~", "0"},
+                {"char_screen1_flag_renderer", "COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX",
+                        "wwwwGWWWWG", "swBw", "?..+!", "0"},
+                {"char_screen1_flag_with_cancel_renderer", "COMPACT_FLAG_WITH_CANCEL_RENDERER_WITH_COMBINED_AUX",
+                        "wwwwwGwwGGwWWWWWGWWGGW", "swwwwBw", "?..+-!+-=.-", "0"},
+                {"char_screen1_numeric_as_sign_renderer", "NUMERIC_AS_SIGN_RENDERER_WITH_COMBINED_AUX",
+                        "wwwGowGowGoWWWGoWGoWGo", "swwwBBBrrr", "?....+!+--=", "0"},
+                {"char_screen1_stat_mod_renderer", "NUMERIC_RENDERER_WITH_BOOL_AUX",
+                        "sdsgGgrRsdsgGgrR", "wwwwwww", "? .s*=", "1"},
+        };
+
+        List<UIEntryRenderer> items = new UIEntryRendererReader().parseWithResults(REAL_FILE).items();
+
+        assertEquals(rows.length, items.size());
+        for (int i = 0; i < rows.length; i++) {
+            String[] row = rows[i];
+            UIEntryRenderer u = items.get(i);
+            assertEquals(row[0], u.getName());
+            assertEquals(UIEntryRendererEnum.valueOf("UI_ENTRY_RENDERER_" + row[1]), u.getCode(), row[0]);
+            assertEquals(row[2], u.getColours(), row[0]);
+            assertEquals(row[3], u.getLabelColours(), row[0]);
+            assertEquals(row[4], u.getSymbols(), row[0]);
+            assertEquals(OptionalInt.of(Integer.parseInt(row[5])), u.getnDigit(), row[0]);
+            assertEquals(UIEntrySignEnum.UI_ENTRY_NO_SIGN, u.getUIEntrySign(), row[0]);
+        }
+    }
+
+    /**
+     * C's {@code file_getl} ({@code z-file.c}) ends a line at {@code \n}, {@code \r\n} or a lone
+     * {@code \r}, and returns a last line that has no ending, so each of these files holds the same
+     * record.
+     *
+     * <p>Function everyLineEndingCTakesLoadsTheSameRecord coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void everyLineEndingCTakesLoadsTheSameRecord() throws IOException {
+        for (String end : List.of("\n", "\r\n", "\r")) {
+            for (String last : List.of(end, "")) {
+                String path = tempFile("endings.txt", String.join(end,
+                        "name:x", "code:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX", "colors:GG",
+                        "labelcolors:BB", "symbols:XY", "ndigit:2", "sign:ALWAYS_SIGN") + last);
+                String what = (end + "|" + last).replace("\r", "CR").replace("\n", "LF");
+
+                List<UIEntryRenderer> items = new UIEntryRendererReader().parseWithResults(path).items();
+
+                assertEquals(1, items.size(), what);
+                UIEntryRenderer u = items.get(0);
+                assertEquals("x", u.getName(), what);
+                assertEquals(FLAG, u.getCode(), what);
+                assertEquals("GGwwGWWWWG", u.getColours(), what);
+                assertEquals("BBBw", u.getLabelColours(), what);
+                assertEquals("XY.+!", u.getSymbols(), what);
+                assertEquals(OptionalInt.of(2), u.getnDigit(), what);
+                assertEquals(UIEntrySignEnum.UI_ENTRY_ALWAYS_SIGN, u.getUIEntrySign(), what);
+            }
+        }
     }
 
     @Test
@@ -169,6 +243,37 @@ class UIEntryRendererReaderTest {
                 "name:x\ncolors:w\n");
 
         assertThrows(ParseCancellationException.class, () -> new UIEntryRendererReader().parseWithResults(path));
+    }
+
+    /**
+     * Each {@code parse_renderer_*} callback in C overwrites what an earlier line of the same block
+     * set, so the last line wins and the record loads. Rule {@code uiEntry} in
+     * {@code UIEntryRendererGrammar.g4} takes each directive once at most, so the second is a syntax
+     * error. The block is checked with the line given once first, so only the repeat can be at fault.
+     * Parked, in {@code docs/Parked.md}.
+     *
+     * <p>Function aDirectiveWrittenTwiceIsRefusedHereWhereCKeepsTheLast coded on 270102, commented in
+     * full on 270102.
+     */
+    @Test
+    void aDirectiveWrittenTwiceIsRefusedHereWhereCKeepsTheLast() throws IOException {
+        String header = "name:x\n";
+        String code = "code:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX\n";
+
+        for (String[] pair : new String[][]{
+                {"code:NUMERIC_RENDERER_WITH_BOOL_AUX\n", code},
+                {code + "colors:ww\n", "colors:rr\n"},
+                {code + "labelcolors:ww\n", "labelcolors:rr\n"},
+                {code + "symbols:ab\n", "symbols:cd\n"},
+                {code + "ndigit:1\n", "ndigit:2\n"},
+                {code + "sign:NO_SIGN\n", "sign:ALWAYS_SIGN\n"}}) {
+            String once = tempFile("once.txt", header + pair[0]);
+            String twice = tempFile("twice.txt", header + pair[0] + pair[1]);
+
+            assertEquals(1, new UIEntryRendererReader().parseWithResults(once).items().size(), pair[0]);
+            assertThrows(ParseCancellationException.class,
+                    () -> new UIEntryRendererReader().parseWithResults(twice), pair[1]);
+        }
     }
 
     // ---- palette and number text the lexer does not take (parked, in docs/Parked.md) ------------
@@ -400,6 +505,41 @@ class UIEntryRendererReaderTest {
     @Test
     void anEmptyFileLoadsNothingAsInC() throws IOException {
         assertTrue(new UIEntryRendererReader().parseWithResults(tempFile("empty.txt", "")).items().isEmpty());
+    }
+
+    /**
+     * C's {@code parse_renderer_name} reopens the renderer that already has the name, so the third
+     * block here changes the first renderer and adds none. {@code finish_parse_ui_entry_renderer}
+     * then pads the palette the first block gave from the backend the third block set, whose default
+     * colours in {@code list-ui-entry-renderers.h} are {@code wdsgGgrRwdsgGgrR}. Every block has a
+     * {@code code:}, as the grammar needs one; {@link #aRepeatedNameMergesIntoOneRendererFieldByField}
+     * is the case without.
+     *
+     * <p>Function aRepeatedNameWithACodeInEveryBlockMergesAsInC coded on 270102, commented in full on
+     * 270102.
+     */
+    @Test
+    void aRepeatedNameWithACodeInEveryBlockMergesAsInC() throws IOException {
+        String path = tempFile("repeat.txt", """
+                name:a
+                code:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX
+                colors:GG
+                ndigit:2
+                name:b
+                code:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX
+                name:a
+                code:NUMERIC_RENDERER_WITH_BOOL_AUX
+                sign:ALWAYS_SIGN
+                """);
+
+        List<UIEntryRenderer> items = new UIEntryRendererReader().parseWithResults(path).items();
+
+        assertEquals(List.of("a", "b"), items.stream().map(UIEntryRenderer::getName).toList());
+        UIEntryRenderer a = items.get(0);
+        assertEquals(UIEntryRendererEnum.UI_ENTRY_RENDERER_NUMERIC_RENDERER_WITH_BOOL_AUX, a.getCode());
+        assertEquals("GGsgGgrRwdsgGgrR", a.getColours());
+        assertEquals(OptionalInt.of(2), a.getnDigit());
+        assertEquals(UIEntrySignEnum.UI_ENTRY_ALWAYS_SIGN, a.getUIEntrySign());
     }
 
     // ---- known divergences from C, parked (docs/Parked.md) -----------------------------------

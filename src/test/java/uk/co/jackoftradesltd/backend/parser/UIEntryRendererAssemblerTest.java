@@ -34,8 +34,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link UIEntryRendererAssembler} (grammar-suite assembler track).
  *
  * <p>These construct {@link UIEntryRendererParseRecord}s directly (no grammar/reader), so they
- * exercise the assembler in isolation - including the decision-(b) empty-field fallbacks, which
- * the current grammar cannot yet emit. Behaviour asserted: {@code code}/{@code sign} enum
+ * exercise the assembler in isolation. The grammar gives an empty string for any optional line that
+ * is missing, so those fallbacks are reached from a file too. Only a block with no {@code code:} is
+ * out of a file's reach, as the grammar needs that line. Behaviour asserted: {@code code}/{@code sign} enum
  * resolution, backend-default fallback for every optional field, and the fatal refusal of a bad
  * {@code code}, {@code sign} or {@code ndigit} (soft errors were made fatal). Expected values come
  * from {@code ui-entry-renderers.c}: the {@code parse_renderer_*} callbacks for what a single block
@@ -49,7 +50,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * 270102 (symbols above {@code U+FFFF}, a palette replaced by a later block, the line an error names
  * and the unknown {@code code:} that C crashes on), and again on 270102 at the port check (the
  * boundaries of {@code ndigit}, padding and the cut to 64, names compared case-sensitively, a number
- * replaced or kept by a later block, and a bad later block).
+ * replaced or kept by a later block, and a bad later block), and once {@code lineNumber} became an
+ * {@code int}.
  *
  * @author Rowan Crowther
  */
@@ -65,7 +67,7 @@ class UIEntryRendererAssemblerTest {
     private static UIEntryRendererParseRecord rec(String name, String code, String colours,
                                                   String labelColours, String symbols,
                                                   String nDigits, String sign) {
-        return new UIEntryRendererParseRecord("1", name, code, colours, labelColours, symbols, nDigits, sign);
+        return new UIEntryRendererParseRecord(1, name, code, colours, labelColours, symbols, nDigits, sign);
     }
 
     @Test
@@ -201,9 +203,9 @@ class UIEntryRendererAssemblerTest {
     @Test
     void aBadLineIsReportedOnTheNameLineHereWhereCReportsItsOwnLine() {
         for (UIEntryRendererParseRecord bad : List.of(
-                new UIEntryRendererParseRecord("7", "r", FLAG_CODE, "", "", "", "0", ""),
-                new UIEntryRendererParseRecord("7", "r", FLAG_CODE, "", "", "", "abc", ""),
-                new UIEntryRendererParseRecord("7", "r", FLAG_CODE, "", "", "", "", "BOGUS"))) {
+                new UIEntryRendererParseRecord(7, "r", FLAG_CODE, "", "", "", "0", ""),
+                new UIEntryRendererParseRecord(7, "r", FLAG_CODE, "", "", "", "abc", ""),
+                new UIEntryRendererParseRecord(7, "r", FLAG_CODE, "", "", "", "", "BOGUS"))) {
             DataFileParseException e = fatal(bad);
             assertTrue(e.getMessage().contains("line: 7 of file: test.txt"), e::getMessage);
         }

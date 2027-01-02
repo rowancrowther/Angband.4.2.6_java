@@ -61,16 +61,16 @@
 ## [`UIEntryRendererParseRecord.java`](../../src/main/java/uk/co/jackoftradesltd/frontend/ui/entryrenderer/assembler/UIEntryRendererParseRecord.java)
 
 ### **`UIEntryRendererParseRecord`** — *public record (top-level)*
-  - Outline: Thin parse-DTO produced by the UIEntryRenderer reader for a single UIEntryRenderer value in lib/gamedata/ui_entry_renderer.txt.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Immutable carrier for one raw `name:` block of `lib/gamedata/ui_entry_renderer.txt`, built by the `uiEntry` rule of `UIEntryRendererGrammar.g4` and consumed by `UIEntryRendererAssembler`.
+  - Coded: before 270102 · Commented: in full 270102
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`UIEntryRendererParseRecord components`** — *record components (8)*
-  - Outline: 8 of 8 have an `@param` in the record's Javadoc. Components: `String lineNumber, String name, String code, String colours, String labelColours, String symbols, String nDigits, String sign`.
+  - Outline: 8 of 8 have an `@param` in the record's Javadoc. Components: `int lineNumber, String name, String code, String colours, String labelColours, String symbols, String nDigits, String sign`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked

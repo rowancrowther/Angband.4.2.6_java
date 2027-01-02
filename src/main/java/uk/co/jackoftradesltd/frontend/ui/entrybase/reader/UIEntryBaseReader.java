@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.ui.entrybase.reader;
@@ -43,12 +43,15 @@ import java.io.IOException;
  * <p>In C this is the first half of {@code run_parse_ui_entry} ({@code ui-entry.c}), which parses
  * {@code ui_entry_base.txt}, flags every entry so far as a template, and goes on to
  * {@code ui_entry.txt} with the same parser. Here the second file has its own reader,
- * {@code UIEntryReader}, and the assembler sets the flag. The grammar takes a narrower record than C
+ * {@code UIEntryReader}, and the assembler sets the flag. C goes on only if the first file parses
+ * clean and {@code hatch_last_embryo} succeeds, as that last record is still held as an embryo. Here
+ * the assembler completes every record as it reads it, and a failure throws, so
+ * {@code ui_entry.txt} is never reached. The grammar takes a narrower record than C
  * does; that is parked, in {@code docs/Parked.md}. So is the copy of a data file in the user
  * directory, which C's {@code parse_file} ({@code datafile.c}) opens in preference to the shipped one.
  * A file with no records is clean and gives an empty list, as in C.
  *
- * <p>Class UIEntryBaseReader coded before 261227, commented in full on 261227.
+ * <p>Class UIEntryBaseReader coded before 261227, commented in full on 270101.
  *
  * @author Rowan Crowther
  */
@@ -69,18 +72,38 @@ public class UIEntryBaseReader implements Reader<UIEntry> {
      * Every error is fatal and none is caught here: a syntax error is thrown as a
      * {@code ParseCancellationException} by {@link GrammarDriver#run}, and a record the
      * assembler refuses as a {@code DataFileParseException}.
+     * <p>
+     * The whole file must be records, comments and blank lines: the grammar's {@code file} rule ends
+     * at the end of the file, so a stray line after the last record is a syntax error and is not
+     * passed over. C's {@code parser_parse} ({@code parser.c}) refuses an unknown directive in the
+     * same way. A missing file is an {@link IOException}, where {@code parse_file}
+     * ({@code datafile.c}) returns {@code PARSE_ERROR_NO_FILE_FOUND} and {@code run_parser} quits.
+     *
+     * <p>The renderers must be in {@code UIRegistry} first, as the assembler looks each
+     * {@code renderer:} name up there. C has the same order, set by the {@code pl[]} table in
+     * {@code init.c}, but its unloaded renderer table is simply empty, so there every
+     * {@code renderer:} line would be refused as an unknown name.
+     *
+     * <p>A repeated name edits the earlier entry, as in C. The order of the list is not C's:
+     * {@code ui-entry.c} keeps its {@code entries[]} sorted by name throughout, where the sort here
+     * waits until {@code UIEntryAssembler} has added the entries of {@code ui_entry.txt}.
      *
      * <p>Method parseWithResults coded before 261104, commented in full on 261104
      * for the removal of the soft-error path, updated on 261227 once {@code extract}
-     * became a lambda and for the merge of a repeated name, and on 261228 when it replaced
-     * {@code parse} in {@link Reader}.
+     * became a lambda and for the merge of a repeated name, on 261228 when it replaced
+     * {@code parse} in {@link Reader}, and on 270101 for the load order, the order of the list,
+     * the unchecked exceptions, the end of the file and a missing file.
      *
-     * @param filename the name of the file to parse
+     * @param filename the path of the {@code ui_entry_base.txt} data file to read
      * @return a {@link ParseResult} carrying the assembled {@code TEMPLATE_ONLY}
-     * {@link UIEntry} objects, one per distinct name in order of first appearance;
-     * a repeated name edits the earlier entry, as in C
-     * @throws IOException if the file cannot be found or its {@code CharStream}
-     *                     cannot be created
+     * {@link UIEntry} objects, one per distinct name in order of first appearance
+     * @throws IOException if the file cannot be read
+     * @throws org.antlr.v4.runtime.misc.ParseCancellationException if the file has a lexer or
+     *                                                              grammar error
+     * @throws uk.co.jackoftradesltd.channel.parser.DataFileParseException if the assembler refuses
+     *                                                                      a record
+     * @throws IllegalArgumentException if the file has a record and the renderers have not been
+     *                                  loaded
      */
     @Override
     public @NotNull ParseResult<UIEntry> parseWithResults(@NotNull String filename) throws IOException {

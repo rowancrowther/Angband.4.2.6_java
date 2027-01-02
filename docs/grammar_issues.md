@@ -2523,3 +2523,20 @@ Found 2026-09-29 and recorded in `docs/precis/260929.md`; moved here 2026-12-27.
   `aRepeatedNameMergesIntoOneRendererFieldByField`, all `@Disabled`; the Java refusal by
   `aRecordWithNoCodeIsRefusedHereWhereCLoadsIt`. All four are in `UIEntryRendererReaderTest`.
 - None on the shipped data, which uses none of the three directives and writes the rest in this order.
+
+## `UIEntryRendererLexer.g4`: palettes take only colour letters, and `ndigit:` only decimal digits
+
+Found 2027-01-02 during `/port UIEntryRendererAssembler.java`. [<span style="color:#006400">**CLOSED**</span> 27-01-02: parked, in `Parked.md`, as "probably keep these, but need to confirm". The bullets below are the detail, and the difference is still live.]
+
+- C's `parse_renderer_colors` and `parse_renderer_labelcolors` (`ui-entry-renderers.c`) read the palette as `str`, so any text loads.
+  `color_char_to_attr` (`z-color.c`) makes a space dark and an unknown letter white. C's `ndigit:` is an `int`, which `parser_parse`
+  (`parser.c`) reads with `strtol` in base 0, ignoring text after the number.
+- `COLOURCHARS` is one or more of the 28 letters of `COLOUR_CODE` (`Colours.g4`), so `colors:wwxw`, `colors:ww w` and `colors: ww` are
+  syntax errors that stop the load. `labelcolors:` is the same.
+- A blank at the end of a palette is dropped with the line end, and the load goes on. With `colors:rr ` C's third colour is dark, and
+  here it is the backend's default.
+- `INTEGER` is decimal digits with an optional minus, so `ndigit:0x2`, `ndigit:+3` and `ndigit:3x` are syntax errors, where C reads 2,
+  3 and 3. `UIEntryRendererAssembler` would read `0x2` as 2, so only the lexer stands in the way.
+- Pinned by `aPaletteWithANonColourCharacterIsRefusedHereWhereCLoadsIt`, `aBlankAfterAPaletteIsDroppedHereWhereCReadsItAsDark` and
+  `aHexSignedOrTrailedNdigitIsRefusedHereWhereCReadsIt` in `UIEntryRendererReaderTest`.
+- None on the shipped data, where every palette is colour letters and the one `ndigit:` is 1.

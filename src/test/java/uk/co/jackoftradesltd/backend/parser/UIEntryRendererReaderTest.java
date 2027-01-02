@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser;
@@ -53,7 +53,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * nothing after it is reached.
  *
  * <p>Test class UIEntryRendererReaderTest coded before 261105, updated on 261105 for the removal of
- * the soft-error path, and on 261227 for {@code parse}, a missing file and an empty file.
+ * the soft-error path, on 261227 for {@code parse}, a missing file and an empty file, and on 270102
+ * for the line a bad record names, what C does with an unknown {@code code}, and the palette and
+ * {@code ndigit:} text that only C takes.
  *
  * @author Rowan Crowther
  */
@@ -124,7 +126,8 @@ class UIEntryRendererReaderTest {
 
     @Test
     void unknownCodeIsFatal() throws IOException {
-        // C: lookup_backend_by_name returns 0, so parse_renderer_code gives PARSE_ERROR_INVALID_VALUE.
+        // C crashes here: lookup_backend_by_name passes the NULL that ends backend_names to strcmp.
+        // The pin is anUnknownCodeIsRefusedHereWhereCCrashes in UIEntryRendererAssemblerTest.
         String path = tempFile("bad-code.txt",
                 "name:x\ncode:NOTACODE\n");
 
@@ -168,6 +171,64 @@ class UIEntryRendererReaderTest {
         assertThrows(ParseCancellationException.class, () -> new UIEntryRendererReader().parseWithResults(path));
     }
 
+    // ---- palette and number text the lexer does not take (parked, in docs/Parked.md) ------------
+
+    private void assertRefusedByTheGrammar(String directive) throws IOException {
+        String path = tempFile("refused.txt",
+                "name:x\ncode:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX\n" + directive + "\n");
+
+        assertThrows(ParseCancellationException.class,
+                () -> new UIEntryRendererReader().parseWithResults(path), directive);
+    }
+
+    /**
+     * C reads {@code colors:} and {@code labelcolors:} as {@code str}, so any text loads, and
+     * {@code color_char_to_attr} ({@code z-color.c}) makes a space dark and an unknown letter white.
+     * {@code COLOURCHARS} in {@code UIEntryRendererLexer.g4} takes only the 28 colour letters, so each
+     * of these stops the load. Parked, in {@code docs/Parked.md}.
+     *
+     * <p>Function aPaletteWithANonColourCharacterIsRefusedHereWhereCLoadsIt coded on 270102,
+     * commented in full on 270102.
+     */
+    @Test
+    void aPaletteWithANonColourCharacterIsRefusedHereWhereCLoadsIt() throws IOException {
+        for (String palette : List.of("wwxw", "ww w", " ww", "w1")) {
+            assertRefusedByTheGrammar("colors:" + palette);
+            assertRefusedByTheGrammar("labelcolors:" + palette);
+        }
+    }
+
+    /**
+     * C keeps a blank at the end of a palette as one more colour, dark, so {@code colors:ww} with a
+     * space after it gives three colours. The lexer drops the blank, so the third colour here is the
+     * backend's default. Parked, in {@code docs/Parked.md}.
+     *
+     * <p>Function aBlankAfterAPaletteIsDroppedHereWhereCReadsItAsDark coded on 270102, commented in
+     * full on 270102.
+     */
+    @Test
+    void aBlankAfterAPaletteIsDroppedHereWhereCReadsItAsDark() throws IOException {
+        String path = tempFile("trailing.txt",
+                "name:x\ncode:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX\ncolors:rr \n");
+
+        UIEntryRenderer u = new UIEntryRendererReader().parseWithResults(path).items().get(0);
+        assertEquals("rrwwGWWWWG", u.getColours());   // C: red, red, dark, then "wGWWWWG"
+    }
+
+    /**
+     * C reads {@code ndigit:} with {@code strtol} in base 0, so these are 2, 3 and 3.
+     * {@code INTEGER} in {@code UIEntryRendererLexer.g4} is decimal digits with an optional minus, so
+     * each stops the load. Parked, in {@code docs/Parked.md}.
+     *
+     * <p>Function aHexSignedOrTrailedNdigitIsRefusedHereWhereCReadsIt coded on 270102, commented in
+     * full on 270102.
+     */
+    @Test
+    void aHexSignedOrTrailedNdigitIsRefusedHereWhereCReadsIt() throws IOException {
+        for (String number : List.of("0x2", "+3", "3x"))
+            assertRefusedByTheGrammar("ndigit:" + number);
+    }
+
     // ---- reader plumbing ---------------------------------------------------------------------
 
     @Test
@@ -182,7 +243,8 @@ class UIEntryRendererReaderTest {
     @Test
     void theFirstBadRecordStopsTheLoadAndNamesItsLine() throws IOException {
         // Soft errors were made fatal: the NOTACODE record is the first failure, so the load
-        // stops there and nothing after it (the BOGUS sign) is reached.
+        // stops there and nothing after it (the BOGUS sign) is reached. The line named is that
+        // record's name: line, line 3.
         String path = tempFile("mixed.txt", String.join("\n",
                 "name:good_first",
                 "code:COMPACT_FLAG_RENDERER_WITH_COMBINED_AUX",
@@ -199,6 +261,7 @@ class UIEntryRendererReaderTest {
                 () -> new UIEntryRendererReader().parseWithResults(path));
 
         assertTrue(e.getMessage().contains("NOTACODE"), e::getMessage);
+        assertTrue(e.getMessage().contains("line: 3 of file: " + path), e::getMessage);
         assertFalse(e.getMessage().contains("BOGUS"), e::getMessage);
     }
 
@@ -322,7 +385,7 @@ class UIEntryRendererReaderTest {
 
     @Test
     void codeNoneIsRejectedAsAnUnknownBackend() throws IOException {
-        // C: NONE is not in list-ui-entry-renderers.h, so lookup_backend_by_name returns 0.
+        // NONE is not in list-ui-entry-renderers.h, so C crashes on it as on any unknown name.
         String path = tempFile("none.txt", "name:x\ncode:NONE\n");
 
         assertThrows(DataFileParseException.class, () -> new UIEntryRendererReader().parseWithResults(path));

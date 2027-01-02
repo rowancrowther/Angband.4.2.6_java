@@ -10,7 +10,7 @@
 
 ### **`UIDataLoader`** — *public class (top-level)*
   - Outline: Startup loader for the UI slice: parses the UI-entry gamedata files (`ui_entry_renderer.txt`, `ui_entry_base.txt`, `ui_entry.txt`) and populates `UIRegistry` through its setters.
-  - Coded: before 260916 · Commented: in full 261102 · Later edits: 261104
+  - Coded: before 260916 · Commented: in full 261102 · Later edits: 261104, 270101
   - [ ] Onceover by Claude
   - [ ] Onceover by Rowan
   - [ ] Internal comments created and checked

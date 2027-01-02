@@ -1,6 +1,6 @@
 # C crashes, Java throws
 
-**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`; amended 2026-12-22: added the missing `spell-noun:` case in `realm.txt`; amended 2026-12-22: added the template with no `D:` line in `room_template.txt`; amended 2026-12-31: added the colour tag of 16 letters or more in `TextOut.textOutE`)
+**Date:** 2026-11-26 (amended 2026-11-28: added the `Loc.rand` spread case; amended 2026-11-30: added the `projectionPath` off-level case; amended 2026-12-01: corrected the `Loc.rand` negative-spread description and its pin list; amended 2026-12-01: added the `PointSet.get` out-of-range index case; amended 2026-12-12: added the vault `rows:`/`columns:` before `type:` case, and split it from a `type:` that names no builder; amended 2026-12-15: added the `dice:` or `expr:` before the first `name:` in `chest_trap.txt` case; amended 2026-12-20: added the numeric `equip:` subtype that names no kind in `class.txt`; amended 2026-12-21: added the `name:MAX` and `fail:5:MAX` case in `player_timed.txt`; amended 2026-12-22: added the missing `spell-noun:` case in `realm.txt`; amended 2026-12-22: added the template with no `D:` line in `room_template.txt`; amended 2026-12-31: added the colour tag of 16 letters or more in `TextOut.textOutE`; amended 2027-01-02: added the `code:` that names no backend in `ui_entry_renderer.txt`)
 
 **What this is:** a record of every case where the C source crashes, asserts or has undefined behaviour on an input, and Rowan was asked what Java should do and gave a ruling. Each case says what C does, what Java does, what the ruling was and when, and where the pin and the longer write-up live. It is not a general rule: Rowan has said that no sweeping statement can be made yet, so a case is only listed here once it has been put to them. Cases that were never put to them are listed separately at the end, so they are findable but not mistaken for rulings.
 
@@ -165,6 +165,16 @@
 - **Reach:** none in the shipped text. Hand-edited and modded files only.
 - **Pin:** `aTagOfSixteenLettersIsWhiteHereWhereCCrashes` in `TextOutETest`.
 - **Write-up:** `docs/Accepted_Deviations.md`, section "Coloured text".
+
+### A `code:` that names no backend in `ui_entry_renderer.txt`
+
+- **C:** `lookup_backend_by_name` (`ui-entry-renderers.c`) loops over every element of `backend_names`, and the last one is the `NULL` that ends the list. A name that matches none of the six backends therefore reaches `strcmp` with a `NULL`. Compiled and run on 2027-01-02, `NOTACODE` is a segmentation fault. The `return 0` after the loop, which `parse_renderer_code` turns into `PARSE_ERROR_INVALID_VALUE`, is never reached.
+  - `code:NOTACODE`, `code:NONE`, or a real name in the wrong case    C crashes, Java refuses
+- **Java:** `UIEntryRendererAssembler.assemble` throws a `DataFileParseException` that names the line of the record's `name:`, the file and the value.
+- **Ruling:** throw. Decided 2027-01-02, on the onceover of `UIEntryRendererAssembler.java`.
+- **Reach:** none in the shipped `ui_entry_renderer.txt`. Hand-edited and modded files only.
+- **Pin:** `anUnknownCodeIsRefusedHereWhereCCrashes` in `UIEntryRendererAssemblerTest`.
+- **Write-up:** the class Javadoc in `UIEntryRendererAssembler.java`.
 
 ## Cases where C does not crash in Java's terms yet
 

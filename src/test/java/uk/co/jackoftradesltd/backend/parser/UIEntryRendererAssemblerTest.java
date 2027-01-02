@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser;
@@ -45,7 +45,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * as {@code UI_ENTRY_RENDERER_NONE}.
  *
  * <p>Class UIEntryRendererAssemblerTest coded before 261104, extended and commented in full on
- * 261104 (list order, same-name merging, palette cap and case-sensitivity tests added).
+ * 261104 (list order, same-name merging, palette cap and case-sensitivity tests added), updated on
+ * 270102 (symbols above {@code U+FFFF}, a palette replaced by a later block, the line an error names
+ * and the unknown {@code code:} that C crashes on), and again on 270102 at the port check (the
+ * boundaries of {@code ndigit}, padding and the cut to 64, names compared case-sensitively, a number
+ * replaced or kept by a later block, and a bad later block).
  *
  * @author Rowan Crowther
  */
@@ -114,15 +118,25 @@ class UIEntryRendererAssemblerTest {
 
     // ---- code (C: parse_renderer_code, lookup_backend_by_name) -------------------------------
 
+    /**
+     * C crashes on a {@code code:} that names no backend: {@code lookup_backend_by_name} counts the
+     * {@code NULL} that ends {@code backend_names} as one of its names, so {@code strcmp} is given a
+     * {@code NULL}. Java refuses the record. Ruled on 2027-01-02, in
+     * {@code docs/C_Crashes_Java_Throws.md}.
+     *
+     * <p>Function anUnknownCodeIsRefusedHereWhereCCrashes coded before 261104, renamed from
+     * unknownCodeIsFatal and commented in full on 270102.
+     */
     @Test
-    void unknownCodeIsFatal() {
+    void anUnknownCodeIsRefusedHereWhereCCrashes() {
         DataFileParseException e = fatal(rec("r", "NOTACODE", "", "", "", "", ""));
         assertTrue(e.getMessage().contains("NOTACODE"), e::getMessage);
     }
 
     @Test
     void theNoneSentinelIsNotABackendName() {
-        // C's backend_names has only the six real rows; NONE is Java-only.
+        // NONE is Java-only. C's backend_names holds the six real names and a closing NULL, so C
+        // crashes on NONE as it does on any unknown name.
         DataFileParseException e = fatal(rec("r", "NONE", "", "", "", "", ""));
         assertTrue(e.getMessage().contains("NONE"), e::getMessage);
     }
@@ -172,6 +186,27 @@ class UIEntryRendererAssemblerTest {
     void ndigitThatIsNotANumberIsADataFileError() {
         // C: PARSE_ERROR_NOT_NUMBER. Not an unchecked NumberFormatException.
         fatal(rec("r", "NUMERIC_RENDERER_WITH_BOOL_AUX", "", "", "", "abc", ""));
+    }
+
+    // ---- the line an error names ---------------------------------------------------------------
+
+    /**
+     * An error names the line of the record's {@code name:}, line 7 here. C reports the line it is
+     * reading, which for {@code ndigit:} and {@code sign:} is always a later one. Parked, in
+     * {@code docs/Parked.md}. A bad {@code code:} is left out, as C crashes on it.
+     *
+     * <p>Function aBadLineIsReportedOnTheNameLineHereWhereCReportsItsOwnLine coded on 270102,
+     * commented in full on 270102.
+     */
+    @Test
+    void aBadLineIsReportedOnTheNameLineHereWhereCReportsItsOwnLine() {
+        for (UIEntryRendererParseRecord bad : List.of(
+                new UIEntryRendererParseRecord("7", "r", FLAG_CODE, "", "", "", "0", ""),
+                new UIEntryRendererParseRecord("7", "r", FLAG_CODE, "", "", "", "abc", ""),
+                new UIEntryRendererParseRecord("7", "r", FLAG_CODE, "", "", "", "", "BOGUS"))) {
+            DataFileParseException e = fatal(bad);
+            assertTrue(e.getMessage().contains("line: 7 of file: test.txt"), e::getMessage);
+        }
     }
 
     // ---- a block with no code: (C: backend stays NULL, finish_parse_ui_entry_renderer skips it) ---
@@ -248,6 +283,22 @@ class UIEntryRendererAssemblerTest {
         assertEquals("abcde", u.getSymbols());
     }
 
+    /**
+     * {@code text_mbstowcs} counts a symbol above {@code U+FFFF} as one wide character on Linux, where
+     * a Java {@code String} holds it as two {@code char}s. Both the padding and the cut to 64 have to
+     * count it once. The flag backend's default symbols are {@code ?..+!}.
+     *
+     * <p>Function aSymbolAboveFfffCountsAsOneSymbol coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void aSymbolAboveFfffCountsAsOneSymbol() {
+        String face = "\uD83D\uDE00";   // U+1F600
+
+        assertEquals(face + "..+!", one(rec("r", FLAG_CODE, "", "", face, "", "")).getSymbols());
+        assertEquals(face.repeat(5), one(rec("r", FLAG_CODE, "", "", face.repeat(5), "", "")).getSymbols());
+        assertEquals(face.repeat(64), one(rec("r", FLAG_CODE, "", "", face.repeat(70), "", "")).getSymbols());
+    }
+
     // ---- list order and same-name blocks (C: parse_renderer_name) -------------------------------
 
     @Test
@@ -297,6 +348,26 @@ class UIEntryRendererAssemblerTest {
         assertEquals("xwwwGWWWWG", u.getColours());
         assertEquals("ywBw", u.getLabelColours());
         assertEquals("z..+!", u.getSymbols());
+    }
+
+    /**
+     * {@code parse_renderer_colors}, {@code parse_renderer_labelcolors} and
+     * {@code parse_renderer_symbols} free the earlier palette and store the new one, so nothing of the
+     * longer first palette is left when {@code finish_parse_ui_entry_renderer} pads the second.
+     *
+     * <p>Function aLaterPaletteReplacesAnEarlierOne coded on 270102, commented in full on 270102.
+     */
+    @Test
+    void aLaterPaletteReplacesAnEarlierOne() {
+        // FLAG defaults "wwwwGWWWWG", "swBw", "?..+!".
+        List<UIEntryRenderer> out = new UIEntryRendererAssembler().assemble(List.of(
+                rec("a", FLAG_CODE, "abcdef", "abc", "xyz", "", ""),
+                rec("a", "", "G", "B", "*", "", "")), "test.txt");
+
+        UIEntryRenderer u = out.get(0);
+        assertEquals("GwwwGWWWWG", u.getColours());
+        assertEquals("BwBw", u.getLabelColours());
+        assertEquals("*..+!", u.getSymbols());
     }
 
     @Test
@@ -357,5 +428,78 @@ class UIEntryRendererAssemblerTest {
                 rec("a", FLAG_CODE, "", "", "", "", "")), "test.txt");
 
         assertEquals("x".repeat(64), out.get(0).getColours());
+    }
+
+    // ---- boundaries, found at the port check of 270102 ------------------------------------------
+
+    @Test
+    void anEmptyRecordListGivesNoRenderers() {
+        assertEquals(List.of(), new UIEntryRendererAssembler().assemble(List.of(), "test.txt"));
+    }
+
+    @Test
+    void ndigitOfOneIsTheSmallestAccepted() {
+        // parse_renderer_ndigit refuses only ndigit < 1.
+        assertEquals(OptionalInt.of(1), one(rec("r", FLAG_CODE, "", "", "", "1", "")).getnDigit());
+    }
+
+    @Test
+    void aPaletteOneShortOfTheDefaultTakesItsLastCharacter() {
+        // FLAG defaults "wwwwGWWWWG", "swBw", "?..+!": one character short of each.
+        UIEntryRenderer u = one(rec("r", FLAG_CODE, "ddddddddd", "ddd", "abcd", "", ""));
+
+        assertEquals("dddddddddG", u.getColours());
+        assertEquals("dddw", u.getLabelColours());
+        assertEquals("abcd!", u.getSymbols());
+    }
+
+    @Test
+    void aPaletteOfExactlySixtyFourIsKeptWhole() {
+        // MAX_PALETTE is 64, so nothing is lost at 64 and one character is lost at 65.
+        String sixtyFour = "r".repeat(63) + "g";
+        UIEntryRenderer kept = one(rec("r", FLAG_CODE, sixtyFour, sixtyFour, sixtyFour, "", ""));
+        UIEntryRenderer cut = one(rec("r", FLAG_CODE, sixtyFour + "b", sixtyFour + "b", sixtyFour + "b", "", ""));
+
+        for (UIEntryRenderer u : List.of(kept, cut)) {
+            assertEquals(sixtyFour, u.getColours());
+            assertEquals(sixtyFour, u.getLabelColours());
+            assertEquals(sixtyFour, u.getSymbols());
+        }
+    }
+
+    @Test
+    void namesThatDifferOnlyInCaseAreSeparateRenderers() {
+        // ui_entry_renderer_lookup matches with streq.
+        List<UIEntryRenderer> out = new UIEntryRendererAssembler().assemble(List.of(
+                rec("a", FLAG_CODE, "", "", "", "", ""),
+                rec("A", FLAG_CODE, "", "", "", "", "")), "test.txt");
+
+        assertEquals(List.of("a", "A"), out.stream().map(UIEntryRenderer::getName).toList());
+    }
+
+    @Test
+    void aNumberSetEarlierSurvivesALaterCodeChange() {
+        // finish only takes default_ndigit while ndigit is still INT_MIN.
+        List<UIEntryRenderer> out = new UIEntryRendererAssembler().assemble(List.of(
+                rec("a", "NUMERIC_RENDERER_WITH_BOOL_AUX", "", "", "", "4", ""),
+                rec("a", FLAG_CODE, "", "", "", "", "")), "test.txt");
+
+        assertEquals(OptionalInt.of(4), out.get(0).getnDigit());
+    }
+
+    @Test
+    void aLaterNumberReplacesAnEarlierOne() {
+        List<UIEntryRenderer> out = new UIEntryRendererAssembler().assemble(List.of(
+                rec("a", FLAG_CODE, "", "", "", "4", ""),
+                rec("a", "", "", "", "", "2", "")), "test.txt");
+
+        assertEquals(OptionalInt.of(2), out.get(0).getnDigit());
+    }
+
+    @Test
+    void aBadLaterBlockStopsTheLoadThoughTheEarlierOneWasGood() {
+        // A failed parse_renderer_* callback ends parse_file, whichever block it is in.
+        fatal(rec("a", FLAG_CODE, "", "", "", "4", ""),
+                rec("a", "", "", "", "", "0", ""));
     }
 }

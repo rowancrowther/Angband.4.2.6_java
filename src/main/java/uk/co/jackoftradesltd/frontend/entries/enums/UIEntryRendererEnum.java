@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.entries.enums;
@@ -59,11 +59,12 @@ import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
  * those are not held here. The constant's name stands in for C's parallel
  * {@code backend_names[]} table, and its declaration order matches the C
  * row order. Every C row uses {@code NO_SIGN}, so every constant carries
- * {@link UIEntrySignEnum#UI_ENTRY_NO_SIGN}. The {@code defaultCombiner} is
- * stored but has no getter yet, as the {@code combine:} directive is not parsed
- * and nothing reads the default.
+ * {@link UIEntrySignEnum#UI_ENTRY_NO_SIGN}. The {@code combine:} directive is
+ * not parsed, so {@link #getDefaultCombiner()} gives the combiner of every
+ * renderer with a {@code code:}.
  *
- * <p>Class UIEntryRendererEnum coded before 260916, commented in full on 261230.
+ * <p>Class UIEntryRendererEnum coded before 260916, commented in full on 261230,
+ * updated on 270102 for {@link #getDefaultCombiner()}.
  *
  * @author Rowan Crowther
  */
@@ -311,5 +312,32 @@ public enum UIEntryRendererEnum {
     @CheckReturnValue
     public String getDefaultSymbols() {
         return defaultSymbols;
+    }
+
+    /**
+     * Returns the default combiner, which merges a row's values into the one answer
+     * that colours its label. Corresponds to C's {@code default_combiner_name}
+     * ({@code struct backend_info}, {@code ui-entry-renderers.c}), which C's {@code
+     * finish_parse_ui_entry_renderer} looks up for a renderer with no {@code
+     * combine:} line. C's equipment comparison ({@code ui-equip-cmp.c}) also uses it,
+     * to merge the player's values with those of the equipment.
+     *
+     * <p>This is not the combiner of a {@code ui_entry.txt} or {@code
+     * ui_entry_base.txt} entry, which merges the values within one item or the
+     * player.
+     *
+     * <p>{@link #UI_ENTRY_RENDERER_NONE} returns {@link CombinerName#NONE}, whose
+     * {@link CombinerName#getCombiner()} is {@code null}. C does not draw a renderer
+     * with no backend ({@code ui_entry_renderer_apply} returns at once), so a caller
+     * should check for it before it combines.
+     *
+     * <p>Function getDefaultCombiner coded on 270102, commented in full on 270102.
+     *
+     * @return the default combiner for this UI Entry Renderer enum
+     */
+    @Contract(pure = true)
+    @CheckReturnValue
+    public CombinerName getDefaultCombiner() {
+        return defaultCombiner;
     }
 }

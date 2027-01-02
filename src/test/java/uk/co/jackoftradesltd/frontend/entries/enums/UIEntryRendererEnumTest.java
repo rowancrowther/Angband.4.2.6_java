@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.entries.enums;
@@ -20,7 +20,6 @@ package uk.co.jackoftradesltd.frontend.entries.enums;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 
-import java.lang.reflect.Field;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * transcription error in the enum's packed colour/symbol strings would still
  * be visible here.
  *
- * <p>{@link UIEntryRendererEnum} has no getter for its {@code defaultCombiner}
- * field, so the combiner column of the C table is read by reflection.
+ * <p>Class UIEntryRendererEnumTest coded before 270102, updated on 270102 to read the combiner
+ * column through {@link UIEntryRendererEnum#getDefaultCombiner()} instead of by reflection.
  *
  * @author Rowan Crowther
  */
@@ -185,7 +184,7 @@ class UIEntryRendererEnumTest {
     // ---- default_combiner_name column, in C row order ----------------------------------------------
 
     @Test
-    void defaultCombinersMatchTheCTable() throws ReflectiveOperationException {
+    void defaultCombinersMatchTheCTable() {
         List<CombinerName> cColumn = List.of(
                 CombinerName.RESIST_0,
                 CombinerName.LOGICAL_OR,
@@ -193,13 +192,16 @@ class UIEntryRendererEnumTest {
                 CombinerName.ADD,
                 CombinerName.ADD,
                 CombinerName.ADD);
-        Field field = UIEntryRendererEnum.class.getDeclaredField("defaultCombiner");
-        field.setAccessible(true);
 
         for (int i = 0; i < cColumn.size(); i++) {
             UIEntryRendererEnum r = UIEntryRendererEnum.values()[i + 1];
-            assertEquals(cColumn.get(i), field.get(r), r.name());
+            assertEquals(cColumn.get(i), r.getDefaultCombiner(), r.name());
         }
     }
 
+    @Test
+    void theNoneSentinelHasNoCombiner() {
+        // C: a renderer with no backend keeps combiner_index 0, which names no combiner.
+        assertEquals(CombinerName.NONE, UIEntryRendererEnum.UI_ENTRY_RENDERER_NONE.getDefaultCombiner());
+    }
 }

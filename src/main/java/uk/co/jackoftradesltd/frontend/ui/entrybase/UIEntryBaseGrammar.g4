@@ -22,7 +22,7 @@
 // category/categories it belongs to, flags, and a description. These
 // templates don't appear directly in the UI - ui_entry.txt entries pull
 // them in by name. Cf. src/ui-entry.c's parsing around the "ui_entry_base"
-// file (ui-entry.c:2259) - part of the same parser machinery as
+// file (run_parse_ui_entry) - part of the same parser machinery as
 // ui_entry.txt rather than its own file_parser struct.
 //
 // No problems found - `entryBase`'s fixed sequence

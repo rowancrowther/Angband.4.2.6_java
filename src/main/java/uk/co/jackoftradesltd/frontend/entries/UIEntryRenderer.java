@@ -12,7 +12,7 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.frontend.entries;
@@ -51,9 +51,10 @@ import java.util.OptionalInt;
  * Representation differences from the C struct:
  * <ul>
  *   <li>{@code ncolors}, {@code nlabcolors} and {@code nsym} are not stored;
- *       for ASCII text they are the lengths of the corresponding strings. Other
- *       text can differ, as C counts bytes for the colours and wide characters
- *       for the symbols, where Java counts {@code char}s.</li>
+ *       for ASCII text they are the lengths of the corresponding strings. C
+ *       counts wide characters for the symbols, so {@code nsym} is the number
+ *       of code points in the string, which is less than its length when a
+ *       symbol is above {@code U+FFFF}. Colour codes are always ASCII.</li>
  *   <li>Colours are kept as colour-code characters, not as the attribute
  *       numbers C's {@code convert_chars_to_attrs} turns them into.</li>
  *   <li>{@code comb_rend_nm}, {@code combined_renderer_index},
@@ -61,11 +62,12 @@ import java.util.OptionalInt;
  *       are not carried, as the {@code combine:}, {@code units:} and
  *       {@code combined-renderer:} directives are not parsed. With no
  *       {@code combine:} line C's finish takes the backend's
- *       {@code default_combiner_name}. {@link UIEntryRendererEnum} stores that
- *       default but has no getter for it yet.</li>
+ *       {@code default_combiner_name}, which here is
+ *       {@link UIEntryRendererEnum#getDefaultCombiner()} on {@link #getCode()}.</li>
  * </ul>
  *
- * <p>Class UIEntryRenderer coded before 260916, commented in full on 261104, updated on 261230.
+ * <p>Class UIEntryRenderer coded before 260916, commented in full on 261104, updated on 261230 and
+ * 270102.
  *
  * @author Rowan Crowther
  */

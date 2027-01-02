@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.backend.parser;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
@@ -32,7 +33,7 @@ import uk.co.jackoftradesltd.frontend.ui.entrybase.assembler.UIEntryBaseParseRec
 import uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader.UIEntryRendererReader;
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
-import java.lang.reflect.Field;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,9 +49,13 @@ import static org.junit.jupiter.api.Assertions.*;
  * combiner fails to resolve ends the load with a {@link DataFileParseException}, as in C).
  *
  * <p>The assembler reaches into {@code UIRegistry.getUIEntryRenderer}, which needs the renderer
- * registry populated. There is no public setter (the game loads it in {@code GameConstants.init()}),
- * so {@link #seedRenderers()} loads the real renderer file and injects it into the private static
- * field via reflection — keeping the test self-contained and independent of full-game init order.
+ * registry populated. In the game {@code UILoop} does that, through {@code UIDataLoader}. Here
+ * {@link #seedRenderers()} reads the real renderer file and registers it with
+ * {@link UIRegistry#setUIEntryRenderers}, so the test does not depend on the game's start-up, and
+ * {@link #restoreRenderers()} puts back what was there.
+ *
+ * <p>Class UIEntryBaseAssemblerTest coded before 270101, updated on 270101 for how the renderers are
+ * registered.
  *
  * @author Rowan Crowther
  */
@@ -68,13 +73,42 @@ class UIEntryBaseAssemblerTest {
      */
     private static final String OTHER_RENDERER = "char_screen1_numeric_as_sign_renderer";
 
+    /**
+     * The renderers {@link UIRegistry} held before this class ran, or {@code null} if none were
+     * loaded; {@link #restoreRenderers()} puts them back.
+     *
+     * <p>Field savedRenderers coded on 270101, commented in full on 270101.
+     */
+    private static List<UIEntryRenderer> savedRenderers;
+
+    /**
+     * Saves the registered renderers and registers those of the shipped
+     * {@code ui_entry_renderer.txt}. {@link UIRegistry#getUIEntryRenderers()} throws a
+     * {@link NullPointerException} when none are loaded, which is saved as {@code null}.
+     *
+     * <p>Function seedRenderers coded before 270101, commented in full on 270101, updated on 270101
+     * to use the public setter and to save what was there.
+     */
     @BeforeAll
-    static void seedRenderers() throws Exception {
-        List<UIEntryRenderer> renderers = new UIEntryRendererReader()
-                .parseWithResults("lib/gamedata/ui_entry_renderer.txt").items();
-        Field field = UIRegistry.class.getDeclaredField("uiEntryRenderers");
-        field.setAccessible(true);
-        field.set(null, renderers);
+    static void seedRenderers() throws IOException {
+        try {
+            savedRenderers = UIRegistry.getUIEntryRenderers();
+        } catch (NullPointerException unloaded) {
+            savedRenderers = null;
+        }
+        UIRegistry.setUIEntryRenderers(new UIEntryRendererReader()
+                .parseWithResults("lib/gamedata/ui_entry_renderer.txt").items());
+    }
+
+    /**
+     * Puts back the renderers {@link #seedRenderers()} found, so the next test class is not given
+     * this one's.
+     *
+     * <p>Function restoreRenderers coded on 270101, commented in full on 270101.
+     */
+    @AfterAll
+    static void restoreRenderers() {
+        UIRegistry.setUIEntryRenderers(savedRenderers);
     }
 
     private static UIEntryBaseParseRecord rec(String name, String renderer, String combine,

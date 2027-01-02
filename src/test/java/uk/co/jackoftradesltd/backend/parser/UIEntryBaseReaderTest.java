@@ -12,19 +12,22 @@
  *    and not for profit purposes provided that this copyright and statement
  *    are included in all such copies.  Other copyrights may also apply.
  *
- *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2026
+ *    Java code and ANTLR4 grammars copyright (c) Rowan Crowther 2027
  */
 
 package uk.co.jackoftradesltd.backend.parser;
 
 import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import uk.co.jackoftradesltd.channel.enums.ChannelEntryFlag;
 import uk.co.jackoftradesltd.channel.parser.DataFileParseException;
 import uk.co.jackoftradesltd.channel.parser.ParseResult;
 import uk.co.jackoftradesltd.channel.utils.combiners.CombinerName;
 import uk.co.jackoftradesltd.frontend.entries.UIEntry;
+import uk.co.jackoftradesltd.frontend.entries.UIEntryCategory;
 import uk.co.jackoftradesltd.frontend.entries.UIEntryRenderer;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.assembler.UIEntryBaseAssembler;
 import uk.co.jackoftradesltd.frontend.ui.entrybase.reader.UIEntryBaseReader;
@@ -32,7 +35,6 @@ import uk.co.jackoftradesltd.frontend.ui.entryrenderer.reader.UIEntryRendererRea
 import uk.co.jackoftradesltd.frontend.ui.globals.UIRegistry;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -53,12 +55,14 @@ import static org.junit.jupiter.api.Assertions.*;
  *   <li>a record the assembler refuses (an unknown {@code renderer}, an illegal {@code combine})
  *       is thrown as a {@link DataFileParseException}, at the first bad record.</li>
  * </ul>
- * The renderer registry the assembler resolves against is seeded via reflection (see
- * {@link UIEntryBaseAssemblerTest} for the same rationale).
+ * The assembler looks each {@code renderer:} name up in {@link UIRegistry}, so
+ * {@link #seedRenderers()} registers the shipped renderers first and {@link #restoreRenderers()}
+ * puts back what was there.
  *
  * <p>Class UIEntryBaseReaderTest coded before 261104, updated on 261104 for the removal of the
- * soft-error path and the {@code record-count:} header, and on 261227 for {@code parse}, a missing
- * file and an empty file.
+ * soft-error path and the {@code record-count:} header, on 261227 for {@code parse}, a missing
+ * file and an empty file, and on 270101 for the load order, for how the renderers are registered,
+ * and for the end of the file, its line endings and its tabs.
  *
  * @author Rowan Crowther
  */
@@ -69,13 +73,42 @@ class UIEntryBaseReaderTest {
     @TempDir
     Path tempDir;
 
+    /**
+     * The renderers {@link UIRegistry} held before this class ran, or {@code null} if none were
+     * loaded; {@link #restoreRenderers()} puts them back.
+     *
+     * <p>Field savedRenderers coded on 270101, commented in full on 270101.
+     */
+    private static List<UIEntryRenderer> savedRenderers;
+
+    /**
+     * Saves the registered renderers and registers those of the shipped
+     * {@code ui_entry_renderer.txt}. {@link UIRegistry#getUIEntryRenderers()} throws a
+     * {@link NullPointerException} when none are loaded, which is saved as {@code null}.
+     *
+     * <p>Function seedRenderers coded before 261104, commented in full on 270101, updated on 270101
+     * to use the public setter and to save what was there.
+     */
     @BeforeAll
-    static void seedRenderers() throws Exception {
-        List<UIEntryRenderer> renderers = new UIEntryRendererReader()
-                .parseWithResults("lib/gamedata/ui_entry_renderer.txt").items();
-        Field field = UIRegistry.class.getDeclaredField("uiEntryRenderers");
-        field.setAccessible(true);
-        field.set(null, renderers);
+    static void seedRenderers() throws IOException {
+        try {
+            savedRenderers = UIRegistry.getUIEntryRenderers();
+        } catch (NullPointerException unloaded) {
+            savedRenderers = null;
+        }
+        UIRegistry.setUIEntryRenderers(new UIEntryRendererReader()
+                .parseWithResults("lib/gamedata/ui_entry_renderer.txt").items());
+    }
+
+    /**
+     * Puts back the renderers {@link #seedRenderers()} found, so the next test class is not given
+     * this one's.
+     *
+     * <p>Function restoreRenderers coded on 270101, commented in full on 270101.
+     */
+    @AfterAll
+    static void restoreRenderers() {
+        UIRegistry.setUIEntryRenderers(savedRenderers);
     }
 
     private String tempFile(String name, String content) throws IOException {
@@ -94,20 +127,71 @@ class UIEntryBaseReaderTest {
 
     // ---- happy path -------------------------------------------------------------------------
 
+    /**
+     * The expected values are the three records of {@code ui_entry_base.txt} as written there, in
+     * file order. {@code run_parse_ui_entry} ({@code ui-entry.c}) ORs {@code ENTRY_FLAG_TEMPLATE_ONLY}
+     * into every one of them, and {@code parse_entry_category} leaves each category's priority unset.
+     *
+     * <p>Function cleanLoadOfTheRealFileResolvesAllTemplates coded before 261104, commented in full on
+     * 270101, updated on 270101 to check every record, its categories and its flags.
+     */
     @Test
     void cleanLoadOfTheRealFileResolvesAllTemplates() throws IOException {
-        ParseResult<UIEntry> result = new UIEntryBaseReader().parseWithResults(REAL_FILE);
+        List<UIEntry> items = new UIEntryBaseReader().parseWithResults(REAL_FILE).items();
 
-        assertEquals(3, result.items().size());
+        assertEquals(3, items.size());
+        assertTemplate(items.get(0), "good_flag_ui_compact_0", "char_screen1_flag_renderer",
+                CombinerName.LOGICAL_OR, "abilities");
+        assertTemplate(items.get(1), "other_flag_ui_compact_0", "char_screen1_flag_renderer",
+                CombinerName.LOGICAL_OR, "hindrances");
+        assertTemplate(items.get(2), "numeric_as_sign_ui_0", "char_screen1_numeric_as_sign_renderer",
+                CombinerName.ADD, "modifiers");
+    }
 
-        UIEntry first = result.items().get(0);
-        assertEquals("good_flag_ui_compact_0", first.getName());
-        assertEquals(CombinerName.LOGICAL_OR, first.getCombineType());
-        assertEquals("char_screen1_flag_renderer", first.getRenderer().getName());
+    /**
+     * Checks one shipped template. All three share the categories {@code CHAR_SCREEN1} and
+     * {@code EQUIPCMP_SCREEN} and the flag {@code TIMED_AS_AUX}, and differ in the rest.
+     *
+     * <p>Function assertTemplate coded on 270101, commented in full on 270101.
+     *
+     * @param entry        the template read from the file
+     * @param name         its expected {@code name:}
+     * @param renderer     its expected {@code renderer:}
+     * @param combiner     its expected {@code combine:}
+     * @param lastCategory the expected third {@code category:}
+     */
+    private static void assertTemplate(UIEntry entry, String name, String renderer,
+                                       CombinerName combiner, String lastCategory) {
+        assertEquals(name, entry.getName());
+        assertEquals(renderer, entry.getRenderer().getName(), name);
+        assertEquals(combiner, entry.getCombineType(), name);
+        assertEquals(List.of("CHAR_SCREEN1", "EQUIPCMP_SCREEN", lastCategory),
+                entry.getCategories().stream().map(UIEntryCategory::getName).toList(), name);
+        assertTrue(entry.getCategories().stream().noneMatch(UIEntryCategory::isPrioritySet), name);
+        assertTrue(entry.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TEMPLATE_ONLY), name);
+        assertTrue(entry.entryFlagHas(ChannelEntryFlag.ENTRY_FLAG_TIMED_AS_AUX), name);
+    }
 
-        UIEntry last = result.items().get(2);
-        assertEquals("numeric_as_sign_ui_0", last.getName());
-        assertEquals(CombinerName.ADD, last.getCombineType());
+    // ---- load order ---------------------------------------------------------------------------
+
+    /**
+     * The renderers have to be loaded first. C's {@code pl[]} table ({@code init.c}) runs the renderer
+     * parser before this one; were it not to, {@code ui_entry_renderer_lookup} would find nothing and
+     * {@code parse_entry_renderer} would refuse the line. Here the registry throws instead.
+     *
+     * <p>Function aRecordReadBeforeTheRenderersAreLoadedStopsTheLoad coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void aRecordReadBeforeTheRenderersAreLoadedStopsTheLoad() {
+        List<UIEntryRenderer> seeded = UIRegistry.getUIEntryRenderers();
+        UIRegistry.setUIEntryRenderers(null);
+        try {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new UIEntryBaseReader().parseWithResults(REAL_FILE));
+        } finally {
+            UIRegistry.setUIEntryRenderers(seeded);
+        }
     }
 
     // ---- assembler errors ---------------------------------------------------------------------
@@ -219,5 +303,61 @@ class UIEntryBaseReaderTest {
 
         assertThrows(ParseCancellationException.class,
                 () -> new UIEntryBaseReader().parseWithResults(path));
+    }
+
+    // ---- the ends of lines and of the file ---------------------------------------------------
+
+    /**
+     * C's {@code hatch_last_embryo} ({@code ui-entry.c}) completes the record still being built when
+     * the file ends, and {@code file_getl} ({@code z-file.c}) returns a last line that has no line
+     * end. So the last record loads, with or without a final newline.
+     *
+     * <p>Function theLastRecordLoadsWithoutAFinalNewline coded on 270101, commented in full on
+     * 270101.
+     */
+    @Test
+    void theLastRecordLoadsWithoutAFinalNewline() throws IOException {
+        String two = record("first", "char_screen1_flag_renderer", "LOGICAL_OR")
+                + record("last", "char_screen1_numeric_as_sign_renderer", "ADD");
+        String path = tempFile("no-final-newline.txt", two.substring(0, two.length() - 1));
+
+        List<UIEntry> items = new UIEntryBaseReader().parseWithResults(path).items();
+
+        assertEquals(List.of("first", "last"), items.stream().map(UIEntry::getName).toList());
+        assertEquals(CombinerName.ADD, items.get(1).getCombineType());
+    }
+
+    /**
+     * {@code parser_parse} ({@code parser.c}) returns {@code PARSE_ERROR_UNDEFINED_DIRECTIVE} for a
+     * line it has no handler for, wherever the line is, so good records before it do not save the
+     * file.
+     *
+     * <p>Function anUnknownDirectiveAfterAGoodRecordStopsTheLoad coded on 270101, commented in full
+     * on 270101.
+     */
+    @Test
+    void anUnknownDirectiveAfterAGoodRecordStopsTheLoad() throws IOException {
+        String path = tempFile("trailing.txt",
+                record("x", "char_screen1_flag_renderer", "LOGICAL_OR") + "bogus:line\n");
+
+        assertThrows(ParseCancellationException.class,
+                () -> new UIEntryBaseReader().parseWithResults(path));
+    }
+
+    /**
+     * {@code file_getl} ({@code z-file.c}) takes a carriage return with a newline as one line end, so
+     * the shipped file saved that way loads as it does with newlines alone.
+     *
+     * <p>Function carriageReturnLineEndsLoadAsInC coded on 270101, commented in full on 270101.
+     */
+    @Test
+    void carriageReturnLineEndsLoadAsInC() throws IOException {
+        String crlf = Files.readString(Path.of(REAL_FILE)).replace("\r\n", "\n").replace("\n", "\r\n");
+
+        List<UIEntry> items = new UIEntryBaseReader().parseWithResults(tempFile("crlf.txt", crlf)).items();
+
+        assertEquals(3, items.size());
+        assertTemplate(items.get(2), "numeric_as_sign_ui_0", "char_screen1_numeric_as_sign_renderer",
+                CombinerName.ADD, "modifiers");
     }
 }

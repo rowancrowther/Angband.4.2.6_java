@@ -1,6 +1,6 @@
 # Code inventory (checklist edition)
 
-**Date:** 2027-01-01
+**Date:** 2027-01-02
 
 **What this is:** A package-by-package inventory of `src/main/java` (ANTLR-generated files excluded), built by a real Java parse. Level 1 is the package (one file per package, linked below), level 2 is the class file, and level 3 is every item in it: the type itself, nested types, constructors, methods, fields, enum constants and record components. Each item has a short outline, the dates read from its provenance stamp, and four tick boxes for the review passes. It sits beside the older `docs/code_inventory.md`, which it does not replace.
 
@@ -16,8 +16,8 @@
 
 ## Totals
 
-- 641 files, 7291 items.
-- Checked (every one of the four boxes ticked): 306 of 641 files, 2662 of 7291 items.
+- 641 files, 7295 items.
+- Checked (every one of the four boxes ticked): 307 of 641 files, 2672 of 7295 items.
 
 ## Packages
 
@@ -84,7 +84,7 @@
 - [x] [`frontend`](frontend.md) — 2 files, 33 items
 - [x] [`frontend/colour`](frontend_colour.md) — 4 files, 25 items
 - [x] [`frontend/entries`](frontend_entries.md) — 4 files, 110 items
-- [x] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 16 items
+- [x] [`frontend/entries/enums`](frontend_entries_enums.md) — 2 files, 17 items
 - [x] [`frontend/events`](frontend_events.md) — 3 files, 15 items
 - [x] [`frontend/globals`](frontend_globals.md) — 1 files, 11 items
 - [x] [`frontend/inputfromuser`](frontend_inputfromuser.md) — 1 files, 18 items
@@ -101,8 +101,8 @@
 - [x] [`frontend/ui/entry/assembler/helperfunctions`](frontend_ui_entry_assembler_helperfunctions.md) — 1 files, 10 items
 - [x] [`frontend/ui/entry/reader`](frontend_ui_entry_reader.md) — 1 files, 3 items
 - [x] [`frontend/ui/entrybase/assembler`](frontend_ui_entrybase_assembler.md) — 2 files, 6 items
-- [ ] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
-- [ ] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 6 items
+- [x] [`frontend/ui/entrybase/reader`](frontend_ui_entrybase_reader.md) — 1 files, 3 items
+- [ ] [`frontend/ui/entryrenderer/assembler`](frontend_ui_entryrenderer_assembler.md) — 2 files, 9 items
 - [ ] [`frontend/ui/entryrenderer/reader`](frontend_ui_entryrenderer_reader.md) — 1 files, 3 items
 - [ ] [`frontend/ui/globals`](frontend_ui_globals.md) — 2 files, 23 items
 - [ ] [`frontend/ui/output`](frontend_ui_output.md) — 1 files, 15 items
@@ -149,6 +149,13 @@
 
 ## Last merge
 
-- 10651 ticked boxes carried over onto matching items.
+- 10691 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+- 4 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
+
+### Ticked but changed since
+
+- frontend_entries_enums.md → UIEntryRendererEnum.java → UIEntryRendererEnum
+- frontend_ui_entryrenderer_assembler.md → UIEntryRendererAssembler.java → UIEntryRendererAssembler
+- frontend_ui_entryrenderer_assembler.md → UIEntryRendererAssembler.java → UIEntryRendererAssembler.assemble(List\<UIEntryRendererParseRecord\>, String)
+- frontend_ui_entryrenderer_assembler.md → UIEntryRendererAssembler.java → UIEntryRendererAssembler.padString(String, String)

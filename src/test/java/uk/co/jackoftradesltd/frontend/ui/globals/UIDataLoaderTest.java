@@ -33,10 +33,11 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for the private finishing steps {@link UIDataLoader} still owns -
  * {@code finalPass} and {@code fillOutShortened} - checked against the C
- * original's whole-file finishing loop ({@code [C] ui-entry.c:2283-2332}).
+ * original's whole-file finishing loop ({@code finish_parse_ui_entry} in
+ * {@code ui-entry.c}).
  *
  * <p>The base-to-placeholder-entry conversion (C's {@code run_parse_ui_entry} post-base-file
- * {@code ENTRY_FLAG_TEMPLATE_ONLY} pass, {@code [C] ui-entry.c:2263-2278}) lives in
+ * {@code ENTRY_FLAG_TEMPLATE_ONLY} pass, in {@code ui-entry.c}) lives in
  * {@code UIEntryBaseAssembler.parseEachEntry}, which {@code UIEntryBaseAssemblerTest} exercises.
  * The one thing pinned here is that {@link UIDataLoader#loadUIEntryBases()} registers what that
  * assembler returns, since the assembler no longer does.
@@ -159,8 +160,9 @@ class UIDataLoaderTest {
     }
 
     /**
-     * Matches C's {@code if (entries[i]->nlabel == 0)} ({@code [C] ui-entry.c:2301}): an entry whose
-     * data-file record never set {@code label:} falls back to its own name.
+     * Matches C's {@code if (entries[i]->nlabel == 0)} in {@code finish_parse_ui_entry}
+     * ({@code ui-entry.c}): an entry whose data-file record never set {@code label:} falls back to
+     * its own name.
      */
     @Test
     void finalPassDefaultsAnEmptyLabelToTheEntrysName() throws Exception {
@@ -175,7 +177,7 @@ class UIDataLoaderTest {
      * {@code resist_ui_compact_0<POIS>} ({@code [C] lib/gamedata/ui_entry.txt}) sets {@code label5}
      * but no other shortened width, so every other width must cascade from whichever set width is
      * nearest, or the full label past the last one - matching {@code fill_out_shortened}'s search
-     * ({@code [C] ui-entry.c:1740-1753}).
+     * ({@code ui-entry.c}).
      */
     @Test
     void fillOutShortenedCascadesFromTheNearestLongerAbbreviationOrTheFullLabel() throws Exception {

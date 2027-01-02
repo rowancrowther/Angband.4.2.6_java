@@ -55,16 +55,18 @@ import java.util.List;
  * ({@code ui-entry.c}). C's {@code finish_parse_ui_entry_renderer} has no method here: its backend
  * defaulting is done by {@code UIEntryRendererAssembler}.
  *
- * <p>Every error is fatal, as in C, where {@code parse_file_quit_not_found} quits on a missing file
- * and {@code run_parser} on a bad line. Each loader catches {@code Exception}, logs it under the
- * file's name and rethrows it unchanged, so an IO failure, a grammar or lexer error
+ * <p>Every error is fatal, as in C, where {@code parse_file} returns an error for a missing file or
+ * a bad line and {@code run_parser} (both {@code datafile.c}) then quits. Each loader catches
+ * {@code Exception}, logs it under the file's name and rethrows it unchanged, so an IO failure, a
+ * grammar or lexer error
  * ({@code ParseCancellationException}) and a record the assembler refuses
  * ({@code DataFileParseException}) all stop the load. Nothing is registered from a file that fails.
  * There is no check on the number of records: a file the grammar accepts with no records registers
  * an empty list.
  *
  * <p>Class UIDataLoader coded before 260916, commented in full on 261102, failure paragraph
- * rewritten on 261104 for the removal of the soft-error path.
+ * rewritten on 261104 for the removal of the soft-error path, and corrected on 270101 for how C
+ * quits on a missing file.
  *
  * @author Rowan Crowther
  */

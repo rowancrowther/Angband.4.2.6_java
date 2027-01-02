@@ -17,7 +17,7 @@
 ## Totals
 
 - 642 files, 7298 items.
-- Checked (every one of the four boxes ticked): 316 of 642 files, 2769 of 7298 items.
+- Checked (every one of the four boxes ticked): 318 of 642 files, 2773 of 7298 items.
 
 ## Packages
 
@@ -149,11 +149,6 @@
 
 ## Last merge
 
-- 11079 ticked boxes carried over onto matching items.
+- 11095 ticked boxes carried over onto matching items.
 - 0 ticked items had no match in the new inventory (renamed, moved or deleted); their ticks were dropped.
-- 2 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.
-
-### Ticked but changed since
-
-- middle_cave_chunkbuilders.md → CaveBuilder.java → CaveBuilder
-- middle_cave_chunkbuilders.md → CaveBuilder.java → CaveBuilder.build(Player, int, int)
+- 0 ticked items matched but their outline or stamp dates have changed since they were ticked; the ticks were kept, so re-check these.

@@ -17,6 +17,7 @@
 
 package uk.co.jackoftradesltd.middle.cave.chunkbuilders;
 
+import uk.co.jackoftradesltd.middle.cave.enums.CaveGenerationResult;
 import uk.co.jackoftradesltd.middle.player.Player;
 
 /**
@@ -25,18 +26,28 @@ import uk.co.jackoftradesltd.middle.player.Player;
  * <p>An open, natural-looking level: the floor is eroded out of solid rock rather than laid out as
  * rooms and corridors, so there are no room boundaries to speak of.
  *
- * <p><b>Stub:</b> not yet implemented; returns {@code null}.
+ * <p><b>Stub:</b> not yet implemented; {@link #build} reports every attempt as failed.
+ *
+ * <p>Class CavernBuilder coded before 270102.
  *
  * @author Rowan Crowther
  */
 public class CavernBuilder implements CaveBuilder {
     /**
-     * {@inheritDoc}
+     * Build a cavern level, or report why this attempt failed.
      *
-     * <p><b>Stub:</b> not yet implemented; always returns {@code null}.
+     * <p>{@inheritDoc}
+     *
+     * <p><b>Stub:</b> not yet implemented; always returns a {@code null} chunk with
+     * {@link CaveGenerationResult#NO_REASON_GIVEN}. That reason is a placeholder, as C's
+     * {@code cavern_gen} always says why it failed: {@link CaveGenerationResult#CAVERN_NOT_CREATED}
+     * or {@link CaveGenerationResult#CANNOT_PLACE_PLAYER}.
+     *
+     * <p>Function build coded before 270102, updated on 270102 to return a result rather than
+     * {@code null}.
      */
     @Override
     public BuilderType.CaveBuilderResult build(Player player, int minHeight, int minWidth) {
-        return null;
+        return new BuilderType.CaveBuilderResult(null, CaveGenerationResult.NO_REASON_GIVEN);
     }
 }

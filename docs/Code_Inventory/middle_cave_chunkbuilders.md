@@ -67,17 +67,17 @@
 ### **`BuilderType.CaveBuilderResult`** — *public record (nested)*
   - Outline: What one attempt at building a level produced — the two things a C builder hands back: the `struct chunk *` it returns, and the reason it writes through `p_error`.
   - Coded: on 270102 · Commented: in full 270102
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`BuilderType.CaveBuilderResult components`** — *record components (2)*
   - Outline: 2 of 2 have an `@param` in the record's Javadoc. Components: `Chunk chunk, CaveGenerationResult result`.
   - Coded and commented dates: see the record item above.
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`CaveBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/CaveBuilder.java)
 
@@ -100,18 +100,18 @@
 
 ### **`CavernBuilder`** — *public class (top-level)*
   - Outline: Builds a cavern level — the port of C's `cavern_gen`.
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Coded: before 270102 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 ### **`CavernBuilder.build(Player, int, int)`** → `BuilderType.CaveBuilderResult` — *public method*
-  - Outline: ``
-  - Coded: unstamped · Commented: unstamped
-  - [ ] Onceover by Claude
-  - [ ] Onceover by Rowan
-  - [ ] Internal comments created and checked
-  - [ ] Class javadoc created and checked
+  - Outline: Build a cavern level, or report why this attempt failed.
+  - Coded: before 270102 · Commented: unstamped
+  - [x] Onceover by Claude
+  - [x] Onceover by Rowan
+  - [x] Internal comments created and checked
+  - [x] Class javadoc created and checked
 
 ## [`ClassicBuilder.java`](../../src/main/java/uk/co/jackoftradesltd/middle/cave/chunkbuilders/ClassicBuilder.java)
 
